@@ -140,7 +140,7 @@ const aScenario = (id: string, more: Partial<Scenario> = {}): Scenario => ({
 });
 const aSpec = (key: string, unit: string, group = 'parameters'): ParameterSpec => ({
   key, label: key, symbol: '', gloss: '', dimension: '', unit, min: null, max: null, step: null, scale: 'linear', group,
-  sourceRule: ['assumption'], note: null, boundsReason: 'a placeholder bound', choices: null, convention: null,
+  sourceRule: ['assumption'], note: null, boundsReason: 'a placeholder bound', choices: null, convention: null, unitBasis: null, limits: null,
 });
 const anOverride = (scope: string, key: string, value: number | string, more: Partial<Override> = {}): Override => ({
   scope, key, value, by: 'Ada', at: AT, origin: 'person-assumption', ...more,
@@ -2592,7 +2592,7 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
 // once, a refusal keeps every value, and two runs are compared by numbers their records state.
 {
   const { useSheet, draftOf } = await import('../src/workspace/state');
-  const { differenceOf, limitsOf, pairsAt } = await import('../src/workspace/compare');
+  const { differenceOf, limitsOf, noEvidence, pairsAt } = await import('../src/workspace/compare');
   type Sheet = import('../src/lib/sheet').FlowsheetSheet;
   type Value = import('../src/lib/sheet').SheetValue;
   const W = () => useSheet.getState();
@@ -2665,21 +2665,28 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
       await new Promise((go) => setTimeout(go, 20));
       check('a link to the record on the sheet lands at once, and a unit chosen before the lists come stays chosen', atOnce === null && W().sel === 'unit:V1', `${atOnce} ${W().sel}`);
       globalThis.fetch = real;
-      useSheet.setState({ project, sheet, recordId, sel: null, past: [], runs: [], records: null, scenarios: [] });
+      useSheet.setState({ project, sheet, recordId, sel: null, past: [], runs: [], records: null, scenarios: [], report: null });
     }
 
     const sent: string[] = [];
+    const bodies: { values?: { key: string; quantity: { value: number; unit: string } }[] }[] = [];
     let refuse = '';
+    // The baseline was kept when its list gave the gap no unit, and it was given a bench reading too.
+    const given = (key: string, unit: string, kind: string) => ({ key, quantity: { value: 450, unit, origin: { kind, by: 'A. Reader', at: '2026-01-01T00:00:00Z' } } });
     globalThis.fetch = (async (url: string, init?: RequestInit) => {
       const to = String(url);
       if (init?.method === 'POST') sent.push(to);
+      if (init?.method === 'POST' && /scenarios$/.test(to)) bodies.push(JSON.parse(String(init.body)));
       const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
       if (/\/run$/.test(to)) return refuse ? reply({ detail: refuse }, 422) : reply({ run: { id: 'r2' } });
       if (init?.method === 'POST') return reply({ id: 'ssc-new', title: 'The alternative' });
-      return reply(/scenarios$/.test(to) ? [{ id: 'ssc-base', values: [] }] : []);
+      if (/\/runs\/r1$/.test(to)) return reply({ run: { id: 'r1', inputs: [] }, parameters: { specs: [{ key: 'unit.V2.gap', unit: 'mm' }, { key: 'unit.V2.read', unit: 'K' }], values: [] } });
+      return reply(/scenarios$/.test(to) ? [{ id: 'ssc-base', values: [given('unit.V2.gap', '', 'person-assumption'), given('unit.V2.read', 'degC', 'measurement')] }] : []);
     }) as typeof fetch;
     refuse = 'V1 could not be solved at this temperature';
     await W().runDraft();
+    const went = Object.fromEntries((bodies[0]?.values ?? []).map((v) => [v.key, `${v.quantity.value} ${v.quantity.unit}`]));
+    check('what the baseline set goes in with the draft, in the unit its input is listed in now, and a bench reading in its own', went['unit.V2.gap'] === '450 mm' && went['unit.V2.read'] === '450 degC' && went['unit.V1.T'] === '303 K', JSON.stringify(went));
     check('a refused run keeps the draft and the service’s own words', draftOf(W())?.status === 'refused' && draftOf(W())?.cut === false && values() === '303' && draftOf(W())!.problem!.includes(refuse), JSON.stringify(draftOf(W())));
     refuse = '';
     sent.length = 0;
@@ -2715,22 +2722,42 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
     const plain = pairsAt({ base: column(0, -20), other: column(0, -25) }, 'unit:V1');
     check('one that only cools has a duty of its own', !plain[0].net, JSON.stringify(plain[0]));
   }
-  const { impossible, inputWords, outsideBounds, stepOf } = await import('../src/workspace/inputs');
-  check('a count goes up by one, and a number that counts nothing by about a fiftieth', stepOf(2, 'unit.X1.N_shells') === 1 && stepOf(4, 'unit.R1.N') === 1 && stepOf(500, 'unit.X1.furnace_pressure') === 10 && stepOf(1.4, 'unit.D1.Nu') !== 1);
-  const shells = { key: 'unit.X1.N_shells', unit: '', label: 'X1: N_shells', min: null, max: null, boundsReason: '' } as unknown as Parameters<typeof outsideBounds>[0];
-  check('and a part of one is told', /2\.5 is no whole number/.test(outsideBounds(shells, 2.5, 'plant', 2) ?? '') && outsideBounds(shells, 3, 'plant', 2) === null);
-  const kelvin = { key: 'unit.V1.T', unit: 'K', label: 'V1 temperature' };
-  check('a temperature at or under absolute zero is refused before a run', !!impossible(kelvin, 0) && !!impossible(kelvin, -5) && !impossible(kelvin, 268));
-  const hours = { key: 'unit.X1.tau', unit: 'hr', label: 'X1: residence time' };
-  const press = { key: 'unit.X1.P', unit: 'Pa', label: 'X1: P' };
-  check('so is a time below zero and a pressure with none left, while no time at all and a pressure difference stand',
-    !!impossible(hours, -1) && !impossible(hours, 0) && !!impossible(press, 0) && !impossible(press, 1) && !impossible({ key: 'unit.X1.dP', unit: 'Pa', label: 'X1: dP' }, -1));
+  const { boundsOf, entryOf, impossible, inputShown, inputWords, isCount, stepOf, unitWords } = await import('../src/workspace/inputs');
+  const format = await import('../src/workspace/format');
+  const { words } = format;
+  type Spec = Parameters<typeof boundsOf>[0];
+  /** An input as the service lists it (engine/library.py `_spec`): its unit with what that rests on, and what its value has to be. */
+  const listed = (unit: string, limits: Partial<NonNullable<Spec['limits']>> | null, more: Partial<Spec> = {}): Spec =>
+    ({ key: 'unit.X1.x', label: 'X1: x', unit, min: null, max: null, unitBasis: null, limits: limits && { above: null, atLeast: null, below: null, atMost: null, whole: false, words: '', why: null, ...limits }, boundsReason: 'BioSTEAM states no bounds for this input', ...more }) as Spec;
+  const shells = listed('', { atLeast: 1, whole: true, words: 'a whole number, one or more' }, { unitBasis: { source: 'engine', words: 'BioSTEAM holds it as a number with no unit.', evidence: null, noun: 'shells' } });
+  check('a count goes up by one, and a number that counts nothing by about a fiftieth', stepOf(2, isCount(shells)) === 1 && !isCount(listed('', null)) && stepOf(500, isCount(listed('', null))) === 10 && stepOf(1.4) !== 1);
+  check('a count takes whole things alone, one or more', impossible(shells, 2.5) === 'has to be a whole number, one or more' && !!impossible(shells, 0) && impossible(shells, 3) === null);
+  check('and it reads with what it counts', words(inputShown(2, shells, 'plant')) === '2 shells' && unitWords(shells, 3) === '3 shells. BioSTEAM holds it as a number with no unit.', `${words(inputShown(2, shells, 'plant'))} | ${unitWords(shells, 3)}`);
+  const spacing = listed('mm', { above: 0, words: 'above zero', why: 'it is the height from one tray to the next' }, { unitBasis: { source: 'engine', words: 'BioSTEAM counts it in mm.', evidence: '“Tray spacing”, a file', noun: null }, boundsReason: 'it has to be above zero: it is the height from one tray to the next' });
+  check('a spacing of zero or under it is refused with its reason, and any length above it stands',
+    impossible(spacing, 0) === 'has to be above zero: it is the height from one tray to the next' && !!impossible(spacing, -450) && [450.5, 1e-9, 5000].every((v) => impossible(spacing, v) === null));
+  check('its unit and what it has to be are said beside the field', unitWords(spacing, 450) === 'BioSTEAM counts it in mm.' && boundsOf(spacing, entryOf(spacing, 500, 'plant')) === 'It has to be above zero: it is the height from one tray to the next.' && inputWords(450, spacing, 'plant') === '450 mm');
+  const kelvin = listed('K', { above: 0, words: 'above absolute zero', why: 'a temperature in kelvins starts there' });
+  check('a temperature at or under absolute zero is refused before a run, told in the degrees it is typed in', impossible(kelvin, 0) === 'has to be above absolute zero, −273.15 °C: a temperature in kelvins starts there' && impossible(kelvin, -5, 'recorded')?.startsWith('has to be above absolute zero: ') === true && !impossible(kelvin, 268));
+  const hours = listed('hr', { atLeast: 0, words: 'zero or longer' });
+  check('a zero stands wherever the input can be one: no time at all, no pressure lost', !!impossible(hours, -1) && !impossible(hours, 0) && !impossible(listed('Pa', null), 0) && !impossible(listed('Pa', null), -1));
+  const { lacksUnit, showValue: shown } = format;
+  const size = (unit: string, unitBasis: Value['unitBasis']) => ({ label: 'Tray spacing', value: 450, unit, unitBasis });
+  check('a size no file and no engine gives a unit says so, one the engine counts in millimetres reads in them, and one the engine leaves open is told',
+    lacksUnit(size('', null)) && !lacksUnit(size('mm', { source: 'engine', words: '', evidence: null, noun: null })) && lacksUnit(size('', { source: 'open', words: '', evidence: null, noun: null })) && !lacksUnit(size('', { source: 'engine', words: '', evidence: null, noun: 'of it' })));
+  check('a share says what it is a share of, and a missing value says nothing of the kind',
+    words(shown({ value: 0.1, unit: '', unitBasis: { source: 'engine', words: '', evidence: null, noun: 'of the tray spacing' } })) === '0.1 of the tray spacing' && words(shown({ value: null, unit: '', unitBasis: { source: 'engine', words: '', evidence: null, noun: 'shells' } })) === 'not stated');
   const said = [315.9, 321.15, 0.05158702927].map((v, i) => inputWords(v, { key: 'x', unit: i < 2 ? 'K' : 'USD/kg' }, 'plant')).join();
   check('an input stands as it was typed, and a longer number is rounded', said === '42.75 °C,48.0 °C,$0.05159/kg', said);
   check('two units are never subtracted', differenceOf({ a: value(1), b: value(1, 'K') }, 'recorded').kind === 'units');
   const c = { base: sheetOf('r1'), other: sheetOf('r2', 'another'), baseReport: null, otherReport: null } as unknown as Parameters<typeof limitsOf>[0];
   const apart = limitsOf(c, [], []);
   check('two plants are told apart in words, and no cause is claimed', apart.clear === null && /different plants/.test(apart.list[0]), JSON.stringify(apart));
+  const held = (impossible: Record<string, string>) => ({ run: { engine: 'e', versions: {}, inputs: [] }, parameters: { specs: [], values: [], impossible } });
+  const pairOf = (a: Record<string, string>, b: Record<string, string>) => ({ base: sheetOf('r1'), other: sheetOf('r2'), baseReport: held(a), otherReport: held(b) }) as unknown as Parameters<typeof noEvidence>[0];
+  const bad = pairOf({ 'unit.V1.gap': 'V1 gap is 0 mm, and it has to be above zero.' }, {});
+  check('a side given a value no unit can have is named as no evidence, and a comparison of two sound runs says nothing of it',
+    noEvidence(bad).length === 1 && noEvidence(bad)[0].startsWith('The baseline is no evidence of an effect. V1 gap is 0 mm') && limitsOf(bad, [], []).clear === null && noEvidence(pairOf({}, {})).length === 0 && limitsOf(pairOf({}, {}), [], []).clear !== null, JSON.stringify(noEvidence(bad)));
 }
 
 {
@@ -2740,6 +2767,8 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
   check('the service’s words are read in the units of the sheet, and a difference of two temperatures stays one',
     inUnits('1,000,000 kg/hr enters at 283.15 K', 'plant') === '1,000 t/h enters at 10.0 °C' && inUnits('-7,200 kJ/hr', 'plant') === '−2 kW' && inUnits('283.15 K', 'plant', true) === '10.0 °C'
       && inUnits('10 K apart', 'plant') === '10 K apart' && inUnits('5 m3/hr', 'plant') === '5 m³/h' && inUnits('1,000,000 kg/hr', 'recorded') === '1,000,000 kg/h');
+  check('two amounts in one sentence that differ are told apart, however close they lie', inUnits('at 1 it is 0.111112 USD/kg, and at 2 it is 0.111121 USD/kg, beside 0.2 USD/kg', 'plant') === 'at 1 it is $0.111112/kg, and at 2 it is $0.111121/kg, beside $0.2/kg'
+    && inUnits('from 300.001 K to 300.002 K', 'plant') === 'from 26.851 °C to 26.852 °C' && inUnits('7,200 kJ/hr here and 7,200 kJ/hr there', 'plant') === '2 kW here and 2 kW there', inUnits('at 1 it is 0.111112 USD/kg, and at 2 it is 0.111121 USD/kg, beside 0.2 USD/kg', 'plant'));
   const { paired, putIn } = await import('../src/workspace/format');
   const eq = (text: string) => putIn(text, 'plant');
   check('an equation’s numbers are read in the units of the sheet: a sum on the unit of its largest term, a share of one amount as an amount',
@@ -2784,7 +2813,7 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
   check('with nothing open, or the same in both, it says nothing more', askedOf(pair(null), 'plant') === null && askedOf(pair('unit:X1:derived.duty', sheet(-2, 300)), 'plant') === null);
   const c = pair('unit:X1:design.T');
   const held = diffsOf(c, 'process', 'massFlow', 'plant');
-  const set = [{ key: 'X1.T', target: 'unit:X1', label: 'T', unit: 'K', a: 310, b: 300 }] as unknown as Parameters<typeof marksOf>[5];
+  const set = [{ key: 'X1.T', target: 'unit:X1', label: 'T', unit: 'K', spec: { key: 'X1.T', unit: 'K' }, a: 310, b: 300 }] as unknown as Parameters<typeof marksOf>[5];
   const marks = marksOf(c.other, [], held, new Set(), 0, set, 'plant');
   check('an input a person had open is told once, as what was set', held.size === 1 && marks.set.size === 1 && marks.diff.size === 0, JSON.stringify([[...held], [...marks.set]]));
 }

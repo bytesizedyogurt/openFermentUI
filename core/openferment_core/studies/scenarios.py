@@ -44,7 +44,7 @@ from ..basis import InputRefused, resolved
 from ..db import models as t
 from ..db import rows
 from ..engine import EngineRefused, biosteam, library, runs
-from ..models import EngineInput, RunReport, ScenarioCreate, ScenarioValue, StudyScenario
+from ..models import EngineInput, ParameterSpec, RunReport, ScenarioCreate, ScenarioValue, StudyScenario
 
 KIND = "engine"
 PREFIX = "ssc-"
@@ -75,7 +75,8 @@ def _checked(asked: ScenarioCreate) -> list[ScenarioValue]:
     """The plant, the configuration and each value against what the plant
     reads back, in the configuration its run runs in (the one named, else
     its default: engine/biosteam.py `default_configuration`): its key, its
-    unit and its kind; a deposition's reading looked up in the project's
+    unit, its kind and its limits (`library.limits_check`); a deposition's
+    reading looked up in the project's
     depositions (basis.resolved), its unit one that converts into the
     parameter's. The values as the scenario keeps them: each as asked, a
     reading's depositor and time filled from the rows."""
@@ -100,10 +101,12 @@ def _checked(asked: ScenarioCreate) -> list[ScenarioValue]:
         q = v.quantity
         if q.origin is not None and q.origin.kind == "measurement":
             try:
-                reading = resolved(EngineInput(name=v.key, quantity=q), spec.unit).quantity.origin
+                looked_up = resolved(EngineInput(name=v.key, quantity=q), spec.unit).quantity
             except InputRefused as e:
                 raise ScenarioRefused(str(e)) from None
+            reading = looked_up.origin
             assert reading is not None  # the lookup answers the reading's origin
+            _possible(spec, v.key, looked_up.value)
             kept.append(v.model_copy(update={"quantity": q.model_copy(update={"origin": q.origin.model_copy(
                 update={"by": reading.by, "at": reading.at})})}))
             continue
@@ -112,8 +115,16 @@ def _checked(asked: ScenarioCreate) -> list[ScenarioValue]:
         if q.basis is not None:
             raise ScenarioRefused(f"{v.key}: a library plant's parameter is set in its own unit, which says what it "
                                   f"is reckoned on; the scenario's value also carries the basis {q.basis!r}")
+        _possible(spec, v.key, q.value)
         kept.append(v)
     return kept
+
+
+def _possible(spec: ParameterSpec, key: str, value: object) -> None:
+    """A value its parameter can have, or the refusal naming the field, the value and what it has to be."""
+    impossible = library.limits_check(spec, value)
+    if impossible:
+        raise ScenarioRefused(f"{key}: {impossible}")
 
 
 async def _put(project_id: str, scenario: StudyScenario, by: str) -> None:
@@ -180,12 +191,14 @@ def run(sid: str, *, by: str = "") -> RunReport:
     for a library plant (engine/biosteam.py `run_plant`), and the run's id
     kept with it. A plant's refusal is the run's receipt (engine/runs.py)
     and refused here in the plant's words; a value its plant's parameters
-    refuse before anything runs keeps nothing and is refused in words."""
+    refuse before anything runs keeps nothing and is refused in words, one the
+    project kept before that value was refused among them. A scenario kept
+    before its plant's list named a unit runs as it did (`kept`)."""
     scenario = get(sid)
     who = (by or "").strip() or "this browser"
     try:
         report = biosteam.run_plant(scenario.plant, scenario.configuration, inputs(scenario), by=who,
-                                    scenario_id=scenario.id)
+                                    scenario_id=scenario.id, kept=True)
     except runs.RunRefused as e:
         _kept(scenario, e.run_id, who)
         raise

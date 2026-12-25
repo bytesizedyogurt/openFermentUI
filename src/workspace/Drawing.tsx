@@ -185,7 +185,7 @@ export const UnitNode = memo(function UnitNode({ node, view, s, detail, dim, vio
       {mark.draft.has(node.ref) && <rect className="of-proposed" x={body.x - 9} y={body.y - 9} width={body.w + 18} height={body.h + 18} rx={8} strokeWidth={2 * s} strokeDasharray={`${3 * s} ${4 * s}`} />}
       {mark.finding.has(node.ref) && (
         <path className="of-finding" transform={`translate(${said ? tag.x + tag.w + 12 * near : body.x + body.w} ${said ? level : body.y}) scale(${near})`} d="M0 -8L8 6H-8ZM0 -2.6V1.4M0 3.7V3.8" strokeWidth={1.4}>
-          <title>The format check has a finding here</title>
+          <title>{mark.never.has(node.ref) ? 'An input here has a value no unit can have' : 'The format check has a finding here'}</title>
         </path>
       )}
       {mark.pinned.has(node.ref) && <PinMark x={said ? tag.x - 14 * near : body.x - 12 * near} y={said ? level : body.y} s={near} />}

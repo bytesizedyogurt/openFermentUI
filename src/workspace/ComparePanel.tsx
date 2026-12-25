@@ -10,10 +10,10 @@ import { cx } from '@/components/ui';
 import { plantName, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
 import { Reading, Section, Tag, refWords } from './bits';
 import { runName as nameIn } from './Chrome';
-import { differenceOf, limitsOf, movedOn, pairsAt, pairsOf, unmatchedIn, type Difference, type Pair, type Unmatched } from './compare';
+import { differenceOf, limitsOf, movedOn, noEvidence, pairsAt, pairsOf, unmatchedIn, type Difference, type Pair, type Unmatched } from './compare';
 import { NameHere } from './DraftReview';
 import { paired, plural, recorded, showValue } from './format';
-import { givenBy, inputName, inputShown, outsideBounds, writtenIn } from './inputs';
+import { givenBy, impossible, inputName, inputShown, outsideBounds, writtenIn, type Spec } from './inputs';
 import { useKeptFocus } from './keepFocus';
 import { keepNow } from './keepPin';
 import { samePlant } from './marks';
@@ -116,17 +116,20 @@ function Pairs({ pairs, none, most = 40 }: { pairs: Pair[]; none?: string; most?
   );
 }
 
-/** One run's own value of an input, with who gave it and any bound it lies past. */
-function Given({ value, of, origin, outside }: { value: SheetValue['value']; of: { key: string; unit: string; written: string }; origin: string; outside: string | null }) {
-  const s = inputShown(value, of, useSheet((x) => x.units));
+/** One run's own value of an input, with who gave it and any limit or bound it lies past. */
+function Given({ value, of, origin }: { value: SheetValue['value']; of: Spec & { written: string }; origin: string }) {
+  const units = useSheet((x) => x.units);
+  const s = inputShown(value, of, units);
+  const never = impossible(of, value, units);
+  const outside = never ? `It ${never}.` : outsideBounds(of, value, units);
   return (
-    <span className="flex-1 min-w-0">
+    <span className="flex-1 min-w-0" data-impossible={!!never || undefined}>
       <span title={recorded({ value, unit: of.written })}>
         <span className="font-num">{s.text}</span>
         {s.unit && <span className="text-ink-soft ml-1">{s.unit}</span>}
       </span>
       <span className="block text-[12px] leading-[16px] text-ink-soft">{givenBy(origin)}</span>
-      {outside && <span className="block text-[12px] leading-[16px] text-signal-warn mt-0.5">{outside}</span>}
+      {outside && <span className={cx('block text-[12px] leading-[16px] mt-0.5', never ? 'text-signal-error' : 'text-signal-warn')}>{outside}</span>}
     </span>
   );
 }
@@ -191,6 +194,7 @@ export function ComparePanel() {
   const inputs = useMemo(() => changedInputs(c), [c]);
   const unmatched = useMemo(() => unmatchedIn(c), [c]);
   const limits = useMemo(() => limitsOf(c, inputs, unmatched), [c, inputs, unmatched]);
+  const never = useMemo(() => noEvidence(c), [c]);
   const same = samePlant(c);
   const results = useMemo(() => {
     const all = pairsOf(base.results, other.results);
@@ -313,6 +317,15 @@ export function ComparePanel() {
           <PinIcon size={13} aria-hidden /> Keep under Pins
         </button>
       </div>
+      {never.length > 0 && (
+        <div className="mt-3 rounded-lg border border-signal-error/50 p-3 text-[13px] leading-[19px]" role="note" data-testid="compare-impossible">
+          {never.map((w) => (
+            <p key={w} className="flex gap-2">
+              <TriangleAlert size={14} className="text-signal-error shrink-0 mt-[3px]" aria-hidden /> <span>{w}</span>
+            </p>
+          ))}
+        </div>
+      )}
       {keeping === 'name' && !reviewer && (
         <div className="mt-2 text-[13px]">
           A comparison is kept in a person’s name.
@@ -344,9 +357,9 @@ export function ComparePanel() {
                 <div key={i.key} className="py-1.5 text-[13px] leading-[19px] border-b border-line last:border-0" data-testid="set-row" data-key={i.key}>
                   <Named name={inputName(i.key, i.spec.label, base)} at={i.target} />
                   <div className="flex items-start gap-2 mt-0.5">
-                    <Given value={i.a} of={{ ...i.spec, written: writtenIn(i.spec, base) }} origin={i.aOrigin} outside={outsideBounds(i.spec, i.a, s.units)} />
+                    <Given value={i.a} of={{ ...i.spec, written: writtenIn(i.spec, base) }} origin={i.aOrigin} />
                     <ArrowRight size={12} className="text-ink-soft shrink-0 mt-1" aria-label="to" />
-                    <Given value={i.b} of={{ ...i.spec, written: writtenIn(i.spec, base) }} origin={i.bOrigin} outside={outsideBounds(i.spec, i.b, s.units, i.a)} />
+                    <Given value={i.b} of={{ ...i.spec, written: writtenIn(i.spec, base) }} origin={i.bOrigin} />
                   </div>
                 </div>
               ))

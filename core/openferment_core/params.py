@@ -35,6 +35,9 @@ served; no screen writes a form for a parameter of its own.
     bounds_check(spec, value) the warning in words when a value lies outside
                               the spec's bounds; the value is kept, never
                               clamped (D4)
+    limits_check(spec, value) the refusal in words when a value cannot be one
+                              of the input's at all; every door calls it
+                              before anything runs
     basis_inputs(specs, values)
                               one BasisInput per value with its source; an
                               override is an `assumption` naming the person
@@ -109,6 +112,7 @@ from .models import (
     ParamResolveResult,
     ParamScope,
 )
+from .workers.design_inputs import Limits, refused
 
 
 class ParamRefused(ValueError):
@@ -346,6 +350,24 @@ def bounds_check(spec: ParameterSpec, value: Any, low: float | None = None, high
         return None
     return (f"{spec.label}: {' and '.join(outside)}, lies outside its bounds, {span} ({spec.boundsReason}); "
             "it is kept as given and the basis records it")
+
+
+def called(spec: ParameterSpec) -> str:
+    """A parameter as a sentence names it: `D402: tray_spacing` is D402 tray spacing."""
+    return re.sub(r":\s+", " ", spec.label).replace("_", " ")
+
+
+def limits_check(spec: ParameterSpec, value: Any) -> str | None:
+    """Words when a value cannot be one of the input's at all
+    (`ParameterSpec.limits`): the input, the value and what it has to be. None
+    when it can, for a word, and for a spec with no limits. A bound flags a
+    value and lets it run; a limit refuses it before anything runs."""
+    lim = spec.limits
+    if lim is None or not _is_number(value):
+        return None
+    said = refused(Limits(lim.words, lim.why, above=lim.above, at_least=lim.atLeast, below=lim.below, at_most=lim.atMost,
+                          whole=lim.whole), float(value), spec.unit)
+    return f"{called(spec)} {said}." if said else None
 
 
 def _waiting_words(spec: ParameterSpec, *, readings: bool = False) -> str:

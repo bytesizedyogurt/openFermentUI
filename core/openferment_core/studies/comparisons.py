@@ -173,6 +173,22 @@ def _declares(a: Artifact, key: str) -> bool:
     return a.tool == library.LIBRARY_RUN and any(p.get("key") == key for p in a.output.get("parameters") or [])
 
 
+def _counted_in(arts: list[Artifact], key: str) -> str | None:
+    """The unit BioSTEAM counts a design input in, where a compared run set it
+    in that unit and the plants' kept lists still have the word its name was
+    listed under (`library.unit_of`): each library run's number is in it, so
+    the row reads in one unit. None when every cell's own word stands, as it
+    does for runs kept before the list named the unit."""
+    for a in arts:
+        if a.tool != library.LIBRARY_RUN:
+            continue
+        own = next((i for i in a.inputs if i.name == key and is_set(i.source)), None)
+        p = next((p for p in a.output.get("parameters") or [] if p.get("key") == key), None)
+        if own is not None and p is not None and own.unit == library.unit_of(p) != p.get("unit"):
+            return own.unit
+    return None
+
+
 # A run's cell for a value it holds none of (`study comparison 2`).
 NO_VALUE = {"value": None, "unit": None, "origin": None, "by": None}
 
@@ -192,12 +208,13 @@ def _set_values(arts: list[Artifact]) -> list[dict[str, Any]]:
         keys += [i.name for i in a.inputs if is_set(i.source) and i.name not in keys]
     out = []
     for key in keys:
-        cells = []
+        cells, counted = [], _counted_in(arts, key)
         for a in arts:
             own = next((i for i in a.inputs if i.name == key and is_set(i.source)), None)
+            in_it = counted if a.tool == library.LIBRARY_RUN else None
             if own is not None:
                 origin = origin_of(own.source)
-                cell = {"value": own.value, "unit": own.unit, "origin": origin.kind, "by": origin.by}
+                cell = {"value": own.value, "unit": own.unit if in_it is None else in_it, "origin": origin.kind, "by": origin.by}
                 # A reading names itself, so the cell traces to its deposition without the runs.
                 cells.append({**cell, "ref": origin.ref} if origin.kind == "measurement" else cell)
                 continue
@@ -207,7 +224,7 @@ def _set_values(arts: list[Artifact]) -> list[dict[str, Any]]:
             plant = next((i for i in a.inputs if i.name == "plant"), None)
             default = (a.output.get("libraryDefaults") or {}).get(key)
             unit = next((p.get("unit") for p in a.output.get("parameters") or [] if p.get("key") == key), None)
-            cells.append({"value": default, "unit": unit, "origin": "library-default",
+            cells.append({"value": default, "unit": unit if in_it is None else in_it, "origin": "library-default",
                           "by": plant.source.id if plant is not None else None})
         out.append({"key": key, "values": cells})
     return out

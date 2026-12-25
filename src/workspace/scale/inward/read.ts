@@ -25,6 +25,8 @@ export interface Body {
   diameter: Len | null;
   wall: Len | null;
   spacing: Len | null;
+  /** Why a body with counted stages has no spacing to draw its trays by. */
+  noSpacing: string | null;
   weir: Len | null;
   /** The clear heights over the top tray and under the bottom one, where they give the recorded height back. */
   above: Len | null;
@@ -83,6 +85,7 @@ function body(r: Raw, i: number): Body {
     diameter: len(r.diameter),
     wall: len(r.wall),
     spacing: len(r.spacing),
+    noSpacing: str(r.noSpacing),
     weir: len(r.weir),
     above: len(r.above),
     below: len(r.below),

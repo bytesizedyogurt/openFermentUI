@@ -24,7 +24,7 @@ import { getSheet, loopOf, parseRef, probe as askProbe, targetOf, traceValue, ty
 import { useStore } from '@/store';
 import type { Units } from './format';
 import { areasAt, onLoop, realRef, type Walk } from './graph';
-import { inputWords } from './inputs';
+import { inListed, inputWords } from './inputs';
 import { parameterTarget } from './lens';
 import { opensGrouped, type Scope } from './plan';
 
@@ -73,6 +73,8 @@ export interface Change {
   note: string;
   /** The unit the sheet writes it in, where the parameter list leaves one out. */
   written?: string;
+  /** What stands after a number that has no unit: “shells”, “of the tray spacing”. */
+  noun?: string | null;
   /** The model that proposed the value, while it stands as proposed; a value a person set names no model. */
   estimate?: string | null;
 }
@@ -892,13 +894,13 @@ export const useSheet = create<SheetState>((set, get) => {
       const note = d.note.trim() || null;
       try {
         // A scenario's values lie over the package's own, so what the baseline set goes in with the draft's changes.
+        const report = s.report?.run.id === d.baseRunId ? s.report : await runReport(d.baseRunId);
         let set: ScenarioValue[];
         if (sheet.scenarioId) {
           const base = s.scenarios?.find((x) => x.id === sheet.scenarioId) ?? (await listScenarios()).find((x) => x.id === sheet.scenarioId);
           if (!base) throw new Error('The scenario behind this run could not be read, so its values cannot be carried into a new one.');
           set = base.values;
         } else {
-          const report = s.report?.run.id === d.baseRunId ? s.report : await runReport(d.baseRunId);
           const keys = new Set(report.parameters?.specs.map((p) => p.key));
           set = report.run.inputs.filter((i) => keys.has(i.name) && i.quantity.origin && SET_BY.has(i.quantity.origin.kind)).map((i) => ({ key: i.name, quantity: i.quantity }));
         }
@@ -909,7 +911,7 @@ export const useSheet = create<SheetState>((set, get) => {
             key: c.key,
             quantity: { value: c.value, unit: c.unit, origin: { kind: c.estimate ? ('model-estimate' as const) : ('person-assumption' as const), by: c.estimate || by, at: c.at, note: c.note.trim() || note } },
           })),
-        ];
+        ].map((v) => inListed(v, report));
         const scenario = await makeScenario({ title: d.title.trim() || draftTitle(d.changes), plant: sheet.plant, configuration: sheet.configuration, values, note, by });
         put({ scenarioId: scenario.id });
         const rep = await runScenario(scenario.id, by);

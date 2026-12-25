@@ -66,45 +66,45 @@ const PRETTY = new Map<string, string>([
 export const prettyUnit = (u: string) => PRETTY.get(u) ?? u.replace(/\^2|(?<=\b[kcmn]?m)2\b/g, '²').replace(/\^3|(?<=\b[kcmn]?m)3\b/g, '³');
 
 /** Money, its sign before the currency's. An amount under a thousandth is written out: a price is read in figures. */
-const usd = (n: number) => {
+const usd = (n: number, figures = 4) => {
   const a = Math.abs(n);
-  return `${n < 0 ? '−' : ''}$${a >= 1e-6 && a < 1e-3 ? a.toLocaleString('en-US', { maximumSignificantDigits: 4 }) : num(a)}`;
+  return `${n < 0 ? '−' : ''}$${a >= 1e-6 && a < 1e-3 ? a.toLocaleString('en-US', { maximumSignificantDigits: figures }) : num(a, figures)}`;
 };
 
 /** A number in its own unit, as a person at the plant reads it. */
-export function show(value: number, unit: string, units: Units = 'plant'): Shown {
+export function show(value: number, unit: string, units: Units = 'plant', figures = 4): Shown {
   if (units === 'recorded') return { text: num(value, 6), unit: prettyUnit(unit) };
   const a = Math.abs(value);
   switch (unit) {
     case 'K':
-      return { text: fixed(value - 273.15, 1), unit: '°C' };
+      return { text: fixed(value - 273.15, figures > 4 ? 3 : 1), unit: '°C' };
     case 'Pa':
-      return { text: num(value / 1e5), unit: 'bar' };
+      return { text: num(value / 1e5, figures), unit: 'bar' };
     case 'kg/hr':
     case 'kg/h':
-      return a >= 1000 ? { text: num(value / 1000), unit: 't/h' } : { text: num(value), unit: 'kg/h' };
+      return a >= 1000 ? { text: num(value / 1000, figures), unit: 't/h' } : { text: num(value, figures), unit: 'kg/h' };
     case 'kJ/hr':
     case 'kJ/h': {
       const kw = value / HOUR;
-      return Math.abs(kw) >= 1000 ? { text: num(kw / 1000), unit: 'MW' } : { text: num(kw), unit: 'kW' };
+      return Math.abs(kw) >= 1000 ? { text: num(kw / 1000, figures), unit: 'MW' } : { text: num(kw, figures), unit: 'kW' };
     }
     case 'kW':
-      return a >= 1000 ? { text: num(value / 1000), unit: 'MW' } : { text: num(value), unit: 'kW' };
+      return a >= 1000 ? { text: num(value / 1000, figures), unit: 'MW' } : { text: num(value, figures), unit: 'kW' };
     case '$':
     case 'USD':
-      return a >= 1e6 ? { text: usd(value / 1e6), unit: 'million' } : { text: usd(value), unit: '' };
+      return a >= 1e6 ? { text: usd(value / 1e6, figures), unit: 'million' } : { text: usd(value, figures), unit: '' };
     case 'USD/yr':
     case '$/yr':
-      return a >= 1e6 ? { text: usd(value / 1e6), unit: 'million/yr' } : { text: usd(value), unit: '/yr' };
+      return a >= 1e6 ? { text: usd(value / 1e6, figures), unit: 'million/yr' } : { text: usd(value, figures), unit: '/yr' };
     case 'USD/kg':
     case 'USD/gal':
     case 'USD/kWh':
     case '$/kg':
     case '$/gal':
     case '$/kWh':
-      return { text: usd(value), unit: unit.replace(/^(USD|\$)/, '') };
+      return { text: usd(value, figures), unit: unit.replace(/^(USD|\$)/, '') };
     default:
-      return { text: num(value), unit: prettyUnit(unit) };
+      return { text: num(value, figures), unit: prettyUnit(unit) };
   }
 }
 
@@ -124,30 +124,46 @@ export function showChange(delta: number, unit: string, units: Units = 'plant'):
   return { ...s, text: delta > 0 ? `+${s.text}` : s.text };
 }
 
-/** What a reading is written from: a value, its unit, and whatever names it carries. */
+/** What a reading is written from: a value, its unit, what the unit rests on, and whatever names it carries. */
 export interface Named extends Pick<SheetValue, 'value' | 'unit'> {
   ref?: string | null;
   key?: string | null;
   label?: string | null;
+  unitBasis?: SheetValue['unitBasis'];
+  impossible?: string | null;
 }
+
+/** What stands after a number that has no unit: “of the tray spacing”, “shells”. */
+const nounOf = (v: Named): string => (typeof v.value === 'number' && !v.unit && v.unitBasis?.noun) || '';
 
 export function showValue(v: Named, units: Units = 'plant'): Shown {
   if (v.value === null || v.value === undefined) return { text: 'not stated', unit: '' };
   if (typeof v.value === 'boolean') return { text: v.value ? 'yes' : 'no', unit: '' };
   if (typeof v.value === 'string') return { text: v.value, unit: prettyUnit(v.unit) };
   if (v.unit === 'K' && isDifference(v.ref, v.key, v.label)) return { text: num(v.value, 3), unit: 'K' };
-  return show(v.value, v.unit, units);
+  const s = show(v.value, v.unit, units);
+  return s.unit ? s : { ...s, unit: nounOf(v) };
 }
 
 /** A sentence or a fact of the service's with its amounts in the units the sheet is read in. A temperature is one where the
  *  words say what stands at it; a difference of two, such as “10 K apart”, stays as written. */
 export function inUnits(text: string, units: Units, alone = false): string {
   const n = String.raw`([-−]?\d[\d,]*(?:\.\d+)?(?:e[-+]?\d+)?)`;
-  const amount = (at: string, unit: string) => words(show(Number(at.replace(/,/g, '').replace('−', '-')), unit, units));
-  const said = text
+  const read = (at: string) => Number(at.replace(/,/g, '').replace('−', '-'));
+  // Two amounts that differ are never said alike: where four figures would make them one, both take six.
+  const alike = new Map<string, Set<number>>();
+  const amount = (at: string, unit: string) => {
+    const plain = words(show(read(at), unit, units));
+    const same = alike.get(plain) ?? new Set<number>();
+    alike.set(plain, same.add(read(at)));
+    return same.size > 1 ? words(show(read(at), unit, units, 6)) : plain;
+  };
+  const put = () => text
     .replace(new RegExp(`${n} (kg/hr?|kJ/hr?|kW|Pa|USD/yr|USD/kg|USD/gal|USD/kWh|USD)(?![\\w/·])`, 'g'), (_, at: string, unit: string) => amount(at, unit))
     .replace(new RegExp(`${n} (kmol/hr?|m3/hr?|kg/m3|nm3|m3|hr)(?![\\w/·])`, 'g'), (_, at: string, unit: string) => `${at.replace(/^-/, '−')} ${prettyUnit(unit)}`)
     .replace(new RegExp(`(\\b(?:at|from|to|and) )${n} K(?![\\w/·])`, 'g'), (_, lead: string, at: string) => lead + amount(at, 'K'));
+  put();
+  const said = put();
   const only = alone && new RegExp(`^${n} K$`).exec(said);
   return (only ? amount(only[1], 'K') : said).replace(/(^|[\s(])-(?=\d)/g, '$1−').replace(/(\d) %/g, '$1\u00a0%').replace(/kJ\/kg\/K/g, 'kJ/(kg·K)');
 }
@@ -170,8 +186,10 @@ export function putIn(text: string, units: Units): string {
   return `${tidy(body.replace(N, (t) => num(of(t) / WORTH[as])))} ${as}`;
 }
 
-/** Whether a number stands for a size that has to have a unit and the record writes none, so the reading says so. */
-export const lacksUnit = (v: Named): boolean => typeof v.value === 'number' && !v.unit && /\b(pressure|spacing|height|length|diameter|weight|thickness|time|area|transfer coefficient|mean temperature difference)$/i.test(v.label ?? '');
+/** Whether a number stands for a size that has to have a unit and neither its record nor its engine gives one, so the reading says so. */
+export const lacksUnit = (v: Named): boolean =>
+  typeof v.value === 'number' && !v.unit && (v.unitBasis ? v.unitBasis.source === 'open' : SIZED.test(v.label ?? ''));
+const SIZED = /\b(pressure|spacing|height|length|diameter|weight|thickness|time|area|transfer coefficient|mean temperature difference)$/i;
 
 export const words = (s: Shown) => (s.unit ? `${s.text}${s.unit.startsWith('/') ? '' : ' '}${s.unit}` : s.text);
 

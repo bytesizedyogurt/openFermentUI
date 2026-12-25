@@ -13,6 +13,8 @@ import { call } from './http';
 type S = components['schemas'];
 
 export type FlowsheetSheet = S['FlowsheetSheet'];
+/** A finding of the sheet's own: an input the record holds at a value no unit of its class can have (engine/sheet.py). */
+export const isImpossible = (f: S['SheetFinding']): boolean => f.checkId === 'INPUT-LIMITS';
 export type SheetUnit = S['SheetUnit'];
 export type SheetStream = S['SheetStream'];
 export type SheetValue = S['SheetValue'];

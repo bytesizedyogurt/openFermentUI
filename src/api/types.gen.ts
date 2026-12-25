@@ -4585,6 +4585,7 @@ export interface components {
             key: string;
             /** Label */
             label: string;
+            limits: components["schemas"]["ValueLimits"] | null;
             /** Max */
             max: number | null;
             /** Min */
@@ -4609,6 +4610,7 @@ export interface components {
             symbol: string;
             /** Unit */
             unit: string;
+            unitBasis: components["schemas"]["UnitBasis"] | null;
             /** Value */
             value: number | string | null;
         };
@@ -6777,6 +6779,10 @@ export interface components {
          * @description GET /api/params/{scope}: a scope's specs with their current values.
          */
         ParamScope: {
+            /** Impossible */
+            impossible: {
+                [key: string]: string;
+            };
             /**
              * Kind
              * @enum {string}
@@ -6798,8 +6804,8 @@ export interface components {
         /**
          * ParameterSpec
          * @description One parameter as its model, unit or flowsheet declares it. No value
-         *     lives here but the stated convention and the bounds, each with its
-         *     reason.
+         *     lives here but the stated convention, the bounds and the limits, each with
+         *     its reason.
          */
         ParameterSpec: {
             /** Boundsreason */
@@ -6818,6 +6824,7 @@ export interface components {
             key: string;
             /** Label */
             label: string;
+            limits: components["schemas"]["ValueLimits"] | null;
             /** Max */
             max: number | null;
             /** Min */
@@ -6838,6 +6845,7 @@ export interface components {
             symbol: string;
             /** Unit */
             unit: string;
+            unitBasis: components["schemas"]["UnitBasis"] | null;
         };
         /**
          * ParameterValue
@@ -8684,7 +8692,8 @@ export interface components {
          * @description One shell drawn to scale: a column, a section of a divided one, a
          *     reactor. `length` runs along its axis; `trays` is how many tray spacings
          *     its height holds, with the clear heights under and over them, given where
-         *     they give the recorded height back.
+         *     they give the recorded height back. `noSpacing` says in a few words why a
+         *     body with counted stages has no `spacing`.
          */
         ScaleBody: {
             above: components["schemas"]["ScaleLength"] | null;
@@ -8695,6 +8704,8 @@ export interface components {
             /** Label */
             label: string;
             length: components["schemas"]["ScaleLength"] | null;
+            /** Nospacing */
+            noSpacing: string | null;
             openArea: components["schemas"]["ScaleSaid"] | null;
             spacing: components["schemas"]["ScaleLength"] | null;
             stages: components["schemas"]["ScaleSaid"] | null;
@@ -9242,7 +9253,9 @@ export interface components {
         };
         /**
          * SheetFinding
-         * @description A validator's finding, placed on the units and streams its words name.
+         * @description A validator's finding, placed on the units and streams its words name,
+         *     or the sheet's own (`INPUT-LIMITS`): an input the record holds at a value
+         *     no unit of its class can have.
          */
         SheetFinding: {
             /** Checkid */
@@ -9399,6 +9412,8 @@ export interface components {
              * @enum {string}
              */
             group: "input" | "result" | "utility" | "cost" | "derived" | "stream" | "run";
+            /** Impossible */
+            impossible: string | null;
             /** Label */
             label: string;
             /** Note */
@@ -9412,6 +9427,7 @@ export interface components {
              * @default
              */
             unit: string;
+            unitBasis: components["schemas"]["UnitBasis"] | null;
             /** Value */
             value: boolean | number | string | null;
         };
@@ -10831,6 +10847,29 @@ export interface components {
             remedy: string;
         };
         /**
+         * UnitBasis
+         * @description What the unit beside an input rests on. `file`: the record's file writes
+         *     it beside the value. `engine`: the engine's own source states what it
+         *     counts the input in, and `evidence` is the phrase that says so with the
+         *     file it stands in, while a record the engine wrote holds a bare number.
+         *     `open`: the engine's own words leave the unit unsettled, so none is given
+         *     and `words` say why. `noun` stands where a unit would for a number that
+         *     has none: `of the tray spacing`, `shells`.
+         */
+        UnitBasis: {
+            /** Evidence */
+            evidence: string | null;
+            /** Noun */
+            noun: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "file" | "engine" | "open";
+            /** Words */
+            words: string;
+        };
+        /**
          * UnitDefault
          * @description A parameter's default as the class gives it, read from its code in
          *     the worker, and where it was read; None when the class gives none or
@@ -11104,6 +11143,37 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * ValueLimits
+         * @description What a value has to be to be one of the input's at all, in the
+         *     parameter's own unit: what its engine refuses, and what the quantity's
+         *     meaning rules out. A value outside is refused before anything runs, and one
+         *     a record kept is named where it is read. A spec's `min` and `max` are its
+         *     customary bounds, and a value past those is flagged and runs. `words`
+         *     finish “it has to be …”, and `why` says what makes it so. `customary` is a
+         *     range the engine's own source gives and holds no value to, in words.
+         */
+        ValueLimits: {
+            /** Above */
+            above: number | null;
+            /** Atleast */
+            atLeast: number | null;
+            /** Atmost */
+            atMost: number | null;
+            /** Below */
+            below: number | null;
+            /** Customary */
+            customary: string | null;
+            /**
+             * Whole
+             * @default false
+             */
+            whole: boolean;
+            /** Why */
+            why: string | null;
+            /** Words */
+            words: string;
         };
         /**
          * ValueTrace

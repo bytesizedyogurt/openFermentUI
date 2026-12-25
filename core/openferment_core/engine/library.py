@@ -37,6 +37,7 @@ from __future__ import annotations
 import json
 import math
 import sys
+from collections.abc import Mapping
 from functools import cache
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -56,8 +57,11 @@ from ..models import (
     ParameterSpec,
     ParameterValue,
     RegressionCheck,
+    UnitBasis,
+    ValueLimits,
 )
-from ..workers import WorkerError
+from ..params import limits_check
+from ..workers import WorkerError, design_inputs
 from . import simulator
 
 SHELF_FILE = Path(__file__).with_name("library_shelf.json")
@@ -181,13 +185,16 @@ SHARES = ("tea.income_tax", "tea.startup_FOCfrac", "tea.startup_VOCfrac", "tea.s
           "tea.finance_fraction", ".V_wf", ".efficiency", ".moisture_content", "_split")
 DIMENSIONS = {"K": "temperature", "Pa": "pressure", "hr": "time", "yr": "time", "month": "time", "d/yr": "time",
               "kg/hr": "massFlow", "USD/kg": "price", "USD/kWh": "price", "USD/kmol": "price", "USD/kJ": "price",
-              "m3": "volume", "kW/m3": "powerPerVolume", "kJ/hr": "duty", "kW": "power"}
+              "m3": "volume", "kW/m3": "powerPerVolume", "kJ/hr": "duty", "kW": "power", "min": "time", "mm": "length",
+              "m": "length", "kW/m^2/K": "heatTransferCoefficient"}
 
 
 def _bounds(key: str, unit: str, kind: str) -> tuple[float | None, float | None, str]:
     """A parameter's bounds, conventions each with its reason (D4)."""
     if kind == "text":
         return None, None, "read back in words, never set: BioSTEAM states no choices for it here"
+    if unit in ("K", "Pa") and design_inputs.is_difference(key):
+        return None, None, "a difference of two temperatures or two pressures may be anything"
     if unit == "K":
         return 0.0, None, "a temperature lies above absolute zero"
     if unit == "Pa":
@@ -205,17 +212,54 @@ def _bounds(key: str, unit: str, kind: str) -> tuple[float | None, float | None,
     return None, None, "BioSTEAM states no bounds for this input, and none is set here"
 
 
+def unit_of(p: dict[str, Any]) -> str:
+    """The unit of a parameter the worker read back: for a unit's design
+    input the one BioSTEAM's own source counts it in (workers/design_inputs.py),
+    where a run's kept output holds the word its name was listed under."""
+    known = design_inputs.of_parameter(p["key"], p["note"]) if p["kind"] == "number" else None
+    return p["unit"] if known is None else known.unit or ""
+
+
+def unit_basis(d: design_inputs.DesignInput) -> UnitBasis:
+    """What the unit of a design input rests on, as a reader is told it."""
+    words, evidence = design_inputs.read_from(d)
+    return UnitBasis(source="open" if d.unit is None else "engine", words=words, evidence=evidence, noun=d.noun)
+
+
+def _limits(limits: design_inputs.Limits | None, customary: str | None) -> ValueLimits | None:
+    return None if limits is None else ValueLimits(
+        words=limits.words, why=limits.why, above=limits.above, atLeast=limits.at_least, below=limits.below,
+        atMost=limits.at_most, whole=limits.whole, customary=customary)
+
+
 def _spec(p: dict[str, Any]) -> ParameterSpec:
-    low, high, why = _bounds(p["key"], p["unit"], p["kind"])
+    """A parameter the worker read back, in its unit and under its limits, for a plant's list and a kept run's alike."""
+    number, unit = p["kind"] == "number", unit_of(p)
+    known = design_inputs.of_parameter(p["key"], p["note"]) if number else None
+    advice = known.advice if known is not None else None
+    limits = _limits(design_inputs.limits_of(p["key"], p["note"], unit), advice) if number else None
+    low, high, why = _bounds(p["key"], unit, p["kind"])
+    if low is None and high is None and limits is not None:
+        why = f"it has to be {limits.words}" + (f": {limits.why}" if limits.why else "")
+    if advice:
+        why = f"{why}. {advice}"
     return ParameterSpec(key=p["key"], label=p["label"], symbol="", gloss=p["note"],
-                         dimension=DIMENSIONS.get(p["unit"], "words" if p["kind"] == "text" else "number"),
-                         unit=p["unit"], min=low, max=high, group=p["group"], sourceRule=["library-default"],
+                         dimension=DIMENSIONS.get(unit, "number" if number else "words"),
+                         unit=unit, unitBasis=unit_basis(known) if known is not None else None, min=low, max=high,
+                         limits=limits, group=p["group"], sourceRule=["library-default"],
                          note=p["note"], boundsReason=why)
 
 
 def _value(p: dict[str, Any], source: BasisSource) -> ParameterValue:
     return ParameterValue(key=p["key"], value=p["value"], source=source, origin="library-default",
                           libraryDefault=p["value"], detail=p["note"])
+
+
+def kept_in(spec: ParameterSpec, unit: str) -> bool:
+    """Whether a value kept in `unit` is in the parameter's own: the unit it
+    has now, or the one its name was listed under when the value was kept. The
+    simulator was handed the number as it stood under either."""
+    return unit == spec.unit or unit == design_inputs.formerly(spec.key)
 
 
 _PARAMETERS: dict[tuple[str, str | None, str], LibraryParameters] = {}
@@ -269,10 +313,14 @@ def _override_input(o: Override, unit: str) -> BasisInput:
     return BasisInput(name=o.key, value=float(o.value), unit=unit, source=override_source(o))
 
 
-def run_inputs(plant_id: str, configuration: str | None, overrides: list[Override]) -> list[BasisInput]:
+def run_inputs(plant_id: str, configuration: str | None, overrides: list[Override],
+               as_kept: Mapping[str, str] | None = None) -> list[BasisInput]:
     """A library run's basis: the plant and its configuration, the simulator,
     the settings it builds under, each change it needs to build here, each
-    person's value, and the digits it keeps."""
+    person's value, and the digits it keeps. A value outside its parameter's
+    limits is refused here, whatever door it came by, so none reaches the
+    worker. `as_kept` names the unit a scenario kept before holds a key's
+    value in (`kept_in`), so its run is the one it had then."""
     entry = _runnable(plant_id, configuration)
     if configuration is None and entry.kind == "flowsheet":
         configuration = entry.defaultConfiguration  # the basis names the configuration it ran
@@ -288,10 +336,15 @@ def run_inputs(plant_id: str, configuration: str | None, overrides: list[Overrid
     twice = sorted({k for k in keys if keys.count(k) > 1})
     if twice:
         raise LibraryRefused(f"two overrides of {', '.join(twice)}: one person's value a parameter")
-    units = {s.key: s.unit for s in parameters(plant_id, configuration).specs} if overrides else {}
-    unknown = sorted(k for k in keys if k not in units)
+    specs = {s.key: s for s in parameters(plant_id, configuration).specs} if overrides else {}
+    unknown = sorted(k for k in keys if k not in specs)
     if unknown:
         raise LibraryRefused(f"{entry.module} has no parameter {', '.join(unknown)}")
+    for o in overrides:
+        impossible = limits_check(specs[o.key], o.value)
+        if impossible:
+            raise LibraryRefused(f"{o.key}: {impossible}")
+    units = {k: s.unit for k, s in specs.items()} | dict(as_kept or {})
     bst_v, tmo_v = _installed("biosteam"), _installed("thermosteam")
     built_by = (f"openFerment's flowsheet {entry.module}, composed by its recipe ({entry.recipe}) from the package's "
                 "factories, every number the package's" if entry.kind == "flowsheet" else

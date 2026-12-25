@@ -19,7 +19,8 @@ Proforma screens' rows in the same table are kind `proforma`):
 | `by`, `at` | Who made it, when |
 
 A scenario is checked against the plant's parameters when it is made: a key the plant does not
-read back, a unit it does not use, a parameter it reads back in words, a quantity carrying a
+read back, a unit it does not use, a value the input cannot have (`docs/api/runs.md`, Design
+inputs), a parameter it reads back in words, a quantity carrying a
 basis, or a key set twice is refused in words. A reading stands in its own unit where that unit
 converts into the parameter's (Measurements, below), and the run sets it in the parameter's. Running it makes an engine run on the biosteam
 engine's one path for a library plant (`engine/biosteam.py` `run_plant`, the path `POST
@@ -30,8 +31,10 @@ person's or a model's, `measured` when its values are readings beside records an
 defaults, and names the scenario (`scenarioId`). A plant that takes a configuration, made with none, is checked against its
 default's parameters (`engine/biosteam.py` `default_configuration`) and runs in its default, its
 `configuration` kept as made. A kept value its plant's parameters refuse when it is run (a key
-the plant no longer reads, a unit it no longer uses) is refused before anything runs, a 422 in
-words at the route and the tool's refusal in words, and keeps nothing.
+the plant no longer reads, a unit it no longer uses, a value the input cannot have) is refused before
+anything runs, a 422 in words at the route and the tool's refusal in words, and keeps nothing. A scenario
+kept before the plant's list named the unit of a design input holds its number with the word the list had
+then: it runs as the run it had, under that run's id.
 
 | Route | What it does |
 |---|---|
@@ -169,7 +172,7 @@ or 2 and their id. The artifact's output:
 |---|---|
 | `runs` | Each run's artifact id, plant (a contract engine's run names its thing, a Proforma run its flowsheet), configuration and provenance |
 | `rows` | `[{key, unit, values, change}]`: every output any run answers, each run's value (null for a run with no output of that key), and its relative change from the first run's. A library run's are every number of its price block (`price.<key>`, in BioSTEAM's TEA units) and of a flowsheet's outputs (`outputs.<key>`), read from its artifact as they have always been read; a run of any other engine's are its outputs.values (`values.<name>`, each in its unit; `docs/api/runs.md`, Outputs), a value named `price.<key>` or `outputs.<key>` in the library's row of that key. A key the runs state in two or more units has a row a unit, standing together in the order the runs give the units, each run's value in the row of the unit it states and null in the others, so each change is reckoned within one unit; a row in a unit the first run states no value in holds no change |
-| `values` | `[{key, values: [{value, unit, origin, by}]}]`: every value any run set for itself (`basis.is_set`: a person's assumption, a model's estimate, a deposition's reading; a contract engine's run's by its basis name, `value <key>`), each run's value with its origin, a reading's cell with its `ref` beside. At version 1, a run that set none has the library's own default (`library-default`, `by` the package module). At version 2, a library run that set none has that default where its plant declares the value, and every other cell of a value its run holds none of has `value`, `unit`, `origin` and `by` null: a contract engine's artifact keeps no default. At version 3, the cells are version 1's for library runs alone and version 2's for a comparison that holds a run of another engine |
+| `values` | `[{key, values: [{value, unit, origin, by}]}]`: every value any run set for itself (`basis.is_set`: a person's assumption, a model's estimate, a deposition's reading; a contract engine's run's by its basis name, `value <key>`), each run's value with its origin, a reading's cell with its `ref` beside. At version 1, a run that set none has the library's own default (`library-default`, `by` the package module). Where a run set a design input in the unit BioSTEAM counts it in, every library run's cell of that row is in it. At version 2, a library run that set none has that default where its plant declares the value, and every other cell of a value its run holds none of has `value`, `unit`, `origin` and `by` null: a contract engine's artifact keeps no default. At version 3, the cells are version 1's for library runs alone and version 2's for a comparison that holds a run of another engine |
 
 A run its plant refused has no artifact and is refused here in words; so are one run alone, a run
 named twice, and a run the project does not hold.

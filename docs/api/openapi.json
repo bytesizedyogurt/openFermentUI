@@ -4258,6 +4258,16 @@
             "title": "Label",
             "type": "string"
           },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueLimits"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "max": {
             "anyOf": [
               {
@@ -4337,6 +4347,16 @@
             "title": "Unit",
             "type": "string"
           },
+          "unitBasis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnitBasis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "value": {
             "anyOf": [
               {
@@ -4359,8 +4379,10 @@
           "gloss",
           "dimension",
           "unit",
+          "unitBasis",
           "min",
           "max",
+          "limits",
           "step",
           "scale",
           "group",
@@ -10167,6 +10189,13 @@
       "ParamScope": {
         "description": "GET /api/params/{scope}: a scope's specs with their current values.",
         "properties": {
+          "impossible": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Impossible",
+            "type": "object"
+          },
           "kind": {
             "enum": [
               "fermos-family",
@@ -10223,13 +10252,14 @@
           "specs",
           "values",
           "waiting",
-          "notes"
+          "notes",
+          "impossible"
         ],
         "title": "ParamScope",
         "type": "object"
       },
       "ParameterSpec": {
-        "description": "One parameter as its model, unit or flowsheet declares it. No value\nlives here but the stated convention and the bounds, each with its\nreason.",
+        "description": "One parameter as its model, unit or flowsheet declares it. No value\nlives here but the stated convention, the bounds and the limits, each with\nits reason.",
         "properties": {
           "boundsReason": {
             "title": "Boundsreason",
@@ -10282,6 +10312,16 @@
           "label": {
             "title": "Label",
             "type": "string"
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueLimits"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "max": {
             "anyOf": [
@@ -10350,6 +10390,16 @@
           "unit": {
             "title": "Unit",
             "type": "string"
+          },
+          "unitBasis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnitBasis"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -10359,8 +10409,10 @@
           "gloss",
           "dimension",
           "unit",
+          "unitBasis",
           "min",
           "max",
+          "limits",
           "step",
           "scale",
           "group",
@@ -15323,7 +15375,7 @@
         "type": "object"
       },
       "ScaleBody": {
-        "description": "One shell drawn to scale: a column, a section of a divided one, a\nreactor. `length` runs along its axis; `trays` is how many tray spacings\nits height holds, with the clear heights under and over them, given where\nthey give the recorded height back.",
+        "description": "One shell drawn to scale: a column, a section of a divided one, a\nreactor. `length` runs along its axis; `trays` is how many tray spacings\nits height holds, with the clear heights under and over them, given where\nthey give the recorded height back. `noSpacing` says in a few words why a\nbody with counted stages has no `spacing`.",
         "properties": {
           "above": {
             "anyOf": [
@@ -15372,6 +15424,17 @@
                 "type": "null"
               }
             ]
+          },
+          "noSpacing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nospacing"
           },
           "openArea": {
             "anyOf": [
@@ -15462,6 +15525,7 @@
           "diameter",
           "wall",
           "spacing",
+          "noSpacing",
           "weir",
           "above",
           "below",
@@ -16888,7 +16952,7 @@
         "type": "object"
       },
       "SheetFinding": {
-        "description": "A validator's finding, placed on the units and streams its words name.",
+        "description": "A validator's finding, placed on the units and streams its words name,\nor the sheet's own (`INPUT-LIMITS`): an input the record holds at a value\nno unit of its class can have.",
         "properties": {
           "checkId": {
             "title": "Checkid",
@@ -17375,6 +17439,17 @@
             "title": "Group",
             "type": "string"
           },
+          "impossible": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Impossible"
+          },
           "label": {
             "title": "Label",
             "type": "string"
@@ -17410,6 +17485,16 @@
             "title": "Unit",
             "type": "string"
           },
+          "unitBasis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnitBasis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "value": {
             "anyOf": [
               {
@@ -17433,9 +17518,11 @@
           "label",
           "value",
           "unit",
+          "unitBasis",
           "group",
           "note",
-          "settable"
+          "settable",
+          "impossible"
         ],
         "title": "SheetValue",
         "type": "object"
@@ -21501,6 +21588,54 @@
         "title": "TurnError",
         "type": "object"
       },
+      "UnitBasis": {
+        "description": "What the unit beside an input rests on. `file`: the record's file writes\nit beside the value. `engine`: the engine's own source states what it\ncounts the input in, and `evidence` is the phrase that says so with the\nfile it stands in, while a record the engine wrote holds a bare number.\n`open`: the engine's own words leave the unit unsettled, so none is given\nand `words` say why. `noun` stands where a unit would for a number that\nhas none: `of the tray spacing`, `shells`.",
+        "properties": {
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "noun": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noun"
+          },
+          "source": {
+            "enum": [
+              "file",
+              "engine",
+              "open"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "words",
+          "evidence",
+          "noun"
+        ],
+        "title": "UnitBasis",
+        "type": "object"
+      },
       "UnitDefault": {
         "description": "A parameter's default as the class gives it, read from its code in\nthe worker, and where it was read; None when the class gives none or\ndecides at run time.",
         "properties": {
@@ -22245,6 +22380,98 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "ValueLimits": {
+        "description": "What a value has to be to be one of the input's at all, in the\nparameter's own unit: what its engine refuses, and what the quantity's\nmeaning rules out. A value outside is refused before anything runs, and one\na record kept is named where it is read. A spec's `min` and `max` are its\ncustomary bounds, and a value past those is flagged and runs. `words`\nfinish “it has to be …”, and `why` says what makes it so. `customary` is a\nrange the engine's own source gives and holds no value to, in words.",
+        "properties": {
+          "above": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Above"
+          },
+          "atLeast": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atleast"
+          },
+          "atMost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atmost"
+          },
+          "below": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Below"
+          },
+          "customary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customary"
+          },
+          "whole": {
+            "default": false,
+            "title": "Whole",
+            "type": "boolean"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "above",
+          "atLeast",
+          "below",
+          "atMost",
+          "whole",
+          "words",
+          "why",
+          "customary"
+        ],
+        "title": "ValueLimits",
         "type": "object"
       },
       "ValueTrace": {

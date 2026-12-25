@@ -76,7 +76,7 @@ from ..db import rows
 from ..models import (Artifact, BasisInput, BasisSource, EngineInput, EngineParameter, EngineRun, EngineThing, Origin,
                       Override, ParameterValue, ParamScope, Quantity, ReplayTolerance, RunDiagnostic, RunInput,
                       RunReport, RunSFF, SFFFlowsheet, non_finite)
-from ..params import bounds_check
+from ..params import bounds_check, limits_check
 from ..workers import WorkerError
 from . import Engine, EngineBroken, EngineRefused, contract, library, sff
 
@@ -370,13 +370,14 @@ def parameters_of(run: EngineRun, art: Artifact) -> ParamScope | None:
         values.append(ParameterValue(key=p["key"], value=i.value, source=i.source, origin=origin,
                                      overriddenBy=i.source.by, libraryDefault=defaults.get(p["key"]), detail=i.source.note,
                                      outOfBounds=bounds_check(spec, i.value)))
+    never = {s.key: said for s in specs if s.key in set_here and (said := limits_check(s, set_here[s.key].value))}
     where = run.plant + (f" ({run.configuration})" if run.configuration else "")
     return ParamScope(scope=library.scope(run.plant, run.configuration), kind="library",
                       title=f"{where}: the values this run was bound with", specs=specs,
                       values=values, waiting=[], notes=[
                           "Each value is the run's own: a person's assumption, a model's estimate or a deposition's "
                           "reading where the run set one, the library's default elsewhere. A different value is a new "
-                          "scenario, and a new run."])
+                          "scenario, and a new run."], impossible=never)
 
 
 def _report(run: EngineRun, art: Artifact | None, flowsheet) -> RunReport:
@@ -574,14 +575,16 @@ def compute_kept(engine: Any, thing: str, configuration: str | None, *, tool: st
 
 
 def run(plant_id: str, configuration: str | None = None, overrides: list[Override] | None = None, *,
-        by: str = "", scenario_id: str | None = None) -> RunReport:
+        by: str = "", scenario_id: str | None = None, as_kept: Mapping[str, str] | None = None) -> RunReport:
     """Run a library plant or an openFerment flowsheet, write its SFF file
     and keep the run (`keep_run`); a run of the same basis kept already is
     answered from its row. A plant that refuses the values is kept as a
     receipt and refused (`RunRefused`, the plant's words and the receipt's
-    id). A run a study's scenario asks for names it (`scenario_id`)."""
+    id). A run a study's scenario asks for names it (`scenario_id`), and the
+    units it was kept in where its plant's list named them otherwise
+    (`library.run_inputs`, `as_kept`)."""
     who = (by or "").strip() or "this browser"
-    inputs = library.run_inputs(plant_id, configuration, list(overrides or []))
+    inputs = library.run_inputs(plant_id, configuration, list(overrides or []), as_kept)
     project_id = projects.current()
     version = artifacts.registered(library.LIBRARY_RUN).version_for(inputs)
     run_id = artifacts.artifact_id(library.LIBRARY_RUN, version, inputs)
@@ -699,11 +702,13 @@ def check_inputs(thing: str, parameters: Sequence[EngineParameter], inputs: Sequ
     """The values a run sets, each checked against the thing's parameters
     before anything runs: a key the thing declares, set once, in the
     parameter's unit, a number for a number and one of its choices for words
-    (`takes_number`), and, with `bounds`, inside its bounds. A deposition's
+    (`takes_number`), inside its limits (`params.limits_check`: a value outside
+    them is none of the input's at all) and, with `bounds`, inside its bounds. A deposition's
     reading is in its reading's own unit until the lookup sets it in the
     parameter's (basis.resolved, which every door calls before anything runs
     and which refuses a unit that does not convert), so its unit is the
-    lookup's to check. `run_engine` checks a contract engine's values with
+    lookup's to check, and its limits the run's (`library.run_inputs`).
+    `run_engine` checks a contract engine's values with
     their bounds, after the lookup; BioSTEAM's engine and the kinetics engine
     check theirs with `bounds` False: the library flags a value outside a
     plant's bounds on the run's parameters, kept as set (`parameters_of`),
@@ -735,6 +740,9 @@ def check_inputs(thing: str, parameters: Sequence[EngineParameter], inputs: Sequ
             raise EngineRefused(f"{i.name} takes {'a number' if numeric else 'words'}")
         if p.choices is not None and q.value not in p.choices:
             raise EngineRefused(f"{i.name} takes one of {', '.join(map(str, p.choices))}; {q.value!r} is none of them")
+        impossible = limits_check(p, q.value) if q.unit == p.unit else None
+        if impossible:
+            raise EngineRefused(f"{i.name}: {impossible}")
         if bounds and numeric:
             v = float(q.value)
             if (p.min is not None and v < p.min) or (p.max is not None and v > p.max):

@@ -84,8 +84,11 @@ def test_the_gates_refuse_what_a_plant_cannot_hold_before_it_runs(warm):
     with pytest.raises(library.LibraryRefused, match="sum to 1.05; they sum to one"):
         library.run(FLOWSHEET, None, [over("feed.dry.Glucan", glucan + 0.05)])
     glucose = params["rxn.R201.reactions.0"]
-    with pytest.raises(library.LibraryRefused, match="conversions of Glucan sum to"):
+    with pytest.raises(library.LibraryRefused, match="it has to be from 0 to 1: a reactant converts at most all of itself"):
         library.run(FLOWSHEET, None, [over("rxn.R201.reactions.0", glucose + 0.95)])
+    # All of the glucan in one reaction leaves nothing for the others that draw on it.
+    with pytest.raises(library.LibraryRefused, match="conversions of Glucan sum to"):
+        library.run(FLOWSHEET, None, [over("rxn.R201.reactions.0", 1.0)])
     with pytest.raises(library.LibraryRefused, match="moisture"):
         library.run(FLOWSHEET, None, [over("feed.moisture", 1.0)])
 

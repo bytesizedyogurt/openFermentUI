@@ -615,7 +615,12 @@ def _input(read: Read, u: Unit, key: str) -> Draft:
         return Draft("given", f"{v.label} of {u.id} was left open: the file states no value.", ends="The file does not say why it was left open.")
     what = f"The share converted by this reaction in {u.id}" if key.startswith("rxn.") else f"A design input of {u.id}"
     query = f"{v.label.split(':')[-1].strip()} conversion" if key.startswith("rxn.") else f"{kind} {v.label.lower()}"
-    return _given(read, param, ref, what, query, default_words=f"A design input of {u.id}, as the file states it")
+    out = _given(read, param, ref, what, query, default_words=f"A design input of {u.id}, as the file states it")
+    if v.impossible is not None:
+        out.words += f" {v.impossible}"
+    if (b := v.unitBasis) is not None:
+        out.basis = [*out.basis, ("Unit", b.words + (f" Its source: {b.evidence}." if b.evidence else ""))]
+    return out
 
 
 # ── heat ────────────────────────────────────────────────────────────────

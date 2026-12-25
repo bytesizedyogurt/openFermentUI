@@ -1,10 +1,10 @@
 // What the selection is, what the record says of it, and what can be done from here. Every value is a row that asks
 // where it comes from; every tag goes to its object.
 import { Fragment } from 'react';
-import { ArrowRight, ChevronsLeftRight, ChevronsRightLeft, Crosshair, LogIn, Spline, X } from 'lucide-react';
+import { ArrowRight, ChevronsLeftRight, ChevronsRightLeft, Crosshair, LogIn, Spline, TriangleAlert, X } from 'lucide-react';
 import { useStore } from '@/store';
 import { href } from '@/router';
-import { loopOf, parseRef, streamName, streamRef, unitRef, type FlowsheetSheet, type SheetStream, type SheetUnit, type SheetValue } from '@/lib/sheet';
+import { isImpossible, loopOf, parseRef, streamName, streamRef, unitRef, type FlowsheetSheet, type SheetStream, type SheetUnit, type SheetValue } from '@/lib/sheet';
 import { Actions, Reading, Section, Tag, ValueRow, askAbout, type Act } from './bits';
 import { ChangeEditor } from './ChangeEditor';
 import { EquipmentMark, EQUIPMENT } from './Equipment';
@@ -165,6 +165,7 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
       <div className="mt-3">
         <Actions first={acts.first} more={acts.more} />
       </div>
+      <Impossible sheet={sheet} unitId={u.id} />
 
       {lead.length > 0 && (
         <div className="mt-3">
@@ -411,8 +412,27 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
   );
 }
 
+/** The inputs a record holds at a value no unit can have, said before any result that came of them. */
+function Impossible({ sheet, unitId }: { sheet: FlowsheetSheet; unitId?: string }) {
+  const list = sheet.findings.filter((f) => isImpossible(f) && (!unitId || f.unitIds.includes(unitId)));
+  if (!list.length) return null;
+  return (
+    <div className="mt-3 rounded-lg border border-signal-error/50 p-3 text-[13px] leading-[19px]" role="note" data-testid="impossible-input">
+      <h3 className="font-semibold flex items-center gap-1.5">
+        <TriangleAlert size={14} className="text-signal-error shrink-0" aria-hidden /> {list.length === 1 ? 'An impossible input' : `${list.length} impossible inputs`}
+      </h3>
+      {list.map((f) => (
+        <p key={f.message} className="mt-1 break-words">
+          {f.message}
+        </p>
+      ))}
+      <p className="mt-1 text-ink-soft">The solver answered it before this was checked, so the results of this run describe no real plant.</p>
+    </div>
+  );
+}
+
 function Findings({ sheet, at }: { sheet: FlowsheetSheet; at?: number[] }) {
-  const list = (at ? at.map((i) => sheet.findings[i]) : sheet.findings).filter((f) => f && f.status !== 'pass');
+  const list = (at ? at.map((i) => sheet.findings[i]) : sheet.findings).filter((f) => f && f.status !== 'pass' && !isImpossible(f));
   if (!list.length) return null;
   return (
     <Section title="What the format check found" count={list.length} open={!!at}>
@@ -575,6 +595,7 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
   return (
     <div className="p-4" data-testid="plant-panel">
       <h2 className={TITLE}>{sheet.runId ? 'What this run gave' : 'What this record holds'}</h2>
+      <Impossible sheet={sheet} />
       <div className="mt-3">
         {top.map((v) => (
           <ValueRow key={v.ref} v={v} />

@@ -121,6 +121,8 @@ engineering sheet, every value the file states placed on the unit or stream it b
 outputs of the run beside it when the run is held. Nothing is simulated and no worker starts. A
 record never changes, so its parsed sheet is kept in memory. Both styles are read: 0.2.4's bare
 numbers under `quantity_units_global`, and the inline `{value, units}` of 0.0.6 and before. A unit of measure is shown as the file writes it.
+A design input the file writes as a bare number takes the unit BioSTEAM's source counts it in, for that class of unit and in a file BioSTEAM
+wrote (`docs/api/runs.md`, Design inputs); `unitBasis` says which of the two a unit is, and a file of another simulator claims none.
 
 - **Refs.** Everything on a sheet has a name the trace, the probe, a pin and a citation use:
   `unit:<id>`; `unit:<id>:<group>.<key>`, with group `input`, `result`, `utility`, `cost` or
@@ -140,7 +142,9 @@ numbers under `quantity_units_global`, and the inline `{value, units}` of 0.0.6 
   joins the area all its connections lead to, and the rest stand in `Site and shared`. The labels are openFerment's; the file states no areas.
 - **Recycles** are the groups of units that each feed the others, with the streams that close them.
   **The main route** follows back from the named product by the widest mass flow entering each unit.
-- **Findings** are the validation's, set on the units and streams their paths name.
+- **Findings** are the validation's, set on the units and streams their paths name, and one of the sheet's own:
+  `INPUT-LIMITS`, an error on a unit that holds an input at a value no unit of its class can have. The value
+  itself says it in `impossible`.
 - `settable` on a value is the run parameter a scenario may set for it. A record with no run beside
   it has none, and `notRunnable` says why.
 - **Loops** (`loops`) are the heating and cooling loops, below.
@@ -269,8 +273,10 @@ leaves the step `unknown`. So does an imported file, which states the input and 
 
 Runs are paired when they are of one engine, plant and configuration, on the same versions, and every
 input they were given is the same but one, an input set to the package's own value reading as left
-alone. A pair is `runs[]` rows: the first of a group has `against` null, and each other names the run it
-is set `against` and its `change`, its value less that run's. Up to twenty pairs are read and six
+alone. A run that was given a value its input cannot have is left out of every pair, and the words name the run,
+the input and the value: the simulator answered it, and no plant stands behind the answer. A pair is
+`runs[]` rows: the first of a group has `against` null, and each other names the run it is set `against`
+and its `change`, its value less that run's. Up to twenty pairs are read and six
 listed, those that show the value move first; pairs left unread are counted, and with any unread a value
 that held still stays `unknown`. A value moved when it changed by more than one part in a hundred thousand,
 and held still when it came back the same to one part in 10¹², which two runs solved alike give for a number
@@ -348,12 +354,16 @@ numbers, and a bare one is used in two cases alone, with the reason in its `word
   and diameter in feet, or the weight of a column from its height, diameter and wall in feet and inches
   with a steel density BioSTEAM holds, each to one part in a thousand.
 - **BioSTEAM's source states what the number is counted in.** A column's `tray_spacing` is in millimetres
-  and its `weir_height` is a fraction of that spacing (`units/distillation.py`).
+  and its `weir_height` is a fraction of that spacing (`units/distillation.py`; `docs/api/runs.md`, Design inputs).
+
+A spacing that is missing, one no column can have and one whose unit is unknown are three things: the body's
+`noSpacing` says which, `skipped` says why, and no tray is drawn from any of them.
 
 Every other bare length is left out, and `skipped` gives the number the file writes. A unit with volumes or
 areas and no length is a schematic whose `skipped` counts them and names the largest. A column's tray
 spacings and the clear heights at its ends are given when they add up to the recorded height by the
-package's own relation. A nozzle is named by its stream; `end` is `top` or `bottom` when the stream's
+package's own relation, which takes 3.28 feet for a metre: the recorded height is the file's, in feet, and
+its metres are 0.3048 of them each. A nozzle is named by its stream; `end` is `top` or `bottom` when the stream's
 composition is the one the column was asked for there. The record states no height and no bore for a nozzle.
 
 ### The fence

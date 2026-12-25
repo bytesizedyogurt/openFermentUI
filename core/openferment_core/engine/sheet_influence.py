@@ -21,6 +21,11 @@ A run that set nothing is read as the package built the plant. Any other is
 solved again, which moves recycles and duties by itself, so a pair that mixes
 the two shows no effect of the input.
 
+A run that was given a value its input cannot have (`params.limits_check`) is
+evidence of nothing: the simulator answered it, and no plant stands behind the
+answer. It is left out of every pair, and the words name the run, the input and
+the value it holds.
+
 What stands outside the plant (a context record a person kept, a general
 reference) is excluded only when the record establishes it: the run is one of
 ours, its parameter list is the plant's whole list as the run read it back,
@@ -45,6 +50,8 @@ from ..db import models as t
 from ..db import rows
 from ..models import (Influence, InfluenceEnd, InfluenceQuantity, InfluenceRun, InfluenceStanding, InfluenceStep,
                       InfluenceVerdict, ProbeLoop)
+from ..params import limits_check
+from . import library
 from .sheet import FIELDS, Read, RefRefused, Resolved, find, number, read as read_record
 from .sheet_loops import KJ_PER_HR_IN_MW, common_loop, degrees, role_of
 from .sheet_probe import _Graph, _listed, _path
@@ -629,6 +636,8 @@ class Sibling:
     # everything else that must be the same: versions, settings, precision
     rest: frozenset[tuple[str, str]]
     outputs: dict[str, tuple[Any, str]]
+    # an input it was given at a value the input cannot have, in words; such a run is no evidence
+    impossible: str | None = None
 
     @property
     def as_built(self) -> bool:
@@ -659,8 +668,19 @@ def _siblings(read: Read, project_id: str) -> list[Sibling]:
                 given[i.get("name")] = (q.get("value"), str(q.get("unit") or ""))
             else:
                 rest.add((str(i.get("name")), str(q.get("value"))))
-        out.append(Sibling(rid, record, title, given, frozenset(rest), {v["name"]: (v["quantity"].get("value"), str(v["quantity"].get("unit") or "")) for v in values or []}))
+        out.append(Sibling(rid, record, title, given, frozenset(rest), {v["name"]: (v["quantity"].get("value"), str(v["quantity"].get("unit") or "")) for v in values or []},
+                           _impossible(read, given)))
     return out
+
+
+def _impossible(read: Read, given: dict[str, tuple[Any, str]]) -> str | None:
+    """The first input a run was given at a value the input cannot have, in words; None when there is none."""
+    for key, (value, unit) in given.items():
+        spec = read.params[key][0] if key in read.params else None
+        said_ = limits_check(spec, value) if spec is not None and library.kept_in(spec, unit) else None
+        if said_:
+            return said_
+    return None
 
 
 def _runs_ordered(read: Read, project_id: str) -> list[tuple[Any, ...]]:
@@ -687,7 +707,7 @@ def _held_at(read: Read, run: Sibling, key: str) -> tuple[Any, str]:
     """What a run had for an input: what it was given, else the package's own value."""
     if key in run.given:
         value, unit = run.given[key]
-        return value, _param_unit(read, key) if unit == read.params[key][0].unit else unit
+        return value, _param_unit(read, key) if library.kept_in(read.params[key][0], unit) else unit
     return read.params[key][1].libraryDefault, _param_unit(read, key)
 
 
@@ -854,7 +874,21 @@ def _row(read: Read, key: str, r: Sibling, gave: tuple[Any, str]) -> InfluenceRu
                         setTo=InfluenceQuantity(value=value, unit=unit), gave=InfluenceQuantity(value=gave[0], unit=gave[1]))
 
 
-def _demonstrated(read: Read, asked: Asked, at: Resolved, on: str, runs: list[Sibling], project_id: str) -> Shown:
+def _left_out(read: Read, runs: list[Sibling], keys: list[str], mine: str) -> str:
+    """The runs that would stand in a pair of `keys` and are no evidence, each with why; empty when there are none."""
+    paired = {r.id for k in keys for p in _paired(read, runs, k, mine)[0] for r in (p.anchor, *p.others)}
+    bad = [r for r in runs if r.impossible is not None and r.id in paired and r.id != mine]
+    own = next((r for r in runs if r.id == mine and r.impossible is not None), None)
+    out = f" This run is no evidence of an effect: {own.impossible}" if own is not None else ""
+    if not bad:
+        return out
+    if len(bad) == 1:
+        return f"{out} Run {bad[0].id[:8]} is left out: {bad[0].impossible}"
+    held = list(dict.fromkeys(str(r.impossible) for r in bad))
+    return f"{out} {len(bad)} runs are left out ({_listed([r.id[:8] for r in bad[:4]])}{', and more' if len(bad) > 4 else ''}): {' '.join(held[:3])}"
+
+
+def _demonstrated(read: Read, asked: Asked, at: Resolved, on: str, every_run: list[Sibling], project_id: str) -> Shown:
     def none(words: str) -> Shown:
         return Shown(InfluenceStep(kind="demonstrated", standing="unknown", words=words))
 
@@ -867,6 +901,7 @@ def _demonstrated(read: Read, asked: Asked, at: Resolved, on: str, runs: list[Si
                f"No input a scenario sets stands on {asked.said}." if asked.whole else f"{_up(asked.said)} is no input of the run, so no run sets it by itself.")
         return none(f"{why} No pair of runs can show its effect alone.")
     mine = read.run.id
+    runs, unsound = [r for r in every_run if r.impossible is None], _left_out(read, every_run, keys, mine)
     # A unit or a stream may carry many inputs; one no run has changed has no pair.
     tried = [k for k in keys if len({_mark(_held_at(read, r, k)[0]) for r in runs}) > 1]
     left_out, silent, best = 0, 0, None
@@ -880,13 +915,13 @@ def _demonstrated(read: Read, asked: Asked, at: Resolved, on: str, runs: list[Si
             rank = (not any(b.shows for b in every), not any(b.small for b in every), not any(b.still for b in every))
             if best is None or rank < best[0]:
                 best = (rank, got)
-    apart_words = (f" {left_out} other run{'s' if left_out != 1 else ''} change{'s' if left_out == 1 else ''} it together with other inputs and {'is' if left_out == 1 else 'are'} left out." if left_out else "")
+    apart_words = (f" {left_out} other run{'s' if left_out != 1 else ''} change{'s' if left_out == 1 else ''} it together with other inputs and {'is' if left_out == 1 else 'are'} left out." if left_out else "") + unsound
     if best is None:
         what = f"an input of {asked.said}" if asked.whole and len(keys) > 1 else _param_named(read, keys[0])
         if silent:
             return none(f"The runs of this project that differ in {what} alone include one that states no value for {on}, so none can be set side by side.{apart_words}")
         return none(f"No two runs of this project differ in {what} alone.{apart_words}")
-    out = _shown(read, best[1], at, on, mine, apart_words, runs)
+    out = _shown(read, best[1], at, on, mine, apart_words, every_run)
     if len(keys) > 1 and out.step.standing == "no":
         # One input of a unit that moved nothing says nothing of its others.
         out.settled, out.step.standing = False, "unknown"
@@ -1097,17 +1132,18 @@ def influenced(record_id: str, of: str, on: str, *, project_id: str) -> Influenc
         if asked.component and not asked.nodes:
             return _absent(held, asked, said_on, value)
     # The other runs are read with this record's lock free: a thread that reads the two the other way round would wait for ever.
-    runs = _siblings(held, project_id) if held.run is not None and held.params else []
+    every_run = _siblings(held, project_id) if held.run is not None and held.params else []
+    runs = [r for r in every_run if r.impossible is None]
     kept = _held(held, at, runs, project_id)
     with held.lock:
         tie = _tie(held, asked, at, walk)
         linked, used = _connected(held, asked, at, tie, said_on), _used(held, asked, at, tie, walk, said_on, kept)
-    shown = _demonstrated(held, asked, at, said_on, runs, project_id)
+    shown = _demonstrated(held, asked, at, said_on, every_run, project_id)
     if used.standing == "no" and shown.step.standing == "yes":
         # The runs that show it left the value to the model, and this one was given it.
         shown.step.standing, shown.fact = "unknown", None
         shown.step.words += f" This run was given {said_on}, so what those runs show does not reach it."
-    built = next((r.as_built for r in runs if held.run is not None and r.id == held.run.id), False)
+    built = next((r.as_built for r in every_run if held.run is not None and r.id == held.run.id), False)
     steps = [linked, used, shown.step]
     verdict = _verdict(steps, shown, tie, said_on)
     return Influence(of=asked.end, on=value, verdict=verdict, steps=steps, lastVerified=_last(steps, shown, said_on, at),

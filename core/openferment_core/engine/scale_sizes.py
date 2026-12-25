@@ -193,17 +193,25 @@ def _trays(of: _Of, body: ScaleBody, out: Sizes) -> None:
     """A body's tray spacing, its weir and where its trays stand."""
     v = of.value("tray_spacing", "input")
     n = number(v.value) if v is not None else None
-    if v is None or not n or n <= 0:
+    what = f"{body.label}: tray spacing"
+    if v is None or n is None:
+        body.noSpacing = "no spacing recorded" if body.stages else None
         if body.stages:
-            out.missing.append((f"{body.label}: tray spacing", f"The record counts {body.stages.value} stages and states no tray spacing."))
+            out.missing.append((what, f"The record counts {body.stages.value} stages and states no tray spacing."))
         return
-    unit = v.unit if v.unit in LENGTH_METRES else "mm" if of.package and not v.unit else None
+    if n <= 0:
+        body.noSpacing = f"spacing recorded as {said(n, v.unit)}"
+        out.missing.append((what, f"The record holds {said(n, v.unit)}. A tray spacing is the height from one tray to the next, so it is above zero, and no tray is drawn from this one."))
+        return
+    unit = v.unit if v.unit in LENGTH_METRES else None
     if unit is None:
-        out.missing.append((f"{body.label}: tray spacing", f"The file writes {said(n, v.unit)}, and its unit is unknown."))
+        body.noSpacing = f"spacing recorded as {said(n, v.unit)}, unit unknown"
+        out.missing.append((what, f"The file writes {said(n, v.unit)}, and its unit is unknown."))
         return
     metres = n * LENGTH_METRES[unit]
     held = spacings(body.length.metres, metres, number(float(body.stages.value))) if body.length and body.stages and of.package else None
-    words = None if v.unit else f"The file writes {n:g} with no unit. BioSTEAM's distillation column counts its tray spacing in millimetres."
+    b = v.unitBasis
+    words = f"{b.words} Its source: {b.evidence}." if b is not None and b.source == "engine" else None
     if held is not None:
         body.trays = held
         clear = (f"BioSTEAM builds a tower's height from its tray spacings, {ABOVE:g} m above the top tray and {BELOW:g} m under the bottom one. "

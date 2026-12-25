@@ -36,7 +36,7 @@ export function Reading({ v, strong, as }: { v: Named; strong?: boolean; as?: Sh
   const s = as ?? showValue(v, units);
   const missing = v.value === null || v.value === undefined;
   return (
-    <span className={cx(typeof v.value === 'string' ? 'break-words' : 'whitespace-nowrap', missing ? 'text-ink-soft italic' : 'text-ink')} title={recorded(v)}>
+    <span className={cx(typeof v.value === 'string' ? 'break-words' : 'whitespace-nowrap', missing ? 'text-ink-soft italic' : v.impossible ? 'text-signal-error' : 'text-ink')} title={recorded(v)}>
       <span className={cx(typeof v.value === 'number' && 'font-num', strong && 'font-semibold')}>{s.text}</span>
       {s.unit && <span className="text-ink-soft ml-1">{s.unit}</span>}
       {lacksUnit(v) && <span className="text-ink-soft italic text-[12px] font-normal ml-1.5">no unit stated</span>}
@@ -87,10 +87,15 @@ export function ValueRow({ v, label }: { v: SheetValue; label?: string }) {
         ) : (
           <Reading v={v} />
         )}
+        {v.impossible && (
+          <span className="block text-[12px] leading-[16px] text-signal-error" data-testid="value-impossible" title={v.impossible}>
+            no unit can have this
+          </span>
+        )}
         {drafted && (
           <span className="block text-violet">
             <span aria-hidden>→ </span>
-            <Reading v={drafted} />
+            <Reading v={{ ...drafted, unitBasis: v.unitBasis }} />
             <span className="sr-only"> proposed</span>
           </span>
         )}

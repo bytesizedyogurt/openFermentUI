@@ -2934,10 +2934,44 @@ ParamScopeKind = Literal["fermos-family", "fermos-vessel", "fermos-forecast", "p
 SOURCE_RULE_ENTRIES = ("fit", "artifact", "simulation", "assumption", "convention", "library-default")
 
 
+class UnitBasis(BaseModel):
+    """What the unit beside an input rests on. `file`: the record's file writes
+    it beside the value. `engine`: the engine's own source states what it
+    counts the input in, and `evidence` is the phrase that says so with the
+    file it stands in, while a record the engine wrote holds a bare number.
+    `open`: the engine's own words leave the unit unsettled, so none is given
+    and `words` say why. `noun` stands where a unit would for a number that
+    has none: `of the tray spacing`, `shells`."""
+
+    source: Literal["file", "engine", "open"]
+    words: str
+    evidence: str | None = None
+    noun: str | None = None
+
+
+class ValueLimits(BaseModel):
+    """What a value has to be to be one of the input's at all, in the
+    parameter's own unit: what its engine refuses, and what the quantity's
+    meaning rules out. A value outside is refused before anything runs, and one
+    a record kept is named where it is read. A spec's `min` and `max` are its
+    customary bounds, and a value past those is flagged and runs. `words`
+    finish “it has to be …”, and `why` says what makes it so. `customary` is a
+    range the engine's own source gives and holds no value to, in words."""
+
+    above: float | None = None
+    atLeast: float | None = None
+    below: float | None = None
+    atMost: float | None = None
+    whole: bool = False
+    words: str
+    why: str | None = None
+    customary: str | None = None
+
+
 class ParameterSpec(BaseModel):
     """One parameter as its model, unit or flowsheet declares it. No value
-    lives here but the stated convention and the bounds, each with its
-    reason."""
+    lives here but the stated convention, the bounds and the limits, each with
+    its reason."""
 
     key: str
     label: str
@@ -2949,8 +2983,11 @@ class ParameterSpec(BaseModel):
     dimension: str
     # Empty for a share, a dimensionless number or a choice.
     unit: str
+    # What that unit rests on, where the engine's own source was read for it.
+    unitBasis: UnitBasis | None = None
     min: float | None = None
     max: float | None = None
+    limits: ValueLimits | None = None
     step: float | None = None
     scale: Literal["linear", "log"] = "linear"
     group: str
@@ -3091,6 +3128,11 @@ class ParamScope(BaseModel):
     # The keys with no source yet.
     waiting: list[str]
     notes: list[str] = Field(default_factory=list)
+    # The keys a kept run holds at a value outside their limits, each with
+    # what it would have to be, in words with its name: no request sets one
+    # now, and a run kept before may hold one. It stands here, beside the
+    # values, since a computation's kept output writes its values as they are.
+    impossible: dict[str, str] = Field(default_factory=dict)
 
 
 class ParamResolveRequest(BaseModel):
@@ -4341,9 +4383,14 @@ class SheetValue(BaseModel):
     label: str
     value: bool | float | str | None = None
     unit: str = ""
+    # On an input: whether the file or its engine's source gives the unit.
+    unitBasis: UnitBasis | None = None
     group: SheetGroup
     note: str | None = None
     settable: str | None = None
+    # On an input: what it would have to be, in words with its name, when the
+    # record holds a value no unit of its class can have.
+    impossible: str | None = None
 
 
 class SheetReaction(BaseModel):
@@ -4465,7 +4512,9 @@ class SheetComponent(BaseModel):
 
 
 class SheetFinding(BaseModel):
-    """A validator's finding, placed on the units and streams its words name."""
+    """A validator's finding, placed on the units and streams its words name,
+    or the sheet's own (`INPUT-LIMITS`): an input the record holds at a value
+    no unit of its class can have."""
 
     severity: str
     status: str
@@ -4898,7 +4947,8 @@ class ScaleBody(BaseModel):
     """One shell drawn to scale: a column, a section of a divided one, a
     reactor. `length` runs along its axis; `trays` is how many tray spacings
     its height holds, with the clear heights under and over them, given where
-    they give the recorded height back."""
+    they give the recorded height back. `noSpacing` says in a few words why a
+    body with counted stages has no `spacing`."""
 
     key: str
     label: str
@@ -4906,6 +4956,7 @@ class ScaleBody(BaseModel):
     diameter: ScaleLength | None = None
     wall: ScaleLength | None = None
     spacing: ScaleLength | None = None
+    noSpacing: str | None = None
     weir: ScaleLength | None = None
     above: ScaleLength | None = None
     below: ScaleLength | None = None

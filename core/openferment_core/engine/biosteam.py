@@ -170,7 +170,7 @@ def default_configuration(thing: str, configuration: str | None) -> str | None:
 
 
 def run_plant(thing: str, configuration: str | None, inputs: Sequence[EngineInput] = (), *, by: str = "",
-              scenario_id: str | None = None) -> RunReport:
+              scenario_id: str | None = None, kept: bool = False) -> RunReport:
     """One run of a library plant or a composed flowsheet, kept as its runs
     row by `runs.run` and answered as its report: the one path every door
     takes (the module's docstring). The configuration is `default_configuration`'s.
@@ -184,7 +184,9 @@ def run_plant(thing: str, configuration: str | None, inputs: Sequence[EngineInpu
     quantity reaching the plant as the Override's, which the library takes
     only equal to the value (a range is a study's to sample). A value
     refused keeps nothing (EngineRefused). A run a study's scenario asks for
-    names it (`scenario_id`)."""
+    names it (`scenario_id`). The inputs of one the project keeps (`kept`) may
+    hold a unit their plant's list has since named better: the number stands,
+    and the run is the one the scenario had (`library.kept_in`)."""
     cfg = default_configuration(thing, configuration)
     inputs = list(inputs)
     for i in inputs:
@@ -194,6 +196,14 @@ def run_plant(thing: str, configuration: str | None, inputs: Sequence[EngineInpu
     if not inputs:
         return runs.run(thing, cfg, [], by=by, scenario_id=scenario_id)
     params = _library_parameters(thing, cfg)
+    as_kept: dict[str, str] = {}
+    if kept:
+        named = {p.key: p for p in params}
+        for n, i in enumerate(inputs):
+            p, unit = named.get(i.name), i.quantity.unit
+            if p is not None and unit != p.unit and library.kept_in(p, unit):
+                as_kept[i.name] = unit
+                inputs[n] = i.model_copy(update={"quantity": i.quantity.model_copy(update={"unit": p.unit})})
     runs.check_inputs(thing, params, inputs, bounds=False)
     units = {p.key: p.unit for p in params}
     scope = library.scope(thing, cfg)
@@ -201,7 +211,7 @@ def run_plant(thing: str, configuration: str | None, inputs: Sequence[EngineInpu
         overrides = [override_of(scope, i, units[i.name]) for i in inputs]
     except InputRefused as e:
         raise EngineRefused(str(e)) from None
-    return runs.run(thing, cfg, overrides, by=by, scenario_id=scenario_id)
+    return runs.run(thing, cfg, overrides, by=by, scenario_id=scenario_id, as_kept=as_kept)
 
 
 def _refused(e: BaseException) -> Exception:

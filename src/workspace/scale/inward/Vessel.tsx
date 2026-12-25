@@ -463,7 +463,7 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
       {stageAt !== null && at.has('stage') && (
         <Leader from={[Math.max(g.X(s.x + s.radius * 0.45), xr - 90), stageAt]} to={[xr + ELBOW + 11, at.get('stage')!]}>
           <Words x={xr + ELBOW + 19} y={at.get('stage')! - 2} strong>{plural(Number(b.stages!.value), 'actual stage')}</Words>
-          {(b.trayType || !stacked) && <Words x={xr + ELBOW + 19} y={at.get('stage')! + 13} size={12} soft>{s.trays.length ? `${b.trayType?.value ?? ''} trays`.trim() : 'no spacing recorded'}</Words>}
+          {(b.trayType || !stacked) && <Words x={xr + ELBOW + 19} y={at.get('stage')! + 13} size={12} soft>{s.trays.length ? `${b.trayType?.value ?? ''} trays`.trim() : (b.noSpacing ?? 'no spacing recorded')}</Words>}
         </Leader>
       )}
       {cut.hatched && t > 24 && (

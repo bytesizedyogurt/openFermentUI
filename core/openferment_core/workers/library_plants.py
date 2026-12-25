@@ -58,7 +58,7 @@ from typing import Any
 import biorefineries
 import biosteam as bst
 
-from . import sff_toolkit
+from . import design_inputs, sff_toolkit
 
 PACKAGE = "biorefineries"
 TEST_FILE = "biorefineries/tests/test_biorefineries.py"
@@ -504,11 +504,6 @@ TEA_SETTINGS = (
     ("finance_years", "Finance years", "yr"),
     ("finance_fraction", "Financed share of the capital", ""),
 )
-# The units BioSTEAM's design inputs are stated in, by name, where the name
-# says it: a design input whose name is not here is read back with no unit
-# and offered as BioSTEAM states it.
-DESIGN_UNITS = {"T": "K", "P": "Pa", "tau": "hr", "tau_0": "hr", "V": "m3", "V_max": "m3", "kW_per_m3": "kW/m3",
-                "dT_hx_loop": "K", "T_condenser": "K", "Q": "kJ/hr", "power": "kW"}
 
 
 @dataclass
@@ -646,7 +641,7 @@ def _unit_params(p: Plant) -> list[Param]:
                     break
                 setter = (lambda x, u=unit, a=accessor: _set_path(u, a, x)) if writable(unit, accessor) else None
                 out.append(Param(f"unit.{unit.ID}.{name}", f"{unit.ID}: {name}", f"unit {unit.ID}",
-                                 DESIGN_UNITS.get(name, ""), v, setter,
+                                 design_inputs.FORMER.get(name, ""), v, setter,
                                  f"{type(unit).__name__}.{accessor}" + ("" if setter else ", computed by the unit: "
                                                                          "read back, not set"), "number"))
                 break
@@ -678,7 +673,8 @@ def param_json(param: Param) -> dict[str, Any]:
 
 def apply(params: list[Param], overrides: dict[str, Any], plant: Plant | None = None) -> None:
     """A person's values set through each parameter's own accessor; a key
-    the plant does not read back, or a value of the wrong kind, is refused.
+    the plant does not read back, a value of the wrong kind, or one the
+    parameter cannot have (design_inputs.py) is refused.
     A composed flowsheet then lays on what it holds together and checks it
     (`finalize`: share sums, conversion sums)."""
     by_key = {p.key: p for p in params}
@@ -692,9 +688,13 @@ def apply(params: list[Param], overrides: dict[str, Any], plant: Plant | None = 
         v = _number(value)
         if v is None:
             raise Refused(f"{key} takes a finite number")
-        if isinstance(param.value, int):
-            if not v.is_integer():
-                raise Refused(f"{key} takes a whole number, as the package holds it")
+        known = design_inputs.of_parameter(key, param.note)
+        unit = param.unit if known is None else known.unit or ""
+        impossible = design_inputs.refused(design_inputs.limits_of(key, param.note, unit), v, unit)
+        if impossible:
+            raise Refused(f"{key} {impossible}")
+        # A whole number the package holds stays one: a vessel count is an index, and the TEA slices its cash flows.
+        if isinstance(param.value, int) and v.is_integer():
             v = int(v)
         try:
             param.setter(v)

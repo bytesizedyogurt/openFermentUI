@@ -224,6 +224,37 @@ reads its absence as no outputs. A run's `diagnostics` stand beside `outputs`, a
 reads none of them. A comparison sets runs' outputs side by side, and a runbook
 predicts an entry by `values.<name>` (`docs/api/studies.md`).
 
+## Design inputs
+
+A plant's parameters include each unit's design inputs (`unit.<id>.<input>`), which BioSTEAM holds as
+bare numbers. `core/openferment_core/workers/design_inputs.py` is the one table of what each is counted
+in and what it can be. An entry gives the unit, the words of the installed package it was read from and
+the file they stand in; `core/tests/test_design_inputs.py` finds those words again, and
+`test_design_inputs_sim.py` solves two columns and works their heights out again from the spacing. A name
+that means two things in two classes has an entry for each: `V` is a share of vapour on an exchanger and
+a volume on a crystallizer. An SFF record's own inputs are read by the same table (`docs/api/sff.md`).
+The same file says what the plant's own settings have to be (`SETTINGS`), each with the line it rests on:
+a year's operating days, the start-up and loan times, the feed's moisture and shares, and a conversion.
+
+A parameter's spec says it in two fields:
+
+| Field | What it holds |
+|---|---|
+| `unitBasis` | `{source, words, evidence, noun}`: what the unit rests on. `source` is `engine` for a unit BioSTEAM's source states, `open` where its own words leave it open (a furnace pressure its comment gives in Pa and as 500 psig), and `file` for a unit an SFF file writes beside the value. `evidence` is the phrase and its file, and `noun` what stands where a unit would: `of the tray spacing`, `shells` |
+| `limits` | `{above, atLeast, below, atMost, whole, words, why, customary}`: what a value has to be for the model to mean anything by it. `words` finish “it has to be …”. `customary` is a range the source gives and holds no value to |
+
+A limit and a bound do two things. A value outside a bound (`min`, `max`) is kept, flagged
+(`outOfBounds`) and runs. A value outside a limit is refused in words that name the input, the value and
+what it has to be (`params.limits_check`), at every door and before the worker is asked: a scenario being
+made, a scenario being run, a library run and the tools that reach either. The worker holds the same
+table and refuses the value by itself. Zero is judged input by input: a tray spacing of zero is refused,
+and a pressure drop or a residence time of zero runs. An input that neither the table nor its unit speaks
+for has no limit, and is told so.
+
+A run kept before the limits opens as it was kept. Its report names the input and its value
+(`parameters.impossible`, by the parameter's key), and the run is left out of every demonstrated effect
+(`docs/api/sff.md`, Influence).
+
 ## Replay
 
 `POST /api/biorepo/artifacts/{id}/replay` runs a run's artifact again from its basis alone. A

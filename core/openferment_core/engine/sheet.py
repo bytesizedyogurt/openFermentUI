@@ -39,7 +39,8 @@ from ..db import models as t
 from ..db import rows
 from ..models import (Artifact, EngineRun, FlowsheetSheet, Influence, ParameterSpec, ParameterValue, ProbeResult, SFFFlowsheet,
                       SheetArea, SheetComponent, SheetCosts, SheetFact, SheetFinding, SheetFraction, SheetReaction,
-                      SheetRecycle, SheetRoute, SheetStream, SheetUnit, SheetValue, ValueTrace)
+                      SheetRecycle, SheetRoute, SheetStream, SheetUnit, SheetValue, UnitBasis, ValueTrace)
+from ..workers import design_inputs
 from . import library, sff
 from .sheet_symbols import symbol_of
 
@@ -63,14 +64,13 @@ FIELDS = {"massFlow": ("total_mass_flow", "mass_flow", "Mass flow"),
           "temperature": ("temperature", "temperature", "Temperature"),
           "pressure": ("pressure", "pressure", "Pressure"),
           "enthalpyFlow": ("enthalpy_flow", "enthalpy_flow", "Enthalpy flow")}
-# What BioSTEAM's design attributes are called in words, and the unit it keeps
-# each in where the file states none.
+# What BioSTEAM's design attributes are called in words.
 _INPUT_LABELS = {"T": "Temperature", "P": "Pressure", "V": "Volume", "tau": "Residence time", "U": "Overall heat transfer coefficient",
-                 "dT": "Least temperature approach", "dP": "Pressure change", "k": "Reflux over the least reflux",
+                 "dT": "Least temperature approach", "dP": "Pressure change", "dP0": "Pressure drop, first stream",
+                 "dP1": "Pressure drop, second stream", "dP_design": "Design pressure rise", "k": "Reflux over the least reflux",
                  "Rmin": "Least reflux allowed", "LHK": "Light and heavy keys", "y_top": "Light key in the distillate",
                  "x_bot": "Light key in the bottoms", "V_wf": "Working share of the volume",
                  "kW_per_m3": "Agitation power per volume", "N_shells": "Shells", "N": "Number of vessels", "tau_0": "Cleaning and unloading time"}
-_BIOSTEAM_UNITS = {"T": "K", "P": "Pa", "tau": "hr", "U": "kW/m^2/K", "dT": "K", "kW_per_m3": "kW/m3"}
 _RUN_LABELS = {
     "price.solvedPrice": "Solved selling price", "price.packagePrice": "Product price the package holds",
     "price.IRR": "Internal rate of return", "price.sales": "Sales in a year", "price.material_cost": "Material cost in a year",
@@ -515,6 +515,29 @@ def _vapour_share(cls: str) -> str | None:
     return "Vapour share at the outlet" if cls.startswith("HX") else "Vapour share" if re.search("Evaporator|Condenser|Flash", cls) else None
 
 
+def _counted(read: Read, u: Unit, key: str, value: Any, stated: str, param: ParameterSpec | None, *, bare: str) -> tuple[str, UnitBasis | None]:
+    """An input's unit and what it rests on: the file's own, else what BioSTEAM's source counts that class's input in
+    (workers/design_inputs.py) for a file BioSTEAM wrote, `bare` saying first what the file holds, else what the run's
+    list of parameters gives. A file another simulator wrote claims no unit it leaves out."""
+    if stated:
+        return stated, UnitBasis(source="file", words="The file writes this unit beside the value.")
+    known = design_inputs.held(key, u.cls) if read.biosteam and number(value) is not None else None
+    if known is not None:
+        basis = library.unit_basis(known)
+        return known.unit or "", basis.model_copy(update={"words": f"{bare} {basis.words}"})
+    return (param.unit, param.unitBasis) if param is not None else ("", None)
+
+
+def _impossible(read: Read, u: Unit, key: str, label: str, value: Any, unit: str) -> str | None:
+    """What an input BioSTEAM was given would have to be, in words with its name, when no unit of its class can have the
+    value the record holds. A value in a unit the file states itself is held to nothing: the limits are in the engine's."""
+    n, known = number(value), design_inputs.held(key, u.cls)
+    if n is None or not read.biosteam or unit != ((known.unit or "") if known is not None else unit):
+        return None
+    said = design_inputs.refused(design_inputs.limits_of(f"unit.{u.id}.{key}", f"{u.cls}.{key}", unit), n, unit)
+    return f"{u.id} {label[:1].lower()}{label[1:]} {said}." if said else None
+
+
 def _cost_unit(read_doc: dict[str, Any]) -> tuple[str, str | None]:
     said = _dict(read_doc.get("metadata")).get("TEA_currency")
     if isinstance(said, str) and said:
@@ -592,10 +615,10 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
     values = read.values
 
     def value(ref: str, label: str, v: Any, unit: str, group: str, note: str | None = None,
-              settable: str | None = None) -> SheetValue:
+              settable: str | None = None, **more: Any) -> SheetValue:
         if isinstance(v, float) and not math.isfinite(v):
             v, note = None, f"The file writes {v}."
-        out = SheetValue(ref=ref, label=label, value=v, unit=unit, group=group, note=note, settable=settable)  # type: ignore[arg-type]
+        out = SheetValue(ref=ref, label=label, value=v, unit=unit, group=group, note=note, settable=settable, **more)  # type: ignore[arg-type]
         values[ref] = out
         return out
 
@@ -700,13 +723,11 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
             v, unit = _stated(held)
             note = None
             param = mine.get(k)
-            if param and not unit:
-                unit = read.params[param][0].unit
-            if not unit and read.biosteam and k in _BIOSTEAM_UNITS and number(v) is not None:
-                unit, note = _BIOSTEAM_UNITS[k], "BioSTEAM keeps this in this unit; the file states none."
-            label = _input_label(k) or humanised(k)
-            if k == "V" and (share := _vapour_share(u.cls)):
-                unit, label = "", share
+            unit, rests = _counted(read, u, k, v, unit, read.params[param][0] if param else None, bare="The file writes a bare number.")
+            if rests is not None and rests.source != "file":
+                note = rests.words
+            label = (_vapour_share(u.cls) if k == "V" else None) or _input_label(k) or humanised(k)
+            impossible = _impossible(read, u, k, label, v, unit)
             if isinstance(v, (list, tuple)):
                 v = ", ".join(str(x) for x in v)
             elif isinstance(v, dict):
@@ -715,16 +736,18 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
                 note = "The file states no value: this specification was left open."
             matched = bool(param) and read.settable(param) and number(v) is not None and _near(number(v), number(read.params[param][1].value))  # type: ignore[index,arg-type]
             listed.append(value(f"{ref}:input.{k}", label, number(v) if number(v) is not None else v, unit, "input", note,
-                                param if matched else None))
+                                param if matched else None, unitBasis=rests, impossible=impossible))
         for k, param in mine.items():
             if k in specs:
                 continue
             spec, held_value = read.params[param]
             label = re.sub(rf"^{re.escape(uid)}\s*:?\s*", "", spec.label)
-            share = _vapour_share(u.cls) if k == "V" else None
-            listed.append(value(f"{ref}:input.{k}", share or _input_label(k) or label[:1].upper() + label[1:], held_value.value,
-                                "" if share else spec.unit, "input", "Read back from the plant by the run; the SFF file does not state it.",
-                                param if read.settable(param) else None))
+            label = (_vapour_share(u.cls) if k == "V" else None) or _input_label(k) or label[:1].upper() + label[1:]
+            note = "Read back from the plant by the run; the SFF file does not state it."
+            unit, rests = _counted(read, u, k, held_value.value, "", spec, bare=note)
+            listed.append(value(f"{ref}:input.{k}", label, held_value.value, unit, "input", rests.words if rests is not None else note,
+                                param if read.settable(param) else None, unitBasis=rests,
+                                impossible=_impossible(read, u, k, label, held_value.value, unit)))
         design_units = _dict(raw.get("quantity_units_for_design_results"))
         for k, held in _dict(raw.get("design_results")).items():
             v, unit = _stated(held, str(design_units.get(k) or ""))
@@ -825,6 +848,12 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
         for s in out_streams:
             if s.key in at_streams:
                 s.findings.append(n)
+    # The schema passes any number. One no unit of its class can have is a finding of the sheet's own.
+    for uid, shown in docs.items():
+        for v in shown.values:
+            if v.impossible is not None:
+                shown.findings.append(len(findings))
+                findings.append(SheetFinding(severity="error", status="fail", checkId="INPUT-LIMITS", message=v.impossible, unitIds=[uid]))
 
     results: list[SheetValue] = []
     if art is not None:

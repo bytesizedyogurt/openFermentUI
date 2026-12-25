@@ -132,7 +132,8 @@ function ChangeRow({ c, sheet, report, locked }: { c: Change; sheet: FlowsheetSh
   const s = useSheet();
   const at = parameterTarget(c.key, sheet);
   const spec = settable(report, c.key)?.spec;
-  const outside = spec ? (impossible(spec, c.value) ?? outsideBounds(spec, c.value, s.units, c.base)) : null;
+  const never = spec && impossible(spec, c.value, s.units);
+  const outside = never ? `${c.label} ${never}.` : spec ? outsideBounds(spec, c.value, s.units) : null;
   const origin = report?.parameters?.values.find((v) => v.key === c.key)?.origin ?? '';
   const look = 'block w-full text-left min-w-0';
   const body = (
@@ -341,10 +342,11 @@ function issuesOf(draft: Draft, report: RunReport | null, sheet: FlowsheetSheet,
     const n = readNumber(typed.value);
     const now = draft.changes.find((c) => c.key === p.spec.key)?.value ?? p.value;
     if (Number.isFinite(n) && entry.from(n) === now) continue;
+    const never = Number.isFinite(n) ? impossible(p.spec, entry.from(n), typed.in ?? s.units) : 'has to be a number to join the draft';
     out.push({
       key: `typed/${p.spec.key}`,
       stops: true,
-      words: Number.isFinite(n) ? `“${typed.value}” is typed for ${p.name} and waits to join the draft.` : `“${typed.value}” is typed for ${p.name}. It has to be a number to join the draft.`,
+      words: never ? `“${`${typed.value} ${Number.isFinite(n) ? entry.unit : ''}`.trim()}” is typed for ${p.name}, which ${never}.` : `“${typed.value}” is typed for ${p.name} and waits to join the draft.`,
       fix: s.editing === p.spec.key ? undefined : edit(p.spec.key, 'Finish it'),
     });
   }
@@ -371,13 +373,17 @@ function issuesOf(draft: Draft, report: RunReport | null, sheet: FlowsheetSheet,
   if (!reviewer && draft.changes.length) out.push({ key: 'name', stops: true, words: 'A scenario is made in a person’s name, and this window has none.', fix: <NameHere /> });
   const never = draft.changes.flatMap((c) => {
     const spec = settable(report, c.key)?.spec;
-    const why = spec && impossible(spec, c.value);
+    const why = spec && impossible(spec, c.value, s.units);
     return why ? [{ c, why }] : [];
   });
-  for (const { c, why } of never) out.push({ key: `never/${c.key}`, stops: true, words: `${c.label} is ${inputWords(c.value, c, s.units)}. ${why}`, fix: edit(c.key, 'Correct it') });
+  for (const { c, why } of never) out.push({ key: `never/${c.key}`, stops: true, words: `${c.label} is ${inputWords(c.value, c, s.units)}, and it ${why}.`, fix: edit(c.key, 'Correct it') });
+  // What the baseline was given goes in too, so an input it holds at a value no unit can have is corrected here.
+  for (const [key, why] of Object.entries(report?.parameters?.impossible ?? {}))
+    if (!draft.changes.some((c) => c.key === key))
+      out.push({ key: `held/${key}`, stops: true, words: `The run this starts from holds an input at a value no unit can have, and the alternative would take it over. ${why}`, fix: edit(key, 'Change it too') });
   const past = draft.changes.filter((c) => {
     const spec = settable(report, c.key)?.spec;
-    return spec && !impossible(spec, c.value) && outsideBounds(spec, c.value, undefined, c.base);
+    return spec && !impossible(spec, c.value) && outsideBounds(spec, c.value);
   });
   if (past.length)
     out.push({

@@ -1,5 +1,5 @@
 // What a person's work adds to the drawing: drafts, differences between two runs, findings and pins, by ref.
-import { loopOf, streamRef, streamValue, targetOf, unitRef, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
+import { isImpossible, loopOf, streamRef, streamValue, targetOf, unitRef, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
 import { num, paired, showChange, showValue, words, type Units } from './format';
 import { inputShown } from './inputs';
 import { parameterTarget, type Badge } from './lens';
@@ -11,6 +11,8 @@ export interface Marks {
   /** Inputs two compared runs were given differently, each as its two values. */
   set: Map<string, string[]>;
   finding: Set<string>;
+  /** Units that hold an input at a value no unit can have. */
+  never: Set<string>;
   pinned: Set<string>;
   /** Which of a probe's paths stands on the sheet. */
   pathShown: number;
@@ -121,7 +123,7 @@ function setOn(inputs: Differing, units: Units): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const i of inputs) {
     if (!i.target) continue;
-    const [a, b] = paired(inputShown(i.a, i, units), inputShown(i.b, i, units));
+    const [a, b] = paired(inputShown(i.a, i.spec, units), inputShown(i.b, i.spec, units));
     out.set(i.target, [...(out.get(i.target) ?? []), `${a.unit === b.unit ? a.text : words(a)} → ${words(b)}`]);
   }
   return out;
@@ -129,10 +131,11 @@ function setOn(inputs: Differing, units: Units): Map<string, string[]> {
 
 export function marksOf(sheet: FlowsheetSheet, changes: Change[], diff: Map<string, Badge>, pinned: Set<string>, pathShown: number, inputs: Differing, units: Units): Marks {
   const finding = new Set<string>();
+  const never = new Set(sheet.findings.filter(isImpossible).flatMap((f) => f.unitIds.map((u) => `unit:${u}`)));
   for (const f of sheet.findings) if (f.status !== 'pass') [...f.unitIds.map((u) => `unit:${u}`), ...f.streamKeys.map((k) => `stream:${k}`)].forEach((r) => finding.add(r));
   const set = setOn(inputs, units);
   // An input the person had open is told once, as what was set.
   const again = (ref: string, b: Badge) => inputs.some((i) => i.target === ref && b.text === fromTo({ ...i, value: i.a }, { ...i, value: i.b }, units));
   const told = new Map([...diff].filter(([ref, b]) => !again(ref, b)));
-  return { draft: new Set(changes.map((c) => parameterTarget(c.key, sheet)).filter((x): x is string => !!x)), diff: told, set, finding, pinned, pathShown };
+  return { draft: new Set(changes.map((c) => parameterTarget(c.key, sheet)).filter((x): x is string => !!x)), diff: told, set, finding, never, pinned, pathShown };
 }

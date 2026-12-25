@@ -34,21 +34,25 @@ export function inputName(key: string, label: string, sheet: FlowsheetSheet): st
 /** The unit an input is written in: the sheet's, since the parameter list leaves some units out. */
 export const writtenIn = (spec: Spec, sheet: FlowsheetSheet): string => onSheet(spec.key, sheet)?.unit ?? spec.unit;
 
-/** What an input is known by where its value is written: its key, its unit, and the unit the sheet writes when the parameter list leaves it out. */
+/** What an input is known by where its value is written: its key, its unit, the unit the sheet writes when the parameter
+ *  list leaves it out, and what stands after a number that has none. */
 interface Known {
   key: string;
   unit: string;
   written?: string;
+  noun?: string | null;
+  unitBasis?: Spec['unitBasis'];
 }
 
 /**
  * An input's value as the run was given it: a number written in six figures or fewer stands whole, and a longer one is
  * rounded the way a result is.
  */
-export function inputShown(value: SheetValue['value'], { key, unit, written = unit }: Known, units: Units): Shown {
+export function inputShown(value: SheetValue['value'], { key, unit, written = unit, noun, unitBasis }: Known, units: Units): Shown {
   if (typeof value !== 'number') return showValue({ value, unit: written, key }, units);
   if (unit !== written) return { text: num(value, 6), unit: prettyUnit(written) };
-  const s = showValue({ value, unit, key }, units);
+  const plain = showValue({ value, unit, key }, units);
+  const s = plain.unit ? plain : { ...plain, unit: noun ?? unitBasis?.noun ?? '' };
   if (s.unit.startsWith('million')) return s;
   const n = Math.abs(entryOf({ key, unit }, value, units).to(value));
   const whole = num(n, 6);
@@ -82,17 +86,18 @@ export function entryOf({ key, unit }: Pick<Spec, 'key' | 'unit'>, base: number,
   return own;
 }
 
-/** One step of a drag or an arrow key: about a fiftieth of the value, as a 1, a 2 or a 5. A zero has no size of its own, so it steps by a tenth. */
-export function stepOf(n: number, key = ''): number {
-  if (isCount(key, n)) return 1;
+/** One step of a drag or an arrow key: about a fiftieth of the value, as a 1, a 2 or a 5; one whole thing for a count. A zero
+ *  has no size of its own, so it steps by a tenth. */
+export function stepOf(n: number, count = false): number {
+  if (count) return 1;
   if (n === 0 || !Number.isFinite(n)) return 0.1;
   const raw = Math.abs(n) / 50;
   const ten = 10 ** Math.floor(Math.log10(raw));
   const m = raw / ten;
   return trim((m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * ten);
 }
-/** An input that counts things, shells or vessels, by the name the package gives it and the whole number the run holds. */
-const isCount = (key: string, held: unknown) => /\.N(_\w+|min|max)?$/.test(key) && typeof held === 'number' && Number.isInteger(held);
+/** An input that counts things, such as shells or vessels, as the service's limits say. */
+export const isCount = (spec: Pick<Spec, 'limits'>): boolean => !!spec.limits?.whole;
 export const stepped = (n: number, by: number) => trim(n + by);
 
 const sentence = (s: string) => {
@@ -100,32 +105,51 @@ const sentence = (s: string) => {
   return t ? `${t.charAt(0).toUpperCase()}${t.slice(1)}.` : '';
 };
 
-/** The bounds the service states for an input, with its reason. */
-export function boundsOf(spec: Spec, entry: Entry): string {
+/** The bounds the service states for an input, with its reason; for one with limits alone, what it has to be. Once a
+ *  refusal has said that (`told`), the customary range is what is left to say. */
+export function boundsOf(spec: Spec, entry: Entry, told = false): string {
   const at = (v: number) => `${num(entry.to(v), 6)} ${entry.unit}`.trim();
   const { min, max } = spec;
+  if (min === null && max === null && spec.limits) return sentence(told ? (spec.limits.customary ?? '') : spec.boundsReason);
   if (min === null && max === null) return `None stated. ${/states no bounds/.test(spec.boundsReason) ? 'The model may still refuse a value.' : sentence(spec.boundsReason)}`;
   return `${min !== null && max !== null ? `${at(min)} to ${at(max)}` : min !== null ? `At least ${at(min)}` : `At most ${at(max!)}`}. ${sentence(spec.boundsReason)}`.trim();
 }
 
-/** Which stated bound a value lies past, in words, or that a count is no whole number; null when neither holds. */
-export function outsideBounds(spec: Spec, value: unknown, units: Units = 'plant', held?: unknown): string | null {
+/** Which stated bound a value lies past, in words; null when it lies past none. */
+export function outsideBounds(spec: Spec, value: unknown, units: Units = 'plant'): string | null {
   if (typeof value !== 'number') return null;
-  if (isCount(spec.key, held) && !Number.isInteger(value)) return `This input counts whole things, and ${num(value, 6)} is no whole number.`;
   const past = spec.min !== null && value < spec.min ? (['Below', 'lower', spec.min] as const) : spec.max !== null && value > spec.max ? (['Above', 'upper', spec.max] as const) : null;
   if (!past) return null;
   const e = entryOf(spec, value, units);
   return `${past[0]} the stated ${past[1]} bound, ${`${num(e.to(past[2]), 6)} ${e.unit}`.trim()}. ${sentence(spec.boundsReason)}`.trim();
 }
 
-/** Why no run could hold a value, in words: a temperature at absolute zero or under it, a pressure with none left, a time
- *  that runs backwards. The bounds a service states are its own advice, and a value past those may still run. */
-export function impossible({ key, unit, label }: Pick<Spec, 'key' | 'unit' | 'label'>, value: number): string | null {
-  if (isDifference(key, label)) return null;
-  if (unit === 'K' && value <= 0) return 'No temperature is that low: absolute zero is −273.15 °C.';
-  if (unit === 'Pa' && value <= 0 && !/(^|[._\s])(dP|drop)\b|pressure drop/i.test(`${key} ${label}`)) return 'A pressure here is counted from a perfect vacuum, so it stands above zero.';
-  if (unit === 'hr' && value < 0) return 'No time is shorter than zero.';
-  return null;
+/** What an input has to be where a value cannot be one of its at all, in words that follow the input's name; null when it
+ *  can. The limits are the service's, which refuses the same values before a run. Its bounds are advice, and a value past
+ *  those may still run. */
+export function impossible({ unit, limits: l }: Pick<Spec, 'unit' | 'limits'>, value: unknown, units: Units = 'plant'): string | null {
+  if (!l || typeof value !== 'number') return null;
+  const past = (l.above !== null && value <= l.above) || (l.atLeast !== null && value < l.atLeast) || (l.below !== null && value >= l.below) || (l.atMost !== null && value > l.atMost);
+  if (!past && !(l.whole && !Number.isInteger(value))) return null;
+  const at = unit === 'K' && l.above === 0 && units === 'plant' ? ', −273.15 °C' : '';
+  return `has to be ${l.words}${at}${l.why ? `: ${l.why}` : ''}`;
+}
+
+/** What the unit beside an input rests on, in a line: the number as it reads where it has none, then the service's words. */
+export function unitWords(spec: Spec, value: number): string | null {
+  const b = spec.unitBasis;
+  return b ? `${b.noun ? `${num(value, 6)} ${b.noun}. ` : ''}${b.words}` : null;
+}
+
+/**
+ * A value a kept run set, as a new scenario sends it: in the unit the plant's list gives its input. The simulator was
+ * handed the number as it stands, so the number holds where a run was kept under an older word for the unit. A bench
+ * reading keeps its own unit, which the service converts.
+ */
+export function inListed<T extends { key: string; quantity: { unit?: string; origin?: { kind: string } | null } }>(v: T, report: RunReport | null): T {
+  const spec = report?.parameters?.specs.find((s) => s.key === v.key);
+  if (!spec || v.quantity.origin?.kind === 'measurement' || v.quantity.unit === spec.unit) return v;
+  return { ...v, quantity: { ...v.quantity, unit: spec.unit } };
 }
 
 /** Who gave a value that stands in a run. */

@@ -156,7 +156,7 @@ def test_a_column_goes_from_its_shell_to_its_trays_its_wall_and_the_crystal_of_i
 
 def test_a_bare_tray_spacing_is_read_in_the_unit_the_package_states_and_the_words_say_so(record):
     body = stops(ask(record, "unit:D1"))["internals"].data.bodies[0]
-    assert body.spacing.metres == pytest.approx(SPACING / 1000) and "BioSTEAM" in body.spacing.words and "millimetres" in body.spacing.words
+    assert body.spacing.metres == pytest.approx(SPACING / 1000) and "BioSTEAM counts it in mm" in body.spacing.words and "Tray spacing" in body.spacing.words
     assert body.weir.metres == pytest.approx(0.1 * SPACING / 1000) and "fraction of the tray spacing" in body.weir.words
     assert body.trays == STAGES - 1
     rebuilt = body.trays * body.spacing.metres + body.above.metres + body.below.metres

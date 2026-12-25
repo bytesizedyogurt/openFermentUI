@@ -1,6 +1,6 @@
 // What two runs say against each other: how one reading moved, what can be set side by side, and what limits a
 // conclusion. Every difference is the alternative minus the baseline, worked out from the two records for reading.
-import { plantName, streamName, streamRef, unitRef, type FlowsheetSheet, type SheetUnit, type SheetValue } from '@/lib/sheet';
+import { isImpossible, plantName, streamName, streamRef, unitRef, type FlowsheetSheet, type SheetUnit, type SheetValue } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
 import { isDifference, num, plural, prettyUnit, show, showChange, words, type Units } from './format';
 import { setValues } from './inputs';
@@ -137,6 +137,15 @@ export function unmatchedIn({ base, other }: Comparison): Unmatched[] {
   return [...lone(base, other, 'base'), ...lone(other, base, 'other')];
 }
 
+/** A side whose run was given an input at a value no unit can have, by name: a simulator answered it, and no plant
+ *  stands behind the answer, so the comparison shows no effect of anything. */
+export function noEvidence(c: Comparison): string[] {
+  return ([['alternative', c.otherReport], ['baseline', c.baseReport]] as const).flatMap(([which, r]) => {
+    const why = Object.values(r?.parameters?.impossible ?? {}).map((w) => w.replace(/\.$/, ''));
+    return why.length ? [`The ${which} is no evidence of an effect. ${why.join('. ')}. Its results describe no plant.`] : [];
+  });
+}
+
 /** What stands between the numbers and a conclusion, and the plain reading when nothing does. */
 export function limitsOf(c: Comparison, set: ReturnType<typeof changedInputs>, unmatched: Unmatched[]): { list: string[]; clear: string | null } {
   const { base, other, baseReport: a, otherReport: b } = c;
@@ -162,11 +171,11 @@ export function limitsOf(c: Comparison, set: ReturnType<typeof changedInputs>, u
     list.push(`The ${asBuilt} is the package’s own run, read as the package built the plant. The ${solved} was solved again with its inputs, so a small part of a difference can come from solving again.`);
   }
   if (unmatched.length) list.push(`${plural(unmatched.length, 'unit or stream', 'units and streams')} on one drawing alone. They are listed below.`);
-  const failing = (s: FlowsheetSheet) => new Set(s.findings.filter((f) => f.status === 'fail').map((f) => f.checkId));
+  const failing = (s: FlowsheetSheet) => new Set(s.findings.filter((f) => f.status === 'fail' && !isImpossible(f)).map((f) => f.checkId));
   const [was, now] = [failing(base), failing(other)];
   const fresh = [...now].filter((m) => !was.has(m)).length;
   if (fresh) list.push(`The alternative fails ${plural(fresh, 'check')} the baseline passes. Open it and read its findings before trusting the difference.`);
-  if (list.length) return { list, clear: null };
+  if (list.length || noEvidence(c).length) return { list, clear: null };
   return {
     list,
     clear:

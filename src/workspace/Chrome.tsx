@@ -31,7 +31,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Popover, closePopover, cx } from '@/components/ui';
-import { loopOf, loopRef, plantName, type FlowsheetSheet } from '@/lib/sheet';
+import { isImpossible, loopOf, loopRef, plantName, type FlowsheetSheet } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
 import { askAbout } from './bits';
 import { textScale, tooFar } from './camera';
@@ -412,7 +412,7 @@ export function Legend({ view, plan, marks, scale, tight }: { view: LensView; pl
   const keys: Entry[] = [
     ...view.keys.filter((k) => (!k.returns || plan.pipes.some((p) => p.returns)) && !(far && k.look === 'mark')),
     ...(!view.loop && plan.pipes.some((p) => p.streams.length > 1) ? [{ look: 'several' as const, text: 'Several streams drawn as one' }] : []),
-    ...(plan.nodes.some((n) => n.kind === 'unit' && marks.finding.has(n.ref)) ? [{ look: 'finding' as const, text: 'The format check has a finding' }] : []),
+    ...(plan.nodes.some((n) => n.kind === 'unit' && marks.never.has(n.ref)) ? [{ look: 'finding' as const, text: 'An input no unit can have' }] : plan.nodes.some((n) => n.kind === 'unit' && marks.finding.has(n.ref)) ? [{ look: 'finding' as const, text: 'The format check has a finding' }] : []),
   ];
   const subject = { process: view.loop ? 'duties, flows and temperatures' : 'mass flow', temperature: 'temperature', flow: 'flow', duty: 'heat duty', cost: 'installed cost', evidence: null }[view.lens];
   return (
@@ -450,7 +450,8 @@ export function Legend({ view, plan, marks, scale, tight }: { view: LensView; pl
 export function StatusBar({ sheet, plan }: { sheet: FlowsheetSheet; plan: Plan }) {
   const s = useSheet();
   const shown = plan.nodes.filter((n) => n.kind === 'unit').length;
-  const failing = sheet.findings.filter((f) => f.status !== 'pass').length;
+  const failing = sheet.findings.filter((f) => f.status !== 'pass' && !isImpossible(f)).length;
+  const never = sheet.findings.filter(isImpossible).length;
   return (
     <div className="h-7 shrink-0 border-t border-line bg-surface-1 px-3 flex items-center gap-4 text-[12px] text-ink-soft whitespace-nowrap overflow-hidden" data-testid="sheet-status">
       <span>
@@ -458,6 +459,7 @@ export function StatusBar({ sheet, plan }: { sheet: FlowsheetSheet; plan: Plan }
         {plural(sheet.units.length, 'unit')} and {plural(sheet.streams.length, 'stream')} in the plant
       </span>
       {sheet.recycles.length > 0 && <span className="hidden lg:inline">{plural(sheet.recycles.length, 'recycle')}</span>}
+      {never > 0 && <span className="text-signal-error font-medium">{plural(never, 'impossible input')}</span>}
       {failing > 0 && <span className="hidden lg:inline">{plural(failing, 'format finding')}</span>}
       <span className="flex-1" />
       {s.listProblem && <span className="text-signal-warn truncate">The service is not answering; the sheet is as last read.</span>}

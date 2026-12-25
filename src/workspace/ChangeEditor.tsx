@@ -4,7 +4,7 @@ import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from '
 import { MoveHorizontal, RotateCcw, X } from 'lucide-react';
 import { readNumber } from '@/lib/numbers';
 import { num, type Units } from './format';
-import { boundsOf, entryOf, givenBy, impossible, inputName, inputWords, outsideBounds, settable, stepOf, stepped, writtenIn } from './inputs';
+import { boundsOf, entryOf, givenBy, impossible, inputName, inputWords, isCount, outsideBounds, settable, stepOf, stepped, unitWords, writtenIn } from './inputs';
 import { draftOf, runName, useSheet } from './state';
 
 /** How far the pointer goes for one step. */
@@ -66,18 +66,26 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
   const kept = [now?.value, base].find((v) => v !== undefined && entry.to(v) === read);
   const n = kept ?? entry.from(read);
   const running = draft?.status === 'running';
-  const wrong = Number.isFinite(read) ? impossible(spec, n) : text.includes(',') ? 'Write the decimal with a point, such as 4.5.' : 'Write a plain number, such as the one the run holds.';
-  const outside = wrong ? null : outsideBounds(spec, n, units, base);
+  const never = impossible(spec, n, units);
+  const wrong = Number.isFinite(read) ? never && `${name} ${never}.` : text.includes(',') ? 'Write the decimal with a point, such as 4.5.' : 'Write a plain number, such as the one the run holds.';
+  const outside = wrong ? null : outsideBounds(spec, n, units);
+  // A few letters stand in the field; more go in the line under it.
+  const noun = spec.unitBasis?.noun ?? '';
+  const after = entry.unit || (noun.length <= 12 ? noun : '');
+  const rests = unitWords(spec, Number.isFinite(read) ? n : base);
+  const bounds = outside ? '' : boundsOf(spec, entry, !!never);
   const origin = report?.parameters?.values.find((v) => v.key === paramKey)?.origin ?? '';
   // A reason goes with a proposed value, so with none proposed it waits in its field.
   const clean = !wrong && n === (now?.value ?? base) && (!now || note.trim() === now.note);
+
+  const step = stepOf(entry.to(base), isCount(spec));
 
   const type = (value: string) => setTyped(store, { value, note, in: units });
   const put = (value: number, at?: string) => {
     if (!Number.isFinite(value) || impossible(spec, value) || running) return;
     // A value that stands as a model proposed it stays the model's; a person who sets another makes it their own.
     const estimate = now?.estimate && value === now.value ? now.estimate : null;
-    startChange({ key: paramKey, label: name, value, unit: spec.unit, written, base, note: note.trim(), estimate }, at);
+    startChange({ key: paramKey, label: name, value, unit: spec.unit, written, noun, base, note: note.trim(), estimate }, at);
   };
   const leave = () => {
     setTyped(store, null);
@@ -94,12 +102,12 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
     const way = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0;
     if (!way || wrong || e.altKey || e.ctrlKey || e.metaKey) return;
     e.preventDefault();
-    put(entry.from(stepped(read, way * stepOf(entry.to(base), paramKey) * (e.shiftKey ? 10 : 1))), burst(paramKey));
+    put(entry.from(stepped(read, way * step * (e.shiftKey ? 10 : 1))), burst(paramKey));
   };
   const grab = (e: PointerEvent<HTMLButtonElement>) => {
     if (wrong || running || e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { x: e.clientX, from: read, step: stepOf(entry.to(base), paramKey), to: read };
+    drag.current = { x: e.clientX, from: read, step, to: read };
   };
   const pull = (e: PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
@@ -114,7 +122,6 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
     if (keep && d && d.to !== d.from) put(entry.from(d.to));
   };
 
-  const step = stepOf(entry.to(base), paramKey);
   return (
     <form
       className="rounded-lg border border-violet/50 bg-violet-wash/60 p-3"
@@ -146,7 +153,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
           <div className="text-[12px] leading-[16px] text-ink-soft">Baseline</div>
           <div className="h-[34px] flex items-center font-num text-[15px] whitespace-nowrap" title={`Recorded as ${base} ${spec.unit}`.trim()}>
             {num(entry.to(base), 6)}
-            <span className="ml-1 text-[13px] text-ink-soft">{entry.unit}</span>
+            <span className="ml-1 text-[13px] text-ink-soft">{after}</span>
           </div>
         </div>
         <div className="min-w-0">
@@ -173,7 +180,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
                 {entry.unit}
               </button>
             ) : (
-              entry.unit && <span className="self-center px-1.5 text-[13px] text-ink-soft whitespace-nowrap">{entry.unit}</span>
+              after && <span className="self-center px-1.5 text-[13px] text-ink-soft whitespace-nowrap">{after}</span>
             )}
             <button
               type="button"
@@ -210,10 +217,18 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
         )}
       </p>
       <dl className="mt-1.5 grid grid-cols-[52px_minmax(0,1fr)] gap-y-0.5 text-[12px] leading-[17px]" id={`${id}-bounds`}>
-        {!outside && (
+        {rests && (
           <>
-            <dt className="text-ink-soft">Bounds</dt>
-            <dd>{boundsOf(spec, entry)}</dd>
+            <dt className="text-ink-soft">Unit</dt>
+            <dd data-testid="change-unit-basis" title={spec.unitBasis?.evidence ? `Its source: ${spec.unitBasis.evidence}` : undefined}>
+              {rests}
+            </dd>
+          </>
+        )}
+        {bounds && (
+          <>
+            <dt className="text-ink-soft">{never ? 'Range' : 'Bounds'}</dt>
+            <dd>{bounds}</dd>
           </>
         )}
         <dt className="text-ink-soft">Basis</dt>
