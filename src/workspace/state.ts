@@ -151,6 +151,8 @@ interface Probing {
 
 interface Kept {
   recordId: string | null;
+  /** The plant that record is of, so a link to another of its runs keeps the place before the first is read. */
+  of: string | null;
   scope: Scope;
   cams: Record<string, Camera>;
   sel: string | null;
@@ -181,6 +183,10 @@ export interface SheetState extends Kept {
   /** Why the run's report, and so its inputs, did not come back. */
   reportProblem: string | null;
   loading: boolean;
+  /** What is on its way to the sheet, in words. The sheet that is up stays whole until it comes. */
+  coming: string | null;
+  /** It comes by a link, and the sheet that was up is off the screen meanwhile. */
+  arriving: boolean;
   /** Why the record asked for is not shown, in words. */
   problem: string | null;
   /** The record a kept view named is gone from the project. */
@@ -221,13 +227,16 @@ export interface SheetState extends Kept {
   /** Raised to ask the canvas for a camera move: what to frame, and how. */
   ask: { n: number; frame: 'fit' | 'focus' | 'reveal'; refs: string[] };
 
-  enter: (project: string) => Promise<void>;
+  /** Opens a project on what a person left open there, or on its newest run; with `to`, the record a link names is opened by whoever asks. */
+  enter: (project: string, to?: string) => Promise<void>;
   /** Follows a link to a record. `live` says whether the page that followed it is still up. */
   arrive: (project: string, recordId: string, at?: { sel?: string | null; value?: string | null }, live?: () => boolean) => Promise<void>;
   leave: () => void;
   refreshLists: () => Promise<void>;
   /** True when the record came onto the sheet, and no later one was asked for meanwhile. It waits for `beside` too, the other run of a comparison to come. */
   open: (recordId: string, at?: { sel?: string | null; value?: string | null; view?: Partial<View>; beside?: string }) => Promise<boolean>;
+  /** Stay on the sheet that is up: the record or the comparison on its way is asked for no more. False when none is. */
+  callOff: () => boolean;
   set: (patch: Partial<SheetState>) => void;
   remember: () => void;
   back: () => void;
@@ -275,6 +284,7 @@ export interface SheetState extends Kept {
 
 const FRESH: Kept = {
   recordId: null,
+  of: null,
   scope: { area: null, grouped: true },
   cams: {},
   sel: null,
@@ -346,8 +356,8 @@ function keep(s: SheetState) {
   // A comparison is laid over the place a person came from, and that place is what a reload returns to.
   const v = compare?.before.view;
   const place = compare
-    ? { recordId: compare.before.recordId, scope: v!.scope, cams: compare.before.cams, sel: v!.sel, value: v!.value, lens: v!.lens, basis: compare.before.basis, drawer: compare.before.drawer }
-    : { recordId: s.recordId, scope: s.scope, cams: s.cams, sel: s.sel, value: s.value, lens: s.lens, basis: s.basis, drawer: s.drawer };
+    ? { recordId: compare.before.recordId, of: s.of, scope: v!.scope, cams: compare.before.cams, sel: v!.sel, value: v!.value, lens: v!.lens, basis: compare.before.basis, drawer: compare.before.drawer }
+    : { recordId: s.recordId, of: s.of, scope: s.scope, cams: s.cams, sel: s.sel, value: s.value, lens: s.lens, basis: s.basis, drawer: s.drawer };
   if (writing) clearTimeout(writing);
   writing = setTimeout(() => {
     writing = null;
@@ -408,6 +418,16 @@ if (typeof window !== 'undefined') {
   window.addEventListener('pageshow', () => (leaving = false));
 }
 
+/** Nothing is on its way to the sheet. */
+const STILL = { loading: false, coming: null, arriving: false };
+/** The plant a sheet is of, with its configuration. */
+const plantOf = (sheet: FlowsheetSheet): string | null => (sheet.plant === null ? null : `${sheet.plant}/${sheet.configuration ?? ''}`);
+/** A record in a few words, before it has been read: a run by its id, which its record is named after, and a file by its title. */
+const recordName = ({ records }: SheetState, recordId: string): string =>
+  recordId.startsWith('run-') ? runName(recordId.slice(4)) : (records?.find((r) => r.id === recordId)?.title ?? 'the file');
+
+/** What a person asked of a sheet that is still opening. */
+let waiting: { project: string; run: () => void } | null = null;
 let sheetCall: AbortController | null = null;
 let traceCall: AbortController | null = null;
 let probeCall: AbortController | null = null;
@@ -473,6 +493,16 @@ export const useSheet = create<SheetState>((set, get) => {
     } catch (e) {
       put({ traceProblem: say(e) });
     }
+  };
+  /** What a project opens on with no link to follow: the record a person left open there, at its place, or the newest. */
+  const openOwn = async () => {
+    const { records, recordId, sel, value, scope, lens } = get();
+    const first = recordId ? null : firstRecord(get());
+    if (records && recordId && records.some((r) => r.id === recordId)) await get().open(recordId, { sel, value, view: { scope, lens } });
+    else if (first) {
+      set({ cams: {} });
+      await get().open(first);
+    } else set({ ...STILL, ...(records && recordId ? { missing: recordId, recordId: null } : {}) });
   };
   const draftNow = (): Draft | null => {
     const s = get();
@@ -641,7 +671,7 @@ export const useSheet = create<SheetState>((set, get) => {
     sheet: null,
     report: null,
     reportProblem: null,
-    loading: false,
+    ...STILL,
     problem: null,
     missing: null,
     astray: null,
@@ -657,17 +687,13 @@ export const useSheet = create<SheetState>((set, get) => {
     table: TABLE,
     ask: { n: 0, frame: 'fit', refs: [] },
 
-    enter: async (project) => {
+    enter: async (project, to) => {
       if (get().project === project) {
         // With nothing on the sheet the project is read again first: a run or an import may have brought a drawing since.
-        const nothing = !get().sheet && !get().loading;
+        const nothing = !to && !get().sheet && !get().loading;
         if (nothing) set({ loading: true });
         await get().refreshLists();
-        const now = get();
-        if (!nothing || now.project !== project || now.sheet) return;
-        const first = firstRecord(now);
-        if (first) await now.open(first);
-        else set({ loading: false });
+        if (nothing && get().project === project && !get().sheet) await openOwn();
         return;
       }
       sheetCall?.abort();
@@ -681,6 +707,7 @@ export const useSheet = create<SheetState>((set, get) => {
         sheet: null,
         report: null,
         reportProblem: null,
+        ...STILL,
         loading: true,
         problem: null,
         missing: null,
@@ -699,31 +726,24 @@ export const useSheet = create<SheetState>((set, get) => {
       });
       get().followRuns();
       await get().refreshLists();
-      if (get().project !== project || get().sheet) return;
-      const { records, recordId } = get();
-      if (records === null) {
-        set({ loading: false });
-        return;
-      }
-      if (recordId && records.some((r) => r.id === recordId)) {
-        await get().open(recordId, { sel: kept.sel, value: kept.value, view: { scope: kept.scope, lens: kept.lens } });
-        return;
-      }
-      if (recordId) set({ missing: recordId });
-      const first = firstRecord(get());
-      if (first && !recordId) {
-        set({ cams: {} });
-        await get().open(first);
-      } else set({ loading: false, recordId: null });
+      if (!to && get().project === project && !get().sheet) await openOwn();
     },
 
     arrive: async (project, recordId, at, live = () => true) => {
-      // A record that is on the sheet already takes the link at once, and the project's lists are read behind it:
-      // the drawing is up, so a person may be choosing on it before they answer.
-      const here = get().project === project && get().sheet?.recordId === recordId;
-      const entered = get().enter(project);
-      if (!here) await entered;
-      if (live()) await get().open(recordId, at);
+      // The record is asked for at once, with the project's lists behind it: the link says which one is wanted, and once
+      // its drawing is up a person may be choosing on it before they answer.
+      const entered = get().enter(project, recordId);
+      const opened = get().open(recordId, at);
+      set({ arriving: true });
+      if (await opened) return;
+      const { sheet, loading, missing, problem } = get();
+      if (get().project !== project || sheet || loading) return;
+      // Nothing is up to fall back on, so the project opens as it would have, with what became of the link said over it.
+      set({ loading: true });
+      await entered;
+      if (!live() || get().project !== project) return;
+      await openOwn();
+      if (get().project === project) set({ missing, problem });
     },
 
     leave: () => set({ hover: null, pointed: [], mark: null }),
@@ -743,16 +763,16 @@ export const useSheet = create<SheetState>((set, get) => {
       if (!project) return false;
       sheetCall?.abort();
       const mine = (sheetCall = new AbortController());
-      traceCall?.abort();
-      probeCall?.abort();
-      const had = get().sheet;
-      set({ loading: true, problem: null });
+      set({ ...STILL, loading: true, coming: recordName(get(), recordId), problem: null });
       try {
         const [sheet] = await Promise.all([sheetOf(project, recordId), at?.beside && sheetOf(project, at.beside).catch(() => null)]);
         if (mine.signal.aborted || get().project !== project) return false;
+        traceCall?.abort();
+        probeCall?.abort();
         const s = get();
+        const of = plantOf(sheet);
         // Another run of the same plant keeps the place, the lens and the selection; another plant starts at its overview.
-        const same = !!had && had.plant !== null && had.plant === sheet.plant && had.configuration === sheet.configuration;
+        const same = s.sheet ? of !== null && plantOf(s.sheet) === of : s.recordId === recordId || (of !== null && s.of === of);
         const scope = at?.view?.scope ?? (same ? s.scope : { area: null, grouped: opensGrouped(sheet) });
         const area = scope.area !== null && sheet.areas.some((a) => a.id === scope.area) ? scope.area : null;
         const wanted = at?.sel !== undefined ? at.sel : same ? s.sel : null;
@@ -765,10 +785,11 @@ export const useSheet = create<SheetState>((set, get) => {
           report: null,
           reportProblem: null,
           recordId,
+          of,
           compare: null,
           missing: null,
           astray: null,
-          loading: false,
+          ...STILL,
           scope: { ...scope, area, loop: loopOf(sheet, scope.loop)?.id ?? null },
           lens: at?.view?.lens ?? s.lens,
           cams: same || resumed ? s.cams : {},
@@ -781,10 +802,19 @@ export const useSheet = create<SheetState>((set, get) => {
         return true;
       } catch (e) {
         if (mine.signal.aborted || get().project !== project) return false;
-        if (e instanceof ServiceRefused && e.status === 404) set({ loading: false, missing: recordId, ...(had ? {} : { recordId: null }) });
-        else set({ loading: false, problem: say(e) });
+        if (e instanceof ServiceRefused && e.status === 404) set((s) => ({ ...STILL, missing: recordId, ...(s.sheet || s.recordId !== recordId ? {} : { recordId: null }) }));
+        else set({ ...STILL, problem: say(e) });
         return false;
       }
+    },
+
+    callOff: () => {
+      const { loading, sheet } = get();
+      if (!loading || !sheet) return false;
+      sheetCall?.abort();
+      waiting = null;
+      set(STILL);
+      return true;
     },
 
     readReport: () => {
@@ -1041,27 +1071,27 @@ export const useSheet = create<SheetState>((set, get) => {
     },
 
     startCompare: async (baseRecord, otherRecord, showing = 'other') => {
-      const s = get();
-      const project = s.project;
-      if (!project || !s.recordId) return;
-      // The runs drawer was open to choose from, so it is no part of the place to return to.
-      const choosing = s.drawer === 'runs';
-      const key = scopeKey(s.scope);
-      const cam = s.cams[key];
-      const cams = choosing && cam?.from ? { ...s.cams, [key]: { ...cam, ...cam.from, from: undefined } } : s.cams;
-      const before = s.compare?.before ?? { recordId: s.recordId, runId: s.sheet?.runId ?? null, view: { ...viewNow(), cam: cams[key] ?? null }, cams, past: s.past, basis: s.basis, drawer: choosing ? null : s.drawer, side: s.side, sideOpen: s.sideOpen };
+      const { project, recordId } = get();
+      if (!project || !recordId) return;
       sheetCall?.abort();
       const mine = (sheetCall = new AbortController());
       const failed = (e: unknown) => {
-        if (!mine.signal.aborted && get().project === project) set({ loading: false, problem: say(e) });
+        if (!mine.signal.aborted && get().project === project) set({ ...STILL, problem: say(e) });
       };
-      set({ loading: true, problem: null });
+      set({ ...STILL, loading: true, coming: `${recordName(get(), otherRecord)} beside ${recordName(get(), baseRecord)}`, problem: null });
       try {
         const [base, other] = await Promise.all([sheetOf(project, baseRecord), sheetOf(project, otherRecord)]);
         if (mine.signal.aborted || get().project !== project) return;
         const sheet = showing === 'base' ? base : other;
-        // What is selected as the two come up, which a person may have picked while they were on their way.
-        const { sel } = get();
+        // The place to return to is the one a person has as the two come up: they may have moved and picked meanwhile.
+        const s = get();
+        const { sel } = s;
+        // The runs drawer was open to choose from, so it is no part of that place.
+        const choosing = s.drawer === 'runs';
+        const key = scopeKey(s.scope);
+        const cam = s.cams[key];
+        const cams = choosing && cam?.from ? { ...s.cams, [key]: { ...cam, ...cam.from, from: undefined } } : s.cams;
+        const before = s.compare?.before ?? { recordId: s.recordId!, runId: s.sheet?.runId ?? null, view: { ...viewNow(), cam: cams[key] ?? null }, cams, past: s.past, basis: s.basis, drawer: choosing ? null : s.drawer, side: s.side, sideOpen: s.sideOpen };
         set({
           ...LAID,
           compared: { ...s.compared, [otherRecord]: baseRecord },
@@ -1070,7 +1100,7 @@ export const useSheet = create<SheetState>((set, get) => {
           recordId: sheet.recordId,
           report: null,
           reportProblem: null,
-          loading: false,
+          ...STILL,
           sel: exists(sheet, sel) ? sel : null,
           sideOpen: true,
           side: 'inspector',
@@ -1139,19 +1169,23 @@ if (typeof window !== 'undefined')
     if (Object.entries(drafts).some(([k, d]) => d.status === 'done' && was[k]?.status !== 'done')) void refreshLists();
   });
 
-let waiting: { project: string; run: () => void } | null = null;
-/** Run something on a project's sheet: now when it is open, else as soon as it has opened. */
+/** A project's sheet is on its way to the screen: nothing of it can be found or acted on yet. */
+export const isOpening = (s: SheetState, project: string) => s.project !== project || s.arriving || (s.loading && !s.sheet);
+
+/** Run something on a project's sheet: now when it is on the screen, else as soon as it has opened there. */
 export function whenOpen(project: string, run: () => void) {
   waiting = { project, run };
-  goOn(useSheet.getState());
+  goOn();
 }
-function goOn(s: SheetState) {
-  if (!waiting || s.project !== waiting.project || s.loading) return;
+function goOn() {
+  const s = useSheet.getState();
+  if (!waiting || isOpening(s, waiting.project)) return;
   const { run } = waiting;
   waiting = null;
   if (s.sheet) run();
 }
-useSheet.subscribe(goOn);
+// The sheet is laid out whole before anything goes on from it.
+useSheet.subscribe(() => waiting && queueMicrotask(goOn));
 
 /** What the two runs were given differently, the baseline's value first. */
 export function changedInputs(c: Comparison | null) {

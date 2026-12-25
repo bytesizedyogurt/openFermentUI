@@ -45,7 +45,7 @@ import { askAbout } from '@/workspace/bits';
 import { LENSES, day } from '@/workspace/Chrome';
 import { openLoop } from '@/workspace/LoopPanel';
 import { useScale } from '@/workspace/scale/store';
-import { useSheet } from '@/workspace/state';
+import { isOpening, useSheet } from '@/workspace/state';
 import { goSheet, useOnSheet } from './Shell';
 import { cx } from './ui';
 
@@ -125,9 +125,16 @@ export function CommandPalette() {
   const sheetRecords = useSheet((s) => s.records);
   const sheetScenarios = useSheet((s) => s.scenarios);
   const sheetProject = useSheet((s) => s.project);
-  const beside = useOnSheet() && !!sheet;
+  const onScreen = useOnSheet();
+  // While the plant is still opening nothing on it can be found, so the list says what is on its way.
+  const opening = useSheet((s) => onScreen && !!project && isOpening(s, project));
+  const what = useSheet((s) => (s.project === project && s.coming) || 'The plant');
+  const beside = onScreen && !!sheet && !opening;
   const [query, setQuery] = useState('');
-  const [sel, setSel] = useState(0);
+  /** The row a person moved to, by its id; until they do the best match is marked. */
+  const [picked, setPicked] = useState<string | null>(null);
+  /** Enter was pressed while the plant was opening: its best match is chosen once it is there. */
+  const [early, setEarly] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const ids = useId();
@@ -137,7 +144,8 @@ export function CommandPalette() {
   const close = () => {
     setUI({ paletteOpen: false });
     setQuery('');
-    setSel(0);
+    setPicked(null);
+    setEarly(false);
   };
   const choose = (it: Item) => {
     toSheet.current = it.group === 'Sheet';
@@ -147,7 +155,7 @@ export function CommandPalette() {
 
   /** The open plant's own things and the sheet's commands, when this project has a sheet open. */
   const onSheet = useMemo<Item[]>(() => {
-    if (!sheet || !project || sheetProject !== project) return [];
+    if (!sheet || !project || sheetProject !== project || opening) return [];
     const s = useSheet.getState;
     const go = (ref: string) => () => goSheet(() => s().goTo(ref, { itself: true }));
     const command = (id: string, icon: LucideIcon, label: string, hint: string, run: () => void, aliases?: string[]): Item => ({ id: `sh-${id}`, group: 'Sheet', label, hint, aliases, icon, run: () => goSheet(run) });
@@ -171,7 +179,7 @@ export function CommandPalette() {
       command('whole', Maximize, 'Whole plant', 'fit the drawing', () => s().goScope({ area: null, grouped: s().scope.grouped }, { sel: null, frame: 'fit' }), ['overview', 'zoom out']),
       ...LENSES.filter((l) => !away[l.id]).map((l) => command(`lens-${l.id}`, l.icon, `Show ${l.label.toLowerCase()}`, `lens, ${LENSES.indexOf(l) + 1}`, () => s().set({ lens: l.id }))),
     ];
-  }, [sheet, report, runs, sheetRecords, sheetScenarios, project, sheetProject]);
+  }, [sheet, report, runs, sheetRecords, sheetScenarios, project, sheetProject, opening]);
 
   const { items } = useMemo<{ items: Item[] }>(() => {
     // Built from the vocabulary module, so a name
@@ -354,7 +362,20 @@ export function CommandPalette() {
     return scored;
   }, [items, onSheet, query, beside]);
 
-  useEffect(() => setSel(0), [query]);
+  useEffect(() => {
+    setPicked(null);
+    setEarly(false);
+  }, [query]);
+  // Enter takes the row that is marked. A question that would be sent is marked by a person's own hand alone.
+  const at = results.findIndex((it) => it.id === picked);
+  const sel = at >= 0 ? at : results.findIndex((it) => it.id !== 'ask-it' || beside);
+  useEffect(() => {
+    if (!early || opening) return;
+    setEarly(false);
+    const best = results[sel];
+    if (best?.group === 'Sheet' && scoreItem(query, best) > 0) choose(best);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [early, opening]);
 
   // The box takes the focus as it appears, so the first key typed lands in it. Closing hands the focus to the drawing
   // when the choice was there, and otherwise back to where it was.
@@ -384,14 +405,15 @@ export function CommandPalette() {
         if (e.key === 'Escape') close();
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setSel((s) => Math.min(results.length - 1, s + 1));
+        setPicked(results[Math.min(results.length - 1, sel + 1)]?.id ?? null);
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        setSel((s) => Math.max(0, s - 1));
+        setPicked(results[Math.max(0, sel - 1)]?.id ?? null);
       } else if (e.key === 'Enter') {
         e.preventDefault();
         const item = results[sel];
         if (item) choose(item);
+        else if (opening && query.trim()) setEarly(true);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -415,7 +437,7 @@ export function CommandPalette() {
           <input
             ref={inputRef}
             className="flex-1 bg-transparent outline-none text-reading"
-            placeholder={sheet ? 'Find a unit, stream, run, paper or command' : 'Find a paper, protocol, screen or command'}
+            placeholder={sheet || opening ? 'Find a unit, stream, run, paper or command' : 'Find a paper, protocol, screen or command'}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Command palette"
@@ -428,6 +450,12 @@ export function CommandPalette() {
           <span className="kbd">esc</span>
         </div>
         <div ref={listRef} className="max-h-[52vh] overflow-y-auto py-1" role="listbox" id={`${ids}-list`} aria-label="Matches">
+          {opening && (
+            <p className="px-3 py-1.5 text-caption text-ink-soft" role="status" data-testid="find-opening">
+              {`${what[0].toUpperCase()}${what.slice(1)} is still opening. `}
+              {early ? `“${query.trim()}” is looked for as soon as it is here.` : 'Its equipment and streams can be found once it is here.'}
+            </p>
+          )}
           {results.map((it, i) => {
             const showGroup = it.group !== lastGroup;
             lastGroup = it.group;
@@ -445,7 +473,7 @@ export function CommandPalette() {
                   tabIndex={-1}
                   role="option"
                   aria-selected={i === sel}
-                  onMouseMove={() => setSel(i)}
+                  onMouseMove={(e) => (e.movementX || e.movementY) && setPicked(it.id)}
                   onClick={() => choose(it)}
                   className={cx(
                     'w-full flex items-center gap-2.5 px-3 py-1.5 text-left',
@@ -460,7 +488,7 @@ export function CommandPalette() {
               </div>
             );
           })}
-          {results.length === 0 && (
+          {results.length === 0 && !opening && (
             <div className="px-3 py-6 text-center text-ink-soft text-body">
               Nothing matches. Type three characters or more to ask Postdoc.
             </div>

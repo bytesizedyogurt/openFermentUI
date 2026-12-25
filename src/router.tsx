@@ -19,7 +19,7 @@ export interface Route {
 
 const PREFIX = /^\/p\/([^/?]+)(\/[^?]*)?$/;
 
-function parseHash(): Route {
+export function parseHash(): Route {
   const raw = window.location.hash.replace(/^#/, '') || '/';
   const [pathPart, queryPart] = raw.split('?');
   const whole = pathPart || '/';

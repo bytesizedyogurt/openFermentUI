@@ -27,7 +27,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useStore } from '@/store';
-import { href, navigate, useRoute } from '@/router';
+import { href, navigate, parseHash, useRoute, type Route } from '@/router';
 import { DESTINATIONS } from '@/data/nav';
 import { JobsPanel } from './JobsTray';
 import { ProjectSwitch } from './ProjectSwitch';
@@ -39,16 +39,19 @@ import { besideOf } from '@/workspace/marks';
 import { nextStep, runName, stageOf, useSheet, whenOpen, type Drawer, type SheetState, type Stage } from '@/workspace/state';
 import { useScale } from '@/workspace/scale/store';
 
+const isSheet = (route: Route) => route.project !== null && (route.segments.length === 0 || route.segments[0] === 'sheet');
+
 /** The open project's sheet, or the list of projects when none is open. */
 export function goSheet(then?: () => void) {
   const project = useStore.getState().projectId;
-  navigate(project ? `/p/${encodeURIComponent(project)}` : '/');
+  const now = parseHash();
+  // On the sheet already the address stays: a link that is still opening names its record there.
+  if (!project || now.project !== project || !isSheet(now)) navigate(project ? `/p/${encodeURIComponent(project)}` : '/');
   if (project && then) whenOpen(project, then);
 }
 
 export function useOnSheet(): boolean {
-  const route = useRoute();
-  return route.project !== null && (route.segments.length === 0 || route.segments[0] === 'sheet');
+  return isSheet(useRoute());
 }
 
 const isActive = (path: string, to: string) => path === to || path.startsWith(`${to}/`);

@@ -3007,7 +3007,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 // A draft holds proposed values over a run that stays as it is. Its history takes one step an edit, a run is asked for
 // once, a refusal keeps every value, and two runs are compared by numbers their records state.
 {
-  const { useSheet, draftOf, isFinal, stageOf } = await import('../src/workspace/state');
+  const { useSheet, draftOf, isFinal, isOpening, stageOf, whenOpen } = await import('../src/workspace/state');
   const { differenceOf, limitsOf, noEvidence, pairsAt } = await import('../src/workspace/compare');
   type Sheet = import('../src/lib/sheet').FlowsheetSheet;
   type Value = import('../src/lib/sheet').SheetValue;
@@ -3082,6 +3082,77 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       check('a link to the record on the sheet lands at once, and a unit chosen before the lists come stays chosen', atOnce === null && W().sel === 'unit:V1', `${atOnce} ${W().sel}`);
       globalThis.fetch = real;
       useSheet.setState({ project, sheet, recordId, sel: null, past: [], runs: [], records: null, scenarios: [], report: null });
+    }
+
+    // What is on its way to the sheet leaves the one that is up whole, and gives way to a person who calls it off.
+    {
+      const asked: string[] = [];
+      const holds = new Map<string, () => void>();
+      const units = ['V1', 'V2'].map(vessel);
+      const seen: Sheet[] = ['a1', 'a2', 'a3', 'a4'].map((run) => ({ ...sheetOf(run), recordId: `run-${run}`, units }));
+      const list = seen.map((x) => ({ id: x.recordId, title: `The sheet of ${x.runId}` }));
+      globalThis.fetch = (async (url: string) => {
+        const path = String(url).split('?')[0];
+        asked.push(path);
+        const of = /flowsheets\/([^/]+)\/sheet$/.exec(path)?.[1];
+        if (of) await new Promise<void>((go) => holds.set(of, go));
+        const body = of ? seen.find((x) => x.recordId === of) : /flowsheets$/.test(path) ? list : /\/runs$/.test(path) ? seen.map((x) => ({ id: x.runId, sff: { recordId: x.recordId } })) : /\/runs\//.test(path) ? { run: { id: '' } } : [];
+        return new Response(JSON.stringify(body ?? { detail: 'No such record' }), { status: body ? 200 : 404, headers: { 'Content-Type': 'application/json' } });
+      }) as typeof fetch;
+      const turn = () => new Promise((go) => setTimeout(go, 10));
+      const comes = async (id: string) => (await turn(), holds.get(id)?.(), await turn());
+      const up = () => `${W().sheet?.runId} ${W().compare ? 'compared' : 'alone'} ${W().loading} ${W().coming}`;
+      const { project, sheet, recordId, drafts } = W();
+      useSheet.setState({ project: 'coming', sheet: null, recordId: null, sel: null, past: [], drawer: null, compare: null, loading: false });
+      void W().open('run-a1');
+      const named = W().coming;
+      await comes('run-a1');
+      W().goTo('unit:V1');
+      void W().open('run-a2');
+      const [opening, off] = [up(), W().callOff()];
+      await comes('run-a2');
+      check('a run on its way is named, and called off it leaves the sheet that was up', named === 'run a1' && opening === 'a1 alone true run a2' && off && up() === 'a1 alone false null' && W().sel === 'unit:V1' && !W().callOff(), `${named} | ${opening} | ${up()}`);
+      void W().startCompare('run-a1', 'run-a3');
+      const beside = W().coming;
+      W().callOff();
+      await comes('run-a3');
+      check('and so does a comparison, which names both its runs', beside === 'run a3 beside run a1' && up() === 'a1 alone false null', `${beside} | ${up()}`);
+      void W().startCompare('run-a1', 'run-a4');
+      W().goTo('unit:V2');
+      W().setCam({ x: 7, y: 8, k: 0.9 });
+      await comes('run-a4');
+      const before = W().compare?.before;
+      check('a comparison goes back to the place a person had as it came up', up() === 'a4 compared false null' && before?.view.sel === 'unit:V2' && before.view.cam?.x === 7, JSON.stringify(before?.view));
+
+      // A link says which record is wanted, so no other is read on the way to it, and what is asked of the sheet
+      // meanwhile waits for that one.
+      asked.length = 0;
+      holds.clear();
+      seen.push({ ...sheetOf('b1'), recordId: 'run-b1', units }, { ...sheetOf('b2'), recordId: 'run-b2', units });
+      list.unshift({ id: 'run-b1', title: 'The newest' });
+      let ran = '';
+      const linked = W().arrive('linked-cold', 'run-b2');
+      whenOpen('linked-cold', () => (ran = W().sheet?.runId ?? 'none'));
+      await turn();
+      const waited = `${ran}|${W().coming}|${isOpening(W(), 'linked-cold')}`;
+      await comes('run-b2');
+      await linked;
+      const drawings = asked.filter((x) => /\/sheet$/.test(x)).length;
+      check('a cold link reads its own record alone, and what was asked of the sheet meanwhile finds that one', waited === '|run b2|true' && ran === 'b2' && drawings === 1 && W().recordId === 'run-b2', `${waited} | ${ran} | ${asked.join()}`);
+      const second = W().arrive('linked-cold', 'run-b1');
+      whenOpen('linked-cold', () => (ran = W().sheet?.runId ?? 'none'));
+      const still = ran;
+      await turn();
+      await comes('run-b1');
+      await second;
+      check('and the same where another sheet was up', still === 'b2' && ran === 'b1', `${still} ${ran}`);
+      const lost = W().arrive('linked-lost', 'run-gone');
+      await comes('run-gone');
+      await comes('run-a1');
+      await lost;
+      check('a link to a record the project lacks opens the project, and says so', W().sheet?.runId === 'a1' && W().missing === 'run-gone', `${up()} ${W().missing}`);
+      globalThis.fetch = real;
+      useSheet.setState({ project, sheet, recordId, sel: null, past: [], runs: [], records: null, scenarios: [], report: null, compare: null, drafts, missing: null, cams: {} });
     }
 
     const sent: string[] = [];

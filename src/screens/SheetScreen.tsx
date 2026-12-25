@@ -16,7 +16,7 @@ import { follow, neighbours, realRef } from '@/workspace/graph';
 import { useHeld } from '@/workspace/held';
 import { HeldPin, WIDTH } from '@/workspace/HeldPin';
 import { Inspector } from '@/workspace/Inspector';
-import { useStepFocus } from '@/workspace/keepFocus';
+import { useReturnedFocus, useStepFocus } from '@/workspace/keepFocus';
 import { thingsOf } from '@/workspace/keepPin';
 import { lensView, lensesOf } from '@/workspace/lens';
 import { besideOf, diffsOf, marksOf } from '@/workspace/marks';
@@ -41,6 +41,7 @@ const NARROW = 826;
 export function SheetScreen({ project, recordId, at }: { project: string; recordId?: string; at?: string }) {
   const s = useSheet();
   const pins = useStore((x) => x.pins);
+  const name = useStore((x) => x.projects?.find((p) => p.id === project)?.name ?? project);
   const draft = useSheet(draftOf);
   // On the scale stage the drawing waits underneath, and the panel is about the view on the glass.
   const scaled = useScale((x) => x.stop);
@@ -53,21 +54,29 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   const { sheet, enter, leave } = s;
   // A link names its record: the one left open earlier stays off the screen while the one asked for comes.
   const coming = !!recordId && sheet?.recordId !== recordId;
+  /** The address gave up its record once the link was taken, and nothing is read again for that. */
+  const taken = useRef(false);
 
   useEffect(() => {
     let live = true;
     void (async () => {
-      if (!recordId) return enter(project);
+      if (!recordId) {
+        if (!taken.current) await enter(project);
+        taken.current = false;
+        return;
+      }
       const target = at ? targetOf(at) : null;
       await useSheet.getState().arrive(project, recordId, { sel: target, value: at && at !== target ? at : null }, () => live);
       if (!live) return;
       const { missing, sheet: now, recordId: opened, goTo, set } = useSheet.getState();
       if (missing === recordId) set({ missing: null, astray: `The link names record ${recordId}. This project holds no such record; it may belong to another project.` });
       else if (now && opened === recordId && at) {
-        if (exists(now, target)) goTo(target!);
+        // A review asked for while the plant was opening stays up.
+        if (exists(now, target)) goTo(target!, { keepReview: true });
         // A run's own result stands on no one thing, so it opens where the sheet stands.
         else if (!exists(now, at)) set({ astray: `${sayRef(at)} is not on this record. The record itself is open.` });
       }
+      taken.current = true;
       navigate('/', { replace: true });
     })();
     return () => {
@@ -157,9 +166,9 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       if (!st.sheet || useScale.getState().stop) return;
       const target = realRef(st.sel);
       const does: Record<string, () => void> = {
-        // A view on its way is the newest thing asked for, so it is the first put away.
+        // A view, a run or a comparison on its way is the newest thing asked for, so it is the first put away.
         Escape: () => {
-          if (useScale.getState().callOff()) return;
+          if (useScale.getState().callOff() || st.callOff()) return;
           if (useScale.getState().problem) useScale.setState({ problem: null });
           else st.escape();
         },
@@ -199,8 +208,13 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   if (s.project !== project || coming || (s.loading && !sheet))
     return (
       <Middle>
-        <p className="flex items-center gap-2 text-ink-soft" aria-live="polite">
-          <Loader2 size={16} className="animate-spin" aria-hidden /> Opening the sheet
+        <p className="flex flex-wrap items-center justify-center gap-2 text-ink-soft" aria-live="polite" data-testid="sheet-opening">
+          <Loader2 size={16} className="animate-spin" aria-hidden /> Opening {(s.project === project && s.coming) || name}
+          {s.arriving && sheet && (
+            <button type="button" className="btn btn-sm" title="Back to the sheet that was up (Esc)" onClick={s.callOff}>
+              Cancel
+            </button>
+          )}
         </p>
       </Middle>
     );
@@ -226,11 +240,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
               </>
             )}
           </FootBar>
-          {s.loading && (
-            <div className="absolute z-[14] top-3 left-1/2 -translate-x-1/2 of-float px-3 py-1.5 text-[13px] flex items-center gap-2" aria-live="polite">
-              <Loader2 size={14} className="animate-spin" aria-hidden /> Reading the record
-            </div>
-          )}
+          {s.loading && s.coming && <Coming what={s.coming} style={{ left: ((held && room > 320 ? by : left) + size.w - right) / 2, top: top + 4 }} />}
           {(s.problem || s.missing || s.astray) && (
             <Notice beside={held && room > 320 ? { left: by, top: top + 2, maxWidth: Math.min(460, room) } : undefined} onClose={() => s.set({ problem: null, missing: null, astray: null })}>
               {s.astray ?? `${s.problem ?? 'The record asked for is not in this project any more.'} The sheet still shows the last record read.`}
@@ -285,6 +295,21 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
           {(s.side === 'postdoc' || (!s.reviewing && !writing)) && <Composer key={sheet.recordId} sheet={sheet} />}
         </aside>
       )}
+    </div>
+  );
+}
+
+/** A run or a comparison on its way, over the sheet a person is still on, with the way to stay there. */
+function Coming({ what, style }: { what: string; style: React.CSSProperties }) {
+  const callOff = useSheet((s) => s.callOff);
+  const line = useRef<HTMLDivElement>(null);
+  useReturnedFocus(line);
+  return (
+    <div ref={line} className="absolute z-[14] -translate-x-1/2 of-float pl-3 pr-1 py-1 text-[13px] whitespace-nowrap flex items-center gap-2" style={style} aria-live="polite" data-testid="sheet-coming">
+      <Loader2 size={14} className="animate-spin" aria-hidden /> Opening {what}
+      <button type="button" className="of-tool !px-2" title="Stay on this sheet (Esc)" onClick={callOff} data-testid="sheet-call-off">
+        Cancel
+      </button>
     </div>
   );
 }
