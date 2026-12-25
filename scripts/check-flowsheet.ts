@@ -10,12 +10,12 @@
  *
  *   spacing       an impossible tray spacing is refused before anything solves, and the real ones add up
  *   late-zoom     an answer that comes late opens, says and changes nothing over a newer selection
- *   loop-places   the equipment of a utility loop keeps its place on both sides of a comparison
+ *   loop-places   the equipment and branches of a utility loop keep their places on both sides of a comparison
  *   reopen        a kept result opens again on its own loop, lens, selection, trace and camera
  *   lost-reply    a run whose answer was lost is found again, once, for the draft that asked for it
  *   readable      the fitted loop's chosen words are tall enough to read at 1280x800
- *   probe-framed  both ends of a probe stand whole in the free canvas
- *   focus         closing a thing gives the keyboard back to what opened it
+ *   probe-framed  both ends of a probe and the way between stand whole in the free canvas, and a hand-set view stays
+ *   focus         closing a thing gives the keyboard back, to a place a person can see
  *
  *   pnpm build && pnpm check:flowsheet          a service, a database and a data directory of its own, removed after
  *   pnpm check:flowsheet --origin <url>         a service that is already up; it makes a project of its own there
@@ -114,7 +114,7 @@ interface Loop {
   id: string;
   label: string;
   supplier: string | null;
-  users: { unitId: string; duty: Value; counted: boolean; saves: boolean }[];
+  users: { unitId: string; duty: Value; counted: boolean; saves: boolean; returns?: boolean }[];
   load: Value;
   return: Value | null;
 }
@@ -135,6 +135,7 @@ interface Run {
   id: string;
   scenarioId: string | null;
   status: string;
+  inputs: { name: string; quantity: { value: unknown } }[];
   by: string;
   at: string;
   sff: { recordId: string } | null;
@@ -159,6 +160,9 @@ interface Shell {
 }
 interface Ladder {
   stops: { id: string; view: string; data: { bodies?: Shell[] } }[];
+}
+interface Influence {
+  steps: { kind: string; words: string; runs: { runId: string; setTo: { value: unknown } }[] }[];
 }
 interface Pin {
   id: string;
@@ -1010,6 +1014,22 @@ async function layGround(): Promise<Ground> {
 
 // ── [spacing] ────────────────────────────────────────────────────────
 
+/** Every number in the words, a true minus sign counted as one. */
+const figuresIn = (text: string) => (text.replace(/−/g, '-').match(/-?\d[\d,]*(\.\d+)?/g) ?? []).map((n) => +n.replace(/,/g, ''));
+/** The place where words name a spacing, give the value it holds and say that it cannot be one. */
+function calledOut(text: string, value: number): string | undefined {
+  const never = /above (0|zero)|(greater|more|larger|higher) than (0|zero)|\bpositive\b|\bcan ?not\b|can[’']t|impossible|invalid|no unit can|not (a )?(possible|valid)/i;
+  for (const { index } of text.matchAll(/spacing/gi)) {
+    // From the start of the sentence that names it to the end of the one that says so.
+    const place = text.slice(text.slice(0, index).search(/[^.!?]{0,40}$/), index + 130);
+    const at = place.search(never);
+    const end = place.slice(at).search(/[.!?](\s|$)/);
+    const said = at < 0 ? '' : place.slice(0, end < 0 ? undefined : at + end + 1).trim();
+    if (figuresIn(said).includes(value)) return said;
+  }
+  return undefined;
+}
+
 /**
  * A column's tray spacing is a length in millimetres, and a column cannot be built on none.
  *
@@ -1017,9 +1037,11 @@ async function layGround(): Promise<Ground> {
  * negative number and an empty field each say what is wrong and cannot join the draft, and 500 can. The service refuses
  * 0, a negative number and a length in metres at both doors, a scenario and a run, with a 422 that names the input;
  * nothing is kept and the solver is never called, which the event stream shows by staying silent. A scenario an older
- * build kept with such a spacing is refused when it is run again, and an input whose own recorded value is 0 still takes
- * one. The two real solves add up: the height is the spacings and the clear ends the tower is built with, and the wall is
- * the plate its diameter needs, the same at both spacings unless the narrower tower comes to a thinner one.
+ * build kept with such a spacing is refused when it is run again. A run it solved with one opens still: the trace and a
+ * comparison say that a spacing cannot be that, the column as it is built gives the value the record holds, and it
+ * stands behind no effect that runs are said to show. An input whose own recorded value is 0 still takes one. The two
+ * real solves add up: the height is the spacings and the clear ends the tower is built with, and the wall is the plate
+ * its diameter needs, the same at both spacings unless the narrower tower comes to a thinner one.
  */
 async function spacing(c: Case, g: Ground): Promise<void> {
   const [atRest, spaced] = [g.base, await g.spaced()];
@@ -1055,6 +1077,51 @@ async function spacing(c: Case, g: Ground): Promise<void> {
   for (const s of older) {
     const run = await api<Report>(g.project, `/api/studies/scenarios/${s.id}/run`, { body: { by: REFUSED_BY } });
     c.hold(run.status === 422 && naming(s.col)(run.words), `${s.col.id}, the kept scenario “${s.title}” run again`, `${run.status}, ${run.status === 200 ? `finished as run ${run.body.run.id.slice(0, 6)}` : `“${short(run.words, 150)}”`}`);
+  }
+
+  // A run that such a scenario gave stays to be read, and it shows no effect of anything.
+  const solvedSo = (await runsOf(g.project))
+    .filter((r) => r.status === 'done' && r.sff)
+    .flatMap((r) => r.inputs.flatMap((i) => g.columns.filter((x) => x.key === i.name && typeof i.quantity.value === 'number' && i.quantity.value <= 0).map((col) => ({ run: r, col, value: i.quantity.value as number }))));
+  if (!solvedSo.length) c.note('and none has solved a run with one here, so what the page says of an older one is left open too');
+  for (const col of g.columns) {
+    const old = solvedSo.find((x) => x.col === col);
+    if (!old) continue;
+    const six = old.run.id.slice(0, 6);
+    await c.scene(`${col.id}, the kept run ${six} with ${old.value}`, async (look) => {
+      const v = await look(WIDE);
+      await openRun(v, g.project, old.run);
+      await find(v, col.id);
+      await trace(v, col.ref, /Design inputs/);
+      const read = await says(v.page.locator('#sheet-panel'));
+      c.hold(!!calledOut(read, old.value), `${col.id}, run ${six} with ${old.value}, traced`, calledOut(read, old.value) ? `“${calledOut(read, old.value)}”` : `it reads “${await says(v.t('trace-value'))}”, and nothing says that a spacing cannot be that`);
+      await v.t('sheet-canvas').focus();
+      await v.page.keyboard.press('d');
+      await v.t('scale-stage').waitFor();
+      await still(v);
+      // What names a spacing, with its row where the value stands beside its label.
+      const spoken = await v.page.evaluate(() => {
+        const words = (e: Element | null) => [...(e?.childNodes ?? [])].map((n) => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
+        const named = [...document.querySelectorAll('[data-testid=scale-stage] *, #sheet-panel *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && /spacing/i.test(n.textContent ?? '')));
+        return named.map((e) => (/\d/.test(words(e)) || words(e.parentElement).length > 120 ? words(e) : words(e.parentElement)));
+      });
+      await c.picture(v, `${col.id} built with ${old.value}`);
+      const [denied, given] = [spoken.find((t) => /no (tray )?spacing|spacing[^.]{0,20}(missing|not (recorded|stated|given))/i.test(t)), spoken.find((t) => figuresIn(t).includes(old.value))];
+      c.hold(!denied && !!given, `${col.id}, run ${six} with ${old.value}, as it is built`, denied ? `“${short(denied, 120)}”, where the record holds ${old.value}` : given ? `“${short(given, 160)}”` : 'nothing gives the spacing the record holds');
+      await openRun(v, g.project, atRest.run);
+      await compareWith(v, old.run);
+      const beside = await says(v.t('compare-panel'));
+      c.hold(!!calledOut(beside, old.value), `${col.id}, run ${six} with ${old.value}, compared`, calledOut(beside, old.value) ? `“${calledOut(beside, old.value)}”` : 'nothing says that a spacing cannot be that');
+      const height = g.sheet.units.find((u) => u.id === col.id)!.values.find((x) => /:result\..*height$/i.test(x.ref))!;
+      // An answer lists a few runs, its own first, so the older run is asked as well.
+      for (const [from, run] of [['the package’s own run', atRest.run], [`run ${six}`, old.run]] as const) {
+        const answer = await got<Influence>(g.project, `/api/flowsheets/${run.sff!.recordId}/influence?${new URLSearchParams({ of: `run-input:${col.key}`, on: height.ref })}`);
+        const shown = answer.steps.find((x) => x.kind === 'demonstrated');
+        if (!shown) throw new Error(`the service says nothing of what runs show of ${height.ref}`);
+        const cited = shown.runs.find((r) => typeof r.setTo.value === 'number' && r.setTo.value <= 0);
+        c.hold(!cited, `${col.id}, what runs show its spacing to do, asked on ${from}`, `${cited ? `it rests on run ${cited.runId.slice(0, 6)}, set to ${String(cited.setTo.value)}` : `${shown.runs.length} runs stand behind it, none of them with such a spacing`}: “${short(shown.words, 170)}”`);
+      }
+    });
   }
 
   // A zero is refused for what a spacing is. The inputs this run holds at 0 keep theirs.
@@ -1343,6 +1410,8 @@ async function lateZoom(c: Case, g: Ground): Promise<void> {
 
 /** A user with a branch of the loop. One the total leaves out, and one that lowers the load, stand beside it with no pipe. */
 const branched = (u: Loop['users'][number]) => u.counted && !u.saves;
+/** The pipes of its branch: a supply, and a return unless the record says that the agent goes into the process. */
+const pipesOf = (u: Loop['users'][number]) => (branched(u) ? ['supply', ...(u.returns === false ? [] : ['return'])].map((way) => `${u.unitId} ${way}`) : []);
 /** The counted users of the cooling water loop, by the size of their load. The record writes a duty taken from the process below zero. */
 const loadsOf = (s: Sheet) => s.loops.find((l) => l.id === LOOP)!.users.filter((u) => u.counted).map((u) => ({ id: u.unitId, load: Math.abs(numberOf(u.duty)) }));
 /** The users whose load moved by a thousandth of itself from one run to the other, and the way it went. */
@@ -1363,10 +1432,23 @@ async function compareWith(v: View, run: Run): Promise<void> {
   await v.t('compare-panel').waitFor();
   await still(v);
 }
+/** The runs a comparison lays side by side, as the title names them, and the one on the sheet. */
+const sides = (v: View) =>
+  v.page
+    .locator('.of-title')
+    .getByRole('radio')
+    .evaluateAll((all) => all.map((e) => `${[...e.childNodes].map((n) => n.textContent?.trim()).join(' ')}${e.getAttribute('aria-checked') === 'true' ? ' on the sheet' : ''}`).join(', '));
+
 async function showSide(v: View, side: 'Baseline' | 'Alternative'): Promise<void> {
-  const at = v.page.locator('.of-title').getByRole('radio', { name: new RegExp(side) });
-  await at.click();
+  await v.page.locator('.of-title').getByRole('radio', { name: new RegExp(side) }).click();
   await v.page.locator('.of-title').getByRole('radio', { name: new RegExp(side), checked: true }).waitFor();
+}
+/** Swap, up to the title naming the two runs the other way round. */
+async function swapSides(v: View): Promise<void> {
+  const were = await sides(v);
+  await v.t('compare-panel').getByRole('button', { name: /^Swap/ }).click();
+  if (!(await until(async () => (await sides(v)) !== were, 10_000))) throw new Error(`Swap left the title at “${were}”`);
+  await still(v);
 }
 
 /**
@@ -1376,11 +1458,12 @@ async function showSide(v: View, side: 'Baseline' | 'Alternative'): Promise<void
  * turns between the sides, Swap and every lens, on this loop and on another, to within a CSS pixel; the camera is
  * nobody's to move here, and the selection's brackets stay on the unit that was chosen. The repaired build marks each
  * branch's supply and return pipe with `loop-branch`, its unit and its way; a build that marks none is read by its pipes.
- * What the drawing says of a change goes the way the recorded loads went, and the other way after Swap. Where one run
- * takes the exchanger off the loop, that side draws no pipe for it and the others keep their places. The inspector still
- * lists the users by their load, which the drawing's places no longer tell. The records add up
- * on every build: the exchanger's duty is the fall in enthalpy between its two streams, the counted loads add to the
- * loop's, and the changes of the branches add to the change of the total.
+ * A unit that the record says puts the agent into the process has a supply alone. What the drawing says of a change goes
+ * the way the recorded loads went, and the other way after Swap. Where one run takes the exchanger off the loop, that
+ * side draws no pipe for it, the others keep their places and no change is a percentage of nothing. A comparison with
+ * the package's own run says what limits it. The inspector still lists the users by their load, which the drawing's
+ * places no longer tell. The records add up on every build: the exchanger's duty is the fall in enthalpy between its two
+ * streams, the counted loads add to the loop's, and the changes of the branches add to the change of the total.
  */
 async function loopPlaces(c: Case, g: Ground): Promise<void> {
   const runs = [await g.warm(), await g.cool()];
@@ -1421,10 +1504,10 @@ async function loopPlaces(c: Case, g: Ground): Promise<void> {
       const units = [...new Set(Object.keys(first.at).filter((k) => / body$/.test(k)).map((k) => k.split(' ')[0]))];
       const without = loop.users.map((u) => u.unitId).filter((u) => !units.includes(u));
       c.hold(!without.length, `${loop.label}, the units drawn`, without.length ? `none for ${without.join(', ')}` : units.join(', '));
-      const branches = loop.users.filter(branched).map((u) => u.unitId);
-      const lone = branches.filter((u) => new Set(first.branches.filter((b) => b.startsWith(`${u} `))).size < 2);
-      const more = [...new Set(first.branches.map((b) => b.split(' ')[0]))].filter((u) => !branches.includes(u));
-      c.hold(!lone.length && !more.length, `${loop.label}, the branches drawn`, `${lone.length ? `${lone.join(', ')} without a supply and a return` : `a supply and a return for each of ${branches.join(', ')}`}${more.length ? `, and pipes for ${more.join(', ')}, which the record gives none` : ''}${first.marked ? '' : '; this build marks no loop-branch, so its pipes are read where they meet a unit'}`);
+      const due = loop.users.flatMap(pipesOf);
+      const [lacking, beyond] = [due.filter((b) => !first.branches.includes(b)), [...new Set(first.branches)].filter((b) => !due.includes(b))];
+      const oneWay = loop.users.filter((u) => pipesOf(u).length === 1).map((u) => u.unitId);
+      c.hold(due.length > 0 && !lacking.length && !beyond.length, `${loop.label}, the branches drawn`, `${lacking.length ? `no pipe for ${lacking.join(', ')}` : `a supply and a return for each of ${loop.users.filter((u) => pipesOf(u).length > 1).map((u) => u.unitId).join(', ')}${oneWay.length ? `, a supply alone for ${oneWay.join(', ')}` : ''}`}${beyond.length ? `, and one for ${beyond.join(', ')}, which the record gives none` : ''}${first.marked ? '' : '; this build marks no loop-branch, so its pipes are read where they meet a unit'}`);
 
       const far = new Map<string, { px: number; step: string }>();
       const cameras = new Map<string, string>();
@@ -1459,7 +1542,7 @@ async function loopPlaces(c: Case, g: Ground): Promise<void> {
         await showSide(v, 'Alternative');
         await seen(`Alternative, turn ${turn}`);
       }
-      await v.t('compare-panel').getByRole('button', { name: /^Swap/ }).click();
+      await swapSides(v);
       await seen('Swap');
       await heard('either side after Swap', true);
       for (const side of ['Baseline', 'Alternative'] as const) {
@@ -1513,11 +1596,20 @@ async function loopPlaces(c: Case, g: Ground): Promise<void> {
     const on = await spots(v);
     await c.picture(v, 'a side with the branch');
     const pipes = (s: Spots) => s.branches.filter((b) => b.startsWith(`${x.id} `)).map((b) => b.split(' ')[1]).join(' and ') || 'no pipe';
-    c.hold(new Set(on.branches.filter((b) => b.startsWith(`${x.id} `))).size === 2 && pipes(off) === 'no pipe', `${x.id}'s branch, which run ${hot.run.id.slice(0, 6)} has none of`, `${pipes(on)} on the side that has it, ${pipes(off)} on the other`);
+    const due = pipesOf(g.sheet.loops.find((l) => l.id === LOOP)!.users.find((u) => u.unitId === x.id)!);
+    c.hold(due.length > 0 && due.every((b) => on.branches.includes(b)) && pipes(off) === 'no pipe', `${x.id}'s branch, which run ${hot.run.id.slice(0, 6)} has none of`, `${pipes(on)} on the side that has it, ${pipes(off)} on the other`);
     c.note(`on the side without its branch ${x.id} ${words.length ? `is drawn, with the words “${short(words.join(', '), 160)}”` : 'has no words on the drawing'}`);
     const rest = Object.keys(on.at).filter((k) => / (body|start|end)$/.test(k) && k.split(' ')[0] !== x.id);
     const moved = rest.map((k) => ({ k, px: off.at[k] ? Math.hypot(on.at[k].x - off.at[k].x, on.at[k].y - off.at[k].y) : Infinity })).filter((m) => m.px > DRIFT_PX).sort((p, q) => q.px - p.px);
     c.hold(rest.length > 0 && !moved.length, `the others, with ${x.id} off the loop`, moved.length ? moved.slice(0, 4).map((m) => `${m.k.replace(/ body$/, '')} ${m.px === Infinity ? 'comes or goes' : `by ${m.px.toFixed(1)} px`}`).join(', ') : `${rest.length} places the same on both sides`);
+    const limits = (await v.t('compare-warnings').allInnerTexts()).map(squeeze).find(Boolean);
+    c.hold(!!limits, 'a comparison with the package’s own run', limits ? `it says what limits it: “${short(limits, 160)}”` : 'nothing says what limits it');
+    // The other way round the load comes from nothing, which no percentage can say.
+    await swapSides(v);
+    const drawn = await v.page.evaluate(readWords);
+    const endless = [...drawn.map((w) => w.text), await says(v.t('compare-panel'))].flatMap((t) => t.match(/\S*(NaN|Infinity|∞)\S*/g) ?? []);
+    const [there, back] = [drawn.filter((w) => w.owner === x.id && !['tag', 'name'].includes(w.of)).map((w) => w.text), numberOf(g.sheet.loops.find((l) => l.id === LOOP)!.users.find((u) => u.unitId === x.id)!.duty)];
+    c.hold(there.length > 0 && !endless.length, `${x.id}'s load, from none to ${mw(Math.abs(back))}`, endless.length ? `written as ${endless.slice(0, 3).join(', ')}` : there.length ? `no endless percentage in the panel or on the drawing, where ${x.id} reads “${short(there.join(', '), 120)}”` : `the drawing writes nothing at ${x.id}`);
   });
   c.tell(`${[own, other].filter(Boolean).map((l) => l.id).join(' and ')} stand still through three turns, Swap and every lens, and where a branch comes or goes; ${x.id}'s change of ${mw(changes.find((u) => u.id === x.id)!.by)} and the others' add up to the total's`);
 }
@@ -1555,13 +1647,6 @@ async function openPin(v: View, project: string, id: string, panel: string | nul
   if (panel) await v.t(panel).first().waitFor();
   return place(v);
 }
-
-/** The runs a comparison lays side by side, as the title names them, and the one on the sheet. */
-const sides = (v: View) =>
-  v.page
-    .locator('.of-title')
-    .getByRole('radio')
-    .evaluateAll((all) => all.map((e) => `${[...e.childNodes].map((n) => n.textContent?.trim()).join(' ')}${e.getAttribute('aria-checked') === 'true' ? ' on the sheet' : ''}`).join(', '));
 
 /**
  * A quantity is traced, its loop opened with the trace still up, and the result kept.
@@ -1730,7 +1815,9 @@ async function reopen(c: Case, g: Ground): Promise<void> {
     }
     const v = await look(WIDE);
     const p = await openPin(v, g.project, await write({ ...(JSON.parse(JSON.stringify(pin).split(LOOP).join(`${LOOP}_elsewhere`)) as Pin), id: `${pin.id}-elsewhere` }), null);
-    const said = (await noticesOf(v)).find((w) => /\bloop\b/i.test(w));
+    // The words are the build's own: the loop by that word, or by the name of what runs in it.
+    const utility = g.sheet.loops.find((l) => l.id === LOOP)!.label.replace(/\s*\bloop$/i, '') || 'loop';
+    const said = (await noticesOf(v)).find((w) => /\bloop\b/i.test(w) || w.toLowerCase().includes(utility.toLowerCase()));
     await c.picture(v, 'a loop the run has none of');
     c.hold(!!said && !p.scope?.startsWith('loop:'), what, `opens on ${p.scope}, ${said ? `saying “${short(said)}”` : 'and says nothing of the loop'}`);
   });
@@ -2039,6 +2126,7 @@ async function lostReply(c: Case, g: Ground): Promise<void> {
     const [kind, said] = [await card.getAttribute('data-kind'), await says(card)];
     await c.picture(v, 'refused');
     const own = squeeze(words.split('\n')[0]);
+    if (!own) throw new Error(`the service answered ${refused.status()} with no words of its own`);
     c.hold(refused.status() === 422 && said.includes(own) && (kind === null ? /did not go through/i.test(said) : kind === 'refused'), 'a refusal of the engine', `${refused.status()}, all of ${reactant} to one reaction where others take ${others.toFixed(3)}: “${short(own, 170)}”${said.includes(own) ? ', in those words on the draft' : `, while the draft says “${short(said, 160)}”`}${kind === null ? '; this build puts no data-kind on it, so its heading is held' : `, data-kind “${kind}”`}`);
     const asked = RUN_ASK.exec(new URL(refused.url()).pathname)![1];
     const told = () => g.wire.of('job.failed', 'scenarioId', asked).find((e) => String(e.data.words).includes(own));
@@ -2217,10 +2305,10 @@ async function readable(c: Case, g: Ground): Promise<void> {
  * without a held pin.
  *
  * The repaired build: when the answer is up, each end's drawing, tag, name and letter stand whole inside the canvas,
- * clear of the title, the lenses, the legend, the tools, the held pin and the minimap, and so do the drawing and the tag
- * of every unit on the path the service found between them. Where both ends stand clear before the question, the
- * question moves nothing. A drawing the person has moved by hand while the answer was on its way stays where they put
- * it, once the answer comes and as the pointer goes over what it names.
+ * clear of the title, the lenses, the legend, the tools, the held pin and the minimap, with both tags tall enough to
+ * read, and so stand the drawing and the tag of every unit on the path the service found between them. Where both ends
+ * stand clear before the question, the question moves nothing. A drawing the person has moved by hand while the answer
+ * was on its way stays where they put it, once the answer comes and as the pointer goes over what it names.
  */
 async function probeFramed(c: Case, g: Ground): Promise<void> {
   const [a, b] = [g.exchanger.id, g.fermentor];
@@ -2245,7 +2333,7 @@ async function probeFramed(c: Case, g: Ground): Promise<void> {
           if (pinned && !f.over['held pin']) throw new Error('the pin is held no longer, so this scene is the one without it');
           const words = await v.page.evaluate(readWords);
           await c.picture(v, what);
-          const wrong = outOfFrame(f, ['drawing', 'tag', 'name', 'letter']);
+          const wrong = [...outOfFrame(f, ['drawing', 'tag', 'name', 'letter']), ...[from, to].filter((u) => px(words, u) < LEAST_PX - 0.05).map((u) => `${u}'s tag is ${px(words, u).toFixed(1)} px tall, under ${LEAST_PX}`)];
           c.hold(!wrong.length, what, wrong.length ? short(wrong.join('; '), 420) : `both whole, clear of ${Object.keys(f.over).join(', ')}, their tags ${[from, to].map((u) => px(words, u).toFixed(1)).join(' and ')} px tall`);
           const way = { ...f, ends: (await Promise.all(between.map((u) => v.page.evaluate(readFrame, [u, u] as [string, string])))).map((x) => x.ends[0]) };
           const off = outOfFrame(way, ['drawing', 'tag']);
@@ -2311,18 +2399,61 @@ const focusedOn = (v: View) =>
     return !e || e === document.body ? 'nothing' : e.getAttribute('data-testid') || e.getAttribute('aria-label') || (e.id && `#${e.id}`) || (e.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
   });
 
+/** How many pixels of two pictures of one place differ by more than a tenth of the range. An edge drawn again stays far under that. */
+const changedPx = (v: View, a: Buffer, b: Buffer) =>
+  v.page.evaluate(
+    async (both) => {
+      const [one, two] = await Promise.all(
+        both.map(async (png) => {
+          const image = await createImageBitmap(new Blob([Uint8Array.from(atob(png), (ch) => ch.charCodeAt(0))], { type: 'image/png' }));
+          const on = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+          on.drawImage(image, 0, 0);
+          return on.getImageData(0, 0, image.width, image.height).data;
+        }),
+      );
+      const far = (i: number) => Math.abs(one[i] - two[i]) > 25;
+      let n = 0;
+      for (let i = 0; i < one.length; i += 4) if (far(i) || far(i + 1) || far(i + 2)) n++;
+      return n;
+    },
+    [a.toString('base64'), b.toString('base64')],
+  );
+/** The fewest pixels that make a mark a person can see. */
+const MARK_PX = 20;
+
+/** Whether a person sees where the keyboard is: what has it is pictured with it, without it and with it again. */
+async function shown(v: View): Promise<boolean> {
+  const at = await v.page.evaluateHandle(() => document.activeElement as HTMLElement);
+  const [box, size] = [await at.boundingBox(), v.page.viewportSize()!];
+  if (!box) return false;
+  // A ring may stand a few pixels outside.
+  const [x, y] = [Math.max(0, box.x - 6), Math.max(0, box.y - 6)];
+  const clip = { x, y, width: Math.min(size.width, box.x + box.width + 6) - x, height: Math.min(size.height, box.y + box.height + 6) - y };
+  const picture = () => v.page.screenshot({ clip, animations: 'disabled' });
+  const held = await picture();
+  await at.evaluate((e) => e.blur());
+  const left = await picture();
+  await at.evaluate((e) => e.focus({ preventScroll: true }));
+  if ((await changedPx(v, held, await picture())) >= MARK_PX) throw new Error(`${await focusedOn(v)} changes by itself, so two pictures of it tell nothing of the keyboard`);
+  return (await changedPx(v, held, left)) >= MARK_PX;
+}
+
 /**
- * Closing gives the keyboard back to what opened the thing that closed.
+ * Closing gives the keyboard back to what opened the thing that closed, and a person sees where it is.
  *
  * The repaired build: the value editor gives it back to the button that opened it, a probe and the scales to the
- * drawing they were asked from, and the runs drawer to the run's line in the title.
+ * drawing they were asked from, and the runs drawer to the run's line in the title. A probe put away by the button in
+ * its panel may leave it in that panel, which stays open. Wherever it goes, a mark on the page shows it there.
  */
 async function focus(c: Case, g: Ground): Promise<void> {
   const x = g.exchanger;
-  const back = async (v: View, what: string, to: string) => {
-    await until(async () => (await focusedOn(v)) === to, 3000);
-    const on = await focusedOn(v);
-    c.hold(on === to, what, on === to ? `the keyboard is back on ${to}` : `opened from ${to}, and the keyboard is on ${on}`);
+  const back = async (v: View, what: string, to: string, orPanel = false) => {
+    const home = async () => (await focusedOn(v)) === to || (orPanel && (await v.page.evaluate(() => !!document.activeElement?.closest('#sheet-panel'))));
+    await until(home, 3000);
+    // It has to stay there: what takes the panel next may ask for the keyboard as well.
+    await still(v);
+    const [on, there, seen] = [await focusedOn(v), await home(), await shown(v)];
+    c.hold(there && seen, what, !there ? `opened from ${to}, and the keyboard is on ${on}` : seen ? `the keyboard is on ${on}, with its mark` : `the keyboard is on ${on}, and nothing on the page shows it there`);
   };
   await c.scene('closing', async (look) => {
     const v = await look();
@@ -2349,10 +2480,11 @@ async function focus(c: Case, g: Ground): Promise<void> {
   await c.scene('closing a probe', async (look) => {
     const v = await look();
     await openRun(v, g.project, g.base.run);
-    for (const [how, close] of [
-      ['by Escape', () => v.page.keyboard.press('Escape')],
+    for (const [how, orPanel, close] of [
+      ['by Escape', false, () => v.page.keyboard.press('Escape')],
       [
         'by its own button',
+        true,
         async () => {
           await v.t('probe-panel').getByRole('button', { name: /put the question away/i }).first().focus();
           await v.page.keyboard.press('Enter');
@@ -2367,7 +2499,7 @@ async function focus(c: Case, g: Ground): Promise<void> {
       await v.page.locator('[data-testid=sheet-question] text').filter({ hasText: /^\s*B\s*$/ }).waitFor();
       await close();
       await v.t('probe-panel').waitFor({ state: 'detached' });
-      await back(v, `a probe, put away ${how}`, 'sheet-canvas');
+      await back(v, `a probe, put away ${how}`, 'sheet-canvas', orPanel);
     }
   });
   await c.scene('closing the scales', async (look) => {
@@ -2383,7 +2515,7 @@ async function focus(c: Case, g: Ground): Promise<void> {
     await v.t('scale-stage').waitFor({ state: 'detached' });
     await back(v, 'the scales, left by Return', 'sheet-canvas');
   });
-  c.tell('the value editor, the runs drawer, a probe and the scales each give the keyboard back');
+  c.tell('the value editor, the runs drawer, a probe and the scales each give the keyboard back, and the page shows where it is');
 }
 
 // ── the service of the check's own, and the run ──────────────────────
