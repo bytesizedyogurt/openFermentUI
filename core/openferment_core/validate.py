@@ -31,7 +31,7 @@ import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 from .models import (
     Candidate,
@@ -245,6 +245,57 @@ def find_number(text: str) -> str | None:
     return None
 
 
+# The words that name a thing on a flowsheet's sheet before its tag.
+_TAG_NOUN = r"(?i:units?|streams?)"
+# After a bare tag ("stream 34"), a word that would make the number a
+# measure, beside the units the ontology knows.
+_MEASURE_WORDS = frozenset("% x × percent square cubic metre metres meter meters °c °f degrees".split())
+
+
+def _reads_as_quantity(tag: str) -> bool:
+    """A tag that alone reads as a quantity: a number against a unit or a
+    count ("5kg", "3x", "2-fold"), a pH, a multiplier ("x2")."""
+    try:
+        float(tag)  # "1e6"
+        return True
+    except ValueError:
+        pass
+    if _PH_OR_TIMES.match(tag) or _MAGNITUDE.search(tag):
+        return True
+    m = re.match(r"[\d.,]+\s*[-_ ]?\s*(.*)$", tag)
+    return bool(m and m.group(1) and (_is_unit_word(m.group(1)) or m.group(1).lower() in _MEASURE_WORDS))
+
+
+def _no_measure(m: re.Match) -> str:
+    rest = m.group("rest").strip()
+    return m.group(0) if _is_unit_word(rest) or rest.lower().strip(".,;:()") in _MEASURE_WORDS else \
+        " " * (m.start("rest") - m.start()) + m.group("rest")
+
+
+def blank_tags(text: str, tags: Iterable[str] = (), areas: Iterable[str] = ()) -> str:
+    """`text` with the tags of the sheet a question was asked on blanked, so
+    `find_number`, whose rule for an identifier stays as narrow as it is,
+    reads "304_CSL" or "U1.R303" in a claim as the name it is. A tag is
+    blanked only as the record writes it and only as a whole word:
+
+    a tag of letters and digits, unless it alone reads as a quantity
+    (`_reads_as_quantity`), which stays refused;
+    a tag of digits alone, and an area's, only straight after the word
+    unit, stream or area, and only when no unit of measure follows."""
+    named = {t for t in tags if t and any(c.isdigit() for c in t)}
+    lettered = sorted((t for t in named if any(c.isalpha() for c in t) and not _reads_as_quantity(t)), key=len, reverse=True)
+    bare = sorted((t for t in named if not any(c.isalpha() for c in t)), key=len, reverse=True)
+    after = r"(?![\w])(?![.,]\d)(?!-\w)"
+    if lettered:
+        text = re.sub(r"(?<![\w.-])(?:" + "|".join(map(re.escape, lettered)) + ")" + after,
+                      lambda m: " " * len(m.group(0)), text)
+    for noun, ids in ((_TAG_NOUN, bare), (r"(?i:areas?)", sorted((a for a in areas if a and a.isdigit()), key=len, reverse=True))):
+        if ids:
+            text = re.sub(r"(?<![A-Za-z])" + noun + r"\s+(?:" + "|".join(map(re.escape, ids)) + ")" + after + r"(?P<rest>\s*\S*)",
+                          _no_measure, text)
+    return text
+
+
 @dataclass
 class ValidationResult:
     claims: list[Claim] = field(default_factory=list)
@@ -291,6 +342,14 @@ class SeenSet:
     # read returns for it: learned from the Evidence the tool that keeps one
     # returns, and from a read's row (OF-BLD-020 §3.4, §4.2, §5.4).
     runs: dict[str, str] = field(default_factory=dict)
+    # The tags of the sheet the question was asked on (sheet_context.py): the
+    # units' and streams' ids, and the areas', which a claim may write.
+    tags: tuple[str, ...] = ()
+    areas: tuple[str, ...] = ()
+
+    def number_in(self, text: str) -> str | None:
+        """`find_number`, the sheet's own tags read as names."""
+        return find_number(blank_tags(text, self.tags, self.areas) if self.tags or self.areas else text)
 
     def add(self, result: Any) -> None:
         # A refused result was read as a refusal: nothing in it is citable.
@@ -340,7 +399,7 @@ def claim_values(raw: Any, seen: SeenSet, pool: Any, model: str, at: str) -> tup
         label = str(v.get("label") or "").strip()
         if not label:
             return [], f"value {n} has no label"
-        if found := find_number(label):
+        if found := seen.number_in(label):
             return [], f"value {n}'s label holds a number ({found!r}); the number goes in the value"
         evidence_id = str(v.get("evidenceId") or "").strip()
         record_id = str(v.get("recordId") or "").strip()
@@ -383,7 +442,7 @@ def claim_values(raw: Any, seen: SeenSet, pool: Any, model: str, at: str) -> tup
                 return [], f"value {n} ({label}): an estimate stands inside its own range"
             if not basis:
                 return [], f"value {n} ({label}): an estimate says in words what it rests on (basis)"
-            if found := find_number(basis):
+            if found := seen.number_in(basis):
                 return [], f"value {n} ({label}): an estimate's basis holds a number ({found!r})"
             q = Quantity(value=value, unit=unit, low=low, high=high,
                          origin=Origin(kind="model-estimate", by=model or "the answering model", at=at, note=basis))
@@ -444,7 +503,7 @@ def validate_plan(raw_claims: list[dict[str, Any]], seen: SeenSet, pool: Any, *,
         if not text:
             reject("empty claim text")
             continue
-        if found := find_number(text):
+        if found := seen.number_in(text):
             reject(f"claim text contains a number ({found!r}) — values come from the record")
             continue
         ghost = [r for r in record_ids if pool.record(r) is None]

@@ -1,0 +1,485 @@
+// Where a person stands on the scales: which thing they look from, the ladder of views the service holds for it, the stop
+// on the glass and the glass itself.
+//
+// The sheet's own state is read here and left alone. `open` remembers it whole and `close` puts back whatever has moved,
+// so the way home is exact from any depth. A person who sends the sheet somewhere while the stage is up (a tag in an
+// answer, a row in Runs, Find) has gone to the sheet, and the stage steps aside.
+import { create } from 'zustand';
+import { useStore } from '@/store';
+import { draftFrom, emptyDraft, type ContextDraft, type ContextKind, type ContextRecord } from '@/lib/contexts';
+import { getScales, type FenceData, type FenceStream, type FenceUtility, type ScaleFeature, type ScaleLadder, type ScalePathKey, type ScaleStop } from '@/lib/scales';
+import { parseRef } from '@/lib/sheet';
+import { useSheet, type SheetState } from '../state';
+import { realRef } from '../graph';
+import { givesWay, named } from '../held';
+import { num } from '../format';
+import { boundsFor, crossed, hasPath, inwardPath, landing, LEAST, lengthWords, nearestTo, routeOf, whyNot } from './ladder';
+import { withSite } from './outward/site';
+import { TALLEST, tallestOf } from './outward/tallest';
+import type { ScaleCam } from './types';
+import { arrive, focusOf, homeOf, isMetric, nearOf } from './views';
+
+/** A schematic's place on the glass: its magnification and how far it is moved, in pixels. */
+export interface Flat {
+  x: number;
+  y: number;
+  zoom: number;
+}
+const WHOLE: Flat = { x: 0, y: 0, zoom: 1 };
+
+interface Place {
+  focus: string | null;
+  ladder: ScaleLadder;
+  path: ScalePathKey;
+  stop: string;
+  cam: ScaleCam;
+  flat: Flat;
+}
+
+export interface OpenOpts {
+  /** What to look from: a unit, a stream, one of their values, or null for the plant. Left out, what is open on the sheet. */
+  ref?: string | null;
+  /** Outward to the next wider view, or inward to the first closer one. */
+  way?: 'out' | 'in';
+  path?: ScalePathKey;
+  stop?: string;
+  /** Opened by a wheel that is still turning. */
+  byHand?: boolean;
+}
+
+export interface ScaleState {
+  project: string | null;
+  ladder: ScaleLadder | null;
+  /** The stop on the glass; null while the sheet has the stage. */
+  stop: string | null;
+  path: ScalePathKey;
+  auto: boolean;
+  /** The places Back goes through, the last one last. */
+  trail: Place[];
+  /** The ref the ladder was asked for. */
+  focus: string | null;
+  cam: ScaleCam;
+  flat: Flat;
+  /** The feature a person picked: its size stands on the ruler. */
+  picked: string | null;
+  /** 1-2-5 ticks on the ruler. */
+  fine: boolean;
+  loading: boolean;
+  problem: string | null;
+  /** Raised at each change of view, so the stage knows to move there: eased, or in the hand that made it. */
+  move: { n: number; by: 'jump' | 'hand' };
+  /** Where a change of path came down, in words, when the glass could not stay as it was. */
+  landed: string | null;
+  /** What the return button goes back to. */
+  home: { words: string; ref: string | null };
+  /** A context record being written, and whether its form is open. What was typed stays until it is kept or put away. */
+  form: { draft: ContextDraft; open: boolean } | null;
+  /** The record just taken away, so it can be put back. */
+  removed: ContextRecord | null;
+
+  open: (opts?: OpenOpts) => Promise<void>;
+  to: (stopId: string) => void;
+  wider: () => void;
+  closer: () => void;
+  setPath: (path: ScalePathKey) => void;
+  setAuto: (auto: boolean) => void;
+  back: () => void;
+  close: () => void;
+  /** Leave for the sheet at one thing: a unit, a stream or a value. */
+  show: (ref: string) => void;
+  /** Move the glass by hand. With Auto on, a view that has gone past its own ground hands over to the next. */
+  look: (cam: ScaleCam) => void;
+  slide: (flat: Flat) => void;
+  fit: () => void;
+  pick: (key: string | null) => void;
+  setFine: (fine: boolean) => void;
+  /** Read the ladder again, once a context record is kept or taken back. */
+  refresh: (contextId?: string | null) => Promise<void>;
+  /** Write a context record: a new one of a kind, or one that is kept. */
+  write: (of?: ContextRecord | ContextKind) => void;
+  setForm: (form: ScaleState['form']) => void;
+}
+
+const EMPTY = {
+  ladder: null,
+  stop: null,
+  path: 'site' as ScalePathKey,
+  trail: [] as Place[],
+  focus: null,
+  cam: { cx: 0, cy: 0, span: 1 },
+  flat: WHOLE,
+  picked: null,
+  loading: false,
+  problem: null,
+  landed: null,
+  home: { words: 'the sheet', ref: null },
+};
+
+/** Leaving the stage closes the form and keeps what was typed in it. */
+const putAway = (s: ScaleState): Partial<ScaleState> => ({ form: s.form && { ...s.form, open: false } });
+/** The context record a stop draws. */
+export const contextOf = (stop: ScaleStop): ContextRecord | null => (stop.data as { record?: ContextRecord }).record ?? null;
+
+/** The stream or the utility a person picked on the fence, with the value it stands for on the sheet. */
+export function crossingOf(stop: ScaleStop, picked: string | null): { ref: string; words: string; crossing: FenceStream | FenceUtility } | null {
+  if (stop.view !== 'fence' || !picked) return null;
+  const d = stop.data as FenceData;
+  const st = [...d.feeds, ...d.products, ...d.wastes].find((x) => x.ref === picked);
+  if (st) return { ref: st.ref, words: st.label, crossing: st };
+  const u = d.utilities.find((x) => x.key === picked);
+  return u ? { ref: u.refs[0] ?? '', words: u.label, crossing: u } : null;
+}
+
+export const stopOf = (s: Pick<ScaleState, 'ladder' | 'stop'>): ScaleStop | null => s.ladder?.stops.find((x) => x.id === s.stop) ?? null;
+
+/** What the stage's own panel can move on the sheet beneath it, put back as it was. The rest of the sheet's state only
+ *  moves when a person goes to the sheet, and then the stage has already stepped aside. */
+const KEPT = ['cams', 'side', 'sideOpen', 'basis', 'tool', 'region', 'editing', 'walk', 'trail', 'past'] as const;
+type Left = Pick<SheetState, (typeof KEPT)[number] | 'sheet'>;
+let left: Left | null = null;
+const leaveSheet = (): Left => {
+  const s = useSheet.getState();
+  return Object.fromEntries([...KEPT, 'sheet' as const].map((k) => [k, s[k]])) as unknown as Left;
+};
+/** The stage's own writes to the sheet, which are no person going there. */
+let returning = false;
+
+/** The air over a plant takes the tallest vessel the open record gives a height for, so the two stand on one ground. */
+function withTallest(ladder: ScaleLadder): ScaleLadder {
+  const sheet = useSheet.getState().sheet;
+  const tall = sheet?.recordId === ladder.recordId ? tallestOf(sheet) : null;
+  if (!tall) return ladder;
+  const feature: ScaleFeature = { key: TALLEST, label: `${tall.unitId}, the tallest vessel in this record`, metres: tall.metres, ref: tall.ref, words: `${num(tall.value)} ${tall.unit}, ${lengthWords(tall.metres)}` };
+  return { ...ladder, stops: ladder.stops.map((s) => (s.view === 'atmosphere' ? { ...s, features: [feature, ...s.features] } : s)) };
+}
+
+const ladders = new Map<string, Promise<ScaleLadder>>();
+function ladderOf(project: string, recordId: string, ref: string | null): Promise<ScaleLadder> {
+  const k = `${project}/${recordId}/${ref ?? ''}`;
+  let p = ladders.get(k);
+  if (!p) {
+    p = getScales(recordId, ref).then(withTallest).then(withSite);
+    p.catch(() => ladders.delete(k));
+    ladders.set(k, p);
+  }
+  return p;
+}
+/** The ladder of a thing on the open sheet, read ahead so the way in is known before it is taken. */
+export const peek = (ref: string | null): Promise<ScaleLadder> | null => {
+  const s = useSheet.getState();
+  return s.project && s.sheet ? ladderOf(s.project, s.sheet.recordId, ref) : null;
+};
+
+/** The open result, or the thing selected, as a person says it: “H301 heat duty”. */
+export function homeWords(s: SheetState): { words: string; ref: string | null } {
+  const ref = s.value ?? realRef(s.sel);
+  return s.sheet && ref ? { words: named(s.sheet, ref), ref } : { words: 'the sheet', ref: null };
+}
+
+let turned = { from: -Infinity, last: -Infinity };
+/** A wheel took a person from one drawing to the next. */
+export const turning = () => {
+  const now = performance.now();
+  turned = { from: now, last: now };
+};
+/** True for the rest of that wheel's own run, so the view it came to stands as it opened. A hand that goes on turning is
+ *  followed again after a moment. */
+export const stillTurning = (): boolean => {
+  const now = performance.now();
+  if (now - turned.last > 260 || now - turned.from > 900) return false;
+  turned.last = now;
+  return true;
+};
+
+const say = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+export const useScale = create<ScaleState>((set, get) => {
+  const here = (): Place | null => {
+    const { focus, ladder, path, stop, cam, flat } = get();
+    return ladder && stop ? { focus, ladder, path, stop, cam, flat } : null;
+  };
+  const step = () => {
+    const h = here();
+    return h ? [...get().trail.slice(-40), h] : get().trail;
+  };
+  const moved = (by: 'jump' | 'hand') => ({ n: get().move.n + 1, by });
+  /** Put a stop on the glass, whole, or with the glass as it stands. */
+  const stand = (ladder: ScaleLadder, stop: ScaleStop, over: Partial<ScaleState> = {}) => {
+    const path = stop.direction === 'in' ? stop.path : stop.direction === 'out' ? 'site' : get().path;
+    set({ ladder, stop: stop.id, path, cam: homeOf(stop), flat: WHOLE, picked: null, problem: null, landed: null, move: moved('jump'), ...over });
+  };
+  /** The next view takes over under the hand: the glass keeps its width where both views have one. */
+  const handOver = (way: -1 | 1) => {
+    const { ladder, path, cam, trail } = get();
+    const from = stopOf(get());
+    if (!ladder || !from) return;
+    const route = routeOf(ladder, path);
+    const next = route[route.findIndex((s) => s.id === from.id) + way];
+    if (!next) return;
+    if (next.direction === 'here') {
+      get().close();
+      turning();
+      return;
+    }
+    // Coming back to the view the hand has just left takes that step off the trail.
+    const last = trail[trail.length - 1];
+    const back = last?.ladder === ladder && last.stop === next.id;
+    const keepPath = next.direction === 'out' ? 'site' : next.path;
+    set({ stop: next.id, path: keepPath, cam: arrive(from, next, cam, way), flat: WHOLE, picked: null, landed: null, trail: back ? trail.slice(0, -1) : step(), move: moved('hand') });
+  };
+
+  return {
+    ...EMPTY,
+    project: null,
+    auto: true,
+    fine: false,
+    move: { n: 0, by: 'jump' },
+    form: null,
+    removed: null,
+
+    open: async (opts = {}) => {
+      const sh = useSheet.getState();
+      const { project, sheet } = sh;
+      if (!project || !sheet || get().loading) return;
+      const entering = get().stop === null;
+      // A running or answered comparison and an open question stay as they are underneath.
+      const focus = opts.ref !== undefined ? opts.ref : entering ? homeWords(sh).ref : get().focus;
+      set({ loading: true, problem: null, project });
+      let ladder: ScaleLadder;
+      try {
+        ladder = await ladderOf(project, sheet.recordId, focus);
+      } catch (e) {
+        if (useSheet.getState().project === project) set({ loading: false, problem: say(e) });
+        return;
+      }
+      const now = useSheet.getState();
+      if (now.project !== project || now.sheet !== sheet) {
+        set({ loading: false });
+        return;
+      }
+      const inward = opts.path ?? inwardPath(ladder, 'site');
+      const stop = opts.stop
+        ? ladder.stops.find((s) => s.id === opts.stop)
+        : opts.path && opts.path !== 'site'
+          ? ladder.stops.find((s) => s.path === opts.path && s.direction === 'in')
+          : opts.way === 'in'
+            ? ladder.stops.find((s) => s.path === inward && s.direction === 'in')
+            : // The first view past the plant's edge: the one that stands next to the sheet.
+              routeOf(ladder, 'site').filter((s) => s.direction === 'out').pop();
+      if (!stop) {
+        const why = opts.way === 'in' || opts.path ? (whyNot(ladder, inward ?? 'construction') ?? '') : 'The service holds no wider view of this record.';
+        const what = ladder.focus?.label ?? 'this plant';
+        set({ loading: false, problem: opts.way === 'in' ? `There is nothing to look into at ${what}. ${why}` : why });
+        return;
+      }
+      if (entering) left = leaveSheet();
+      const trail = entering ? [] : step();
+      set({ loading: false, focus, trail, ...(entering ? { home: homeWords(sh) } : {}) });
+      stand(ladder, stop);
+      if (opts.byHand) turning();
+    },
+
+    to: (id) => {
+      const { ladder, stop } = get();
+      const next = ladder?.stops.find((s) => s.id === id);
+      if (!ladder || !next) return;
+      if (id === stop) {
+        get().fit();
+        return;
+      }
+      if (next.direction === 'here') {
+        get().close();
+        return;
+      }
+      stand(ladder, next, { trail: step() });
+    },
+    wider: () => {
+      const { ladder, path, stop } = get();
+      if (!ladder || !stop) return;
+      const route = routeOf(ladder, path);
+      const next = route[route.findIndex((s) => s.id === stop) - 1];
+      if (next) get().to(next.id);
+    },
+    closer: () => {
+      const { ladder, path, stop } = get();
+      if (!ladder || !stop) return;
+      const route = routeOf(ladder, path);
+      const next = route[route.findIndex((s) => s.id === stop) + 1];
+      if (next) get().to(next.id);
+    },
+
+    setPath: (path) => {
+      const { ladder, cam } = get();
+      const from = stopOf(get());
+      if (!ladder || !from || !hasPath(ladder, path) || (from.path === path && from.direction !== 'here')) return;
+      const span = isMetric(from) ? cam.span : null;
+      const land = landing(ladder, path, span);
+      if (!land) return;
+      const keep = land.near && span !== null && isMetric(land.stop);
+      const label = ladder.paths.find((p) => p.key === path)?.label ?? path;
+      stand(ladder, land.stop, {
+        path,
+        trail: step(),
+        ...(keep ? { cam: { ...homeOf(land.stop), span } } : { landed: `${label} opens on ${land.stop.label}.` }),
+      });
+    },
+    setAuto: (auto) => {
+      set({ auto });
+      const { ladder, path, cam } = get();
+      const stop = stopOf(get());
+      if (!auto || !ladder || !stop || !isMetric(stop)) return;
+      const route = routeOf(ladder, path);
+      if (!crossed(route, stop.id, { span: cam.span })) return;
+      // Taken up again far from the view's own size, it goes to the view that belongs where the glass stands.
+      const next = nearestTo(route.filter(isMetric), cam.span);
+      if (next && next.id !== stop.id) stand(ladder, next, { trail: step() });
+    },
+
+    back: () => {
+      const last = get().trail[get().trail.length - 1];
+      if (!last) {
+        get().close();
+        return;
+      }
+      set({ ...last, trail: get().trail.slice(0, -1), picked: null, landed: null, problem: null, move: moved('jump') });
+    },
+    close: () => {
+      if (get().stop === null) return;
+      const was = left;
+      left = null;
+      set({ ...EMPTY, ...putAway(get()), move: moved('jump') });
+      const s = useSheet.getState();
+      if (!was || was.sheet !== s.sheet) return;
+      const patch = Object.fromEntries(KEPT.filter((k) => s[k] !== was[k]).map((k) => [k, was[k]]));
+      if (Object.keys(patch).length) {
+        returning = true;
+        useSheet.setState(patch as Partial<SheetState>);
+        returning = false;
+      }
+    },
+    show: (ref) => {
+      get().close();
+      const s = useSheet.getState();
+      const p = parseRef(ref);
+      if (p?.kind === 'run' || p?.rest) {
+        if (p.kind !== 'run') s.goTo(`${p.kind}:${p.id}`);
+        void useSheet.getState().investigate(ref);
+      } else s.goTo(ref, { focus: true });
+    },
+
+    look: (cam) => {
+      const { ladder, path, auto, cam: was } = get();
+      const stop = stopOf(get());
+      if (!ladder || !stop || !isMetric(stop)) return;
+      const route = routeOf(ladder, path);
+      // The closer view grows from one point, or from the nearest of many. While a lone point is off the glass, this view
+      // goes on by itself; a view with many keeps its own ground, since past it there is nothing drawn.
+      const near = nearOf(stop, { x: cam.cx, y: cam.cy });
+      const f = near ?? focusOf(stop);
+      const seen = !f || (Math.abs(f.x - cam.cx) <= cam.span * 0.8 && Math.abs(f.y - cam.cy) <= cam.span * 0.55);
+      const { least, most } = boundsFor(route, stop.id, auto);
+      const span = Math.max(seen || near ? least : Math.max(LEAST, least / 100), Math.min(most, cam.span));
+      // At its limit the glass stands still: the place moves only as far as the width does.
+      const part = cam.span === was.span ? 1 : Math.max(0, Math.min(1, (span - was.span) / (cam.span - was.span)));
+      const held = { span, cx: was.cx + (cam.cx - was.cx) * part, cy: was.cy + (cam.cy - was.cy) * part };
+      set({ cam: held });
+      if (!auto) return;
+      const way = crossed(route, stop.id, { span: held.span });
+      if (way < 0 || (way > 0 && seen)) handOver(way as -1 | 1);
+    },
+    slide: (flat) => {
+      const { ladder, path, auto } = get();
+      const stop = stopOf(get());
+      if (!ladder || !stop) return;
+      const zoom = Math.max(auto ? 0.4 : 0.2, Math.min(auto ? 6 : 24, flat.zoom));
+      const was = get().flat;
+      const part = flat.zoom === was.zoom ? 1 : Math.max(0, Math.min(1, (zoom - was.zoom) / (flat.zoom - was.zoom)));
+      set({ flat: { zoom, x: was.x + (flat.x - was.x) * part, y: was.y + (flat.y - was.y) * part } });
+      if (!auto) return;
+      const way = crossed(routeOf(ladder, path), stop.id, { zoom });
+      if (way) handOver(way);
+    },
+    fit: () => {
+      const stop = stopOf(get());
+      if (stop) set({ cam: homeOf(stop), flat: WHOLE, move: moved('jump') });
+    },
+    pick: (key) => set((s) => ({ picked: s.picked === key ? null : key })),
+    setFine: (fine) => set({ fine }),
+
+    write: (of) => {
+      const kept = get().form;
+      const editing = typeof of === 'object';
+      const same = kept && kept.draft.id === (editing ? of.id : null);
+      set({ form: { draft: same ? kept.draft : editing ? draftFrom(of) : emptyDraft(of), open: true } });
+      useSheet.getState().set({ side: 'inspector', sideOpen: true });
+    },
+    setForm: (form) => set({ form }),
+
+    refresh: async (contextId) => {
+      const { project, focus } = get();
+      const sheet = useSheet.getState().sheet;
+      ladders.clear();
+      if (!project || !sheet || get().stop === null) return;
+      try {
+        const ladder = await ladderOf(project, sheet.recordId, focus);
+        const s = get();
+        if (s.project !== project || s.stop === null || s.focus !== focus) return;
+        // A record edited in place is drawn whole again; a new one brings the glass to it.
+        const go = contextId ? ladder.stops.find((x) => contextOf(x)?.id === contextId) : undefined;
+        const same = ladder.stops.find((x) => x.id === s.stop);
+        // Every place on the trail reads the same project, so it takes the new ladder where its stop still stands.
+        const trail = s.trail.flatMap((t) => (t.focus !== focus ? [t] : ladder.stops.some((x) => x.id === t.stop) ? [{ ...t, ladder }] : []));
+        set({ trail });
+        if (go && go.id === s.stop) stand(ladder, go);
+        else if (go) stand(ladder, go, { trail: same ? [...trail, { ...here()!, ladder }] : trail });
+        else if (same) set({ ladder });
+        else {
+          const next = routeOf(ladder, 'site').filter((x) => x.direction === 'out').pop();
+          if (next) stand(ladder, next);
+          else get().close();
+        }
+      } catch (e) {
+        set({ problem: say(e) });
+      }
+    },
+  };
+});
+
+/** Whether a person went somewhere on the sheet between two of its states. An answer that arrives for a question already
+ *  asked (a trace, a probe, a report) moves nobody. */
+const went = (s: SheetState, was: SheetState) =>
+  (['scope', 'sel', 'value', 'ask', 'sheet', 'drawer', 'lens'] as const).some((k) => s[k] !== was[k]) ||
+  (s.reviewing && !was.reviewing) ||
+  s.probing?.a !== was.probing?.a ||
+  s.probing?.b !== was.probing?.b ||
+  s.compare?.base !== was.compare?.base ||
+  s.compare?.showing !== was.compare?.showing;
+
+useSheet.subscribe((s, was) => {
+  if (s.project !== was.project) {
+    // Another project takes everything here with it.
+    left = null;
+    ladders.clear();
+    useScale.setState({ ...EMPTY, project: s.project, form: null, removed: null });
+  } else if (!returning && useScale.getState().stop !== null && went(s, was)) {
+    left = null;
+    useScale.setState((x) => ({ ...EMPTY, ...putAway(x) }));
+  }
+});
+
+// A return to a held result, from wherever it is asked, leaves the stage first.
+givesWay(() => useScale.getState().close());
+
+let waiting: string | null = null;
+/** Go to a context record's view once the service has placed it. */
+export const goWhenPlaced = (contextId: string) => {
+  waiting = contextId;
+};
+/** A row the service has answered is a row it will place on the ladder. */
+useStore.subscribe((s, was) => {
+  if (s.contexts === was.contexts && s.stateOutbox === was.stateOutbox) return;
+  const owed = (o: typeof s.stateOutbox) => o.some((e) => e.kind === 'contexts');
+  if (owed(was.stateOutbox) && !owed(s.stateOutbox)) void useScale.getState().refresh(waiting);
+  if (!owed(s.stateOutbox)) waiting = null;
+});
+

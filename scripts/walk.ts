@@ -2,7 +2,10 @@
  * The UI walk (execution prompt §9.1 step 9; stage 7): a person's path through
  * the built app, in Chromium, against a real service that serves dist/ on
  * loopback and holds a project the proof has filled (scripts/prove.py step 9
- * starts it): Home → the project → a document pasted in and searched → a run's
+ * starts it): Home → the project on its sheet, its overview → the run's record on the sheet, a
+ * value traced, two units probed, a change drafted (ADR-019) → a duty pinned
+ * and looked at from outside and from within, its cooling loop drawn, and an
+ * alternative run and compared on the drawing (scripts/walk-view.ts, ADR-020) → a document pasted in and searched → a run's
  * report and its SFF graph → a scenario begun from the run → the plants Studies
  * offers to run → the project's SFF flowsheets → the catalogues screen, where
  * the person keeps a placeholder strain, edits it, takes in a file naming it
@@ -50,6 +53,7 @@ import type { Override } from '../src/lib/params';
 import type { ProjectState } from '../src/lib/projectState';
 import type { DepositionReading, RunReport } from '../src/lib/studies';
 import type { Protocol } from '../src/lib/protocols';
+import { walkView } from './walk-view';
 
 const env = (name: string): string => {
   const v = process.env[name]?.trim();
@@ -155,11 +159,13 @@ async function step(name: string, body: () => Promise<string>): Promise<void> {
   try {
     check(true, `${name}: ${await body()}`);
   } catch (e) {
-    // What the page said when the step stopped, so a failure names its screen's words.
+    // What the step was waiting for and what the page said when it stopped, so a failure names its own place.
+    const [first = '', ...log] = (e instanceof Error ? e.message : String(e)).replace(/\u001b\[\d+m/g, '').split('\n');
+    const awaited = log.find((line) => /waiting for /.test(line))?.replace(/^[\s-]+/, '');
     const said = current
       ? (await current.locator('#of-main').innerText({ timeout: 2000 }).catch(() => '')).replace(/\s+/g, ' ').slice(0, 300)
       : '';
-    check(false, `${name}: ${e instanceof Error ? e.message.split('\n')[0] : String(e)}${said ? ` (the page: ${said})` : ''}`);
+    check(false, `${name}: ${first}${awaited ? `, ${awaited}` : ''}${said ? ` (the page: ${said})` : ''}`);
   }
 }
 
@@ -185,9 +191,11 @@ async function main(): Promise<void> {
     await card.waitFor();
     const name = (await card.innerText()).split('\n')[0];
     await card.click();
+    await page.getByTestId('sheet-canvas').waitFor();
+    await at(page, '/overview');
     await page.getByTestId('project-home').waitFor();
     await page.locator('[data-testid="trace-cards"][data-open="true"]').waitFor();
-    return `the projects listed; ${name} opened at its own address, its live trace open`;
+    return `the projects listed; ${name} opened at its own address on its sheet, its overview's live trace open`;
   });
 
   await step('Your name', async () => {
@@ -196,6 +204,45 @@ async function main(): Promise<void> {
     await page.waitForTimeout(500);
     return `set to ${PERSON}, who signs what follows`;
   });
+
+  await step('The sheet', async () => {
+    // The run's record opens by its address, and the sheet then stands at the project's own. The first drawing is that run's,
+    // whichever record was open before.
+    await at(page, `/sheet/run-${RUN}`);
+    await page.getByTestId('sheet-canvas').waitFor();
+    const named = await page.getByTestId('run-line').innerText();
+    if (!named.includes(RUN.slice(0, 6))) throw new Error(`the link names run ${RUN.slice(0, 6)}, and the first drawing says ${named}`);
+    const areas = page.getByTestId('sheet-area');
+    const closed = await areas.count();
+    if (closed) await areas.nth(1).dblclick();
+    const units = page.getByTestId('sheet-unit');
+    await units.first().waitFor();
+    // Select, then ask where a value comes from.
+    await units.first().locator('.of-tag').click();
+    await page.getByTestId('value-row').first().click();
+    await page.getByTestId('trace-panel').locator('[data-testid="trace-equation"], [data-testid="trace-ends"], [data-testid="trace-gap"], [data-testid="trace-rows"]').first().waitFor();
+    // Ask how two units are related.
+    await page.keyboard.press('Escape');
+    await page.getByTestId('tool-probe').click();
+    await units.nth(0).locator('.of-tag').click();
+    await units.nth(1).locator('.of-tag').click();
+    await page.getByTestId('probe-panel').waitFor();
+    const relation = await page.getByTestId('probe-panel').locator('h2').first().innerText();
+    await page.keyboard.press('Escape');
+    // Propose a change: a word is refused and kept in the field, and a number joins the draft.
+    await page.getByTestId('new-scenario-draft').click();
+    await page.getByTestId('input-row').first().click();
+    const field = page.getByTestId('change-value');
+    const held = Number(await field.inputValue());
+    await field.fill('a word');
+    if (await page.getByTestId('change-keep').isEnabled()) throw new Error('the draft took a word for a value');
+    await field.fill(String(held * 1.01));
+    await page.getByTestId('change-keep').click();
+    await page.getByTestId('draft-review').waitFor();
+    return `${closed ? `${closed} areas, one opened; ` : ''}a value traced; “${relation}” probed; a proposal drafted, its run left to a person`;
+  });
+
+  await walkView({ page, origin: ORIGIN, project: PROJECT, record: `run-${RUN}`, step, runTimeout: RUN_TIMEOUT });
 
   await step('Ingest', async () => {
     await at(page, '/intake/ingest');

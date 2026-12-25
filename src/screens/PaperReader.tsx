@@ -16,6 +16,7 @@ import {
   ArrowRight,
   Loader2,
   MessageSquare,
+  Sheet as SheetIcon,
 } from 'lucide-react';
 import { fieldName, type FieldId } from '@/data/ontology';
 import { useStore, provenanceOf, tickClass, type Job } from '@/store';
@@ -34,6 +35,7 @@ import {
 import { locateQuote, type ExtractionRecord, type Paper } from '@/lib/review';
 import { fetchSourceName, licenceWords } from '@/lib/intake';
 import { idTail, shortCite } from '@/lib/cite';
+import { useSheet } from '@/workspace/state';
 
 const STAGE_KEYS = ['fetch', 'parse', 'chunk', 'embed', 'extract'] as const;
 const STAGE_LABELS = ['Fetch', 'Parse', 'Chunk', 'Embed', 'Extract'];
@@ -135,6 +137,10 @@ export default function PaperReader({
   const unitMode = useStore((s) => s.ui.unitMode);
   const reducedMotion = useStore((s) => s.ui.reducedMotion);
   const setUI = useStore((s) => s.setUI);
+
+  // A plant of this project stands open: a passage read for one of its values leads back to it.
+  const project = useStore((s) => s.projectId);
+  const fromSheet = useSheet((s) => s.project === project && s.sheet !== null);
 
   const [activeId, setActiveId] = useState<string | null>(spanId ?? null);
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -427,6 +433,11 @@ export default function PaperReader({
         <span className="truncate" title={paper.id}>
           {shortCite(paper, 40)}
         </span>
+        {fromSheet && (
+          <a href={href('/')} className="ml-auto shrink-0 inline-flex items-center gap-1 min-h-[24px] hover:text-accent" data-testid="back-to-sheet">
+            <SheetIcon size={13} aria-hidden /> Back to the sheet
+          </a>
+        )}
       </div>
 
       <h1 className="font-serif text-page-title font-semibold leading-snug">{paper.title}</h1>
@@ -538,8 +549,13 @@ export default function PaperReader({
                 ref={(el) => {
                   sectionRefs.current[s.id] = el;
                 }}
-                className="mt-6 scroll-mt-4"
+                className={cx('mt-6 scroll-mt-4', !quote && !spanId && s.id === sectionId && 'border-l-[3px] border-accent bg-accent-wash/40 pl-3 -ml-3 py-1')}
               >
+                {!quote && !spanId && s.id === sectionId && (
+                  <p className="text-caption text-ink-soft mb-1" data-testid="section-asked">
+                    The passage you opened
+                  </p>
+                )}
                 {/* A passage with no heading of its own carries the document's
                     title as one (literature/kit.py); the page's title says it already. */}
                 {s.heading !== paper.title && (

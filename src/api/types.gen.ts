@@ -45,7 +45,7 @@ export interface paths {
          * Ask Stream
          * @description The loop's steps as they complete, as server-sent
          *     events: `turn` (the conversation and the turn the service keeps the
-         *     question as), each `step` (a TraceStep), then `plan` (the validated
+         *     question as, and what it points at on a sheet as the service read it), each `step` (a TraceStep), then `plan` (the validated
          *     AnswerPlan), or `error` when the service itself failed. A declined plan
          *     is a `plan`. The same turn is said on the project's event stream
          *     (`GET /api/events`).
@@ -969,6 +969,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/flowsheets/{record_id}/constituent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Flowsheets Constituent
+         * @description One chemical of a record's file: its formula and molar mass as the file
+         *     states them, its structure and the pure chemical's properties at the
+         *     stream's temperature, each with the method that gives it, and how the run
+         *     used it. `stream` is a stream's key or its ref. 404 for a record the
+         *     project does not hold; 422 for a chemical or a stream the record does not
+         *     have.
+         */
+        get: operations["flowsheets_constituent_api_flowsheets__record_id__constituent_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/flowsheets/{record_id}/file": {
         parameters: {
             query?: never;
@@ -981,6 +1006,122 @@ export interface paths {
          * @description The SFF file as it is held, byte for byte as it came.
          */
         get: operations["flowsheets_file_api_flowsheets__record_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/flowsheets/{record_id}/influence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Flowsheets Influence
+         * @description Whether one thing affected one value of a record (engine/sheet_influence.py):
+         *     connected to it, used by the model for it, or shown by two runs of this
+         *     project that differ in it alone, with the last step the record holds and
+         *     what is missing for the next. `of` is a ref of the sheet, or
+         *     `context:<id>`, `reference:<key>`, `component:<id>` or
+         *     `run-input:<parameter key>`; `on` names one value. 404 and 422 as the
+         *     trace's.
+         */
+        get: operations["flowsheets_influence_api_flowsheets__record_id__influence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/flowsheets/{record_id}/probe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Flowsheets Probe
+         * @description How two things on a record's sheet relate: along the streams, on
+         *     parallel branches, through something both rest on, or by nothing the
+         *     record shows. 404 and 422 as the trace's.
+         */
+        get: operations["flowsheets_probe_api_flowsheets__record_id__probe_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/flowsheets/{record_id}/scales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Flowsheets Scales
+         * @description The views that hold something for one thing on a record's sheet, or for
+         *     the plant when `ref` is empty: outward to what crosses its fence, the
+         *     context records a person kept and general references; inward to a unit's
+         *     build, a stream's constituents and a value's calculation. `skipped` says
+         *     what the record lacks. 404 and 422 as the trace's.
+         */
+        get: operations["flowsheets_scales_api_flowsheets__record_id__scales_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/flowsheets/{record_id}/sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Flowsheets Sheet
+         * @description A record as the workspace draws and reads it: its units, streams,
+         *     areas and recycles with every value the file states, and the outputs of
+         *     the run that wrote it. Nothing is simulated.
+         */
+        get: operations["flowsheets_sheet_api_flowsheets__record_id__sheet_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/flowsheets/{record_id}/trace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Flowsheets Trace
+         * @description Where one value of a record comes from: the relation that reproduces
+         *     it from the record's other values, or where the evidence ends. 404 for a
+         *     record the project does not hold; 422 for a ref the record does not have.
+         */
+        get: operations["flowsheets_trace_api_flowsheets__record_id__trace_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2861,6 +3002,7 @@ export interface components {
         AnswerPlan: {
             /** Claims */
             claims: components["schemas"]["Claim"][];
+            context: components["schemas"]["TurnContext"] | null;
             /** Conversationid */
             conversationId: string | null;
             coverage: components["schemas"]["CoverageMap"] | null;
@@ -2933,6 +3075,22 @@ export interface components {
             /** Toolversion */
             toolVersion: string;
         };
+        /**
+         * AskContext
+         * @description What the person is pointing at as they ask: the flowsheet record, the
+         *     refs selected on its sheet, the value whose trace is open and the probe
+         *     whose answer is. Refs alone: the service reads every label and value from
+         *     its own record.
+         */
+        AskContext: {
+            /** Flowsheetid */
+            flowsheetId: string;
+            probe?: components["schemas"]["ProbePair"] | null;
+            /** Refs */
+            refs?: string[];
+            /** Trace */
+            trace?: string | null;
+        };
         /** AskRequest */
         AskRequest: {
             /**
@@ -2940,6 +3098,7 @@ export interface components {
              * @default
              */
             by: string;
+            context?: components["schemas"]["AskContext"] | null;
             /** Conversationid */
             conversationId?: string | null;
             /** History */
@@ -3145,6 +3304,70 @@ export interface components {
         BriefRequest: {
             /** By */
             by: string;
+        };
+        /**
+         * CalculationData
+         * @description A value's trace followed inward, each value once. `cut` is true when
+         *     more stands behind the last values than is drawn.
+         */
+        CalculationData: {
+            /**
+             * Cut
+             * @default false
+             */
+            cut: boolean;
+            /** Edges */
+            edges: components["schemas"]["CalculationEdge"][];
+            /** Nodes */
+            nodes: components["schemas"]["CalculationNode"][];
+            /** Ref */
+            ref: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            view: "calculation";
+        };
+        /**
+         * CalculationEdge
+         * @description One value entering another's relation, by their ids.
+         */
+        CalculationEdge: {
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+        };
+        /**
+         * CalculationNode
+         * @description One value of a calculation: `text` is the relation that gives it, and
+         *     `depth` its steps from the value asked about.
+         */
+        CalculationNode: {
+            /** Depth */
+            depth: number;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Ref */
+            ref: string | null;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "derived" | "recorded" | "solved" | "given" | "listed";
+            /** Target */
+            target: string | null;
+            /** Text */
+            text: string | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /** Value */
+            value: boolean | number | string | null;
         };
         /**
          * Candidate
@@ -3834,6 +4057,183 @@ export interface components {
             tool: string;
             /** Toolversion */
             toolVersion: string;
+        };
+        /**
+         * Constituent
+         * @description GET /api/flowsheets/{id}/constituent: one component of a record's file.
+         *     `formula` and `molarMass` (g/mol) are the file's, and `registryId` is a CAS
+         *     number, the file's or the one it was found by. The structure and the
+         *     properties come from the `chemicals` and `thermo` data packages, for a
+         *     name or a registry number whose formula and molar mass are the file's
+         *     own; `missing` says in words what could not be given.
+         */
+        Constituent: {
+            /** Atoms */
+            atoms: components["schemas"]["MoleculeAtom"][];
+            /** Bonds */
+            bonds: components["schemas"]["MoleculeBond"][];
+            /** Drawnfrom */
+            drawnFrom: string;
+            /** Formula */
+            formula: string | null;
+            /** Id */
+            id: string;
+            /** Missing */
+            missing: string[];
+            /** Molarmass */
+            molarMass: number | null;
+            /** Name */
+            name: string | null;
+            /** Properties */
+            properties: components["schemas"]["ConstituentProperty"][];
+            /** Registryid */
+            registryId: string | null;
+            size: components["schemas"]["MolecularSize"] | null;
+            /** Smiles */
+            smiles: string | null;
+            /** Streamref */
+            streamRef: string | null;
+            /** Usedby */
+            usedBy: string;
+            volumePerMolecule: components["schemas"]["MolecularVolume"] | null;
+        };
+        /**
+         * ConstituentData
+         * @description A constituent of a stream (`constituent`) and its molecule
+         *     (`molecule`): the same reading of it, drawn at two sizes.
+         */
+        ConstituentData: {
+            constituent: components["schemas"]["Constituent"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            view: "constituent" | "molecule";
+        };
+        /**
+         * ConstituentProperty
+         * @description A property of the pure constituent, with the method that gives it and
+         *     the temperature it is given at, in K; null for one that has none, such as
+         *     a boiling point.
+         */
+        ConstituentProperty: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Method */
+            method: string;
+            /** Temperature */
+            temperature: number | null;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number;
+        };
+        /**
+         * ContextData
+         * @description A context record a person kept: a `map` where a place is known for it,
+         *     a `context` card where none is.
+         */
+        ContextData: {
+            place: components["schemas"]["ScalePlace"] | null;
+            record: components["schemas"]["ContextRecord"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            view: "context" | "map";
+        };
+        /**
+         * ContextReading
+         * @description One number a context record's source states, with its unit and the
+         *     time it speaks of (a month, a year, a span of years).
+         */
+        ContextReading: {
+            /** Label */
+            label: string;
+            /** Period */
+            period?: string | null;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number;
+        };
+        /**
+         * ContextRecord
+         * @description Something that stands round a plant, as a person keeps it from a
+         *     source they name: its site, a district, a city, a watershed, the weather,
+         *     a region. `standing` is the person's word: `verified` when they checked
+         *     it is this plant's, `assumed` when a study takes it for one. A person
+         *     alone keeps one, and no run reads one.
+         */
+        ContextRecord: {
+            /** At */
+            at: string;
+            /** By */
+            by: string;
+            /** Date */
+            date?: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "site" | "district" | "city" | "watershed" | "weather" | "region";
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Name */
+            name: string;
+            /** Note */
+            note?: string | null;
+            /** Readings */
+            readings?: components["schemas"]["ContextReading"][];
+            /** Scope */
+            scope?: string | null;
+            /** Source */
+            source: string;
+            /** Sourceurl */
+            sourceUrl?: string | null;
+            span?: components["schemas"]["ContextSpan"] | null;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "verified" | "assumed";
+        };
+        /**
+         * ContextRef
+         * @description One thing pointed at, as the record states it: a value with its unit,
+         *     or a unit, a stream or an area, which holds no value of its own.
+         *     `target` is the unit or the stream it stands on.
+         */
+        ContextRef: {
+            /** Label */
+            label: string;
+            /** Ref */
+            ref: string;
+            /** Target */
+            target: string | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /** Value */
+            value: boolean | number | string | null;
+        };
+        /**
+         * ContextSpan
+         * @description How far across a thing is, in a unit of length.
+         */
+        ContextSpan: {
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number;
         };
         /**
          * CoverageHit
@@ -4530,6 +4930,98 @@ export interface components {
             what: string;
         };
         /**
+         * FenceClosure
+         * @description The mass entering the plant against the mass leaving it, added up here
+         *     from the file's streams. `off` is their distance over the mass in, and
+         *     `unitId` the unit most of it stands at, where one accounts for it.
+         */
+        FenceClosure: {
+            /** Closes */
+            closes: boolean;
+            /** Massin */
+            massIn: number;
+            /** Massout */
+            massOut: number;
+            /** Off */
+            off: number;
+            /** Unit */
+            unit: string;
+            /** Unitid */
+            unitId: string | null;
+            /** Words */
+            words: string;
+        };
+        /**
+         * FenceData
+         * @description What crosses the plant boundary on this record, largest first on each
+         *     side. The record holds no plot plan, so the fence has no length.
+         */
+        FenceData: {
+            closure: components["schemas"]["FenceClosure"] | null;
+            /** Feeds */
+            feeds: components["schemas"]["FenceStream"][];
+            /** Products */
+            products: components["schemas"]["FenceStream"][];
+            /** Still */
+            still: string[];
+            /** Utilities */
+            utilities: components["schemas"]["FenceUtility"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            view: "fence";
+            /** Wastes */
+            wastes: components["schemas"]["FenceStream"][];
+        };
+        /**
+         * FenceStream
+         * @description A stream with one end outside the plant.
+         */
+        FenceStream: {
+            /** Label */
+            label: string;
+            /** Mass */
+            mass: number | null;
+            /** Ref */
+            ref: string;
+            /** Share */
+            share: number | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /** Unitid */
+            unitId: string | null;
+            /** Words */
+            words: string | null;
+        };
+        /**
+         * FenceUtility
+         * @description Power, fuel or steam: what crosses the fence, and what is made and
+         *     used inside it (`within`). `refs` are the values it is added up from.
+         */
+        FenceUtility: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out" | "within";
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Refs */
+            refs: string[];
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number;
+            /** Words */
+            words: string;
+        };
+        /**
          * FermosBinding
          * @description GET /api/fermos/bind: a family's parameters bound
          *     for a strain, product and sugar from a fit, the records, a kept
@@ -4817,6 +5309,64 @@ export interface components {
             note: string;
             /** Unit */
             unit: string;
+        };
+        /**
+         * FlowsheetSheet
+         * @description GET /api/flowsheets/{id}/sheet: a kept record as the workspace draws
+         *     and reads it. `runId`, `plant`, `scenarioId`, `provenance` and `results`
+         *     are the run's, null and empty for a file no run wrote.
+         */
+        FlowsheetSheet: {
+            /** Areas */
+            areas: components["schemas"]["SheetArea"][];
+            /** Components */
+            components: components["schemas"]["SheetComponent"][];
+            /** Configuration */
+            configuration: string | null;
+            /** Findings */
+            findings: components["schemas"]["SheetFinding"][];
+            /** Loops */
+            loops: components["schemas"]["UtilityLoop"][];
+            mainRoute: components["schemas"]["SheetRoute"] | null;
+            /** Notrunnable */
+            notRunnable: string | null;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "run" | "library" | "imported";
+            /** Plant */
+            plant: string | null;
+            /** Provenance */
+            provenance: ("measured" | "gold" | "verified" | "curated" | "computed" | "unverified" | "user" | "industry-estimate" | "assumed") | null;
+            /** Recordid */
+            recordId: string;
+            /** Recycles */
+            recycles: components["schemas"]["SheetRecycle"][];
+            /** Results */
+            results: components["schemas"]["SheetValue"][];
+            /** Runid */
+            runId: string | null;
+            /** Runnable */
+            runnable: boolean;
+            /** Scenarioid */
+            scenarioId: string | null;
+            /** Scenariotitle */
+            scenarioTitle: string | null;
+            /** Sffversion */
+            sffVersion: string | null;
+            /** Simulator */
+            simulator: string | null;
+            /** Source */
+            source: string;
+            /** Streams */
+            streams: components["schemas"]["SheetStream"][];
+            /** Title */
+            title: string;
+            /** Units */
+            units: components["schemas"]["SheetUnit"][];
+            /** Valid */
+            valid: boolean;
         };
         /**
          * ForecastRequest
@@ -5144,6 +5694,118 @@ export interface components {
             high: number;
             /** Low */
             low: number;
+        };
+        /**
+         * Influence
+         * @description GET /api/flowsheets/{id}/influence: whether one thing affected one
+         *     value of a run, as far as the record shows. `steps` are always the three
+         *     rungs in one order; `lastVerified` is the last step the record
+         *     establishes and `missing` what would settle the next one.
+         */
+        Influence: {
+            /** Lastverified */
+            lastVerified: string;
+            /** Missing */
+            missing: string | null;
+            of: components["schemas"]["InfluenceEnd"];
+            on: components["schemas"]["InfluenceEnd"];
+            /** Steps */
+            steps: components["schemas"]["InfluenceStep"][];
+            verdict: components["schemas"]["InfluenceVerdict"];
+        };
+        /**
+         * InfluenceEnd
+         * @description What is asked about (`of`), or the value it is asked of (`on`). `value`
+         *     is null for a thing with no one value: a unit, a stream, a context record,
+         *     a general reference, a chemical.
+         */
+        InfluenceEnd: {
+            /** Label */
+            label: string;
+            /** Ref */
+            ref: string;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /** Value */
+            value: boolean | number | string | null;
+        };
+        /**
+         * InfluenceQuantity
+         * @description A value with its unit, as one run holds it.
+         */
+        InfluenceQuantity: {
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /** Value */
+            value: boolean | number | string | null;
+        };
+        /**
+         * InfluenceRun
+         * @description One run of a demonstration: what it set the input to and what it gave
+         *     for the value asked of. `against` names the run it is set beside and
+         *     `change` is what it gave minus what that run gave; both are null for the
+         *     run the others are set beside.
+         */
+        InfluenceRun: {
+            /** Against */
+            against: string | null;
+            change: components["schemas"]["InfluenceQuantity"] | null;
+            gave: components["schemas"]["InfluenceQuantity"];
+            /** Recordid */
+            recordId: string | null;
+            /** Runid */
+            runId: string;
+            setTo: components["schemas"]["InfluenceQuantity"];
+            /** Title */
+            title: string;
+        };
+        /**
+         * InfluenceStep
+         * @description One rung of the answer. `connected`: the streams, a loop or a trace
+         *     lead from one to the other. `used`: the model read it for this value.
+         *     `demonstrated`: two comparable runs differ in it alone. `standing` is
+         *     `yes` or `no` when the record settles the rung and `unknown` when it
+         *     does not.
+         */
+        InfluenceStep: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "connected" | "used" | "demonstrated";
+            /** Refs */
+            refs: string[];
+            /** Runs */
+            runs: components["schemas"]["InfluenceRun"][];
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "yes" | "no" | "unknown";
+            /** Words */
+            words: string;
+        };
+        /**
+         * InfluenceVerdict
+         * @description The furthest rung the record supports. `excluded` only when the record
+         *     establishes that it had no part in the value.
+         */
+        InfluenceVerdict: {
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "demonstrated" | "used" | "connected" | "excluded" | "unknown";
+            /** Title */
+            title: string;
+            /** Words */
+            words: string;
         };
         /** InputSensitivity */
         InputSensitivity: {
@@ -5554,6 +6216,7 @@ export interface components {
             askedAt: string;
             /** By */
             by: string | null;
+            context: components["schemas"]["TurnContext"] | null;
             error: components["schemas"]["TurnError"] | null;
             /** Id */
             id: string;
@@ -5567,6 +6230,37 @@ export interface components {
             status: "running" | "answered" | "failed" | "stopped" | "interrupted";
             /** Steps */
             steps: components["schemas"]["TraceStep"][];
+        };
+        /**
+         * LoopUser
+         * @description A unit that draws on a loop. `duty` is the utility value the file
+         *     writes on it, under its own ref; `share` its part of the loop's counted
+         *     load, null for a unit the supplier's total leaves out (`counted` false,
+         *     `words` saying so); `flow` the agent it circulates, where the record
+         *     gives the loop's flow back. A unit that `saves` passes heat between the
+         *     plant's own streams: its duty is taken off the load, and it has no
+         *     share and no flow. So does one whose duty runs the other way from the
+         *     loop's other users, its `words` saying so.
+         */
+        LoopUser: {
+            /**
+             * Counted
+             * @default true
+             */
+            counted: boolean;
+            duty: components["schemas"]["SheetValue"];
+            flow: components["schemas"]["SheetValue"] | null;
+            /**
+             * Saves
+             * @default false
+             */
+            saves: boolean;
+            /** Share */
+            share: number | null;
+            /** Unitid */
+            unitId: string;
+            /** Words */
+            words: string | null;
         };
         /** MassBalance */
         MassBalance: {
@@ -5598,6 +6292,21 @@ export interface components {
             stock?: components["schemas"]["MaterialStock"] | null;
             /** Unit */
             unit: string;
+        };
+        /**
+         * MaterialData
+         * @description The materials a unit is said to be built of, or, on a representative
+         *     stop, the arrangement of atoms typical of one.
+         */
+        MaterialData: {
+            crystal: components["schemas"]["ScaleCrystal"] | null;
+            /** Materials */
+            materials: components["schemas"]["ScaleMaterial"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            view: "material";
         };
         /**
          * MaterialStock
@@ -5761,6 +6470,65 @@ export interface components {
             state: "open" | "fenced" | "approved" | "locked" | "proposed" | "retired";
             /** Status */
             status: string;
+        };
+        /**
+         * MolecularSize
+         * @description A length for a molecule or a formula unit: the edge of a cube of its
+         *     volume.
+         */
+        MolecularSize: {
+            /** Metres */
+            metres: number;
+            /** Words */
+            words: string;
+        };
+        /**
+         * MolecularVolume
+         * @description The volume one molecule takes up in the pure liquid or solid, or one
+         *     formula unit of a salt.
+         */
+        MolecularVolume: {
+            /** Metres3 */
+            metres3: number;
+            /** Words */
+            words: string;
+        };
+        /**
+         * MoleculeAtom
+         * @description An atom of a structural formula, its place in lengths of a drawn bond
+         *     from the middle of the drawing, with the hydrogens and the charge its
+         *     label carries.
+         */
+        MoleculeAtom: {
+            /**
+             * Charge
+             * @default 0
+             */
+            charge: number;
+            /** Element */
+            element: string;
+            /**
+             * Hydrogens
+             * @default 0
+             */
+            hydrogens: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /**
+         * MoleculeBond
+         * @description A bond between two atoms by their places in the list; order 1.5 is an
+         *     aromatic bond.
+         */
+        MoleculeBond: {
+            /** A */
+            a: number;
+            /** B */
+            b: number;
+            /** Order */
+            order: number;
         };
         /**
          * NotOffered
@@ -6172,6 +6940,79 @@ export interface components {
             url: string;
         };
         /**
+         * Pin
+         * @description Something a person kept from a flowsheet's sheet: a `pin` (what was
+         *     pointed at, with the question it answers and a note) or a `view` (how the
+         *     sheet was looked at: its lens, its area, its grouping, its camera). It
+         *     names things by ref and copies no value: opening one reads the record
+         *     again. `excerpt` holds words kept from an answer, whose turn it names.
+         */
+        Pin: {
+            /** Area */
+            area?: string | null;
+            /** At */
+            at: string;
+            /** By */
+            by: string;
+            camera?: components["schemas"]["PinCamera"] | null;
+            /** Compareto */
+            compareTo?: string | null;
+            /** Conversationid */
+            conversationId?: string | null;
+            /** Documentid */
+            documentId?: string | null;
+            /** Excerpt */
+            excerpt?: string | null;
+            /** Flowsheetid */
+            flowsheetId: string;
+            /** Grouped */
+            grouped?: boolean | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pin" | "view";
+            /** Lens */
+            lens?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Passageid */
+            passageId?: string | null;
+            probe?: components["schemas"]["ProbePair"] | null;
+            /** Question */
+            question?: string | null;
+            /** Refs */
+            refs: string[];
+            /** Runid */
+            runId?: string | null;
+            /** Title */
+            title: string;
+            /** Trace */
+            trace?: string | null;
+            /** Turnid */
+            turnId?: string | null;
+        };
+        /**
+         * PinCamera
+         * @description Where a sheet was looked at from: its offset and its scale, the size of
+         *     the drawing they were taken over (`of`, which a window of another shape
+         *     changes), and whether the drawing was fitted `whole`.
+         */
+        PinCamera: {
+            /** K */
+            k: number;
+            /** Of */
+            of?: string | null;
+            /** Whole */
+            whole?: boolean | null;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /**
          * Practice
          * @description A project's Practice — every scenario drafted and every session held.
          */
@@ -6438,18 +7279,180 @@ export interface components {
          * @description One earlier turn of the conversation a follow-up belongs to, in words:
          *     the question as the person asked it, and the claims' text, the gaps and
          *     the decline of the plan that answered it. The validator already held each
-         *     of these to Rule 1; the loop drops any that still holds a number. No id,
+         *     of these to Rule 1; the loop drops any that still holds a number. No
          *     value or quote travels: a follow-up searches again before it cites.
+         *     `context` is one line naming what the question pointed at on a sheet, by
+         *     ref, so "this one" in a later question can be read.
          */
         PriorTurn: {
             /** Claims */
             claims?: string[];
+            /** Context */
+            context?: string | null;
             /** Declined */
             declined?: string | null;
             /** Gaps */
             gaps?: string[];
             /** Question */
             question: string;
+        };
+        /**
+         * ProbeBranch
+         * @description One of two parallel branches between the split and the junction.
+         */
+        ProbeBranch: {
+            /** Label */
+            label: string;
+            /** Quantities */
+            quantities: components["schemas"]["ProbeQuantity"][];
+            /** Ref */
+            ref: string;
+            /** Streamkeys */
+            streamKeys: string[];
+        };
+        /**
+         * ProbeEnd
+         * @description One end of a probe: what was named, and the unit or stream it stands on.
+         */
+        ProbeEnd: {
+            /** Label */
+            label: string;
+            /** Ref */
+            ref: string;
+            /** Target */
+            target: string | null;
+        };
+        /**
+         * ProbeFollowUp
+         * @description A question that may follow, both ends kept.
+         */
+        ProbeFollowUp: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "rejoin" | "shared-assumption" | "compare-branches" | "reverse" | "first-common-supply" | "why-no-path";
+            /** Label */
+            label: string;
+        };
+        /**
+         * ProbeLoop
+         * @description The heating or cooling loop both ends stand on.
+         */
+        ProbeLoop: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Words */
+            words: string;
+        };
+        /**
+         * ProbePair
+         * @description The two ends of a probe, each a ref of the sheet's grammar
+         *     (docs/api/sff.md).
+         */
+        ProbePair: {
+            /** A */
+            a: string;
+            /** B */
+            b: string;
+        };
+        /**
+         * ProbePath
+         * @description One way along the streams, in the direction they run.
+         */
+        ProbePath: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "a-to-b" | "b-to-a";
+            /** Streamkeys */
+            streamKeys: string[];
+            /** Unitids */
+            unitIds: string[];
+            /** Words */
+            words: string;
+        };
+        /**
+         * ProbeQuantity
+         * @description One quantity of a branch, on the basis both branches share.
+         */
+        ProbeQuantity: {
+            /** Label */
+            label: string;
+            /** Ref */
+            ref: string | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /** Value */
+            value: number | null;
+        };
+        /**
+         * ProbeResult
+         * @description GET /api/flowsheets/{id}/probe: how two things on the sheet relate, as
+         *     far as the record shows. `limits` says what the search could not see.
+         */
+        ProbeResult: {
+            a: components["schemas"]["ProbeEnd"];
+            b: components["schemas"]["ProbeEnd"];
+            /** Branchwords */
+            branchWords: string | null;
+            /** Branches */
+            branches: components["schemas"]["ProbeBranch"][];
+            /** Followups */
+            followUps: components["schemas"]["ProbeFollowUp"][];
+            /** Join */
+            join: string | null;
+            /** Limits */
+            limits: string[];
+            loop: components["schemas"]["ProbeLoop"] | null;
+            /** Nopath */
+            noPath: ("disconnected" | "missing-data") | null;
+            /** Paths */
+            paths: components["schemas"]["ProbePath"][];
+            /**
+             * Relation
+             * @enum {string}
+             */
+            relation: "series" | "recycle" | "parallel" | "shared" | "none" | "same";
+            /** Shared */
+            shared: components["schemas"]["ProbeShared"][];
+            /** Split */
+            split: string | null;
+            /** Title */
+            title: string;
+            /** Words */
+            words: string;
+        };
+        /**
+         * ProbeShared
+         * @description Something both ends rest on: a utility agent, a value the run set, or
+         *     a feed. Two equal numbers are never one.
+         */
+        ProbeShared: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "utility" | "input" | "supply";
+            /** Label */
+            label: string;
+            /** Ref */
+            ref: string | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /** Value */
+            value: boolean | number | string | null;
+            /** Words */
+            words: string;
         };
         /**
          * ProductPropertyRequest
@@ -6717,6 +7720,8 @@ export interface components {
          *     why, and every other row is served beside it.
          */
         ProjectState: {
+            /** Contexts */
+            contexts: components["schemas"]["ContextRecord"][];
             /** Conversations */
             conversations: components["schemas"]["LiveConversation"][];
             /** Depositedby */
@@ -6737,6 +7742,8 @@ export interface components {
             overrides: {
                 [key: string]: components["schemas"]["Override"][];
             };
+            /** Pins */
+            pins: components["schemas"]["Pin"][];
             /** Refused */
             refused: components["schemas"]["RefusedRow"][];
             /** Runbooklocks */
@@ -7044,6 +8051,22 @@ export interface components {
             unit: string;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * ReferenceData
+         * @description A general reference: its key, the plant's place where a site is kept,
+         *     and the outline a globe is drawn with.
+         */
+        ReferenceData: {
+            /** Key */
+            key: string;
+            outline: components["schemas"]["ScaleFact"] | null;
+            place: components["schemas"]["ScalePlace"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            view: "atmosphere" | "earth" | "sun";
         };
         /**
          * Refusal
@@ -7657,6 +8680,328 @@ export interface components {
             valid: boolean;
         };
         /**
+         * ScaleBody
+         * @description One shell drawn to scale: a column, a section of a divided one, a
+         *     reactor. `length` runs along its axis; `trays` is how many tray spacings
+         *     its height holds, with the clear heights under and over them, given where
+         *     they give the recorded height back.
+         */
+        ScaleBody: {
+            above: components["schemas"]["ScaleLength"] | null;
+            below: components["schemas"]["ScaleLength"] | null;
+            diameter: components["schemas"]["ScaleLength"] | null;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            length: components["schemas"]["ScaleLength"] | null;
+            openArea: components["schemas"]["ScaleSaid"] | null;
+            spacing: components["schemas"]["ScaleLength"] | null;
+            stages: components["schemas"]["ScaleSaid"] | null;
+            trayMaterial: components["schemas"]["ScaleSaid"] | null;
+            trayType: components["schemas"]["ScaleSaid"] | null;
+            /** Trays */
+            trays: number | null;
+            wall: components["schemas"]["ScaleLength"] | null;
+            weir: components["schemas"]["ScaleLength"] | null;
+        };
+        /**
+         * ScaleCrystal
+         * @description A typical crystal arrangement: the edge of its cubic cell and the
+         *     places of its atoms, as fractions of the edge.
+         */
+        ScaleCrystal: {
+            /** Cell */
+            cell: string;
+            /** Edge */
+            edge: number;
+            /** Element */
+            element: string;
+            /** Key */
+            key: string;
+            /** Sites */
+            sites: number[][];
+        };
+        /**
+         * ScaleFact
+         * @description Something a stop states, its number written with its unit.
+         */
+        ScaleFact: {
+            /** Label */
+            label: string;
+            /** Ref */
+            ref: string | null;
+            /** Value */
+            value: string;
+        };
+        /**
+         * ScaleFeature
+         * @description A size inside a stop, with its ref where the sheet holds the value.
+         */
+        ScaleFeature: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Metres */
+            metres: number;
+            /** Ref */
+            ref: string | null;
+            /** Words */
+            words: string;
+        };
+        /**
+         * ScaleFocus
+         * @description What a ladder was asked for: a unit, a stream, an area, a loop or a
+         *     value, by its ref.
+         */
+        ScaleFocus: {
+            /** Label */
+            label: string;
+            /** Ref */
+            ref: string;
+        };
+        /**
+         * ScaleLadder
+         * @description GET /api/flowsheets/{id}/scales: the views that hold something for one
+         *     thing on a sheet, or for the plant when nothing is named. `sited` is true
+         *     when a person kept the plant's site as verified. `paths` are those with a
+         *     stop, and `skipped` says what the record lacks.
+         */
+        ScaleLadder: {
+            focus: components["schemas"]["ScaleFocus"] | null;
+            /** Paths */
+            paths: components["schemas"]["ScalePath"][];
+            /** Recordid */
+            recordId: string;
+            /**
+             * Sited
+             * @default false
+             */
+            sited: boolean;
+            /** Skipped */
+            skipped: components["schemas"]["ScaleSkip"][];
+            /** Stops */
+            stops: components["schemas"]["ScaleStop"][];
+        };
+        /**
+         * ScaleLength
+         * @description A length in metres beside the figure and the unit it is read from.
+         *     `words` say how a length the file leaves without a unit got one.
+         */
+        ScaleLength: {
+            /** Metres */
+            metres: number;
+            /** Ref */
+            ref: string | null;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number;
+            /** Words */
+            words: string | null;
+        };
+        /**
+         * ScaleMaterial
+         * @description A material the record names, and the part it names it for.
+         */
+        ScaleMaterial: {
+            /** Name */
+            name: string;
+            /** Part */
+            part: string;
+            /** Ref */
+            ref: string | null;
+        };
+        /**
+         * ScaleNozzle
+         * @description A stream that enters or leaves a vessel. `end` is `top` or `bottom`
+         *     where the record's numbers say which product it is, and `down` how far
+         *     down the column a feed comes in, its feed stage over the theoretical
+         *     stages, counted from the top. The record gives no nozzle an elevation or a
+         *     bore.
+         */
+        ScaleNozzle: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out";
+            /** Down */
+            down: number | null;
+            /** End */
+            end: ("top" | "bottom") | null;
+            /** Label */
+            label: string;
+            /** Phases */
+            phases: string[];
+            /** Ref */
+            ref: string;
+            /** Words */
+            words: string | null;
+        };
+        /**
+         * ScalePath
+         * @description A question a ladder can follow.
+         */
+        ScalePath: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "site" | "construction" | "contents" | "calculation";
+            /** Label */
+            label: string;
+            /** Question */
+            question: string;
+        };
+        /**
+         * ScalePlace
+         * @description Where a stop is centred on Earth, and the context record that says so.
+         */
+        ScalePlace: {
+            /** Contextid */
+            contextId: string;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Name */
+            name: string;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "verified" | "assumed";
+            /** Words */
+            words: string;
+        };
+        /**
+         * ScaleResolution
+         * @description The finest detail a stop's source carries.
+         */
+        ScaleResolution: {
+            /** Metres */
+            metres: number;
+            /** Words */
+            words: string;
+        };
+        /**
+         * ScaleSaid
+         * @description A word or a count the record states, and the value it stands in.
+         */
+        ScaleSaid: {
+            /** Ref */
+            ref: string | null;
+            /** Value */
+            value: string;
+        };
+        /**
+         * ScaleSkip
+         * @description What a ladder lacks for this focus, and why. The first entry of a path
+         *     with no stop says why the path is closed.
+         */
+        ScaleSkip: {
+            /** Label */
+            label: string;
+            /**
+             * Path
+             * @enum {string}
+             */
+            path: "site" | "construction" | "contents" | "calculation";
+            /** Why */
+            why: string;
+        };
+        /**
+         * ScaleSpan
+         * @description How far across a stop is. `basis` says whose number it is: `recorded`
+         *     by the file, `derived` from its numbers here, `defined` by a standard, or
+         *     `stated` by a source the stop names: the one a person kept a context record
+         *     from, or an open database's entry.
+         */
+        ScaleSpan: {
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "recorded" | "derived" | "defined" | "stated";
+            /** Metres */
+            metres: number;
+            /** Words */
+            words: string;
+        };
+        /**
+         * ScaleStop
+         * @description One view of a ladder. `standing` says whose picture it is: this
+         *     project's own `record`, a `context` record a person kept, a general
+         *     `reference` independent of the project, or a `representative` structure
+         *     typical of a material the record names. `ref` names it for a question of influence
+         *     where the thing has a name; `parent` is the stop beside it on the way back
+         *     to the sheet.
+         */
+        ScaleStop: {
+            /** Data */
+            data: components["schemas"]["SheetData"] | components["schemas"]["FenceData"] | components["schemas"]["ContextData"] | components["schemas"]["ReferenceData"] | components["schemas"]["VesselData"] | components["schemas"]["MaterialData"] | components["schemas"]["StreamData"] | components["schemas"]["ConstituentData"] | components["schemas"]["CalculationData"];
+            /** Date */
+            date: string | null;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "out" | "here" | "in";
+            /** Facts */
+            facts: components["schemas"]["ScaleFact"][];
+            /** Features */
+            features: components["schemas"]["ScaleFeature"][];
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Parent */
+            parent: string | null;
+            /**
+             * Path
+             * @enum {string}
+             */
+            path: "site" | "construction" | "contents" | "calculation";
+            /** Ref */
+            ref: string | null;
+            resolution: components["schemas"]["ScaleResolution"] | null;
+            /** Scope */
+            scope: string | null;
+            /** Source */
+            source: string;
+            /** Sourceurl */
+            sourceUrl: string | null;
+            span: components["schemas"]["ScaleSpan"] | null;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "record" | "context" | "reference" | "representative";
+            /**
+             * View
+             * @enum {string}
+             */
+            view: "sheet" | "fence" | "map" | "context" | "atmosphere" | "earth" | "sun" | "vessel" | "internals" | "wall" | "material" | "stream" | "constituent" | "molecule" | "calculation";
+            /** Words */
+            words: string;
+        };
+        /**
+         * ScaleVolume
+         * @description A volume the record states.
+         */
+        ScaleVolume: {
+            /** Metres3 */
+            metres3: number | null;
+            /** Ref */
+            ref: string | null;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number;
+        };
+        /**
          * ScenarioCreate
          * @description POST /api/studies/scenarios.
          */
@@ -7804,6 +9149,271 @@ export interface components {
             role: "biomass" | "product" | "substrate";
             /** Scatter */
             scatter: number;
+        };
+        /**
+         * ShareOf
+         * @description The whole a share is taken of. `ref` is null when no value of the
+         *     sheet states the whole.
+         */
+        ShareOf: {
+            /** Label */
+            label: string;
+            /** Ref */
+            ref: string | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /** Value */
+            value: number;
+        };
+        /**
+         * SheetArea
+         * @description A group of units openFerment draws together. The file names no areas:
+         *     `basis` says whether the units' tags place them, their connections do, or
+         *     nothing does.
+         */
+        SheetArea: {
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "tags" | "connections" | "none";
+            /** Basiswords */
+            basisWords: string;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Leading */
+            leading: string[];
+            /** Unitids */
+            unitIds: string[];
+        };
+        /**
+         * SheetComponent
+         * @description A chemical the file lists.
+         */
+        SheetComponent: {
+            /** Formula */
+            formula: string | null;
+            /** Id */
+            id: string;
+            /** Molarmass */
+            molarMass: number | null;
+            /** Registryid */
+            registryId: string | null;
+        };
+        /**
+         * SheetCosts
+         * @description A unit's cost totals, each the sum of its cost items (group `cost`).
+         */
+        SheetCosts: {
+            installed: components["schemas"]["SheetValue"] | null;
+            purchase: components["schemas"]["SheetValue"] | null;
+        };
+        /**
+         * SheetData
+         * @description The sheet itself, by its counts.
+         */
+        SheetData: {
+            /** Areas */
+            areas: number;
+            /** Streams */
+            streams: number;
+            /** Units */
+            units: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            view: "sheet";
+        };
+        /**
+         * SheetFact
+         * @description A labelled statement in words.
+         */
+        SheetFact: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * SheetFinding
+         * @description A validator's finding, placed on the units and streams its words name.
+         */
+        SheetFinding: {
+            /** Checkid */
+            checkId: string;
+            /** Message */
+            message: string;
+            /** Severity */
+            severity: string;
+            /** Status */
+            status: string;
+            /** Streamkeys */
+            streamKeys: string[];
+            /** Unitids */
+            unitIds: string[];
+        };
+        /**
+         * SheetFraction
+         * @description One component of a stream, its fraction of the whole stream's mass
+         *     or amount; a fraction the file does not state is null.
+         */
+        SheetFraction: {
+            /** Component */
+            component: string;
+            /** Massfraction */
+            massFraction: number | null;
+            /** Molfraction */
+            molFraction: number | null;
+            /** Phase */
+            phase: string | null;
+        };
+        /**
+         * SheetReaction
+         * @description A reaction the file lists for a unit.
+         */
+        SheetReaction: {
+            /** Conversion */
+            conversion: number | null;
+            /** Equation */
+            equation: string;
+            /** Reactant */
+            reactant: string | null;
+        };
+        /**
+         * SheetRecycle
+         * @description Units each reachable from the others: a loop, or loops that share a
+         *     unit. `closing` are the streams that return, read left to right.
+         */
+        SheetRecycle: {
+            /** Closing */
+            closing: string[];
+            /** Id */
+            id: string;
+            /** Streamkeys */
+            streamKeys: string[];
+            /** Unitids */
+            unitIds: string[];
+        };
+        /**
+         * SheetRoute
+         * @description The way from the feedstock to the product through the widest flow.
+         */
+        SheetRoute: {
+            /** Streamkeys */
+            streamKeys: string[];
+            /** Unitids */
+            unitIds: string[];
+            /** Words */
+            words: string;
+        };
+        /**
+         * SheetStream
+         * @description A stream. `key` is its id, or `#<index>` in the file's list when the
+         *     id is empty or repeated. `unresolved` says, in words, which unit it names
+         *     that the file does not list.
+         */
+        SheetStream: {
+            /** Composition */
+            composition: components["schemas"]["SheetFraction"][];
+            /** Compositionbasis */
+            compositionBasis: ("mass" | "mol") | null;
+            /** Findings */
+            findings: number[];
+            /** From */
+            from: string | null;
+            /** Id */
+            id: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string | null;
+            /** Phases */
+            phases: string[];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "internal" | "feed" | "product" | "unresolved";
+            /** To */
+            to: string | null;
+            /** Unresolved */
+            unresolved: string | null;
+            /** Values */
+            values: components["schemas"]["SheetValue"][];
+        };
+        /**
+         * SheetUnit
+         * @description A unit operation with every value the file states for it. `findings`
+         *     are indexes into the sheet's findings; `connected` is false for a unit
+         *     no stream touches. `duty` is the heat added to the process, positive
+         *     when heat goes in; its note says how it was read. `note` says what an id
+         *     the file gives to two units leaves unknown of this one.
+         */
+        SheetUnit: {
+            /** Area */
+            area: string;
+            /**
+             * Connected
+             * @default true
+             */
+            connected: boolean;
+            costs: components["schemas"]["SheetCosts"];
+            duty: components["schemas"]["SheetValue"] | null;
+            /** Findings */
+            findings: number[];
+            /** Id */
+            id: string;
+            /** Method */
+            method: string | null;
+            /** Note */
+            note: string | null;
+            /** Reactions */
+            reactions: components["schemas"]["SheetReaction"][];
+            /**
+             * Symbol
+             * @enum {string}
+             */
+            symbol: "feed-handling" | "conveyor" | "mill" | "screen" | "separator" | "mixer" | "splitter" | "tank" | "agitated-tank" | "storage-tank" | "silo" | "pump" | "compressor" | "exchanger" | "condenser" | "heater" | "column" | "scrubber" | "flash" | "evaporator" | "reactor" | "fermentor" | "seed-train" | "digester" | "aeration" | "membrane" | "centrifuge" | "filter" | "clarifier" | "sieve" | "dryer" | "cooling-tower" | "boiler" | "chiller" | "water-package" | "package" | "unknown";
+            /** Thermo */
+            thermo: components["schemas"]["SheetFact"][];
+            /** Type */
+            type: string;
+            /** Values */
+            values: components["schemas"]["SheetValue"][];
+        };
+        /**
+         * SheetValue
+         * @description One value on the sheet, in the file's own unit (or the run's), under
+         *     the ref that names it. `settable` is the run parameter a scenario may set
+         *     to vary this value, when the run's parameters name one.
+         */
+        SheetValue: {
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "input" | "result" | "utility" | "cost" | "derived" | "stream" | "run";
+            /** Label */
+            label: string;
+            /** Note */
+            note: string | null;
+            /** Ref */
+            ref: string;
+            /** Settable */
+            settable: string | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /** Value */
+            value: boolean | number | string | null;
         };
         /** SimulationCeiling */
         SimulationCeiling: {
@@ -8114,12 +9724,85 @@ export interface components {
         StoredAnswer: {
             artifact: components["schemas"]["Artifact"] | null;
         };
+        /**
+         * StreamData
+         * @description A stream by its constituents on the basis the file states: those above
+         *     `floor` of the whole, largest first, and the rest counted.
+         */
+        StreamData: {
+            /** Basis */
+            basis: ("mass" | "mol") | null;
+            /** Chosen */
+            chosen: string | null;
+            /** Floor */
+            floor: number;
+            /** Label */
+            label: string;
+            /** Others */
+            others: components["schemas"]["StreamOther"][];
+            /** Parts */
+            parts: components["schemas"]["StreamPart"][];
+            /** Ref */
+            ref: string;
+            /**
+             * Rest
+             * @default 0
+             */
+            rest: number;
+            /**
+             * Restshare
+             * @default 0
+             */
+            restShare: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            view: "stream";
+        };
         /** StreamImpurity */
         StreamImpurity: {
             /** Chemical */
             chemical: string;
             /** Massfraction */
             massFraction: number;
+        };
+        /**
+         * StreamOther
+         * @description Another stream of the same unit, to look into in its place.
+         */
+        StreamOther: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out";
+            /** Label */
+            label: string;
+            /** Ref */
+            ref: string;
+        };
+        /**
+         * StreamPart
+         * @description One component of a stream. `structured` says whether a molecule can be
+         *     drawn for it.
+         */
+        StreamPart: {
+            /** Component */
+            component: string;
+            /** Massshare */
+            massShare: number | null;
+            /** Molshare */
+            molShare: number | null;
+            /** Phases */
+            phases: string[];
+            /** Ref */
+            ref: string | null;
+            /**
+             * Structured
+             * @default false
+             */
+            structured: boolean;
         };
         /**
          * StreamPurity
@@ -8478,6 +10161,119 @@ export interface components {
             usage: components["schemas"]["Usage"];
         };
         /**
+         * TraceAlternate
+         * @description A second, independent way to the same value, held against it.
+         */
+        TraceAlternate: {
+            /** Residual */
+            residual: number;
+            /** Result */
+            result: number;
+            /** Resultunit */
+            resultUnit: string;
+            /** Substituted */
+            substituted: string;
+            /** Text */
+            text: string;
+            /**
+             * Words
+             * @default
+             */
+            words: string;
+        };
+        /**
+         * TraceContributor
+         * @description One operand. `n` numbers it when `target` places it on the sheet.
+         */
+        TraceContributor: {
+            /** Label */
+            label: string;
+            /** N */
+            n: number | null;
+            origin: components["schemas"]["Origin"] | null;
+            /** Ref */
+            ref: string | null;
+            /** Source */
+            source: string;
+            /** Target */
+            target: string | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /** Value */
+            value: boolean | number | string | null;
+        };
+        /**
+         * TraceEquation
+         * @description A relation recomputed from the record's own numbers: in symbols, with
+         *     the numbers put in, and how far its result stands from the recorded
+         *     value (`residual`, a share of it).
+         */
+        TraceEquation: {
+            /** Check */
+            check: string;
+            /** Residual */
+            residual: number;
+            /** Result */
+            result: number;
+            /** Resultunit */
+            resultUnit: string;
+            /** Substituted */
+            substituted: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * TraceGap
+         * @description What the record does not hold, and a query to look for it with.
+         */
+        TraceGap: {
+            /** Query */
+            query: string;
+            /** Words */
+            words: string;
+        };
+        /**
+         * TraceSettable
+         * @description A run parameter a scenario may set. `relation` is `input` when the
+         *     traced value rests on it by a verified step or it is the parameter
+         *     itself, `same-unit` when it only stands on the same unit or stream.
+         */
+        TraceSettable: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Ref */
+            ref: string | null;
+            /**
+             * Relation
+             * @enum {string}
+             */
+            relation: "input" | "same-unit";
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /** Value */
+            value: number | string | null;
+        };
+        /**
+         * TraceShare
+         * @description The part one unit's value has in a whole: its utility or duty in the
+         *     loop's load, its cost in the plant's sum.
+         */
+        TraceShare: {
+            of: components["schemas"]["ShareOf"];
+            /** Share */
+            share: number;
+            /** Words */
+            words: string;
+        };
+        /**
          * TraceStep
          * @description One step of Postdoc's loop, as the browser shows it.
          */
@@ -8501,6 +10297,16 @@ export interface components {
             summary: string;
             /** Tool */
             tool: string | null;
+        };
+        /**
+         * TraceUse
+         * @description A value whose own trace names this one.
+         */
+        TraceUse: {
+            /** Label */
+            label: string;
+            /** Ref */
+            ref: string;
         };
         /**
          * Train
@@ -8996,6 +10802,27 @@ export interface components {
             /** Refusals */
             refusals: string[];
         };
+        /**
+         * TurnContext
+         * @description What a question was pointing at, resolved from the service's own
+         *     record and kept with its turn. `trace` and `probe` are the ones that
+         *     resolved; `unresolved` says in words what did not.
+         */
+        TurnContext: {
+            /** Flowsheetid */
+            flowsheetId: string;
+            probe: components["schemas"]["ProbePair"] | null;
+            /** Refs */
+            refs: components["schemas"]["ContextRef"][];
+            /** Runid */
+            runId: string | null;
+            /** Title */
+            title: string;
+            /** Trace */
+            trace: string | null;
+            /** Unresolved */
+            unresolved: string[];
+        };
         /** TurnError */
         TurnError: {
             /** Message */
@@ -9229,6 +11056,42 @@ export interface components {
             /** Heatingunit */
             heatingUnit: string;
         };
+        /**
+         * UtilityLoop
+         * @description One heating or cooling agent of the file with the unit that supplies
+         *     it and the units that draw on it, largest first. The supplier sends the
+         *     agent out at `supply` and each user returns it at `return`. The file
+         *     writes duties on units and draws no pipe, so `words` say how each number
+         *     was read and `limits` what the file leaves open. `closes` is true when
+         *     the counted users add up to the total the file writes on the supplier.
+         */
+        UtilityLoop: {
+            /** Closes */
+            closes: boolean;
+            flow: components["schemas"]["SheetValue"] | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cooling" | "heating";
+            /** Label */
+            label: string;
+            /** Limits */
+            limits: string[];
+            load: components["schemas"]["SheetValue"] | null;
+            return: components["schemas"]["SheetValue"] | null;
+            /** Supplier */
+            supplier: string | null;
+            /** Supplierwords */
+            supplierWords: string;
+            supply: components["schemas"]["SheetValue"] | null;
+            /** Users */
+            users: components["schemas"]["LoopUser"][];
+            /** Words */
+            words: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -9241,6 +11104,51 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * ValueTrace
+         * @description GET /api/flowsheets/{id}/trace: where a value comes from. `standing`
+         *     is `derived` only when `equation` closes on the recorded value to one
+         *     part in a thousand; `solved` when a run's solution gave it; `given` when
+         *     it is an input or a statement of the file; `recorded` when the file
+         *     states it and nothing here reproduces it, `ends` saying why.
+         */
+        ValueTrace: {
+            /** Alternates */
+            alternates: components["schemas"]["TraceAlternate"][];
+            /** Basis */
+            basis: components["schemas"]["SheetFact"][];
+            /** Contributors */
+            contributors: components["schemas"]["TraceContributor"][];
+            /** Ends */
+            ends: string | null;
+            equation: components["schemas"]["TraceEquation"] | null;
+            gap: components["schemas"]["TraceGap"] | null;
+            /** Label */
+            label: string;
+            /** Ref */
+            ref: string;
+            /** Settable */
+            settable: components["schemas"]["TraceSettable"][];
+            share: components["schemas"]["TraceShare"] | null;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "derived" | "recorded" | "solved" | "given";
+            /** Target */
+            target: string | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /** Usedby */
+            usedBy: components["schemas"]["TraceUse"][];
+            /** Value */
+            value: boolean | number | string | null;
+            /** Words */
+            words: string;
         };
         /**
          * VesselCost
@@ -9270,6 +11178,33 @@ export interface components {
             installed: number;
             /** Purchase */
             purchase: number;
+        };
+        /**
+         * VesselData
+         * @description What the construction views draw, the same for a vessel, its internals
+         *     and its wall, so the three are one drawing.
+         */
+        VesselData: {
+            area: components["schemas"]["ScaleSaid"] | null;
+            /** Bodies */
+            bodies: components["schemas"]["ScaleBody"][];
+            material: components["schemas"]["ScaleSaid"] | null;
+            /** Nozzles */
+            nozzles: components["schemas"]["ScaleNozzle"][];
+            /** Orientation */
+            orientation: ("vertical" | "horizontal") | null;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "column" | "vessel" | "exchanger" | "other";
+            shells: components["schemas"]["ScaleSaid"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            view: "internals" | "vessel" | "wall";
+            volume: components["schemas"]["ScaleVolume"] | null;
         };
         /**
          * VesselDesign
@@ -11393,6 +13328,54 @@ export interface operations {
             };
         };
     };
+    flowsheets_constituent_api_flowsheets__record_id__constituent_get: {
+        parameters: {
+            query: {
+                component: string;
+                stream?: string | null;
+                /** @description The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place. */
+                project?: string;
+            };
+            header?: {
+                /** @description The project the request acts in; ?project= in its place. */
+                "X-OpenFerment-Project"?: string;
+            };
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Constituent"];
+                };
+            };
+            /** @description The project the request names is one the database does not hold, in words. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     flowsheets_file_api_flowsheets__record_id__file_get: {
         parameters: {
             query?: {
@@ -11417,6 +13400,242 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description The project the request names is one the database does not hold, in words. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    flowsheets_influence_api_flowsheets__record_id__influence_get: {
+        parameters: {
+            query: {
+                of: string;
+                on: string;
+                /** @description The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place. */
+                project?: string;
+            };
+            header?: {
+                /** @description The project the request acts in; ?project= in its place. */
+                "X-OpenFerment-Project"?: string;
+            };
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Influence"];
+                };
+            };
+            /** @description The project the request names is one the database does not hold, in words. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    flowsheets_probe_api_flowsheets__record_id__probe_get: {
+        parameters: {
+            query: {
+                a: string;
+                b: string;
+                /** @description The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place. */
+                project?: string;
+            };
+            header?: {
+                /** @description The project the request acts in; ?project= in its place. */
+                "X-OpenFerment-Project"?: string;
+            };
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProbeResult"];
+                };
+            };
+            /** @description The project the request names is one the database does not hold, in words. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    flowsheets_scales_api_flowsheets__record_id__scales_get: {
+        parameters: {
+            query?: {
+                ref?: string;
+                /** @description The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place. */
+                project?: string;
+            };
+            header?: {
+                /** @description The project the request acts in; ?project= in its place. */
+                "X-OpenFerment-Project"?: string;
+            };
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScaleLadder"];
+                };
+            };
+            /** @description The project the request names is one the database does not hold, in words. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    flowsheets_sheet_api_flowsheets__record_id__sheet_get: {
+        parameters: {
+            query?: {
+                /** @description The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place. */
+                project?: string;
+            };
+            header?: {
+                /** @description The project the request acts in; ?project= in its place. */
+                "X-OpenFerment-Project"?: string;
+            };
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowsheetSheet"];
+                };
+            };
+            /** @description The project the request names is one the database does not hold, in words. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    flowsheets_trace_api_flowsheets__record_id__trace_get: {
+        parameters: {
+            query: {
+                ref: string;
+                /** @description The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place. */
+                project?: string;
+            };
+            header?: {
+                /** @description The project the request acts in; ?project= in its place. */
+                "X-OpenFerment-Project"?: string;
+            };
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValueTrace"];
                 };
             };
             /** @description The project the request names is one the database does not hold, in words. */

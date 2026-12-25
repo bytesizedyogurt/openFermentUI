@@ -14,6 +14,8 @@ through people and models, each value carrying where it came from.
 and every run of every engine is one row of one shape. A reading deposited at the bench enters a
 scenario as a `measurement`, and a run resting on readings and the package's defaults reads `measured`.
 The screens read the types the service generates, and a project's catalogues have a screen of their own.
+A project opens on its flowsheet: trace a value, probe two things, try a change and compare the runs on one drawing
+([walkthrough](docs/runbooks/flowsheet-workspace.md)).
 Two builders who read the contract pages alone added an engine and an agent with no edit to the base: [`docs/BASE.md`](docs/BASE.md).
 
 ## What it is made of
@@ -61,7 +63,7 @@ pnpm build && pnpm prove      # the end-to-end proof, offline, on a database of 
 - [`docs/BASE.md`](docs/BASE.md): the base, what a module is, the two handoff tests and the pinned versions.
 - [`docs/PROGRESS.md`](docs/PROGRESS.md): where things stand, how to resume, the debts and the blockers.
 - [`CLAUDE.md`](CLAUDE.md): the working guidance, every line labelled.
-- [`docs/decisions/`](docs/decisions/): the decision records, ADR-000 to ADR-018.
+- [`docs/decisions/`](docs/decisions/): the decision records, ADR-000 to ADR-020.
 - [`docs/api/`](docs/api/): the contracts (OpenAPI, events, engines, workers, runs, SFF, studies, Intake);
   [`docs/TOOLS.md`](docs/TOOLS.md): the tool registry; [`COMPONENTS.md`](COMPONENTS.md): the package map.
 - [`docs/history/`](docs/history/): the guidance written before alpha 2.0, kept as evidence.

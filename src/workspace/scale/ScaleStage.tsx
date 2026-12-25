@@ -1,0 +1,788 @@
+// The scale stage. It takes the drawing's place inside the shell, and a person on it can always say how large the thing on
+// the glass is, whose record it comes from, and how to get home.
+//
+// The sheet stays mounted and untouched underneath. Hands move the camera in the store (store.ts); this file turns them
+// into metres, eases a jump from one view to the next, and draws what every view shares.
+import { Component, createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
+import { ArrowLeftToLine, ArrowUp, ChevronRight, ChevronsLeftRight, ChevronsRightLeft, ExternalLink, Maximize, Minus, Plus, Undo2 } from 'lucide-react';
+import { cx } from '@/components/ui';
+import { useStore } from '@/store';
+import { plantName, targetOf, type FlowsheetSheet } from '@/lib/sheet';
+import type { ScaleStop } from '@/lib/scales';
+import { named, runWords, useHeld } from '../held';
+import { askHere } from '../asking';
+import { useSheet } from '../state';
+import { beside, emptyBetween, lengthWords, nearness, niceLength, routeOf } from './ladder';
+import { glassOf } from './inward/glass';
+import { Tiny } from './inward/ink';
+import { Paths } from './Paths';
+import { RULER, Ruler } from './Ruler';
+import { stillTurning, stopOf, useScale, type Flat } from './store';
+import type { Metric, ScaleCam, Schematic } from './types';
+import { focusOf, homeOf, isMetric, nearOf, sameWorld, specOf, worldOf } from './views';
+import { across, heard, isGeneral, standingOf } from './words';
+import './scale.css';
+
+/** What floats over the glass, in pixels from its edges; the rest is clear. */
+const TOP = 116;
+/** The held result's line stands under the title. */
+const HELD = 44;
+/** Under this width the ways to the next views stand over the glass's own buttons. */
+const SLIM = 620;
+/** Under this width the paths stand under the title, and an open side panel has to go before a drawing fits. */
+const THIN = 340;
+/** The least width that holds the fence's two columns of names. */
+const FENCE = 500;
+/** From this width a short line fits to the right of the pinned value. */
+const ROW = 660;
+const FOOT = 78;
+const SIDE = 22;
+/** How far the hatched border of a general reference comes in. */
+const BAND = 9;
+/** How near a mark a pointer counts as on it. */
+const NEAR_MARK = 34;
+
+interface Shown {
+  stop: ScaleStop;
+  cam: ScaleCam;
+  flat: Flat;
+  fade: number;
+  /** What the ruler reads: the width between two views, while the glass goes from one to the other. */
+  span: number | null;
+}
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** Between two widths by ratio, so a long zoom keeps an even pace. */
+const byRatio = (a: number, b: number, t: number) => a * Math.pow(b / a, t);
+function between(a: ScaleCam, b: ScaleCam, t: number): ScaleCam {
+  const span = byRatio(a.span, b.span, t);
+  const w = Math.abs(a.span - b.span) < 1e-9 * a.span ? t : (span - a.span) / (b.span - a.span);
+  return { span, cx: lerp(a.cx, b.cx, w), cy: lerp(a.cy, b.cy, w) };
+}
+
+/** The glass as it is drawn now: the store's own, or on its way there after a jump. */
+function useShown(target: Shown, move: { n: number; by: 'jump' | 'hand' }, still: boolean) {
+  const [mid, setMid] = useState<Shown | null>(null);
+  const last = useRef<Shown | null>(null);
+  const seen = useRef(-1);
+  const raf = useRef(0);
+  const goal = useRef(target);
+  goal.current = target;
+  const halt = useCallback(() => {
+    cancelAnimationFrame(raf.current);
+    setMid(null);
+  }, []);
+  useLayoutEffect(() => {
+    if (seen.current === move.n) return;
+    seen.current = move.n;
+    cancelAnimationFrame(raf.current);
+    const from = last.current;
+    const to = goal.current;
+    if (still || move.by === 'hand') {
+      setMid(null);
+      return;
+    }
+    const join = !!from && (from.stop.id === to.stop.id || sameWorld(from.stop, to.stop));
+    const [mFrom, mTo] = [!!from && isMetric(from.stop), isMetric(to.stop)];
+    // Closer or wider, for two views that share no coordinates: the one falls away as the other comes up.
+    const wider = !from ? to.stop.direction === 'out' : mFrom && mTo ? to.cam.span > from.cam.span : to.stop.direction === 'out' && (from.stop.direction !== 'out' || !mFrom);
+    const out = (from && focusOf(from.stop)) ?? { x: from?.cam.cx ?? 0, y: from?.cam.cy ?? 0 };
+    const long = join ? 420 : from ? 520 : 320;
+    const cut = from ? 0.42 : 0;
+    const t0 = performance.now();
+    const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+    const frame = (now: number) => {
+      const t = Math.max(0, Math.min(1, (now - t0) / long));
+      if (t >= 1) {
+        setMid(null);
+        return;
+      }
+      const span = mFrom && mTo ? byRatio(from!.cam.span, to.cam.span, ease(t)) : to.span;
+      if (join && from) setMid({ stop: t < 0.5 ? from.stop : to.stop, cam: between(from.cam, to.cam, ease(t)), flat: { x: lerp(from.flat.x, to.flat.x, ease(t)), y: lerp(from.flat.y, to.flat.y, ease(t)), zoom: byRatio(from.flat.zoom, to.flat.zoom, ease(t)) }, fade: 1, span });
+      else if (from && t < cut) {
+        const u = (t / cut) ** 2;
+        const by = wider ? 3 : 1 / 3;
+        setMid({ stop: from!.stop, cam: between(from!.cam, wider ? { ...from!.cam, span: from!.cam.span * by } : { cx: out.x, cy: out.y, span: from!.cam.span * by }, u), flat: { ...from!.flat, zoom: from!.flat.zoom * Math.pow(1 / by, u) }, fade: 1 - u, span });
+      } else {
+        const u = ease((t - cut) / (1 - cut));
+        const by = wider ? 0.4 : 2.2;
+        setMid({ stop: to.stop, cam: { ...to.cam, span: to.cam.span * Math.pow(by, 1 - u) }, flat: { ...to.flat, zoom: to.flat.zoom * Math.pow(wider ? 1.5 : 0.62, 1 - u) }, fade: Math.min(1, u * 1.6), span });
+      }
+      raf.current = requestAnimationFrame(frame);
+    };
+    frame(t0);
+  });
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  const shown = mid ?? target;
+  useEffect(() => {
+    last.current = shown;
+  });
+  return { shown, halt };
+}
+
+export function ScaleStage({ sheet, right }: { sheet: FlowsheetSheet; right: number }) {
+  const s = useScale();
+  const stop = stopOf(s);
+  if (!s.ladder || !stop) return null;
+  return <Stage stop={stop} sheet={sheet} right={right} />;
+}
+
+function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet; right: number }) {
+  const s = useScale();
+  const ladder = s.ladder!;
+  const held = useHeld((x) => x.held);
+  const root = useRef<HTMLDivElement>(null);
+  const glass = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const calm = useStore((x) => x.ui.reducedMotion);
+  const still = calm || (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const route = useMemo(() => routeOf(ladder, s.path), [ladder, s.path]);
+
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const read = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    read();
+    const o = new ResizeObserver(read);
+    o.observe(el);
+    return () => o.disconnect();
+  }, []);
+  // The sheet under the stage is out of reach until it comes back; what stands over the stage says so of itself.
+  useLayoutEffect(() => {
+    const el = root.current;
+    const beneath = [...(el?.parentElement?.children ?? [])].filter((x) => x !== el && !x.hasAttribute('data-over-scale'));
+    beneath.forEach((x) => x.setAttribute('inert', ''));
+  });
+  useLayoutEffect(() => {
+    const parent = root.current?.parentElement;
+    return () => {
+      [...(parent?.children ?? [])].forEach((x) => x.removeAttribute('inert'));
+      parent?.querySelector<HTMLElement>('[data-testid=sheet-canvas]')?.focus({ preventScroll: true });
+    };
+  }, []);
+  // The keyboard comes to the glass as soon as the glass is there.
+  const ready = size.w > 0;
+  useLayoutEffect(() => {
+    if (ready) glass.current?.focus({ preventScroll: true });
+  }, [ready]);
+
+  // On a narrow window the side panel lies over the stage's right part, which then ends where the panel begins.
+  const covered = right > 200;
+  const w = Math.max(1, size.w - RULER);
+  const h = Math.max(1, size.h);
+  const tight = w < 800;
+  const slim = w < SLIM;
+  const thin = w < THIN;
+  const sideOpen = useSheet((x) => x.sideOpen);
+  const crowded = sideOpen && w < (stop.view === 'fence' ? FENCE : THIN);
+  const foot = thin ? FOOT + 104 : slim ? FOOT + 52 : FOOT;
+  // On a narrow glass the title takes one line more, and sooner when it names its source itself.
+  const top = TOP + (thin ? 96 : 0) + (held ? HELD + (w < 540 || (tight && !sideOpen) ? 18 : 0) : 0);
+  const clear = useMemo(() => ({ x: SIDE, y: top, w: Math.max(120, w - SIDE - Math.max(SIDE, covered ? 0 : right)), h: Math.max(120, h - top - foot) }), [w, h, top, foot, right, covered]);
+  const short = Math.min(clear.w, clear.h);
+  const target: Shown = { stop, cam: s.cam, flat: s.flat, fade: 1, span: isMetric(stop) ? s.cam.span : null };
+  const { shown, halt } = useShown(target, s.move, still);
+  // Where a change of path came down is said for a moment, and the title goes on saying it.
+  const landed = s.landed;
+  useEffect(() => {
+    if (!landed) return;
+    const t = setTimeout(() => useScale.setState({ landed: null }), 7000);
+    return () => clearTimeout(t);
+  }, [landed]);
+  // A pick inside the drawing goes with its view, and the keyboard then comes to the glass.
+  useEffect(() => {
+    if (document.activeElement === document.body) glass.current?.focus({ preventScroll: true });
+  }, [stop.id, shown.stop.id]);
+  const live = useRef(shown);
+  live.current = shown;
+
+  // ── hands ──────────────────────────────────────────────────────────
+  /** A hand takes the glass as it stands, also half way through a jump. */
+  const take = useCallback(() => {
+    const now = live.current;
+    if (now.stop.id === stopOf(useScale.getState())?.id) {
+      if (isMetric(now.stop)) useScale.setState({ cam: now.cam });
+      else useScale.setState({ flat: now.flat });
+    }
+    halt();
+  }, [halt]);
+  const middle = useMemo(() => ({ x: clear.x + clear.w / 2, y: clear.y + clear.h / 2 }), [clear]);
+  /** Magnify by `by` round a place on the glass. A view drawn out past its own size comes back to its middle, so the way
+   *  out always ends on the whole thing. */
+  const zoomAt = useCallback(
+    (from: { x: number; y: number }, by: number) => {
+      const st = useScale.getState();
+      const now = stopOf(st);
+      if (!now) return;
+      let p = from;
+      if (isMetric(now) && by > 1 && st.ladder && beside(routeOf(st.ladder, st.path), now.id, 1)) {
+        const spotOf = (f: { x: number; y: number }) => ({ x: middle.x + ((f.x - st.cam.cx) * short) / st.cam.span, y: middle.y + ((f.y - st.cam.cy) * short) / st.cam.span });
+        const by_ = (q: { x: number; y: number }) => Math.hypot(q.x - from.x, q.y - from.y) < NEAR_MARK;
+        const f = focusOf(now);
+        const near = nearOf(now, { x: st.cam.cx + ((from.x - middle.x) * st.cam.span) / short, y: st.cam.cy + ((from.y - middle.y) * st.cam.span) / short });
+        const [mark, edge] = [f && spotOf(f), near && spotOf(near)];
+        // A pointer on the mark of what comes next goes to its very middle, however many powers of ten lie between.
+        if (mark && by_(mark)) p = mark;
+        // On bare paper the glass closes in on the nearest thing drawn, so the way in never ends on nothing.
+        else if (edge && (by_(edge) || (near!.beyond && edge.x > clear.x && edge.x < clear.x + clear.w && edge.y > clear.y && edge.y < clear.y + clear.h))) p = edge;
+      }
+      if (!isMetric(now)) {
+        const { x, y, zoom } = st.flat;
+        // The pan is measured from the middle of the clear glass.
+        const [dx, dy] = [p.x - middle.x, p.y - middle.y];
+        const pull = by < 1 && zoom * by <= 1.02 ? 0 : 1;
+        st.slide({ zoom: zoom * by, x: pull * (dx - (dx - x) * by), y: pull * (dy - (dy - y) * by) });
+        return;
+      }
+      const { cam } = st;
+      const k = short / cam.span;
+      const span = cam.span / by;
+      const [mx, my] = [cam.cx + (p.x - middle.x) / k, cam.cy + (p.y - middle.y) / k];
+      let next = { span, cx: mx + (cam.cx - mx) / by, cy: my + (cam.cy - my) / by };
+      const home = homeOf(now);
+      if (by < 1 && cam.span < home.span) {
+        // The middle moves as the width does, so what was in sight stays in sight on the way.
+        const share = Math.min(1, (span - cam.span) / (home.span - cam.span));
+        next = { ...next, cx: lerp(next.cx, home.cx, share), cy: lerp(next.cy, home.cy, share) };
+      }
+      st.look(next);
+    },
+    [middle, short, clear],
+  );
+  /** Keys and buttons magnify round the spot the next view grows from while it is in sight, else round the middle. */
+  const step = useCallback(
+    (by: number) => {
+      take();
+      const st = useScale.getState();
+      const now = stopOf(st);
+      if (!now || !st.ladder) return;
+      let p = middle;
+      if (isMetric(now) && by > 1 && beside(routeOf(st.ladder, st.path), now.id, 1)) {
+        const k = short / st.cam.span;
+        const seen = [focusOf(now) ?? { x: st.cam.cx, y: st.cam.cy }, nearOf(now, { x: st.cam.cx, y: st.cam.cy })]
+          .map((f) => f && { x: middle.x + (f.x - st.cam.cx) * k, y: middle.y + (f.y - st.cam.cy) * k })
+          .find((q) => q && q.x > clear.x && q.x < clear.x + clear.w && q.y > clear.y && q.y < clear.y + clear.h);
+        if (seen) p = seen;
+      }
+      if (still) {
+        zoomAt(p, by);
+        return;
+      }
+      const t0 = performance.now();
+      let done = 0;
+      const id = now.id;
+      const frame = (t: number) => {
+        // A view that took over in the middle of the step keeps the rest of it for the next press.
+        if (stopOf(useScale.getState())?.id !== id) return;
+        const f = Math.max(0, Math.min(1, (t - t0) / 150));
+        zoomAt(p, Math.pow(by, f - done));
+        done = f;
+        if (f < 1) requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    },
+    [take, middle, short, clear, still, zoomAt],
+  );
+  const pan = useCallback(
+    (dx: number, dy: number) => {
+      const st = useScale.getState();
+      const now = stopOf(st);
+      if (!now) return;
+      if (isMetric(now)) st.look({ ...st.cam, cx: st.cam.cx - (dx * st.cam.span) / short, cy: st.cam.cy - (dy * st.cam.span) / short });
+      else st.slide({ ...st.flat, x: st.flat.x + dx, y: st.flat.y + dy });
+    },
+    [short],
+  );
+
+  useEffect(() => {
+    const el = glass.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      if (stillTurning()) return;
+      take();
+      const r = el.getBoundingClientRect();
+      const unit = e.deltaMode === 1 ? 16 : 1;
+      if (!e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY)) pan(-e.deltaX * unit, 0);
+      else zoomAt({ x: e.clientX - r.left, y: e.clientY - r.top }, Math.exp(-Math.max(-120, Math.min(120, e.deltaY * unit)) * (e.ctrlKey ? 0.012 : 0.0034)));
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, [take, pan, zoomAt]);
+
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const press = useRef<{ moved: boolean; pick: boolean } | null>(null);
+  const at = (e: RPointerEvent) => {
+    const r = glass.current!.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const down = (e: RPointerEvent) => {
+    if (e.button === 2) return;
+    glass.current?.setAttribute('data-by', 'pointer');
+    take();
+    touches.current.set(e.pointerId, at(e));
+    press.current = { moved: false, pick: !!(e.target as Element).closest('[data-pick],[role=button],button,a') };
+  };
+  const moveTo = (e: RPointerEvent) => {
+    const was = touches.current.get(e.pointerId);
+    if (!was) return;
+    const p = at(e);
+    if (touches.current.size === 2) {
+      const [i, j] = [...touches.current.keys()];
+      const other = touches.current.get(e.pointerId === i ? j : i)!;
+      const [d0, d1] = [Math.hypot(was.x - other.x, was.y - other.y), Math.hypot(p.x - other.x, p.y - other.y)];
+      touches.current.set(e.pointerId, p);
+      if (d0 > 4) zoomAt({ x: (p.x + other.x) / 2, y: (p.y + other.y) / 2 }, d1 / d0);
+      pan((p.x - was.x) / 2, (p.y - was.y) / 2);
+      if (press.current) press.current.moved = true;
+      return;
+    }
+    if (!press.current?.moved) {
+      if (Math.hypot(p.x - was.x, p.y - was.y) < 4) return;
+      if (press.current) press.current.moved = true;
+      glass.current?.setPointerCapture(e.pointerId);
+    }
+    touches.current.set(e.pointerId, p);
+    pan(p.x - was.x, p.y - was.y);
+  };
+  const lift = (e: RPointerEvent) => {
+    touches.current.delete(e.pointerId);
+    if (press.current && !press.current.moved && !press.current.pick && e.type === 'pointerup' && s.picked) s.pick(s.picked);
+    if (!touches.current.size) press.current = null;
+  };
+
+  // ── keys ───────────────────────────────────────────────────────────
+  const home = useCallback(() => {
+    if (useHeld.getState().held) void useHeld.getState().giveBack();
+    else useScale.getState().close();
+  }, []);
+  const keysRef = useRef({ step, pan, short, clear, home });
+  keysRef.current = { step, pan, short, clear, home };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)) return;
+      const ui = useStore.getState().ui;
+      if (ui.paletteOpen || ui.helpOpen || document.documentElement.dataset.chord || document.querySelector('[role="dialog"]')) return;
+      const { step: zoom, pan: slide, clear: c, home: goHome } = keysRef.current;
+      const st = useScale.getState();
+      const onGlass = !el || el === document.body || !!el.closest('.sc-glass');
+      const arrow = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+      const does: Record<string, () => void> = {
+        Escape: goHome,
+        Backspace: st.back,
+        b: st.back,
+        w: st.wider,
+        d: st.closer,
+        f: st.fit,
+        '+': () => zoom(1.5),
+        '=': () => zoom(1.5),
+        '-': () => zoom(1 / 1.5),
+        a: () => askHere(),
+        h: () => st.setAuto(!st.auto),
+        t: () => st.setFine(!st.fine),
+        i: () => useSheet.getState().set({ sideOpen: !useSheet.getState().sideOpen }),
+      };
+      if (arrow) {
+        if (!onGlass) return;
+        slide((arrow[0] * c.w) / 10, (arrow[1] * c.h) / 10);
+      } else if (does[e.key]) does[e.key]();
+      else return;
+      glass.current?.removeAttribute('data-by');
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // ── the glass ──────────────────────────────────────────────────────
+  const metric = isMetric(shown.stop);
+  const k = short / shown.cam.span;
+  const px = (m: number) => m * k;
+  const place = (x: number, y: number): [number, number] => [middle.x + (x - shown.cam.cx) * k, middle.y + (y - shown.cam.cy) * k];
+  const spec = specOf(shown.stop);
+  const props: Metric = { stop: shown.stop, ladder, cam: shown.cam, size: { w, h }, clear, px, at: place, picked: s.picked, pick: s.pick, go: s.to };
+  // One built thing is one world, from its outline to its wall: held far enough out, the whole of it is a point.
+  const whole = worldOf(shown.stop) === 'vessel' ? ladder.stops.find((x) => x.view === 'vessel' && x.span) : undefined;
+  const lost = whole && px(whole.span!.metres) < 14 ? whole : null;
+  const general = isGeneral(stop.standing);
+  const placeNow = metric ? { span: s.cam.span } : { zoom: s.flat.zoom };
+  const [wide, near] = [beside(route, stop.id, -1), beside(route, stop.id, 1)];
+  const gap = metric ? emptyBetween(route, stop.id, s.cam.span) : null;
+  // The thing the ladder was opened on, where the view is of a part of it.
+  const thing = targetOf(ladder.focus?.ref);
+  const of = stop.direction === 'in' && thing && named(sheet, thing) !== stop.label ? named(sheet, thing) : null;
+  // The camera counts the shorter side of the clear glass, which sets when views change. What a person reads is the width
+  // they see, from one edge of the glass to the other, the width the scale bar gives back.
+  const broad = (span: number) => (span * w) / short;
+  const said = heard(stop, metric ? broad(s.cam.span) : null, s.picked);
+  const answer = held ? held.label : s.home.ref ? s.home.words : null;
+  const ways = (
+    <>
+      <Paths ladder={ladder} path={s.path} tight={tight} choose={s.setPath} />
+      <Detail auto={s.auto} set={s.setAuto} />
+    </>
+  );
+
+  return (
+    <div ref={root} className="sc-stage absolute inset-0 z-[16] overflow-hidden" style={{ right: covered ? right : 0 }} data-testid="scale-stage" data-stop={stop.id} data-view={stop.view} data-auto={s.auto}>
+      {size.w > 0 && (
+        <>
+          <Ruler
+            ladder={ladder}
+            route={route}
+            stop={stop}
+            span={shown.span && broad(shown.span)}
+            least={shown.span ? shown.span / short : null}
+            picked={s.picked}
+            fine={s.fine}
+            height={h}
+            onFine={s.setFine}
+            go={s.to}
+          />
+          <div
+            ref={glass}
+            className="sc-glass absolute inset-y-0 right-0"
+            style={{ left: RULER }}
+            tabIndex={0}
+            role="region"
+            aria-label={`${stop.label}, on the scale stage. Plus and minus magnify, arrows move, W goes wider, D closer, Escape goes back.`}
+            onPointerDown={down}
+            onPointerMove={moveTo}
+            onPointerUp={lift}
+            onPointerCancel={lift}
+            data-testid="scale-glass"
+          >
+            <svg width={w} height={h} className="absolute inset-0 block overflow-hidden">
+              {metric && <Squares k={k} w={w} h={h} at={place} />}
+              {!crowded && <g key={shown.stop.id} opacity={shown.fade} className={s.move.by === 'hand' ? 'sc-in' : undefined}>
+                <Guard key={worldOf(shown.stop) === 'vessel' ? 'vessel' : shown.stop.id} label={shown.stop.label}>
+                  {metric && lost ? (
+                    <Tiny g={glassOf(props)} x={place(0, 0)[0]} y={place(0, -lost.span!.metres / 2)[1]} words={`${lost.label}, ${lengthWords(lost.span!.metres)}, is too small to draw at this width`} />
+                  ) : metric ? (
+                    createElement<Metric>(spec.metric!, props)
+                  ) : spec.schematic ? (
+                    <g transform={`translate(${middle.x + shown.flat.x} ${middle.y + shown.flat.y}) scale(${shown.flat.zoom}) translate(${-clear.w / 2} ${-clear.h / 2})`}>
+                      {createElement<Schematic>(spec.schematic, { stop: shown.stop, ladder, size: { w: clear.w, h: clear.h }, zoom: shown.flat.zoom, picked: s.picked, pick: s.pick, go: s.to })}
+                    </g>
+                  ) : (
+                    <text x={middle.x} y={middle.y} textAnchor="middle" fontSize={14} fill="rgb(var(--ink-soft))">
+                      This view has no drawing here. Its facts are in the panel.
+                    </text>
+                  )}
+                </Guard>
+              </g>}
+              {metric && !crowded && <ScaleBar k={k} w={w} h={h - foot} />}
+              {general && <Hatched w={w} h={h} />}
+            </svg>
+            {crowded && (
+              <div className="absolute z-[2] inset-x-4 text-[13px] leading-[19px] text-center text-ink-soft" style={{ top: middle.y - 40 }} data-testid="scale-crowded">
+                <p>The side panel leaves too little room to draw this view.</p>
+                <button type="button" className="btn btn-sm mt-2" onClick={() => useSheet.setState({ sideOpen: false })}>
+                  Close the panel
+                </button>
+              </div>
+            )}
+            {gap && !crowded && (
+              <div className="absolute z-[2] of-float px-3.5 py-3 text-[13px] leading-[18px] w-[256px] -translate-y-1/2" style={{ left: clear.x + Math.max(0, clear.w * 0.24 - 128), top: middle.y }} data-testid="scale-gap">
+                <p>
+                  No length is recorded between <span className="whitespace-nowrap">{lengthWords(gap.from, 4)}</span> and <span className="whitespace-nowrap">{lengthWords(gap.to, 4)}</span>.
+                </p>
+                <button type="button" className="btn btn-sm mt-2" onClick={gap.way > 0 ? s.closer : s.wider}>
+                  Go to {((gap.way > 0 ? near : wide)!).label}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {metric && s.auto && near && <Out f={nearOf(stop, { x: shown.cam.cx, y: shown.cam.cy }) ?? focusOf(stop)} at={place} clear={clear} next={near} small={s.cam.span < homeOf(stop).span * 0.7} go={s.closer} />}
+          <Title stop={stop} span={metric && shown.span ? broad(shown.span) : null} zoom={shown.flat.zoom} plant={plantName(sheet.title)} of={of} width={w - (thin ? 30 : tight ? 236 : 424)} foot={w - (thin ? 30 : 190)}>
+            {thin && <div className="mt-1.5 -mx-1 flex flex-col items-start gap-1.5">{ways}</div>}
+          </Title>
+          {!thin && <div className="absolute top-3.5 right-4 z-[3] flex flex-col items-end gap-1.5">{ways}</div>}
+          {(s.landed || s.problem) && (
+            <p
+              className="absolute z-[3] of-float px-3 py-1.5 text-[13px] leading-[18px]"
+              // Beside the detail switch where that row has the room, else a row lower, to the right of the pinned value.
+              style={
+                w - 484 >= 240
+                  ? { right: 172, top: 58, maxWidth: Math.min(360, w - 484) }
+                  : { right: 16, maxWidth: held && w >= ROW ? w - 430 : 360, top: thin || (held && w < ROW) ? top - 4 : 104 }
+              }
+              role="status"
+            >
+              {s.problem ?? s.landed}{' '}
+              <button type="button" className="underline" onClick={() => useScale.setState({ landed: null, problem: null })}>
+                Close
+              </button>
+            </p>
+          )}
+
+          <div className={cx('absolute z-[3] bottom-4 right-4 flex items-end justify-between pointer-events-none', slim ? 'flex-wrap gap-2' : 'gap-3')} style={{ left: RULER + 16 }}>
+            <div className="of-float p-[3px] inline-flex items-center h-[46px] shrink-0 pointer-events-auto" role="group" aria-label="The glass">
+              <button type="button" className="of-tool !px-0 !min-w-[32px]" aria-label="See more" title="See more around it (−)" onClick={() => step(1 / 1.5)}>
+                <Minus size={15} aria-hidden />
+              </button>
+              <span className="text-[12px] leading-[14px] text-center w-[104px] whitespace-nowrap" data-testid="scale-span">
+                {metric && shown.span ? (
+                  <>
+                    <span className="block font-num font-medium">{lengthWords(broad(shown.span))}</span>
+                    <span className="block text-ink-soft">across</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="block font-num font-medium">{Math.round(shown.flat.zoom * 100)}%</span>
+                    <span className="block text-ink-soft">schematic</span>
+                  </>
+                )}
+              </span>
+              <button type="button" className="of-tool !px-0 !min-w-[32px]" aria-label="Magnify" title="Magnify (+)" onClick={() => step(1.5)}>
+                <Plus size={15} aria-hidden />
+              </button>
+              <button type="button" className="of-tool !px-0 !min-w-[32px]" aria-label="Fit this view" title="Fit this view (F)" onClick={s.fit}>
+                <Maximize size={15} aria-hidden />
+              </button>
+              <button type="button" className="of-tool !px-0 !min-w-[32px]" aria-label="Back" title={s.trail.length ? 'Back to the view before (B)' : 'Back to the sheet (B)'} onClick={s.back} data-testid="scale-back">
+                <Undo2 size={15} aria-hidden />
+              </button>
+            </div>
+            <div className={cx('of-float p-[3px] inline-flex items-center h-[46px] min-w-0 pointer-events-auto', slim && 'order-first mr-auto max-w-full')} role="group" aria-label="The next views">
+              <Step way={-1} next={wide} near={s.auto ? nearness(route, stop.id, placeNow, -1) : 0} go={s.wider} tight={tight} />
+              <span className="w-px h-7 bg-line shrink-0" aria-hidden />
+              <Step way={1} next={near} near={s.auto ? nearness(route, stop.id, placeNow, 1) : 0} go={s.closer} tight={tight} />
+            </div>
+            <button type="button" className="sc-home shrink-0 pointer-events-auto" onClick={home} title={`${answer ? `Back to ${answer} on the sheet` : 'Back to the sheet'}, exactly as you left it (Esc)`} data-testid="scale-return">
+              <ArrowLeftToLine size={17} aria-hidden className="shrink-0" />
+              <span className={cx('min-w-0', slim ? 'max-w-[84px]' : w < 670 ? 'max-w-[104px]' : 'max-w-[190px]')}>
+                {answer ? (
+                  <>
+                    <span className="block text-[12px] font-medium opacity-90">Return to</span>
+                    <span className="block truncate" title={answer}>
+                      {answer}
+                    </span>
+                  </>
+                ) : (
+                  'Back to the sheet'
+                )}
+              </span>
+            </button>
+          </div>
+          <p className="sr-only" aria-live="polite">
+            {said}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The spot the next closer view grows from, when it has gone off the glass: its name at the edge it went past. */
+function Out({ f, at, clear, next, small, go }: { f: { x: number; y: number } | null; at: Metric['at']; clear: Metric['clear']; next: ScaleStop; small: boolean; go: () => void }) {
+  if (!f || !small) return null;
+  const [x, y] = at(f.x, f.y);
+  const [x1, y1] = [clear.x + clear.w, clear.y + clear.h];
+  if (x > clear.x - 20 && x < x1 + 20 && y > clear.y - 20 && y < y1 + 20) return null;
+  const [mx, my] = [(clear.x + x1) / 2, (clear.y + y1) / 2];
+  const [dx, dy] = [x - mx, y - my];
+  const t = Math.min(dx ? (clear.w / 2 - 62) / Math.abs(dx) : Infinity, dy ? (clear.h / 2 - 16) / Math.abs(dy) : Infinity);
+  return (
+    <button type="button" className="absolute z-[2] of-float !rounded-full h-8 px-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium -translate-x-1/2 -translate-y-1/2" style={{ left: RULER + mx + dx * t, top: my + dy * t }} onClick={go} title={`${next.label} is out of sight that way. Go to it (D)`} data-testid="scale-out">
+      <ArrowUp size={14} style={{ transform: `rotate(${(Math.atan2(dx, -dy) * 180) / Math.PI}deg)` }} aria-hidden />
+      <span className="max-w-[130px] truncate">{next.label}</span>
+    </button>
+  );
+}
+
+/** Where this view comes from, what it is, whose record it is, and how much of it is in sight. */
+function Title({ stop, of, span, zoom, plant, width, foot, children }: { stop: ScaleStop; of: string | null; span: number | null; zoom: number; plant: string; width: number; foot: number; children?: ReactNode }) {
+  const ladder = useScale((s) => s.ladder)!;
+  const go = useScale((s) => s.to);
+  const close = useScale((s) => s.close);
+  // The panel beside the glass names the source whole.
+  const told = useSheet((s) => s.sideOpen && s.side === 'inspector');
+  const chain: ScaleStop[] = [];
+  for (let p = stop.parent; p && chain.length < 8; ) {
+    const up = ladder.stops.find((x) => x.id === p);
+    if (!up || up.direction === 'here' || chain.includes(up)) break;
+    chain.unshift(up);
+    p = up.parent;
+  }
+  const crumb = 'inline-flex items-center min-h-[24px] min-w-0 max-w-[170px] text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2';
+  return (
+    <div className="absolute z-[3] top-2 pointer-events-none" style={{ left: RULER + 14, maxWidth: Math.max(200, foot) }}>
+      <div className="sc-plate px-2.5 py-1.5 w-fit max-w-full pointer-events-auto">
+        <nav className="flex items-center gap-x-1 text-[12.5px] leading-[16px]" style={{ maxWidth: Math.max(150, width - 20) }} aria-label="Where this view stands">
+          <button type="button" className={crumb} onClick={close} title={`${plant}: back to the sheet as you left it`}>
+            <span className="truncate">{plant || 'The sheet'}</span>
+          </button>
+          {of && !chain.some((c) => c.label === of) && (
+            <>
+              <ChevronRight size={12} className="opacity-50 shrink-0" aria-hidden />
+              <span className="truncate max-w-[170px]">{of}</span>
+            </>
+          )}
+          {/* The ruler has every view on the way; the line keeps to the one this view stands in. */}
+          {chain.length > 2 && (
+            <>
+              <ChevronRight size={12} className="opacity-50 shrink-0" aria-hidden />
+              <span className="text-ink-soft" title={chain.slice(0, -1).map((c) => c.label).join(', ')}>
+                …
+              </span>
+            </>
+          )}
+          {(chain.length > 2 ? chain.slice(-1) : chain).map((c) => (
+            <span key={c.id} className="contents">
+              <ChevronRight size={12} className="opacity-50 shrink-0" aria-hidden />
+              <button type="button" className={crumb} onClick={() => go(c.id)}>
+                <span className="truncate">{c.label}</span>
+              </button>
+            </span>
+          ))}
+          <ChevronRight size={12} className="opacity-50 shrink-0" aria-hidden />
+        </nav>
+        <h1 className="text-[21px] leading-[27px] font-semibold tracking-[-0.01em] truncate" style={{ maxWidth: Math.max(150, width - 20) }} title={stop.label} data-testid="scale-title">
+          {stop.label}
+        </h1>
+        <div className="flex flex-wrap items-center gap-x-2 text-[12.5px] leading-[18px] mt-0.5 whitespace-nowrap">
+          <span className="sc-chip" data-standing={stop.standing} data-testid="scale-standing">
+            {standingOf(stop)}
+          </span>
+          <span className="font-num text-[12px] shrink-0">{span !== null ? across(span) : `Schematic, no length${zoom < 0.995 || zoom > 1.005 ? `, magnified ${zoom.toFixed(1)} times` : ''}`}</span>
+          {!told && <Source stop={stop} />}
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** A run is named short, as the rest of the sheet names it: its whole id would be cut off here. */
+function Source({ stop }: { stop: ScaleStop }) {
+  const runId = useSheet((s) => s.sheet?.runId);
+  const words = <span className="truncate">{stop.standing === 'record' && runId ? runWords(runId) : stop.source}</span>;
+  return stop.sourceUrl ? (
+    <a className="inline-flex items-center gap-1 min-w-0 max-w-[260px] text-ink-soft underline decoration-dotted underline-offset-2 hover:text-ink" href={stop.sourceUrl} target="_blank" rel="noreferrer" title={stop.source}>
+      {words}
+      <ExternalLink size={11} className="shrink-0" aria-hidden />
+    </a>
+  ) : (
+    <span className="inline-flex min-w-0 max-w-[260px] text-ink-soft" title={stop.source}>
+      {words}
+    </span>
+  );
+}
+
+/** Whether the views hand over by themselves as the glass grows and shrinks, or this one is held. */
+function Detail({ auto, set }: { auto: boolean; set: (auto: boolean) => void }) {
+  return (
+    <div className="of-float p-[2px] inline-flex items-center" role="radiogroup" aria-label="Detail" onKeyDown={(e) => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      e.preventDefault();
+      set(!auto);
+      const all = e.currentTarget.querySelectorAll<HTMLButtonElement>('[role=radio]');
+      all[auto ? 1 : 0]?.focus();
+    }}>
+      <span className="text-[12px] text-ink-soft pl-2 pr-1.5" aria-hidden>
+        Detail
+      </span>
+      {([true, false] as const).map((a) => (
+        <button
+          key={String(a)}
+          type="button"
+          role="radio"
+          aria-checked={auto === a}
+          tabIndex={auto === a ? 0 : -1}
+          className="of-tool !h-7 !min-w-0 !px-2.5 !text-[12.5px]"
+          title={a ? 'The next view takes over as the glass reaches its size (H)' : 'This view stays however far you magnify (H)'}
+          onClick={() => set(a)}
+          data-testid={a ? 'detail-auto' : 'detail-held'}
+        >
+          {a ? 'Auto' : 'Held'}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Step({ way, next, near, go, tight }: { way: -1 | 1; next: ScaleStop | null; near: number; go: () => void; tight: boolean }) {
+  const Icon = way < 0 ? ChevronsLeftRight : ChevronsRightLeft;
+  const words = way < 0 ? 'Wider' : 'Closer';
+  // Where the two have to give way, the longer name gives.
+  const long = (next?.label.length ?? 0) > 12;
+  return (
+    <button type="button" className="sc-step" style={{ flexShrink: long ? 1 : 0 }} disabled={!next} onClick={go} title={next ? `${words}: ${next.label} (${way < 0 ? 'W' : 'D'})` : `Nothing ${words.toLowerCase()} is held for this`} data-testid={way < 0 ? 'scale-wider' : 'scale-closer'}>
+      {!tight && <Icon size={16} className="shrink-0 text-ink-soft" aria-hidden />}
+      <span className={cx('min-w-0', tight && 'pb-[3px]')}>
+        <span className={cx('block text-ink-soft', tight ? 'text-[11px] leading-[11px]' : 'text-[11.5px] leading-[14px]')}>{words}</span>
+        {/* On a narrow glass a long name takes a second line, so it is read whole. */}
+        <span className={cx('font-medium', tight ? 'max-w-[104px] line-clamp-2 text-[11.5px] leading-[12px]' : 'block truncate max-w-[176px]')}>{next ? (next.direction === 'here' ? 'The sheet' : next.label) : way < 0 ? 'The widest' : 'The closest'}</span>
+      </span>
+      {near > 0.12 && next && <span className="sc-near" style={{ width: `${near * 100}%` }} aria-hidden />}
+    </button>
+  );
+}
+
+/** Faint squares a round length a side, fixed to the ground they measure, so the paper itself shows the scale. */
+function Squares({ k, w, h, at }: { k: number; w: number; h: number; at: (x: number, y: number) => [number, number] }) {
+  const side = niceLength(130 / k);
+  const s = side * k;
+  const [ox, oy] = at(0, 0);
+  const first = (o: number) => ((o % s) + s) % s;
+  let d = '';
+  for (let x = first(ox); x < w; x += s) d += `M${x.toFixed(1)} 0V${h}`;
+  for (let y = first(oy); y < h; y += s) d += `M0 ${y.toFixed(1)}H${w}`;
+  return <path d={d} className="sc-square" fill="none" aria-hidden />;
+}
+
+/** One square's side, drawn as a bar. */
+function ScaleBar({ k, w, h }: { k: number; w: number; h: number }) {
+  const side = niceLength(130 / k);
+  const s = side * k;
+  const [x, y] = [w - 24 - s, h - 8];
+  const wide_ = Math.max(s, lengthWords(side).length * 7) + 16;
+  return (
+    <g role="img" aria-label={`Scale bar: ${lengthWords(side)}, the side of one square`} data-testid="scale-bar">
+      <rect x={x + s + 8 - wide_} y={y - 19} width={wide_} height={30} rx={5} fill="rgb(var(--sheet) / 0.88)" />
+      <rect x={x} y={y} width={s} height={5} fill="rgb(var(--surface-1))" stroke="rgb(var(--ink))" />
+      <rect x={x} y={y} width={s / 2} height={5} fill="rgb(var(--ink))" />
+      <text x={x + s} y={y - 5} textAnchor="end" fontSize={12} fontWeight={500} fill="rgb(var(--ink))">
+        {lengthWords(side)}
+      </text>
+      {s > lengthWords(side).length * 7 + 16 && (
+        <text x={x} y={y - 5} fontSize={12} fill="rgb(var(--ink-soft))">
+          0
+        </text>
+      )}
+    </g>
+  );
+}
+
+function Hatched({ w, h }: { w: number; h: number }) {
+  return (
+    <g aria-hidden pointerEvents="none">
+      <pattern id="sc-hatch" width={7} height={7} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <path d="M0 0V7" stroke="rgb(var(--ink-soft))" strokeWidth={2.4} />
+      </pattern>
+      <path d={`M0 0H${w}V${h}H0zM${BAND} ${BAND}V${h - BAND}H${w - BAND}V${BAND}z`} fill="url(#sc-hatch)" fillOpacity={0.7} fillRule="evenodd" />
+      <rect x={BAND} y={BAND} width={Math.max(0, w - 2 * BAND)} height={Math.max(0, h - 2 * BAND)} fill="none" stroke="rgb(var(--ink-soft) / 0.7)" />
+    </g>
+  );
+}
+
+/** A view that fails to draw leaves the ruler, the words and the way home standing. */
+class Guard extends Component<{ label: string; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <text x={260} y={300} fontSize={14} fill="rgb(var(--ink))">
+        {this.props.label} could not be drawn. Its facts are in the panel.
+      </text>
+    ) : (
+      this.props.children
+    );
+  }
+}

@@ -49,6 +49,11 @@ each earlier question, then that plan's claims, gaps and decline as code
 writes them. No id, value or quote from an earlier turn is carried, and
 `seen` starts empty, so whatever the follow-up cites, its own tools returned.
 
+A QUESTION ASKED ON A SHEET carries what the person was pointing at
+(sheet_context.py): the service's own reading of it follows the coverage map
+in round one, its values are citable by the ids it gives, and the sheet's own
+tags read as names in a claim. An earlier turn's pointing travels as one line.
+
 A plan's gaps and its decline are held to Rule 1 like its claims
 (`held_to_rule_one`): one holding a number is dropped and named.
 """
@@ -64,6 +69,7 @@ from typing import Any, Callable
 
 from . import llm, module_stores, spend, tools
 from .models import AnswerPlan, CoverageMap, PriorTurn, RunbookDraft, ToolResult, TraceStep, Usage
+from .sheet_context import Pointed
 from .postdoc import MAX_TOKENS, MIN_TOKENS, SYSTEM as PLAN_SYSTEM, TOOL as PLAN_TOOL, ceiling
 from .validate import SeenSet, decline_reason, find_number, validate_plan
 
@@ -82,6 +88,8 @@ MAX_SECONDS = 360.0
 # to a length, so a long conversation costs what a short one does.
 MAX_HISTORY_TURNS = 4
 MAX_TURN_CHARS = 2000
+# The one line that says what an earlier question pointed at on a sheet.
+MAX_CONTEXT_CHARS = 600
 # Tools whose result depends on what the run changed since an earlier call
 # with the same input, so never served from the per-question cache: a draft
 # (checked against what this conversation has seen, §9.2), and a train a model
@@ -298,14 +306,21 @@ class Cancelled(Exception):
     """Nobody waits for the answer any more (the stream's reader left)."""
 
 
-def _earlier_answer(turn: PriorTurn) -> str:
+def _earlier_question(turn: PriorTurn) -> str:
+    """An earlier question as it was asked, with the line that names what it
+    pointed at on a sheet when it pointed at something."""
+    pointing = " ".join((turn.context or "").split())
+    return turn.question.strip()[:MAX_TURN_CHARS] + (f"\n\n({pointing[:MAX_CONTEXT_CHARS]})" if pointing else "")
+
+
+def _earlier_answer(turn: PriorTurn, number_in: Callable[[str], str | None] = find_number) -> str:
     """An earlier plan in words, written by code. A line that holds a number
     is left out: the validator already dropped such claims, and a decline or
     a question's echo is not let through either."""
     lines: list[str] = []
-    claims = [c.strip() for c in turn.claims if c.strip() and not find_number(c)]
-    gaps = [g.strip() for g in turn.gaps if g.strip() and not find_number(g)]
-    if turn.declined and turn.declined.strip() and not find_number(turn.declined):
+    claims = [c.strip() for c in turn.claims if c.strip() and not number_in(c)]
+    gaps = [g.strip() for g in turn.gaps if g.strip() and not number_in(g)]
+    if turn.declined and turn.declined.strip() and not number_in(turn.declined):
         lines.append(f"I declined: {turn.declined.strip()}")
     if claims:
         lines.append("My earlier answer, as claims without their evidence:")
@@ -323,17 +338,19 @@ def _recent(history: list[PriorTurn]) -> list[PriorTurn]:
     return [turn for turn in history[-MAX_HISTORY_TURNS:] if turn.question.strip()]
 
 
-def _opening(question: str, history: list[PriorTurn], coverage: str | None = None) -> list[dict[str, Any]]:
+def _opening(question: str, history: list[PriorTurn], coverage: str | None = None, pointed: str | None = None,
+             number_in: Callable[[str], str | None] = find_number) -> list[dict[str, Any]]:
     """The conversation a question opens: the last few earlier turns as user
     and assistant text, then the question, with the coverage map after it
-    when the sweep made one. With no history and no map, the question alone,
-    exactly as before."""
+    when the sweep made one and what the person points at on a sheet after
+    that, when they do. With none of them, the question alone."""
     messages: list[dict[str, Any]] = []
     for turn in _recent(history):
-        messages.append({"role": "user", "content": turn.question.strip()[:MAX_TURN_CHARS]})
-        messages.append({"role": "assistant", "content": _earlier_answer(turn)})
+        messages.append({"role": "user", "content": _earlier_question(turn)})
+        messages.append({"role": "assistant", "content": _earlier_answer(turn, number_in)})
     text = f"{FOLLOW_UP}\n\n{question}" if messages else question
-    content: Any = text if coverage is None else [{"type": "text", "text": text}, {"type": "text", "text": coverage}]
+    after = [{"type": "text", "text": block} for block in (coverage, pointed) if block is not None]
+    content: Any = [{"type": "text", "text": text}, *after] if after else text
     messages.append({"role": "user", "content": content})
     return messages
 
@@ -354,6 +371,8 @@ class _Run:
     coverage: CoverageMap | None = None
     cancelled: Callable[[], bool] = lambda: False
     history: list[PriorTurn] = field(default_factory=list)
+    # What the question points at on a sheet, as the service read it (sheet_context.py).
+    pointed: Pointed | None = None
     # The most a turn may write, its thinking included: the plan route's
     # effort sets it (postdoc.plan.ceiling), MAX_TOKENS at high and below.
     ceiling: int = MAX_TOKENS
@@ -570,7 +589,13 @@ def _attempt(run: _Run, model: str, budget_usd: float) -> tuple[llm.Turn, str]:
     # earlier turns come before both.
     said_in = "conversation" if _recent(run.history) else "question"
     coverage = module_stores.for_model(run.coverage, said_in) if run.coverage is not None else None
-    messages = _opening(run.question, run.history, coverage)
+    # What the person points at is read before round one, so its values are
+    # citable from the start of each conversation, a restarted one too.
+    if run.pointed is not None:
+        run.seen.add(ToolResult(evidence=run.pointed.evidence))
+        run.seen.tags, run.seen.areas = run.pointed.tags, run.pointed.areas
+    messages = _opening(run.question, run.history, coverage, run.pointed.block if run.pointed is not None else None,
+                        run.seen.number_in)
     run.ctx.model = model
     defs = _tool_defs()
     rounds = 0
@@ -633,7 +658,8 @@ def _sweep(run: _Run, ctx: tools.ToolContext) -> None:
              ms=int(round((run.clock() - started) * 1000)), ok=True)
 
 
-def held_to_rule_one(gaps: Any, declined: Any, reasons: list[str]) -> tuple[list[str], str | None]:
+def held_to_rule_one(gaps: Any, declined: Any, reasons: list[str],
+                     number_in: Callable[[str], str | None] = find_number) -> tuple[list[str], str | None]:
     """A plan's gaps and its decline are model prose like a claim's text, and
     held to Rule 1 the same way: one with a number is dropped and named in
     `reasons`, never repaired (§5.R; the decline). Returns
@@ -643,11 +669,11 @@ def held_to_rule_one(gaps: Any, declined: Any, reasons: list[str]) -> tuple[list
     for g in (str(g) for g in (gaps or [])):
         if not g.strip():
             continue
-        if find_number(g):
+        if number_in(g):
             reasons.append("a gap dropped: it holds a number")
             continue
         kept.append(g)
-    if declined and find_number(str(declined)):
+    if declined and number_in(str(declined)):
         reasons.append("the decline dropped: it holds a number")
         declined = None
     return kept, declined
@@ -675,19 +701,21 @@ def ask(
     history: list[PriorTurn] | None = None,
     on_call: Callable[[str, dict[str, Any]], None] | None = None,
     on_result: Callable[[str, dict[str, Any], ToolResult], None] | None = None,
+    pointed: Pointed | None = None,
 ) -> AnswerPlan:
     """One question through the loop. Every failure is a plan with `declined`
     set. `history` is the conversation's earlier
     turns, oldest first; a restart reads them too, since they are part of
     what the question means. `on_call` and `on_result` are told of each tool
-    call before it runs and of what it answered."""
+    call before it runs and of what it answered. `pointed` is what the
+    person points at on a sheet, resolved (sheet_context.resolve)."""
     question = question.strip()
     if not question:
         return AnswerPlan(question="", declined="Ask a question and Postdoc will answer it.")
     ctx = ctx or tools.ToolContext()
     ctx.ask_id = f"ask-{uuid.uuid4().hex[:12]}"
     run = _Run(question=question, ctx=ctx, converse=converse or llm.converse, clock=clock, started=clock(),
-               history=list(history or []), on_call=on_call, on_result=on_result)
+               history=list(history or []), on_call=on_call, on_result=on_result, pointed=pointed)
     if cancelled is not None:
         run.cancelled = cancelled
     if on_step is not None:
@@ -752,7 +780,7 @@ def ask(
     result = validate_plan(data.get("claims") or [], run.seen, ctx.pool, model=answer.model)
     if result.rejected:
         log.warning("agent: validator dropped %d/%d claims: %s", result.rejected, result.rejected + len(result.claims), "; ".join(result.reasons))
-    gaps, said = held_to_rule_one(data.get("gaps"), data.get("declined"), result.reasons)
+    gaps, said = held_to_rule_one(data.get("gaps"), data.get("declined"), result.reasons, run.seen.number_in)
     cited_evidence = {e for c in result.claims for e in c.evidenceIds}
     cited_passages = {r.passageId for c in result.claims for r in c.passages}
     cited_rows = {m for c in result.claims for m in c.moduleRefs}

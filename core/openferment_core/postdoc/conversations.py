@@ -7,7 +7,7 @@ artifacts its tool calls produced; each tool call a row of `tool_calls` under it
 what it was asked, what it answered the model, and what it offered to cite.
 
 A follow-up reads its history from here (`history`): each answered turn's question and its
-plan's words, as the browser sent them before (models.py `PriorTurn`), so a reload, another
+plan's words, with one line naming what it pointed at on a sheet, as the browser sent them before (models.py `PriorTurn`), so a reload, another
 device or another caller asks in the same conversation. A turn is kept `running` when it
 begins and finished when the loop ends; one this process is not answering reads
 `interrupted`, as the service that was answering it stopped.
@@ -36,7 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .. import audit, db, projects
 from ..db import models as t
 from ..db import rows
-from ..models import AnswerPlan, LiveConversation, LiveTurn, PriorTurn, ToolCallRecord, ToolResult, TraceStep, TurnError
+from ..models import AnswerPlan, LiveConversation, LiveTurn, PriorTurn, ToolCallRecord, ToolResult, TraceStep, TurnContext, TurnError
 
 # An id as a page makes one (project_state.ID).
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:|-]{0,199}$")
@@ -126,6 +126,22 @@ def get(cid: str) -> LiveConversation:
     return found
 
 
+def _pointing(context: TurnContext | None) -> str | None:
+    """What an earlier question pointed at on a sheet, in one line, by
+    ref alone: a turn a page wrote carries the page's own labels, which are not
+    read here. None for a question that pointed at nothing."""
+    if context is None:
+        return None
+    said = [f"[{r.ref}]" for r in context.refs]
+    if context.trace:
+        said.append(f"the trace of [{context.trace}]")
+    if context.probe:
+        said.append(f"the relation of [{context.probe.a}] to [{context.probe.b}]")
+    line = f"Asked on the sheet of the flowsheet record {context.flowsheetId}, pointing at " + (
+        "; ".join(said) if said else "the sheet as a whole")
+    return " ".join(line.split())
+
+
 def history(cid: str | None) -> list[PriorTurn]:
     """A follow-up's history: each answered turn's question and its plan's words, oldest
     first; none for a conversation the project does not hold yet."""
@@ -134,7 +150,7 @@ def history(cid: str | None) -> list[PriorTurn]:
     found = db.run(_get(projects.current(), cid))
     if found is None:
         return []
-    return [PriorTurn(question=x.question, claims=[c.text for c in x.plan.claims], gaps=list(x.plan.gaps),
+    return [PriorTurn(question=x.question, context=_pointing(x.context), claims=[c.text for c in x.plan.claims], gaps=list(x.plan.gaps),
                       declined=x.plan.declined) for x in found.turns if x.status == "answered" and x.plan is not None]
 
 
@@ -166,7 +182,7 @@ async def _started(s: AsyncSession, project_id: str, cid: str, title: str, start
     await audit.add(project_id, agent="person", who=by, module="home", action="keep_conversations", state="kept", target=cid)
 
 
-async def _begin(project_id: str, cid: str, tid: str, question: str, by: str) -> int:
+async def _begin(project_id: str, cid: str, tid: str, question: str, by: str, context: TurnContext | None) -> int:
     async with db.session() as s:
         await db.lock(s, "conversation", project_id, cid)
         await _started(s, project_id, cid, question, _now(), by)
@@ -179,15 +195,17 @@ async def _begin(project_id: str, cid: str, tid: str, question: str, by: str) ->
         # The page may have written the turn it is asking first, `running`: the service takes it over.
         seq = held.seq if held is not None else (await s.execute(select(func.coalesce(func.max(t.turns.c.seq), 0)).where(
             t.turns.c.project_id == project_id, t.turns.c.conversation_id == cid))).scalar() + 1
-        turn = LiveTurn(id=tid, question=question, askedAt=_now(), status="running", by=by)
+        turn = LiveTurn(id=tid, question=question, askedAt=_now(), status="running", by=by, context=context)
         await rows.put(s, t.turns, project_id, tid, turn.model_dump(mode="json"), by=by, conversation_id=cid, seq=seq,
                        status="running")
         return seq
 
 
-def begin(question: str, *, conversation_id: str | None = None, turn_id: str | None = None, by: str = "") -> tuple[str, str, int]:
+def begin(question: str, *, conversation_id: str | None = None, turn_id: str | None = None, by: str = "",
+          context: TurnContext | None = None) -> tuple[str, str, int]:
     """A turn kept `running` in its conversation, the conversation begun when it is new
-    (titled by its first question): the conversation's id, the turn's and its place."""
+    (titled by its first question), with what the question points at on a sheet as the
+    service read it: the conversation's id, the turn's and its place."""
     cid, tid = _id(conversation_id, "lc"), _id(turn_id, "turn")
     who = (by or "").strip() or "this browser"
     pid = projects.current()
@@ -197,7 +215,7 @@ def begin(question: str, *, conversation_id: str | None = None, turn_id: str | N
             raise ConversationRefused(f"turn {tid} is being answered already; a turn is asked once")
         _answering.add((pid, tid))
     try:
-        seq = db.run(_begin(pid, cid, tid, question, who))
+        seq = db.run(_begin(pid, cid, tid, question, who, context))
     except BaseException:
         with _lock:
             _answering.discard((pid, tid))

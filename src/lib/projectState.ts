@@ -4,9 +4,10 @@
 // The service is the store. Depositions, measured evidence, the runbooks a
 // page adopts from a draft, promotes or opens to revise, and every runbook's
 // lock, the parameter panel's overrides, the fits chosen for a scenario's
-// inputs, the scenarios made in Proforma, the trains built in pureOS's Builder
-// and Postdoc's Live conversations load from `GET /api/state` when a project
-// opens, and every change is sent one row at a time. The browser keeps only
+// inputs, the scenarios made in Proforma, the trains built in pureOS's
+// Builder, Postdoc's Live conversations, what people pinned on a
+// flowsheet's sheet, and the records of what stands round a plant load from `GET /api/state` when a project opens, and
+// every change is sent one row at a time. The browser keeps only
 // the rows the service has not yet acknowledged: an outbox, saved with the
 // preferences (durable.ts), so a deposition at the bench survives a reload
 // while the service is away and is sent when it answers again. The service
@@ -35,11 +36,18 @@ type StateKept = components['schemas']['StateKept'];
  * model and served as kept: the depositions and measured evidence, the runbooks a page adopted or made and those
  * studies made (a lock rides in `runbookLocks`), the parameter panel's overrides by scope, the fermOS fits chosen for
  * a scenario's inputs (scenario id, input key, the fit's artifact id), the scenarios made in Proforma, pureOS's trains
- * built in the Builder by train id, and the Live conversations; who deposited each deposition, by id, which the
- * service writes from its rows' makers and no page sends (project_state.py `MAKERS`); and the rows the service keeps
- * that do not read as their kind, each with why.
+ * built in the Builder by train id, the Live conversations, the pins and views kept from a sheet, and what stands round a plant, each from a source a
+ * person named (lib/contexts.ts); who deposited each deposition, by id, which the service writes from its rows' makers
+ * and no page sends (project_state.py `MAKERS`); and the rows the service keeps that do not read as their kind, each
+ * with why.
  */
 export type ProjectState = components['schemas']['ProjectState'];
+
+/**
+ * What a person keeps from a flowsheet's sheet, by ref and with no value copied: a `pin`, what they pointed at with a
+ * question and a note, or a `view`, how the sheet was looked at. The service's `Pin`.
+ */
+export type Pin = components['schemas']['Pin'];
 
 /** The rows a page keeps of a project, kind by kind: what it compares and sends. */
 export type ProjectRows = Pick<ProjectState, StateKind>;
@@ -54,6 +62,8 @@ export const EMPTY_STATE: ProjectState = {
   scenarios: [],
   trains: {},
   conversations: [],
+  pins: [],
+  contexts: [],
   depositedBy: {},
   refused: [],
 };
@@ -96,6 +106,8 @@ function rowsOf(state: ProjectRows): Record<StateKind, Map<string, unknown>> {
     scenarios: byId(state.scenarios, (s) => s.id),
     trains: entries(state.trains),
     conversations: byId(state.conversations, (c) => c.id),
+    pins: byId(state.pins, (p) => p.id),
+    contexts: byId(state.contexts ?? [], (c) => c.id),
   };
 }
 
@@ -145,6 +157,8 @@ export function applyEntries(state: ProjectState, entries: OutboxEntry[]): Proje
     scenarios: list('scenarios'),
     trains: record('trains'),
     conversations: list('conversations'),
+    pins: list('pins'),
+    contexts: list('contexts'),
   };
 }
 
@@ -152,7 +166,9 @@ export function applyEntries(state: ProjectState, entries: OutboxEntry[]): Proje
  * The Live conversations a page holds once a project's rows load: those the
  * page started first, then every one the service keeps, newest first. The
  * service keeps every conversation, so the page holds every one too, and a
- * link to the oldest opens it.
+ * link to the oldest opens it. Each turn's status is the service's: a turn
+ * it is answering reads `running`, and one nobody is answering any longer
+ * reads `interrupted` (postdoc/conversations.py).
  */
 export function conversationsHeld(saved: LiveConversation[], current: LiveConversation[]): LiveConversation[] {
   const ids = new Set(current.map((c) => c.id));

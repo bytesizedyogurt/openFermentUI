@@ -1,0 +1,100 @@
+{
+  "read": "2026-12-25",
+  "entries": [
+    {
+      "key": "atmosphere",
+      "label": "The standard atmosphere",
+      "view": "atmosphere",
+      "metres": 1000000,
+      "measures": "{length} high, from sea level to the top of its tables.",
+      "source": "U.S. Standard Atmosphere, 1976 (NOAA, NASA and the U.S. Air Force), Tables 4 and 5",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/19770009539",
+      "words": "A model of the air by height, roughly representative of year-round conditions at middle latitudes. Its tables reach 1,000 km. Up to 84.852 km its heights are geopotential, worked into metres here with the Earth radius the standard uses.",
+      "earthRadiusMetres": 6356766,
+      "features": [
+        {"key": "level-11", "label": "11 km level, top of the troposphere", "geopotentialMetres": 11000, "words": "Temperature falls by 6.5 K a kilometre up to here, then holds steady."},
+        {"key": "level-20", "label": "20 km level", "geopotentialMetres": 20000, "words": "Temperature rises by 1.0 K a kilometre above here."},
+        {"key": "level-32", "label": "32 km level", "geopotentialMetres": 32000, "words": "Temperature rises by 2.8 K a kilometre above here."},
+        {"key": "level-47", "label": "47 km level", "geopotentialMetres": 47000, "words": "Temperature holds steady above here."},
+        {"key": "level-51", "label": "51 km level", "geopotentialMetres": 51000, "words": "Temperature falls by 2.8 K a kilometre above here."},
+        {"key": "level-71", "label": "71 km level", "geopotentialMetres": 71000, "words": "Temperature falls by 2.0 K a kilometre above here."},
+        {"key": "level-86", "label": "86 km level", "geopotentialMetres": 84852, "words": "The standard's lower part ends here; above it the heights are geometric."},
+        {"key": "level-110", "label": "110 km level", "metres": 110000, "words": "Temperature rises by 12 K a kilometre above here."},
+        {"key": "level-120", "label": "120 km level", "metres": 120000, "words": "Temperature rises ever more slowly above here."},
+        {"key": "level-500", "label": "500 km level", "metres": 500000, "words": "A reference level of the standard."}
+      ]
+    },
+    {
+      "key": "earth",
+      "label": "Earth",
+      "view": "earth",
+      "metres": 12756200,
+      "measures": "{length} across, at the equator.",
+      "source": "IAU 2015 Resolution B3, nominal terrestrial equatorial and polar radii",
+      "sourceUrl": "https://arxiv.org/abs/1510.07674",
+      "words": "Earth across its equator, twice the nominal equatorial radius the International Astronomical Union adopted as an exact conversion value.",
+      "features": [
+        {"key": "equatorial-radius", "label": "Nominal equatorial radius", "metres": 6378100, "words": "An exact value by the resolution, close to the measured radius."},
+        {"key": "polar-radius", "label": "Nominal polar radius", "metres": 6356800, "words": "An exact value by the resolution, close to the measured radius."}
+      ]
+    },
+    {
+      "key": "land",
+      "label": "Outline of the land",
+      "view": "earth",
+      "metres": null,
+      "source": "Natural Earth, 1:110m land (public domain), coordinates rounded to two decimals of a degree",
+      "sourceUrl": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_land.geojson",
+      "words": "Coastlines drawn for a map at 1 to 110 million. Small islands and bays are left out.",
+      "resolutionMetres": 63000,
+      "resolutionWords": "Half the outline's neighbouring points stand further apart than this, measured on the file the globe draws.",
+      "features": []
+    },
+    {
+      "key": "sun-earth",
+      "label": "Sun and Earth",
+      "view": "sun",
+      "metres": 149597870700,
+      "measures": "{length} from the Sun to Earth, middle to middle.",
+      "source": "The astronomical unit, defined by the International Astronomical Union, as NASA's Jet Propulsion Laboratory states it",
+      "sourceUrl": "https://cneos.jpl.nasa.gov/glossary/au.html",
+      "words": "One astronomical unit, a length fixed by definition and close to the mean distance between Earth and the Sun.",
+      "features": [
+        {"key": "sun-radius", "label": "Nominal solar radius", "metres": 695700000, "words": "An exact value by IAU 2015 Resolution B3 (arxiv.org/abs/1510.07674), close to the measured radius of the photosphere.", "sourceUrl": "https://arxiv.org/abs/1510.07674"},
+        {"key": "earth-radius", "label": "Nominal equatorial radius of Earth", "metres": 6378100, "words": "An exact value by IAU 2015 Resolution B3 (arxiv.org/abs/1510.07674).", "sourceUrl": "https://arxiv.org/abs/1510.07674"}
+      ]
+    },
+    {
+      "key": "iron-bcc",
+      "label": "Iron, body-centred cubic",
+      "view": "material",
+      "metres": 2.8665e-10,
+      "source": "Crystallography Open Database entry 9008536 (CC0), after R. W. G. Wyckoff, Crystal Structures 1 (1963)",
+      "sourceUrl": "https://www.crystallography.net/cod/9008536.cif",
+      "words": "The arrangement of iron atoms at 298 K. Ferrite, the body-centred cubic phase that carbon steel holds with cementite, has this arrangement (H. K. D. H. Bhadeshia, www.phase-trans.msm.cam.ac.uk/2008/Steel_Microstructure/SM.html).",
+      "materials": ["carbon steel"],
+      "cell": "body-centred cubic",
+      "element": "Fe",
+      "sites": [[0, 0, 0], [0.5, 0.5, 0.5]],
+      "features": [
+        {"key": "cell-edge", "label": "Edge of the unit cell", "metres": 2.8665e-10, "words": "The lattice parameter of the entry."}
+      ]
+    },
+    {
+      "key": "iron-fcc",
+      "label": "Iron, face-centred cubic",
+      "view": "material",
+      "metres": 3.591e-10,
+      "source": "Crystallography Open Database entry 9008469 (CC0), after R. W. G. Wyckoff, Crystal Structures 1 (1963)",
+      "sourceUrl": "https://www.crystallography.net/cod/9008469.cif",
+      "words": "The arrangement of iron atoms in austenite, the face-centred cubic phase that 304 steel plate is taken to be before cold rolling (Parikin and others, Atom Indonesia 35, 2009, atomindonesia.brin.go.id/index.php/aij/article/view/45). 304 is an alloy, and this entry holds iron alone.",
+      "materials": ["stainless steel 304"],
+      "cell": "face-centred cubic",
+      "element": "Fe",
+      "sites": [[0, 0, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [0.5, 0.5, 0]],
+      "features": [
+        {"key": "cell-edge", "label": "Edge of the unit cell", "metres": 3.591e-10, "words": "The lattice parameter of the entry."}
+      ]
+    }
+  ]
+}

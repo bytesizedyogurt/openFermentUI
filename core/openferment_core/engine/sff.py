@@ -486,7 +486,8 @@ async def _document(project_id: str, record_id: str) -> str | None:
 
 
 def get(record_id: str, *, project_id: str) -> SFFFlowsheet:
-    found = db.run(_get(project_id, record_id))
+    # PostgreSQL's text holds no NUL, so no record has an id with one.
+    found = db.run(_get(project_id, record_id)) if "\0" not in record_id else None
     if found is None:
         raise FlowsheetNotFound(f"the project holds no flowsheet {record_id}")
     return found
@@ -499,7 +500,7 @@ def listed(*, project_id: str) -> list[SFFFlowsheet]:
 
 def document(record_id: str, *, project_id: str) -> str:
     """The file as it is held, byte for byte as it came."""
-    found = db.run(_document(project_id, record_id))
+    found = db.run(_document(project_id, record_id)) if "\0" not in record_id else None
     if found is None:
         raise FlowsheetNotFound(f"the project holds no flowsheet {record_id}")
     return found

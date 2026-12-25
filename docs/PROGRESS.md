@@ -8,6 +8,21 @@ session continues from this file and `git log` alone.
 
 ## Resume
 
+**Newest work: the flowsheet workspace, on `claude/flowsheet-workspace`** (December 2026, cut from `d8f85db`, the head of
+`claude/alpha-2-2-fixes`; its merge waits on the owner). A project opens on its flowsheet, a result is traced and pinned, an
+alternative is drafted, run and compared, and the view goes outward to the site and inward to a molecule (ADR-019, ADR-020).
+
+- Check it out: `git fetch origin claude/flowsheet-workspace && git checkout claude/flowsheet-workspace`; the environment is
+  item 2 below. Migrations 0011 (pins) and 0012 (context records) are new: `pnpm db:migrate`.
+- See it: `pnpm build && pnpm prove --keep`, then `docs/runbooks/flowsheet-workspace.md`, a five-minute walkthrough on the
+  proof's own runs.
+- Where it lives: the service in `core/openferment_core/engine/` (`sheet.py`, `sheet_trace.py`, `sheet_loops.py`,
+  `sheet_influence.py`, `scales.py`), the client in `src/workspace/` with `src/screens/SheetScreen.tsx`, the browser steps in
+  `scripts/walk.ts` and `scripts/walk-view.ts`, the client's rules in `scripts/check-state.ts`.
+- What waits: Known debts, Open, the rows naming ADR-020.
+
+The items below are alpha 2.2's, which this branch stands on.
+
 1. Branch: `claude/alpha-2-2-base`, cut from `main` at `112eb8b` (the merge of #16, alpha 2.1).
    `git fetch origin claude/alpha-2-2-base && git checkout claude/alpha-2-2-base`. The work is the
    alpha 2.2 execution prompt of 2 November 2026 (the base, sealed), stages A to H. Alpha 2.2 closes on
@@ -121,6 +136,15 @@ session continues from this file and `git log` alone.
    bug hunt).
 
 ## Current stage
+
+The flowsheet workspace (December 2026, on `claude/flowsheet-workspace`): the owner's holiday brief, four priorities, built and
+reviewable; the merge waits on the owner. A project's home is its flowsheet (the plant, its run and the way the process goes in the
+first frame, utilities and recycles told apart, a camera with its own Back); a result is traced by numbered markers, probed and
+pinned, and asked whether another thing mattered to it, a connection, an input the model used and an effect two runs show kept
+apart; a change is drafted, reviewed, run once and compared on the same drawing, one press from the original result; and the view
+goes out to the site, the weather and the Sun and in to a wall, a constituent and a molecule on a ruler of metres, each stop with its
+source and its standing. The Log's last entry has the record, Known debts (Open) what waits, and
+`docs/runbooks/flowsheet-workspace.md` a five-minute walk.
 
 Alpha 2.2, stage H (2026-11-08, steps 1 and 2 done; step 3, the pull request with §9's report and the tag
 `alpha-2.2` attempted once, comes next): the close. H.0 swept every screen and the service on the final tree,
@@ -396,6 +420,9 @@ DOI or PMID. Each now reads the project's rows.
 | 2026-11-08 11:21 | Stage H's records on the final tree: `pnpm test:core`; `test_guidance.py` with the database address empty, on Python 3.12 and on 3.13 | 3057 passed, 1 skipped, 175 deselected; 6 passed each way | 5 min 59 s; 2 s | stage H |
 | 2026-11-08 11:50 | The close review's fixes: `test_host.py` and `test_guidance.py` with the database address empty, on Python 3.12 and on 3.13; ShellCheck 0.11.0 and `bash -n` on the four host scripts; `pnpm test:core` | 58 passed each way; clean; 3060 passed, 1 skipped, 175 deselected | 3 s; 5 min 12 s | stage H, the close review |
 | 2026-11-23 | `pnpm verify` (sixteen stages) and `pnpm prove` offline, on the fixes branch after groups 1 to 6 | 3088 passed, 1 skipped, 175 deselected; `test:sim` 142 passed; `test:lit` 10 passed; 20 screens; 99 of 99 checks | 12 min 52 s; 3 min 36 s | the commit after `a565e52` |
+| 2026-12-25 | The workspace after its three reviews: `test:core` in three shards | 3514 passed, 1 skipped, 175 deselected | 2 min 44 s | the commit after `771fc67` |
+| 2026-12-25 | The workspace after its last independent check: `pnpm build && pnpm prove`, offline, steps 1 to 10 | 103 of 103 checks | 3 min 8 s (the proof) | the commit after `f22d65a` |
+| 2026-12-25 | The same tree: `pnpm verify`, all sixteen stages, with no key | every stage green: `test:core` 3525 passed, 1 skipped, 175 deselected (5 min 14 s); `test:sim` 142 passed (5 min 19 s); `test:lit` 10 passed; smoke, 20 screens | 12 min 29 s | the commit after `f22d65a` |
 
 ## Spend (alpha 2.1)
 
@@ -452,6 +479,8 @@ USD and an ask's 8 USD (`core/.env`, the prompt's §4).
 | [016](decisions/ADR-016-bench-readings-alone.md) | The bench records a locked runbook's readings alone | accepted, alpha 2.2 stage C (a departure from §11.5; alpha 2.2 E.12a: its first revisit condition met by ADR-017, the readings-alone mode standing beside a protocol's steps) |
 | [017](decisions/ADR-017-project-protocols.md) | A project keeps its protocols | accepted, alpha 2.2 E.12a (ADR-016's revisit condition; the owner may reverse it) |
 | [018](decisions/ADR-018-lesson-body.md) | A lesson keeps its body in the lesson catalogue | accepted, alpha 2.2 E.12a (the owner may reverse it) |
+| [019](decisions/ADR-019-flowsheet-workspace.md) | The project opens on its flowsheet | accepted, the design brief of December 2026 (the owner may reverse it) |
+| [020](decisions/ADR-020-one-continuous-view.md) | One continuous view: utility loops, the influence ladder, and scales | accepted, the owner's holiday brief of December 2026 (the owner may reverse it) |
 
 ## Departures from the execution prompt
 
@@ -639,6 +668,10 @@ the line that records the decision and the decision record it stands under.
 
 | Debt | Paid by |
 |---|---|
+| Postdoc proposes no change of its own in an answer: the service has no field for one (`AnswerPlan` carries claims alone), so **Try a change** on an answer offers the settable inputs its values rest on, and the cards that would show a proposal are proved on a stand-in answer. The question's second end (`on`) and the influence verdict reach Postdoc as words in the question, with no tool of their own (ADR-020) | a session that builds the service side: `AnswerPlan.changes`, `on` in the ask context, and a tool over `sheet_influence.influence` |
+| Postdoc's answers on the sheet are proved with a stand-in: on 25 December 2026 the API rejected the key this container's session carries, and the panel says so and offers to ask again (ADR-020) | a working key in `core/.env`, then one question from a pinned duty |
+| A reload keeps a conversation and drops two things of a turn: its pinned end and its offered changes (ADR-020) | a field for each on the turn, with the first row |
+| A scale view has no address of its own: a link opens the sheet and its selection (ADR-020) | the stop and its path in the sheet's address |
 | The retrieval lanes that ask a model, over the Ethanol project's own corpus: the concept graph (at most 0.4648 USD on `claude-haiku-5-5` by the dry run, each batch priced as its own request), `full_deep`, `no_graph` and `no_hyde`, the judge's grading, and the answer lane that `explain`'s default rests on (ADR-008, Implementations 17 and 18). Alpha 1.0 owed them as its paid lanes (Live owed, §4.5) | stage F's live run, once the account answers (Blockers): `pnpm lit:graph --project ethanol --by <name>`, then `pnpm lit:report --project ethanol --by <name> --judge --render` |
 | The host scripts' PostgreSQL steps (`ensure_database`, the migration in `deploy.sh`, the nightly's settings and its dump) have run as `bash -n`, under ShellCheck 0.11.0 and against stand-ins for Homebrew and the PostgreSQL tools on Linux's bash 5 (stage G and the close review; `core/tests/test_host.py`): the scripts were read against macOS's bash 3.2 and BSD tools, and the owner's first install runs them | the owner's first install on the Mini, once alpha 2.2 is merged into `main` (Blockers) |
 | `pnpm db:up` (compose.yaml, `pgvector/pgvector:pg17`) has never run here: this container has no Docker daemon; CI runs the same image as a service | its first run on a machine with Docker, the owner's |
@@ -4099,3 +4132,42 @@ On `claude/alpha-2-2-fixes`, cut from `claude/alpha-2-2-bughunt` at `fa8db4a`, i
   - Checks: `pnpm verify` on all sixteen stages (12 min 44 s; `test:core` 3206 passed, 1 skipped, 175 deselected;
     `test:sim` 142 passed; `test:lit` 10 passed; smoke 20 screens) and `pnpm prove` offline, 99 of 99 checks in 189 s,
     with no model call.
+- The flowsheet workspace (24 and 25 December 2026), on `claude/flowsheet-workspace` from `d8f85db`.
+  - ADR-019, then ADR-020: three commits built the four priorities on the service (`engine/sheet*.py`, `scales.py`, `constituent.py`,
+    `molecule.py`, migrations 0011 and 0012) and in `src/workspace/`, each with its walk step and its proof.
+  - Three reviews of the running workspace, each finding held against the code by a second reader before it was fixed: the client's state
+    (nine), the service (eight), the brief walked by hand (twelve) and the words (fifteen).
+  - The service: a duty written in kW, MJ/hr or BTU/hr is converted for the loops, and one in an unknown unit is said to be left out, where
+    the sheet answered 500; shares written for each phase with no phase flow give no share of the stream; what a heat exchanger network
+    saves is taken off a loop's load, and the network supplies nothing and is drawn with no pipe; a balance confirms a recorded zero only
+    when it gives zero; an odd field (a molar mass of zero, a number for a registry id) leaves every other value readable; a unit's values
+    reach Postdoc whole, or the refs left out are named; and what is missing asks for no run the project already holds. Every value of the
+    52 imported files of a scratch project, the SFF toolkit's eighteen reference files among them, was traced over HTTP: 33,751 answers, no failure.
+  - The client: a pin keeps the drawing its camera was taken over, so it opens on its unit in a window of another shape; markers and rows
+    light each other; Circle follows the hand; Back restores the panel with the camera; an equation's numbers read in the sheet's units; two
+    readings set side by side keep the same places; and the keyboard returns to what opened a drawer.
+  - A last independent check on `b0c72c1`: four readers (the service's new code, the client's, and the brief walked in the running app in two
+    halves), 28 findings, each held against the app by a second reader, each fixed.
+    - The service: two units that share one id both stand on the sheet, the second as `<id>#2`, so its duty stays in its loop; heat written
+      in several units is added in one; a unit whose duty runs against its loop is taken off the load and said to; the plant fence names
+      what the supplier's total leaves out; a length with no unit is proved by its recorded ratio to a diameter that has one; and a column's
+      feed stands on the stage the record puts it on.
+    - The drawing: in a whole-plant view every pipe has a line of its own, square and clear of the names and their readings, where most of
+      the toolkit's reference files had pipes sharing a line; a tag, a reading or a name with no room waits for a closer view, and the
+      legend says so; the main route shows its figure in the Flow lens at 1280 by 800; and words clear a marker's leader and the legend.
+    - The hands: a question begun from a button goes on under the arrow keys and Enter; a probe drawn by hand selects its own first end, with
+      the earlier view one step back; a link to a run waits for that run before it draws; a count is stepped by one; and words typed in the
+      question box stay when a suggestion is added.
+    - New checks: twelve made-up plants at two stage shapes hold the whole-plant view's rules (`check:state`), and the walk holds the sheet to
+      the run its link names.
+  - The proof on `f22d65a` then found one more, in two of its browser steps: with a draft under review, a unit gone to by Find or picked on the
+    drawing was selected while the panel stayed on the review. The panel now shows what a person goes to, the draft waits behind **Review
+    draft**, and a link inside the review keeps it open; Find also lands on the unit itself when one of its values was being traced. Two
+    checks hold both (`check:state`).
+  - CI then failed three browser steps on `d62a1cc` and passed them on `e13136d`, one client under both; the stall never came here, and the
+    fault found while looking for it fits what CI's page showed. A link to the record already on the sheet read the project's lists before
+    it landed, and landed late over a unit chosen meanwhile. With the lists let go as a person's Enter falls, the old build lost the unit 23
+    times in 200 and the new one none: such a link lands at once and the lists are read behind it. A check holds the order (`check:state`),
+    and a browser step that stops names what it waited for.
+  - Left undone: Postdoc proposes no change in its own words and has no influence tool (Known debts), and no live answer was read, since the
+    API rejects this container's key.

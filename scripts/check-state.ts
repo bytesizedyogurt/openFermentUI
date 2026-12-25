@@ -45,7 +45,12 @@
  * decision on a reload, and a correction with no reviewer name, refused in words with nothing kept
  * (src/lib/review.ts `publishedOf`; src/store.ts `editRecord`); and the fits fermOS → Forecast offers after a reload,
  * the project's kept fits read from the service beside the session's (src/lib/fermos.ts `keptFits`, `forecastFits`;
- * src/screens/FermOSForecast.tsx). Run by `pnpm check:state`, offline: the
+ * src/screens/FermOSForecast.tsx); and the pins and views kept from a flowsheet's sheet, the tags of an answer that
+ * point at it (src/lib/tags.ts), and a question asked from any surface as one turn, with what it points at
+ * (src/lib/askPostdoc.ts); and the scale stage, whose views hand over in
+ * turn both ways and give the sheet back as it was left (src/workspace/scale),
+ * with the context records a person keeps (src/lib/contexts.ts); and a draft over a run, the one run it asks for and
+ * what two runs say against each other (src/workspace/state.ts, src/workspace/compare.ts). Run by `pnpm check:state`, offline: the
  * service is a stand-in for `fetch`. A fixture of a shape the service's
  * models define is a whole value of its generated type (src/api/types.gen.ts).
  */
@@ -61,10 +66,11 @@ import {
   flush,
   sameOverrides,
   type OutboxEntry,
+  type Pin,
   type ProjectState,
 } from '../src/lib/projectState';
 import type { Override, ParameterSpec } from '../src/lib/params';
-import type { LiveConversation, RunbookDraft } from '../src/lib/postdoc';
+import type { AnswerPlan, AskRequest, LiveConversation, RunbookDraft, TurnContext } from '../src/lib/postdoc';
 import type { FlowsheetInfo, ProformaScenarioInfo, Scenario, ScenarioInput } from '../src/lib/proforma';
 import type { Artifact, BasisSource, Deposition, EngineRun, EngineThing, Prediction, Runbook } from '../src/lib/studies';
 import { offeredConfigurations } from '../src/lib/studies';
@@ -99,7 +105,7 @@ import { fmt } from '../src/engine/units';
 import { interpolate } from '../src/engine/interp';
 import { awaitingReadBack, correctedBy, correctionOf } from '../src/engine/readings';
 import { lockIntact, runbookLockHash } from '../src/engine/lock';
-import { assumptionOfOverride, byMakers, projectStateOf, queueOwed, snapshotOf, useStore } from '../src/store';
+import { assumptionOfOverride, byMakers, projectStateOf, queueOwed, snapshotOf, useStore, watchProjectRows } from '../src/store';
 import {
   EMPTY_SNAPSHOT,
   decisionKey,
@@ -790,6 +796,22 @@ const three = [e('sc-1', { id: 'sc-1' }), e('sc-2', null, 'q'), e('sc-3', { id: 
       before704 === JSON.stringify([j]) && view(other) === JSON.stringify([j]) && view() === JSON.stringify([{ ...a, value: 8 }]) &&
         useStore.getState().stateSeen?.overrides === useStore.getState().parameterOverrides,
       JSON.stringify({ before704, after: view(other), view: view(), kept: kept(other) }));
+
+    // A project's rows are read twice as it opens, the second time as new objects: none of them is a change to send.
+    service();
+    held = { [scope]: [a, b] };
+    page({});
+    const stop = watchProjectRows();
+    await useStore.getState().hydrateProjectState();
+    await useStore.getState().hydrateProjectState();
+    await settle();
+    check('a project’s rows read a second time are sent back to nobody',
+      bodies.length === 0 && useStore.getState().stateOutbox.length === 0 && view() === JSON.stringify([a, b]),
+      JSON.stringify({ sent: bodies.length, view: view() }));
+    useStore.setState({ parameterOverrides: { [scope]: [a, { ...b, value: 4 }] } });
+    await settle();
+    stop();
+    check('and a change made after it is sent once', bodies.length === 1 && kept() === JSON.stringify([a, { ...b, value: 4 }]), JSON.stringify(bodies));
   } finally {
     globalThis.fetch = real;
     useStore.setState({ projectId: null, parameterOverrides: {}, proformaAssumptions: {}, stateSeen: null, stateOutbox: [], activity: [] });
@@ -2264,6 +2286,596 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
     delete nav.locks;
     if (!hadNavigator) delete (globalThis as { navigator?: unknown }).navigator;
   }
+}
+
+// ── pins, tags and asking about a sheet ────────────────────────────────
+// A pin joins the project's rows as any does; an answer's tags point at the record it was asked about
+// (src/lib/tags.ts, src/components/AnswerPlanView.tsx); and one question asked from any surface
+// (src/lib/askPostdoc.ts) is one turn, whichever screen asked it.
+{
+  const pin: Pin = { id: 'pin-1', kind: 'pin', title: 'A placeholder pin', flowsheetId: 'sff-placeholder', refs: ['unit:R1'], by: 'Ada', at: AT };
+  const view: Pin = { ...pin, id: 'pin-2', kind: 'view', refs: [], lens: 'heat' };
+  const S = () => useStore.getState();
+  const was = S().pins;
+  S().keepPin(pin);
+  S().keepPin(view);
+  const noted: Pin = { ...pin, note: 'a note' };
+  const earlier = projectStateOf(S());
+  S().keepPin(noted);
+  S().dropPin('pin-2');
+  check('a pin kept again under its id is the pin changed, in its place, and one dropped leaves', S().pins.length === 1 && S().pins[0] === noted);
+  const moved = changes(earlier, projectStateOf(S()), 'p', 'Ada');
+  check('a changed pin is sent whole and a dropped one is taken back', JSON.stringify(moved.map((x) => [x.kind, x.id, x.value === null])) ===
+    JSON.stringify([['pins', 'pin-1', false], ['pins', 'pin-2', true]]), JSON.stringify(moved));
+  const over = applyEntries({ ...EMPTY_STATE, pins: [view] }, moved);
+  check('an owed pin is laid over the loaded ones, a take-back removes', over.pins.length === 1 && over.pins[0] === noted);
+  S().applyProjectState({ ...EMPTY_STATE, pins: [view] });
+  check('the project’s pins load into the page', S().pins.length === 1 && S().pins[0] === view);
+  useStore.setState({ pins: was });
+  const source = readFileSync(join(import.meta.dirname, '../src/store.ts'), 'utf8');
+  check('the subscriber that sends the project’s rows compares its pins', source.includes('s.pins === prev.pins'));
+}
+{
+  const { taggedPieces } = await import('../src/lib/tags');
+  const known = new Set(['unit:R1', 'unit:R1_1', 'unit:304_CSL', 'stream:s1', 'stream:34', 'stream:water', 'unit:U1.R3', 'unit:X1', 'stream:X1']);
+  const refs = (text: string) => taggedPieces(text, known).flatMap((p) => (typeof p === 'string' ? [] : [p.ref])).join();
+  const whole = (text: string) => taggedPieces(text, known).map((p) => (typeof p === 'string' ? p : p.text)).join('') === text;
+  const said: [string, string][] = [
+    ['The mash enters R1, then R1_1.', 'unit:R1,unit:R1_1'],
+    ['304_CSL feeds U1.R3 through s1.', 'unit:304_CSL,unit:U1.R3,stream:s1'],
+    ['Stream 34 carries water; 34 of them do.', 'stream:34'],
+    ['The stream water is cold.', 'stream:water'],
+    ['Unit X1 takes stream X1, and X1 stands.', 'unit:X1,stream:X1,unit:X1'],
+    ['R12, r1, AR1 and R1-2 are none of them.', ''],
+    ['stream 34.5 is a number', ''],
+  ];
+  check('an answer’s tags are the record’s own, whole and as written, a plain word or number only after its noun',
+    said.every(([text, want]) => refs(text) === want && whole(text)), JSON.stringify(said.map(([text]) => refs(text))));
+}
+{
+  const { contextAgain, startAsk, stopAsk, isAsking } = await import('../src/lib/askPostdoc');
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { AnswerPlanView } = await import('../src/components/AnswerPlanView');
+  const S = () => useStore.getState();
+  const was = { liveConversations: S().liveConversations, reviewer: S().reviewer };
+  const real = globalThis.fetch;
+  useStore.setState({ liveConversations: [] });
+  const context: TurnContext = {
+    flowsheetId: 'run-a placeholder', runId: null, title: 'A placeholder plant', trace: null, probe: null, unresolved: ['the record holds nothing under unit:X9'],
+    refs: [{ ref: 'unit:R1', label: 'unit R1', value: null, unit: '', target: 'unit:R1' }],
+  };
+  const plan: AnswerPlan = {
+    question: 'What limits this?', gaps: ['No record says what enters s1.'], declined: null, rejected: 0, rejectionReasons: [], evidence: [], passages: [], trace: [],
+    stopped: 'done', coverage: null, rows: [], runbookDraft: null, conversationId: null, turnId: null, context,
+    usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0, models: [] },
+    claims: [{ id: 'c1', text: 'R1 is fed by s1.', recordIds: [], paperIds: [], support: 'unsupported', provenance: 'unverified', passages: [], evidenceIds: [], moduleRefs: [], values: [] }],
+  };
+  const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  const step = { n: 1, kind: 'coverage', tool: null, input: null, summary: 'Swept', ms: 0, ok: true };
+  const turnOf = (c: string, t: string) => S().liveConversations.find((x) => x.id === c)?.turns.find((x) => x.id === t);
+  let body: AskRequest | null = null;
+  const serve = (answer: () => Response | Promise<Response>, health: () => Response) => {
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+      if (String(url).startsWith('/api/health')) return health();
+      body = JSON.parse(String(init?.body)) as AskRequest;
+      if (init?.signal?.aborted) throw new DOMException('', 'AbortError');
+      if (init?.signal) return Promise.race([answer(), new Promise<never>((_, no) => init.signal!.addEventListener('abort', () => no(new DOMException('', 'AbortError'))))]);
+      return answer();
+    }) as typeof fetch;
+  };
+  const up = () => new Response(JSON.stringify({ ok: true, service: 's', model: 'm', fallbackModel: '', hasKey: true }));
+  try {
+    serve(() => new Response(sse('turn', { conversationId: 'x', turnId: 'y', seq: 1, context }) + sse('step', step) + sse('plan', plan)), up);
+    let reached = 0;
+    const ask = { flowsheetId: 'run-a placeholder', refs: ['unit:R1', 'unit:X9'], trace: null, probe: null };
+    const a = startAsk({ text: 'What limits this?', context: ask, onReached: () => (reached += 1) });
+    const asked = turnOf(a.conversationId, a.turnId);
+    check('a question asked is a running turn at once, in a conversation titled by it', asked?.status === 'running' && isAsking(a.turnId) &&
+      S().liveConversations[0].title === 'What limits this?');
+    const end = await a.ended;
+    const kept = turnOf(a.conversationId, a.turnId);
+    check('it sends what the person points at, refs alone, and keeps what the service read of it with the answer',
+      end.status === 'answered' && JSON.stringify((body as AskRequest | null)?.context) === JSON.stringify(ask) && kept?.status === 'answered' &&
+      kept.context?.title === context.title && kept.steps.length === 1 && kept.plan?.claims.length === 1 && reached === 2 && !isAsking(a.turnId),
+      JSON.stringify(kept?.context));
+
+    check('a question asked again points at what it pointed at, refs alone', contextAgain(null) === null &&
+      JSON.stringify(contextAgain(context)) === JSON.stringify({ ...ask, refs: ['unit:R1'] }), JSON.stringify(contextAgain(context)));
+
+    const known = new Set(['unit:R1', 'stream:s1']);
+    const beside = renderToStaticMarkup(createElement(AnswerPlanView, { plan, context, known, onPoint: () => undefined }));
+    check('an answer beside its sheet points: its tags in claims and gaps are buttons', (beside.match(/data-ref="(unit:R1|stream:s1)"/g) ?? []).length === 3);
+    check('it names what it was asked about, what was not read, and the way back to it', beside.includes('A placeholder plant') && beside.includes('unit R1') &&
+      beside.includes('nothing under unit:X9') && beside.includes('/sheet/run-a%20placeholder?ref=unit%3AR1'));
+    const alone = renderToStaticMarkup(createElement(AnswerPlanView, { plan: { ...plan, context: null } }));
+    check('an answer read elsewhere is its words alone', !alone.includes('data-ref=') && !alone.includes('asked-in') && alone.includes('R1 is fed by s1.'));
+
+    serve(() => new Promise<Response>(() => undefined), up);
+    const b = startAsk({ text: 'And this?', conversationId: a.conversationId });
+    await new Promise((f) => setTimeout(f, 10));
+    stopAsk(b.turnId);
+    const stopped = await b.ended;
+    check('a question is stopped from any surface by its turn, and a question that points at nothing sends no context', stopped.status === 'stopped' &&
+      turnOf(b.conversationId, b.turnId)?.status === 'stopped' && b.conversationId === a.conversationId && !('context' in (body ?? {})));
+
+    serve(() => new Response('{}', { status: 500 }), up);
+    const c = startAsk({ text: 'Fails', conversationId: a.conversationId });
+    const failed = await c.ended;
+    check('a service that answers and fails leaves a failed turn with its words', failed.status === 'failed' && failed.health?.model === 'm' &&
+      turnOf(c.conversationId, c.turnId)?.status === 'failed' && !!turnOf(c.conversationId, c.turnId)?.error?.remedy);
+
+    serve(() => { throw new TypeError('fetch failed'); }, () => { throw new TypeError('fetch failed'); });
+    const d = startAsk({ text: 'Unasked' });
+    const unreachable = await d.ended;
+    check('a question nothing received is taken back with the conversation begun for it', unreachable.status === 'unreachable' &&
+      !S().liveConversations.some((x) => x.id === d.conversationId) && !isAsking(d.turnId));
+  } finally {
+    globalThis.fetch = real;
+    useStore.setState(was);
+  }
+}
+
+// ── the scale stage ────────────────────────────────────────────────────
+//
+// The views stand on one line of metres. A hand that magnifies goes through each of them in turn, comes back through the
+// same ones, and never flickers between two where they meet; the way home is the sheet exactly as it was left.
+{
+  const scale = await import('../src/workspace/scale/ladder');
+  type Ladder = import('../src/lib/scales').ScaleLadder;
+  type Stop = import('../src/lib/scales').ScaleStop;
+  const rung = (id: string, path: Stop['path'], direction: Stop['direction'], view: Stop['view'], metres: number | null, features: number[] = []): Stop => ({
+    id, path, direction, view, label: id, standing: 'record', ref: null, parent: null,
+    span: metres === null ? null : { metres, words: `${metres} m`, basis: 'recorded' },
+    features: features.map((m, i) => ({ key: `f${i}`, label: `f${i}`, metres: m, ref: null, words: '' })),
+    resolution: null, facts: [], source: 'a placeholder', sourceUrl: null, date: null, scope: null, words: '', data: { view } as Stop['data'],
+  });
+  const paths = (['site', 'construction', 'contents', 'calculation'] as const).map((key) => ({ key, label: key, question: '' }));
+  const ladder: Ladder = {
+    recordId: 'run-a', focus: { ref: 'unit:V1', label: 'V1' }, sited: true, paths,
+    stops: [
+      rung('sheet', 'site', 'here', 'sheet', null),
+      rung('fence', 'site', 'out', 'fence', null), rung('yard', 'site', 'out', 'map', 900), rung('basin', 'site', 'out', 'map', 5e4),
+      rung('air-reading', 'site', 'out', 'context', null), rung('atmosphere', 'site', 'out', 'atmosphere', 1e6), rung('earth', 'site', 'out', 'earth', 1.27e7),
+      rung('vessel', 'construction', 'in', 'vessel', 20), rung('internals', 'construction', 'in', 'internals', 0.6), rung('wall', 'construction', 'in', 'wall', 0.01),
+      rung('metal', 'construction', 'in', 'material', null), rung('crystal', 'construction', 'in', 'material', 3e-10),
+      rung('stream', 'contents', 'in', 'stream', null), rung('molecule', 'contents', 'in', 'molecule', 3e-10),
+    ],
+    skipped: [{ path: 'calculation', label: 'Calculation', why: 'No value is open.' }],
+  };
+  /** A hand that magnifies by even steps from one end of a route, as the stage follows it: the views it passes. */
+  const walk = (route: Stop[], from: string, way: -1 | 1): string[] => {
+    const seen = [from];
+    let at = route.find((x) => x.id === from)!;
+    let glass = scale.metresOf(at) ?? 1;
+    for (let i = 0; i < 4000; i++) {
+      glass = scale.metresOf(at) === null ? glass * (way > 0 ? 1.03 : 1 / 1.03) : glass * (way > 0 ? 1 / 1.03 : 1.03);
+      const by = scale.crossed(route, at.id, scale.metresOf(at) === null ? { zoom: glass } : { span: glass });
+      if (!by) continue;
+      const next = scale.beside(route, at.id, by)!;
+      // Two sizes keep the glass as it stands; a view without one opens whole.
+      glass = scale.metresOf(next) === null ? 1 : scale.metresOf(at) === null ? scale.metresOf(next)! : glass;
+      at = next;
+      seen.push(at.id);
+      if (at.direction === 'here') break;
+    }
+    return seen;
+  };
+  const down = scale.routeOf(ladder, 'construction');
+  check('a route runs from the widest view through the sheet to the smallest, a view without a size by its kind', down.map((x) => x.id).join() ===
+    'earth,atmosphere,air-reading,basin,yard,fence,sheet,vessel,internals,wall,metal,crystal', down.map((x) => x.id).join());
+  check('a hand passes every view on the way in to the sheet, and the same ones back out',
+    walk(down, 'earth', 1).join() === 'earth,atmosphere,air-reading,basin,yard,fence,sheet' && walk(down, 'fence', -1).join() === 'fence,yard,basin,air-reading,atmosphere,earth', `${walk(down, 'earth', 1)} | ${walk(down, 'fence', -1)}`);
+  check('and every view inside a unit, both ways', walk(down, 'vessel', 1).join() === 'vessel,internals,wall,metal,crystal' && walk(down, 'crystal', -1).join() === 'crystal,metal,wall,internals,vessel,sheet',
+    `${walk(down, 'vessel', 1)} | ${walk(down, 'crystal', -1)}`);
+
+  const meets = down.flatMap((wide, i) => {
+    const near = down[i + 1];
+    return near && scale.metresOf(wide) !== null && scale.metresOf(near) !== null ? [{ wide, near, out: scale.edgeSpan(down, near.id, -1)!, back: scale.edgeSpan(down, wide.id, 1)! }] : [];
+  });
+  check('two views meet between their sizes, and the way out is wider than the way back by the lag', meets.length === 4 &&
+    meets.every((m) => m.back > scale.metresOf(m.near)! && m.out < scale.metresOf(m.wide)! && Math.abs(m.out / m.back - scale.LAG) < 1e-9), JSON.stringify(meets.map((m) => [m.near.id, m.wide.id, m.back, m.out])));
+  const changes_ = meets.map((m) => {
+    let at = m.near;
+    let n = 0;
+    for (let i = 0; i < 40; i++) {
+      const by = scale.crossed(down, at.id, { span: (i % 2 ? 1.12 : 1 / 1.12) * Math.sqrt(m.out * m.back) * Math.sqrt(scale.LAG) });
+      if (by) (n += 1), (at = scale.beside(down, at.id, by)!);
+    }
+    return n;
+  });
+  check('a hand that trembles where two views meet changes the view once', changes_.every((n) => n === 1), changes_.join());
+
+  const flat = { ...ladder, stops: ladder.stops.filter((x) => !['yard', 'basin', 'air-reading', 'internals'].includes(x.id)) };
+  const bare = scale.routeOf(flat, 'construction');
+  check('a record that lacks a view passes straight to the next one it holds', walk(bare, 'earth', 1).join() === 'earth,atmosphere,fence,sheet' && walk(bare, 'vessel', 1).join() === 'vessel,wall,metal,crystal',
+    `${walk(bare, 'earth', 1)} | ${walk(bare, 'vessel', 1)}`);
+  check('a path the record cannot fill says why, and an open one says nothing', scale.whyNot(ladder, 'calculation') === 'No value is open.' && scale.whyNot(ladder, 'contents') === null && !scale.hasPath(ladder, 'calculation'));
+  check('a held view goes past where the next one would have taken over', scale.boundsFor(down, 'vessel', false).least < 1e-9 && scale.boundsFor(down, 'vessel', false).most > 1e12);
+  const { nearestWall } = await import('../src/workspace/scale/inward/world');
+  const shellAt = (x: number, lying: boolean, wall: number | null) => ({ x, up: 1, length: 10, radius: 2, wall, lying, trays: [] });
+  const wallsOf = (shells: unknown[]) => ({ shells }) as unknown as Parameters<typeof nearestWall>[0];
+  const [one, two] = [wallsOf([shellAt(0, false, 0.1)]), wallsOf([shellAt(0, false, null), shellAt(20, false, 0.1)])];
+  const spot = (w: typeof one, x: number, up: number) => { const a = nearestWall(w, { x, up }); return `${a.x.toFixed(2)},${a.up.toFixed(2)},${a.beyond}`; };
+  check('from any place the nearest metal is found, on either side, within the shell’s height, and a place outside is told from one inside',
+    spot(one, 9, 5) === '2.10,5.00,true' && spot(one, -9, 50) === '-2.10,11.00,true' && spot(one, -1, 3) === '-2.00,3.00,false' && spot(one, 2.05, 3) === '2.05,3.00,false'
+      && spot(two, 0, 3) === '17.90,3.00,false' && spot(wallsOf([shellAt(0, true, 0.1)]), 0, -4) === '0.00,-1.10,true', [spot(one, 9, 5), spot(one, -9, 50), spot(two, 0, 3)].join(' '));
+  check('the last view of a path stops while the smallest thing it draws is still on the glass', scale.boundsFor(down, 'crystal', true).least >= 0.5 * Math.min(scale.metresOf(down[down.length - 1])!, ...down[down.length - 1].features.map((x) => x.metres)));
+  const across = (path: Stop['path'], span: number | null) => scale.landing(ladder, path, span);
+  check('a change of path keeps the glass where the new one has a size near it, and opens on its first view where it has none',
+    across('contents', 5e-10)?.stop.id === 'molecule' && across('contents', 5e-10)?.near === true && across('contents', 20)?.stop.id === 'stream' && across('site', 20)?.stop.id === 'fence' && across('construction', null)?.stop.id === 'vessel' && across('calculation', 1) === null);
+  const empty = (id: string, span: number) => scale.emptyBetween(down, id, span);
+  check('a wide gap in the record is told from both its sides, past a view without a length, and nowhere else',
+    empty('wall', 1e-4)?.from === 0.01 && empty('wall', 1e-4)?.to === 3e-10 && empty('wall', 1e-4)?.way === 1 && empty('crystal', 1e-7)?.way === -1 && empty('wall', 0.009) === null && empty('vessel', 3) === null && empty('metal', 1e-5) === null,
+    JSON.stringify([empty('wall', 1e-4), empty('crystal', 1e-7)]));
+  check('a length is said in the unit a person would use', [scale.lengthWords(21.812), scale.lengthWords(0.0111125), scale.lengthWords(3.12e-10), scale.lengthWords(1.2756e7), scale.lengthWords(1.496e11), scale.lengthWords(0)].join() ===
+    '21.8 m,11.1 mm,0.312 nm,12,800 km,150 million km,0 m', [scale.lengthWords(21.812), scale.lengthWords(0.0111125), scale.lengthWords(3.12e-10), scale.lengthWords(1.2756e7), scale.lengthWords(1.496e11), scale.lengthWords(0)].join());
+  const tenths = scale.ticks(-3, 3, true);
+  check('the ruler marks each power of ten, and 2 and 5 in each where they are asked for', scale.ticks(-3, 3, false).length === 7 && tenths.length === 19 && tenths.filter((t) => t.kind === 'part').every((t) => /^[25]/.test(t.at.toExponential())));
+
+  // The store, over a stand-in service.
+  const { useScale } = await import('../src/workspace/scale/store');
+  const { useSheet } = await import('../src/workspace/state');
+  const real = globalThis.fetch;
+  const asked: string[] = [];
+  globalThis.fetch = (async (url: string) => (asked.push(String(url)), new Response(JSON.stringify(ladder), { headers: { 'Content-Type': 'application/json' } }))) as typeof fetch;
+  const before = useSheet.getState();
+  const unit: import('../src/lib/sheet').FlowsheetSheet = {
+    recordId: 'run-a', title: 'A placeholder plant', source: '', origin: 'run', runId: null, plant: null, configuration: null, scenarioId: null, scenarioTitle: null, simulator: null, sffVersion: null,
+    provenance: null, runnable: false, notRunnable: null, valid: true, areas: [], components: [], findings: [], mainRoute: null, recycles: [], results: [], streams: [], units: [], loops: [],
+  };
+  const Z = () => useScale.getState();
+  const still = () => JSON.stringify(Object.entries(useSheet.getState()).filter(([, v]) => typeof v !== 'function' && !(v instanceof Set)));
+  try {
+    useSheet.setState({ project: 'proof', sheet: unit });
+    const left = still();
+    await Z().open({ ref: 'unit:V1', way: 'in', path: 'construction' });
+    check('a look inside opens the first view of the path, asked for by its ref', Z().stop === 'vessel' && asked.length === 1 && asked[0].endsWith('/api/flowsheets/run-a/scales?ref=unit%3AV1'), `${Z().stop} ${asked}`);
+    Z().look({ ...Z().cam, span: 0.004 });
+    const [near, kept] = [Z().stop, Z().cam.span];
+    check('the glass hands over as it closes in, and the step is on the trail', near === 'internals' && Z().trail.length === 1, `${near} ${kept}`);
+    Z().setAuto(false);
+    for (const span of [1e-9, 1e6, 0.5]) Z().look({ cx: 0, cy: 0, span });
+    check('a held view stays through every size', Z().stop === 'internals' && Z().cam.span === 0.5);
+    Z().look({ cx: 0, cy: 0, span: 2e7 });
+    Z().setAuto(true);
+    check('Auto taken up again goes to the view that belongs at that width, and Back returns', Z().stop === 'earth' && Z().trail.length === 2, String(Z().stop));
+    Z().back();
+    Z().fit();
+    Z().to('earth');
+    Z().setPath('contents');
+    check('a jump and a change of path are steps Back retraces', Z().stop === 'stream' && Z().landed === 'contents opens on stream.', String(Z().stop));
+    Z().back();
+    const one = Z().stop;
+    Z().back();
+    const two = Z().stop;
+    Z().back();
+    check('one at a time, to the view that was opened first', one === 'earth' && two === 'internals' && Z().stop === 'vessel' && Z().trail.length === 0, `${one} ${two} ${Z().stop}`);
+    Z().to('atmosphere');
+    useSheet.setState({ side: 'postdoc', sideOpen: !useSheet.getState().sideOpen });
+    Z().close();
+    check('the way home gives back the sheet exactly as it was left', Z().stop === null && still() === left);
+    await Z().open({ ref: null, way: 'out' });
+    check('the plant opens on its fence, with the ladder of the plant', Z().stop === 'fence' && asked.length === 2 && !asked[1].includes('ref='), `${Z().stop} ${asked[1]}`);
+    useSheet.setState({ project: 'another', sheet: null });
+    check('another project takes the ladder, the trail and the view with it', Z().stop === null && Z().ladder === null && Z().trail.length === 0 && Z().project === 'another');
+  } finally {
+    globalThis.fetch = real;
+    useSheet.setState(before, true);
+  }
+}
+{
+  // What a person keeps of the plant's surroundings goes to the project the way a pin does.
+  const { draftProblems, emptyDraft, recordOf: contextRecordOf } = await import('../src/lib/contexts');
+  const { readNumber } = await import('../src/lib/numbers');
+  const S = () => useStore.getState();
+  const was = S().contexts;
+  const draft = { ...emptyDraft('site'), name: 'A placeholder yard', source: 'A placeholder survey', span: '1,200', spanUnit: 'm', latitude: '−10.5', longitude: '20', standing: 'assumed' as const, readings: [{ label: 'Mean air temperature', value: '9.5', unit: 'degC', period: '' }] };
+  const row = contextRecordOf(draft, 'ctx-1', 'A. Placeholder', '2026-12-01T00:00:00Z');
+  check('a context record keeps the numbers its form was given, each with its unit', row.span?.value === 1200 && row.span.unit === 'm' && row.latitude === -10.5 && row.readings?.[0].value === 9.5 && row.readings[0].unit === 'degC' && row.standing === 'assumed' && row.by === 'A. Placeholder', JSON.stringify(row));
+  const wants = Object.keys(draftProblems(emptyDraft('site')));
+  check('and is held back until it has a name, a source and an answer on its standing', ['name', 'source', 'standing'].every((k) => wants.includes(k)) && Object.keys(draftProblems(draft)).length === 0, wants.join());
+  check('a number is read as one, and words are none', readNumber('1,200') === 1200 && readNumber('−3.5') === -3.5 && Number.isNaN(readNumber('about 3')) && Number.isNaN(readNumber('')));
+  check('a comma that groups no thousands is refused', ['0,128', '1234,567', '-0,125', '1,20'].every((t) => Number.isNaN(readNumber(t))) && readNumber('51,507,000') === 51507000);
+  check('and the form says so before it keeps a size', !!draftProblems({ ...emptyDraft('city'), name: 'A', source: 'B', span: '0,125' }).span);
+  const moved = changes({ ...EMPTY_STATE, contexts: [row] }, { ...EMPTY_STATE, contexts: [] }, 'p', 'A. Placeholder');
+  check('a record taken away is one write, and a load brings back what the project keeps', moved.length === 1 && moved[0].kind === 'contexts' && moved[0].id === 'ctx-1' && applyEntries({ ...EMPTY_STATE, contexts: [row] }, moved).contexts.length === 0, JSON.stringify(moved));
+  S().applyProjectState({ ...EMPTY_STATE, contexts: [row] });
+  check('the project’s context records load into the page', S().contexts.length === 1 && S().contexts[0] === row);
+  useStore.setState({ contexts: was });
+  check('the subscriber that sends the project’s rows compares its context records', readFileSync(join(import.meta.dirname, '../src/store.ts'), 'utf8').includes('s.contexts === prev.contexts'));
+}
+
+// ── a draft, its run and the comparison ─────────────────────────────────
+//
+// A draft holds proposed values over a run that stays as it is. Its history takes one step an edit, a run is asked for
+// once, a refusal keeps every value, and two runs are compared by numbers their records state.
+{
+  const { useSheet, draftOf } = await import('../src/workspace/state');
+  const { differenceOf, limitsOf, pairsAt } = await import('../src/workspace/compare');
+  type Sheet = import('../src/lib/sheet').FlowsheetSheet;
+  type Value = import('../src/lib/sheet').SheetValue;
+  const W = () => useSheet.getState();
+  const was = W();
+  const reviewer = useStore.getState().reviewer;
+  const real = globalThis.fetch;
+  const sheetOf = (runId: string, plant = 'placeholder'): Sheet => ({
+    recordId: `rec-${runId}`, title: 'A placeholder plant', source: '', origin: 'run', runId, plant, configuration: null, scenarioId: 'ssc-base', scenarioTitle: null, simulator: null, sffVersion: null,
+    provenance: null, runnable: true, notRunnable: null, valid: true, areas: [], components: [], findings: [], mainRoute: null, recycles: [], results: [], streams: [], units: [], loops: [],
+  });
+  const put = (value: number, visit?: string, key = 'unit.V1.T') => W().startChange({ key, label: key, value, unit: 'K', written: 'K', base: 300, estimate: null }, visit);
+  const values = () => draftOf(W())?.changes.map((c) => c.value).join();
+  try {
+    useStore.setState({ reviewer: 'A. Placeholder' });
+    useSheet.setState({ project: 'drafts', sheet: sheetOf('r1'), recordId: 'rec-r1', drafts: {}, scenarios: [], runs: [], compare: null });
+    put(301, 'keys/1');
+    put(302, 'keys/1');
+    put(303, 'keys/1');
+    put(5, undefined, 'unit.V2.T');
+    check('arrow keys pressed together are one step of the draft’s history', draftOf(W())!.past.length === 2 && values() === '303,5', `${draftOf(W())!.past.length} ${values()}`);
+    W().resetAll();
+    const cleared = values();
+    W().undo();
+    check('putting every input back is one step, and Undo brings them all back', cleared === '' && values() === '303,5');
+    W().undo();
+    W().undo();
+    const none = values();
+    W().redo();
+    check('Undo reaches the baseline and Redo leaves it again', none === '' && values() === '303', `${none} | ${values()}`);
+    W().resetChange('unit.V1.T');
+    check('one input put back at its baseline leaves the draft', values() === '');
+    W().undo();
+
+    // A draft under review gives the panel to whatever a person goes to next, and waits with its values.
+    const vessel = (id: string) => ({ id, type: 'Placeholder', name: null, area: 'A', glyph: 'vessel', inlets: [], outlets: [], properties: [], findings: [] }) as unknown as Sheet['units'][number];
+    useSheet.setState({ sheet: { ...sheetOf('r1'), units: [vessel('V1'), vessel('V2')] }, scope: { area: null, grouped: false } });
+    const held = values();
+    const shown = (go: () => void) => (W().set({ reviewing: true, side: 'inspector', sideOpen: true }), go(), `${W().sel} ${W().reviewing}`);
+    const [found, picked, linked] = [shown(() => W().goTo('unit:V1')), shown(() => W().select('unit:V2')), shown(() => W().goTo('unit:V1', { keepReview: true }))];
+    check('a unit gone to while a draft is under review takes the panel, a link inside the review keeps it, and the draft holds its values',
+      found === 'unit:V1 false' && picked === 'unit:V2 false' && linked === 'unit:V1 true' && values() === held, `${found} | ${picked} | ${linked} | ${values()}`);
+    const traced = () => W().set({ sel: 'unit:V1', value: 'unit:V1:duty.duty', reviewing: false });
+    traced();
+    W().goTo('unit:V1');
+    const kept = W().value;
+    traced();
+    W().goTo('unit:V1', { itself: true });
+    check('Find lands on the unit itself when one of its values is open, and a tag in the trace leaves the trace open', kept === 'unit:V1:duty.duty' && W().value === null && W().sel === 'unit:V1', `${kept} ${W().value}`);
+    useSheet.setState({ sheet: sheetOf('r1'), sel: null, past: [], reviewing: false });
+
+    // A link to the record on the sheet lands at once. What a person chooses while the project's lists are still on
+    // their way stays chosen when they come.
+    {
+      const linked: Sheet = { ...sheetOf('r9'), units: [vessel('V1'), vessel('V2')] };
+      let answer = () => {};
+      const lists = new Promise<void>((go) => (answer = go));
+      globalThis.fetch = (async (url: string) => {
+        const drawing = /\/sheet$/.test(String(url).split('?')[0]);
+        if (!drawing) await lists;
+        return new Response(JSON.stringify(drawing ? linked : []), { headers: { 'Content-Type': 'application/json' } });
+      }) as typeof fetch;
+      const [project, sheet, recordId] = [W().project, W().sheet, W().recordId];
+      useSheet.setState({ project: 'linked', sheet: linked, recordId: linked.recordId, sel: 'unit:V2', runs: [], records: [], scenarios: [] });
+      const landed = W().arrive('linked', linked.recordId, { sel: null, value: null });
+      await new Promise((go) => setTimeout(go, 20));
+      const atOnce = W().sel;
+      W().goTo('unit:V1');
+      answer();
+      await landed;
+      await new Promise((go) => setTimeout(go, 20));
+      check('a link to the record on the sheet lands at once, and a unit chosen before the lists come stays chosen', atOnce === null && W().sel === 'unit:V1', `${atOnce} ${W().sel}`);
+      globalThis.fetch = real;
+      useSheet.setState({ project, sheet, recordId, sel: null, past: [], runs: [], records: null, scenarios: [] });
+    }
+
+    const sent: string[] = [];
+    let refuse = '';
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+      const to = String(url);
+      if (init?.method === 'POST') sent.push(to);
+      const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+      if (/\/run$/.test(to)) return refuse ? reply({ detail: refuse }, 422) : reply({ run: { id: 'r2' } });
+      if (init?.method === 'POST') return reply({ id: 'ssc-new', title: 'The alternative' });
+      return reply(/scenarios$/.test(to) ? [{ id: 'ssc-base', values: [] }] : []);
+    }) as typeof fetch;
+    refuse = 'V1 could not be solved at this temperature';
+    await W().runDraft();
+    check('a refused run keeps the draft and the service’s own words', draftOf(W())?.status === 'refused' && draftOf(W())?.cut === false && values() === '303' && draftOf(W())!.problem!.includes(refuse), JSON.stringify(draftOf(W())));
+    refuse = '';
+    sent.length = 0;
+    await Promise.all([W().runDraft(), W().runDraft()]);
+    check('a second press asks for no second run', sent.filter((u) => /\/run$/.test(u)).length === 1 && draftOf(W())?.status === 'done' && draftOf(W())?.resultRunId === 'r2', sent.join());
+    check('and the run it started from is still the one on the sheet', W().sheet?.runId === 'r1' && W().recordId === 'rec-r1');
+  } finally {
+    globalThis.fetch = real;
+    useSheet.setState(was, true);
+    useStore.setState({ reviewer });
+  }
+
+  const value = (v: number | null, unit = 'kg/hr'): Value => ({ ref: 'result:x', label: 'x', value: v, unit }) as Value;
+  const moved = differenceOf({ a: value(8), b: value(10) }, 'recorded');
+  check('a difference is the alternative minus the baseline, with its share of the baseline', moved.kind === 'moved' && moved.up && moved.share === '+25 %' && moved.exact === '10 − 8 = 2 kg/hr', JSON.stringify(moved));
+  const zero = differenceOf({ a: value(0), b: value(10) }, 'recorded');
+  check('a baseline of zero gives an amount and no percent', zero.kind === 'moved' && zero.zero && zero.share === null, JSON.stringify(zero));
+  const lone = differenceOf({ a: value(null), b: value(0) }, 'recorded');
+  check('a zero is a reading and a missing value is none: the side that states it is named', lone.kind === 'one' && lone.in === 'alternative', JSON.stringify(lone));
+  const duty = (v: number): Value => ({ ref: 'unit:V1:derived.duty', label: 'Heat duty', value: v, unit: 'kW' }) as Value;
+  const cooled = differenceOf({ a: duty(-20), b: duty(-25) }, 'recorded');
+  check('a duty that takes out more heat reads as more cooling', cooled.kind === 'moved' && cooled.up && cooled.share === '+25 %' && cooled.by === '5 kW more cooling', JSON.stringify(cooled));
+  const turned = differenceOf({ a: duty(-20), b: duty(5) }, 'recorded');
+  check('and one that turns from cooling to heating keeps its signed amount', turned.kind === 'moved' && turned.up && turned.by.startsWith('+25'), JSON.stringify(turned));
+  const used = (v: number, unit = 'kJ/hr', agent = 'cold'): Value => ({ ref: `unit:V1:utility.${agent}`, label: `${agent} used`, value: v, unit }) as Value;
+  const colder = differenceOf({ a: used(-20), b: used(-25) }, 'recorded');
+  check('so does the heat a unit gives to one utility, by its size and with no word for the way it goes', colder.kind === 'moved' && colder.up && colder.share === '+25 %' && colder.by === '5 kJ/h more', JSON.stringify(colder));
+  {
+    const column = (steam: number, water: number) => ({ ...sheetOf('r1'), units: [{ id: 'V1', duty: duty(steam + water), costs: { installed: null }, values: [value(3), used(steam, 'kJ/hr', 'steam'), used(water)] }] }) as unknown as Sheet;
+    const at = pairsAt({ base: column(30, -20), other: column(34, -25) }, 'unit:V1');
+    const net = differenceOf(at[0], 'recorded');
+    check('a unit that heats and cools has a net duty, with the two it is made of right under it', net.kind === 'moved' && net.by === '1 kW less net heating' && at.map((x) => x.label).join() === 'Heat duty,steam used,cold used,x', `${JSON.stringify(net)} ${at.map((x) => x.label).join()}`);
+    const plain = pairsAt({ base: column(0, -20), other: column(0, -25) }, 'unit:V1');
+    check('one that only cools has a duty of its own', !plain[0].net, JSON.stringify(plain[0]));
+  }
+  const { impossible, inputWords, outsideBounds, stepOf } = await import('../src/workspace/inputs');
+  check('a count goes up by one, and a number that counts nothing by about a fiftieth', stepOf(2, 'unit.X1.N_shells') === 1 && stepOf(4, 'unit.R1.N') === 1 && stepOf(500, 'unit.X1.furnace_pressure') === 10 && stepOf(1.4, 'unit.D1.Nu') !== 1);
+  const shells = { key: 'unit.X1.N_shells', unit: '', label: 'X1: N_shells', min: null, max: null, boundsReason: '' } as unknown as Parameters<typeof outsideBounds>[0];
+  check('and a part of one is told', /2\.5 is no whole number/.test(outsideBounds(shells, 2.5, 'plant', 2) ?? '') && outsideBounds(shells, 3, 'plant', 2) === null);
+  const kelvin = { key: 'unit.V1.T', unit: 'K', label: 'V1 temperature' };
+  check('a temperature at or under absolute zero is refused before a run', !!impossible(kelvin, 0) && !!impossible(kelvin, -5) && !impossible(kelvin, 268));
+  const hours = { key: 'unit.X1.tau', unit: 'hr', label: 'X1: residence time' };
+  const press = { key: 'unit.X1.P', unit: 'Pa', label: 'X1: P' };
+  check('so is a time below zero and a pressure with none left, while no time at all and a pressure difference stand',
+    !!impossible(hours, -1) && !impossible(hours, 0) && !!impossible(press, 0) && !impossible(press, 1) && !impossible({ key: 'unit.X1.dP', unit: 'Pa', label: 'X1: dP' }, -1));
+  const said = [315.9, 321.15, 0.05158702927].map((v, i) => inputWords(v, { key: 'x', unit: i < 2 ? 'K' : 'USD/kg' }, 'plant')).join();
+  check('an input stands as it was typed, and a longer number is rounded', said === '42.75 °C,48.0 °C,$0.05159/kg', said);
+  check('two units are never subtracted', differenceOf({ a: value(1), b: value(1, 'K') }, 'recorded').kind === 'units');
+  const c = { base: sheetOf('r1'), other: sheetOf('r2', 'another'), baseReport: null, otherReport: null } as unknown as Parameters<typeof limitsOf>[0];
+  const apart = limitsOf(c, [], []);
+  check('two plants are told apart in words, and no cause is claimed', apart.clear === null && /different plants/.test(apart.list[0]), JSON.stringify(apart));
+}
+
+{
+  // The weather view: a record's temperatures and the run's own, on one axis, in one unit.
+  const { axisOf, celsius, placed, takenBy } = await import('../src/workspace/scale/outward/Weather');
+  const { prettyUnit, inUnits } = await import('../src/workspace/format');
+  check('the service’s words are read in the units of the sheet, and a difference of two temperatures stays one',
+    inUnits('1,000,000 kg/hr enters at 283.15 K', 'plant') === '1,000 t/h enters at 10.0 °C' && inUnits('-7,200 kJ/hr', 'plant') === '−2 kW' && inUnits('283.15 K', 'plant', true) === '10.0 °C'
+      && inUnits('10 K apart', 'plant') === '10 K apart' && inUnits('5 m3/hr', 'plant') === '5 m³/h' && inUnits('1,000,000 kg/hr', 'recorded') === '1,000,000 kg/h');
+  const { paired, putIn } = await import('../src/workspace/format');
+  const eq = (text: string) => putIn(text, 'plant');
+  check('an equation’s numbers are read in the units of the sheet: a sum on the unit of its largest term, a share of one amount as an amount',
+    eq('0.5 × 7,200,000 kJ/hr') === '0.5 × 2 MW' && eq('7,200,000 − 360,000 kJ/hr') === '2 − 0.1 MW' && eq('−(3,600) kJ/hr') === '−(1) kW' && eq('4,000 + 500 kg/hr') === '4 + 0.5 t/h', [eq('0.5 × 7,200,000 kJ/hr'), eq('7,200,000 − 360,000 kJ/hr'), eq('−(3,600) kJ/hr'), eq('4,000 + 500 kg/hr')].join(' | '));
+  check('any other form of equation, and one read in the record’s own units, stays as the service wrote it',
+    eq('2 kW/m²/K × 3 m² × 4 K × 3,600 s/hr') === '2 kW/m²/K × 3 m² × 4 K × 3,600 s/hr' && eq('(3 + 4) / 2 kJ/hr') === '(3 + 4) / 2 kJ/h' && putIn('7,200 − 3,600 kJ/hr', 'recorded') === '7,200 − 3,600 kJ/h');
+  const pair = (a: string, b: string, unit = 't/h') => paired({ text: a, unit }, { text: b, unit }).map((x) => x.text).join();
+  check('two readings set side by side stand at the same places, as far as four figures carry them',
+    pair('10', '10.25') === '10.00,10.25' && pair('−4.5', '−4.125') === '−4.500,−4.125' && pair('1,200', '980.5') === '1,200,980.5' && pair('yes', '2.5') === 'yes,2.5', [pair('10', '10.25'), pair('−4.5', '−4.125'), pair('1,200', '980.5')].join(' | '));
+  const { caught, loopFrom } = await import('../src/workspace/lasso');
+  const round = Array.from({ length: 24 }, (_, i) => ({ x: 100 + 60 * Math.cos((i * Math.PI) / 12), y: 100 + 60 * Math.sin((i * Math.PI) / 12) }));
+  const unit = (x: number, y: number) => ({ x: x - 20, y: y - 20, w: 40, h: 40 });
+  check('a loop drawn round a unit catches it wherever the hand set out from, and leaves the one beside it',
+    caught(unit(100, 100), loopFrom(round)) && caught(unit(100, 100), loopFrom([...round.slice(9), ...round.slice(0, 9)])) && !caught(unit(190, 100), loopFrom(round)));
+  check('a drag from corner to corner reads as the box between them', caught(unit(100, 100), loopFrom([{ x: 40, y: 40 }, { x: 90, y: 91 }, { x: 160, y: 160 }])) && !caught(unit(190, 60), loopFrom([{ x: 40, y: 40 }, { x: 160, y: 160 }])));
+  check('a temperature reads in °C whatever unit it was written in, and another kind of value is none',
+    celsius(273.15, 'K') === 0 && celsius(32, 'degF') === 0 && celsius(5, '°C') === 5 && celsius(5, '%') === null && celsius('5', 'K') === null);
+  const loop = (id: string, kind: string, supply: number | null, back: number | null) => ({ id, label: `${id} loop`, kind,
+    supply: supply === null ? null : { value: supply, unit: 'K' }, return: back === null ? null : { value: back, unit: 'K' } });
+  const taken = takenBy({ loops: [loop('Two', 'cooling', 283.15, 293.15), loop('Steam', 'heating', 400, null), loop('One', 'cooling', 278.15, null), loop('Bare', 'cooling', null, null)] } as unknown as Parameters<typeof takenBy>[0]);
+  check('the run’s cooling services stand coldest first, a heating one and one with no stated supply left out',
+    taken.map((x) => `${x.label} ${x.from.toFixed(0)} ${x.to === null ? '-' : x.to.toFixed(0)}`).join() === 'One 5 -,Two 10 20', JSON.stringify(taken));
+  const axis = axisOf([7, 24, 37]);
+  check('the axis holds every temperature with room at both ends', axis.low < 7 && axis.high > 37 && (axis.high - axis.low) / axis.step <= 10, JSON.stringify(axis));
+  // The words of three readings close together: none over another, and no line to the axis through words beneath it.
+  const near = [{ x: 368, long: 160 }, { x: 608, long: 156 }, { x: 676, long: 122 }];
+  const at = placed(near, 256, 1022);
+  check('a reading’s line to the axis passes no other reading’s words', near.every((m, i) => near.every((o, j) => i === j || !(at[i].row > at[j].row && m.x > at[j].left && m.x < at[j].left + o.long)
+    && !(at[i].row === at[j].row && at[i].left < at[j].left + o.long && at[j].left < at[i].left + m.long))), JSON.stringify(at));
+  check('a reading alone stands centred on its line', placed([{ x: 600, long: 100 }], 0, 1000)[0].left === 550);
+  check('an area’s unit takes its raised two', prettyUnit('km2') === 'km²' && prettyUnit('m2') === 'm²' && prettyUnit('m3/hr').startsWith('m³/h'));
+}
+
+{
+  // A comparison's drawing answers the value the person came from, beside what was set.
+  const { askedOf, diffsOf, marksOf } = await import('../src/workspace/marks');
+  type C = Parameters<typeof askedOf>[0];
+  const sheet = (duty: number, held: number) => ({ plant: 'one', findings: [], streams: [], units: [{ id: 'X1', costs: { installed: null }, duty: { ref: 'unit:X1:derived.duty', value: duty, unit: 'MW' }, values: [{ ref: 'unit:X1:design.T', value: held, unit: 'K' }] }] });
+  const pair = (value: string | null, other = sheet(-4, 300)) => ({ base: sheet(-2, 310), other, before: { view: { value } } }) as unknown as C;
+  const asked = askedOf(pair('unit:X1:derived.duty'), 'plant');
+  check('the value a person compared from stands on its unit with both readings', asked?.ref === 'unit:X1' && /^−2(\.0+)? → −4(\.0+)? MW$/.test(asked.badge.text), JSON.stringify(asked));
+  check('with nothing open, or the same in both, it says nothing more', askedOf(pair(null), 'plant') === null && askedOf(pair('unit:X1:derived.duty', sheet(-2, 300)), 'plant') === null);
+  const c = pair('unit:X1:design.T');
+  const held = diffsOf(c, 'process', 'massFlow', 'plant');
+  const set = [{ key: 'X1.T', target: 'unit:X1', label: 'T', unit: 'K', a: 310, b: 300 }] as unknown as Parameters<typeof marksOf>[5];
+  const marks = marksOf(c.other, [], held, new Set(), 0, set, 'plant');
+  check('an input a person had open is told once, as what was set', held.size === 1 && marks.set.size === 1 && marks.diff.size === 0, JSON.stringify([[...held], [...marks.set]]));
+}
+
+{
+  // A loop's drawing pipes the units that take the agent, and stands the others in a frame with no line to them.
+  const { loopPlan } = await import('../src/workspace/loopPlan');
+  type P = Parameters<typeof loopPlan>;
+  const user = (unitId: string, more: object = {}) => ({ unitId, duty: { ref: `unit:${unitId}:utility.water`, value: -5, unit: 'MW' }, share: 0.5, flow: null, counted: true, saves: false, words: null, ...more });
+  const loop = { id: 'water', kind: 'cooling', supplier: 'W1', supply: null, return: null, users: [user('E1'), user('E2'), user('N1', { saves: true, share: null }), user('B1', { counted: false, share: null })] };
+  const sheet = { units: ['W1', 'E1', 'E2', 'N1', 'B1'].map((id) => ({ id, type: 'Placeholder', symbol: 'package', values: [] })) };
+  const plan = loopPlan(sheet as unknown as P[0], loop as unknown as P[1], 1.5);
+  const seat = (id: string) => plan.nodes.find((n) => n.ref === `unit:${id}`)?.user;
+  const lined = new Set(plan.pipes.flatMap((p) => p.line?.users ?? []));
+  check('what heat integration saves is drawn beside its loop, with no pipe to it',
+    plan.nodes.length === 5 && [...lined].sort().join() === 'E1,E2' && !seat('N1')!.counted && !seat('B1')!.counted && seat('N1')!.words.join() !== seat('B1')!.words.join(), JSON.stringify([[...lined], seat('N1'), seat('B1')]));
+}
+
+{
+  // Two splitters, each with a pipe to two vessels: pipes turn between the same columns, and none hides another's bend.
+  const { layered } = await import('../src/workspace/layout');
+  const unit = (id: string, h: number) => ({ id, w: 60, h, band: [10, h - 10] as [number, number] });
+  const at = layered([unit('F', 50), unit('G', 50), unit('S1', 50), unit('S2', 50), unit('V', 110), unit('W', 110), unit('P', 60)],
+    [['F', 'S1'], ['G', 'S2'], ['S1', 'V'], ['S1', 'W'], ['S2', 'V'], ['S2', 'W'], ['P', 'V'], ['V', 'W']].map(([from, to]) => ({ id: `${from}-${to}`, from, to, main: to === 'V' && from === 'P' })), { aspect: 1.6 });
+  const runs = [...at.routes.values()].flatMap((r) => r.points.slice(1).map((b, i) => ({ id: r.id, a: r.points[i], b })));
+  const hidden = runs.flatMap((h) => runs.filter((v) => {
+    if (v.id === h.id || h.a.y !== h.b.y || v.a.x !== v.b.x) return false;
+    const [l, r, t, b] = [Math.min(h.a.x, h.b.x), Math.max(h.a.x, h.b.x), Math.min(v.a.y, v.b.y), Math.max(v.a.y, v.b.y)];
+    return v.a.x > l + 0.5 && v.a.x < r - 0.5 && h.a.y > t + 0.5 && h.a.y < b - 0.5 && Math.min(v.a.x - l, r - v.a.x, h.a.y - t, b - h.a.y) < 9;
+  }).map((v) => `${h.id} over ${v.id}`));
+  check('no crossing falls on the bend of a pipe', hidden.length === 0, hidden.join(', '));
+  const steps = [...at.routes.values()].filter((r) => r.points.some((p, i) => i > 0 && i + 2 < r.points.length && p.x === r.points[i + 1].x && Math.abs(p.y - r.points[i + 1].y) < 8)).map((r) => r.id);
+  check('no pipe takes a step too small to read as a bend', steps.length === 0, steps.join(', '));
+}
+
+{
+  // Whole-plant views of dense plants: every pipe on a line of its own, square, and clear of every name and its reading.
+  const { overview } = await import('../src/workspace/overview');
+  const { endWidth, LEADING } = await import('../src/workspace/text');
+  type O = Parameters<typeof overview>;
+  const wrong: string[] = [];
+  for (let seed = 1; seed <= 12; seed++) {
+    let x = seed * 7919;
+    const upTo = (n: number) => (x = (x * 48271) % 2147483647) % n;
+    const ids = Array.from({ length: 5 + (seed % 6) }, (_, i) => `A${i}`);
+    const stream = (key: string, name: string) => ({ key, id: key, name });
+    const ties: { id: string; from: string | null; to: string | null; streams: ReturnType<typeof stream>[]; main: boolean; returns: boolean }[] = [];
+    const main = ids.slice(0, 4);
+    main.slice(1).forEach((to, i) => ties.push({ id: `m${i}`, from: main[i], to, streams: [stream(`m${i}`, 'm')], main: true, returns: false }));
+    for (let i = 0; i < ids.length + 3; i++) {
+      const [from, to] = [ids[upTo(ids.length)], ids[upTo(ids.length)]];
+      if (from !== to && !ties.some((t) => t.from === from && t.to === to)) ties.push({ id: `t${i}`, from, to, streams: [stream(`t${i}`, 't')], main: false, returns: false });
+    }
+    for (const id of ids) for (let i = 0; i < 4; i++) if (upTo(3)) ties.push({ id: `e${id}${i}`, from: i % 2 ? id : null, to: i % 2 ? null : id, streams: [stream(`e${id}${i}`, upTo(2) ? 'a name in two lines' : 'short')], main: false, returns: false });
+    const sheet = { areas: ids.map((id) => ({ id, label: id, unitIds: [`U${id}`], leading: [] })), units: ids.map((id) => ({ id: `U${id}`, area: id, type: 'Placeholder', symbol: 'package' })), streams: [], mainRoute: { unitIds: main.map((id) => `U${id}`), streamKeys: [] } };
+    for (const aspect of [1.25, 1.75]) {
+      const plan = overview(sheet as unknown as O[0], ties as unknown as O[1], aspect);
+      const said = `${seed} at ${aspect}`;
+      const runs = plan.pipes.flatMap((p) => p.points.slice(1).map((b, i) => ({ id: p.id, a: p.points[i], b })));
+      const span = (g: (typeof runs)[number], k: 'x' | 'y') => [Math.min(g.a[k], g.b[k]), Math.max(g.a[k], g.b[k])];
+      for (const g of runs) if (Math.abs(g.a.x - g.b.x) > 0.5 && Math.abs(g.a.y - g.b.y) > 0.5) wrong.push(`${said}: ${g.id} slants`);
+      runs.forEach((g, i) => runs.slice(i + 1).forEach((o) => {
+        for (const [k, n] of [['x', 'y'], ['y', 'x']] as const) {
+          if (g.id === o.id || span(g, k)[1] - span(g, k)[0] > 0.5 || span(o, k)[1] - span(o, k)[0] > 0.5 || Math.abs(g.a[k] - o.a[k]) > 4) continue;
+          if (Math.min(span(g, n)[1], span(o, n)[1]) - Math.max(span(g, n)[0], span(o, n)[0]) > 4) wrong.push(`${said}: ${g.id} on the line of ${o.id}`);
+        }
+      }));
+      const ends = plan.nodes.filter((n) => n.kind === 'end').map((n) => {
+        const w = endWidth(n.lines!, 1.75) - 18;
+        const top = n.at! - (n.lines!.length * LEADING * 1.75) / 2;
+        const left = n.side === 'in' ? n.box.x + n.box.w - 12 - w : n.box.x + 14;
+        return { id: n.id, x0: left, x1: left + w, y0: top, y1: top + (n.lines!.length + 1) * LEADING * 1.75 };
+      });
+      ends.forEach((e, i) => {
+        for (const o of ends.slice(i + 1)) if (Math.min(e.x1, o.x1) > Math.max(e.x0, o.x0) && Math.min(e.y1, o.y1) > Math.max(e.y0, o.y0)) wrong.push(`${said}: ${e.id} over ${o.id}`);
+        for (const g of runs) if (span(g, 'x')[1] > e.x0 && span(g, 'x')[0] < e.x1 && span(g, 'y')[1] > e.y0 && span(g, 'y')[0] < e.y1) wrong.push(`${said}: ${g.id} through ${e.id}`);
+      });
+    }
+  }
+  check('in a whole-plant view every pipe keeps a line of its own, square, and clear of the names and their readings', wrong.length === 0, `${wrong.length}: ${wrong.slice(0, 6).join('; ')}`);
+}
+
+{
+  // From far off, tags and readings take turns: none stands on another, and the unit in hand keeps its own.
+  const { crowded } = await import('../src/workspace/place');
+  type Q = Parameters<typeof crowded>;
+  const unit = (id: string, x: number) => ({ id, ref: `unit:${id}`, kind: 'unit', label: id, unit: { id }, box: { x, y: 0, w: 40, h: 40 }, body: { x, y: 0, w: 40, h: 40 } });
+  const plan = { nodes: [unit('LONG-ONE', 0), unit('LONG-TWO', 60), unit('L3', 400)], pipes: [], frames: [{}], loop: undefined } as unknown as Q[0];
+  const [view, marks] = [{ lens: 'process', unit: () => null, pipe: () => ({}) } as unknown as Q[1], { diff: new Map(), set: new Map() } as unknown as Q[4]];
+  const left = (s: number, first: string | null) => [...crowded(plan, view, s, false, marks, first)].join();
+  check('a tag with no room waits for a closer view, and the unit in hand keeps its tag', left(1, null) === '' && left(2.4, null) === 'LONG-TWO' && left(2.4, 'unit:LONG-TWO') === 'LONG-ONE', [left(1, null), left(2.4, null), left(2.4, 'unit:LONG-TWO')].join(' | '));
 }
 
 console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ The project rows are sent as the page changes them, and kept until the service answers; a refusal is never an outage.');

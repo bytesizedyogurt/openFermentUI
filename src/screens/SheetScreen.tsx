@@ -1,0 +1,356 @@
+// The project's first screen: one plant as a drawing, with everything the record says of it a selection away
+// (ADR-019). The drawing keeps its place while panels, lenses, traces and comparisons come and go over it.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BookOpen, FileUp, FlaskConical, Loader2, PanelRightClose, Sheet as SheetIcon, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { useStore } from '@/store';
+import { href, navigate } from '@/router';
+import { cx } from '@/components/ui';
+import { parseRef, targetOf } from '@/lib/sheet';
+import { askAbout } from '@/workspace/bits';
+import { Canvas, type CanvasHandle, type Insets } from '@/workspace/Canvas';
+import { AskEntry, CameraCluster, EdgeTabs, FootBar, LENSES, Legend, StatusBar, TitleBar, ToolStrip, titleRoom } from '@/workspace/Chrome';
+import { ComparePanel } from '@/workspace/ComparePanel';
+import { DraftLine } from '@/workspace/DraftLine';
+import { DraftReview } from '@/workspace/DraftReview';
+import { follow, neighbours, realRef } from '@/workspace/graph';
+import { HeldPin } from '@/workspace/HeldPin';
+import { Inspector } from '@/workspace/Inspector';
+import { useStepFocus } from '@/workspace/keepFocus';
+import { lensView, lensesOf } from '@/workspace/lens';
+import { diffsOf, marksOf } from '@/workspace/marks';
+import { PinsDrawer, RunsDrawer, SourcesDrawer, StreamsDrawer, drawerHeight } from '@/workspace/Panels';
+import { planOf } from '@/workspace/plan';
+import { Composer, PostdocDock } from '@/workspace/PostdocDock';
+import { ContextForm } from '@/workspace/scale/ContextForm';
+import { ScaleDoor } from '@/workspace/scale/Door';
+import { StopPanel } from '@/workspace/scale/StopPanel';
+import { useScale } from '@/workspace/scale/store';
+import { useShape } from '@/workspace/shape';
+import { changedInputs, draftOf, exists, useSheet } from '@/workspace/state';
+
+const NO_CHANGES: never[] = [];
+
+/** The side panel's width beside the drawing, and the strip its closed tabs keep at the edge. */
+const SIDE = 384;
+const EDGE = 66;
+
+export function SheetScreen({ project, recordId, at }: { project: string; recordId?: string; at?: string }) {
+  const s = useSheet();
+  const pins = useStore((x) => x.pins);
+  const draft = useSheet(draftOf);
+  // On the scale stage the drawing waits underneath, and the panel is about the view on the glass.
+  const scaled = useScale((x) => x.stop);
+  const writing = useScale((x) => !!x.form?.open);
+  const [canvas, setCanvas] = useState<CanvasHandle | null>(null);
+  const [scale, setScale] = useState(1);
+  const [size, setSize] = useState({ w: 0, h: 0, beside: 0 });
+  // What a link asked for that this project or its record could not give, said until the person closes it.
+  const [astray, setAstray] = useState<string | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const { sheet, enter, leave } = s;
+  // A link names its record: the one left open earlier stays off the screen while the one asked for comes.
+  const coming = !!recordId && sheet?.recordId !== recordId;
+
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      if (!recordId) return enter(project);
+      const target = at ? targetOf(at) : null;
+      await useSheet.getState().arrive(project, recordId, { sel: target, value: at && at !== target ? at : null }, () => live);
+      if (!live) return;
+      const { missing, sheet: now, recordId: opened, goTo, set } = useSheet.getState();
+      if (missing === recordId) {
+        set({ missing: null });
+        setAstray(`The link names record ${recordId}. This project holds no such record; it may belong to another project.`);
+      } else if (now && opened === recordId && at) {
+        if (exists(now, target)) goTo(target!);
+        // A run's own result stands on no one thing, so it opens where the sheet stands.
+        else if (!exists(now, at)) setAstray(`${sayRef(at)} is not on this record. The record itself is open.`);
+      }
+      navigate('/', { replace: true });
+    })();
+    return () => {
+      live = false;
+      leave();
+    };
+  }, [project, recordId, at, enter, leave]);
+
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    // Both widths are read at once, so a panel on its way in never counts as a window of another shape.
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight, beside: el.closest('[data-testid=sheet-screen]')!.clientWidth - el.clientWidth }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [sheet === null || coming]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Every run of a plant is set out alike, so two of them compare in place.
+  const shape = useShape(size, size.beside, size.w > 0);
+  const plan = useMemo(() => (sheet ? planOf(sheet, s.scope, shape) : null), [sheet, s.scope, shape]);
+  const areas = useMemo(() => new Map(sheet?.units.flatMap((u) => (u.area ? [[u.id, u.area] as const] : [])) ?? []), [sheet]);
+  const pinned = useMemo(() => new Set(pins.filter((p) => p.flowsheetId === sheet?.recordId).flatMap((p) => p.refs.flatMap((r) => [targetOf(r) ?? r, r]))), [pins, sheet]);
+  const diff = useMemo(() => diffsOf(s.compare, s.lens, s.basis, s.units, s.scope.loop), [s.compare, s.lens, s.basis, s.units, s.scope.loop]);
+  const set = useMemo(() => changedInputs(s.compare), [s.compare]);
+  // A comparison marks what two finished runs set; a draft's own marks come back with its run.
+  const changes = (s.compare ? null : draft?.changes) ?? NO_CHANGES;
+  const marks = useMemo(() => (sheet ? marksOf(sheet, changes, diff, pinned, s.pathShown, set, s.units) : null), [sheet, changes, diff, pinned, s.pathShown, set, s.units]);
+  const view = useMemo(() => (sheet ? lensView(sheet, s.lens, s.basis, s.units, s.report, s.scope.loop) : null), [sheet, s.lens, s.basis, s.units, s.report, s.scope.loop]);
+
+  const leftOpen = s.drawer !== null && s.drawer !== 'streams';
+  const left = leftOpen && size.w > 800 ? 340 : 0;
+  // In a narrow window the panel lies over the drawing: what is selected stays clear of it, and the controls it covers go.
+  const over = s.sideOpen && size.beside < SIDE;
+  const right = !s.sideOpen ? EDGE : over ? SIDE : 0;
+  const under = s.drawer === 'streams' ? drawerHeight(size.h) : 0;
+  const bottom = under + 72;
+  const width = size.w - left;
+  const tight = width < 760;
+  const folded = width < 940 || under > 0;
+  const top = titleRoom(width, !!sheet && (!sheet.runnable || (!s.compare && !!draft?.changes.length && (!s.sideOpen || s.reviewing))));
+  const free: Insets = useMemo(() => ({ top, right, bottom, left }), [top, right, bottom, left]);
+  const handle = useCallback((h: CanvasHandle) => setCanvas(h), []);
+
+  // What the side panel holds: another step is a panel of its own, read from its top.
+  const comparing = !!s.compare && !s.value && !s.probing && s.tool !== 'probe';
+  const reading = `${sheet?.recordId}/${s.probing ? `${s.probing.a}/${s.probing.b}` : (s.value ?? s.sel ?? '')}`;
+  const step = s.side === 'postdoc' ? 'postdoc' : writing ? 'writing' : scaled ? `scale/${scaled}` : s.reviewing ? `review/${sheet?.recordId}` : comparing ? 'compare' : reading;
+  const panel = useRef<HTMLDivElement>(null);
+  useStepFocus(panel, step, s.value);
+
+  // Keys belong to the sheet while nobody is typing and nothing stands over it.
+  const canvasRef = useRef(canvas);
+  canvasRef.current = canvas;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.defaultPrevented || e.altKey) return;
+      if (el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)) return;
+      if (e.metaKey || e.ctrlKey) {
+        // Undo and redo belong to the draft of the run on the sheet, and a comparison shows none.
+        const st = useSheet.getState();
+        if (e.key.toLowerCase() !== 'z' || st.compare || !draftOf(st)) return;
+        (e.shiftKey ? st.redo : st.undo)();
+        e.preventDefault();
+        return;
+      }
+      const ui = useStore.getState().ui;
+      if (ui.paletteOpen || ui.helpOpen || document.documentElement.dataset.chord || document.querySelector('[role="dialog"]')) return;
+      const st = useSheet.getState();
+      // The scale stage has keys of its own while it is up.
+      if (!st.sheet || useScale.getState().stop) return;
+      const target = realRef(st.sel);
+      const does: Record<string, () => void> = {
+        Escape: () => (useScale.getState().problem ? useScale.setState({ problem: null }) : void st.escape()),
+        v: () => st.setTool('pick'),
+        h: () => st.setTool('pan'),
+        p: () => st.setTool('probe'),
+        r: () => st.setTool('region'),
+        f: () => canvasRef.current?.fit(),
+        '+': () => canvasRef.current?.zoom(1.25),
+        '=': () => canvasRef.current?.zoom(1.25),
+        '-': () => canvasRef.current?.zoom(0.8),
+        '0': () => canvasRef.current?.to(1),
+        b: () => st.back(),
+        s: () => st.set({ drawer: st.drawer === 'streams' ? null : 'streams' }),
+        c: () => (st.compare ? void st.exitCompare() : st.set({ drawer: 'runs', choosing: true })),
+        i: () => st.set(st.sideOpen ? { sideOpen: false } : { sideOpen: true, side: 'inspector' }),
+        a: () => askAbout(),
+        w: () => void useScale.getState().open({ way: 'out' }),
+        d: () => void useScale.getState().open({ way: 'in' }),
+        u: () => document.querySelector<HTMLButtonElement>('[data-testid=utilities]')?.click(),
+        n: () => target?.startsWith('unit:') && st.set({ walk: neighbours(st.sheet!, [target.slice(5)], target) }),
+        '[': () => target && !target.startsWith('area:') && st.set({ walk: follow(st.sheet!, target, 'upstream') }),
+        ']': () => target && !target.startsWith('area:') && st.set({ walk: follow(st.sheet!, target, 'downstream') }),
+      };
+      const lens = LENSES[Number(e.key) - 1];
+      if (e.key !== '0' && lens) {
+        if (!lensesOf(st.sheet, st.report)[lens.id]) st.set({ lens: lens.id });
+      } else if (e.shiftKey && e.key.length === 1 && e.key !== '+') return;
+      else if (does[e.key]) does[e.key]();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  if (s.project !== project || coming || (s.loading && !sheet))
+    return (
+      <Middle>
+        <p className="flex items-center gap-2 text-ink-soft" aria-live="polite">
+          <Loader2 size={16} className="animate-spin" aria-hidden /> Opening the sheet
+        </p>
+      </Middle>
+    );
+  if (!sheet || !plan || !marks || !view) return <Start project={project} astray={astray} />;
+
+  return (
+    <div className="h-full flex min-h-0 relative" data-testid="sheet-screen">
+      <div className="flex-1 min-w-0 flex flex-col">
+        <div ref={stage} className="relative flex-1 min-h-0 overflow-hidden">
+          <Canvas plan={plan} sheet={sheet} view={view} areas={areas} free={free} marks={marks} handle={handle} onScale={setScale} />
+          <TitleBar sheet={sheet} report={s.report} free={free} width={size.w} covered={over} />
+          <HeldPin sheet={sheet} free={free} height={size.h} />
+          <ScaleDoor sheet={sheet} right={right} />
+          <FootBar free={free}>
+            <CameraCluster canvas={canvas} scale={scale} tight={tight} width={width} />
+            {!over && (
+              <>
+                <ToolStrip tight={tight} width={width} />
+                <div className={cx('justify-self-end max-w-full flex flex-col items-end gap-2', width < 660 && 'absolute right-0 bottom-[calc(100%+8px)]')}>
+                  <Legend key={folded ? 't' : 'w'} view={view} plan={plan} marks={marks} scale={scale} tight={folded} />
+                  {!s.sideOpen && <AskEntry sheet={sheet} tight={tight} />}
+                </div>
+              </>
+            )}
+          </FootBar>
+          {s.loading && (
+            <div className="absolute z-[14] top-3 left-1/2 -translate-x-1/2 of-float px-3 py-1.5 text-[13px] flex items-center gap-2" aria-live="polite">
+              <Loader2 size={14} className="animate-spin" aria-hidden /> Reading the record
+            </div>
+          )}
+          {(s.problem || s.missing || astray) && (
+            <Notice
+              onClose={() => {
+                s.set({ problem: null, missing: null });
+                setAstray(null);
+              }}
+            >
+              {astray ?? `${s.problem ?? 'The record asked for is not in this project any more.'} The sheet still shows the last record read.`}
+            </Notice>
+          )}
+          {s.drawer === 'streams' && <StreamsDrawer sheet={sheet} height={under} />}
+          {s.drawer === 'runs' && <RunsDrawer />}
+          {s.drawer === 'sources' && <SourcesDrawer sheet={sheet} />}
+          {s.drawer === 'pins' && <PinsDrawer sheet={sheet} />}
+          {!s.sideOpen && <EdgeTabs under={s.drawer === 'streams' ? under : 0} />}
+        </div>
+        <StatusBar sheet={sheet} plan={plan} />
+      </div>
+      {s.sideOpen && (
+        <aside style={{ width: SIDE }} className="max-w-full shrink-0 border-l border-line bg-surface-1 flex flex-col min-h-0 max-[900px]:absolute max-[900px]:inset-y-0 max-[900px]:right-0 max-[900px]:z-[20]" aria-label="Inspector and Postdoc" data-testid="sheet-side">
+          <div className="h-[46px] shrink-0 flex items-stretch border-b border-line px-2" role="tablist" aria-label="Side panel">
+            {(['inspector', 'postdoc'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="tab"
+                aria-selected={s.side === t}
+                className={cx('px-3 inline-flex items-center gap-2 text-[13.5px] font-medium border-b-2 -mb-px', s.side !== t ? 'border-transparent text-ink-soft hover:text-ink' : t === 'postdoc' ? 'border-violet text-violet' : 'border-ink text-ink')}
+                onClick={() => s.set({ side: t })}
+                data-testid={`side-${t}`}
+              >
+                {t === 'inspector' ? <SlidersHorizontal size={15} aria-hidden /> : <Sparkles size={15} aria-hidden />}
+                {t === 'inspector' ? 'Inspector' : 'Postdoc'}
+              </button>
+            ))}
+            <span className="flex-1" />
+            <button type="button" className="px-2 text-ink-soft hover:text-ink" aria-label="Close the side panel" title="Close the side panel (I)" onClick={() => s.set({ sideOpen: false })}>
+              <PanelRightClose size={16} />
+            </button>
+          </div>
+          {!s.reviewing && <DraftLine panel />}
+          <div className="flex-1 min-h-0 overflow-y-auto !outline-none" key={step} id="sheet-panel" ref={panel} tabIndex={-1}>
+            {s.side === 'postdoc' ? (
+              <PostdocDock sheet={sheet} />
+            ) : writing ? (
+              <ContextForm />
+            ) : scaled ? (
+              <StopPanel sheet={sheet} />
+            ) : s.reviewing ? (
+              <DraftReview />
+            ) : s.compare && comparing ? (
+              <ComparePanel key={`${s.compare.base.recordId}/${s.compare.other.recordId}`} />
+            ) : (
+              <Inspector sheet={sheet} plan={plan} />
+            )}
+          </div>
+          {(s.side === 'postdoc' || (!s.reviewing && !writing)) && <Composer key={sheet.recordId} sheet={sheet} />}
+        </aside>
+      )}
+    </div>
+  );
+}
+
+/** A few words over the drawing about something that did not go as asked. */
+function Notice({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+  return (
+    <div className="absolute z-[14] top-[132px] left-1/2 -translate-x-1/2 of-float px-4 py-3 text-[13px] leading-[19px] w-max max-w-[min(460px,90%)] flex items-start gap-3" role="alert" data-testid="sheet-notice">
+      <span className="break-words min-w-0">{children}</span>
+      <button type="button" className="btn btn-sm shrink-0" onClick={onClose}>
+        Close
+      </button>
+    </div>
+  );
+}
+
+/** A link's place in words, for a record that may not hold it: "H301", "Stream s13", "Area 300". */
+function sayRef(ref: string): string {
+  const p = parseRef(targetOf(ref) ?? ref);
+  if (!p) return ref;
+  return p.kind === 'unit' ? p.id : `${{ stream: 'Stream', area: 'Area', loop: 'Utility loop', run: 'Result' }[p.kind]} ${p.id}`;
+}
+
+function Middle({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="h-full overflow-y-auto of-sheet grid place-items-center p-6" data-testid="sheet-screen">
+      <div className="max-w-[640px] w-full">{children}</div>
+    </div>
+  );
+}
+
+/** A project with nothing to draw yet, or one whose records could not be read. */
+function Start({ project, astray }: { project: string; astray: string | null }) {
+  const s = useSheet();
+  const name = useStore((x) => x.projects?.find((p) => p.id === project)?.name ?? project);
+  if (s.listProblem)
+    return (
+      <Middle>
+        <h1 className="text-[22px] leading-[28px] font-semibold">The service is not answering</h1>
+        <p className="mt-2 text-[14px] leading-[21px]" role="alert">
+          {s.listProblem} Your drafts and views are kept in this window’s storage and come back with it.
+        </p>
+        <button type="button" className="btn mt-4" onClick={() => { s.set({ project: null, loading: true }); void useSheet.getState().enter(project); }}>
+          Try again
+        </button>
+      </Middle>
+    );
+  const some = (s.records?.length ?? 0) > 0;
+  const ways = [
+    { icon: FlaskConical, to: '/proforma/studies', title: 'Run a plant', words: 'Choose a model plant, run it, and its drawing opens here.' },
+    { icon: FileUp, to: '/flowsheets', title: 'Import a flowsheet file', words: 'An SFF file opens as a drawing you can read and trace.' },
+    { icon: BookOpen, to: '/intake', title: 'Start from papers', words: 'Collect documents and keep the values they report.' },
+  ];
+  return (
+    <Middle>
+      <h1 className="text-[24px] leading-[30px] font-semibold">{s.missing ? 'The record you had open is gone' : some ? name : `${name} has no flowsheet yet`}</h1>
+      <p className="mt-2 text-[14px] leading-[21px] text-ink-soft">
+        {astray ?? s.problem ?? (s.missing ? 'It is not in this project any more. Your drafts are still kept.' : some ? 'Its records are listed under Runs. The newest opens from here.' : 'The sheet draws a plant from its record. There are three ways to get one.')}
+      </p>
+      <ul className="mt-5 divide-y divide-line border-y border-line">
+        {some && (
+          <li>
+            <button type="button" className="w-full flex items-center gap-4 py-3.5 text-left hover:bg-ink/[0.03] px-2" onClick={() => void s.open(s.records![0].id)}>
+              <SheetIcon size={20} className="shrink-0" aria-hidden />
+              <span>
+                <span className="block font-semibold text-[15px]">Open {s.records![0].title}</span>
+                <span className="block text-[13px] text-ink-soft">The newest of {s.records!.length} records here.</span>
+              </span>
+            </button>
+          </li>
+        )}
+        {ways.map((w) => (
+          <li key={w.to}>
+            <a className="flex items-center gap-4 py-3.5 hover:bg-ink/[0.03] px-2" href={href(w.to)}>
+              <w.icon size={20} className="shrink-0" aria-hidden />
+              <span>
+                <span className="block font-semibold text-[15px]">{w.title}</span>
+                <span className="block text-[13px] text-ink-soft">{w.words}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Middle>
+  );
+}

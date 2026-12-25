@@ -145,6 +145,11 @@ export function LinkButton({
 
 // ── Popover (hover/click, portal-positioned) ───────────────────────────
 
+const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]';
+
+/** A choice made in a panel puts it away, as Escape does. */
+export const closePopover = (e: React.MouseEvent<HTMLElement>) => e.currentTarget.ownerDocument.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
 export function Popover({
   trigger,
   children,
@@ -181,6 +186,12 @@ export function Popover({
     setPos({ top, left, maxHeight: room });
   };
 
+  /** Closed from inside: the keyboard goes back to the button that opened it. */
+  const leave = () => {
+    if (panelRef.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true });
+    setOpen(false);
+  };
+
   useEffect(() => {
     if (!open) return;
     place();
@@ -188,7 +199,9 @@ export function Popover({
       if (!ref.current?.contains(e.target as Node) && !panelRef.current?.contains(e.target as Node))
         setOpen(false);
     };
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && leave();
+    // A panel a press opened takes the keyboard with it, since it stands at the end of the page.
+    if (!openOnHover) panelRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true });
     window.addEventListener('mousedown', close);
     window.addEventListener('keydown', esc);
     window.addEventListener('scroll', place, true);
@@ -228,6 +241,14 @@ export function Popover({
             onMouseLeave={() => {
               if (!openOnHover) return;
               timer.current = window.setTimeout(() => setOpen(false), 200);
+            }}
+            onKeyDown={(e) => {
+              // Tab past either end goes back to the button.
+              if (e.key !== 'Tab') return;
+              const all = [...e.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE)];
+              if (e.target !== (e.shiftKey ? all[0] : all[all.length - 1])) return;
+              e.preventDefault();
+              leave();
             }}
           >
             {children}

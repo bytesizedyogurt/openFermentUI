@@ -42,15 +42,27 @@ LIVE = {"id": "lc-1", "title": "What limits the titre?", "startedAt": "2026-10-3
         "turns": [{"id": "t-1", "question": "What limits the titre?", "askedAt": "2026-10-30T07:00:00Z", "steps": [],
                    "plan": None, "error": None, "status": "answered"}]}
 # As Postdoc keeps it (postdoc/conversations.py): the page's turn, with who asked and what it produced.
-KEPT = {**LIVE, "turns": [{**LIVE["turns"][0], "by": None, "artifactIds": []}]}
+KEPT = {**LIVE, "turns": [{**LIVE["turns"][0], "by": None, "artifactIds": [], "context": None}]}
+# A pin and a saved view as the workspace keeps them (src/store.ts `keepPin`), each naming things by ref.
+PIN = {"id": "pin-1", "kind": "pin", "title": "A placeholder pin", "question": "What feeds this?", "note": None,
+       "flowsheetId": "sff-placeholder", "refs": ["unit:R1", "stream:s 1:massFlow"],
+       "probe": {"a": "unit:M1", "b": "unit:R1"}, "by": "Ada Moreno", "at": AT}
+VIEW = {"id": "pin-2", "kind": "view", "title": "A placeholder view", "flowsheetId": "sff-placeholder", "refs": [],
+        "lens": "heat", "area": "300", "grouped": True, "camera": {"x": 0, "y": -1.5, "k": 1}, "by": "Ada Moreno", "at": AT}
+# What stands round a plant, as a person keeps it from a source they name (engine/scales.py reads it), every number a placeholder.
+SITE = {"id": "ctx-1", "kind": "site", "name": "A placeholder site", "span": {"value": 2, "unit": "km"}, "latitude": 10.5, "longitude": -20.25,
+        "source": "A placeholder source", "sourceUrl": "https://example.org/site", "date": "2026-10", "scope": "A placeholder area", "readings": [],
+        "note": None, "standing": "assumed", "by": "Ada Moreno", "at": AT}
+WEATHER = {"id": "ctx-2", "kind": "weather", "name": "A placeholder station", "source": "A placeholder source", "standing": "verified", "by": "Ada Moreno", "at": AT,
+           "readings": [{"label": "A placeholder reading", "value": 7.5, "unit": "degC", "period": "a placeholder month"}]}
 EMPTY = {"depositions": [], "measuredEvidence": [], "runbooks": [], "runbookLocks": {}, "overrides": {}, "fits": {},
-         "scenarios": [], "trains": {}, "conversations": [], "depositedBy": {}, "refused": []}
+         "scenarios": [], "trains": {}, "conversations": [], "pins": [], "contexts": [], "depositedBy": {}, "refused": []}
 
 
 def test_a_new_project_keeps_nothing_and_says_so_by_kind():
     kept = project_state.load()
     assert kept == {"depositions": [], "measuredEvidence": [], "runbooks": [], "fits": {}, "scenarios": [],
-                    "trains": {}, "conversations": [], "runbookLocks": {}, "overrides": {}, "depositedBy": {}}
+                    "trains": {}, "conversations": [], "pins": [], "contexts": [], "runbookLocks": {}, "overrides": {}, "depositedBy": {}}
     assert client().get("/api/state").json() == EMPTY == project_state.state().model_dump(mode="json")
 
 
@@ -472,7 +484,70 @@ PAGE_ROWS = [("depositions", "dep-1", DEPOSITION), ("depositions", "dep-2", CLOS
              ("measuredEvidence", "me-1", MEASURED), ("runbooks", "rb-1", RUNBOOK), ("scenarios", "sc-1", SCENARIO),
              ("scenarios", "sc-2", COMPOSITE), ("trains", "tr-1", TRAIN), ("trains", "tr-2", BUILT),
              ("overrides", "proforma:sc-1", PANEL), ("fits", "sc-1", {"mu_max": "0123456789abcdef"}),
-             ("runbookLocks", "rb-1", {"lockedAt": AT, "lockHash": "abc"})]
+             ("runbookLocks", "rb-1", {"lockedAt": AT, "lockHash": "abc"}), ("pins", "pin-1", PIN), ("pins", "pin-2", VIEW),
+             ("contexts", "ctx-1", SITE), ("contexts", "ctx-2", WEATHER)]
+
+
+def test_a_pin_is_kept_changed_and_taken_back_and_one_that_does_not_read_is_refused_in_words():
+    c = client()
+    assert c.put("/api/state/pins/pin-1", json={"by": "Ada Moreno", "value": PIN}).status_code == 200
+    assert c.put("/api/state/pins/pin-1", json={"by": "Ada Moreno", "value": {**PIN, "note": "a note"}}).status_code == 200
+    assert [p["note"] for p in c.get("/api/state").json()["pins"]] == ["a note"]
+    r = c.put("/api/state/pins/pin-3", json={"by": "Ada Moreno", "value": {**PIN, "id": "pin-3", "kind": "star"}})
+    assert r.status_code == 422 and "does not read as a pin" in r.json()["detail"]
+    assert c.delete("/api/state/pins/pin-1", params={"by": "Ada Moreno"}).json()["removed"] is True
+    assert c.get("/api/state").json()["pins"] == []
+    assert [(a.action, a.target) for a in audit.read()] == [("keep_pins", "pin-1"), ("remove_pins", "pin-1")]
+
+
+def test_text_cut_through_a_character_is_refused_and_the_project_still_loads():
+    c = client()
+    body = json.dumps({"by": "Ada Moreno", "value": {**PIN, "note": "\ud83d"}})
+    r = c.put("/api/state/pins/pin-1", content=body, headers={"content-type": "application/json"})
+    assert r.status_code == 422 and "half of a character" in r.json()["detail"]
+    assert c.get("/api/state").json()["pins"] == []
+
+
+def test_a_pin_stays_in_its_own_project():
+    c = client()
+    assert c.put("/api/state/pins/pin-1", json={"by": "Ada Moreno", "value": PIN}).status_code == 200
+    assert c.post("/api/projects", json={"id": "elsewhere", "name": "Elsewhere", "by": "Ada Moreno"}).status_code < 300
+    other = {"X-OpenFerment-Project": "elsewhere"}
+    assert c.get("/api/state", headers=other).json()["pins"] == []
+    c.delete("/api/state/pins/pin-1", params={"by": "Ada Moreno"}, headers=other)
+    assert [p["id"] for p in c.get("/api/state").json()["pins"]] == ["pin-1"]
+
+
+def test_a_context_record_is_kept_changed_and_taken_back_and_stays_in_its_project():
+    c = client()
+    assert c.put("/api/state/contexts/ctx-1", json={"by": "Ada Moreno", "value": SITE}).status_code == 200
+    assert c.put("/api/state/contexts/ctx-1", json={"by": "Ada Moreno", "value": {**SITE, "standing": "verified"}}).status_code == 200
+    assert [r["standing"] for r in c.get("/api/state").json()["contexts"]] == ["verified"]
+    assert c.post("/api/projects", json={"id": "elsewhere", "name": "Elsewhere", "by": "Ada Moreno"}).status_code < 300
+    assert c.get("/api/state", headers={"X-OpenFerment-Project": "elsewhere"}).json()["contexts"] == []
+    assert c.delete("/api/state/contexts/ctx-1", params={"by": "Ada Moreno"}).json()["removed"] is True
+    assert c.get("/api/state").json()["contexts"] == []
+    assert {(a.action, a.target) for a in audit.read()} >= {("keep_contexts", "ctx-1"), ("remove_contexts", "ctx-1")}
+
+
+@pytest.mark.parametrize("wrong, says", [
+    ({"kind": "planet"}, "kind"), ({"source": " "}, "names its source"), ({"latitude": 91}, "latitude"), ({"longitude": None}, "gives one of them"),
+    ({"span": {"value": -1, "unit": "km"}}, "span.value"), ({"span": {"value": 1, "unit": "a placeholder"}}, "a span is a length"),
+    ({"span": {"value": 1e9, "unit": "km"}}, "span"), ({"sourceUrl": "a page"}, "starts with http"), ({"standing": "likely"}, "standing"),
+    ({"readings": [{"label": "A placeholder reading", "value": 1}]}, "readings[0].unit"),
+])
+def test_a_context_record_that_does_not_read_is_refused_in_words(wrong, says):
+    c = client()
+    r = c.put("/api/state/contexts/ctx-1", json={"by": "Ada Moreno", "value": {**SITE, **wrong}})
+    assert r.status_code == 422 and "does not read as a context record" in r.json()["detail"] and says in r.json()["detail"]
+    assert c.get("/api/state").json()["contexts"] == []
+
+
+def test_a_models_estimate_never_becomes_a_context_record():
+    r = client().put("/api/state/contexts/ctx-1", json={"by": "Ada Moreno", "value": {**SITE, "readings": [
+        {"label": "A placeholder reading", "value": 1, "unit": "degC", "origin": {"kind": "model-estimate", "by": "a model", "at": AT}}]}})
+    assert r.status_code == 422 and "estimate" in r.json()["detail"]
+    assert client().get("/api/state").json()["contexts"] == []
 
 
 def as_the_page_writes(value: Any) -> str:

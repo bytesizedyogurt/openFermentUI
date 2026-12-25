@@ -110,7 +110,8 @@ Each row a page keeps reads as its kind's model in `models.py` (alpha 2.2 E.0b):
 as `Deposition` with its `DepositionEntry` readings, `DepositionObservation` observations and
 `Reconciliation`, measured evidence as `MeasuredEvidence`, a Proforma scenario as
 `ProformaScenario`, a saved train as `TrainMade`, an override as `Override`, a runbook as
-`Runbook`. An override keeps a unit of its own for a deposition's reading alone, its value the
+`Runbook`, a pin or a saved view of a flowsheet's sheet as `Pin` (kind `pins`, migration 0011),
+which names units, streams and values by the refs of `docs/api/sff.md` and copies none of them. An override keeps a unit of its own for a deposition's reading alone, its value the
 reading's own as deposited; a person's assumption or a model's estimate naming a unit is refused
 in words. A write that does not read is a 422 naming the fields, nothing kept. `GET /api/state`
 answers a `ProjectState`: each row as the page sent it, a field the page left out staying out (a
@@ -120,6 +121,15 @@ kind, its id and why, while every other row loads. A Proforma scenario and a tra
 saved share their tables with a study's scenario and a model's kept train; a page's write under the
 id of one of those is refused in words naming it, and that row stays as its own door kept it (bug
 hunt H5-03).
+
+What stands round a plant is kept as a `ContextRecord` (kind `contexts`, migration 0012): its `kind`
+(`site`, `district`, `city`, `watershed`, `weather` or `region`), a name, the `source` it was read at with
+its address and date, the `scope` it speaks for, `readings` each with a unit and a period, a note, and
+`standing`, the person's word: `verified` when they checked it is this plant's, `assumed` when a study takes
+it for one. `span` is how far across it is, in mm, cm, m, km, in, ft or mi, and is left out when the source
+states no size. `latitude` and `longitude` come together, in degrees, north and east positive. A person
+keeps one through the page: no tool writes one, a model's estimate in one is refused, and no run reads one.
+`GET /api/flowsheets/{id}/scales` places them outward by span (`docs/api/sff.md`).
 
 A scope's overrides are one row a key (bug hunt H7-04). A page writes a scope with
 `PUT /api/state/overrides/{scope}`, `{by, value, base}`: `value` the scope's list as the page now

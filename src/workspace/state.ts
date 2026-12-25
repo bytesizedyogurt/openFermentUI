@@ -1,0 +1,1082 @@
+// The sheet's own state: which record, which part of it, where the camera stands, what is selected, and the
+// temporary things laid over the drawing (a trace, a probe, a walk, a comparison) with the drafts a person is making.
+//
+// Everything here belongs to one project. `enter` puts the project's own view back and drops the last project's whole,
+// so a selection, a draft or an answer never crosses from one to another. The view and the drafts are this browser's
+// (localStorage, an entry each a project): a view is a preference, and a draft is work nobody has run. What a person keeps
+// (a pin, a scenario, a run, a comparison) is the service's.
+import { create } from 'zustand';
+import {
+  listFlowsheets,
+  listRuns,
+  listScenarios,
+  makeScenario,
+  runReport,
+  runScenario,
+  type EngineRun,
+  type RunReport,
+  type ScenarioValue,
+  type SFFFlowsheet,
+  type StudyScenario,
+} from '@/lib/studies';
+import { ServiceDown, ServiceRefused } from '@/lib/http';
+import { getSheet, loopOf, parseRef, probe as askProbe, targetOf, traceValue, type FlowsheetSheet, type ProbeResult, type ValueTrace } from '@/lib/sheet';
+import { useStore } from '@/store';
+import type { Units } from './format';
+import { areasAt, onLoop, realRef, type Walk } from './graph';
+import { inputWords } from './inputs';
+import { parameterTarget } from './lens';
+import { opensGrouped, type Scope } from './plan';
+
+export interface Camera {
+  x: number;
+  y: number;
+  k: number;
+  /** The drawing was fitted whole when it was left, so it opens fitted to whatever room there is. */
+  whole?: boolean;
+  /** The drawing it was left over, by its size: a drawing set out for a window of another shape opens whole. */
+  of?: string;
+  /** Where the person had it before a panel that opened pushed it aside, while nobody has moved it since. */
+  from?: { x: number; y: number; k: number };
+}
+export type Tool = 'pick' | 'pan' | 'probe' | 'region';
+export type Lens = 'process' | 'temperature' | 'flow' | 'duty' | 'cost' | 'evidence';
+export type FlowBasis = 'massFlow' | 'molarFlow' | 'volumetricFlow';
+export type Drawer = 'streams' | 'runs' | 'sources' | 'pins' | null;
+export type Side = 'inspector' | 'postdoc';
+
+export interface View {
+  scope: Scope;
+  cam: Camera | null;
+  sel: string | null;
+  value: string | null;
+  lens: Lens;
+  /** The values followed on the way to `value`, the first one first. */
+  trail: string[];
+  /** The question that stood answered over it. */
+  probe: { a: string; b: string } | null;
+  /** Whether the panel stood beside it. */
+  panel: boolean;
+  /** How to get back to it when it stands on another record or in a comparison (held.ts). */
+  go?: () => void;
+}
+
+export interface Change {
+  key: string;
+  label: string;
+  value: number;
+  unit: string;
+  /** What the baseline run holds. */
+  base: number;
+  /** When the person set it: held, so the same draft run twice is the same scenario. */
+  at: string;
+  note: string;
+  /** The unit the sheet writes it in, where the parameter list leaves one out. */
+  written?: string;
+  /** The model that proposed the value, while it stands as proposed; a value a person set names no model. */
+  estimate?: string | null;
+}
+
+export interface Draft {
+  baseRunId: string;
+  baseRecordId: string;
+  title: string;
+  note: string;
+  changes: Change[];
+  past: Change[][];
+  future: Change[][];
+  status: 'editing' | 'running' | 'refused' | 'done';
+  problem: string | null;
+  /** The run ended because the service stopped answering; its own answer is unknown. */
+  cut?: boolean;
+  scenarioId: string | null;
+  resultRunId: string | null;
+  /** When its run was asked for. */
+  startedAt?: string | null;
+  /** The burst of arrow keys its last edit came from, so keys pressed together are one edit. */
+  visit?: string | null;
+}
+
+export interface Comparison {
+  base: FlowsheetSheet;
+  other: FlowsheetSheet;
+  baseReport: RunReport | null;
+  otherReport: RunReport | null;
+  showing: 'base' | 'other';
+  /** Where the person stood before it. */
+  before: { recordId: string; runId: string | null; view: View; cams: Record<string, Camera>; past: View[]; basis: FlowBasis; drawer: Drawer; side: Side; sideOpen: boolean };
+  /** The difference the person stepped to, by ref. */
+  step: string | null;
+  /** The kept comparison of this pair in this order. */
+  kept: string | null;
+}
+
+/** The stream table as a person left it. */
+export interface Table {
+  find: string;
+  sort: { id: string; down: boolean };
+  /** The open area's streams alone. */
+  here: boolean;
+  top: number;
+  /** The row the selection last brought into view. */
+  shown: string | null;
+}
+
+interface Probing {
+  a: string;
+  b: string | null;
+  result: ProbeResult | null;
+  problem: string | null;
+}
+
+interface Kept {
+  recordId: string | null;
+  scope: Scope;
+  cams: Record<string, Camera>;
+  sel: string | null;
+  value: string | null;
+  lens: Lens;
+  basis: FlowBasis;
+  units: Units;
+  drawer: Drawer;
+  sideOpen: boolean;
+  /** What was typed for an input and not yet put in the draft, by `<run>/<input>`. */
+  typed: Record<string, Typed>;
+  drafts: Record<string, Draft>;
+  /** The baseline each record was last compared with. */
+  compared: Record<string, string>;
+}
+
+/** Text in an input's field, in the units it was typed in. */
+export interface Typed {
+  value: string;
+  note: string;
+  in?: Units;
+}
+
+export interface SheetState extends Kept {
+  project: string | null;
+  sheet: FlowsheetSheet | null;
+  report: RunReport | null;
+  /** Why the run's report, and so its inputs, did not come back. */
+  reportProblem: string | null;
+  loading: boolean;
+  /** Why the record asked for is not shown, in words. */
+  problem: string | null;
+  /** The record a kept view named is gone from the project. */
+  missing: string | null;
+  runs: EngineRun[] | null;
+  records: SFFFlowsheet[] | null;
+  scenarios: StudyScenario[] | null;
+  listProblem: string | null;
+
+  tool: Tool;
+  past: View[];
+  region: string[];
+  hover: string | null;
+  /** Objects a row in a panel points at while the pointer or the focus is on it. */
+  pointed: string[];
+  /** The numbered input of the open trace that the pointer or the focus is on, on the sheet or in the panel. */
+  mark: number | null;
+  trace: ValueTrace | null;
+  tracing: string | null;
+  traceProblem: string | null;
+  /** Refs traced on the way to the open value, the first one first. */
+  trail: string[];
+  probing: Probing | null;
+  /** Which of a probe's paths stands on the sheet. */
+  pathShown: number;
+  walk: Walk | null;
+  compare: Comparison | null;
+  side: Side;
+  editing: string | null;
+  reviewing: boolean;
+  /** The runs drawer is choosing what to compare the open run with. */
+  choosing: boolean;
+  /** The conversation each record's questions go into, by record. */
+  talks: Record<string, string>;
+  table: Table;
+  /** Raised to ask the canvas for a camera move: what to frame, and how. */
+  ask: { n: number; frame: 'fit' | 'focus' | 'reveal'; refs: string[] };
+
+  enter: (project: string) => Promise<void>;
+  /** Follows a link to a record. `live` says whether the page that followed it is still up. */
+  arrive: (project: string, recordId: string, at?: { sel?: string | null; value?: string | null }, live?: () => boolean) => Promise<void>;
+  leave: () => void;
+  refreshLists: () => Promise<void>;
+  open: (recordId: string, at?: { sel?: string | null; value?: string | null; view?: Partial<View> }) => Promise<void>;
+  set: (patch: Partial<SheetState>) => void;
+  remember: () => void;
+  back: () => void;
+  goScope: (scope: Scope, opts?: { sel?: string | null; frame?: 'fit' | 'focus' | 'keep' }) => void;
+  setCam: (cam: Camera) => void;
+  /** Picking something puts an answered probe away unless `keepProbe` asks for it to stay; it answers a probe that waits for its second end. */
+  select: (ref: string | null, opts?: { reveal?: boolean; keepProbe?: boolean }) => void;
+  /** Take the person to an object: into its area when it stands closed, framed in its surroundings; one already drawn is only brought into sight unless `focus` asks for more. */
+  /** Goes to a thing. `itself` shows the thing where one of its own values was open. */
+  goTo: (ref: string, opts?: { keepProbe?: boolean; keepReview?: boolean; itself?: boolean; focus?: boolean }) => void;
+  /** Ask for the report of the run on the sheet, which holds its inputs. */
+  readReport: () => void;
+  /** Open a value's trace. From an open trace this follows it: the trail grows, Previous view returns, and an open area gives way to the target's when the target is outside it. */
+  investigate: (valueRef: string | null) => Promise<void>;
+  /** Back along the trail to the value the open one was followed from. */
+  traceBack: () => void;
+  setTool: (tool: Tool) => void;
+  probeFrom: (ref: string) => void;
+  probeTo: (ref: string) => Promise<void>;
+  clearProbe: () => void;
+  escape: () => boolean;
+  setTyped: (key: string, typed: Typed | null) => void;
+  /** Put a value in the draft of the run on the sheet. Edits of one `visit`, such as arrow keys pressed together, are one step of its history. */
+  startChange: (change: Omit<Change, 'at' | 'note'> & { note?: string }, visit?: string) => void;
+  resetChange: (key: string) => void;
+  /** Every input back to the baseline, as one step that Undo takes back. */
+  resetAll: () => void;
+  undo: () => void;
+  redo: () => void;
+  patchDraft: (patch: Partial<Pick<Draft, 'title' | 'note'>>) => void;
+  discardDraft: () => void;
+  runDraft: () => Promise<void>;
+  /** Wait for the runs that drafts say are under way and this page did not ask for: asked in another window, or before a reload. */
+  followRuns: () => void;
+  /** Give up waiting for the run; the draft can be changed and run again. */
+  stopWaiting: () => void;
+  startCompare: (baseRecord: string, otherRecord: string) => Promise<void>;
+  swapCompare: () => void;
+  showSide: (which: 'base' | 'other') => void;
+  /** Back to the run and the place the comparison was started from. A draft whose run was compared has done its work and goes, unless the person goes back to it. */
+  exitCompare: (opts?: { toDraft?: boolean }) => Promise<void>;
+}
+
+const FRESH: Kept = {
+  recordId: null,
+  scope: { area: null, grouped: true },
+  cams: {},
+  sel: null,
+  value: null,
+  lens: 'process',
+  basis: 'massFlow',
+  units: 'plant',
+  drawer: null,
+  // The drawing has the stage to itself until something is selected or asked.
+  sideOpen: false,
+  typed: {},
+  drafts: {},
+  compared: {},
+};
+
+const NO_VALUE = { value: null, trace: null, tracing: null, traceProblem: null, trail: [] as string[], mark: null };
+const TABLE: Table = { find: '', sort: { id: 'massFlow', down: true }, here: true, top: 0, shown: null };
+
+const LAID = {
+  ...NO_VALUE,
+  tool: 'pick' as Tool,
+  region: [] as string[],
+  hover: null,
+  pointed: [] as string[],
+  mark: null as number | null,
+  probing: null,
+  pathShown: 0,
+  walk: null,
+  editing: null,
+  reviewing: false,
+};
+
+const keyOf = (project: string) => `openferment.sheet.${project}`;
+const draftsKey = (project: string) => `${keyOf(project)}.drafts`;
+function stored<T>(key: string): Partial<T> {
+  try {
+    return (JSON.parse(localStorage.getItem(key) ?? 'null') as Partial<T> | null) ?? {};
+  } catch {
+    return {};
+  }
+}
+function store(key: string, value: unknown) {
+  try {
+    const body = JSON.stringify(value);
+    if (body !== localStorage.getItem(key)) localStorage.setItem(key, body);
+  } catch {
+    /* a full or closed store keeps nothing, and the page works without it */
+  }
+}
+function readKept(project: string): Kept {
+  // A draft whose scenario was made may be running at the service still, and `follow` waits for its answer.
+  const drafts = Object.fromEntries(
+    Object.entries(stored<Record<string, Draft>>(draftsKey(project))).map(([k, d]) => [k, d!.status === 'running' && !d!.scenarioId ? { ...d!, status: 'editing' as const, problem: 'The page closed before the run was asked for. Nothing ran.' } : d!]),
+  );
+  return { ...FRESH, ...stored<Kept>(keyOf(project)), drafts };
+}
+
+let writing: ReturnType<typeof setTimeout> | null = null;
+function keep(s: SheetState) {
+  if (!s.project) return;
+  const { project, units, sideOpen, typed, compare, compared } = s;
+  // A comparison is laid over the place a person came from, and that place is what a reload returns to.
+  const v = compare?.before.view;
+  const place = compare
+    ? { recordId: compare.before.recordId, scope: v!.scope, cams: compare.before.cams, sel: v!.sel, value: v!.value, lens: v!.lens, basis: compare.before.basis, drawer: compare.before.drawer }
+    : { recordId: s.recordId, scope: s.scope, cams: s.cams, sel: s.sel, value: s.value, lens: s.lens, basis: s.basis, drawer: s.drawer };
+  if (writing) clearTimeout(writing);
+  writing = setTimeout(() => {
+    writing = null;
+    store(keyOf(project), { ...place, units, sideOpen, typed, compared } satisfies Omit<Kept, 'drafts'>);
+  }, 150);
+}
+/** Each changed draft goes over what is stored, so another tab's drafts of other runs stay. */
+function keepDrafts(project: string, now: Record<string, Draft>, was: Record<string, Draft>) {
+  const all = stored<Record<string, Draft>>(draftsKey(project));
+  for (const k of new Set([...Object.keys(now), ...Object.keys(was)])) {
+    if (now[k] === was[k]) continue;
+    if (now[k]) all[k] = now[k];
+    else delete all[k];
+  }
+  store(draftsKey(project), all);
+}
+
+/** The origins of a value somebody set for a run; the rest are the package's own. */
+export const SET_BY = new Set<string>(['person-assumption', 'model-estimate', 'measurement']);
+const say = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const NO_ANSWER = 'This page stopped waiting for the run. The service gives the same run for the same values, so running the draft again is safe.';
+/** A run that ends while the person is on another screen, or on another record's sheet, says so there; its own sheet shows it. */
+function tell(project: string, baseRecordId: string, t: { kind: 'success' | 'warn'; text: string }) {
+  if (typeof window === 'undefined' || useStore.getState().projectId !== project) return;
+  const onSheet = /^#\/p\/[^/?]+\/?(\?|sheet|$)/.test(window.location.hash);
+  if (onSheet && useSheet.getState().sheet?.recordId === baseRecordId) return;
+  useStore.getState().toast({ ...t, href: `/sheet/${baseRecordId}`, hrefLabel: 'Open its sheet' });
+}
+export const scopeKey = (s: Scope) => (s.loop ? `loop:${s.loop}` : s.area !== null ? `area:${s.area}` : s.grouped ? 'plant:grouped' : 'plant:open');
+
+/** Drafts whose run this page asked for, and those it follows, by `<project>/<run>`. */
+const asked = new Set<string>();
+const followed = new Set<string>();
+const WAIT_MS = 10 * 60_000;
+/** A page on its way out has its calls cut off, which says nothing of the run: the next page follows it. */
+let leaving = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', () => {
+    leaving = true;
+    // Still here a moment later: the person stayed.
+    setTimeout(() => (leaving = false), 3000);
+  });
+  window.addEventListener('pagehide', () => (leaving = true));
+  window.addEventListener('pageshow', () => (leaving = false));
+}
+
+let sheetCall: AbortController | null = null;
+let traceCall: AbortController | null = null;
+let probeCall: AbortController | null = null;
+
+/** A sheet is a kept record and never changes, so each is read once. */
+const held = new Map<string, Promise<FlowsheetSheet>>();
+export function sheetOf(project: string, recordId: string): Promise<FlowsheetSheet> {
+  const k = `${project}/${recordId}`;
+  let p = held.get(k);
+  if (!p) {
+    p = getSheet(recordId);
+    p.catch(() => held.delete(k));
+    held.set(k, p);
+  }
+  return p;
+}
+
+export const exists = (sheet: FlowsheetSheet, ref: string | null): boolean => {
+  const p = ref ? parseRef(ref) : null;
+  if (!p) return false;
+  if (p.kind === 'unit') return sheet.units.some((u) => u.id === p.id);
+  if (p.kind === 'stream') return sheet.streams.some((s) => s.key === p.id);
+  if (p.kind === 'area') return sheet.areas.some((a) => a.id === p.id);
+  if (p.kind === 'loop') return !!loopOf(sheet, p.id);
+  return sheet.results.some((r) => r.ref === ref);
+};
+
+/** What a project opens on: the newest run with a drawing, else the newest record of any origin. */
+const firstRecord = ({ runs, records }: SheetState): string | undefined =>
+  (runs ?? []).map((r) => r.sff?.recordId).find((r) => !!r && !!records?.some((x) => x.id === r)) ?? records?.[0]?.id;
+
+const isEnd = (ref: string | null): ref is string => !!ref && /^(unit|stream|loop):/.test(ref);
+
+export const useSheet = create<SheetState>((set, get) => {
+  const viewNow = (): View => {
+    const { scope, cams, sel, value, lens, trail, sideOpen: panel, probing: p } = get();
+    return { scope, cam: cams[scopeKey(scope)] ?? null, sel, value, lens, trail, probe: p?.b ? { a: p.a, b: p.b } : null, panel };
+  };
+  /** What picking `ref` leaves: the last thing's value and trace go, and so does an answered probe. */
+  const land = (s: SheetState, ref: string | null, keepProbe?: boolean, keepReview?: boolean): Partial<SheetState> => ({
+    ...(s.sel === ref ? {} : { ...NO_VALUE, sel: ref, editing: null, region: [] }),
+    ...(s.probing?.b && !keepProbe ? { probing: null } : {}),
+    // What a person goes to is what the panel shows; a draft under review waits behind its button.
+    ...(ref ? { sideOpen: true, ...(keepReview ? {} : { reviewing: false }) } : {}),
+  });
+  const askFor = (frame: 'fit' | 'focus' | 'reveal', refs: string[] = []) => set((s) => ({ ask: { n: s.ask.n + 1, frame, refs } }));
+  /** A probe with one end takes the next unit or stream a person goes to. */
+  const answers = (s: SheetState, ref: string | null): ref is string => !!s.probing && s.probing.b === null && isEnd(ref) && ref !== targetOf(s.probing.a);
+  /** Opens a value's trace and the panel with it. One that is put back leaves the panel as the person has it. */
+  const openValue = async (ref: string, trail: string[], putBack = false) => {
+    traceCall?.abort();
+    const sheet = get().sheet;
+    if (!sheet) return;
+    const mine = (traceCall = new AbortController());
+    set((s) => ({ value: ref, trail, tracing: ref, traceProblem: null, trace: s.trace?.ref === ref ? s.trace : null, probing: null, walk: null, sideOpen: s.sideOpen || !putBack, ...(putBack ? {} : { reviewing: false }), sel: targetOf(ref) }));
+    // An answer is taken while its own question still stands on its own record.
+    const put = (patch: Partial<SheetState>) => {
+      const s = get();
+      if (!mine.signal.aborted && s.value === ref && s.sheet?.recordId === sheet.recordId) set({ tracing: null, ...patch });
+    };
+    try {
+      put({ trace: await traceValue(sheet.recordId, ref, mine.signal) });
+    } catch (e) {
+      put({ traceProblem: say(e) });
+    }
+  };
+  const draftNow = (): Draft | null => {
+    const s = get();
+    return (s.sheet?.runId && s.drafts[s.sheet.runId]) || null;
+  };
+  const putDraft = (runId: string, d: Draft | null) =>
+    set((s) => {
+      const drafts = { ...s.drafts };
+      const was = drafts[runId]?.changes ?? [];
+      if (d) drafts[runId] = d;
+      else delete drafts[runId];
+      // Text typed for an input goes when the draft's own value of it changes.
+      const same = (key: string) => d !== null && d.changes.find((c) => c.key === key) === was.find((c) => c.key === key);
+      const typed = Object.fromEntries(Object.entries(s.typed).filter(([k]) => !k.startsWith(`${runId}/`) || same(k.slice(runId.length + 1))));
+      return { drafts, typed };
+    });
+  /** Wait for a run another page asked for, or this one before it was reloaded. The scenario names its run once the service has kept it. */
+  const follow = async (project: string, baseRunId: string) => {
+    const k = `${project}/${baseRunId}`;
+    if (asked.has(k) || followed.has(k)) return;
+    followed.add(k);
+    const now = () => (get().project === project && !asked.has(k) && get().drafts[baseRunId]?.status === 'running' ? get().drafts[baseRunId] : null);
+    for (let d = now(); d; d = now()) {
+      try {
+        const [scenarios, runs] = await Promise.all([listScenarios(), listRuns()]);
+        const last = scenarios.find((x) => x.id === d!.scenarioId)?.runIds.slice(-1)[0];
+        const run = runs.find((r) => r.id === last);
+        if (run && now()) {
+          set({ scenarios, runs });
+          putDraft(baseRunId, { ...now()!, ...(run.refused ? { status: 'refused' as const, problem: run.refused } : { status: 'done' as const, resultRunId: run.id }) });
+          break;
+        }
+      } catch {
+        /* the service may be starting again; the next look tells */
+      }
+      if (Date.now() - Date.parse(d.startedAt ?? '') > WAIT_MS && now()) putDraft(baseRunId, { ...now()!, status: 'editing', problem: NO_ANSWER });
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    followed.delete(k);
+  };
+  const changeDraft = (next: (c: Change[]) => Change[], visit?: string) => {
+    const s = get();
+    const sheet = s.sheet;
+    if (!sheet?.runId) return;
+    const d = s.drafts[sheet.runId] ?? {
+      baseRunId: sheet.runId,
+      baseRecordId: sheet.recordId,
+      title: '',
+      note: '',
+      changes: [],
+      past: [],
+      future: [],
+      status: 'editing' as const,
+      problem: null,
+      scenarioId: null,
+      resultRunId: null,
+    };
+    if (d.status === 'running') return;
+    putDraft(sheet.runId, {
+      ...d,
+      changes: next(d.changes),
+      past: visit && visit === d.visit ? d.past : [...d.past.slice(-60), d.changes],
+      visit: visit ?? null,
+      future: [],
+      status: 'editing',
+      problem: null,
+      scenarioId: null,
+      resultRunId: null,
+    });
+  };
+
+  return {
+    ...FRESH,
+    ...LAID,
+    project: null,
+    sheet: null,
+    report: null,
+    reportProblem: null,
+    loading: false,
+    problem: null,
+    missing: null,
+    runs: null,
+    records: null,
+    scenarios: null,
+    listProblem: null,
+    past: [],
+    compare: null,
+    side: 'inspector',
+    choosing: false,
+    talks: {},
+    table: TABLE,
+    ask: { n: 0, frame: 'fit', refs: [] },
+
+    enter: async (project) => {
+      if (get().project === project) {
+        // With nothing on the sheet the project is read again first: a run or an import may have brought a drawing since.
+        const nothing = !get().sheet && !get().loading;
+        if (nothing) set({ loading: true });
+        await get().refreshLists();
+        const now = get();
+        if (!nothing || now.project !== project || now.sheet) return;
+        const first = firstRecord(now);
+        if (first) await now.open(first);
+        else set({ loading: false });
+        return;
+      }
+      sheetCall?.abort();
+      traceCall?.abort();
+      probeCall?.abort();
+      const kept = readKept(project);
+      set({
+        ...LAID,
+        ...kept,
+        project,
+        sheet: null,
+        report: null,
+        reportProblem: null,
+        loading: true,
+        problem: null,
+        missing: null,
+        runs: null,
+        records: null,
+        scenarios: null,
+        listProblem: null,
+        past: [],
+        compare: null,
+        choosing: false,
+        talks: {},
+        table: TABLE,
+        side: 'inspector',
+        sideOpen: kept.sideOpen && (kept.sel ?? kept.value) !== null,
+      });
+      get().followRuns();
+      await get().refreshLists();
+      if (get().project !== project || get().sheet) return;
+      const { records, recordId } = get();
+      if (records === null) {
+        set({ loading: false });
+        return;
+      }
+      if (recordId && records.some((r) => r.id === recordId)) {
+        await get().open(recordId, { sel: kept.sel, value: kept.value, view: { scope: kept.scope, lens: kept.lens } });
+        return;
+      }
+      if (recordId) set({ missing: recordId });
+      const first = firstRecord(get());
+      if (first && !recordId) {
+        set({ cams: {} });
+        await get().open(first);
+      } else set({ loading: false, recordId: null });
+    },
+
+    arrive: async (project, recordId, at, live = () => true) => {
+      // A record that is on the sheet already takes the link at once, and the project's lists are read behind it:
+      // the drawing is up, so a person may be choosing on it before they answer.
+      const here = get().project === project && get().sheet?.recordId === recordId;
+      const entered = get().enter(project);
+      if (!here) await entered;
+      if (live()) await get().open(recordId, at);
+    },
+
+    leave: () => set({ hover: null, pointed: [], mark: null }),
+
+    refreshLists: async () => {
+      const project = get().project;
+      try {
+        const [runs, records, scenarios] = await Promise.all([listRuns(), listFlowsheets(), listScenarios()]);
+        if (get().project === project) set({ runs, records, scenarios, listProblem: null });
+      } catch (e) {
+        if (get().project === project) set({ listProblem: say(e) });
+      }
+    },
+
+    open: async (recordId, at) => {
+      const project = get().project;
+      if (!project) return;
+      sheetCall?.abort();
+      const mine = (sheetCall = new AbortController());
+      traceCall?.abort();
+      probeCall?.abort();
+      const had = get().sheet;
+      set({ loading: true, problem: null });
+      try {
+        const sheet = await sheetOf(project, recordId);
+        if (mine.signal.aborted || get().project !== project) return;
+        const s = get();
+        // Another run of the same plant keeps the place, the lens and the selection; another plant starts at its overview.
+        const same = !!had && had.plant !== null && had.plant === sheet.plant && had.configuration === sheet.configuration;
+        const scope = at?.view?.scope ?? (same ? s.scope : { area: null, grouped: opensGrouped(sheet) });
+        const area = scope.area !== null && sheet.areas.some((a) => a.id === scope.area) ? scope.area : null;
+        const wanted = at?.sel !== undefined ? at.sel : same ? s.sel : null;
+        const sel = exists(sheet, wanted) ? wanted : null;
+        const value = at?.value !== undefined ? at.value : null;
+        const resumed = at?.view !== undefined;
+        set({
+          ...LAID,
+          sheet,
+          report: null,
+          reportProblem: null,
+          recordId,
+          compare: null,
+          missing: null,
+          loading: false,
+          scope: { ...scope, area, loop: loopOf(sheet, scope.loop)?.id ?? null },
+          lens: at?.view?.lens ?? s.lens,
+          cams: same || resumed ? s.cams : {},
+          past: same ? s.past : [],
+          sel,
+        });
+        if (at?.view?.cam) get().setCam(at.view.cam);
+        if (value) void openValue(value, [], resumed);
+        get().readReport();
+      } catch (e) {
+        if (mine.signal.aborted || get().project !== project) return;
+        if (e instanceof ServiceRefused && e.status === 404) set({ loading: false, missing: recordId, ...(had ? {} : { recordId: null }) });
+        else set({ loading: false, problem: say(e) });
+      }
+    },
+
+    readReport: () => {
+      const { sheet } = get();
+      set({ reportProblem: null });
+      if (!sheet?.runId) return;
+      const here = () => get().sheet?.recordId === sheet.recordId && !get().compare;
+      runReport(sheet.runId)
+        .then((report) => here() && set({ report }))
+        .catch((e) => here() && set({ reportProblem: say(e) }));
+    },
+
+    set: (patch) => set(patch),
+
+    remember: () =>
+      set((s) => {
+        const v = viewNow();
+        const last = s.past[s.past.length - 1];
+        return last && !last.go && JSON.stringify(last) === JSON.stringify(v) ? {} : { past: [...s.past.slice(-40), v] };
+      }),
+
+    back: () => {
+      const s = get();
+      const v = s.past[s.past.length - 1];
+      const sheet = s.sheet;
+      if (!v || !sheet) return;
+      if (v.go) {
+        set({ past: s.past.slice(0, -1) });
+        v.go();
+        return;
+      }
+      set({
+        ...NO_VALUE,
+        past: s.past.slice(0, -1),
+        scope: v.scope,
+        cams: v.cam ? { ...s.cams, [scopeKey(v.scope)]: v.cam } : s.cams,
+        sel: exists(sheet, v.sel) || (v.sel && !realRef(v.sel)) ? v.sel : null,
+        lens: v.lens,
+        walk: null,
+        probing: null,
+        sideOpen: v.panel ?? s.sideOpen,
+        tool: s.tool === 'probe' ? 'pick' : s.tool,
+        pointed: [],
+        region: [],
+        editing: null,
+      });
+      const here = (ref: string) => targetOf(ref) === null || exists(sheet, targetOf(ref));
+      if (v.probe && here(v.probe.a) && here(v.probe.b)) {
+        get().probeFrom(v.probe.a);
+        void get().probeTo(v.probe.b);
+      } else if (v.value && here(v.value)) void openValue(v.value, v.trail, true);
+    },
+
+    goScope: (scope, opts) => {
+      const s = get();
+      if (scopeKey(scope) === scopeKey(s.scope) && opts?.frame !== 'focus') {
+        if (opts?.frame === 'fit') askFor('fit');
+        return;
+      }
+      get().remember();
+      const sel = opts?.sel !== undefined ? opts.sel : realRef(s.sel);
+      set({ scope, sel, ...(sel !== s.sel ? NO_VALUE : {}) });
+      if (opts?.frame === 'focus' && sel) askFor('focus', [sel]);
+      else if (opts?.frame === 'fit') askFor('fit');
+    },
+
+    setCam: (cam) => set((s) => ({ cams: { ...s.cams, [scopeKey(s.scope)]: cam } })),
+
+    select: (ref, opts) => {
+      const s = get();
+      if (ref === null && s.probing?.b && !opts?.keepProbe) {
+        get().clearProbe();
+        return;
+      }
+      const other = s.sel !== null && s.sel !== ref;
+      if (ref && (other || (s.probing?.b && !opts?.keepProbe))) get().remember();
+      set(land(s, ref, opts?.keepProbe));
+      if (opts?.reveal && ref) askFor('reveal', [ref]);
+      if (answers(s, ref)) void get().probeTo(ref);
+    },
+
+    goTo: (ref, opts) => {
+      const s = get();
+      const sheet = s.sheet;
+      const target = targetOf(ref) ?? ref;
+      const p = parseRef(target);
+      if (!sheet || !p || !exists(sheet, target)) return;
+      const homes = areasAt(sheet, target);
+      const { area, grouped, loop } = s.scope;
+      const drawn = loop || p.kind === 'loop' ? onLoop(sheet, loop, target) : p.kind === 'area' ? area === null : area !== null ? homes.includes(area) : !grouped || (homes.length === 2 && homes[0] !== homes[1]);
+      get().remember();
+      set({ scope: drawn ? s.scope : { area: p.kind === 'area' || p.kind === 'loop' ? null : (homes[0] ?? null), grouped, loop: p.kind === 'loop' ? p.id : null }, ...land(s, target, opts?.keepProbe, opts?.keepReview), ...(opts?.itself ? NO_VALUE : {}) });
+      // On the whole plant with every unit open a unit is small, so going to it frames it.
+      askFor(opts?.focus || !drawn || (area === null && !grouped && !loop) ? 'focus' : 'reveal', [target]);
+      if (answers(s, target)) void get().probeTo(target);
+      else if (s.tool === 'probe' && !s.probing && isEnd(target)) get().probeFrom(target);
+    },
+
+    investigate: async (ref) => {
+      const s = get();
+      if (!ref || !s.sheet) {
+        traceCall?.abort();
+        set(NO_VALUE);
+        return;
+      }
+      if (ref === s.value && !s.probing) return openValue(ref, s.trail);
+      if (s.value || s.probing?.b) get().remember();
+      const target = targetOf(ref);
+      const homes = target ? areasAt(s.sheet, target) : [];
+      const at = s.scope;
+      if (s.value && homes.length && (at.loop ? !onLoop(s.sheet, at.loop, target!) : at.area !== null && !homes.includes(at.area))) {
+        set({ scope: { area: homes[0], grouped: at.grouped } });
+        askFor('focus', [target!]);
+      }
+      return openValue(ref, s.value && !s.probing ? [...s.trail, s.value] : []);
+    },
+
+    traceBack: () => {
+      const { trail, past } = get();
+      const last = trail[trail.length - 1];
+      if (!last) return;
+      const v = past[past.length - 1];
+      if (v?.value === last && !v.probe) get().back();
+      else void openValue(last, trail.slice(0, -1));
+    },
+
+    setTool: (tool) => {
+      const s = get();
+      if (tool === 'probe') {
+        const from = s.value ?? realRef(s.sel);
+        set({ tool, region: [], walk: null, side: 'inspector', sideOpen: true, probing: from ? { a: from, b: null, result: null, problem: null } : null });
+        return;
+      }
+      set({ tool, ...(s.probing && s.probing.b === null ? { probing: null } : {}) });
+    },
+
+    probeFrom: (ref) => set({ tool: 'probe', hover: null, walk: null, side: 'inspector', sideOpen: true, probing: { a: ref, b: null, result: null, problem: null } }),
+
+    probeTo: async (ref) => {
+      const s = get();
+      if (!s.probing || !s.sheet) return;
+      probeCall?.abort();
+      const mine = (probeCall = new AbortController());
+      const a = s.probing.a;
+      // What was open elsewhere is a step back away: the drawing holds the question's own two ends.
+      const ends = [targetOf(a), targetOf(ref)];
+      if (s.sel && !ends.includes(s.sel)) {
+        s.remember();
+        set({ sel: ends[0], ...NO_VALUE });
+      }
+      set({ pathShown: 0, hover: null, probing: { a, b: ref, result: null, problem: null }, tool: 'pick', sideOpen: true, side: 'inspector' });
+      const recordId = s.sheet.recordId;
+      const put = (answer: Pick<Probing, 'result' | 'problem'>) => {
+        const now = get();
+        if (!mine.signal.aborted && now.probing?.a === a && now.probing.b === ref && now.sheet?.recordId === recordId) set({ probing: { a, b: ref, ...answer } });
+      };
+      try {
+        put({ result: await askProbe(recordId, a, ref, mine.signal), problem: null });
+      } catch (e) {
+        put({ result: null, problem: say(e) });
+      }
+    },
+
+    clearProbe: () => {
+      probeCall?.abort();
+      set((s) => {
+        // An answered question goes back to what it was asked of.
+        const from = s.probing?.b && !s.value ? targetOf(s.probing.a) : null;
+        return { probing: null, tool: s.tool === 'probe' ? 'pick' : s.tool, ...(from ? { sel: from } : {}) };
+      });
+    },
+
+    escape: () => {
+      const s = get();
+      if (s.reviewing) set({ reviewing: false });
+      else if (s.editing) set({ editing: null });
+      else if (s.probing || s.tool === 'probe') get().clearProbe();
+      else if (s.tool !== 'pick') set({ tool: 'pick' });
+      else if (s.walk) set({ walk: null });
+      else if (s.region.length) set({ region: [] });
+      else if (s.value) void get().investigate(null);
+      else if (s.drawer) set({ drawer: null, choosing: false });
+      else if (s.sel) set({ sel: null });
+      else if (s.sideOpen) set({ sideOpen: false });
+      else return false;
+      return true;
+    },
+
+    setTyped: (key, value) =>
+      set((s) => {
+        const typed = { ...s.typed };
+        if (value) typed[key] = value;
+        else delete typed[key];
+        return { typed };
+      }),
+    startChange: (c, visit) => {
+      if (c.value === c.base && !draftNow()?.changes.some((x) => x.key === c.key)) return;
+      changeDraft((list) => {
+        const at = new Date().toISOString();
+        const old = list.find((x) => x.key === c.key);
+        if (c.value === c.base) return list.filter((x) => x.key !== c.key);
+        const next: Change = { ...c, note: c.note ?? old?.note ?? '', at };
+        return old ? list.map((x) => (x.key === c.key ? next : x)) : [...list, next];
+      }, visit);
+    },
+    resetChange: (key) => changeDraft((list) => list.filter((x) => x.key !== key)),
+    resetAll: () => {
+      if (draftNow()?.changes.length) changeDraft(() => []);
+    },
+    undo: () => {
+      const d = draftNow();
+      if (!d || !d.past.length || d.status === 'running') return;
+      putDraft(d.baseRunId, { ...d, changes: d.past[d.past.length - 1], past: d.past.slice(0, -1), future: [d.changes, ...d.future], visit: null, status: 'editing', problem: null, scenarioId: null, resultRunId: null });
+    },
+    redo: () => {
+      const d = draftNow();
+      if (!d || !d.future.length || d.status === 'running') return;
+      putDraft(d.baseRunId, { ...d, changes: d.future[0], past: [...d.past, d.changes], future: d.future.slice(1), visit: null, status: 'editing', problem: null, scenarioId: null, resultRunId: null });
+    },
+    patchDraft: (patch) => {
+      const d = draftNow();
+      if (d && d.status !== 'running') putDraft(d.baseRunId, { ...d, ...patch });
+    },
+    discardDraft: () => {
+      const d = draftNow();
+      if (!d || d.status === 'running') return;
+      putDraft(d.baseRunId, null);
+      set({ reviewing: false, editing: null });
+    },
+
+    runDraft: async () => {
+      const s = get();
+      const d = draftNow();
+      const project = s.project;
+      const sheet = s.sheet;
+      const by = useStore.getState().reviewer.trim();
+      if (!d || !sheet?.plant || !project || d.status === 'running' || !d.changes.length || !by) return;
+      const startedAt = new Date().toISOString();
+      // An answer belongs to the draft that asked for it, while that draft still waits.
+      const put = (patch: Partial<Draft>) => {
+        const now = get().project === project ? get().drafts[d.baseRunId] : undefined;
+        if (now?.status === 'running' && now.startedAt === startedAt) putDraft(d.baseRunId, { ...now, ...patch });
+      };
+      asked.add(`${project}/${d.baseRunId}`);
+      putDraft(d.baseRunId, { ...d, status: 'running', problem: null, cut: false, startedAt, scenarioId: null, resultRunId: null });
+      const note = d.note.trim() || null;
+      try {
+        // A scenario's values lie over the package's own, so what the baseline set goes in with the draft's changes.
+        let set: ScenarioValue[];
+        if (sheet.scenarioId) {
+          const base = s.scenarios?.find((x) => x.id === sheet.scenarioId) ?? (await listScenarios()).find((x) => x.id === sheet.scenarioId);
+          if (!base) throw new Error('The scenario behind this run could not be read, so its values cannot be carried into a new one.');
+          set = base.values;
+        } else {
+          const report = s.report?.run.id === d.baseRunId ? s.report : await runReport(d.baseRunId);
+          const keys = new Set(report.parameters?.specs.map((p) => p.key));
+          set = report.run.inputs.filter((i) => keys.has(i.name) && i.quantity.origin && SET_BY.has(i.quantity.origin.kind)).map((i) => ({ key: i.name, quantity: i.quantity }));
+        }
+        const changed = new Set(d.changes.map((c) => c.key));
+        const values: ScenarioValue[] = [
+          ...set.filter((v) => !changed.has(v.key)),
+          ...d.changes.map((c) => ({
+            key: c.key,
+            quantity: { value: c.value, unit: c.unit, origin: { kind: c.estimate ? ('model-estimate' as const) : ('person-assumption' as const), by: c.estimate || by, at: c.at, note: c.note.trim() || note } },
+          })),
+        ];
+        const scenario = await makeScenario({ title: d.title.trim() || draftTitle(d.changes), plant: sheet.plant, configuration: sheet.configuration, values, note, by });
+        put({ scenarioId: scenario.id });
+        const rep = await runScenario(scenario.id, by);
+        // The list comes first, so the result has its name and its drawing when the draft says it is done.
+        if (get().project === project) await get().refreshLists();
+        put({ status: 'done', resultRunId: rep.run.id });
+        tell(project, d.baseRecordId, { kind: 'success', text: `The alternative finished: ${scenario.title}.` });
+      } catch (e) {
+        if (leaving) return;
+        const cut = !(e instanceof ServiceRefused) || e.status >= 500;
+        put({ status: 'refused', cut, problem: e instanceof ServiceDown ? `${e.message} ${e.remedy}` : say(e) });
+        tell(project, d.baseRecordId, { kind: 'warn', text: 'The draft did not run through. Your proposed values are kept.' });
+        if (get().project === project) void get().refreshLists();
+      } finally {
+        asked.delete(`${project}/${d.baseRunId}`);
+      }
+    },
+    followRuns: () => {
+      const { project, drafts } = get();
+      if (project) for (const [k, d] of Object.entries(drafts)) if (d.status === 'running') void follow(project, k);
+    },
+    stopWaiting: () => {
+      const d = draftNow();
+      if (d?.status === 'running') putDraft(d.baseRunId, { ...d, status: 'editing', problem: NO_ANSWER });
+    },
+
+    startCompare: async (baseRecord, otherRecord) => {
+      const s = get();
+      const project = s.project;
+      if (!project || !s.recordId) return;
+      // The runs drawer was open to choose from, so it is no part of the place to return to.
+      const choosing = s.drawer === 'runs';
+      const key = scopeKey(s.scope);
+      const cam = s.cams[key];
+      const cams = choosing && cam?.from ? { ...s.cams, [key]: { ...cam, ...cam.from, from: undefined } } : s.cams;
+      const before = s.compare?.before ?? { recordId: s.recordId, runId: s.sheet?.runId ?? null, view: { ...viewNow(), cam: cams[key] ?? null }, cams, past: s.past, basis: s.basis, drawer: choosing ? null : s.drawer, side: s.side, sideOpen: s.sideOpen };
+      sheetCall?.abort();
+      const mine = (sheetCall = new AbortController());
+      set({ loading: true, problem: null });
+      try {
+        const [base, other] = await Promise.all([sheetOf(project, baseRecord), sheetOf(project, otherRecord)]);
+        if (mine.signal.aborted || get().project !== project) return;
+        const keepSel = s.sel && exists(other, s.sel) ? s.sel : null;
+        set({
+          ...LAID,
+          compared: { ...s.compared, [otherRecord]: baseRecord },
+          compare: { base, other, baseReport: null, otherReport: null, showing: 'other', before, step: null, kept: null },
+          sheet: other,
+          recordId: otherRecord,
+          report: null,
+          reportProblem: null,
+          loading: false,
+          sel: keepSel,
+          sideOpen: true,
+          side: 'inspector',
+          drawer: null,
+          choosing: false,
+        });
+        const reports = await Promise.all([base.runId ? runReport(base.runId) : null, other.runId ? runReport(other.runId) : null]);
+        // The pair may have been swapped while its reports were read.
+        set((x) => {
+          const c = x.compare;
+          if (!c || ![base, other].includes(c.base) || ![base, other].includes(c.other)) return {};
+          const [baseReport, otherReport] = c.base === base ? reports : [reports[1], reports[0]];
+          return { compare: { ...c, baseReport, otherReport }, report: c.showing === 'base' ? baseReport : otherReport };
+        });
+      } catch (e) {
+        if (!mine.signal.aborted && get().project === project) set({ loading: false, problem: say(e) });
+      }
+    },
+    swapCompare: () =>
+      set((s) => {
+        const c = s.compare;
+        return c ? { compare: { ...c, base: c.other, other: c.base, baseReport: c.otherReport, otherReport: c.baseReport, showing: c.showing === 'base' ? 'other' : 'base', kept: null } } : {};
+      }),
+    showSide: (which) =>
+      set((s) => {
+        const c = s.compare;
+        if (!c || c.showing === which) return {};
+        const sheet = which === 'base' ? c.base : c.other;
+        return { compare: { ...c, showing: which }, sheet, recordId: sheet.recordId, report: which === 'base' ? c.baseReport : c.otherReport, ...NO_VALUE, probing: null, sel: realRef(s.sel) && !exists(sheet, s.sel) ? null : s.sel };
+      }),
+    exitCompare: async (opts) => {
+      const c = get().compare;
+      if (!c) return;
+      const { recordId, runId, view, cams, past, basis, drawer, side, sideOpen } = c.before;
+      set({ cams });
+      await get().open(recordId, { view, sel: view.sel });
+      if (get().sheet?.recordId !== recordId || get().compare) return;
+      const d = runId ? get().drafts[runId] : undefined;
+      if (d?.status === 'done' && [c.base.runId, c.other.runId].includes(d.resultRunId) && !opts?.toDraft) putDraft(runId!, null);
+      if (view.probe) {
+        get().probeFrom(view.probe.a);
+        void get().probeTo(view.probe.b);
+      } else if (view.value) void openValue(view.value, view.trail);
+      set({ past, basis, drawer, ...(opts?.toDraft ? { side: 'inspector', sideOpen: true, reviewing: true } : { side, sideOpen }) });
+    },
+  };
+});
+
+useSheet.subscribe((s, was) => {
+  if (s.project !== was.project || !s.project) return;
+  keep(s);
+  if (s.drafts !== was.drafts) keepDrafts(s.project, s.drafts, was.drafts);
+});
+if (typeof window !== 'undefined')
+  window.addEventListener('storage', (e) => {
+    const project = useSheet.getState().project;
+    if (!project || e.key !== draftsKey(project)) return;
+    useSheet.setState({ drafts: stored<Record<string, Draft>>(e.key) as Record<string, Draft> });
+    useSheet.getState().followRuns();
+  });
+
+let waiting: { project: string; run: () => void } | null = null;
+/** Run something on a project's sheet: now when it is open, else as soon as it has opened. */
+export function whenOpen(project: string, run: () => void) {
+  waiting = { project, run };
+  goOn(useSheet.getState());
+}
+function goOn(s: SheetState) {
+  if (!waiting || s.project !== waiting.project || s.loading) return;
+  const { run } = waiting;
+  waiting = null;
+  if (s.sheet) run();
+}
+useSheet.subscribe(goOn);
+
+/** What the two runs were given differently, the baseline's value first. */
+export function changedInputs(c: Comparison | null) {
+  const { baseReport, otherReport } = c ?? {};
+  // Two plants have inputs of their own, and a key both use belongs to other equipment in each.
+  if (!c || !baseReport || !otherReport || c.base.plant !== c.other.plant) return [];
+  const theirs = new Map((otherReport.parameters?.values ?? []).map((v) => [v.key, v]));
+  const specs = new Map([...(baseReport.parameters?.specs ?? []), ...(otherReport.parameters?.specs ?? [])].map((p) => [p.key, p]));
+  return (baseReport.parameters?.values ?? []).flatMap((v) => {
+    const w = theirs.get(v.key);
+    const spec = specs.get(v.key);
+    if (!w || !spec || w.value === v.value) return [];
+    return [{ key: v.key, target: parameterTarget(v.key, c.base), a: v.value, b: w.value, unit: spec.unit, spec, aOrigin: v.origin, bOrigin: w.origin }];
+  });
+}
+
+/** The name a draft goes by until a person gives it one: what it changes and to what, so runs of one input tell themselves apart. */
+export const draftTitle = (changes: Change[], units: Units = 'plant') =>
+  `${changes.slice(0, 2).map((c) => `${c.label} ${inputWords(c.value, c, units)}`).join(', ')}${changes.length > 2 ? ` and ${changes.length - 2} more` : ''}`.slice(0, 200);
+
+export const draftOf = (s: SheetState): Draft | null => (s.sheet?.runId && s.drafts[s.sheet.runId]) || null;
+
+/** Where the run on the sheet stands on the way to an alternative. `fixed`: a record with no model to run. */
+export type Stage = 'none' | 'fixed' | 'draft' | 'running' | 'refused' | 'done' | 'compare';
+export function stageOf(s: SheetState): Stage {
+  if (s.compare) return 'compare';
+  if (!s.sheet) return 'none';
+  if (!s.sheet.runnable) return 'fixed';
+  const d = draftOf(s);
+  return !d || (d.status === 'editing' && !d.changes.length) ? 'none' : d.status === 'editing' ? 'draft' : d.status;
+}
+
+/** A run by the first six of its id, as every place on the sheet writes it. */
+export const runName = (runId: string | null | undefined) => (runId ? `run ${runId.slice(0, 6)}` : 'the record');
+
+/** The sheet's one next step: into a draft, on to its result, or back to the run a comparison started from. */
+export function nextStep() {
+  const s = useSheet.getState();
+  const stage = stageOf(s);
+  if (stage === 'compare') return void s.exitCompare();
+  const result = stage === 'done' ? s.runs?.find((r) => r.id === draftOf(s)!.resultRunId)?.sff?.recordId : null;
+  if (result) return void s.startCompare(s.sheet!.recordId, result);
+  s.set({ reviewing: true, sideOpen: true, side: 'inspector' });
+}

@@ -3,7 +3,7 @@
 // conversation the service keeps belongs to a project, and every call to the
 // service names the open one (lib/project.ts).
 import { useState, type FormEvent } from 'react';
-import { Check, FolderOpen } from 'lucide-react';
+import { Box, Check } from 'lucide-react';
 import { useStore } from '@/store';
 import { href } from '@/router';
 import { Popover, cx } from './ui';
@@ -107,9 +107,9 @@ export function ProjectSwitch() {
       width={340}
       label="Projects"
       trigger={(p) => (
-        <button {...p} className="btn btn-sm min-w-0" title="The project this page acts in" data-testid="project-switch">
-          <FolderOpen size={14} className="shrink-0" />
-          <span className={cx('truncate max-w-[12rem]', !projectId && 'text-signal-warn')}>{name}</span>
+        <button {...p} className="inline-flex items-center gap-2 h-[34px] px-2 rounded-[7px] shrink-0 max-w-[13rem] hover:bg-[rgb(var(--frame-2))]" title={`${name}: the project this page acts in. Open another.`} data-testid="project-switch">
+          <Box size={17} className="shrink-0 text-[rgb(var(--frame-soft))]" aria-hidden />
+          <span className={cx('truncate font-medium', !projectId && 'text-[rgb(var(--lime))]')}>{name}</span>
         </button>
       )}
     >

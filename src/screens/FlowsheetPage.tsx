@@ -98,6 +98,9 @@ export function FlowsheetPage({ recordId }: { recordId: string }) {
                 </>
               )}
             </p>
+            <a className="chip" href={href(`/sheet/${f.id}`)}>
+              Open on the sheet
+            </a>
             <button className="chip" onClick={() => downloadFlowsheet(f.id).catch((e: unknown) => setProblem(String(e)))}>
               <Download size={12} aria-hidden /> {f.id}.sff.json
             </button>

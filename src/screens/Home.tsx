@@ -471,6 +471,15 @@ export default function Home() {
 
   const shownActivity = showAllActivity ? activity : activity.slice(0, 12);
 
+  // Everything below the project list counts the open project's work, so with none open the list stands alone.
+  if (!projectId)
+    return (
+      <div className="max-w-[1000px]">
+        <PageHeader title="Open a project" subtitle="A project holds its plants, runs, papers and pins. Open one, or make a new one." />
+        <HomeStart />
+      </div>
+    );
+
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0">

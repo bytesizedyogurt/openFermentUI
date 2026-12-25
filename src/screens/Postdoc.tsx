@@ -9,19 +9,19 @@
 // stay where they were, and a question typed meanwhile stays in the box.
 import { useEffect, useRef, useState } from 'react';
 import { MessageSquarePlus, PanelLeft, RefreshCw, Send, Sparkles, Square } from 'lucide-react';
-import { useStore, timeId, reviewerName } from '@/store';
+import { useStore } from '@/store';
 import { navigate, useRoute } from '@/router';
 import { Button, Card, cx, EmptyState, Callout } from '@/components/ui';
 import { AnswerPlanView, PostdocDownNotice } from '@/components/AnswerPlanView';
 import {
-  askPostdocStream,
   fetchConversation,
   postdocHealth,
-  PostdocDown,
+  type AskContext,
   type Health,
   type LiveConversation,
   type LiveTurn,
 } from '@/lib/postdoc';
+import { contextAgain, isAsking, startAsk, stopAsk } from '@/lib/askPostdoc';
 import { PlanTrace } from '@/components/PlanTrace';
 import { stamp } from '@/lib/proforma';
 
@@ -43,10 +43,6 @@ import { stamp } from '@/lib/proforma';
 /** How often a turn the service is answering for another page, or from before a reload, is looked at. */
 const FOLLOW_MS = 2000;
 
-/** The streams in flight, by turn id. Module-level, so Stop still reaches a
- * question asked before the page last mounted. */
-const inflight = new Map<string, AbortController>();
-
 const TURN_NOTE: Record<Exclude<LiveTurn['status'], 'running' | 'answered' | 'failed'>, string> = {
   stopped: 'Stopped before an answer came back. The turn keeps the steps it took until then.',
   interrupted: 'Cut short before an answer came back: the service stopped while answering it, or the page closed before asking it. Ask it again.',
@@ -61,9 +57,9 @@ function LiveTurnView({
   turn: LiveTurn;
   health: Health | null;
   latest: boolean;
-  onAskAgain: (q: string) => void;
+  onAskAgain: (turn: LiveTurn) => void;
 }) {
-  const running = turn.status === 'running' && inflight.has(turn.id);
+  const running = turn.status === 'running' && isAsking(turn.id);
   const steps = turn.plan?.trace ?? turn.steps;
   return (
     <article className="space-y-3" data-testid="live-turn">
@@ -107,7 +103,7 @@ function LiveTurnView({
       {(turn.status === 'stopped' || turn.status === 'interrupted') && (
         <Callout kind="info" title={turn.status === 'stopped' ? 'Stopped' : 'No answer arrived'}>
           <p className="text-ink">{TURN_NOTE[turn.status]}</p>
-          <button className="btn btn-sm mt-2" onClick={() => onAskAgain(turn.question)}>
+          <button className="btn btn-sm mt-2" onClick={() => onAskAgain(turn)}>
             <RefreshCw size={12} /> Ask again
           </button>
         </Callout>
@@ -116,13 +112,13 @@ function LiveTurnView({
         // A running turn with no stream behind it: the page reloaded mid-answer.
         <Callout kind="info" title="No answer arrived">
           <p className="text-ink">{TURN_NOTE.interrupted}</p>
-          <button className="btn btn-sm mt-2" onClick={() => onAskAgain(turn.question)}>
+          <button className="btn btn-sm mt-2" onClick={() => onAskAgain(turn)}>
             <RefreshCw size={12} /> Ask again
           </button>
         </Callout>
       )}
 
-      {turn.plan && !running && <AnswerPlanView plan={turn.plan} />}
+      {turn.plan && !running && <AnswerPlanView plan={turn.plan} context={turn.context} />}
     </article>
   );
 }
@@ -134,7 +130,7 @@ function LivePanel({
 }: {
   conversation: LiveConversation | null;
   health: Health | null;
-  onAsk: (q: string) => void;
+  onAsk: (turn: LiveTurn) => void;
 }) {
   const turns = conversation?.turns ?? [];
   return (
@@ -179,11 +175,6 @@ function LivePanel({
       )}
     </div>
   );
-}
-
-/** A turn's time, written as the service writes one: ISO, in UTC. */
-function askedAt(): string {
-  return new Date().toISOString();
 }
 
 /** A conversation's or a turn's time on the page: an ISO time to the minute,
@@ -244,14 +235,14 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
   // conversation" shows an empty one until its first question.
   const conversation =
     liveConversations.find((c) => c.id === activeId) ?? (activeId === null ? (liveConversations[0] ?? null) : null);
-  const running = !!conversation?.turns.some((t) => t.status === 'running' && inflight.has(t.id));
+  const running = !!conversation?.turns.some((t) => t.status === 'running' && isAsking(t.id));
   const down = healthChecked && health === null && !reached;
 
   // A turn running with no stream in this page (asked before a reload, or in
   // another tab) is being answered on the service: follow it there, and take
   // the service's turn once it ends.
   const followed = (conversation?.turns ?? [])
-    .filter((t) => t.status === 'running' && !inflight.has(t.id))
+    .filter((t) => t.status === 'running' && !isAsking(t.id))
     .map((t) => t.id)
     .join(' ');
   useEffect(() => {
@@ -292,82 +283,40 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
   }, [conversation?.turns.length, steps]);
 
   /**
-   * One question to openferment-core, which runs the loop and validates. NO
-   * FALLBACK when it fails — a convincing fake standing in for a broken
-   * service is the one outcome worth avoiding, because everything looks like
-   * it is working and the thing being demonstrated is not running. Every write
-   * goes through the store, so the answer lands in its conversation even if
-   * this screen was left meanwhile.
+   * One question, asked through `startAsk` (lib/askPostdoc.ts), which keeps it
+   * as a turn in the store and writes its answer there, whichever screen is
+   * open by then. This screen shows the conversation it stands in.
    *
-   * When nothing answers at all, the question never reached a service: its
-   * turn is taken back (and the conversation, when it was made for it), and
-   * the question goes back in the box to send once the service is started.
+   * When nothing answers at all, the question never reached a service:
+   * `startAsk` takes its turn back, and here the page goes back to where it
+   * was and the question goes back in the box to send once the service is
+   * started.
    */
-  async function ask(text: string, fresh: boolean) {
-    const store = useStore.getState();
+  async function ask(text: string, fresh: boolean, context: AskContext | null = null) {
     const before = { activeId, path: route.path };
     const current = fresh ? null : conversation;
-    const convId = current?.id ?? store.startLiveConversation(text.slice(0, 60));
-    const turnId = timeId('lt');
-    const by = reviewerName();
-    store.addLiveTurn(convId, {
-      id: turnId,
-      question: text,
-      askedAt: askedAt(),
-      steps: [],
-      plan: null,
-      error: null,
-      status: 'running',
-      by,
-      artifactIds: [],
-    });
+    const { conversationId: convId, ended } = startAsk({ text, conversationId: current?.id, context, onReached: () => setReached(true) });
     setActiveId(convId);
     if (route.path !== `/postdoc/${convId}` || route.query.has('q')) navigate(`/postdoc/${convId}`, { replace: true });
 
-    const ac = new AbortController();
-    inflight.set(turnId, ac);
-    const patch = useStore.getState().patchLiveTurn;
-    try {
-      const plan = await askPostdocStream(
-        text,
-        (step) => {
-          setReached(true);
-          patch(convId, turnId, { step });
-        },
-        { signal: ac.signal, conversationId: convId, turnId, by },
-      );
-      setReached(true);
-      patch(convId, turnId, { plan, status: 'answered' });
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
-        patch(convId, turnId, { status: 'stopped' });
-      } else if (err instanceof PostdocDown && (await probeHealth()) === null) {
-        // Nothing answers: not a failed answer, an unasked question.
-        setReached(false);
-        useStore.getState().dropLiveTurn(convId, turnId);
-        setInput((typed) => (typed.trim() ? typed : text));
-        if (!current) {
-          setActiveId(before.activeId);
-          navigate(before.path === `/postdoc/${convId}` ? '/postdoc' : before.path, { replace: true });
-        }
-      } else if (err instanceof PostdocDown) {
-        patch(convId, turnId, { status: 'failed', error: { message: err.message, remedy: err.remedy } });
-      } else {
-        patch(convId, turnId, {
-          status: 'failed',
-          error: {
-            message: 'The request to Postdoc failed.',
-            remedy: 'Check the service log — it will name what went wrong.',
-          },
-        });
+    const end = await ended;
+    if (end.status === 'failed' && end.health) {
+      setHealth(end.health);
+      setHealthChecked(true);
+    } else if (end.status === 'unreachable') {
+      setHealth(null);
+      setHealthChecked(true);
+      setReached(false);
+      setInput((typed) => (typed.trim() ? typed : text));
+      if (!current) {
+        setActiveId(before.activeId);
+        navigate(before.path === `/postdoc/${convId}` ? '/postdoc' : before.path, { replace: true });
       }
-    } finally {
-      inflight.delete(turnId);
     }
   }
 
   const stop = () => {
-    for (const t of conversation?.turns ?? []) inflight.get(t.id)?.abort();
+    for (const t of conversation?.turns ?? []) stopAsk(t.id);
   };
 
   const submit = () => {
@@ -437,7 +386,7 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
         </div>
 
         <div className="flex-1 overflow-y-auto pr-1 space-y-3">
-          <LivePanel conversation={conversation} health={health} onAsk={(q) => void ask(q, false)} />
+          <LivePanel conversation={conversation} health={health} onAsk={(turn) => void ask(turn.question, false, contextAgain(turn.context))} />
           <div ref={bottomRef} />
         </div>
 

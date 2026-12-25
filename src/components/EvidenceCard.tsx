@@ -49,7 +49,7 @@ function InlineCeiling({ evidence }: { evidence: Evidence }) {
   );
 }
 
-export function EvidenceCard({ evidence }: { evidence: Evidence }) {
+export function EvidenceCard({ evidence, reads }: { evidence: Evidence; /** The value as the page around the card writes it. */ reads?: string | null }) {
   const b = evidence.basis;
   return (
     <Tick p={evidence.provenance} className="py-1 pl-2.5" title={`${evidence.id} · ${b.tool}`}>
@@ -57,7 +57,7 @@ export function EvidenceCard({ evidence }: { evidence: Evidence }) {
         <div className="text-caption text-ink-soft">{evidence.label}</div>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="font-num text-reading text-ink">
-            {fmt(evidence.value)} {evidence.unit}
+            {reads ? <span title={`${evidence.value} ${evidence.unit}`}>{reads}</span> : <>{fmt(evidence.value)} {evidence.unit}</>}
           </span>
           {evidence.interval && (
             <span className="font-num text-caption text-ink-soft">

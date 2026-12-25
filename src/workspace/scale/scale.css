@@ -1,0 +1,171 @@
+/* The scale stage: the ruler, the glass and what floats over it. Colours are the sheet's own. */
+.sc-stage {
+  background: rgb(var(--sheet));
+}
+.sc-glass {
+  touch-action: none;
+  cursor: grab;
+}
+.sc-glass:active {
+  cursor: grabbing;
+}
+.sc-glass:focus-visible {
+  outline: 2px solid rgb(var(--violet));
+  outline-offset: -3px;
+}
+.sc-glass[data-by='pointer']:focus-visible {
+  outline: none;
+}
+.sc-glass text {
+  font-family: 'IBM Plex Sans', -apple-system, system-ui, sans-serif;
+}
+.sc-glass .sc-mono {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+.sc-glass [data-pick] {
+  cursor: pointer;
+  outline: none;
+}
+.sc-square {
+  stroke: rgb(var(--ink) / 0.085);
+  stroke-width: 1;
+}
+/* A title keeps its words readable over whatever the glass holds. */
+.sc-plate {
+  background: rgb(var(--sheet) / 0.92);
+  border-radius: 9px;
+}
+.sc-ruler {
+  background: rgb(var(--surface-1));
+  border-right: 1px solid rgb(var(--line));
+}
+.sc-stop {
+  position: absolute;
+  left: 71px;
+  right: 1px;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  font-size: 11.5px;
+  line-height: 13px;
+  text-align: left;
+  color: rgb(var(--ink));
+  border-radius: 5px;
+  padding: 0 2px;
+}
+.sc-stop > span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.sc-stop:hover {
+  background: rgb(var(--ink) / 0.07);
+}
+.sc-stop[aria-current] {
+  color: rgb(var(--violet));
+  font-weight: 600;
+}
+.sc-step {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  min-width: 0;
+  padding: 0 10px;
+  border-radius: 7px;
+  text-align: left;
+  font-size: 12.5px;
+  line-height: 15px;
+}
+.sc-step:hover:not(:disabled) {
+  background: rgb(var(--ink) / 0.06);
+}
+.sc-step:disabled {
+  color: rgb(var(--ink-soft));
+}
+/* How near the glass is to handing over: the next view's button fills as it comes. */
+.sc-near {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgb(var(--violet));
+}
+.sc-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 15px 0 12px;
+  border-radius: 9px;
+  background: rgb(var(--violet));
+  color: rgb(var(--surface-1));
+  text-align: left;
+  font-size: 13.5px;
+  line-height: 16px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px -3px rgb(20 28 32 / 0.35);
+}
+[data-theme='night'] .sc-home {
+  color: rgb(13 18 21);
+}
+.sc-home:hover {
+  background: rgb(var(--violet) / 0.9);
+}
+.sc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 5px;
+  padding: 1px 7px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  border: 1px solid rgb(var(--ink) / 0.35);
+}
+.sc-chip[data-standing='record'] {
+  background: rgb(var(--ink));
+  border-color: rgb(var(--ink));
+  color: rgb(var(--surface-1));
+}
+.sc-chip[data-standing='reference'],
+.sc-chip[data-standing='representative'] {
+  border-style: dashed;
+  border-color: rgb(var(--ink) / 0.6);
+}
+.sc-in {
+  animation: sc-in 170ms ease-out;
+}
+@keyframes sc-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-in {
+    animation: none;
+  }
+}
+.sc-pick:hover text,
+.sc-pick:focus-visible text {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sc-pick:focus-visible .sc-ring {
+  stroke: rgb(var(--violet));
+  stroke-opacity: 1;
+}
+.sc-hit {
+  fill: transparent;
+}
+.sc-pick:focus-visible .sc-hit {
+  stroke: rgb(var(--violet));
+  stroke-width: 2;
+}
+.sc-pick:hover .sc-hit {
+  fill: rgb(var(--ink) / 0.045);
+}

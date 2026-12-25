@@ -478,6 +478,10 @@ function FlowsheetCard({ report }: { report: EngineRunReport }) {
         <a className="text-accent hover:underline" href={href(`/flowsheets/${f.id}`)}>
           Its page
         </a>
+        {' · '}
+        <a className="text-accent hover:underline" href={href(`/sheet/${f.id}`)}>
+          Open on the sheet
+        </a>
       </p>
       {problem && <p className="text-caption text-signal-warn mt-1">{problem}</p>}
       {f.graph && (

@@ -200,13 +200,18 @@ def test_the_rows_a_project_keeps_are_served_as_kept_and_keep_their_optional_fie
     schemas = doc["components"]["schemas"]
     found = classes()
     rows = {"Deposition", "DepositionEntry", "DepositionObservation", "Reconciliation", "ReconciliationDelta",
-            "MeasuredEvidence", "MeasuredConditions", "ProformaScenario", "TrainMade", "Override"}
+            "MeasuredEvidence", "MeasuredConditions", "ProformaScenario", "TrainMade", "Override",
+            "Pin", "ContextRecord", "ContextReading"}
+    named_alone = {"Override", "Pin", "ContextRecord", "ContextReading"}
     assert rows <= api.AS_KEPT
     for name in rows:
         assert schemas[name].get("required", []) == pydantic_required(found[name]), name
-    # A row keeps the fields its model does not name; an override is the panel's, which writes its own fields alone.
-    assert all(schemas[name].get("additionalProperties") is True for name in rows - {"Override"})
-    assert "additionalProperties" not in schemas["Override"]
+    # A row keeps the fields its model does not name; an override, a pin
+    # and a context record are pages' own, which write the fields named alone.
+    assert all(schemas[name].get("additionalProperties") is True for name in rows - named_alone)
+    assert all("additionalProperties" not in schemas[name] for name in named_alone)
+    assert {"id", "kind", "title", "flowsheetId", "refs", "by", "at"} == set(schemas["Pin"]["required"])
+    assert {"id", "kind", "name", "source", "standing", "by", "at"} == set(schemas["ContextRecord"]["required"])
     assert {"correctedAt"}.isdisjoint(schemas["DepositionEntry"]["required"])
     assert {"sampleTimes", "seriesRoles"}.isdisjoint(schemas["Deposition"]["required"])
     assert {"origin", "ref", "unit", "chosenBy", "low", "high", "note"}.isdisjoint(schemas["Override"]["required"])

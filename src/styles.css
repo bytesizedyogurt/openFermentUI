@@ -20,6 +20,37 @@
   --row-h: 40px;
   --table-fs: 14px;
   --shadow-overlay: 0 8px 24px -6px rgb(28 34 30 / 0.18), 0 2px 6px -2px rgb(28 34 30 / 0.12);
+
+  /* The workspace (ADR-019). The frame keeps its graphite in both themes. */
+  --frame: 29 38 44;
+  --frame-2: 41 52 59;
+  --frame-line: 58 70 78;
+  --frame-ink: 236 241 243;
+  --frame-soft: 164 177 185;
+  --lime: 200 240 82;
+  --lime-ink: 28 38 14;
+  --sheet: 246 248 248;
+  --dot: 196 205 209;
+  --violet: 104 72 196;
+  --violet-wash: 240 236 252;
+  --pipe: 32 126 186;
+  --pipe-quiet: 98 128 147;
+  --pipe-return: 206 106 26;
+  --pipe-ink: 24 104 158;
+  --pipe-return-ink: 168 80 12;
+  --pipe-missing: 116 128 135;
+  --heat-1: 44 96 168;
+  --heat-2: 54 148 172;
+  --heat-3: 158 128 24;
+  --heat-4: 216 112 40;
+  --heat-5: 176 40 52;
+  --eq-line: #26323a;
+  --eq-hi: #fafcfc;
+  --eq-mid: #ccd6db;
+  --eq-lo: #93a3ac;
+  --eq-dark: #5c6d77;
+  --eq-water: #5eaad3;
+  --eq-fill: #e4eaeb;
 }
 
 [data-theme='night'] {
@@ -37,6 +68,32 @@
   --grid-ink: 111 174 143;
   --grid-alpha: 0.045;
   --shadow-overlay: 0 8px 24px -6px rgb(0 0 0 / 0.5), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+
+  --frame: 13 18 21;
+  --frame-2: 28 36 41;
+  --frame-line: 44 54 60;
+  --sheet: 20 26 30;
+  --dot: 52 62 68;
+  --violet: 164 140 244;
+  --violet-wash: 42 36 66;
+  --pipe: 82 168 222;
+  --pipe-quiet: 96 122 138;
+  --pipe-return: 232 142 66;
+  --pipe-ink: 82 168 222;
+  --pipe-return-ink: 232 142 66;
+  --pipe-missing: 112 122 128;
+  --heat-1: 92 142 214;
+  --heat-2: 88 178 196;
+  --heat-3: 214 190 92;
+  --heat-4: 236 144 76;
+  --heat-5: 230 96 100;
+  --eq-line: #aebdc6;
+  --eq-hi: #8b9da8;
+  --eq-mid: #52626c;
+  --eq-lo: #35434c;
+  --eq-dark: #18222a;
+  --eq-water: #2f86b5;
+  --eq-fill: #26323a;
 }
 
 [data-density='dense'] {
@@ -478,4 +535,639 @@ input[type='range'].touch-range::-moz-range-thumb {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* ── The workspace (ADR-019) ─────────────────────────────────────────── */
+::placeholder {
+  color: rgb(var(--ink-soft));
+  opacity: 1;
+}
+.of-frame-bar {
+  background: rgb(var(--frame));
+  color: rgb(var(--frame-ink));
+}
+.of-frame-bar :focus-visible,
+.of-rail :focus-visible {
+  outline-color: rgb(var(--lime));
+}
+.of-frame-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 7px;
+  border: 1px solid rgb(var(--frame-line));
+  color: rgb(var(--frame-ink));
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.of-frame-btn:hover:not(:disabled) {
+  background: rgb(var(--frame-2));
+  border-color: rgb(var(--frame-soft) / 0.6);
+}
+.of-frame-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+/* The one immediate next action. */
+.of-lime {
+  background: rgb(var(--lime));
+  border-color: rgb(var(--lime));
+  color: rgb(var(--lime-ink));
+  font-weight: 600;
+}
+.of-lime:hover:not(:disabled) {
+  background: rgb(var(--lime) / 0.86);
+  border-color: rgb(var(--lime));
+}
+.of-rail {
+  background: rgb(var(--frame));
+  color: rgb(var(--frame-soft));
+}
+.of-rail-item {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 9px 2px 8px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  line-height: 14px;
+  font-weight: 500;
+}
+.of-rail-item:hover {
+  background: rgb(var(--frame-2));
+  color: rgb(var(--frame-ink));
+}
+.of-rail-item[data-on='true'] {
+  color: rgb(var(--lime));
+}
+.of-rail-item[data-on='true']::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 2px;
+  background: rgb(var(--lime));
+}
+
+.of-sheet {
+  background: rgb(var(--sheet));
+}
+.of-sheet:focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: -3px;
+  border-radius: 0;
+}
+.of-sheet[data-by='pointer']:focus-visible {
+  outline: none;
+}
+.of-sheet text {
+  font-family: 'IBM Plex Sans', -apple-system, system-ui, sans-serif;
+}
+.of-dot {
+  fill: rgb(var(--dot));
+}
+.of-dim {
+  opacity: 0.2;
+}
+.of-pipe,
+.of-unit,
+.of-area,
+.of-end,
+.of-link {
+  transition: opacity 160ms ease-out;
+}
+.of-pipe-label {
+  font-weight: 500;
+  fill: rgb(var(--ink-soft));
+  paint-order: stroke;
+  stroke: rgb(var(--sheet));
+  stroke-width: 3px;
+}
+.of-sheet .of-pipe-label {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+.of-pipe-label.of-strong {
+  fill: rgb(var(--ink));
+  font-weight: 600;
+}
+.of-tag rect {
+  fill: rgb(var(--frame));
+}
+[data-theme='night'] .of-tag rect {
+  fill: rgb(var(--frame-ink));
+}
+.of-sheet .of-tag text {
+  fill: rgb(var(--frame-ink));
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-weight: 600;
+}
+[data-theme='night'] .of-sheet .of-tag text {
+  fill: rgb(13 18 21);
+}
+.of-violet .of-tag rect {
+  fill: rgb(var(--violet));
+}
+[data-theme='night'] .of-sheet .of-violet .of-tag text {
+  fill: rgb(13 18 21);
+}
+.of-unit-name {
+  fill: rgb(var(--ink));
+  font-weight: 500;
+  paint-order: stroke;
+  stroke: rgb(var(--sheet));
+  stroke-width: 3px;
+}
+.of-area-face {
+  fill: rgb(var(--surface-1));
+  stroke: rgb(var(--ink) / 0.55);
+  stroke-width: 1.4;
+}
+.of-area-back {
+  fill: rgb(var(--surface-0));
+  stroke: rgb(var(--ink) / 0.25);
+  stroke-width: 1.2;
+}
+.of-area:hover .of-area-face {
+  stroke: rgb(var(--ink));
+}
+.of-violet .of-area-face {
+  stroke: rgb(var(--violet));
+  stroke-width: 2.4;
+}
+.of-area-title {
+  fill: rgb(var(--ink));
+  font-weight: 600;
+}
+.of-area-sub,
+.of-area-count {
+  fill: rgb(var(--ink-soft));
+}
+.of-frame rect {
+  fill: rgb(var(--surface-1) / 0.55);
+  stroke: rgb(var(--ink) / 0.22);
+  stroke-width: 1.4;
+}
+.of-area-floor {
+  fill: none;
+  stroke: rgb(var(--ink) / 0.16);
+  stroke-width: 1.4;
+}
+/* The way into a closed area, always in sight at the card's corner. */
+.of-area-open {
+  cursor: pointer;
+}
+.of-area-open rect {
+  fill: rgb(var(--ink) / 0.05);
+}
+.of-area-open path {
+  fill: none;
+  stroke: rgb(var(--ink-soft));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.of-area:hover .of-area-open rect {
+  fill: rgb(var(--ink) / 0.1);
+}
+.of-area-open:hover rect,
+.of-area .of-area-open:hover rect {
+  fill: rgb(var(--frame));
+}
+.of-area:hover .of-area-open path {
+  stroke: rgb(var(--ink));
+}
+.of-area .of-area-open:hover path {
+  stroke: rgb(var(--frame-ink));
+}
+/* A utility loop: lines that stand for duties, the values on them, and a unit outside the total. */
+.of-service {
+  fill: none;
+  stroke: rgb(var(--sheet) / 0.9);
+  stroke-linecap: round;
+}
+.of-apart {
+  fill: rgb(var(--ink) / 0.02);
+  stroke: rgb(var(--ink) / 0.38);
+}
+.of-sheet .of-unit-note {
+  fill: rgb(var(--ink-soft));
+  font-weight: 400;
+}
+.of-lit-end {
+  fill: none;
+  stroke: rgb(var(--ink) / 0.6);
+  pointer-events: none;
+}
+.of-loop-word {
+  cursor: pointer;
+  transition: opacity 160ms ease-out;
+}
+.of-loop-box {
+  fill: transparent;
+}
+.of-loop-word.of-over .of-loop-box {
+  fill: rgb(var(--ink) / 0.06);
+}
+.of-loop-word.of-on .of-loop-box {
+  fill: rgb(var(--violet) / 0.1);
+  stroke: rgb(var(--violet));
+}
+.of-loop-word text {
+  fill: rgb(var(--ink));
+  paint-order: stroke;
+  stroke: rgb(var(--sheet));
+  stroke-width: 3px;
+}
+.of-loop-word .of-loop-value {
+  font-weight: 650;
+}
+.of-sheet .of-loop-word .of-loop-small,
+.of-sheet .of-loop-word .of-loop-line,
+.of-sheet .of-loop-word .of-caps {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+.of-loop-word .of-loop-small,
+.of-loop-word .of-caps {
+  fill: rgb(var(--ink-soft));
+  font-weight: 400;
+}
+.of-loop-word .of-loop-line {
+  font-weight: 500;
+}
+.of-loop-word .of-caps {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.of-loop-word.of-dim {
+  opacity: 0.2;
+}
+.of-loop-leader {
+  fill: none;
+  stroke: rgb(var(--ink) / 0.5);
+}
+.of-frame text {
+  fill: rgb(var(--ink));
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: rgb(var(--sheet));
+  stroke-width: 0.3em;
+  stroke-linejoin: round;
+}
+.of-end circle {
+  fill: rgb(var(--ink) / 0.7);
+}
+.of-end text {
+  fill: rgb(var(--ink));
+  font-weight: 500;
+}
+.of-end.of-unresolved text {
+  fill: rgb(var(--signal-warn));
+}
+.of-link path {
+  fill: rgb(var(--surface-1));
+  stroke: rgb(var(--ink) / 0.55);
+  stroke-width: 1.3;
+}
+.of-sheet .of-link text {
+  fill: rgb(var(--ink));
+  font-weight: 600;
+}
+.of-sheet .of-link .of-link-area {
+  fill: rgb(var(--ink-soft));
+  font-weight: 400;
+}
+.of-brackets rect {
+  fill: rgb(var(--ink) / 0.045);
+}
+.of-brackets path {
+  fill: none;
+  stroke: rgb(var(--ink));
+}
+.of-brackets.of-violet rect {
+  fill: rgb(var(--violet) / 0.07);
+}
+.of-brackets.of-violet path {
+  stroke: rgb(var(--violet));
+}
+.of-pointed {
+  fill: none;
+  stroke: rgb(var(--ink));
+}
+.of-badge rect {
+  fill: rgb(var(--surface-1));
+  stroke: rgb(var(--ink) / 0.4);
+}
+.of-sheet .of-badge text {
+  fill: rgb(var(--ink));
+  font-weight: 600;
+}
+.of-badge .of-badge-bar {
+  fill: rgb(var(--ink) / 0.72);
+  stroke: none;
+}
+.of-badge .of-badge-track,
+.of-area .of-badge-track {
+  fill: rgb(var(--ink) / 0.14);
+  stroke: none;
+}
+.of-badge-in rect:first-child {
+  stroke: rgb(var(--pipe-return));
+  fill: color-mix(in srgb, rgb(var(--pipe-return)) 12%, rgb(var(--surface-1)));
+}
+.of-badge-out rect:first-child {
+  stroke: rgb(var(--pipe));
+  fill: color-mix(in srgb, rgb(var(--pipe)) 12%, rgb(var(--surface-1)));
+}
+.of-badge-quiet rect:first-child {
+  stroke: rgb(var(--ink) / 0.2);
+}
+.of-sheet .of-badge-quiet text {
+  fill: rgb(var(--ink-soft));
+  font-weight: 500;
+}
+.of-badge-diff rect:first-child {
+  fill: rgb(var(--violet-wash));
+  stroke: rgb(var(--violet));
+}
+.of-sheet .of-badge-diff text {
+  fill: rgb(var(--violet));
+}
+.of-badge-lead rect:first-child,
+.of-badge-set rect:first-child {
+  fill: rgb(var(--violet));
+  stroke: rgb(var(--violet));
+}
+.of-sheet .of-badge-lead text,
+.of-sheet .of-badge-set text {
+  fill: rgb(var(--surface-1));
+}
+.of-set {
+  fill: none;
+  stroke: rgb(var(--violet));
+  stroke-linejoin: round;
+}
+.of-area .of-differ,
+.of-end .of-differ {
+  fill: rgb(var(--violet));
+  font-weight: 600;
+}
+.of-end .of-end-reading {
+  fill: rgb(var(--ink-soft));
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+.of-proposed {
+  fill: none;
+  stroke: rgb(var(--violet));
+}
+.of-finding {
+  fill: rgb(var(--surface-1));
+  stroke: rgb(var(--signal-warn));
+}
+.of-pinned {
+  fill: rgb(var(--ink));
+}
+.of-question path {
+  fill: none;
+  stroke: rgb(var(--violet));
+  stroke-linecap: round;
+}
+.of-question circle {
+  fill: rgb(var(--violet));
+  stroke: rgb(var(--sheet));
+  stroke-width: 2;
+}
+.of-sheet .of-question text,
+.of-sheet .of-callout .of-n {
+  fill: rgb(var(--surface-1));
+  font-weight: 700;
+}
+.of-callout rect {
+  fill: rgb(var(--surface-1));
+  stroke: rgb(var(--violet));
+}
+.of-callout circle {
+  fill: rgb(var(--violet));
+}
+.of-callout [data-mark] {
+  cursor: pointer;
+}
+.of-callout .of-mark-hit {
+  fill: transparent;
+  stroke: none;
+}
+.of-callout [data-on='true'] .of-mark-hit {
+  fill: rgb(var(--violet) / 0.16);
+}
+.of-callout path,
+.of-chip-leader {
+  fill: none;
+  stroke: rgb(var(--violet));
+}
+.of-sheet .of-callout text {
+  fill: rgb(var(--ink));
+  font-weight: 600;
+}
+.of-band {
+  fill: rgb(var(--ink) / 0.06);
+  stroke: rgb(var(--ink) / 0.6);
+}
+.of-tip {
+  position: absolute;
+  z-index: 12;
+  width: max-content;
+  max-width: 280px;
+  pointer-events: none;
+  display: grid;
+  gap: 4px;
+  padding: 9px 12px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 17px;
+  background: rgb(var(--frame));
+  color: rgb(var(--frame-ink));
+  box-shadow: 0 6px 18px -6px rgb(20 28 32 / 0.45);
+}
+.of-tip-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  font-weight: 600;
+}
+.of-tip-name b {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+.of-tip-way {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgb(var(--frame-soft));
+}
+.of-tip-way svg {
+  flex-shrink: 0;
+}
+.of-tip-reading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 5px;
+  border-top: 1px solid rgb(var(--frame-line));
+  color: rgb(var(--frame-soft));
+}
+.of-tip-reading b {
+  color: rgb(var(--frame-ink));
+  font-weight: 600;
+  white-space: nowrap;
+}
+.of-tip-reading em {
+  font-style: normal;
+}
+.of-tip-note {
+  color: rgb(var(--frame-soft));
+}
+.of-float {
+  background: rgb(var(--surface-1));
+  border: 1px solid rgb(var(--line));
+  border-radius: 9px;
+  box-shadow: 0 2px 8px -3px rgb(20 28 32 / 0.18);
+}
+/* The title stands on the paper itself, with a soft edge, so what is drawn under it goes out of sight whole. */
+.of-title {
+  margin: -4px -8px;
+  padding: 4px 8px;
+  background: rgb(var(--sheet));
+  box-shadow: 0 0 12px 10px rgb(var(--sheet)), 0 -2px 0 4px rgb(var(--sheet));
+}
+/* Half a stream's name reads as another stream, so one the title cuts through goes until the drawing moves. */
+.of-pipe-label[data-cut] {
+  visibility: hidden;
+}
+.of-map {
+  position: absolute;
+  z-index: 8;
+  padding: 7px;
+  background: rgb(var(--surface-1));
+  border: 1px solid rgb(var(--line));
+  border-radius: 8px;
+  cursor: move;
+  touch-action: none;
+}
+.of-map-node {
+  fill: rgb(var(--ink) / 0.45);
+}
+.of-map-view {
+  fill: rgb(var(--ink) / 0.07);
+  stroke: rgb(var(--ink));
+  stroke-width: 1.4;
+}
+.of-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgb(var(--ink-soft));
+}
+/* A chosen tool keeps its fill under the pointer. */
+.of-tool:hover:not(:disabled, [aria-disabled='true'], [aria-pressed='true'], [aria-checked='true'], [aria-selected='true']) {
+  background: rgb(var(--ink) / 0.07);
+  color: rgb(var(--ink));
+}
+.of-tool:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.of-tool[aria-pressed='true'],
+.of-tool[aria-checked='true'],
+.of-tool[aria-selected='true'] {
+  background: rgb(var(--frame));
+  color: rgb(var(--frame-ink));
+}
+[data-theme='night'] .of-tool[aria-pressed='true'],
+[data-theme='night'] .of-tool[aria-checked='true'],
+[data-theme='night'] .of-tool[aria-selected='true'] {
+  background: rgb(var(--frame-ink));
+  color: rgb(13 18 21);
+}
+.of-tool.of-asking[aria-pressed='true'] {
+  background: rgb(var(--violet));
+  color: rgb(var(--surface-1));
+}
+/* The probe's own key, on its button: the one tool a question starts from. */
+.of-key {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgb(var(--violet-wash));
+  color: rgb(var(--violet));
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 600;
+}
+@media (pointer: coarse) {
+  .of-tool {
+    min-width: 44px;
+    height: 44px;
+  }
+}
+/* A reading in the inspector: the whole row asks where the value comes from. */
+.of-row {
+  width: calc(100% + 16px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 12px;
+  padding: 5px 8px;
+  margin: 0 -8px;
+  border-radius: 6px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 19px;
+}
+.of-row.items-center {
+  align-items: center;
+}
+button.of-row:hover,
+.of-row[data-on='true'],
+.of-row[data-lit='true'] {
+  background: rgb(var(--ink) / 0.055);
+}
+.of-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 18px;
+  color: rgb(var(--ink));
+}
+.btn-violet {
+  background: rgb(var(--violet));
+  border-color: rgb(var(--violet));
+  color: rgb(var(--surface-1));
+}
+[data-theme='night'] .btn-violet {
+  color: rgb(13 18 21);
+}
+.btn-violet:hover:not(:disabled) {
+  background: rgb(var(--violet) / 0.88);
+  border-color: rgb(var(--violet));
+}
+.of-area-sub .of-strong {
+  fill: rgb(var(--ink));
+  font-weight: 600;
 }
