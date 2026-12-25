@@ -25,8 +25,10 @@ documents it holds; then alpha 2.1's `flowsheet_library`, `flowsheet_import`
 (a free write through `writes.import_flowsheet`) and `flowsheet_read` over
 the SFF toolkit's reference files and the project's records; and
 `catalogue_read` and `catalogue_write` over the project's catalogues of
-strains, products, skills and lessons. Forty-eight names. A tool outside it is
-a new decision.
+strains, products, skills and lessons; and the flowsheet workspace's
+`flowsheet_sheet`, `flowsheet_trace` and `flowsheet_probe`, reads of a kept
+record's sheet, of where one of its values comes from and of how two things
+on it relate. Fifty-one names. A tool outside it is a new decision.
 `test_tools.NAMES` is the one literal list the tests hold the registry to;
 every other count is derived from `WHITELIST`. `docs/TOOLS.md` is written
 from this registry (`pnpm gen:tools`).
@@ -155,6 +157,11 @@ WHITELIST = (
     # free write through writes.keep_catalogue).
     "catalogue_read",
     "catalogue_write",
+    # The flowsheet workspace — a kept record's sheet, a value's trace and the
+    # relation of two things on it: reads, loose, ids and words in.
+    "flowsheet_sheet",
+    "flowsheet_trace",
+    "flowsheet_probe",
 )
 # The fields a number may stand in outside a quantity: how many results to return.
 COUNT_FIELDS = frozenset({"k", "limit"})

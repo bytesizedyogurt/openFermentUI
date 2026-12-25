@@ -363,6 +363,59 @@ class AnswerPlan(BaseModel):
     # (postdoc/conversations.py); None when none was kept.
     conversationId: str | None = None
     turnId: str | None = None
+    # What the person was pointing at on a flowsheet's sheet when they asked,
+    # as the service read it (sheet_context.py); null for a question asked
+    # with nothing pointed at.
+    context: TurnContext | None = None
+
+
+# ── what a question points at on a sheet (sheet_context.py) ────────────
+
+
+class ProbePair(BaseModel):
+    """The two ends of a probe, each a ref of the sheet's grammar
+    (docs/api/sff.md)."""
+
+    a: str = Field(min_length=1, max_length=400)
+    b: str = Field(min_length=1, max_length=400)
+
+
+class AskContext(BaseModel):
+    """What the person is pointing at as they ask: the flowsheet record, the
+    refs selected on its sheet, the value whose trace is open and the probe
+    whose answer is. Refs alone: the service reads every label and value from
+    its own record."""
+
+    flowsheetId: str = Field(min_length=1, max_length=200)
+    refs: list[Annotated[str, Field(min_length=1, max_length=400)]] = Field(default_factory=list, max_length=12)
+    trace: str | None = Field(default=None, max_length=400)
+    probe: ProbePair | None = None
+
+
+class ContextRef(BaseModel):
+    """One thing pointed at, as the record states it: a value with its unit,
+    or a unit, a stream or an area, which holds no value of its own.
+    `target` is the unit or the stream it stands on."""
+
+    ref: str
+    label: str
+    value: bool | float | str | None = None
+    unit: str = ""
+    target: str | None = None
+
+
+class TurnContext(BaseModel):
+    """What a question was pointing at, resolved from the service's own
+    record and kept with its turn. `trace` and `probe` are the ones that
+    resolved; `unresolved` says in words what did not."""
+
+    flowsheetId: str
+    runId: str | None = None
+    title: str
+    refs: list[ContextRef] = Field(default_factory=list)
+    trace: str | None = None
+    probe: ProbePair | None = None
+    unresolved: list[str] = Field(default_factory=list)
 
 
 def weakest_provenance(provenances: list[str]) -> str:
@@ -389,10 +442,13 @@ class PriorTurn(BaseModel):
     """One earlier turn of the conversation a follow-up belongs to, in words:
     the question as the person asked it, and the claims' text, the gaps and
     the decline of the plan that answered it. The validator already held each
-    of these to Rule 1; the loop drops any that still holds a number. No id,
-    value or quote travels: a follow-up searches again before it cites."""
+    of these to Rule 1; the loop drops any that still holds a number. No
+    value or quote travels: a follow-up searches again before it cites.
+    `context` is one line naming what the question pointed at on a sheet, by
+    ref, so "this one" in a later question can be read."""
 
     question: str
+    context: str | None = None
     claims: list[str] = Field(default_factory=list)
     gaps: list[str] = Field(default_factory=list)
     declined: str | None = None
@@ -411,6 +467,8 @@ class AskRequest(BaseModel):
     turnId: str | None = Field(default=None, max_length=200)
     # Who asks.
     by: str = Field(default="", max_length=200)
+    # What the person is pointing at on a flowsheet's sheet as they ask.
+    context: AskContext | None = None
 
 
 TurnStatus = Literal["running", "answered", "failed", "stopped", "interrupted"]
@@ -438,6 +496,8 @@ class LiveTurn(BaseModel):
     status: TurnStatus
     by: str | None = None
     artifactIds: list[str] = Field(default_factory=list)
+    # What the question pointed at on a sheet, as the service read it when it was asked.
+    context: TurnContext | None = None
 
 
 class LiveConversation(BaseModel):
@@ -4252,6 +4312,359 @@ class SFFUrlImport(BaseModel):
     by: str = Field(min_length=1, max_length=200)
 
 
+# ── The sheet of a flowsheet record (engine/sheet.py) ─────────────────────
+#
+# What the workspace draws and reads of a kept SFF file: its units, streams,
+# areas and recycles with every value the file states, and two questions
+# answered from that record alone: where a value comes from (the trace), and
+# how two things on the sheet relate (the probe).
+#
+# One grammar of refs names a thing everywhere: `unit:<id>`,
+# `unit:<id>:<group>.<key>`, `stream:<key>`, `stream:<key>:<field>`,
+# `run:<price|outputs>.<key>`, `area:<id>` (docs/api/sff.md).
+
+SheetGroup = Literal["input", "result", "utility", "cost", "derived", "stream", "run"]
+SheetSymbol = Literal[
+    "feed-handling", "conveyor", "mill", "screen", "separator", "mixer", "splitter", "tank", "agitated-tank",
+    "storage-tank", "silo", "pump", "compressor", "exchanger", "condenser", "heater", "column", "scrubber", "flash",
+    "evaporator", "reactor", "fermentor", "seed-train", "digester", "aeration", "membrane", "centrifuge", "filter",
+    "clarifier", "sieve", "dryer", "cooling-tower", "boiler", "chiller", "water-package", "package", "unknown",
+]
+
+
+class SheetValue(BaseModel):
+    """One value on the sheet, in the file's own unit (or the run's), under
+    the ref that names it. `settable` is the run parameter a scenario may set
+    to vary this value, when the run's parameters name one."""
+
+    ref: str
+    label: str
+    value: bool | float | str | None = None
+    unit: str = ""
+    group: SheetGroup
+    note: str | None = None
+    settable: str | None = None
+
+
+class SheetReaction(BaseModel):
+    """A reaction the file lists for a unit."""
+
+    equation: str
+    reactant: str | None = None
+    conversion: float | None = None
+
+
+class SheetFact(BaseModel):
+    """A labelled statement in words."""
+
+    label: str
+    value: str
+
+
+class SheetCosts(BaseModel):
+    """A unit's cost totals, each the sum of its cost items (group `cost`)."""
+
+    installed: SheetValue | None = None
+    purchase: SheetValue | None = None
+
+
+class SheetUnit(BaseModel):
+    """A unit operation with every value the file states for it. `findings`
+    are indexes into the sheet's findings; `connected` is false for a unit
+    no stream touches. `duty` is the heat added to the process, positive
+    when heat goes in; its note says how it was read."""
+
+    id: str
+    type: str
+    method: str | None = None
+    symbol: SheetSymbol
+    area: str
+    values: list[SheetValue] = Field(default_factory=list)
+    reactions: list[SheetReaction] = Field(default_factory=list)
+    thermo: list[SheetFact] = Field(default_factory=list)
+    costs: SheetCosts = Field(default_factory=SheetCosts)
+    duty: SheetValue | None = None
+    connected: bool = True
+    findings: list[int] = Field(default_factory=list)
+
+
+class SheetFraction(BaseModel):
+    """One component of a stream, its fraction of the whole stream's mass
+    or amount; a fraction the file does not state is null."""
+
+    component: str
+    phase: str | None = None
+    massFraction: float | None = None
+    molFraction: float | None = None
+
+
+SheetStreamRole = Literal["internal", "feed", "product", "unresolved"]
+
+
+class SheetStream(BaseModel):
+    """A stream. `key` is its id, or `#<index>` in the file's list when the
+    id is empty or repeated. `unresolved` says, in words, which unit it names
+    that the file does not list."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    key: str
+    id: str
+    name: str | None = None
+    source: str | None = Field(default=None, alias="from")
+    sink: str | None = Field(default=None, alias="to")
+    role: SheetStreamRole
+    phases: list[str] = Field(default_factory=list)
+    values: list[SheetValue] = Field(default_factory=list)
+    composition: list[SheetFraction] = Field(default_factory=list)
+    compositionBasis: Literal["mass", "mol"] | None = None
+    unresolved: str | None = None
+    findings: list[int] = Field(default_factory=list)
+
+
+class SheetArea(BaseModel):
+    """A group of units openFerment draws together. The file names no areas:
+    `basis` says whether the units' tags place them, their connections do, or
+    nothing does."""
+
+    id: str
+    label: str
+    basis: Literal["tags", "connections", "none"]
+    basisWords: str
+    unitIds: list[str] = Field(default_factory=list)
+    leading: list[str] = Field(default_factory=list)
+
+
+class SheetRecycle(BaseModel):
+    """Units each reachable from the others: a loop, or loops that share a
+    unit. `closing` are the streams that return, read left to right."""
+
+    id: str
+    closing: list[str] = Field(default_factory=list)
+    unitIds: list[str] = Field(default_factory=list)
+    streamKeys: list[str] = Field(default_factory=list)
+
+
+class SheetRoute(BaseModel):
+    """The way from the feedstock to the product through the widest flow."""
+
+    unitIds: list[str] = Field(default_factory=list)
+    streamKeys: list[str] = Field(default_factory=list)
+    words: str
+
+
+class SheetComponent(BaseModel):
+    """A chemical the file lists."""
+
+    id: str
+    formula: str | None = None
+    registryId: str | None = None
+    molarMass: float | None = None
+
+
+class SheetFinding(BaseModel):
+    """A validator's finding, placed on the units and streams its words name."""
+
+    severity: str
+    status: str
+    checkId: str
+    message: str
+    unitIds: list[str] = Field(default_factory=list)
+    streamKeys: list[str] = Field(default_factory=list)
+
+
+class FlowsheetSheet(BaseModel):
+    """GET /api/flowsheets/{id}/sheet: a kept record as the workspace draws
+    and reads it. `runId`, `plant`, `scenarioId`, `provenance` and `results`
+    are the run's, null and empty for a file no run wrote."""
+
+    recordId: str
+    title: str
+    origin: SFFOrigin
+    source: str
+    runId: str | None = None
+    plant: str | None = None
+    configuration: str | None = None
+    scenarioId: str | None = None
+    scenarioTitle: str | None = None
+    provenance: Provenance | None = None
+    simulator: str | None = None
+    sffVersion: str | None = None
+    valid: bool
+    runnable: bool
+    notRunnable: str | None = None
+    units: list[SheetUnit] = Field(default_factory=list)
+    streams: list[SheetStream] = Field(default_factory=list)
+    areas: list[SheetArea] = Field(default_factory=list)
+    recycles: list[SheetRecycle] = Field(default_factory=list)
+    mainRoute: SheetRoute | None = None
+    components: list[SheetComponent] = Field(default_factory=list)
+    findings: list[SheetFinding] = Field(default_factory=list)
+    results: list[SheetValue] = Field(default_factory=list)
+
+
+class TraceEquation(BaseModel):
+    """A relation recomputed from the record's own numbers: in symbols, with
+    the numbers put in, and how far its result stands from the recorded
+    value (`residual`, a share of it)."""
+
+    text: str
+    substituted: str
+    result: float
+    resultUnit: str
+    residual: float
+    check: str
+
+
+class TraceAlternate(BaseModel):
+    """A second, independent way to the same value, held against it."""
+
+    text: str
+    substituted: str
+    result: float
+    resultUnit: str
+    residual: float
+    words: str = ""
+
+
+class TraceContributor(BaseModel):
+    """One operand. `n` numbers it when `target` places it on the sheet."""
+
+    n: int | None = None
+    label: str
+    value: bool | float | str | None = None
+    unit: str = ""
+    ref: str | None = None
+    target: str | None = None
+    origin: Origin | None = None
+    source: str
+
+
+class TraceGap(BaseModel):
+    """What the record does not hold, and a query to look for it with."""
+
+    words: str
+    query: str
+
+
+class TraceUse(BaseModel):
+    """A value whose own trace names this one."""
+
+    ref: str
+    label: str
+
+
+class TraceSettable(BaseModel):
+    """A run parameter a scenario may set. `relation` is `input` when the
+    traced value rests on it by a verified step or it is the parameter
+    itself, `same-unit` when it only stands on the same unit or stream."""
+
+    key: str
+    label: str
+    value: float | str | None = None
+    unit: str = ""
+    ref: str | None = None
+    relation: Literal["input", "same-unit"]
+
+
+class ValueTrace(BaseModel):
+    """GET /api/flowsheets/{id}/trace: where a value comes from. `standing`
+    is `derived` only when `equation` closes on the recorded value to one
+    part in a thousand; `solved` when a run's solution gave it; `given` when
+    it is an input or a statement of the file; `recorded` when the file
+    states it and nothing here reproduces it, `ends` saying why."""
+
+    ref: str
+    label: str
+    value: bool | float | str | None = None
+    unit: str = ""
+    target: str | None = None
+    standing: Literal["derived", "recorded", "solved", "given"]
+    words: str
+    equation: TraceEquation | None = None
+    contributors: list[TraceContributor] = Field(default_factory=list)
+    alternates: list[TraceAlternate] = Field(default_factory=list)
+    basis: list[SheetFact] = Field(default_factory=list)
+    ends: str | None = None
+    gap: TraceGap | None = None
+    usedBy: list[TraceUse] = Field(default_factory=list)
+    settable: list[TraceSettable] = Field(default_factory=list)
+
+
+class ProbeEnd(BaseModel):
+    """One end of a probe: what was named, and the unit or stream it stands on."""
+
+    ref: str
+    label: str
+    target: str | None = None
+
+
+class ProbePath(BaseModel):
+    """One way along the streams, in the direction they run."""
+
+    direction: Literal["a-to-b", "b-to-a"]
+    unitIds: list[str] = Field(default_factory=list)
+    streamKeys: list[str] = Field(default_factory=list)
+    words: str
+
+
+class ProbeQuantity(BaseModel):
+    """One quantity of a branch, on the basis both branches share."""
+
+    label: str
+    value: float | None = None
+    unit: str = ""
+    ref: str | None = None
+
+
+class ProbeBranch(BaseModel):
+    """One of two parallel branches between the split and the junction."""
+
+    ref: str
+    label: str
+    streamKeys: list[str] = Field(default_factory=list)
+    quantities: list[ProbeQuantity] = Field(default_factory=list)
+
+
+class ProbeShared(BaseModel):
+    """Something both ends rest on: a utility agent, a value the run set, or
+    a feed. Two equal numbers are never one."""
+
+    label: str
+    value: bool | float | str | None = None
+    unit: str = ""
+    ref: str | None = None
+    kind: Literal["utility", "input", "supply"]
+    words: str
+
+
+class ProbeFollowUp(BaseModel):
+    """A question that may follow, both ends kept."""
+
+    id: Literal["rejoin", "shared-assumption", "compare-branches", "reverse", "first-common-supply", "why-no-path"]
+    label: str
+
+
+class ProbeResult(BaseModel):
+    """GET /api/flowsheets/{id}/probe: how two things on the sheet relate, as
+    far as the record shows. `limits` says what the search could not see."""
+
+    a: ProbeEnd
+    b: ProbeEnd
+    relation: Literal["series", "recycle", "parallel", "shared", "none", "same"]
+    title: str
+    words: str
+    paths: list[ProbePath] = Field(default_factory=list)
+    split: str | None = None
+    join: str | None = None
+    branches: list[ProbeBranch] = Field(default_factory=list)
+    branchWords: str | None = None
+    shared: list[ProbeShared] = Field(default_factory=list)
+    limits: list[str] = Field(default_factory=list)
+    noPath: Literal["disconnected", "missing-data"] | None = None
+    followUps: list[ProbeFollowUp] = Field(default_factory=list)
+
+
 # ── Library plants (alpha 2.0, ADR-004; engine/library.py) ───────────────
 #
 # Every subpackage of the installed `biorefineries`, as discovery read it in
@@ -5041,6 +5454,47 @@ class RunbookLock(BaseModel):
     lockHash: str
 
 
+class PinCamera(BaseModel):
+    """Where a sheet was looked at from: its offset and its scale."""
+
+    x: float
+    y: float
+    k: float
+
+
+class Pin(BaseModel):
+    """Something a person kept from a flowsheet's sheet: a `pin` (what was
+    pointed at, with the question it answers and a note) or a `view` (how the
+    sheet was looked at: its lens, its area, its grouping, its camera). It
+    names things by ref and copies no value: opening one reads the record
+    again. `excerpt` holds words kept from an answer, whose turn it names."""
+
+    id: str
+    kind: Literal["pin", "view"]
+    title: str = Field(min_length=1, max_length=300)
+    question: str | None = None
+    note: str | None = None
+    flowsheetId: str = Field(min_length=1, max_length=200)
+    runId: str | None = None
+    refs: list[str]
+    lens: str | None = None
+    area: str | None = None
+    grouped: bool | None = None
+    camera: PinCamera | None = None
+    trace: str | None = None
+    probe: ProbePair | None = None
+    # The record this one is set beside.
+    compareTo: str | None = None
+    conversationId: str | None = None
+    turnId: str | None = None
+    excerpt: str | None = None
+    # Where an excerpt kept from a paper stands: its document and passage.
+    documentId: str | None = None
+    passageId: str | None = None
+    by: str
+    at: str
+
+
 class RefusedRow(BaseModel):
     """A row the project keeps that does not read as its kind: the kind, the
     id the page wrote it under, and why, in words."""
@@ -5072,6 +5526,8 @@ class ProjectState(BaseModel):
     trains: dict[str, TrainMade]
     # Postdoc's Live conversations, each served whole (postdoc/conversations.py).
     conversations: list[LiveConversation]
+    # What people pinned on a flowsheet's sheet, and the views they saved.
+    pins: list[Pin]
     # Who deposited each deposition, by id: its row's maker, which no page sends.
     depositedBy: dict[str, str]
     refused: list[RefusedRow]

@@ -452,6 +452,7 @@ USD and an ask's 8 USD (`core/.env`, the prompt's §4).
 | [016](decisions/ADR-016-bench-readings-alone.md) | The bench records a locked runbook's readings alone | accepted, alpha 2.2 stage C (a departure from §11.5; alpha 2.2 E.12a: its first revisit condition met by ADR-017, the readings-alone mode standing beside a protocol's steps) |
 | [017](decisions/ADR-017-project-protocols.md) | A project keeps its protocols | accepted, alpha 2.2 E.12a (ADR-016's revisit condition; the owner may reverse it) |
 | [018](decisions/ADR-018-lesson-body.md) | A lesson keeps its body in the lesson catalogue | accepted, alpha 2.2 E.12a (the owner may reverse it) |
+| [019](decisions/ADR-019-flowsheet-workspace.md) | The project opens on its flowsheet | accepted, the design brief of December 2026 (the owner may reverse it) |
 
 ## Departures from the execution prompt
 

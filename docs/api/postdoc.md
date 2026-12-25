@@ -12,7 +12,7 @@ Three tables of the project (migration 0005 split the conversations the page kep
 | Table | A row is | Its body |
 |---|---|---|
 | `conversations` | One conversation | `{id, title, startedAt, by}`: its first question as its title (at most 120 characters), when it began, who began it |
-| `turns` | One question, in its place (`seq`) in its conversation | `LiveTurn` (`models.py`; the browser reads its generated twin in `src/lib/postdoc.ts`): the question, when it was asked, who asked, the loop's steps as they completed, the validated plan or the failure in words (`error`: message and remedy), the status, and `artifactIds`, the artifacts its tool calls produced and its plan cites |
+| `turns` | One question, in its place (`seq`) in its conversation | `LiveTurn` (`models.py`; the browser reads its generated twin in `src/lib/postdoc.ts`): the question, when it was asked, who asked, the loop's steps as they completed, the validated plan or the failure in words (`error`: message and remedy), the status, `artifactIds`, the artifacts its tool calls produced and its plan cites, and `context`, what the question pointed at on a sheet (null when it pointed at nothing) |
 | `tool_calls` | One tool call of a turn, in order | `ToolCallRecord`: the tool, its input, what it answered the model (`summary`, `error`) and what it offered to cite (`evidenceIds`, `recordIds`, `passageIds`, `artifactIds`), who asked and when |
 
 A turn's status is one of:
@@ -36,10 +36,41 @@ A conversation is never taken back (`project_state.remove` refuses it).
 | `conversationId` | The conversation the question belongs to. A follow-up's history is read from what the service keeps of it: each answered turn's question and its plan's words, oldest first. The request's own `history` is read only when no conversation is named |
 | `turnId` | The turn the service keeps the question as. A turn is asked once: a second ask of a turn the project holds is declined in words. A turn the page wrote `running` before its ask arrived is taken over, in its place |
 | `by` | Who asked; `this browser` when nobody said |
+| `context` | What the person points at on a flowsheet's sheet as they ask (`AskContext`, below); null when nothing |
 
 The service makes `lc-…` and `turn-…` ids when none are named. The plan carries both ids back
 (`AnswerPlan.conversationId`, `turnId`), and the stream's first event, `turn`, names them before
-the first step. An id the page makes holds letters, digits and `. _ : | -`, at most 200.
+the first step, with `context`, what the service read of what the question points at. An id the page makes holds letters, digits and `. _ : | -`, at most 200.
+
+## A question asked on a sheet
+
+`context` names the flowsheet record and, by the refs of `docs/api/sff.md`, what is selected
+(`refs`, at most 12), the value whose trace is open (`trace`) and the two ends of the probe that is
+(`probe`). It holds no label and no value: `core/openferment_core/sheet_context.py` reads each ref
+from the project's own record before the turn begins, and makes three things of that one reading.
+
+| What | Where it goes |
+|---|---|
+| `TurnContext` | Kept on the turn and carried back on the plan (`AnswerPlan.context`): the record, its run and title, each ref with its label, value, unit and the unit or stream it stands on (`target`), the trace and the probe that resolved, and `unresolved`, what did not, in words |
+| Evidence | Each value written in the block, under the id `sheet:<record id>:<ref>`, citable from the first round as a tool's is. A value of a run's file carries the run's provenance, one of a reference file `computed`, one of any other imported file `unverified`. A value the block had no room for is counted there and is not citable |
+| The block | One text after the coverage map in the question's message: what is selected and how it connects, the open trace and relation in the service's words, what did not resolve, and the citable values. It stays out of the cached system prompt |
+
+A record the project does not hold declines the question in words, and no turn is begun. A ref, a
+trace or a probe that does not resolve is said, and the question goes on with the rest. A model
+that takes over mid-question reads the same block and may cite the same ids.
+
+A claim may name the record's units and streams by tag. A tag the number rule reads as a number
+(`304_CSL`, `U1.R303`) is read as the name it is, whole and as the record writes it
+(`validate.blank_tags`); one that is digits alone passes only straight after the word unit, stream
+or area with no unit of measure behind it, and one that itself reads as a quantity (`5kg`, `x2`)
+is refused as before.
+
+Each turn keeps its own context, and a follow-up sends its own. What an earlier question pointed at
+reaches a follow-up as one line the service writes, by ref with no label and no value (`PriorTurn.context`; one a page sends in `history` is not read), so "and this
+one?" can be read; to cite a value of it, the follow-up points at it again or reads it with a tool.
+
+The page asks through `src/lib/askPostdoc.ts` from any screen, and `AnswerPlanView` shows what a
+turn was asked about with a link back to it (`/sheet/<record id>?ref=<ref>`).
 
 ## A claim's values
 

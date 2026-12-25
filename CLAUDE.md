@@ -71,7 +71,7 @@
 - C: Typed quantities with origins (`library-default`, `record`, `artifact`, `person-assumption`, `model-estimate`, `measurement`: a confirmed bench reading the service looks up, `convention`: a software setting with its note) replace Rule 1; of the stores, a scenario alone takes an estimate (ADR-006).
 - C: The client's types are generated from the service's OpenAPI document into `src/api/types.gen.ts` (ADR-007).
 - C: Postdoc's conversations, turns and tool calls live on the server, and models are routed by family in one table, `llm.ROUTES`, its defaults set by alpha 2.2's comparison: `plan`, `explain` and `extract` on Opus then Sonnet at high, `index` on Haiku at low, `judge` on Opus then Sonnet at max; a plan turn's room follows its route's effort, 32,000 tokens at high and below, 64,000 at xhigh, 128,000 at max (ADR-008, Implementations 16 and 17).
-- C: The UI is the existing React application, kept and wired to the server, with each project at its own address `/p/:project` (ADR-009).
+- C: The UI is the existing React application, kept and wired to the server, with each project at its own address `/p/:project`, its overview at `/overview` (ADR-019, ADR-009).
 - C: Deleted: programs, the TypeScript seed and its projection, the demo infrastructure, the bespoke retrieval stack, the file stores and Dominion (ADR-010).
 - C: The guards and verify's sixteen stages (ADR-011).
 - C: The licence stays undecided, and no LICENSE file is added until the owner chooses (ADR-012).
@@ -81,6 +81,7 @@
 - C: The bench records a locked runbook's readings alone beside a protocol's steps, the readings a scenario's `measurement` value names (ADR-016).
 - C: A project keeps its protocols, made once and each version kept as it was kept, each step's skills held to the skill catalogue; Guild, Practice and the module reads read their steps (ADR-017).
 - C: A lesson keeps its body in the lesson catalogue: its minutes, its blocks (prose and the nine named embeds) and its checkpoint, a numeric answer a value, a unit and a tolerance a person writes (ADR-018).
+- C: A project opens on its flowsheet: the service reads the SFF record into a sheet, a trace and a probe (`engine/sheet*.py`), one ref names a thing everywhere, `src/workspace/` draws it, pins are project rows, and drafts and views are the browser's (ADR-019).
 
 ## Communication contracts
 
@@ -130,6 +131,7 @@
 - C: ADR-016: the owner asks for the bench to stay protocol-only; a project's protocols (ADR-017) stand beside the readings-alone mode.
 - C: ADR-017: the owner declines it, a protocol needs a review state before a version becomes current, or a protocol's own fields need to change after it is made.
 - C: ADR-018: the owner declines it, a lesson needs a block beyond the nine embeds, or lessons need an order and a grouping of their own.
+- C: ADR-019: the owner declines it, a plant outgrows an SVG drawing, a record states positions of its own, or accounts give drafts a home on the service.
 
 ## Stop conditions (ask the owner first; execution prompt §11.1)
 
@@ -146,4 +148,4 @@
 - R: Tag `alpha-1.0` marks `d19224f`, the tree before this build, and a deleted piece returns from it (ADR-010); the tag's push waits on the owner (`docs/PROGRESS.md`, Blockers).
 - C: `docs/handoff/2026-10/` holds the owner's handoff documents (white paper, development plan, reference atlas), with extracted text in `txt/`.
 - C: A citation such as OF-BLD-012 §2.3, OF-DES or OF-COR-001 in code or tests names an alpha 1.0 document; those kept are in `docs/history/`, and none carries authority.
-- C: `docs/decisions/` holds ADR-000 to ADR-018; `docs/PROGRESS.md` holds the log of every stage, the departures, the debts and the blockers; `docs/reports/` holds measured reports.
+- C: `docs/decisions/` holds ADR-000 to ADR-019; `docs/PROGRESS.md` holds the log of every stage, the departures, the debts and the blockers; `docs/reports/` holds measured reports.

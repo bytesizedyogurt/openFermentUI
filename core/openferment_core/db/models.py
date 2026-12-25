@@ -303,6 +303,10 @@ catalogue = _scoped("catalogue", Column("kind", Text, nullable=False), Index(Non
 # was kept.
 protocols = _scoped("protocols", updated=True)
 
+# What people pinned on a flowsheet's sheet and the views they saved
+# (project_state.py): one row a pin, kept whole by its id.
+pins = _scoped("pins", updated=True)
+
 jobs = _scoped("jobs", Column("kind", Text, nullable=False), Column("state", Text, nullable=False), updated=True)
 
 # ── Guild and Primer ──────────────────────────────────────────────────────

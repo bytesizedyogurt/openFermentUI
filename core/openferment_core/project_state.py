@@ -4,7 +4,8 @@ stage 2; ADR-001, ADR-005).
 Depositions, measured evidence, runbooks adopted from a draft and every
 runbook's lock, the parameter panel's overrides, the fits chosen for a
 scenario's inputs, the scenarios made in Proforma, the trains built in
-pureOS's Builder, and Postdoc's Live conversations. Until stage 2 each was the
+pureOS's Builder, Postdoc's Live conversations, and what people pinned on a
+flowsheet's sheet with the views they saved. Until stage 2 each was the
 browser's own, in IndexedDB, so two devices disagreed about one project. Each
 is now rows of its table under the project; a page loads them all from
 `GET /api/state` and writes one at a time, and the browser keeps only the
@@ -13,7 +14,7 @@ writes the service has not yet acknowledged.
 A row holds what the page sent, in the shape the page's generated types give
 it (`src/api/types.gen.ts`), and each kind has its model in models.py (alpha
 2.2 E.0b): a deposition, measured evidence, a runbook, a Proforma scenario,
-a train the Builder saved, an override, a lock, a Live conversation. What is
+a train the Builder saved, an override, a lock, a Live conversation, a pin. What is
 checked here is what makes a row a row: a known kind, an id of the right
 shape that the value repeats, a value that reads as its kind's model, a size
 a page can send, and, once a runbook is locked, predictions and measures
@@ -78,6 +79,7 @@ from .models import (
     LiveConversation,
     MeasuredEvidence,
     Override,
+    Pin,
     ProformaScenario,
     ProjectState,
     RefusedRow,
@@ -157,6 +159,7 @@ KINDS: dict[str, Kind] = {
              where=lambda: [t.scenarios.c.kind == "proforma"]),
         Kind("trains", t.trains, "pureos", columns=lambda v: {"kind": "made"},
              where=lambda: [t.trains.c.kind == "made"]),
+        Kind("pins", t.pins, "proforma"),
     )
 }
 # A deposition and a measurement are records of the bench: no model's
@@ -184,6 +187,7 @@ READERS: dict[str, tuple[TypeAdapter[Any], str]] = {
     "fits": (TypeAdapter(dict[str, str]), "a scenario's fits"),
     "scenarios": (TypeAdapter(ProformaScenario), "a Proforma scenario"),
     "trains": (TypeAdapter(TrainMade), "a train the Builder saved"),
+    "pins": (TypeAdapter(Pin), "a pin"),
     LOCKS: (TypeAdapter(RunbookLock), "a lock"),
     OVERRIDES: (TypeAdapter(Override), "an override"),
     CONVERSATIONS: (TypeAdapter(LiveConversation), "a Live conversation"),
@@ -232,6 +236,11 @@ def _checked(kind: str, item_id: str, value: Any) -> Any:
         # page's NaN or Infinity is refused in words, nothing kept (alpha 2.2 D.0).
         raise StateRefused(f"this {kind} row holds a number that is NaN, infinite or past a float's range at "
                            f"{', '.join(infinite[:5])}; a row keeps finite numbers alone, so nothing was kept")
+    try:
+        json.dumps(value, ensure_ascii=False).encode()
+    except UnicodeEncodeError:
+        # Kept, it would stop every page's load: JSON's answer is UTF-8, which cannot carry it.
+        raise StateRefused(f"this {kind} row holds half of a character, which no text can carry; nothing was kept") from None
     if len(json.dumps(value)) > MAX_BYTES:
         raise StateRefused(f"this {kind} row is over {MAX_BYTES // 1_000_000} MB; a page sends less")
     if kind in RECORD_KINDS:
@@ -447,6 +456,7 @@ def state() -> ProjectState:
         trains=dict(read_all("trains")),
         conversations=[c for body in held[CONVERSATIONS]
                        if (c := read(CONVERSATIONS, str(body.get("id")), body)) is not None],
+        pins=[row for _, row in read_all("pins")],
         depositedBy=held[MAKERS],
         refused=refused,
     )

@@ -1,0 +1,895 @@
+"""The sheet of a flowsheet record: a kept SFF file as the workspace draws and
+reads it, from the record alone. Nothing here starts a worker or simulates.
+
+`sheet` reads a record's file, in either style it may be written in (SFF 0.2.4
+with one unit per quantity, SFF 0.0.3 with a unit beside each number), into
+units, streams, areas, recycles, a main route and every value the file states,
+each under a ref (docs/api/sff.md). For a file a run wrote it adds the run's
+outputs and says which values a scenario may set. `trace` (engine/sheet_trace.py)
+says where one value comes from, and `probe` (engine/sheet_probe.py) how two
+things on the sheet relate. `resolve` reads any ref as a label, a value and the
+unit or stream it stands on.
+
+    GET /api/flowsheets/{id}/sheet
+    GET /api/flowsheets/{id}/trace?ref=
+    GET /api/flowsheets/{id}/probe?a=&b=
+
+A record's file never changes under one hash, so what was read of it is kept
+in this process, keyed by the project, the record, the file's hash and the run.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+import threading
+from collections import OrderedDict
+from dataclasses import dataclass, field
+from functools import cached_property
+from typing import Any
+
+from sqlalchemy import select
+
+from .. import artifacts, db, projects
+from ..db import models as t
+from ..db import rows
+from ..models import (Artifact, EngineRun, FlowsheetSheet, ParameterSpec, ParameterValue, ProbeResult, SFFFlowsheet,
+                      SheetArea, SheetComponent, SheetCosts, SheetFact, SheetFinding, SheetFraction, SheetReaction,
+                      SheetRecycle, SheetRoute, SheetStream, SheetUnit, SheetValue, ValueTrace)
+from . import library, sff
+from .sheet_symbols import symbol_of
+
+BOUNDARY = sff.BOUNDARY
+SITE = "site"
+KEPT = 24
+# How a sheet writes heat, for a reader who meets the numbers alone.
+SIGNS = ("A heat utility is written as the heat its agent gives the unit: positive when the unit takes heat, negative when it gives "
+         "heat up. A heat duty is positive when heat is added to the process.")
+# The two spellings files use for one unit, brought to one for arithmetic alone;
+# a value keeps the file's own spelling.
+_SAME_UNIT = {"kg/h": "kg/hr", "kJ/h": "kJ/hr", "kmol/h": "kmol/hr", "m3/h": "m3/hr", "m^3/hr": "m3/hr",
+              "$/kg": "USD/kg", "$/kWh": "USD/kWh", "ft2": "ft^2", "kW/m2/K": "kW/m^2/K"}
+FIELDS = {"massFlow": ("total_mass_flow", "mass_flow", "Mass flow"),
+          "molarFlow": ("total_molar_flow", "molar_flow", "Molar flow"),
+          "volumetricFlow": ("total_volumetric_flow", "volumetric_flow", "Volumetric flow"),
+          "temperature": ("temperature", "temperature", "Temperature"),
+          "pressure": ("pressure", "pressure", "Pressure"),
+          "enthalpyFlow": ("enthalpy_flow", "enthalpy_flow", "Enthalpy flow")}
+# What BioSTEAM's design attributes are called in words, and the unit it keeps
+# each in where the file states none.
+_INPUT_LABELS = {"T": "Temperature", "P": "Pressure", "V": "Volume", "tau": "Residence time", "U": "Overall heat transfer coefficient",
+                 "dT": "Least temperature approach", "dP": "Pressure change", "k": "Reflux over the least reflux",
+                 "Rmin": "Least reflux allowed", "LHK": "Light and heavy keys", "y_top": "Light key in the distillate",
+                 "x_bot": "Light key in the bottoms", "V_wf": "Working share of the volume",
+                 "kW_per_m3": "Agitation power per volume", "N_shells": "Shells", "N": "Number of vessels"}
+_BIOSTEAM_UNITS = {"T": "K", "P": "Pa", "tau": "hr", "U": "kW/m^2/K", "dT": "K", "kW_per_m3": "kW/m3"}
+_RUN_LABELS = {
+    "price.solvedPrice": "Solved selling price", "price.packagePrice": "Product price the package holds",
+    "price.IRR": "Internal rate of return", "price.sales": "Sales in a year", "price.material_cost": "Material cost in a year",
+    "price.utility_cost": "Utility cost in a year", "price.installed_equipment_cost": "Installed equipment cost",
+    "price.TCI": "Total capital investment", "price.FCI": "Fixed capital investment",
+    "price.FOC": "Fixed operating cost in a year", "price.VOC": "Variable operating cost in a year",
+    "price.NPV": "Net present value at the package's price", "price.feedstockKgPerH": "Feedstock flow",
+    "outputs.mespUsdPerKg": "Least selling price, per kg", "outputs.mespUsdPerGal": "Least selling price, per gallon",
+    "outputs.ethanolKgPerH": "Ethanol product flow", "outputs.dryFeedKgPerH": "Dry feedstock flow",
+    "outputs.ethanolKgPerKgDryFeed": "Ethanol yield on dry feedstock",
+    "outputs.ethanolDensityKgPerGal": "Ethanol density the package holds",
+}
+_LEADING = ["price.solvedPrice", "outputs.ethanolKgPerH", "price.installed_equipment_cost", "price.TCI",
+            "outputs.ethanolKgPerKgDryFeed", "outputs.dryFeedKgPerH", "price.feedstockKgPerH"]
+_TAG = re.compile(r"^[A-Za-z]+[_-]?(\d{3,4})[A-Za-z]?$")
+_QUOTED = re.compile(r"'([^']*)'|\"([^\"]*)\"")
+
+
+class RefRefused(ValueError):
+    """The ref names nothing on this sheet, in words."""
+
+
+@dataclass(frozen=True)
+class Resolved:
+    """What a ref names: its label, its value where it has one, and the unit
+    or stream it stands on (None for a run's output that stands on none)."""
+
+    ref: str
+    label: str
+    value: Any = None
+    unit: str = ""
+    target: str | None = None
+
+
+# ── numbers ─────────────────────────────────────────────────────────────
+
+
+def number(x: Any) -> float | None:
+    """A finite number, or None; a boolean is no number."""
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        return None
+    return float(x) if math.isfinite(x) else None
+
+
+def same_unit(unit: str) -> str:
+    return _SAME_UNIT.get(unit, unit)
+
+
+def _stated(raw: Any, unit: str = "") -> tuple[Any, str]:
+    """A value and its unit, from either style of file."""
+    if isinstance(raw, dict) and "value" in raw:
+        return raw.get("value"), str(raw.get("units") or unit or "")
+    return raw, unit
+
+
+def humanised(key: str) -> str:
+    said = key.replace("_", " ").strip()
+    return said[:1].upper() + said[1:] if said else key
+
+
+# ── what is read of a record ────────────────────────────────────────────
+
+
+@dataclass
+class Stream:
+    key: str
+    id: str
+    source: str | None
+    sink: str | None
+    # field -> (number, the file's unit); only what the file states as a number
+    q: dict[str, tuple[float, str]]
+    phases: list[str]
+    composition: list[SheetFraction]
+    basis: str | None
+
+    def get(self, name: str, unit: str) -> float | None:
+        """A quantity, when the file states it in this unit."""
+        got = self.q.get(name)
+        return got[0] if got and same_unit(got[1]) == unit else None
+
+    @cached_property
+    def fractions(self) -> dict[str, float]:
+        """Each component's share of the stream, on the basis `basis` names."""
+        out: dict[str, float] = {}
+        for c in self.composition:
+            f = c.massFraction if self.basis == "mass" else c.molFraction
+            if f is not None:
+                out[c.component] = out.get(c.component, 0.0) + f
+        return out
+
+    def component(self, name: str) -> tuple[float, str] | None:
+        """A component's flow: the stream's flow times the component's share."""
+        share = self.fractions.get(name)
+        flow = self.q.get("massFlow" if self.basis == "mass" else "molarFlow")
+        return (flow[0] * share, flow[1]) if share is not None and flow else None
+
+
+@dataclass
+class Unit:
+    id: str
+    raw: dict[str, Any]
+    cls: str
+    ins: list[str] = field(default_factory=list)
+    outs: list[str] = field(default_factory=list)
+    reactions: int = 0
+    # agent -> kJ/hr, positive when the agent gives heat to the unit
+    heat: dict[str, float] = field(default_factory=dict)
+    # agents this unit supplies to the site
+    supplies: set[str] = field(default_factory=set)
+    power: float = 0.0
+
+
+@dataclass
+class Read:
+    """One record as read, and the run that wrote it, if one did."""
+
+    record: SFFFlowsheet
+    doc: dict[str, Any]
+    run: EngineRun | None
+    art: Artifact | None
+    sheet: FlowsheetSheet
+    units: dict[str, Unit]
+    streams: dict[str, Stream]
+    values: dict[str, SheetValue]
+    # run parameter key -> its spec and its value in this run
+    params: dict[str, tuple[ParameterSpec, ParameterValue]]
+    agents: dict[str, dict[str, Any]]
+    power_agents: set[str]
+    molar_mass: dict[str, float]
+    biosteam: bool
+    closing: set[str]
+    traces: dict[str, Any] = field(default_factory=dict)
+    used_by: dict[str, list[str]] | None = None
+    lock: Any = field(default_factory=threading.RLock)
+
+    def settable(self, key: str) -> bool:
+        got = self.params.get(key)
+        return bool(got) and got[0].dimension != "words" and number(got[1].value) is not None
+
+    def efficiency(self, agent: str) -> float | None:
+        return number(self.agents.get(agent, {}).get("heat_transfer_efficiency"))
+
+    def heating(self, agent: str) -> bool | None:
+        """Whether an agent heats, by the temperature the file states for it, else by its name."""
+        value, unit = _stated(self.agents.get(agent, {}).get("temperature"), self.unit_of("temperature"))
+        at = number(value)
+        if at is not None and unit == "K":
+            return at > 330.0
+        said = agent.lower()
+        if "steam" in said or "furnace" in said or "hot" in said:
+            return True
+        return False if any(w in said for w in ("cool", "chill", "brine", "refriger")) else None
+
+    def unit_of(self, quantity: str) -> str:
+        return sff._global_unit(self.doc, quantity) or ""
+
+    @property
+    def product(self) -> str | None:
+        """The key of the product stream: the run's own, else the first the file names."""
+        said = (self.art.output.get("price") or {}).get("product") if self.art else None
+        return self._boundary(said, "products")
+
+    @property
+    def feedstock(self) -> str | None:
+        said = (self.art.output.get("price") or {}).get("feedstock") if self.art else None
+        return self._boundary(said, "feedstocks")
+
+    def _boundary(self, said: Any, key: str) -> str | None:
+        named = [said] + [i.get("stream_id") for i in (self.doc.get("metadata") or {}).get(key) or [] if isinstance(i, dict)]
+        return next((n for n in named if isinstance(n, str) and n in self.streams), None)
+
+
+# ── reading a file ──────────────────────────────────────────────────────
+
+
+def _dict(x: Any) -> dict[str, Any]:
+    return x if isinstance(x, dict) else {}
+
+
+def _list(x: Any) -> list[Any]:
+    return x if isinstance(x, list) else []
+
+
+def _composition(props: dict[str, Any], total: dict[str, float | None]) -> tuple[list[str], list[SheetFraction], str | None]:
+    """A stream's phases, and each component's share of the whole stream."""
+    out: list[SheetFraction] = []
+    phases = _dict(props.get("phases"))
+    if phases:
+        for name, phase in phases.items():
+            phase = _dict(phase)
+
+            def share(kind: str, field_name: str) -> float | None:
+                if len(phases) == 1:
+                    return 1.0
+                part, whole = number(_stated(phase.get(field_name))[0]), total.get(kind)
+                return part / whole if part is not None and whole else None
+
+            by_mass, by_mol = share("massFlow", "total_mass_flow"), share("molarFlow", "total_molar_flow")
+            for c in _list(phase.get("composition")):
+                if not isinstance(c, dict) or not isinstance(c.get("component_name"), str):
+                    continue
+                w, x = number(c.get("mass_fraction")), number(c.get("mol_fraction"))
+                out.append(SheetFraction(component=c["component_name"], phase=str(name),
+                                         massFraction=w * by_mass if w is not None and by_mass is not None else None,
+                                         molFraction=x * by_mol if x is not None and by_mol is not None else None))
+        said = [str(p) for p in phases]
+    else:
+        for c in _list(props.get("composition")):
+            if isinstance(c, dict) and isinstance(c.get("component_name"), str):
+                out.append(SheetFraction(component=c["component_name"], phase=c.get("phase"),
+                                         massFraction=number(c.get("mass_fraction")), molFraction=number(c.get("mol_fraction"))))
+        said = list(dict.fromkeys(c.phase for c in out if c.phase))
+        if len(said) > 1:
+            # Each phase's fractions sum to one in this style, and the file states no phase flows.
+            sums = {p: sum(c.molFraction or 0 for c in out if c.phase == p) for p in said}
+            if all(s > 0.99 for s in sums.values()):
+                return said, out, None
+    mass = bool(out) and all(c.massFraction is not None for c in out)
+    mol = bool(out) and all(c.molFraction is not None for c in out)
+    return said, out, "mass" if mass else "mol" if mol else None
+
+
+def _tag_area(unit_id: str) -> str | None:
+    m = _TAG.match(unit_id)
+    return f"{int(m.group(1)) // 100}00" if m else None
+
+
+def _areas(units: dict[str, Unit], streams: dict[str, Stream], docs: dict[str, SheetUnit]) -> list[SheetArea]:
+    """The units grouped for drawing: by the hundreds in their tags, a unit
+    with no such tag joining the area every one of its connections leads to."""
+    area = {u: a for u in units if (a := _tag_area(u))}
+    tagged = set(area)
+    near: dict[str, set[str]] = {u: set() for u in units}
+    for s in streams.values():
+        if s.source in units and s.sink in units and s.source != s.sink:
+            near[s.source].add(s.sink)
+            near[s.sink].add(s.source)
+    while True:
+        joined = {}
+        for u in units:
+            if u not in area and near[u] and all(n in area for n in near[u]) and len({area[n] for n in near[u]}) == 1:
+                joined[u] = area[next(iter(near[u]))]
+        if not joined:
+            break
+        area.update(joined)
+    groups: dict[str, list[str]] = {}
+    for u in units:
+        groups.setdefault(area.get(u, SITE), []).append(u)
+    out = []
+    for a in sorted(groups, key=lambda x: (x == SITE, int(x) if x != SITE else 0)):
+        ids = groups[a]
+        for u in ids:
+            docs[u].area = a
+        cost: dict[str, float] = {}
+        for u in ids:
+            c = docs[u].costs.installed
+            cost[docs[u].type] = cost.get(docs[u].type, 0.0) + (number(c.value) or 0.0 if c else 0.0)
+        if any(cost.values()):
+            leading = [k for k, v in sorted(cost.items(), key=lambda kv: -kv[1]) if v > 0][:2]
+        else:
+            count: dict[str, int] = {}
+            for u in ids:
+                count[docs[u].type] = count.get(docs[u].type, 0) + 1
+            leading = [k for k, _ in sorted(count.items(), key=lambda kv: -kv[1])][:2]
+        if a == SITE:
+            words = ("These units carry no area number in their tags, and their connections lead to more than one area "
+                     "or to none. The file names no areas.")
+            out.append(SheetArea(id=a, label="Site and shared", basis="none", basisWords=words, unitIds=ids, leading=leading))
+            continue
+        by_connection = [u for u in ids if u not in tagged]
+        n = len(ids) - len(by_connection)
+        words = f"The {'tag' if n == 1 else 'tags'} of {n} unit{'s' if n != 1 else ''} here carr{'ies' if n == 1 else 'y'} this number. The file names no areas."
+        if by_connection:
+            words += (f" {', '.join(by_connection)} {'carries' if len(by_connection) == 1 else 'carry'} no number and "
+                      f"{'stands' if len(by_connection) == 1 else 'stand'} here because every unit connected to "
+                      f"{'it' if len(by_connection) == 1 else 'them'} does.")
+        out.append(SheetArea(id=a, label=f"Area {a}", basis="tags", basisWords=words, unitIds=ids, leading=leading))
+    return out
+
+
+def _back_edges(units: dict[str, Unit], streams: dict[str, Stream]) -> set[str]:
+    """The streams that return, read left to right: a depth-first walk from
+    the units the feeds enter, in the file's order (sff._ranks reads its
+    columns the same way)."""
+    starts = [s.sink for s in streams.values() if s.source is None and s.sink in units]
+    succ = {u: [(k, streams[k].sink) for k in x.outs if streams[k].sink in units] for u, x in units.items()}
+    state: dict[str, int] = {}
+    back: set[str] = set()
+    for root in [*dict.fromkeys(starts), *units]:
+        if root in state:
+            continue
+        state[root] = 1
+        stack = [(root, iter(succ[root]))]
+        while stack:
+            node, it = stack[-1]
+            step = next(it, None)
+            if step is None:
+                state[node] = 2
+                stack.pop()
+            elif step[1] not in state:
+                state[step[1]] = 1
+                stack.append((step[1], iter(succ[step[1]])))
+            elif state[step[1]] == 1:
+                back.add(step[0])
+    return back
+
+
+def _components(units: dict[str, Unit], streams: dict[str, Stream]) -> list[list[str]]:
+    """The groups of units each reachable from the others (Tarjan's strongly
+    connected components), in the file's order; a unit alone is a group only
+    when a stream runs from it to itself."""
+    succ = {u: [streams[k].sink for k in x.outs if streams[k].sink in units] for u, x in units.items()}
+    index: dict[str, int] = {}
+    low: dict[str, int] = {}
+    on: set[str] = set()
+    stack: list[str] = []
+    out: list[list[str]] = []
+    for root in units:
+        if root in index:
+            continue
+        work = [(root, iter(succ[root]))]
+        index[root] = low[root] = len(index)
+        stack.append(root)
+        on.add(root)
+        while work:
+            node, it = work[-1]
+            nxt = next(it, None)
+            if nxt is not None:
+                if nxt not in index:
+                    index[nxt] = low[nxt] = len(index)
+                    stack.append(nxt)
+                    on.add(nxt)
+                    work.append((nxt, iter(succ[nxt])))
+                elif nxt in on:
+                    low[node] = min(low[node], index[nxt])
+                continue
+            work.pop()
+            if work:
+                low[work[-1][0]] = min(low[work[-1][0]], low[node])
+            if low[node] == index[node]:
+                group = []
+                while True:
+                    u = stack.pop()
+                    on.discard(u)
+                    group.append(u)
+                    if u == node:
+                        break
+                if len(group) > 1 or node in succ[node]:
+                    out.append(group)
+    order = {u: i for i, u in enumerate(units)}
+    return sorted((sorted(g, key=order.__getitem__) for g in out), key=lambda g: order[g[0]])
+
+
+def _main_route(read: Read) -> SheetRoute | None:
+    """From the product back to the feedstock, taking at each unit the widest
+    stream arriving among those the feedstock reaches."""
+    feed, product = read.feedstock, read.product
+    if feed is None or product is None or read.streams[feed].sink not in read.units or read.streams[product].source not in read.units:
+        return None
+    reach = {read.streams[feed].sink}
+    todo = [read.streams[feed].sink]
+    while todo:
+        for k in read.units[todo.pop()].outs:
+            s = read.streams[k]
+            if k not in read.closing and s.sink in read.units and s.sink not in reach:
+                reach.add(s.sink)
+                todo.append(s.sink)
+    at = read.streams[product].source
+    if at not in reach:
+        return None
+    unit_ids, keys = [at], [product]
+    while at != read.streams[feed].sink:
+        arriving = [k for k in read.units[at].ins if k not in read.closing and read.streams[k].source in reach]
+        if not arriving:
+            return None
+        k = max(arriving, key=lambda x: read.streams[x].q.get("massFlow", (0.0, ""))[0])
+        at = read.streams[k].source
+        keys.append(k)
+        unit_ids.append(at)
+    keys.append(feed)
+    said = [read.streams[feed].id or feed, read.streams[product].id or product]
+    return SheetRoute(unitIds=unit_ids[::-1], streamKeys=keys[::-1],
+                      words=(f"From {said[0]} to {said[1]}, following back from the product the widest mass flow arriving "
+                             "at each unit, over streams that close no recycle."))
+
+
+def _cost_unit(read_doc: dict[str, Any]) -> tuple[str, str | None]:
+    said = _dict(read_doc.get("metadata")).get("TEA_currency")
+    if isinstance(said, str) and said:
+        return said, None
+    for s in _list(read_doc.get("streams")):
+        if isinstance(s, dict) and _stated(s.get("price"))[1].startswith("$"):
+            return "$", "The file prices its streams in $ and states no currency for its costs."
+    return "", "The file states no currency for its costs."
+
+
+def _param_input(key: str) -> tuple[str, str] | None:
+    """The unit a run parameter stands on, and the input key it reads as."""
+    head, _, rest = key.partition(".")
+    if head not in ("unit", "rxn") or "." not in rest:
+        return None
+    unit, _, attr = rest.partition(".")
+    return unit, attr if head == "unit" else f"rxn.{attr}"
+
+
+def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art: Artifact | None) -> Read:
+    from . import runs
+
+    read = Read(record=record, doc=doc, run=run, art=art, sheet=None, units={}, streams={}, values={}, params={},  # type: ignore[arg-type]
+                agents={}, power_agents=set(), molar_mass={}, biosteam="biosteam" in (record.simulator or "").lower(),
+                closing=set())
+    values = read.values
+
+    def value(ref: str, label: str, v: Any, unit: str, group: str, note: str | None = None,
+              settable: str | None = None) -> SheetValue:
+        if isinstance(v, float) and not math.isfinite(v):
+            v, note = None, f"The file writes {v}."
+        out = SheetValue(ref=ref, label=label, value=v, unit=unit, group=group, note=note, settable=settable)  # type: ignore[arg-type]
+        values[ref] = out
+        return out
+
+    if run is not None and art is not None:
+        scope = runs.parameters_of(run, art)
+        if scope is not None:
+            held = {v.key: v for v in scope.values}
+            read.params = {s.key: (s, held[s.key]) for s in scope.specs if s.key in held}
+    utilities = _dict(doc.get("utilities"))
+    for a in _list(utilities.get("heat_utilities")):
+        if isinstance(a, dict) and isinstance(a.get("id"), str):
+            read.agents[a["id"]] = a
+    power = {a["id"]: a for a in _list(utilities.get("power_utilities")) if isinstance(a, dict) and isinstance(a.get("id"), str)}
+    other = {a["id"]: a for a in _list(utilities.get("other_utilities")) if isinstance(a, dict) and isinstance(a.get("id"), str)}
+    read.power_agents = set(power)
+
+    components = []
+    for c in _list(doc.get("chemicals")):
+        if isinstance(c, dict) and isinstance(c.get("id"), str):
+            mass, _ = _stated(c.get("molar_mass"))
+            components.append(SheetComponent(id=c["id"], formula=c.get("formula") or None,
+                                             registryId=c.get("registry_id") or None, molarMass=number(mass)))
+            if number(mass) is not None:
+                read.molar_mass[c["id"]] = number(mass)  # type: ignore[assignment]
+
+    raw_units = [u for u in _list(doc.get("units")) if isinstance(u, dict) and isinstance(u.get("id"), str)]
+    for u in raw_units:
+        read.units.setdefault(u["id"], Unit(id=u["id"], raw=u, cls=sff._method(u) or ""))
+
+    # streams
+    raw_streams = [(i, s) for i, s in enumerate(_list(doc.get("streams"))) if isinstance(s, dict)]
+    seen: dict[str, int] = {}
+    for _, s in raw_streams:
+        seen[str(s.get("id") or "")] = seen.get(str(s.get("id") or ""), 0) + 1
+    names = {i["stream_id"]: i.get("display_name") for key in ("feedstocks", "products")
+             for i in _list(_dict(doc.get("metadata")).get(key)) if isinstance(i, dict) and isinstance(i.get("stream_id"), str)}
+    out_streams: list[SheetStream] = []
+    keys: dict[int, str] = {}
+    for i, s in raw_streams:
+        sid = str(s.get("id") or "")
+        # An id written like an index ("#3") would be taken for one.
+        key = sid if sid and seen[sid] == 1 and not re.fullmatch(r"#\d+", sid) else f"#{i}"
+        keys[i] = key
+        props = _dict(s.get("stream_properties"))
+        q: dict[str, tuple[float, str]] = {}
+        listed: list[SheetValue] = []
+        said_id = sid or "a stream with no name"
+        for name, (raw_key, quantity, label) in FIELDS.items():
+            v, unit = _stated(props.get(raw_key), sff._global_unit(doc, quantity) or "")
+            if number(v) is None:
+                continue
+            q[name] = (number(v), unit)  # type: ignore[assignment]
+            param = f"stream.{sid}.F_mass" if name == "massFlow" else ""
+            note = ("Sensible and latent heat above 298.15 K, as BioSTEAM writes it; heats of formation are left out."
+                    if name == "enthalpyFlow" and read.biosteam else None)
+            listed.append(value(f"stream:{key}:{name}", label, number(v), unit, "stream", note,
+                                param if param and read.settable(param) else None))
+        src, sink = (None if x in (None, BOUNDARY) else str(x) for x in (s.get("source_unit_id"), s.get("sink_unit_id")))
+        missing = [x for x in (src, sink) if x is not None and x not in read.units]
+        role = "unresolved" if missing else "internal" if src and sink else "feed" if sink else "product"
+        price, unit = _stated(s.get("price"), sff._global_unit(doc, "price") or "")
+        if number(price) is not None and (role != "internal" or number(price)):
+            q["price"] = (number(price), unit)  # type: ignore[assignment]
+            param = f"stream.{sid}.price"
+            listed.append(value(f"stream:{key}:price", "Price", number(price), unit, "stream",
+                                None if number(price) else "The file writes 0, which is also how it writes a stream no price was set for.",
+                                param if read.settable(param) else None))
+        phases, composition, basis = _composition(props, {k: v[0] for k, v in q.items()})
+        read.streams[key] = Stream(key=key, id=sid, source=src, sink=sink, q=q, phases=phases, composition=composition,
+                                   basis=basis)
+        out_streams.append(SheetStream(**{"from": src, "to": sink}, key=key, id=sid, name=names.get(sid), role=role,
+                                       phases=phases, values=listed, composition=composition, compositionBasis=basis,
+                                       unresolved=(f"{said_id} names {' and '.join(missing)}, which the file does not list "
+                                                   "among its units.") if missing else None))
+        if src in read.units:
+            read.units[src].outs.append(key)
+        if sink in read.units:
+            read.units[sink].ins.append(key)
+
+    # units
+    by_unit: dict[str, dict[str, str]] = {}
+    for key in read.params:
+        at = _param_input(key)
+        if at and at[0] in read.units:
+            by_unit.setdefault(at[0], {})[at[1]] = key
+    currency, currency_note = _cost_unit(doc)
+    docs: dict[str, SheetUnit] = {}
+    for uid, u in read.units.items():
+        raw, ref = u.raw, f"unit:{uid}"
+        listed = []
+        mine = by_unit.get(uid, {})
+        specs = _dict(raw.get("design_input_specs"))
+        for k, held in specs.items():
+            v, unit = _stated(held)
+            note = None
+            param = mine.get(k)
+            if param and not unit:
+                unit = read.params[param][0].unit
+            if not unit and read.biosteam and k in _BIOSTEAM_UNITS and number(v) is not None:
+                unit, note = _BIOSTEAM_UNITS[k], "BioSTEAM keeps this in this unit; the file states none."
+            label = _INPUT_LABELS.get(k, humanised(k))
+            if k == "V" and u.cls.startswith("HX"):
+                unit, label = "", "Vapour share at the outlet"
+            if isinstance(v, (list, tuple)):
+                v = ", ".join(str(x) for x in v)
+            elif isinstance(v, dict):
+                v = json.dumps(v, ensure_ascii=False)
+            if v is None:
+                note = "The file states no value: this specification was left open."
+            matched = bool(param) and read.settable(param) and number(v) is not None and _near(number(v), number(read.params[param][1].value))  # type: ignore[index,arg-type]
+            listed.append(value(f"{ref}:input.{k}", label, number(v) if number(v) is not None else v, unit, "input", note,
+                                param if matched else None))
+        for k, param in mine.items():
+            if k in specs:
+                continue
+            spec, held_value = read.params[param]
+            label = re.sub(rf"^{re.escape(uid)}\s*:?\s*", "", spec.label)
+            listed.append(value(f"{ref}:input.{k}", _INPUT_LABELS.get(k, label[:1].upper() + label[1:]), held_value.value,
+                                spec.unit, "input", "Read back from the plant by the run; the SFF file does not state it.",
+                                param if read.settable(param) else None))
+        design_units = _dict(raw.get("quantity_units_for_design_results"))
+        for k, held in _dict(raw.get("design_results")).items():
+            v, unit = _stated(held, str(design_units.get(k) or ""))
+            note = None
+            if number(v) is not None and not unit:
+                note = "The file states no unit for this."
+            if k == "Fouling correction factor":
+                note = "BioSTEAM writes the correction to the log-mean temperature difference under this name."
+            v = v if number(v) is not None or isinstance(v, (str, bool)) or v is None else json.dumps(v, ensure_ascii=False)
+            listed.append(value(f"{ref}:result.{k}", humanised(k), number(v) if number(v) is not None else v, unit, "result", note))
+        used, made = _dict(raw.get("utility_consumption_results")), _dict(raw.get("utility_production_results"))
+        for side, held_side in ((False, used), (True, made)):
+            for agent, held in held_side.items():
+                v, unit = _stated(held)
+                n = number(v)
+                if n is None:
+                    continue
+                k, name = agent, humanised(agent)
+                if agent in read.agents or (agent not in power and agent not in other):
+                    a = read.agents.get(agent, {})
+                    unit = unit or str(a.get("quantity_units_for_utility_results") or a.get("units_for_utility_results") or "")
+                    if agent in used and side:
+                        k = f"{agent} (produced)"
+                    if same_unit(unit) == "kJ/hr":
+                        u.heat[agent] = u.heat.get(agent, 0.0) + n
+                    hot = read.heating(agent)
+                    supplied = hot is not None and n != 0 and (n < 0) == hot
+                    if supplied:
+                        u.supplies.add(agent)
+                    label = f"{name} supplied to the site" if supplied else f"{name} used"
+                    note = ("Written as heat the agent gives to the unit: positive when the unit takes heat, negative when "
+                            "it gives heat up.")
+                elif agent in power:
+                    a = power[agent]
+                    unit = unit or str(a.get("quantity_units_for_utility_results") or a.get("units_for_utility_results") or "")
+                    k = f"{agent} (produced)" if side else agent
+                    label, note = ("Electricity produced" if side else "Electricity used"), None
+                    if not side and unit == "kW":
+                        u.power += n
+                else:
+                    a = other[agent]
+                    unit = unit or str(a.get("quantity_units_for_utility_results") or a.get("units_for_utility_results") or "")
+                    label, note = f"{name} used", None
+                listed.append(value(f"{ref}:utility.{k}", label, n, unit, "utility", note))
+        costs = SheetCosts()
+        for kind in ("installed", "purchase"):
+            items = {k: number(_stated(v)[0]) for k, v in _dict(raw.get(f"{kind}_costs")).items()}
+            items = {k: v for k, v in items.items() if v is not None}
+            for k, v in items.items():
+                listed.append(value(f"{ref}:cost.{kind}.{k}", f"{k}, {'installed' if kind == 'installed' else 'purchased'}", v,
+                                    currency, "cost", currency_note))
+            if items:
+                total = value(f"{ref}:cost.{kind}", "Installed cost" if kind == "installed" else "Purchase cost",
+                              math.fsum(items.values()), currency, "cost", currency_note)
+                setattr(costs, kind, total)
+        reactions = []
+        for r in _list(raw.get("reactions")):
+            if isinstance(r, dict) and isinstance(r.get("equation"), str):
+                reactions.append(SheetReaction(equation=r["equation"], reactant=r.get("reactant"), conversion=number(_stated(r.get("conversion"))[0])))
+        u.reactions = len(_list(raw.get("reactions")))
+        thermo = [SheetFact(label={"mixture": "Mixture", "gamma": "Activity coefficients", "phi": "Fugacity coefficients",
+                                   "PCF": "Poynting correction"}.get(k, humanised(k)), value=str(v))
+                  for k, v in _dict(raw.get("thermo_property_package")).items() if isinstance(v, (str, int, float))]
+        docs[uid] = SheetUnit(id=uid, type=str(raw.get("unit_type") or u.cls or "Unit"), method=u.cls or None, symbol="unknown", area=SITE,
+                              values=listed, reactions=reactions, thermo=thermo, costs=costs,
+                              connected=bool(u.ins or u.outs))
+
+    from .sheet_trace import duty_of
+
+    for uid, u in read.units.items():
+        duty = duty_of(read, uid)
+        if duty is not None:
+            docs[uid].duty = value(f"unit:{uid}:derived.duty", "Heat duty", duty.value, "kJ/hr", "derived", duty.note)
+        docs[uid].symbol = symbol_of(u.cls, docs[uid].type, set(_dict(u.raw.get("purchase_costs"))),
+                                     duty.value if duty is not None else None,
+                                     [read.streams[k].phases for k in u.ins], [read.streams[k].phases for k in u.outs])
+
+    areas = _areas(read.units, read.streams, docs)
+    back = _back_edges(read.units, read.streams)
+    read.closing = back
+    recycles = []
+    for n, group in enumerate(_components(read.units, read.streams), 1):
+        inside = set(group)
+        within = [k for k, s in read.streams.items() if s.source in inside and s.sink in inside]
+        recycles.append(SheetRecycle(id=f"recycle-{n}", closing=[k for k in within if k in back], unitIds=group, streamKeys=within))
+
+    findings = []
+    for n, f in enumerate(record.validation.findings):
+        named = {a or b for a, b in _QUOTED.findall(f.message)}
+        at_units = [u for u in read.units if u in named]
+        at_streams = [k for k, s in read.streams.items() if s.id and s.id in named and s.id not in read.units]
+        for kind, index in re.findall(r"\b(units|streams)\[(\d+)\]", f.path):
+            if kind == "units" and int(index) < len(raw_units) and raw_units[int(index)]["id"] not in at_units:
+                at_units.append(raw_units[int(index)]["id"])
+            elif kind == "streams" and int(index) in keys and keys[int(index)] not in at_streams:
+                at_streams.append(keys[int(index)])
+        findings.append(SheetFinding(severity=f.severity, status=f.status, checkId=f.checkId, message=f.message,
+                                     unitIds=at_units, streamKeys=at_streams))
+        for u in at_units:
+            docs[u].findings.append(n)
+        for s in out_streams:
+            if s.key in at_streams:
+                s.findings.append(n)
+
+    results: list[SheetValue] = []
+    if art is not None:
+        said = {}
+        for v in runs.values_of(art):
+            name, quantity = v["name"], v["quantity"]
+            key = {"price.IRR": "tea.IRR"}.get(name)
+            said[name] = value(f"run:{name}", _RUN_LABELS.get(name) or humanised(name.partition(".")[2] or name),
+                               quantity["value"], quantity["unit"], "run", quantity.get("basis"),
+                               key if key and read.settable(key) else None)
+        order = [k for k in _LEADING if k in said] + [k for k in said if k not in _LEADING]
+        if "price.solvedPrice" in said and "outputs.mespUsdPerKg" in said and said["price.solvedPrice"].value == said["outputs.mespUsdPerKg"].value:
+            order = [k for k in order if k != "outputs.mespUsdPerKg"]
+        results = [said[k] for k in order]
+        product = read.product
+        flow = values.get(f"stream:{product}:massFlow") if product else None
+        if flow is not None and results and "outputs.ethanolKgPerH" not in said:
+            results.insert(1, flow.model_copy(update={"label": f"Product flow, {read.streams[product].id}"}))  # type: ignore[index]
+
+    runnable = run is not None and run.tool == library.LIBRARY_RUN and bool(read.params)
+    not_runnable = None
+    if not runnable:
+        if record.origin != "run":
+            not_runnable = "This file is a record of a plant. No engine here holds its model, so its values cannot be varied and run again."
+        elif run is None:
+            not_runnable = "The run that wrote this file is not among the project's runs, so nothing here can be varied from it."
+        else:
+            not_runnable = f"This file was written by a run of {run.plant} through {run.tool}, whose parameters are set on that run's own page."
+    read.sheet = FlowsheetSheet(
+        recordId=record.id, title=record.title, origin=record.origin, source=record.source, runId=run.id if run else None,
+        plant=run.plant if run else None, configuration=run.configuration if run else None,
+        scenarioId=run.scenarioId if run else None, provenance=run.provenance if run else art.provenance if art else None,
+        simulator=record.simulator, sffVersion=record.sffVersion, valid=record.validation.valid, runnable=runnable,
+        notRunnable=not_runnable, units=list(docs.values()), streams=out_streams, areas=areas, recycles=recycles,
+        mainRoute=_main_route(read), components=components, findings=findings, results=results)
+    return read
+
+
+def _near(a: float | None, b: float | None, rel: float = 1e-8) -> bool:
+    return a is not None and b is not None and math.isclose(a, b, rel_tol=rel, abs_tol=1e-12)
+
+
+# ── the record, read once ───────────────────────────────────────────────
+
+_KEPT: OrderedDict[tuple[str, ...], Read] = OrderedDict()
+_LOCK = threading.Lock()
+
+
+async def _head(project_id: str, record_id: str) -> tuple[str, str | None, dict[str, Any] | None, str | None] | None:
+    """The record's hash, the run it names, that run's row and its scenario's title."""
+    async with db.session() as s:
+        f = t.flowsheets.c
+        q = select(f.sha256, f.body["runArtifactId"].astext).where(f.project_id == project_id, f.id == record_id)
+        got = (await s.execute(q)).first()
+        if got is None:
+            return None
+        sha, run_id = got
+        body = await rows.body(s, t.runs, project_id, run_id) if run_id else None
+        title = None
+        if body and body.get("scenarioId"):
+            c = t.scenarios.c
+            title = (await s.execute(select(c.body["title"].astext).where(
+                c.project_id == project_id, c.id == body["scenarioId"]))).scalar_one_or_none()
+    return sha, run_id, body, title
+
+
+def _artifact(run_id: str | None) -> Artifact | None:
+    if not run_id:
+        return None
+    try:
+        return artifacts.get(run_id)
+    except (artifacts.ArtifactNotFound, artifacts.ArtifactDamaged):
+        return None
+
+
+def read(record_id: str, *, project_id: str) -> tuple[Read, str | None]:
+    """The record as read, from this process when it holds it, and the title
+    of the scenario its run was asked for by, which a person may change."""
+    head = db.run(_head(project_id, record_id)) if "\0" not in record_id else None
+    if head is None:
+        raise sff.FlowsheetNotFound(f"the project holds no flowsheet {record_id}")
+    sha, run_id, body, title = head
+    key = (project_id, record_id, sha, run_id or "", "run" if body else "", str((body or {}).get("scenarioId")))
+    with _LOCK:
+        held = _KEPT.get(key)
+        if held is not None:
+            _KEPT.move_to_end(key)
+            return held, title
+    with projects.using(project_id):  # the artifact is read from the record's own project, whichever is current
+        built = _build(sff.get(record_id, project_id=project_id), json.loads(sff.document(record_id, project_id=project_id)),
+                       EngineRun.model_validate(body) if body else None, _artifact(run_id))
+    with _LOCK:
+        _KEPT[key] = built
+        while len(_KEPT) > KEPT:
+            _KEPT.popitem(last=False)
+    return built, title
+
+
+# ── refs ────────────────────────────────────────────────────────────────
+
+
+def _split(rest: str, known: dict[str, Any]) -> tuple[str, str] | None:
+    """An id the sheet holds and what follows it, `rest` being `<id>[:<more>]`; an id may hold a colon,
+    so the longest one the sheet holds is taken."""
+    if rest in known:
+        return rest, ""
+    at = rest.rfind(":")
+    while at != -1:
+        if rest[:at] in known:
+            return rest[:at], rest[at + 1:]
+        at = rest.rfind(":", 0, at)
+    return None
+
+
+def find(held: Read, ref: str) -> Resolved:
+    """What a ref names on this sheet; RefRefused in words when nothing does."""
+    kind, _, rest = ref.partition(":")
+    if kind == "unit":
+        got = _split(rest, held.units)
+        if got is None:
+            raise RefRefused(f"the sheet has no unit {rest.partition(':')[0]!r}")
+        unit, more = got
+        target = f"unit:{unit}"
+        if ref == target:
+            return Resolved(ref, unit, target=target)
+        v = held.values.get(ref)
+        if v is None:
+            raise RefRefused(f"the record states no {more or 'value with an empty name'} for {unit}")
+        return Resolved(ref, f"{unit}: {v.label}", v.value, v.unit, target)
+    if kind == "stream":
+        got = _split(rest, held.streams)
+        if got is None:
+            raise RefRefused(f"the sheet has no stream {rest.partition(':')[0]!r}")
+        key, more = got
+        target, said = f"stream:{key}", held.streams[key].id or key
+        if ref == target:
+            return Resolved(ref, said, target=target)
+        if more.startswith("component."):
+            name = more[len("component."):]
+            flow = held.streams[key].component(name)
+            if flow is None:
+                raise RefRefused(f"the record states no share of {name} in {said}")
+            return Resolved(ref, f"{said}: {name} flow", flow[0], flow[1], target)
+        v = held.values.get(ref)
+        if v is None:
+            raise RefRefused(f"the record states no {more or 'value with an empty name'} for {said}")
+        return Resolved(ref, f"{said}: {v.label}", v.value, v.unit, target)
+    if kind == "run":
+        v = held.values.get(ref)
+        if v is None:
+            raise RefRefused(f"no run output {rest!r} stands beside this record")
+        at = None
+        if rest in ("price.solvedPrice", "price.packagePrice", "price.sales", "outputs.mespUsdPerKg", "outputs.mespUsdPerGal",
+                    "outputs.ethanolKgPerH"):
+            at = held.product
+        elif rest in ("price.feedstockKgPerH", "outputs.dryFeedKgPerH"):
+            at = held.feedstock
+        return Resolved(ref, v.label, v.value, v.unit, f"stream:{at}" if at else None)
+    if kind == "area":
+        found = next((a for a in held.sheet.areas if a.id == rest), None)
+        if found is None:
+            raise RefRefused(f"the sheet has no area {rest!r}")
+        return Resolved(ref, found.label, target=ref)
+    raise RefRefused(f"{ref!r} is no ref: one starts with unit:, stream:, run: or area:")
+
+
+# ── what the routes, the tools and Postdoc ask ──────────────────────────
+
+
+def sheet(record_id: str, *, project_id: str) -> FlowsheetSheet:
+    held, title = read(record_id, project_id=project_id)
+    return held.sheet.model_copy(update={"scenarioTitle": title})
+
+
+def resolve(record_id: str, ref: str, *, project_id: str) -> Resolved:
+    """What a ref names on a kept record's sheet."""
+    return find(read(record_id, project_id=project_id)[0], ref)
+
+
+def trace(record_id: str, ref: str, *, project_id: str) -> ValueTrace:
+    from .sheet_trace import traced
+
+    return traced(read(record_id, project_id=project_id)[0], ref)
+
+
+def probe(record_id: str, a: str, b: str, *, project_id: str) -> ProbeResult:
+    from .sheet_probe import probed
+
+    return probed(read(record_id, project_id=project_id)[0], a, b)

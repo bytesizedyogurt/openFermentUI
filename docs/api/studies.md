@@ -110,7 +110,8 @@ Each row a page keeps reads as its kind's model in `models.py` (alpha 2.2 E.0b):
 as `Deposition` with its `DepositionEntry` readings, `DepositionObservation` observations and
 `Reconciliation`, measured evidence as `MeasuredEvidence`, a Proforma scenario as
 `ProformaScenario`, a saved train as `TrainMade`, an override as `Override`, a runbook as
-`Runbook`. An override keeps a unit of its own for a deposition's reading alone, its value the
+`Runbook`, a pin or a saved view of a flowsheet's sheet as `Pin` (kind `pins`, migration 0011),
+which names units, streams and values by the refs of `docs/api/sff.md` and copies none of them. An override keeps a unit of its own for a deposition's reading alone, its value the
 reading's own as deposited; a person's assumption or a model's estimate naming a unit is refused
 in words. A write that does not read is a 422 naming the fields, nothing kept. `GET /api/state`
 answers a `ProjectState`: each row as the page sent it, a field the page left out staying out (a

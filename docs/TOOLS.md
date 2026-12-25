@@ -51,7 +51,7 @@ Sci RAG Kit's own, and openFerment's two concept graph tools under the kit's nam
   schema as it writes the call; the registry validates every caller's input alike, an MCP client's
   among them.
 
-48 tools.
+51 tools.
 
 ## The registry
 
@@ -105,6 +105,9 @@ Sci RAG Kit's own, and openFerment's two concept graph tools under the kit's nam
 | `flowsheet_read` | Flowsheets | read | project |
 | `catalogue_read` | Catalogues | read | project |
 | `catalogue_write` | Catalogues | writes | project |
+| `flowsheet_sheet` | Flowsheets | read | project |
+| `flowsheet_trace` | Flowsheets | read | project |
+| `flowsheet_probe` | Flowsheets | read | project |
 
 ## Records
 
@@ -297,6 +300,40 @@ Read an SFF flowsheet record the project holds by its id (an imported file, or t
 | `record` | string | no | A kept record's id (flowsheet_import or engine_run gives it); empty to list them. |
 | `words` | string | no | Words to narrow the list by, when no record is named. |
 | `limit` | integer | no | How many rows at most. A count. |
+
+### `flowsheet_sheet`
+
+*read · scope: project · loose*
+
+Read a kept flowsheet record as a sheet: its units with the streams into and out of each, its areas, its recycles and its main route, and a run's results. Narrow by words: one unit's or stream's id gives its values, each with the ref flowsheet_trace takes and an evidence id to cite.
+
+| Field | Type | Required | What it is |
+|---|---|---|---|
+| `record` | string | yes | A kept record's id (flowsheet_read lists them). |
+| `words` | string | no | A unit's or stream's id, a unit type or an area to narrow by; empty for the whole sheet. |
+
+### `flowsheet_trace`
+
+*read · scope: project · loose*
+
+Say where one value of a kept flowsheet record comes from: derived when a relation over the record's own numbers gives it back, solved by the run, given as an input, or recorded with nothing here to reproduce it. Returns the relation, what it rests on as evidence ids to cite, where the evidence ends, and the run parameters behind it.
+
+| Field | Type | Required | What it is |
+|---|---|---|---|
+| `record` | string | yes | A kept record's id (flowsheet_read lists them). |
+| `ref` | string | yes | The value's ref, as flowsheet_sheet gives it (e.g. unit:R1:derived.duty, stream:feed:massFlow, run:price.solvedPrice). |
+
+### `flowsheet_probe`
+
+*read · scope: project · loose*
+
+Say how two units, streams, areas or values of a kept flowsheet record relate: in series, in one recycle, on parallel branches with where they part and meet, through a shared utility or run input, or by nothing the record shows. Returns the ways between them by unit and stream id, what they share, and what the record leaves out.
+
+| Field | Type | Required | What it is |
+|---|---|---|---|
+| `record` | string | yes | A kept record's id (flowsheet_read lists them). |
+| `a` | string | yes | One end: a unit, stream, area or value by its ref (e.g. unit:R1). |
+| `b` | string | yes | The other end, by its ref. |
 
 ## Studies
 

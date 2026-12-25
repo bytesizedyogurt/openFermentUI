@@ -114,6 +114,77 @@ nothing. The guard's list of hosts the service answers to is unchanged: the fetc
   number under `quantity_units_global`, or an inline `{value, units}` in files of SFF 0.0.6 and
   before). A value stated in any other unit is left out, never converted.
 
+## The sheet
+
+`GET /api/flowsheets/{id}/sheet` answers `FlowsheetSheet` (`engine/sheet.py`): the record drawn as an
+engineering sheet, every value the file states placed on the unit or stream it belongs to, and the
+outputs of the run beside it when the run is held. Nothing is simulated and no worker starts. A
+record never changes, so its parsed sheet is kept in memory. Both styles are read: 0.2.4's bare
+numbers under `quantity_units_global`, and the inline `{value, units}` of 0.0.6 and before. A unit of measure is shown as the file writes it.
+
+- **Refs.** Everything on a sheet has a name the trace, the probe, a pin and a citation use:
+  `unit:<id>`; `unit:<id>:<group>.<key>`, with group `input`, `result`, `utility`, `cost` or
+  `derived`; `stream:<key>`; `stream:<key>:<field>`, with field `massFlow`, `molarFlow`,
+  `volumetricFlow`, `temperature`, `pressure`, `enthalpyFlow`, `price` or `component.<name>`;
+  `run:price.<key>` and `run:outputs.<key>`; and `area:<id>`. A stream's key is its id, or
+  `#<index>` (its place in the file) when the id is empty, repeated or itself written `#<number>`. A ref names no record; the
+  request does. A component's flow is worked out when it is asked for and is not listed in `values`.
+- **Units.** Each has its symbol, its area, its values with their units, its reactions, its cost
+  totals and, where the record says it, its `duty`: the heat added to the process, positive when
+  heat goes in, with a note saying how it was read. A unit whose own streams deny that its
+  utilities' heat reaches the process is given no duty.
+- **Areas** come from the hundreds of the unit ids (`Area 400`), a unit with no such number
+  joins the area all its connections lead to, and the rest stand in `Site and shared`. The labels are openFerment's; the file states no areas.
+- **Recycles** are the groups of units that each feed the others, with the streams that close them.
+  **The main route** follows back from the named product by the widest mass flow entering each unit.
+- **Findings** are the validation's, set on the units and streams their paths name.
+- `settable` on a value is the run parameter a scenario may set for it. A record with no run beside
+  it has none, and `notRunnable` says why.
+
+## The trace
+
+`GET /api/flowsheets/{id}/trace?ref=` answers `ValueTrace` (`engine/sheet_trace.py`): where one value
+comes from. `standing` is one of four:
+
+| `standing` | When |
+|---|---|
+| `derived` | a relation over other numbers of the record gives the value back to one part in a thousand; `equation` holds it in symbols and with its numbers, and `residual` its distance |
+| `solved` | the run's solution gave it (the solved price: the cash-flow solve is where the evidence ends) |
+| `given` | an input of the run, with its origin, or a statement of the file such as a feed's temperature |
+| `recorded` | the file states it and nothing here gives it back; `ends` says where the evidence stops |
+
+A relation that does not close is never the `equation`: it stands under `alternates` with its
+distance, and the value is `recorded`. `contributors` are the operands, each with its ref and the
+unit or stream to mark; `gap` names what the record lacks with words to search for it; `usedBy` the
+values whose own trace names this one; and `settable` the run parameters, `input` when the value
+rests on one by steps that close and `same-unit` when it only stands on the same unit or stream.
+
+The relations are an exchanger's duty by its streams' enthalpies and by U·A·LMTD, a heater's or
+condenser's against its utility with the utility's stated efficiency, a column's duties, a pump's
+power, the mass, component and enthalpy balances of the units a stream joins, a utility's supply
+against its users, the cost correlations and totals, and the run's economic outputs that close.
+
+## The probe
+
+`GET /api/flowsheets/{id}/probe?a=&b=` answers `ProbeResult` (`engine/sheet_probe.py`): how two refs
+relate. A value stands on its unit or stream.
+
+| `relation` | When |
+|---|---|
+| `series` | the streams run from one to the other; up to four ways, shortest first. Two areas with streams both ways and no one recycle holding a unit of each read `series` too, with ways in both directions |
+| `recycle` | they run both ways, within one recycle |
+| `parallel` | neither feeds the other, and their branches part at `split`, meet at `join`, or both; `branches` set side by side what both state in one unit, and `branchWords` says so when nothing is |
+| `shared` | no stream joins them, and both use one heating or cooling utility, or the traces of both values rest on one input |
+| `none` | the record shows nothing; `noPath` is `disconnected` when every stream near them is resolved, `missing-data` when a stream names a unit the file does not list, a unit touches no stream, or a utility's pipes would be the tie |
+| `same` | both stand on one thing |
+
+Utilities are duties on units in an SFF file, and `limits` says that their pipes are not drawn. Nearly
+every unit of a plant draws electricity, so it is listed in `shared` and is no relation by itself. Two
+equal numbers are never one.
+
+The tools `flowsheet_sheet`, `flowsheet_trace` and `flowsheet_probe` answer the same, and a value they
+give is cited as `sheet:<record id>:<ref>` (`docs/TOOLS.md`).
+
 ## What openFerment adds to a file it writes
 
 A run's export carries one extra block in `metadata`, which the schema admits
@@ -190,6 +261,9 @@ All act in the project the request names (ADR-005).
 | `GET /api/flowsheets` | the project's records, newest first, without graphs |
 | `GET /api/flowsheets/{id}` | one record with its graph; 404 when the project holds none |
 | `GET /api/flowsheets/{id}/file` | the file as held (`application/json`, as an attachment) |
+| `GET /api/flowsheets/{id}/sheet` | the record as an engineering sheet (above). 404 |
+| `GET /api/flowsheets/{id}/trace?ref=` | where one value on the sheet comes from (above). 404; 422 when the ref names nothing on the sheet |
+| `GET /api/flowsheets/{id}/probe?a=&b=` | how two things on the sheet relate (above). 404; 422 |
 | `POST /api/flowsheets/import` | multipart: `file`, `by`. Checked in the worker, drawn, kept. 413, 422, 503 |
 | `POST /api/flowsheets/import-url` | `{"url", "by"}`: the file a public https address serves, fetched as Intake fetches a document and kept as an uploaded file is, the address its source (above). 413, 422, 502, 503 |
 | `GET /api/flowsheets/library` | the reference flowsheets and which are fetched here; fetches nothing |
