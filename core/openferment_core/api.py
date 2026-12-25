@@ -238,7 +238,8 @@ NO_SUCH_PROJECT = "The project the request names is one the database does not ho
 AS_KEPT = frozenset({"Runbook", "RunbookStage", "Prediction", "Measure", "Range", "RunbookDraft",
                      "Deposition", "DepositionEntry", "DepositionObservation", "Reconciliation",
                      "ReconciliationDelta", "MeasuredEvidence", "MeasuredConditions", "ProformaScenario",
-                     "TrainMade", "Override", "Pin", "PinCamera", "ContextRecord", "ContextReading", "AuditRow"})
+                     "TrainMade", "Override", "Pin", "PinCamera", "PinBox", "ContextRecord", "ContextReading",
+                     "AuditRow"})
 SCHEMA_REF = "#/components/schemas/"
 
 

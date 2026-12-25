@@ -27,6 +27,25 @@ export const tooFar = (plan: Plan, scale: number) => plan.frames.length > 0 && M
 const STRIP = 260;
 const LEAST_K = 0.35;
 
+/** The free part of a canvas on its own glass: what the title, the drawers, the side panel and the tools leave. */
+export const freeBox = (size: { w: number; h: number }, free: Insets): Box => ({ x: free.left, y: free.top, w: size.w - free.left - free.right, h: size.h - free.top - free.bottom });
+
+/** The free part as the canvas last measured it (useCamera.ts); null while no canvas is up. */
+let room: Box | null = null;
+export const roomIs = (box: Box | null) => {
+  room = box;
+};
+/** The part of the drawing a camera shows there, in the drawing's own coordinates: what a pin keeps beside the camera. */
+export const inSight = (c: Camera): Box | null => room && { x: (room.x - c.x) / c.k, y: (room.y - c.y) / c.k, w: room.w / c.k, h: room.h / c.k };
+
+const onGlass = (b: Box, c: Camera): Box => ({ x: b.x * c.k + c.x, y: b.y * c.k + c.y, w: b.w * c.k, h: b.h * c.k });
+
+/** Whether this is the free canvas a camera was kept in: the part it showed fills it again, to the pixel. */
+export function sameRoom(c: Camera, part: Box, size: { w: number; h: number }, free: Insets): boolean {
+  const [was, now] = [onGlass(part, c), freeBox(size, free)];
+  return (['x', 'y', 'w', 'h'] as const).every((d) => Math.abs(was[d] - now[d]) <= 1);
+}
+
 /** The camera that shows `box` whole inside the free part of the canvas. */
 export function fitTo(box: Box, size: { w: number; h: number }, free: Insets, pad = 24, most = 1.25): Camera {
   const w = Math.max(80, size.w - free.left - free.right - 2 * pad);
@@ -72,4 +91,21 @@ export function fitClear(plan: Plan, box: Box, size: { w: number; h: number }, f
     }
   }
   return over.length > 1 ? fitClear(plan, box, size, free, over.slice(0, 1)) : first;
+}
+
+/** The least move of a camera that brings `box` into the free canvas, clear of what stands `over` it there. Where nothing
+ *  clears it, it comes into the free canvas alone; one too large for the room stands across its middle. */
+export function leastClear(c: Camera, box: Box, size: { w: number; h: number }, free: Insets, over: (c: Camera) => Box[], pad = 14): Camera {
+  const at = onGlass(box, c);
+  const all = freeBox(size, free);
+  const meets = (a: Box, b: Box, gap: number) => a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y;
+  // The places it may take along one side: the nearest in the room, and beside each thing in the way.
+  const places = (x: 'x' | 'y', w: 'w' | 'h') => {
+    const [from, to] = [all[x] + pad, all[x] + all[w] - pad - at[w]];
+    if (to < from) return [(from + to) / 2];
+    return [Math.min(to, Math.max(from, at[x])), ...over(c).flatMap((o) => [o[x] - pad - at[w], o[x] + o[w] + pad]).filter((v) => v >= from && v <= to)];
+  };
+  const moves = places('x', 'w').flatMap((x) => places('y', 'h').map((y) => ({ ...c, x: c.x + x - at.x, y: c.y + y - at.y })));
+  const far = (m: Camera) => Math.abs(m.x - c.x) + Math.abs(m.y - c.y);
+  return moves.filter((m) => !over(m).some((o) => meets(onGlass(box, m), o, pad - 1))).sort((a, b) => far(a) - far(b))[0] ?? moves[0];
 }

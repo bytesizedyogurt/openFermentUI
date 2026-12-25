@@ -6175,24 +6175,37 @@ class RunbookLock(BaseModel):
     lockHash: str
 
 
+class PinBox(BaseModel):
+    """A part of a drawing, in the drawing's own coordinates."""
+
+    x: float
+    y: float
+    w: float
+    h: float
+
+
 class PinCamera(BaseModel):
     """Where a sheet was looked at from: its offset and its scale, the size of
     the drawing they were taken over (`of`, which a window of another shape
-    changes), and whether the drawing was fitted `whole`."""
+    changes), whether the drawing was fitted `whole`, and the part of it in
+    sight between the panels (`box`), which a canvas of another size shows
+    again. A camera kept before `box` was has none."""
 
     x: float
     y: float
     k: float
     of: str | None = None
     whole: bool | None = None
+    box: PinBox | None = None
 
 
 class Pin(BaseModel):
     """Something a person kept from a flowsheet's sheet: a `pin` (what was
     pointed at, with the question it answers and a note) or a `view` (how the
-    sheet was looked at: its lens, its area, its grouping, its camera). It
-    names things by ref and copies no value: opening one reads the record
-    again. `excerpt` holds words kept from an answer, whose turn it names."""
+    sheet was looked at: its lens, its area, its grouping, its utility loop,
+    its camera). It names things by ref and copies no value: opening one reads
+    the record again. `excerpt` holds words kept from an answer, whose turn it
+    names."""
 
     id: str
     kind: Literal["pin", "view"]
@@ -6205,6 +6218,10 @@ class Pin(BaseModel):
     lens: str | None = None
     area: str | None = None
     grouped: bool | None = None
+    # The utility loop its drawing showed, by its agent's id. A pin kept before
+    # this field was leaves it out and names its loop by the bare ref
+    # `loop:<id>` among its refs, which every pin on a loop still lists.
+    loop: str | None = None
     camera: PinCamera | None = None
     trace: str | None = None
     probe: ProbePair | None = None

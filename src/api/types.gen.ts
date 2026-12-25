@@ -6982,9 +6982,10 @@ export interface components {
          * Pin
          * @description Something a person kept from a flowsheet's sheet: a `pin` (what was
          *     pointed at, with the question it answers and a note) or a `view` (how the
-         *     sheet was looked at: its lens, its area, its grouping, its camera). It
-         *     names things by ref and copies no value: opening one reads the record
-         *     again. `excerpt` holds words kept from an answer, whose turn it names.
+         *     sheet was looked at: its lens, its area, its grouping, its utility loop,
+         *     its camera). It names things by ref and copies no value: opening one reads
+         *     the record again. `excerpt` holds words kept from an answer, whose turn it
+         *     names.
          */
         Pin: {
             /** Area */
@@ -7015,6 +7016,8 @@ export interface components {
             kind: "pin" | "view";
             /** Lens */
             lens?: string | null;
+            /** Loop */
+            loop?: string | null;
             /** Note */
             note?: string | null;
             /** Passageid */
@@ -7034,12 +7037,29 @@ export interface components {
             turnId?: string | null;
         };
         /**
+         * PinBox
+         * @description A part of a drawing, in the drawing's own coordinates.
+         */
+        PinBox: {
+            /** H */
+            h: number;
+            /** W */
+            w: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /**
          * PinCamera
          * @description Where a sheet was looked at from: its offset and its scale, the size of
          *     the drawing they were taken over (`of`, which a window of another shape
-         *     changes), and whether the drawing was fitted `whole`.
+         *     changes), whether the drawing was fitted `whole`, and the part of it in
+         *     sight between the panels (`box`), which a canvas of another size shows
+         *     again. A camera kept before `box` was has none.
          */
         PinCamera: {
+            box?: components["schemas"]["PinBox"] | null;
             /** K */
             k: number;
             /** Of */

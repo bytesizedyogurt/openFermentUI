@@ -147,6 +147,12 @@ saved share their tables with a study's scenario and a model's kept train; a pag
 id of one of those is refused in words naming it, and that row stays as its own door kept it (bug
 hunt H5-03).
 
+A pin says where it was read: its `runId`, its `lens`, its `area` or its utility `loop` (the agent's id),
+whether the plant was `grouped`, and its `camera`, whose `box` is the part of the drawing in sight between the
+panels, in the drawing's own coordinates. Two pins of one value kept in two places are two rows, and each opens
+where it was read. `loop` and `box` are optional: a row kept before them is served as it was, and its loop is
+read from the bare ref `loop:<id>` among its `refs`, which a pin on a loop lists still, after what it holds.
+
 What stands round a plant is kept as a `ContextRecord` (kind `contexts`, migration 0012): its `kind`
 (`site`, `district`, `city`, `watershed`, `weather` or `region`), a name, the `source` it was read at with
 its address and date, the `scope` it speaks for, `readings` each with a unit and a period, a note, and

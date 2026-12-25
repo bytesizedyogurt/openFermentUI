@@ -49,6 +49,14 @@ PIN = {"id": "pin-1", "kind": "pin", "title": "A placeholder pin", "question": "
        "probe": {"a": "unit:M1", "b": "unit:R1"}, "by": "Ada Moreno", "at": AT}
 VIEW = {"id": "pin-2", "kind": "view", "title": "A placeholder view", "flowsheetId": "sff-placeholder", "refs": [],
         "lens": "heat", "area": "300", "grouped": True, "camera": {"x": 0, "y": -1.5, "k": 1}, "by": "Ada Moreno", "at": AT}
+# A value kept on a utility loop: the loop by its field and by its bare ref, the camera with the part it showed.
+ON_LOOP = {"id": "pin-3", "kind": "pin", "title": "A placeholder value", "question": None, "note": None,
+           "flowsheetId": "sff-placeholder", "runId": "a-placeholder-run",
+           "refs": ["unit:R1:derived.duty", "unit:R1", "loop:a_placeholder_agent"], "lens": "duty", "area": None,
+           "grouped": True, "loop": "a_placeholder_agent",
+           "camera": {"x": 24, "y": 150.5, "k": 0.5, "of": "900x400", "whole": False,
+                      "box": {"x": -48, "y": -61, "w": 1960, "h": 1240}},
+           "trace": "unit:R1:derived.duty", "probe": None, "by": "Ada Moreno", "at": AT}
 # What stands round a plant, as a person keeps it from a source they name (engine/scales.py reads it), every number a placeholder.
 SITE = {"id": "ctx-1", "kind": "site", "name": "A placeholder site", "span": {"value": 2, "unit": "km"}, "latitude": 10.5, "longitude": -20.25,
         "source": "A placeholder source", "sourceUrl": "https://example.org/site", "date": "2026-10", "scope": "A placeholder area", "readings": [],
@@ -485,7 +493,7 @@ PAGE_ROWS = [("depositions", "dep-1", DEPOSITION), ("depositions", "dep-2", CLOS
              ("scenarios", "sc-2", COMPOSITE), ("trains", "tr-1", TRAIN), ("trains", "tr-2", BUILT),
              ("overrides", "proforma:sc-1", PANEL), ("fits", "sc-1", {"mu_max": "0123456789abcdef"}),
              ("runbookLocks", "rb-1", {"lockedAt": AT, "lockHash": "abc"}), ("pins", "pin-1", PIN), ("pins", "pin-2", VIEW),
-             ("contexts", "ctx-1", SITE), ("contexts", "ctx-2", WEATHER)]
+             ("pins", "pin-3", ON_LOOP), ("contexts", "ctx-1", SITE), ("contexts", "ctx-2", WEATHER)]
 
 
 def test_a_pin_is_kept_changed_and_taken_back_and_one_that_does_not_read_is_refused_in_words():
@@ -498,6 +506,18 @@ def test_a_pin_is_kept_changed_and_taken_back_and_one_that_does_not_read_is_refu
     assert c.delete("/api/state/pins/pin-1", params={"by": "Ada Moreno"}).json()["removed"] is True
     assert c.get("/api/state").json()["pins"] == []
     assert [(a.action, a.target) for a in audit.read()] == [("keep_pins", "pin-1"), ("remove_pins", "pin-1")]
+
+
+def test_a_pin_keeps_its_loop_and_one_kept_before_pins_had_one_reads_as_it_was():
+    c = client()
+    for row in (PIN, ON_LOOP):
+        kept_before_its_model("pins", row["id"], row)
+    served = {p["id"]: p for p in c.get("/api/state").json()["pins"]}
+    assert served == {"pin-1": PIN, "pin-3": ON_LOOP}
+    assert "loop" not in served["pin-1"] and served["pin-3"]["camera"]["box"]["w"] == 1960
+    bare = {**ON_LOOP["camera"], "box": {"x": 0, "y": 0}}
+    r = c.put("/api/state/pins/pin-3", json={"by": "Ada Moreno", "value": {**ON_LOOP, "camera": bare}})
+    assert r.status_code == 422 and "camera.box.w" in r.json()["detail"]
 
 
 def test_text_cut_through_a_character_is_refused_and_the_project_still_loads():

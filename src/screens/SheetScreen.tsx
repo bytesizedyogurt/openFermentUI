@@ -1,6 +1,6 @@
 // The project's first screen: one plant as a drawing, with everything the record says of it a selection away
 // (ADR-019). The drawing keeps its place while panels, lenses, traces and comparisons come and go over it.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, FileUp, FlaskConical, Loader2, PanelRightClose, Sheet as SheetIcon, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { useStore } from '@/store';
 import { href, navigate } from '@/router';
@@ -13,9 +13,11 @@ import { ComparePanel } from '@/workspace/ComparePanel';
 import { DraftLine } from '@/workspace/DraftLine';
 import { DraftReview } from '@/workspace/DraftReview';
 import { follow, neighbours, realRef } from '@/workspace/graph';
-import { HeldPin } from '@/workspace/HeldPin';
+import { useHeld } from '@/workspace/held';
+import { HeldPin, WIDTH } from '@/workspace/HeldPin';
 import { Inspector } from '@/workspace/Inspector';
 import { useStepFocus } from '@/workspace/keepFocus';
+import { thingsOf } from '@/workspace/keepPin';
 import { lensView, lensesOf } from '@/workspace/lens';
 import { besideOf, diffsOf, marksOf } from '@/workspace/marks';
 import { PinsDrawer, RunsDrawer, SourcesDrawer, StreamsDrawer, drawerHeight } from '@/workspace/Panels';
@@ -43,11 +45,10 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   // On the scale stage the drawing waits underneath, and the panel is about the view on the glass.
   const scaled = useScale((x) => x.stop);
   const writing = useScale((x) => !!x.form?.open);
+  const held = useHeld((x) => !!x.held);
   const [canvas, setCanvas] = useState<CanvasHandle | null>(null);
   const [scale, setScale] = useState(1);
   const [size, setSize] = useState({ w: 0, h: 0, beside: 0 });
-  // What a link asked for that this project or its record could not give, said until the person closes it.
-  const [astray, setAstray] = useState<string | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const { sheet, enter, leave } = s;
   // A link names its record: the one left open earlier stays off the screen while the one asked for comes.
@@ -61,13 +62,11 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       await useSheet.getState().arrive(project, recordId, { sel: target, value: at && at !== target ? at : null }, () => live);
       if (!live) return;
       const { missing, sheet: now, recordId: opened, goTo, set } = useSheet.getState();
-      if (missing === recordId) {
-        set({ missing: null });
-        setAstray(`The link names record ${recordId}. This project holds no such record; it may belong to another project.`);
-      } else if (now && opened === recordId && at) {
+      if (missing === recordId) set({ missing: null, astray: `The link names record ${recordId}. This project holds no such record; it may belong to another project.` });
+      else if (now && opened === recordId && at) {
         if (exists(now, target)) goTo(target!);
         // A run's own result stands on no one thing, so it opens where the sheet stands.
-        else if (!exists(now, at)) setAstray(`${sayRef(at)} is not on this record. The record itself is open.`);
+        else if (!exists(now, at)) set({ astray: `${sayRef(at)} is not on this record. The record itself is open.` });
       }
       navigate('/', { replace: true });
     })();
@@ -77,14 +76,19 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
     };
   }, [project, recordId, at, enter, leave]);
 
-  useEffect(() => {
+  const measure = useCallback(() => {
     const el = stage.current;
-    if (!el) return;
     // Both widths are read at once, so a panel on its way in never counts as a window of another shape.
-    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight, beside: el.closest('[data-testid=sheet-screen]')!.clientWidth - el.clientWidth }));
-    ro.observe(el);
+    if (el) setSize({ w: el.clientWidth, h: el.clientHeight, beside: el.closest('[data-testid=sheet-screen]')!.clientWidth - el.clientWidth });
+  }, []);
+  useEffect(() => {
+    if (!stage.current) return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(stage.current);
     return () => ro.disconnect();
-  }, [sheet === null || coming]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sheet === null || coming, measure]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The side panel has taken its room, or given it back, by the time it is drawn.
+  useLayoutEffect(measure, [measure, s.sideOpen]);
 
   // Every run of a plant is set out alike, so two of them compare in place.
   const shape = useShape(size, size.beside, SIDE, size.w > 0);
@@ -92,7 +96,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   const beside = besideOf(s.compare);
   const plan = useMemo(() => (sheet ? planOf(sheet, s.scope, shape, beside) : null), [sheet, s.scope, shape, beside]);
   const areas = useMemo(() => new Map(sheet?.units.flatMap((u) => (u.area ? [[u.id, u.area] as const] : [])) ?? []), [sheet]);
-  const pinned = useMemo(() => new Set(pins.filter((p) => p.flowsheetId === sheet?.recordId).flatMap((p) => p.refs.flatMap((r) => [targetOf(r) ?? r, r]))), [pins, sheet]);
+  const pinned = useMemo(() => new Set(pins.filter((p) => p.flowsheetId === sheet?.recordId).flatMap((p) => thingsOf(p).flatMap((r) => [targetOf(r) ?? r, r]))), [pins, sheet]);
   const diff = useMemo(() => diffsOf(s.compare, s.lens, s.basis, s.units, s.scope.loop), [s.compare, s.lens, s.basis, s.units, s.scope.loop]);
   const set = useMemo(() => changedInputs(s.compare), [s.compare]);
   // A comparison marks what two finished runs set; a draft's own marks come back with its run.
@@ -118,6 +122,9 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   const title = { room: width, inside: !!(s.scope.area || s.scope.loop), covered: over };
   const top = titleRoom(title, !!sheet && (!sheet.runnable || (!s.compare && !!draft?.changes.length && (!s.sideOpen || s.reviewing))));
   const free: Insets = useMemo(() => ({ top, right, bottom, left }), [top, right, bottom, left]);
+  // Words over the drawing stand beside the held result's card where there is room, so both are read.
+  const by = left + 16 + WIDTH + 12;
+  const room = size.w - right - by - 16;
   const handle = useCallback((h: CanvasHandle) => setCanvas(h), []);
 
   // What the side panel holds: another step is a panel of its own, read from its top.
@@ -197,7 +204,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
         </p>
       </Middle>
     );
-  if (!sheet || !plan || !marks || !view) return <Start project={project} astray={astray} />;
+  if (!sheet || !plan || !marks || !view) return <Start project={project} />;
 
   return (
     <div className="h-full flex min-h-0 relative" data-testid="sheet-screen">
@@ -224,14 +231,9 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
               <Loader2 size={14} className="animate-spin" aria-hidden /> Reading the record
             </div>
           )}
-          {(s.problem || s.missing || astray) && (
-            <Notice
-              onClose={() => {
-                s.set({ problem: null, missing: null });
-                setAstray(null);
-              }}
-            >
-              {astray ?? `${s.problem ?? 'The record asked for is not in this project any more.'} The sheet still shows the last record read.`}
+          {(s.problem || s.missing || s.astray) && (
+            <Notice beside={held && room > 320 ? { left: by, top: top + 2, maxWidth: Math.min(460, room) } : undefined} onClose={() => s.set({ problem: null, missing: null, astray: null })}>
+              {s.astray ?? `${s.problem ?? 'The record asked for is not in this project any more.'} The sheet still shows the last record read.`}
             </Notice>
           )}
           {s.drawer === 'streams' && <StreamsDrawer sheet={sheet} height={under} />}
@@ -288,9 +290,9 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
 }
 
 /** A few words over the drawing about something that did not go as asked. */
-function Notice({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+function Notice({ children, beside, onClose }: { children: React.ReactNode; beside?: React.CSSProperties; onClose: () => void }) {
   return (
-    <div className="absolute z-[14] top-[132px] left-1/2 -translate-x-1/2 of-float px-4 py-3 text-[13px] leading-[19px] w-max max-w-[min(460px,90%)] flex items-start gap-3" role="alert" data-testid="sheet-notice">
+    <div className={cx('absolute z-[14] of-float px-4 py-3 text-[13px] leading-[19px] w-max flex items-start gap-3', !beside && 'top-[132px] left-1/2 -translate-x-1/2 max-w-[min(460px,90%)]')} style={beside} role="alert" data-testid="sheet-notice">
       <span className="break-words min-w-0">{children}</span>
       <button type="button" className="btn btn-sm shrink-0" onClick={onClose}>
         Close
@@ -315,7 +317,7 @@ function Middle({ children }: { children: React.ReactNode }) {
 }
 
 /** A project with nothing to draw yet, or one whose records could not be read. */
-function Start({ project, astray }: { project: string; astray: string | null }) {
+function Start({ project }: { project: string }) {
   const s = useSheet();
   const name = useStore((x) => x.projects?.find((p) => p.id === project)?.name ?? project);
   if (s.listProblem)
@@ -340,7 +342,7 @@ function Start({ project, astray }: { project: string; astray: string | null }) 
     <Middle>
       <h1 className="text-[24px] leading-[30px] font-semibold">{s.missing ? 'The record you had open is gone' : some ? name : `${name} has no flowsheet yet`}</h1>
       <p className="mt-2 text-[14px] leading-[21px] text-ink-soft">
-        {astray ?? s.problem ?? (s.missing ? 'It is not in this project any more. Your drafts are still kept.' : some ? 'Its records are listed under Runs. The newest opens from here.' : 'The sheet draws a plant from its record. There are three ways to get one.')}
+        {s.astray ?? s.problem ?? (s.missing ? 'It is not in this project any more. Your drafts are still kept.' : some ? 'Its records are listed under Runs. The newest opens from here.' : 'The sheet draws a plant from its record. There are three ways to get one.')}
       </p>
       <ul className="mt-5 divide-y divide-line border-y border-line">
         {some && (

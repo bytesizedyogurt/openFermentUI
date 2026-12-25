@@ -8,8 +8,10 @@ import { create } from 'zustand';
 import type { EngineRun } from '@/lib/studies';
 import { loopOf, parseRef, probe as askProbe, streamName, targetOf, type FlowsheetSheet, type ProbeResult, type SheetValue } from '@/lib/sheet';
 import { valueAt } from './bits';
+import { inSight } from './camera';
 import { midway, showValue, words } from './format';
 import { realRef } from './graph';
+import type { Box } from './layout';
 import { scopeKey, useSheet, type Comparison, type Drawer, type FlowBasis, type SheetState, type Side, type View } from './state';
 
 // ── a place, and going back to one ───────────────────────────────────
@@ -18,6 +20,8 @@ import { scopeKey, useSheet, type Comparison, type Drawer, type FlowBasis, type 
 export interface Place {
   recordId: string;
   view: View;
+  /** The part of the drawing that was in sight, which a pin keeps with its camera. */
+  sight?: Box | null;
   basis: FlowBasis;
   drawer: Drawer;
   side: Side;
@@ -29,9 +33,11 @@ export function placeNow(): Place | null {
   const s = useSheet.getState();
   if (!s.sheet) return null;
   const { scope, cams, sel, value, lens, trail, sideOpen: panel, probing: p, compare: c } = s;
+  const cam = cams[scopeKey(scope)] ?? null;
   return {
     recordId: s.sheet.recordId,
-    view: { scope, cam: cams[scopeKey(scope)] ?? null, sel, value, lens, trail, probe: p?.b ? { a: p.a, b: p.b } : null, panel },
+    view: { scope, cam, sel, value, lens, trail, probe: p?.b ? { a: p.a, b: p.b } : null, panel },
+    sight: cam && inSight(cam),
     basis: s.basis,
     drawer: s.drawer,
     side: s.side,
@@ -64,8 +70,7 @@ export async function goPlace(to: Place): Promise<boolean> {
   stepAside();
   if (here.recordId !== to.recordId || !samePair(here.compare, to.compare)) {
     if (to.compare) {
-      await useSheet.getState().startCompare(to.compare.base, to.compare.other);
-      useSheet.getState().showSide(to.compare.showing);
+      await useSheet.getState().startCompare(to.compare.base, to.compare.other, to.compare.showing);
       useSheet.setState((s) => (s.compare ? { compare: { ...s.compare, before: to.compare!.before } } : {}));
     } else await useSheet.getState().open(to.recordId, { sel: null, view: { scope: to.view.scope, lens: to.view.lens } });
     const now = useSheet.getState();
@@ -158,7 +163,7 @@ interface HeldState {
   asking: boolean;
   /** Keeping waits for a person's name. */
   naming: boolean;
-  /** Hold the ref named, else the open value, else the answered probe, else the selection. True when something is held. */
+  /** Hold the ref named, else what the panel shows: an answered probe, the open value, the selection. True when something is held. */
   hold: (ref?: string | null, pinId?: string | null) => boolean;
   /** Back to where it was read, whole. False when its record is gone. */
   giveBack: () => Promise<boolean>;
@@ -202,8 +207,8 @@ export const useHeld = create<HeldState>((set, get) => {
       const { sheet, project } = s;
       const place = placeNow();
       if (!sheet || !project || !place) return false;
-      const pair = !ref && !s.value && s.probing?.b ? { a: s.probing.a, b: s.probing.b } : null;
-      const at = ref ?? s.value ?? pair?.a ?? realRef(s.sel);
+      const pair = !ref && s.probing?.b ? { a: s.probing.a, b: s.probing.b } : null;
+      const at = ref ?? pair?.a ?? s.value ?? realRef(s.sel);
       if (!at) return false;
       const v = pair ? undefined : (valueAt(sheet, at) ?? (s.trace?.ref === at ? (s.trace as unknown as SheetValue) : undefined));
       put({

@@ -10721,7 +10721,7 @@
         "type": "object"
       },
       "Pin": {
-        "description": "Something a person kept from a flowsheet's sheet: a `pin` (what was\npointed at, with the question it answers and a note) or a `view` (how the\nsheet was looked at: its lens, its area, its grouping, its camera). It\nnames things by ref and copies no value: opening one reads the record\nagain. `excerpt` holds words kept from an answer, whose turn it names.",
+        "description": "Something a person kept from a flowsheet's sheet: a `pin` (what was\npointed at, with the question it answers and a note) or a `view` (how the\nsheet was looked at: its lens, its area, its grouping, its utility loop,\nits camera). It names things by ref and copies no value: opening one reads\nthe record again. `excerpt` holds words kept from an answer, whose turn it\nnames.",
         "properties": {
           "area": {
             "anyOf": [
@@ -10836,6 +10836,17 @@
             ],
             "title": "Lens"
           },
+          "loop": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loop"
+          },
           "note": {
             "anyOf": [
               {
@@ -10938,9 +10949,48 @@
         "title": "Pin",
         "type": "object"
       },
-      "PinCamera": {
-        "description": "Where a sheet was looked at from: its offset and its scale, the size of\nthe drawing they were taken over (`of`, which a window of another shape\nchanges), and whether the drawing was fitted `whole`.",
+      "PinBox": {
+        "description": "A part of a drawing, in the drawing's own coordinates.",
         "properties": {
+          "h": {
+            "title": "H",
+            "type": "number"
+          },
+          "w": {
+            "title": "W",
+            "type": "number"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "title": "PinBox",
+        "type": "object"
+      },
+      "PinCamera": {
+        "description": "Where a sheet was looked at from: its offset and its scale, the size of\nthe drawing they were taken over (`of`, which a window of another shape\nchanges), whether the drawing was fitted `whole`, and the part of it in\nsight between the panels (`box`), which a canvas of another size shows\nagain. A camera kept before `box` was has none.",
+        "properties": {
+          "box": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PinBox"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "k": {
             "title": "K",
             "type": "number"

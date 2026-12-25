@@ -1,18 +1,21 @@
-// One kept pin or view: what it holds, the person's question on it, whose it is, and the ways to open it. A pin whose
-// record has left the project still says what it says, and one whose scenario ran again names the newer run beside it.
+// One kept pin or view: what it holds, where it stands, the person's question on it, whose it is, and the ways to open it.
+// A pin copies no value, so the number beside it is read from its record while that one is on the sheet. A pin whose record
+// has left the project still says what it says, and one whose scenario ran again names the newer run beside it.
 import { useEffect, useRef, useState } from 'react';
 import { MessageCircleQuestion, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { useStore } from '@/store';
 import { cx } from '@/components/ui';
 import type { Pin } from '@/lib/projectState';
+import type { FlowsheetSheet } from '@/lib/sheet';
 import { newerRun, runWords } from './held';
-import { reopen } from './keepPin';
+import { readingOf, reopen, scopeOf, whereWords } from './keepPin';
 import { useSheet } from './state';
 
 const KIND = (p: Pin) => (p.kind === 'view' ? 'View' : p.turnId ? 'Answer' : p.compareTo ? 'Comparison' : p.probe ? 'Relation' : p.trace ? 'Value' : p.excerpt ? 'Passage' : 'Place');
 
-export function PinRow({ p, title, gone, day, source, onRemove }: {
+export function PinRow({ p, sheet, title, gone, day, source, onRemove }: {
   p: Pin;
+  sheet: FlowsheetSheet | null;
   /** The record it was kept on, as the project lists it. */
   title: string | null;
   /** The project's list has been read and the record is no longer on it. */
@@ -23,15 +26,25 @@ export function PinRow({ p, title, gone, day, source, onRemove }: {
 }) {
   const runs = useSheet((s) => s.runs);
   const open = useSheet((s) => s.open);
+  const units = useSheet((s) => s.units);
   const [lost, setLost] = useState(false);
   const away = gone || lost;
   const newer = away ? null : newerRun(runs, p.runId);
+  const reading = readingOf(p, sheet, units);
+  const of = p.runId ? runWords(p.runId) : (title ?? 'an imported record');
   const what = (
     <>
-      <span className="block text-[13.5px] leading-[18px] font-medium break-words">{p.title}</span>
+      <span className="block text-[13.5px] leading-[18px] font-medium break-words">
+        {p.title}
+        {reading && (
+          <span className="font-num ml-1.5" data-testid="pin-value">
+            {reading}
+          </span>
+        )}
+      </span>
       {p.excerpt && <span className="block text-[12.5px] leading-[17px] mt-1 border-l-2 border-violet pl-2 line-clamp-4">{p.excerpt}</span>}
-      <span className="block text-[12px] leading-[17px] text-ink-soft mt-1">
-        {KIND(p)} on {p.runId ? runWords(p.runId) : (title ?? 'an imported record')}
+      <span className="block text-[12px] leading-[17px] text-ink-soft mt-1" data-testid="pin-where">
+        {KIND(p)} {whereWords(scopeOf(p), sheet)}, {of}
       </span>
     </>
   );

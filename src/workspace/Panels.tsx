@@ -11,7 +11,7 @@ import { Reading, Section, Tag, passageAt, refWords } from './bits';
 import { day } from './Chrome';
 import { phaseWords, plural } from './format';
 import { runWords, useHeld } from './held';
-import { keepHeld, keepNow } from './keepPin';
+import { keepHeld, keepNow, whereWords } from './keepPin';
 import { inputName, inputWords } from './inputs';
 import { useReturnedFocus } from './keepFocus';
 import { parameterTarget, toneOf } from './lens';
@@ -477,7 +477,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
 // ── Pins ─────────────────────────────────────────────────────────────
 
 /** The result pinned in sight and still to be kept: it stands at the head of the pins, where a person looks for it. */
-function InSight() {
+function InSight({ sheet }: { sheet: FlowsheetSheet | null }) {
   const held = useHeld((h) => h.held);
   const kept = useStore((x) => !!held?.pinId && x.pins.some((p) => p.id === held.pinId));
   if (!held || kept) return null;
@@ -488,7 +488,9 @@ function InSight() {
           {held.label}
           {held.reading && <span className="font-num ml-1.5">{held.reading}</span>}
         </span>
-        <span className="block text-[12px] leading-[17px] text-ink-soft mt-1">Pinned in sight on {runWords(held.runId)}, in this browser</span>
+        <span className="block text-[12px] leading-[17px] text-ink-soft mt-1">
+          Pinned in sight {whereWords(held.place.view.scope, sheet)}, {runWords(held.runId)}, in this browser
+        </span>
       </button>
       <button type="button" className="btn btn-sm mt-1.5" onClick={() => void keepHeld()}>
         Keep it with the project
@@ -530,7 +532,7 @@ export function PinsDrawer({ sheet }: { sheet: FlowsheetSheet | null }) {
           </button>
         </p>
       )}
-      <InSight />
+      <InSight sheet={sheet} />
       {!list.length && (
         <p className="text-[13px] leading-[19px] text-ink-soft">
           A kept pin opens later on the same run, as you saw it, with your question on it. Open a value, choose Pin to hold it in sight, then Keep.
@@ -543,6 +545,7 @@ export function PinsDrawer({ sheet }: { sheet: FlowsheetSheet | null }) {
             <PinRow
               key={p.id}
               p={p}
+              sheet={sheet}
               title={rec?.title ?? null}
               gone={records !== null && !rec}
               day={day(p.at)}

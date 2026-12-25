@@ -7,7 +7,7 @@ import { useStore } from '@/store';
 import { cx } from '@/components/ui';
 import { parseRef, targetOf, type FlowsheetSheet, type ProbeResult } from '@/lib/sheet';
 import { askHere, useAsking } from './asking';
-import type { Insets } from './Canvas';
+import { inSight, type Insets } from './camera';
 import { goPlace, inSentence, movedOn, named, newerRun, otherEnd, relationOf, resultOn, runWords, toSheet, useHeld, type Held } from './held';
 import { Influence } from './InfluencePanel';
 import { keepHeld } from './keepPin';
@@ -15,8 +15,8 @@ import { RULER } from './scale/Ruler';
 import { useScale } from './scale/store';
 import { scopeKey, useSheet, type SheetState } from './state';
 
-/** The card's width, and the least room beside it for a drawing to be worth looking at. */
-const WIDTH = 344;
+/** The card's width. */
+export const WIDTH = 344;
 /** Where the card stands on the scale stage: right of the ruler, under the view's title. */
 const ON_STAGE = { left: RULER + 14, top: 104 };
 
@@ -212,7 +212,7 @@ function useClearAtHold(box: RefObject<HTMLElement>, held: Held, top: number) {
     const across = fits.right && (right <= down || !fits.down);
     const to = { ...cam, x: cam.x + (across ? right : 0), y: cam.y + (across ? 0 : down), whole: false };
     s.setCam(to);
-    const place = { ...held.place, view: { ...held.place.view, cam: to } };
+    const place = { ...held.place, view: { ...held.place.view, cam: to }, sight: inSight(to) };
     cleared.current = { place, top };
     useHeld.getState().set({ held: { ...held, place } });
     // Asked once for each result, as it is taken up, and again when a line over the card moves it down.

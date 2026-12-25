@@ -29,6 +29,7 @@ import { useStore } from '@/store';
 import type { Units } from './format';
 import { areasAt, onLoop, realRef, type Walk } from './graph';
 import { inListed, inputWords } from './inputs';
+import type { Box } from './layout';
 import { parameterTarget } from './lens';
 import { besideOf } from './marks';
 import { opensGrouped, type Scope } from './plan';
@@ -43,6 +44,8 @@ export interface Camera {
   of?: string;
   /** Where the person had it before a panel that opened pushed it aside, while nobody has moved it since. */
   from?: { x: number; y: number; k: number };
+  /** On the camera of a pin opened again, until the canvas has taken it: the part of the drawing it showed, null where the pin was kept before that was. */
+  box?: Box | null;
 }
 export type Tool = 'pick' | 'pan' | 'probe' | 'region';
 export type Lens = 'process' | 'temperature' | 'flow' | 'duty' | 'cost' | 'evidence';
@@ -182,6 +185,8 @@ export interface SheetState extends Kept {
   problem: string | null;
   /** The record a kept view named is gone from the project. */
   missing: string | null;
+  /** What a link or a pin asked for that its record could not give, said until the person closes it or opens another. */
+  astray: string | null;
   runs: EngineRun[] | null;
   records: SFFFlowsheet[] | null;
   scenarios: StudyScenario[] | null;
@@ -221,7 +226,8 @@ export interface SheetState extends Kept {
   arrive: (project: string, recordId: string, at?: { sel?: string | null; value?: string | null }, live?: () => boolean) => Promise<void>;
   leave: () => void;
   refreshLists: () => Promise<void>;
-  open: (recordId: string, at?: { sel?: string | null; value?: string | null; view?: Partial<View> }) => Promise<void>;
+  /** True when the record came onto the sheet, and no later one was asked for meanwhile. It waits for `beside` too, the other run of a comparison to come. */
+  open: (recordId: string, at?: { sel?: string | null; value?: string | null; view?: Partial<View>; beside?: string }) => Promise<boolean>;
   set: (patch: Partial<SheetState>) => void;
   remember: () => void;
   back: () => void;
@@ -259,7 +265,8 @@ export interface SheetState extends Kept {
   followRuns: () => void;
   /** Give up waiting for the run; the draft can be changed and run again. */
   stopWaiting: () => void;
-  startCompare: (baseRecord: string, otherRecord: string) => Promise<void>;
+  /** Lays two records over one another, the second in sight unless `showing` says the first. It is done once both are up; their reports follow. */
+  startCompare: (baseRecord: string, otherRecord: string, showing?: Comparison['showing']) => Promise<void>;
   swapCompare: () => void;
   showSide: (which: 'base' | 'other') => void;
   /** Back to the run and the place the comparison was started from. A draft whose run was compared has done its work and goes, unless the person goes back to it. */
@@ -637,6 +644,7 @@ export const useSheet = create<SheetState>((set, get) => {
     loading: false,
     problem: null,
     missing: null,
+    astray: null,
     runs: null,
     records: null,
     scenarios: null,
@@ -676,6 +684,7 @@ export const useSheet = create<SheetState>((set, get) => {
         loading: true,
         problem: null,
         missing: null,
+        astray: null,
         runs: null,
         records: null,
         scenarios: null,
@@ -731,7 +740,7 @@ export const useSheet = create<SheetState>((set, get) => {
 
     open: async (recordId, at) => {
       const project = get().project;
-      if (!project) return;
+      if (!project) return false;
       sheetCall?.abort();
       const mine = (sheetCall = new AbortController());
       traceCall?.abort();
@@ -739,8 +748,8 @@ export const useSheet = create<SheetState>((set, get) => {
       const had = get().sheet;
       set({ loading: true, problem: null });
       try {
-        const sheet = await sheetOf(project, recordId);
-        if (mine.signal.aborted || get().project !== project) return;
+        const [sheet] = await Promise.all([sheetOf(project, recordId), at?.beside && sheetOf(project, at.beside).catch(() => null)]);
+        if (mine.signal.aborted || get().project !== project) return false;
         const s = get();
         // Another run of the same plant keeps the place, the lens and the selection; another plant starts at its overview.
         const same = !!had && had.plant !== null && had.plant === sheet.plant && had.configuration === sheet.configuration;
@@ -758,6 +767,7 @@ export const useSheet = create<SheetState>((set, get) => {
           recordId,
           compare: null,
           missing: null,
+          astray: null,
           loading: false,
           scope: { ...scope, area, loop: loopOf(sheet, scope.loop)?.id ?? null },
           lens: at?.view?.lens ?? s.lens,
@@ -768,10 +778,12 @@ export const useSheet = create<SheetState>((set, get) => {
         if (at?.view?.cam) get().setCam(at.view.cam);
         if (value) void openValue(value, [], resumed);
         get().readReport();
+        return true;
       } catch (e) {
-        if (mine.signal.aborted || get().project !== project) return;
+        if (mine.signal.aborted || get().project !== project) return false;
         if (e instanceof ServiceRefused && e.status === 404) set({ loading: false, missing: recordId, ...(had ? {} : { recordId: null }) });
         else set({ loading: false, problem: say(e) });
+        return false;
       }
     },
 
@@ -820,10 +832,12 @@ export const useSheet = create<SheetState>((set, get) => {
         editing: null,
       });
       const here = (ref: string) => targetOf(ref) === null || exists(sheet, targetOf(ref));
+      // A probe asked from an open value stands over it again.
+      if (v.value && here(v.value)) void openValue(v.value, v.trail, true);
       if (v.probe && here(v.probe.a) && here(v.probe.b)) {
         get().probeFrom(v.probe.a);
         void get().probeTo(v.probe.b);
-      } else if (v.value && here(v.value)) void openValue(v.value, v.trail, true);
+      }
     },
 
     goScope: (scope, opts) => {
@@ -1026,7 +1040,7 @@ export const useSheet = create<SheetState>((set, get) => {
       if (d?.status === 'running') putDraft(d.baseRunId, { ...d, status: 'editing', problem: STOPPED, kind: 'note' });
     },
 
-    startCompare: async (baseRecord, otherRecord) => {
+    startCompare: async (baseRecord, otherRecord, showing = 'other') => {
       const s = get();
       const project = s.project;
       if (!project || !s.recordId) return;
@@ -1038,36 +1052,45 @@ export const useSheet = create<SheetState>((set, get) => {
       const before = s.compare?.before ?? { recordId: s.recordId, runId: s.sheet?.runId ?? null, view: { ...viewNow(), cam: cams[key] ?? null }, cams, past: s.past, basis: s.basis, drawer: choosing ? null : s.drawer, side: s.side, sideOpen: s.sideOpen };
       sheetCall?.abort();
       const mine = (sheetCall = new AbortController());
+      const failed = (e: unknown) => {
+        if (!mine.signal.aborted && get().project === project) set({ loading: false, problem: say(e) });
+      };
       set({ loading: true, problem: null });
       try {
         const [base, other] = await Promise.all([sheetOf(project, baseRecord), sheetOf(project, otherRecord)]);
         if (mine.signal.aborted || get().project !== project) return;
-        const keepSel = s.sel && exists(other, s.sel) ? s.sel : null;
+        const sheet = showing === 'base' ? base : other;
+        // What is selected as the two come up, which a person may have picked while they were on their way.
+        const { sel } = get();
         set({
           ...LAID,
           compared: { ...s.compared, [otherRecord]: baseRecord },
-          compare: { base, other, baseReport: null, otherReport: null, showing: 'other', before, step: null, kept: null },
-          sheet: other,
-          recordId: otherRecord,
+          compare: { base, other, baseReport: null, otherReport: null, showing, before, step: null, kept: null },
+          sheet,
+          recordId: sheet.recordId,
           report: null,
           reportProblem: null,
           loading: false,
-          sel: keepSel,
+          sel: exists(sheet, sel) ? sel : null,
           sideOpen: true,
           side: 'inspector',
           drawer: null,
           choosing: false,
         });
-        const reports = await Promise.all([base.runId ? runReport(base.runId) : null, other.runId ? runReport(other.runId) : null]);
-        // The pair may have been swapped while its reports were read.
-        set((x) => {
-          const c = x.compare;
-          if (!c || ![base, other].includes(c.base) || ![base, other].includes(c.other)) return {};
-          const [baseReport, otherReport] = c.base === base ? reports : [reports[1], reports[0]];
-          return { compare: { ...c, baseReport, otherReport }, report: c.showing === 'base' ? baseReport : otherReport };
-        });
+        // The two records are up, and their reports are read behind them.
+        void Promise.all([base.runId ? runReport(base.runId) : null, other.runId ? runReport(other.runId) : null])
+          .then((reports) =>
+            // The pair may have been swapped while its reports were read.
+            set((x) => {
+              const c = x.compare;
+              if (!c || ![base, other].includes(c.base) || ![base, other].includes(c.other)) return {};
+              const [baseReport, otherReport] = c.base === base ? reports : [reports[1], reports[0]];
+              return { compare: { ...c, baseReport, otherReport }, report: c.showing === 'base' ? baseReport : otherReport };
+            }),
+          )
+          .catch(failed);
       } catch (e) {
-        if (!mine.signal.aborted && get().project === project) set({ loading: false, problem: say(e) });
+        failed(e);
       }
     },
     swapCompare: () =>

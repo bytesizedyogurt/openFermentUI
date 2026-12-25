@@ -46,7 +46,9 @@
  * decision on a reload, and a correction with no reviewer name, refused in words with nothing kept
  * (src/lib/review.ts `publishedOf`; src/store.ts `editRecord`); and the fits fermOS → Forecast offers after a reload,
  * the project's kept fits read from the service beside the session's (src/lib/fermos.ts `keptFits`, `forecastFits`;
- * src/screens/FermOSForecast.tsx); and the pins and views kept from a flowsheet's sheet, the tags of an answer that
+ * src/screens/FermOSForecast.tsx); and the pins and views kept from a flowsheet's sheet, each told apart by the place
+ * it was read in and opened there again, on a canvas of another size and on a run that holds no such loop among them,
+ * its save staying with its project (src/workspace/keepPin.ts, src/workspace/camera.ts), the tags of an answer that
  * point at it (src/lib/tags.ts), and a question asked from any surface as one turn, with what it points at
  * (src/lib/askPostdoc.ts); and the scale stage, whose views hand over in
  * turn both ways and give the sheet back as it was left (src/workspace/scale),
@@ -2457,6 +2459,259 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   } finally {
     globalThis.fetch = real;
     useStore.setState(was);
+  }
+}
+
+// ── a kept result and the place it was read in ─────────────────────────
+//
+// A pin is told from another by its record, its run, what is kept of them and where that stood: one quantity in its
+// area and again on a loop is two pins, and each opens its own place (src/workspace/keepPin.ts). Its camera comes back
+// as it stood in the window it was kept in, and shows the same part of the drawing in any other
+// (src/workspace/camera.ts).
+{
+  const { useSheet } = await import('../src/workspace/state');
+  const { useHeld } = await import('../src/workspace/held');
+  const { keepHeld, keepNow, keptAs, openResult, readingOf, reopen, scopeOf, whereWords } = await import('../src/workspace/keepPin');
+  const { roomIs } = await import('../src/workspace/camera');
+  type Sheet = import('../src/lib/sheet').FlowsheetSheet;
+  type Value = import('../src/lib/sheet').SheetValue;
+  const W = () => useSheet.getState();
+  const H = () => useHeld.getState().held;
+  const S = () => useStore.getState();
+  const was = { sheet: W(), held: useHeld.getState(), pins: S().pins, reviewer: S().reviewer };
+  const real = globalThis.fetch;
+  const value = (ref: string, label: string, v: number): Value => ({ ref, label, value: v, unit: 'MW' }) as Value;
+  const [duty, load] = ['unit:E1:derived.duty', 'loop:water:load'];
+  const unit = (id: string, v: number) => ({ id, type: 'Placeholder', name: null, area: 'A', symbol: 'package', values: [], duty: value(`unit:${id}:derived.duty`, 'Heat duty', v), costs: { installed: null, purchase: null } }) as unknown as Sheet['units'][number];
+  const water = { id: 'water', label: 'Water loop', kind: 'cooling', supplier: null, supply: null, return: null, flow: null, load: value(load, 'Load', 9), users: ['E1', 'E2'].map((unitId) => ({ unitId, flow: null })) } as unknown as Sheet['loops'][number];
+  /** A run of one plant, by its duty; `loops` is what the record holds of them. */
+  const sheetOf = (runId: string, v: number, loops = [water]): Sheet => ({
+    recordId: `rec-${runId}`, title: 'A placeholder plant', source: '', origin: 'run', runId, plant: 'placeholder', configuration: null, scenarioId: null, scenarioTitle: null, simulator: null, sffVersion: null,
+    provenance: null, runnable: true, notRunnable: null, valid: true, areas: [{ id: 'A', label: 'Area A', unitIds: ['E1', 'E2'], leading: [] }] as unknown as Sheet['areas'], components: [], findings: [], mainRoute: null, recycles: [], results: [], streams: [],
+    units: [unit('E1', v), unit('E2', -1)], loops,
+  });
+  const sheets = new Map([sheetOf('k1', -4), sheetOf('k2', -5), sheetOf('k3', -4, []), sheetOf('k4', -6), sheetOf('k5', -7), sheetOf('k6', -8)].map((x) => [x.recordId, x]));
+  const asked: string[] = [];
+  /** A record asked for the first time waits here until the check lets it through. */
+  let door = Promise.resolve();
+  const shut = () => {
+    let open = () => {};
+    door = new Promise((go) => (open = go));
+    return open;
+  };
+  globalThis.fetch = (async (url: string) => {
+    const [, recordId, what] = /flowsheets\/([^/?]+)\/(\w+)/.exec(String(url)) ?? [];
+    asked.push(String(url));
+    if (what === 'sheet') await door;
+    const body = what === 'sheet' ? (sheets.get(recordId) ?? { detail: 'This project holds no such record.' }) : what ? { ref: decodeURIComponent(String(url).split('ref=')[1] ?? '') } : { run: { inputs: [] } };
+    return new Response(JSON.stringify(body), { status: 'detail' in body ? 404 : 200, headers: { 'Content-Type': 'application/json' } });
+  }) as typeof fetch;
+  /** The sheet as a person has it: a value open under a lens, on a loop or in an area, the paper where they left it. */
+  const at = (run: string, scope: { area: string | null; loop?: string }, open: string, cam = { x: 24, y: 150, k: 0.5 }) =>
+    useSheet.setState({ sheet: sheets.get(`rec-${run}`), recordId: `rec-${run}`, compare: null, probing: null, region: [], scope: { grouped: true, ...scope }, lens: 'duty', sel: open.split(':').slice(0, 2).join(':'), value: open, cams: { [scope.loop ? `loop:${scope.loop}` : `area:${scope.area}`]: { ...cam, of: '900x400', whole: false } } });
+  /** Pin, then Keep, as the two buttons do. */
+  const keep = () => (keepNow('pin'), keepHeld(), S().pins[S().pins.length - 1]);
+  const mark = () => keptAs(S().pins, openResult(W()));
+  const stood = () => JSON.stringify([W().recordId, W().scope.loop ?? W().scope.area, W().lens, W().sel, W().value]);
+  /** A pin as the service gives back one kept before pins had the field. */
+  const old = ({ loop: _loop, ...p }: Pin, refs: string[]): Pin => ({ ...p, id: `old-${refs.length}`, refs, camera: null });
+  try {
+    useStore.setState({ pins: [], reviewer: 'A. Placeholder' });
+    useSheet.setState({ project: 'kept', runs: [], records: [], scenarios: [], past: [], drawer: null });
+    roomIs({ x: 0, y: 120, w: 980, h: 620 });
+
+    at('k1', { area: null, loop: 'water' }, duty);
+    const onLoop = keep();
+    check('a value kept on a loop keeps the loop, by its field and last among its refs', onLoop.loop === 'water' && onLoop.refs.join() === `${duty},unit:E1,loop:water` && onLoop.lens === 'duty', JSON.stringify(onLoop));
+    check('and with its camera the part of the drawing that was in sight', JSON.stringify(onLoop.camera?.box) === JSON.stringify({ x: -48, y: -60, w: 1960, h: 1240 }), JSON.stringify(onLoop.camera));
+    const again = mark();
+    at('k1', { area: 'A' }, duty, { x: -30, y: 10, k: 1.1 });
+    const [open, inArea] = [mark(), keep()];
+    check('the same value in its area is another pin, and each place finds its own', again === onLoop.id && open === null && S().pins.length === 2 && inArea.loop === null && inArea.area === 'A' && mark() === inArea.id && H()?.pinId === inArea.id, JSON.stringify([again, open, mark()]));
+    useSheet.setState({ lens: 'flow', cams: {} });
+    const looked = mark();
+    at('k2', { area: 'A' }, duty);
+    const otherRun = mark();
+    at('k1', { area: 'A' }, 'unit:E2:derived.duty');
+    check('another lens and another camera are the same pin, another run and another unit are none', looked === inArea.id && otherRun === null && mark() === null, JSON.stringify([looked, otherRun, mark()]));
+    const says = (p: Pin, run: string) => `${whereWords(scopeOf(p), sheets.get(`rec-${run}`)!)}: ${readingOf(p, sheets.get(`rec-${run}`)!, 'plant')}`;
+    check('each says where it stands, and gives its value off its own run alone', says(onLoop, 'k1') === 'on the Water loop: −4 MW' && says(inArea, 'k1') === 'in Area A: −4 MW' && says(onLoop, 'k2') === 'on the Water loop: null', [says(onLoop, 'k1'), says(inArea, 'k1'), says(onLoop, 'k2')].join(' | '));
+
+    at('k2', { area: null, loop: 'water' }, load);
+    const ofLoop = keep();
+    const opened = async (p: Pin) => ((await reopen(p)) ? stood() : 'gone');
+    const went = [await opened(onLoop), await opened(inArea), await opened(ofLoop)];
+    check('each opens on its own run, loop or area, lens, selection and value', went.join('\n') === [['rec-k1', 'water', 'duty', 'unit:E1', duty], ['rec-k1', 'A', 'duty', 'unit:E1', duty], ['rec-k2', 'water', 'duty', 'loop:water', load]].map((x) => JSON.stringify(x)).join('\n'), went.join(' '));
+    await reopen(onLoop);
+    const cam = W().cams['loop:water'];
+    check('at the camera it was kept with, held again as the pin it is', cam.x === 24 && cam.y === 150 && cam.k === 0.5 && JSON.stringify(cam.box) === JSON.stringify(onLoop.camera!.box) && H()?.pinId === onLoop.id && H()?.reading === '−4 MW' && mark() === onLoop.id, JSON.stringify([cam, H()?.reading]));
+
+    const [named, bare] = [old(onLoop, ['loop:water', duty, 'unit:E1']), old(onLoop, [duty, 'unit:E1'])];
+    const before = [await opened(named), await opened({ ...bare, area: null })];
+    check('a pin kept before opens on the loop its bare ref names, and over the plant where it names none', before[0] === went[0] && before[1] === JSON.stringify(['rec-k1', null, 'duty', 'unit:E1', duty]) && W().astray === null, before.join(' '));
+
+    useHeld.getState().drop();
+    useSheet.setState({ cams: {} });
+    const lost = [await opened({ ...onLoop, flowsheetId: 'rec-k3', runId: 'k3' }), W().astray, H()?.reading];
+    check('where the run holds no such loop the sheet opens in the unit’s area, and says so', lost[0] === JSON.stringify(['rec-k3', 'A', 'duty', 'unit:E1', duty]) && lost[1] === '“E1 heat duty” was kept on the water loop. Run k3 holds no such loop, so the sheet opened in Area A, where E1 stands.' && lost[2] === '−4 MW' && Object.keys(W().cams).length === 0, lost.join(' '));
+    useHeld.getState().drop();
+    asked.length = 0;
+    const none = [await opened({ ...ofLoop, flowsheetId: 'rec-k3', runId: 'k3' }), W().astray];
+    check('and of the loop’s own load it reads and holds nothing', none[0] === JSON.stringify(['rec-k3', null, 'duty', null, null]) && !!none[1]?.includes('so there is nothing of it to read here') && H() === null && !asked.some((u) => u.includes('/trace')), none.join(' '));
+
+    // Two ends and two runs, kept on the loop.
+    at('k1', { area: null, loop: 'water' }, duty);
+    W().setTool('probe');
+    await W().probeTo('unit:E2');
+    const pair = keep();
+    check('a probe asked from an open value is kept as the relation the panel shows', pair.title === 'E1 heat duty and E2' && pair.probe?.a === duty && pair.probe.b === 'unit:E2' && pair.loop === 'water' && mark() === pair.id && readingOf(pair, W().sheet, 'plant') === null, JSON.stringify(pair));
+    await reopen(inArea);
+    await reopen(pair);
+    const over = [W().scope.loop, W().probing?.a, W().probing?.b, H()?.pinId === pair.id].join(' ');
+    W().clearProbe();
+    check('and opens on the loop with both its ends, over the value it was asked from', over === `water ${duty} unit:E2 true` && W().value === duty && W().sel === 'unit:E1', `${over} ${W().value}`);
+    useSheet.setState({ value: null });
+    W().probeFrom('unit:E2');
+    await W().probeTo('unit:E1');
+    const turned = keep();
+    await reopen(inArea);
+    await reopen(turned);
+    check('the same two turned round are another relation, opened with the end selected that was', turned.id !== pair.id && [W().probing?.a, W().probing?.b, W().sel].join() === 'unit:E2,unit:E1,unit:E1', [turned.refs, W().probing?.a, W().probing?.b, W().sel].join(' '));
+    const sides: string[] = [];
+    for (const side of ['base', 'other'] as const) {
+      at('k1', { area: null, loop: 'water' }, duty);
+      await W().startCompare('rec-k1', 'rec-k2', side);
+      await W().investigate(duty);
+      const kept = keep();
+      await reopen(inArea);
+      const ok = await reopen(kept);
+      const c = W().compare;
+      sides.push([ok, c?.base.recordId, c?.other.recordId, c?.showing, W().scope.loop, W().lens, W().value === duty, mark() === kept.id].join(' '));
+    }
+    check('a value read on either side of a comparison opens on the loop, on that side of the same two runs', sides.join() === ['base', 'other'].map((x) => `true rec-k1 rec-k2 ${x} water duty true true`).join(), sides.join());
+    const settle = () => new Promise((go) => setTimeout(go, 5));
+    await W().exitCompare();
+    const left = stood();
+    W().back();
+    await settle();
+    check('leaving it goes to that place on the run that was read, and one step back from there to where the pin was opened', left === JSON.stringify(['rec-k2', 'water', 'duty', 'unit:E1', duty]) && stood() === went[1], `${left} ${stood()}`);
+
+    // An answer names the record it was asked on, which may be either side of a comparison or neither.
+    at('k1', { area: null, loop: 'water' }, duty);
+    await W().startCompare('rec-k1', 'rec-k2');
+    const answered = (runId: string) => (keepNow('pin', { title: 'A placeholder question', turnId: 't-1', excerpt: 'A placeholder answer', flowsheetId: `rec-${runId}`, runId, refs: ['unit:E1'] }), S().pins[S().pins.length - 1]);
+    const of = ['k1', 'k2', 'k3'].map((run) => answered(run)).map((p) => [p.flowsheetId, p.compareTo, p.runId, p.loop].join(' '));
+    check('an answer about either side keeps both in their order, and one about another run keeps that run alone', of.join() === 'rec-k1 rec-k2 k1 water,rec-k1 rec-k2 k2 water,rec-k3  k3 water', of.join());
+
+    // The last thing a person asked for stands, whatever comes late.
+    at('k1', { area: 'A' }, 'unit:E2:derived.duty');
+    useSheet.setState({ value: null });
+    const spot = keep();
+    let letIn = shut();
+    const two = [onLoop, spot].map((p) => reopen({ ...p, flowsheetId: 'rec-k4', runId: 'k4' }));
+    letIn();
+    const came = (await Promise.all(two)).join();
+    check('of two pins asked for while their record comes, the later one opens whole and the earlier leaves nothing of its own', came === 'false,true' && stood() === JSON.stringify(['rec-k4', 'A', 'duty', 'unit:E2', null]) && H()?.pinId === spot.id && H()?.ref === 'unit:E2', `${came} ${stood()} ${H()?.label}`);
+    const then = stood();
+    letIn = shut();
+    const opening = reopen({ ...onLoop, compareTo: 'rec-k5' });
+    await settle();
+    const waits = stood();
+    letIn();
+    await opening;
+    check('a kept comparison comes up once both of its runs are at hand', waits === then && W().compare?.other.recordId === 'rec-k5' && stood() === went[0], `${waits} ${stood()}`);
+    await W().exitCompare();
+    const half = [await opened({ ...onLoop, compareTo: 'rec-gone' }), W().compare, W().problem];
+    check('and where the other run is gone it opens on the one it was read on, and says so', half[0] === went[0] && half[1] === null && String(half[2]).includes('no such record'), JSON.stringify(half));
+    letIn = shut();
+    const comparing = W().startCompare('rec-k1', 'rec-k6');
+    W().select('unit:E2');
+    letIn();
+    await comparing;
+    check('a unit picked while a comparison is on its way stays picked', W().compare?.other.recordId === 'rec-k6' && W().sel === 'unit:E2' && W().value === null, stood());
+  } finally {
+    globalThis.fetch = real;
+    roomIs(null);
+    useSheet.setState(was.sheet, true);
+    useHeld.setState(was.held, true);
+    useStore.setState({ pins: was.pins, reviewer: was.reviewer });
+  }
+}
+{
+  // The camera of a kept result, in the free canvas it was kept in and in others.
+  const { fitTo, freeBox, inSight, leastClear, MAX_K, roomIs, sameRoom } = await import('../src/workspace/camera');
+  type Box = import('../src/workspace/layout').Box;
+  const free = { top: 120, right: 0, bottom: 72, left: 0 };
+  const [wide, small, tall] = [{ w: 980, h: 816 }, { w: 820, h: 716 }, { w: 566, h: 900 }];
+  const glass = (b: Box, c: { x: number; y: number; k: number }) => ({ x: b.x * c.k + c.x, y: b.y * c.k + c.y, w: b.w * c.k, h: b.h * c.k });
+  const inside = (a: Box, b: Box) => a.x >= b.x - 0.01 && a.y >= b.y - 0.01 && a.x + a.w <= b.x + b.w + 0.01 && a.y + a.h <= b.y + b.h + 0.01;
+  const kept = { x: -200, y: 40, k: 0.7 };
+  roomIs(freeBox(wide, free));
+  const part = inSight(kept)!;
+  roomIs(null);
+  check('the window it was kept in is known by the part it showed, and a panel or another window is another', sameRoom(kept, part, wide, free) && !sameRoom(kept, part, small, free) && !sameRoom(kept, part, wide, { ...free, left: 340 }), JSON.stringify(part));
+  const framed = [small, tall].map((size) => ({ room: freeBox(size, free), seen: glass(part, fitTo(part, size, free, 0, MAX_K)) }));
+  check('another shows that part whole, as large as it fits', framed.every(({ room, seen }) => inside(seen, room) && Math.min(room.w - seen.w, room.h - seen.h) < 0.01), JSON.stringify(framed));
+  const to = fitTo(part, small, free, 0, MAX_K);
+  const [card, legend] = [{ x: 16, y: 122, w: 344, h: 84 }, { x: 574, y: 414, w: 230, h: 230 }];
+  /** A thing on the drawing that stands at this place on the glass. */
+  const thing = (x: number, y: number): Box => ({ x: (x - to.x) / to.k, y: (y - to.y) / to.k, w: 80 / to.k, h: 60 / to.k });
+  const moved = (b: Box) => {
+    const c = leastClear(to, b, small, free, () => [card, legend]);
+    const seen = glass(b, c);
+    const clear = [card, legend].every((o) => seen.x >= o.x + o.w || seen.x + seen.w <= o.x || seen.y >= o.y + o.h || seen.y + seen.h <= o.y);
+    return `${Math.round(c.x - to.x)},${Math.round(c.y - to.y)} ${c.k === to.k && clear && inside(seen, freeBox(small, free))}`;
+  };
+  const places = [thing(400, 300), thing(100, 170), thing(-30, 300), thing(600, 420)].map(moved);
+  check('what was read stands in the free canvas, clear of the card and the legend, by the least move that gets it there', places.join(' ') === '0,0 true 0,50 true 44,0 true 0,-80 true', places.join(' '));
+}
+{
+  // A pin on its way when another project opens goes to the project it was kept in, and shows there alone.
+  const { setOpenProjectId } = await import('../src/lib/project');
+  const S = () => useStore.getState();
+  const was = S();
+  const real = globalThis.fetch;
+  const rows: Record<string, Map<string, unknown>> = { first: new Map(), second: new Map() };
+  const waiting: (() => void)[] = [];
+  const sent: string[] = [];
+  let shut = true;
+  globalThis.fetch = (async (_url: string, init?: RequestInit) => {
+    const project = new Headers(init?.headers).get('X-OpenFerment-Project')!;
+    if (init?.method !== 'PUT') return new Response(JSON.stringify({ ...EMPTY_STATE, pins: [...rows[project].values()] }));
+    sent.push(project);
+    if (shut) await new Promise<void>((go) => waiting.push(go));
+    const { value } = JSON.parse(String(init.body)) as { value: Pin };
+    rows[project].set(value.id, value);
+    return new Response(JSON.stringify({ kind: 'pins', id: value.id, value }));
+  }) as typeof fetch;
+  /** What a page that loads in a project does with what this browser still owes. */
+  const load = async (project: string) => {
+    setOpenProjectId(project);
+    useStore.setState({ projectId: project, pins: [], stateSeen: null });
+    await S().hydrateProjectState();
+  };
+  const settle = () => new Promise((go) => setTimeout(go, 5));
+  const here = () => S().pins.map((p) => p.id).join();
+  const stop = watchProjectRows();
+  try {
+    useStore.setState({ stateOutbox: [], stateLegacy: null });
+    await load('first');
+    S().keepPin({ id: 'pin-late', kind: 'pin', title: 'A placeholder pin', flowsheetId: 'rec-1', refs: ['unit:E1', 'loop:water'], loop: 'water', by: 'Ada', at: AT });
+    await settle();
+    await load('second');
+    const during = [here(), S().stateOutbox.map((x) => x.project).join()].join('/');
+    shut = false;
+    waiting.forEach((go) => go());
+    await settle();
+    const after = [here(), S().stateOutbox.length].join('/');
+    await load('first');
+    check('a pin still on its way when another project opens lands in its own, shows in no other, and is there on the way back',
+      sent.every((p) => p === 'first') && during === '/first' && after === '/0' && rows.second.size === 0 && rows.first.size === 1 && here() === 'pin-late', JSON.stringify({ sent, during, after, back: here() }));
+  } finally {
+    stop();
+    globalThis.fetch = real;
+    setOpenProjectId(was.projectId);
+    useStore.setState(was, true);
   }
 }
 

@@ -19,7 +19,7 @@ import { loopChange } from './loopCompare';
 import { LoopWords, NoSupplier } from './LoopLayer';
 import { sayLoop, wordInk, type LoopSaid } from './loopSays';
 import { samePlant, type Marks } from './marks';
-import { OverviewMap } from './OverviewMap';
+import { mapBox, OverviewMap } from './OverviewMap';
 import { alongLeader, crowded, endDiffers, heldBoxes, labelBox, lineFor, nearestPipe, overlap, pickOf, placeCallouts, placeChips, placeLabels, type Label, type PipeChip } from './place';
 import { FRAME_PAD, boundsOf, nodeFor, pipeFor, type Plan, type PlanNode, type PlanPipe } from './plan';
 import { useSheet, type Camera } from './state';
@@ -32,8 +32,6 @@ export type { Insets } from './camera';
 
 /** How near a pipe the pointer has to come, on the glass. */
 const REACH = 13;
-/** The overview map stands only where the drawing keeps this much height; over a strip it would hide what is drawn. */
-const MAP_ROOM = 400;
 
 export interface CanvasHandle {
   fit: () => void;
@@ -81,7 +79,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
   const wrap = useRef<HTMLDivElement>(null);
   const world = useRef<SVGGElement>(null);
   const paper = useRef<SVGPatternElement>(null);
-  const { cam, size, ready, steps, detail, resting, apply, glide, stop, fitNow, wholeK, zoomAt, zoomPoint, uncover } = useCamera({ plan, areas, free, wrap, world, paper, onScale });
+  const { cam, size, ready, steps, detail, resting, apply, glide, stop, fitNow, wholeK, zoomAt, zoomPoint, uncover } = useCamera({ plan, view, marks, areas, free, wrap, world, paper, onScale });
   const s = Math.min(steps, plan.words);
   const [tip, setTip] = useState<Pointed | null>(null);
   /** The pipe a person came to with the keys. */
@@ -582,7 +580,6 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
   }, [sheet, plan, view, stepped, st.basis, st.units, st.sel, st.hover, st.tool, st.probing]);
 
   const cursor = st.tool === 'pan' || space ? 'grab' : st.tool === 'probe' || st.tool === 'region' ? 'crosshair' : tip ? 'pointer' : 'default';
-  const off = resting.x < -8 || resting.y < -8 || plan.w * resting.k + resting.x > size.w - free.right + 8 || plan.h * resting.k + resting.y > size.h + 8;
   // A unit whose name stands beside it needs no card.
   const plainUnit = !!tip && !tip.pipe && tip.ref.startsWith('unit:') && (!!plan.loop || (detail === 'full' && s < 1.35));
 
@@ -715,7 +712,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
         {heard}
       </p>
       {tip && !drag.current && !plainUnit && <HoverCard at={tip} sheet={sheet} plan={plan} view={view} basis={st.basis} units={st.units} size={size} toGlass={toGlass} />}
-      {off && ready && size.h - free.top - free.bottom > MAP_ROOM && <OverviewMap plan={plan} cam={resting} size={size} free={free} onMove={(c) => apply(c)} onStart={() => useSheet.getState().remember()} />}
+      {ready && mapBox(plan, resting, size, free) && <OverviewMap plan={plan} cam={resting} size={size} free={free} onMove={(c) => apply(c)} onStart={() => useSheet.getState().remember()} />}
     </div>
   );
 }

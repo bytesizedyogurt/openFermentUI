@@ -41,7 +41,8 @@ cd core && uv run --frozen --all-extras uvicorn openferment_core.api:app --host 
    goes: `+` taken from steam, `−` given to cooling, `⇄` passed between two process streams.
 4. **Pin the duty.** With the trace open, press the pin beside its name. The card reads "H301 heat duty −19.87 MW" with its run,
    and stays wherever you go. Select anything else and the card offers the question between the two; **Return** brings back
-   the view, the lens and the selection. **Keep** puts it under Pins with the project, for another day or another window.
+   the view, the lens and the selection. **Keep** puts it under Pins with the project, for another day or another window, and
+   it opens where it was read: kept on the loop, on the loop.
 5. **Look outward.** W, or the outward arrows by the zoom. The ruler at the left is in metres, a factor of ten a mark; 1-2-5
    adds the parts between. Go to **The standard atmosphere**: "No: this run read no weather", with the cooling water temperature
    the run was given and the last step that could be verified. Go on to **Earth** and **Sun and Earth**, marked as general

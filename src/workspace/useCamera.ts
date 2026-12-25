@@ -6,10 +6,15 @@
 // where it stands; when that would hide the selection the drawing moves by the least that uncovers it, and goes back
 // when the panel closes. A drawing shown whole with nothing on it selected stays whole, and so does one that a
 // comparison opens beside: the panel takes its own room.
+// A pin opened again brings the camera it was kept with, which comes down once, before the page is seen.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useStore } from '@/store';
-import { clampK, fitClear, fitTo, textScale, wordsKeep, type Insets } from './camera';
+import { clampK, fitClear, fitTo, freeBox, leastClear, MAX_K, roomIs, sameRoom, textScale, wordsKeep, type Insets } from './camera';
+import { extentOf } from './extent';
 import type { Box, Pt } from './layout';
+import type { LensView } from './lens';
+import type { Marks } from './marks';
+import { mapBox } from './OverviewMap';
 import { boundsOf, type Plan } from './plan';
 import { useScale } from './scale/store';
 import { useSheet, type Camera } from './state';
@@ -17,10 +22,17 @@ import { useSheet, type Camera } from './state';
 /** The legend's height in the lens with the most to say, over a plant and over a loop. */
 const LEGEND_TALL = { plant: 196, loop: 230 };
 
+/** Whether a part of a drawing takes in nearly all of it; `of` is the drawing's size, as a camera keeps it. */
+const holds = (part: Box, of: string) => {
+  const [w, h] = of.split('x').map(Number);
+  return part.x < w * 0.02 && part.y < h * 0.02 && part.x + part.w > w * 0.98 && part.y + part.h > h * 0.98;
+};
 const near = (a: Camera, b: Camera) => Math.abs(a.k - b.k) <= 1e-4 * a.k && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
 
-export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
+export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, onScale }: {
   plan: Plan;
+  view: LensView;
+  marks: Marks;
   areas: Map<string, string>;
   free: Insets;
   wrap: RefObject<HTMLDivElement>;
@@ -53,6 +65,15 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
     cancelAnimationFrame(raf.current);
     heading.current = null;
   }, []);
+  /** The hand rests: the store and the page take the camera as it stands. */
+  const rest = useCallback(() => {
+    window.clearTimeout(settle.current);
+    const { x, y, k } = cam.current;
+    const aside = pushed.current && near(pushed.current.to, cam.current) ? pushed.current.from : null;
+    useSheet.getState().setCam({ x, y, k, whole: isWhole(cam.current), of: drawingRef.current, ...(aside && { from: { x: aside.x, y: aside.y, k: aside.k } }) });
+    setResting(cam.current);
+    onScale(k);
+  }, [onScale, isWhole]);
   const apply = useCallback(
     (c: Camera) => {
       cam.current = c;
@@ -64,15 +85,9 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
       setS(textScale(c.k, live.current.full));
       setDetail(c.k > 0.5 ? 'full' : c.k > 0.2 ? 'plain' : 'mark');
       window.clearTimeout(settle.current);
-      settle.current = window.setTimeout(() => {
-        const { x, y, k } = cam.current;
-        const aside = pushed.current && near(pushed.current.to, cam.current) ? pushed.current.from : null;
-        useSheet.getState().setCam({ x, y, k, whole: isWhole(cam.current), of: drawingRef.current, ...(aside && { from: { x: aside.x, y: aside.y, k: aside.k } }) });
-        setResting(cam.current);
-        onScale(k);
-      }, 90);
+      settle.current = window.setTimeout(rest, 90);
     },
-    [onScale, isWhole, world, paper],
+    [rest, world, paper],
   );
   const glide = useCallback(
     (to: Camera) => {
@@ -103,20 +118,28 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
     window.clearTimeout(settle.current);
   }, []);
 
-  const fitCam = useCallback((): Camera => {
+  /** What stands over the drawing inside the free canvas, on its glass: the legend, and the held result's card. */
+  const floats = useCallback((): { legend: Box[]; card: Box[] } => {
     // The legend stands over the drawing's corner. Open, it counts at the height of the tallest lens, so a lens moves nothing.
     const r = wrap.current?.parentElement?.querySelector('[data-testid=sheet-legend]')?.getBoundingClientRect();
     const w = wrap.current?.getBoundingClientRect();
     const h = r ? Math.max(r.height, r.height > 60 ? LEGEND_TALL[plan.loop ? 'loop' : 'plant'] : 0) : 0;
-    const legend = r && w ? [{ x: r.left - w.left, y: r.bottom - w.top - h, w: r.width, h }] : [];
     const card = wrap.current?.parentElement?.querySelector('[data-testid=held]')?.getBoundingClientRect();
-    const over = [...legend, ...(card && w ? [{ x: card.left - w.left, y: card.top - w.top, w: card.width, h: card.height }] : [])];
-    const { size, free } = live.current;
-    // Units stand at the very top of a plant's own drawing, with a reading over them.
-    const head = plan.loop || plan.key === 'plant:grouped' ? 0 : 30;
-    return fitClear(plan, { x: 0, y: -head, w: plan.w, h: plan.h + head * 1.6 }, size, free, over);
+    return {
+      legend: r && w ? [{ x: r.left - w.left, y: r.bottom - w.top - h, w: r.width, h }] : [],
+      card: card && w ? [{ x: card.left - w.left, y: card.top - w.top, w: card.width, h: card.height }] : [],
+    };
   }, [plan, wrap]);
-  const fitNow = useCallback(() => (fitted.current = fitCam()), [fitCam]);
+  const fitCam = useCallback(
+    (over = floats()): Camera => {
+      const { size, free } = live.current;
+      // Units stand at the very top of a plant's own drawing, with a reading over them.
+      const head = plan.loop || plan.key === 'plant:grouped' ? 0 : 30;
+      return fitClear(plan, { x: 0, y: -head, w: plan.w, h: plan.h + head * 1.6 }, size, free, [...over.legend, ...over.card]);
+    },
+    [plan, floats],
+  );
+  const fitNow = useCallback((over?: ReturnType<typeof floats>) => (fitted.current = fitCam(over)), [fitCam]);
   /** The scale that shows the drawing whole. */
   const wholeK = useCallback(() => fitCam().k, [fitCam]);
   const zoomAt = useCallback(
@@ -183,15 +206,18 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
     return b && inPlace(b);
   };
 
-  useLayoutEffect(() => {
+  const measure = useCallback(() => {
     const el = wrap.current;
-    if (!el) return;
-    const read = () => setSize((s) => (s.w === el.clientWidth && s.h === el.clientHeight ? s : { w: el.clientWidth, h: el.clientHeight }));
-    read();
-    const o = new ResizeObserver(read);
-    o.observe(el);
-    return () => o.disconnect();
+    if (el) setSize((s) => (s.w === el.clientWidth && s.h === el.clientHeight ? s : { w: el.clientWidth, h: el.clientHeight }));
   }, [wrap]);
+  useLayoutEffect(() => {
+    if (!wrap.current) return;
+    const o = new ResizeObserver(measure);
+    o.observe(wrap.current);
+    return () => o.disconnect();
+  }, [wrap, measure]);
+  // A panel that comes or goes has changed the canvas by the time it is drawn, so its size is read with the insets.
+  useLayoutEffect(measure, [measure, free]);
 
   // A new drawing takes its own kept camera, or shows itself whole; another run of the plant keeps the view it stands
   // in. A request then frames what it names.
@@ -199,6 +225,11 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
   /** The camera an area was left with, before a request framed something in it. */
   const passed = useRef<Camera | null>(null);
   const ready = size.w > 0;
+  // A pin keeps the part of the drawing that is in sight, so the free canvas says where it stands each time it changes.
+  useLayoutEffect(() => {
+    roomIs(ready ? freeBox(size, free) : null);
+    return () => roomIs(null);
+  }, [ready, size, free]);
   useLayoutEffect(() => {
     if (!ready) return;
     const was = drawn.current;
@@ -232,13 +263,45 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, plan.key, drawing, st.ask.n]);
 
-  // The kept camera changed under the canvas: a step back.
   const keptCam = st.cams[plan.key];
+  /**
+   * Where the camera of a pin opened again comes down. In the room it was kept in, that is exactly where it stood. In
+   * another it shows the same part of the drawing whole, as large as it fits, moved by the least that keeps what was
+   * read in sight and clear of the legend, the held card and the map.
+   */
+  const comeBack = ({ x, y, k, whole, of, box }: Camera): Camera => {
+    const { size, free } = live.current;
+    const kept = { x, y, k };
+    const other = !!of && of !== drawing;
+    if (box && !other && sameRoom(kept, box, size, free)) {
+      if (whole) fitted.current = kept;
+      return kept;
+    }
+    const { legend, card } = floats();
+    // Set out for a window of another shape the drawing has other places. One that was all in sight is so again, as it
+    // was before its card came down over it, and any other comes down on what was selected.
+    const all = whole || (other && !!box && holds(box, of!));
+    const to = all ? fitNow({ legend, card: [] }) : other ? (onSelection() ?? fitNow()) : box ? fitTo(box, size, free, 0, MAX_K) : kept;
+    const { probing: p, value, sel } = useSheet.getState();
+    const read = extentOf(plan, view, marks, areas, st.units, p?.b ? [p.a, p.b] : [value ?? sel], to.k);
+    return read ? leastClear(to, read, size, free, (c) => [...legend, ...card, mapBox(plan, c, size, free)].filter((b): b is Box => !!b)) : to;
+  };
+  // A pin's camera comes down as the drawing does, and the store then holds where, so the held card is of that place.
+  useLayoutEffect(() => {
+    if (!ready || keptCam?.box === undefined) return;
+    stop();
+    pushed.current = null;
+    apply(comeBack(keptCam));
+    rest();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, keptCam]);
+
+  // The kept camera changed under the canvas: a step back.
   useEffect(() => {
     const over = passed.current;
     passed.current = null;
     if (keptCam === over) return;
-    if (!keptCam || !ready) return;
+    if (!keptCam || keptCam.box !== undefined || !ready) return;
     if (keptCam.of && keptCam.of !== drawingRef.current) {
       const to = keptCam.whole ? fitNow() : onSelection();
       if (to) glide(to);
