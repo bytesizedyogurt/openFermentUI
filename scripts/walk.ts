@@ -159,11 +159,13 @@ async function step(name: string, body: () => Promise<string>): Promise<void> {
   try {
     check(true, `${name}: ${await body()}`);
   } catch (e) {
-    // What the page said when the step stopped, so a failure names its screen's words.
+    // What the step was waiting for and what the page said when it stopped, so a failure names its own place.
+    const [first = '', ...log] = (e instanceof Error ? e.message : String(e)).replace(/\u001b\[\d+m/g, '').split('\n');
+    const awaited = log.find((line) => /waiting for /.test(line))?.replace(/^[\s-]+/, '');
     const said = current
       ? (await current.locator('#of-main').innerText({ timeout: 2000 }).catch(() => '')).replace(/\s+/g, ' ').slice(0, 300)
       : '';
-    check(false, `${name}: ${e instanceof Error ? e.message.split('\n')[0] : String(e)}${said ? ` (the page: ${said})` : ''}`);
+    check(false, `${name}: ${first}${awaited ? `, ${awaited}` : ''}${said ? ` (the page: ${said})` : ''}`);
   }
 }
 

@@ -4164,5 +4164,10 @@ On `claude/alpha-2-2-fixes`, cut from `claude/alpha-2-2-bughunt` at `fa8db4a`, i
     drawing was selected while the panel stayed on the review. The panel now shows what a person goes to, the draft waits behind **Review
     draft**, and a link inside the review keeps it open; Find also lands on the unit itself when one of its values was being traced. Two
     checks hold both (`check:state`).
+  - CI then failed three browser steps on `d62a1cc` and passed them on `e13136d`, one client under both; the stall never came here, and the
+    fault found while looking for it fits what CI's page showed. A link to the record already on the sheet read the project's lists before
+    it landed, and landed late over a unit chosen meanwhile. With the lists let go as a person's Enter falls, the old build lost the unit 23
+    times in 200 and the new one none: such a link lands at once and the lists are read behind it. A check holds the order (`check:state`),
+    and a browser step that stops names what it waited for.
   - Left undone: Postdoc proposes no change in its own words and has no influence tool (Known debts), and no live answer was read, since the
     API rejects this container's key.

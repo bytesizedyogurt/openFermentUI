@@ -2643,6 +2643,31 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
     check('Find lands on the unit itself when one of its values is open, and a tag in the trace leaves the trace open', kept === 'unit:V1:duty.duty' && W().value === null && W().sel === 'unit:V1', `${kept} ${W().value}`);
     useSheet.setState({ sheet: sheetOf('r1'), sel: null, past: [], reviewing: false });
 
+    // A link to the record on the sheet lands at once. What a person chooses while the project's lists are still on
+    // their way stays chosen when they come.
+    {
+      const linked: Sheet = { ...sheetOf('r9'), units: [vessel('V1'), vessel('V2')] };
+      let answer = () => {};
+      const lists = new Promise<void>((go) => (answer = go));
+      globalThis.fetch = (async (url: string) => {
+        const drawing = /\/sheet$/.test(String(url).split('?')[0]);
+        if (!drawing) await lists;
+        return new Response(JSON.stringify(drawing ? linked : []), { headers: { 'Content-Type': 'application/json' } });
+      }) as typeof fetch;
+      const [project, sheet, recordId] = [W().project, W().sheet, W().recordId];
+      useSheet.setState({ project: 'linked', sheet: linked, recordId: linked.recordId, sel: 'unit:V2', runs: [], records: [], scenarios: [] });
+      const landed = W().arrive('linked', linked.recordId, { sel: null, value: null });
+      await new Promise((go) => setTimeout(go, 20));
+      const atOnce = W().sel;
+      W().goTo('unit:V1');
+      answer();
+      await landed;
+      await new Promise((go) => setTimeout(go, 20));
+      check('a link to the record on the sheet lands at once, and a unit chosen before the lists come stays chosen', atOnce === null && W().sel === 'unit:V1', `${atOnce} ${W().sel}`);
+      globalThis.fetch = real;
+      useSheet.setState({ project, sheet, recordId, sel: null, past: [], runs: [], records: null, scenarios: [] });
+    }
+
     const sent: string[] = [];
     let refuse = '';
     globalThis.fetch = (async (url: string, init?: RequestInit) => {

@@ -54,10 +54,9 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   useEffect(() => {
     let live = true;
     void (async () => {
-      await enter(project);
-      if (!live || !recordId) return;
+      if (!recordId) return enter(project);
       const target = at ? targetOf(at) : null;
-      await useSheet.getState().open(recordId, { sel: target, value: at && at !== target ? at : null });
+      await useSheet.getState().arrive(project, recordId, { sel: target, value: at && at !== target ? at : null }, () => live);
       if (!live) return;
       const { missing, sheet: now, recordId: opened, goTo, set } = useSheet.getState();
       if (missing === recordId) {

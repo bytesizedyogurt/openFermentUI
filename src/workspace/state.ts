@@ -200,6 +200,8 @@ export interface SheetState extends Kept {
   ask: { n: number; frame: 'fit' | 'focus' | 'reveal'; refs: string[] };
 
   enter: (project: string) => Promise<void>;
+  /** Follows a link to a record. `live` says whether the page that followed it is still up. */
+  arrive: (project: string, recordId: string, at?: { sel?: string | null; value?: string | null }, live?: () => boolean) => Promise<void>;
   leave: () => void;
   refreshLists: () => Promise<void>;
   open: (recordId: string, at?: { sel?: string | null; value?: string | null; view?: Partial<View> }) => Promise<void>;
@@ -575,6 +577,15 @@ export const useSheet = create<SheetState>((set, get) => {
         set({ cams: {} });
         await get().open(first);
       } else set({ loading: false, recordId: null });
+    },
+
+    arrive: async (project, recordId, at, live = () => true) => {
+      // A record that is on the sheet already takes the link at once, and the project's lists are read behind it:
+      // the drawing is up, so a person may be choosing on it before they answer.
+      const here = get().project === project && get().sheet?.recordId === recordId;
+      const entered = get().enter(project);
+      if (!here) await entered;
+      if (live()) await get().open(recordId, at);
     },
 
     leave: () => set({ hover: null, pointed: [], mark: null }),
