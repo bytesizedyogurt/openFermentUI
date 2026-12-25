@@ -2,7 +2,7 @@
 // and an engineer's marks over it: dimension lines, leaders, a scale bar, a person for size.
 import { useId, type KeyboardEvent, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
-import { clip, clipRect, hatch, type Glass, type Rect } from './glass';
+import { clip, clipRect, hatch, STRIP, type Glass, type Rect } from './glass';
 
 export const LINE = 'var(--eq-line,#26323a)';
 export const HI = 'var(--eq-hi,#fafcfc)';
@@ -131,6 +131,16 @@ export function wrap(text: string, size: number, room: number, most = 9, inMono 
   if (lines.length < most) lines.push(line);
   else if (line) lines[most - 1] = short(`${lines[most - 1]} ${line}`, size, room, inMono, weight, true);
   return lines.map((l) => short(l, size, room, inMono, weight));
+}
+/** The first of some sentences, whole, in as many lines as there are; one too long for them ends in an ellipsis. */
+export function firstSentences(said: string[], size: number, room: number, most: number): string[] {
+  let lines: string[] = [];
+  for (const line of said.flatMap((x) => x.split(/(?<=\.)\s+/)).map((_, i, all) => all.slice(0, i + 1).join(' '))) {
+    const next = wrap(line, size, room);
+    if (next.length > most) break;
+    lines = next;
+  }
+  return lines.length || !said.length ? lines : wrap(said[0], size, room, most);
 }
 /** A line cut to its room with an ellipsis. */
 export function short(text: string, size: number, room: number, inMono = false, weight = 400, always = false): string {
@@ -276,18 +286,18 @@ export function Words({ x, y, children, size = 12.5, strong, soft, anchor = 'sta
   );
 }
 
-/** The line that says what is drawn by custom, kept at the foot of the glass on a plate of paper. */
+/** How a drawing is made, in the strip under it beside the stage's scale bar: as many whole sentences as two lines hold.
+ *  The rest is in the panel, and in the note's own title. */
 export function FootNote({ g, lines: said, dash }: { g: Glass; lines: string[]; dash?: boolean }) {
   const size = 12.5;
-  // The stage's scale bar stands at the right end of the same line.
-  const lines = said.flatMap((l) => wrap(l, size, Math.max(Math.min(260, g.r - g.l), g.r - g.l - 290)));
-  if (!lines.length) return null;
-  const y = g.b - 8 - (lines.length - 1) * 17;
   const from = g.l + (dash ? 36 : 0);
-  const w = Math.max(...lines.map((l) => wide(l, size))) + (dash ? 36 : 0) + 20;
+  const lines = firstSentences(said, size, g.w - 186 - from, 2);
+  if (!lines.length) return null;
+  const y = g.b + STRIP - 9 - (lines.length - 1) * 17;
   return (
     <g data-testid="custom-note">
-      <rect x={g.l - 10} y={y - 18} width={w} height={lines.length * 17 + 10} rx={6} fill={PAPER} fillOpacity={0.93} />
+      <title>{said.join(' ')}</title>
+      <rect x={g.l - 10} y={y - 14} width={from - g.l + Math.max(...lines.map((l) => wide(l, size))) + 20} height={lines.length * 17 + 3} rx={6} fill={PAPER} fillOpacity={0.93} />
       {dash && <path d={`M${g.l} ${y - 4.5}h27`} {...CUSTOM} strokeWidth={1.6} strokeOpacity={1} />}
       {lines.map((l, i) => (
         <Words key={l} x={from} y={y + i * 17} size={size} soft halo={false}>

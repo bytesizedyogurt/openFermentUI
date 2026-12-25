@@ -2833,6 +2833,14 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     JSON.stringify([empty('wall', 1e-4), empty('crystal', 1e-7)]));
   check('a length is said in the unit a person would use', [scale.lengthWords(21.812), scale.lengthWords(0.0111125), scale.lengthWords(3.12e-10), scale.lengthWords(1.2756e7), scale.lengthWords(1.496e11), scale.lengthWords(0)].join() ===
     '21.8 m,11.1 mm,0.312 nm,12,800 km,150 million km,0 m', [scale.lengthWords(21.812), scale.lengthWords(0.0111125), scale.lengthWords(3.12e-10), scale.lengthWords(1.2756e7), scale.lengthWords(1.496e11), scale.lengthWords(0)].join());
+  const { sizeWords } = await import('../src/workspace/scale/words');
+  const sizes = ['71.5604 ft, 21.81 m.', '0.4375 in, 11.11 mm.', '450 mm', 'Height: 1,234.567 ft'].map(sizeWords);
+  check('a size of the service’s is written with the figures of the drawing and no full stop', sizes.join('|') === '71.56 ft, 21.81 m|0.4375 in, 11.11 mm|450 mm|Height: 1,235 ft', sizes.join('|'));
+  const { firstSentences } = await import('../src/workspace/scale/inward/ink');
+  // With no page to measure in, a letter counts for half its size.
+  const note = ['Heads are drawn by custom. The record states no shape for them.', 'The feed stands on its stage.'];
+  const told = [60, 34, 18].map((letters) => firstSentences(note, 10, letters * 5, 2).join(' '));
+  check('a note at the foot of a drawing keeps to two lines, in whole sentences', told[0] === note.join(' ') && told[1] === note[0] && told[2] === 'Heads are drawn by custom.', told.join(' | '));
   const tenths = scale.ticks(-3, 3, true);
   check('the ruler marks each power of ten, and 2 and 5 in each where they are asked for', scale.ticks(-3, 3, false).length === 7 && tenths.length === 19 && tenths.filter((t) => t.kind === 'part').every((t) => /^[25]/.test(t.at.toExponential())));
 
