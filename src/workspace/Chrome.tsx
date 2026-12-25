@@ -34,7 +34,7 @@ import { Popover, closePopover, cx } from '@/components/ui';
 import { isImpossible, loopRef, plantName, type FlowsheetSheet } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
 import { askAbout } from './bits';
-import { textScale, tooFar, wordsKeep } from './camera';
+import { textScale, tooFar } from './camera';
 import type { CanvasHandle, Insets } from './Canvas';
 import { DraftLine } from './DraftLine';
 import { plural, showValue, words } from './format';
@@ -44,7 +44,6 @@ import { BASIS_WORDS, bases, lensesOf, type Key, type LensView } from './lens';
 import { openLoop } from './LoopPanel';
 import { loopHere, piped } from './loopPlan';
 import { besideOf, diffsOf, samePlant, type Marks } from './marks';
-import { crowded } from './place';
 import type { Plan } from './plan';
 import { LookButtons } from './scale/Door';
 import { useScale } from './scale/store';
@@ -412,14 +411,14 @@ function Swatch({ k }: { k: Entry }) {
   );
 }
 
-export function Legend({ view, plan, marks, scale, tight }: { view: LensView; plan: Plan; marks: Marks; scale: number; tight: boolean }) {
+export function Legend({ view, plan, marks, scale, tight, unsaid }: { view: LensView; plan: Plan; marks: Marks; scale: number; tight: boolean; unsaid: number }) {
   const [open, setOpen] = useState(!tight);
   const { compare, basis, units } = useSheet();
   const moved = useMemo(() => (compare ? [...diffsOf(compare, view.lens, basis, units, view.loop?.id).values()].filter((b) => b.mark).length : null), [compare, view.lens, basis, units, view.loop]);
   // A mark is explained where one is drawn: a recycle inside a closed area shows none, and far off no reading stands.
-  const s = Math.min(textScale(scale, wordsKeep(plan)), plan.words);
+  const s = Math.min(textScale(scale), plan.words);
   const far = tooFar(plan, s);
-  const waiting = useMemo(() => !far && [...crowded(plan, view, s, far, marks, null)].some((k) => !k.startsWith('short:')), [plan, view, s, far, marks]);
+  const bands = view.keys.filter((k) => k.look === 'band');
   const keys: Entry[] = [
     ...view.keys.filter((k) => (!k.returns || plan.pipes.some((p) => p.returns)) && !(far && k.look === 'mark')),
     ...(!view.loop && plan.pipes.some((p) => p.streams.length > 1) ? [{ look: 'several' as const, text: 'Several streams drawn as one' }] : []),
@@ -432,6 +431,18 @@ export function Legend({ view, plan, marks, scale, tight }: { view: LensView; pl
         {open ? view.title : 'Legend'}
         {open ? <ChevronDown size={13} aria-hidden /> : <ChevronUp size={13} aria-hidden />}
       </button>
+      {/* Folded, a lens that speaks by colour keeps its scale in sight. */}
+      {!open && bands.length > 0 && (
+        <span className="block pb-0.5" data-testid="legend-scale">
+          <span className="flex h-2 rounded-[2px] overflow-hidden" aria-hidden>
+            {bands.map((k) => <i key={k.text} className="flex-1" style={{ background: k.colour }} />)}
+          </span>
+          <span className="mt-0.5 flex justify-between text-[11px] leading-[13px] tnum text-ink-soft">
+            <span>{bands[0].text.split('–')[0]}</span>
+            <span>{bands[bands.length - 1].text.split('–')[1]}</span>
+          </span>
+        </span>
+      )}
       {open && (
         <div className="pb-1">
           <ul className="space-y-1 mt-0.5">
@@ -449,7 +460,7 @@ export function Legend({ view, plan, marks, scale, tight }: { view: LensView; pl
           )}
           {(view.note || far) && (
             <p className="text-[11.5px] leading-[15px] text-ink-soft mt-1.5">
-              {far ? 'Tags and readings appear as you zoom in. Point at a unit or a pipe to read it from here.' : `${view.note}${waiting ? ' Words with no room here wait for a closer view.' : ''}`}
+              {far ? 'Tags and readings appear as you zoom in. Point at a unit or a pipe to read it from here.' : `${view.note}${unsaid ? ' Words with no room here wait for a closer view.' : ''}`}
             </p>
           )}
         </div>
@@ -458,7 +469,7 @@ export function Legend({ view, plan, marks, scale, tight }: { view: LensView; pl
   );
 }
 
-export function StatusBar({ sheet, plan }: { sheet: FlowsheetSheet; plan: Plan }) {
+export function StatusBar({ sheet, plan, unsaid }: { sheet: FlowsheetSheet; plan: Plan; unsaid: number }) {
   const s = useSheet();
   const shown = plan.nodes.filter((n) => n.kind === 'unit').length;
   const failing = sheet.findings.filter((f) => f.status !== 'pass' && !isImpossible(f)).length;
@@ -472,6 +483,7 @@ export function StatusBar({ sheet, plan }: { sheet: FlowsheetSheet; plan: Plan }
       {sheet.recycles.length > 0 && <span className="hidden lg:inline">{plural(sheet.recycles.length, 'recycle')}</span>}
       {never > 0 && <span className="text-signal-error font-medium">{plural(never, 'impossible input')}</span>}
       {failing > 0 && <span className="hidden lg:inline">{plural(failing, 'format finding')}</span>}
+      {unsaid > 0 && <span className="truncate" title="Zoom in, or point at a pipe or a unit, to read it">{plural(unsaid, 'label')} hidden at this size</span>}
       <span className="flex-1" />
       {s.listProblem && <span className="text-signal-warn truncate">The service is not answering; the sheet is as last read.</span>}
       <button type="button" className="hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.set({ units: s.units === 'plant' ? 'recorded' : 'plant' })} title="Values stay as recorded; this changes how they are written">

@@ -2639,7 +2639,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 }
 {
   // The camera of a kept result, in the free canvas it was kept in and in others.
-  const { fitTo, freeBox, inSight, leastClear, MAX_K, roomIs, sameRoom } = await import('../src/workspace/camera');
+  const { bring, fitTo, freeBox, inSight, leastClear, MAX_K, roomIs, sameRoom } = await import('../src/workspace/camera');
   type Box = import('../src/workspace/layout').Box;
   const free = { top: 120, right: 0, bottom: 72, left: 0 };
   const [wide, small, tall] = [{ w: 980, h: 816 }, { w: 820, h: 716 }, { w: 566, h: 900 }];
@@ -2657,13 +2657,27 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   /** A thing on the drawing that stands at this place on the glass. */
   const thing = (x: number, y: number): Box => ({ x: (x - to.x) / to.k, y: (y - to.y) / to.k, w: 80 / to.k, h: 60 / to.k });
   const moved = (b: Box) => {
-    const c = leastClear(to, b, small, free, () => [card, legend]);
+    const c = leastClear(to, [b], small, free, () => [card, legend])!;
     const seen = glass(b, c);
     const clear = [card, legend].every((o) => seen.x >= o.x + o.w || seen.x + seen.w <= o.x || seen.y >= o.y + o.h || seen.y + seen.h <= o.y);
     return `${Math.round(c.x - to.x)},${Math.round(c.y - to.y)} ${c.k === to.k && clear && inside(seen, freeBox(small, free))}`;
   };
   const places = [thing(400, 300), thing(100, 170), thing(-30, 300), thing(600, 420)].map(moved);
   check('what was read stands in the free canvas, clear of the card and the legend, by the least move that gets it there', places.join(' ') === '0,0 true 0,50 true 44,0 true 0,-80 true', places.join(' '));
+
+  // Several things at once: the two ends of a question with what lies between them.
+  const seen = (boxes: Box[], c: { x: number; y: number; k: number } | null) => !!c && boxes.every((b) => {
+    const g = glass(b, c);
+    return inside(g, freeBox(small, free)) && [card, legend].every((o) => g.x >= o.x + o.w || g.x + g.w <= o.x || g.y >= o.y + o.h || g.y + g.h <= o.y);
+  });
+  const over = () => [card, legend];
+  const [apart, edge, wideApart] = [[thing(400, 150), thing(420, 300)], [thing(300, 230), thing(780, 230)], [thing(-400, 230), thing(900, 230)]];
+  const still = bring(to, () => apart, small, free, over);
+  check('two ends that stand in sight leave the camera as it is', still === to);
+  const slid = bring(to, () => edge, small, free, over);
+  check('one that is cut at the edge brings both in by a move alone', seen(edge, slid) && slid!.k === to.k, JSON.stringify(slid));
+  const drawn = bring(to, () => wideApart, small, free, over, 0.3);
+  check('two that the room cannot hold are drawn smaller by the least that holds them, and by no more than is let', seen(wideApart, drawn) && drawn!.k < to.k && !seen(wideApart, bring({ ...drawn!, k: drawn!.k / 0.97 }, () => wideApart, small, free, over)) && bring(to, () => wideApart, small, free, over, 0.9) === null, JSON.stringify(drawn));
 }
 {
   // A pin on its way when another project opens goes to the project it was kept in, and shows there alone.
@@ -3592,7 +3606,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const { diffsOf, dutySizes, marksOf } = await import('../src/workspace/marks');
   const { lensView } = await import('../src/workspace/lens');
   const { sayLoop } = await import('../src/workspace/loopSays');
-  const { textScale, wordsKeep } = await import('../src/workspace/camera');
+  const { textScale } = await import('../src/workspace/camera');
   const { column } = await import('../src/workspace/format');
   type Sheet = Parameters<typeof loopPlan>[0];
   type Pair = Parameters<typeof diffsOf>[0] & object;
@@ -3709,7 +3723,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   for (const [w, h] of [[776, 456], [936, 560], [604, 330]]) {
     const plan = loopPlan(eight, seven, 'water', w / h);
     const k = Math.min(w / plan.w, h / plan.h, 1);
-    const s = Math.min(textScale(k, wordsKeep(plan)), plan.words);
+    const s = Math.min(textScale(k), plan.words);
     if (12 * s * k < 12 - 1e-6) crowd.push(`${w}×${h}: words stand ${(12 * s * k).toFixed(1)} px tall`);
     const pair = both(seven, eight);
     const marks = marksOf(eight, [], diffsOf(pair, 'process', 'massFlow', 'plant', 'water'), new Set(), 0, [], 'plant', 'other');
@@ -3765,11 +3779,11 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const read = (sheet: Sheet) => lensView(sheet, 'duty', 'massFlow', 'plant', null);
   const over = (id: string) => read(cold).unit(cold.units.find((u) => u.id === id)!);
   check('a column wears what it takes and what it gives apart, and an exchanger between streams what it passes',
-    over('K1')?.text === '+30.0 −5.00 MW' && over('K1')?.say === 'takes 30.0 MW and gives 5.00 MW' && over('C1')?.text === '−20.0 MW' && over('X1')?.text === '⇄ 50.0 MW' && over('T1') === null, JSON.stringify(['K1', 'C1', 'X1', 'T1'].map(over)));
+    over('K1')?.text === '+30.00 −5.000 MW' && over('K1')?.say === 'takes 30.00 MW and gives 5.000 MW' && over('C1')?.text === '−20.00 MW' && over('X1')?.text === '⇄ 50.00 MW' && over('T1') === null, JSON.stringify(['K1', 'C1', 'X1', 'T1'].map(over)));
   const load = (id: string) => cold.loops.find((l) => l.id === id)!.load!.value as number;
   const areas = cold.areas.map((a) => heatIn(cold.units.filter((u) => a.unitIds.includes(u.id))));
   check('what the areas take and give adds up to the loads of the loops, and heat passed between streams is in neither',
-    areas.reduce((n, a) => n + a.taken!, 0) === load('steam') && areas.reduce((n, a) => n + a.given!, 0) === load('water') && read(cold).area(cold.areas[0])?.text === '+30.0 −5.00 MW' && waysOf(areas[0]).length === 2, JSON.stringify(areas));
+    areas.reduce((n, a) => n + a.taken!, 0) === load('steam') && areas.reduce((n, a) => n + a.given!, 0) === load('water') && read(cold).area(cold.areas[0])?.text === '+30.00 −5.000 MW' && waysOf(areas[0]).length === 2, JSON.stringify(areas));
   check('a file nothing was run for says its heat is the file’s', /^From this run\./.test(read(cold).note ?? '') && /^From this file\./.test(read(heated(20, 5, 100, null)).note ?? ''));
 
   const held = both(cold, warm);
@@ -3789,7 +3803,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const room = (gap: number) => {
     const plan = { nodes: [node('C1', 100), node('K1', 100 + gap), node('T1', 100 + 2 * gap)], pipes: [], route: { nodes: new Set(), pipes: new Set() }, words: 9, w: 800, h: 500 } as unknown as Parameters<typeof crowded>[0];
     const view = lensView(warm, 'process', 'massFlow', 'plant', null);
-    const out = crowded(plan, view, 2, false, marks, null);
+    const out = crowded(plan, view, 2, false, marks, false).quiet;
     return ['C1', 'K1'].map((id) => (out.has(`over:${id}`) ? 'left out' : overUnit(plan.nodes.find((n) => n.id === id)!, view, marks, null, 2, out.has(`short:${id}`))!.card.rows.map((r) => r.map((p) => p.text).join('')).join(' / '))).join(' | ');
   };
   check('far off, two moved units say which way their heat goes, and where they stand close one says its change alone before either is left out',
@@ -3817,7 +3831,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 
 {
   // Whole-plant views of dense plants: every pipe on a line of its own, square, and clear of every name and its reading.
-  const { overview } = await import('../src/workspace/overview');
+  const { LEAST_WORDS, overview } = await import('../src/workspace/overview');
   const { endWidth, LEADING } = await import('../src/workspace/text');
   type O = Parameters<typeof overview>;
   const wrong: string[] = [];
@@ -3835,9 +3849,9 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     }
     for (const id of ids) for (let i = 0; i < 4; i++) if (upTo(3)) ties.push({ id: `e${id}${i}`, from: i % 2 ? id : null, to: i % 2 ? null : id, streams: [stream(`e${id}${i}`, upTo(2) ? 'a name in two lines' : 'short')], main: false, returns: false });
     const sheet = { areas: ids.map((id) => ({ id, label: id, unitIds: [`U${id}`], leading: [] })), units: ids.map((id) => ({ id: `U${id}`, area: id, type: 'Placeholder', symbol: 'package' })), streams: [], mainRoute: { unitIds: main.map((id) => `U${id}`), streamKeys: [] } };
-    for (const aspect of [1.25, 1.75]) {
-      const plan = overview(sheet as unknown as O[0], ties as unknown as O[1], aspect);
-      const said = `${seed} at ${aspect}`;
+    for (const [wide, aspect, words] of [[1.25, 1.25, LEAST_WORDS], [1.85, 1.4, LEAST_WORDS], [2.35, 1.6, 3]]) {
+      const plan = overview(sheet as unknown as O[0], ties as unknown as O[1], wide, aspect, words);
+      const said = `${seed} at ${aspect}, words at ${words}`;
       const runs = plan.pipes.flatMap((p) => p.points.slice(1).map((b, i) => ({ id: p.id, a: p.points[i], b })));
       const span = (g: (typeof runs)[number], k: 'x' | 'y') => [Math.min(g.a[k], g.b[k]), Math.max(g.a[k], g.b[k])];
       for (const g of runs) if (Math.abs(g.a.x - g.b.x) > 0.5 && Math.abs(g.a.y - g.b.y) > 0.5) wrong.push(`${said}: ${g.id} slants`);
@@ -3848,10 +3862,10 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
         }
       }));
       const ends = plan.nodes.filter((n) => n.kind === 'end').map((n) => {
-        const w = endWidth(n.lines!, 1.75) - 18;
-        const top = n.at! - (n.lines!.length * LEADING * 1.75) / 2;
+        const w = endWidth(n.lines!, words) - 18;
+        const top = n.at! - (n.lines!.length * LEADING * words) / 2;
         const left = n.side === 'in' ? n.box.x + n.box.w - 12 - w : n.box.x + 14;
-        return { id: n.id, x0: left, x1: left + w, y0: top, y1: top + (n.lines!.length + 1) * LEADING * 1.75 };
+        return { id: n.id, x0: left, x1: left + w, y0: top, y1: top + (n.lines!.length + 1) * LEADING * words };
       });
       ends.forEach((e, i) => {
         for (const o of ends.slice(i + 1)) if (Math.min(e.x1, o.x1) > Math.max(e.x0, o.x0) && Math.min(e.y1, o.y1) > Math.max(e.y0, o.y0)) wrong.push(`${said}: ${e.id} over ${o.id}`);
@@ -3869,8 +3883,34 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const unit = (id: string, x: number) => ({ id, ref: `unit:${id}`, kind: 'unit', label: id, unit: { id }, box: { x, y: 0, w: 40, h: 40 }, body: { x, y: 0, w: 40, h: 40 } });
   const plan = { nodes: [unit('LONG-ONE', 0), unit('LONG-TWO', 60), unit('L3', 400)], pipes: [], frames: [{}], loop: undefined } as unknown as Q[0];
   const [view, marks] = [{ lens: 'process', unit: () => null, pipe: () => ({}) } as unknown as Q[1], { diff: new Map(), set: new Map() } as unknown as Q[4]];
-  const left = (s: number, first: string | null) => [...crowded(plan, view, s, false, marks, first)].join();
+  const left = (s: number, first: string | null) => [...crowded(plan, view, s, false, marks, true, first ? { s, refs: [first], traced: null } : undefined).quiet].join();
   check('a tag with no room waits for a closer view, and the unit in hand keeps its tag', left(1, null) === '' && left(2.4, null) === 'LONG-TWO' && left(2.4, 'unit:LONG-TWO') === 'LONG-ONE', [left(1, null), left(2.4, null), left(2.4, 'unit:LONG-TWO')].join(' | '));
+  const size = (s: number, large: number, refs: string[]) => [...crowded(plan, view, s, false, marks, true, { s: large, refs, traced: null }).size].map(([id, z]) => `${id} ${z}`).join();
+  check('what is in hand stands at its full size where that has room, and at the drawing’s where a word stands in its way',
+    size(1.2, 1.6, ['unit:L3']) === 'L3 1.6' && size(1.2, 1.6, []) === '' && size(1.2, 1.6, ['unit:LONG-ONE', 'unit:LONG-TWO']) === '' && size(2.4, 3, ['unit:L3', 'unit:LONG-ONE']) === 'L3 3,LONG-ONE 3', [size(1.2, 1.6, ['unit:L3']), size(1.2, 1.6, ['unit:LONG-ONE', 'unit:LONG-TWO']), size(2.4, 3, ['unit:L3', 'unit:LONG-ONE'])].join(' | '));
+}
+
+{
+  // A short pipe of the main route between two units has no room for its words: they stand apart with a leader, clear of
+  // both units, of every pipe and of every other word. A quiet pipe's words wait, and several streams say how many.
+  const { overlap, placeApart, placeLabels, speaks } = await import('../src/workspace/place');
+  type A = Parameters<typeof placeApart>;
+  const unit = (id: string, x: number) => ({ id, ref: `unit:${id}`, kind: 'unit', label: id, unit: { id }, box: { x, y: 100, w: 60, h: 60 }, body: { x, y: 100, w: 60, h: 60 } });
+  const stream = (key: string) => ({ key, id: key, from: null, to: null });
+  const pipe = (id: string, y: number, main: boolean, n = 1) => ({ id, streams: Array.from({ length: n }, (_, i) => stream(`${id}${n > 1 ? i : ''}`)), from: 'unit:P1', to: 'unit:P2', points: [{ x: 60, y }, { x: 100, y }], returns: false, main });
+  const nodes = [unit('P1', 0), unit('P2', 100)];
+  const plan = { nodes, pipes: [pipe('leading', 120, true), pipe('minor', 145, false)], frames: [], w: 160, h: 200, words: 3 } as unknown as A[0];
+  const { lensView } = await import('../src/workspace/lens');
+  const sheet = { streams: plan.pipes.flatMap((p) => p.streams), units: [], areas: [], recycles: [], loops: [], mainRoute: null, findings: [] } as unknown as Parameters<typeof lensView>[0];
+  const view = lensView(sheet, 'process', 'massFlow', 'plant', null);
+  const held = nodes.map((n) => ({ box: n.body, w: 14 })) as unknown as A[3];
+  const said = placeLabels(plan, view, 1, false, held, new Set());
+  const apart = placeApart(plan, view, 1, held, [], said, new Set(), 1);
+  const lines = plan.pipes.map((p) => ({ x: p.points[0].x, y: p.points[0].y - 2, w: 40, h: 4 }));
+  check('words of the main route with no room along their pipe stand apart with a leader, clear of units and pipes, and a quiet pipe’s wait',
+    said.size === 0 && apart.map((c) => c.id).join() === 'apart:leading' && !!apart[0].leader && ![...held.map((h) => h.box), ...lines].some((b) => overlap(b, apart[0].box) > 0), JSON.stringify([[...said.keys()], apart]));
+  const many = pipe('several', 120, false, 3) as unknown as Parameters<typeof speaks>[0];
+  check('several streams drawn as one say how many they are, and an end’s pipe leaves the words to its end', speaks(many, view) === '3 streams' && speaks({ ...many, from: 'end:in:x' }, view) === null, String(speaks(many, view)));
 }
 
 console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ The project rows are sent as the page changes them, and kept until the service answers; a refusal is never an outage.');

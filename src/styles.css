@@ -727,7 +727,11 @@ input[type='range'].touch-range::-moz-range-thumb {
 .of-area-open rect {
   fill: rgb(var(--ink) / 0.05);
 }
-.of-area-open path {
+.of-area-open .of-area-reach {
+  fill: transparent;
+  stroke: none;
+}
+.of-area-open path:not(.of-area-reach) {
   fill: none;
   stroke: rgb(var(--ink-soft));
   stroke-linecap: round;
@@ -740,10 +744,10 @@ input[type='range'].touch-range::-moz-range-thumb {
 .of-area .of-area-open:hover rect {
   fill: rgb(var(--frame));
 }
-.of-area:hover .of-area-open path {
+.of-area:hover .of-area-open path:not(.of-area-reach) {
   stroke: rgb(var(--ink));
 }
-.of-area .of-area-open:hover path {
+.of-area .of-area-open:hover path:not(.of-area-reach) {
   stroke: rgb(var(--frame-ink));
 }
 /* A utility loop: lines that stand for duties, the values on them, and a unit outside the total. */
@@ -965,6 +969,9 @@ input[type='range'].touch-range::-moz-range-thumb {
 .of-chip-leader {
   fill: none;
   stroke: rgb(var(--violet));
+}
+.of-chip-leader.of-quiet {
+  stroke: rgb(var(--ink-soft));
 }
 .of-sheet .of-callout text {
   fill: rgb(var(--ink));

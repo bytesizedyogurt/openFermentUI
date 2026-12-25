@@ -14,9 +14,13 @@ regression on the real service, and a visual pass over the same screens follows.
 
 - Done: 1, an impossible design value is refused before it reaches the solver (`workers/design_inputs.py`); 2, a zoom's late
   answer never opens over a newer selection (`src/workspace/scale/store.ts`); 3, a loop's equipment and branches keep their
-  places in both runs of a comparison, and its words stay 12 px tall in a small window (`src/workspace/loopPlan.ts`,
-  `loopSays.ts`, `loopCompare.ts`, `LoopChanges.tsx`).
-- Next: 4, a kept result reopens its loop, lens, trace and view; 5, a lost reply is settled with the saved run; the visual pass.
+  places in both runs of a comparison (`src/workspace/loopPlan.ts`, `loopSays.ts`, `loopCompare.ts`, `LoopChanges.tsx`); 4, a
+  kept result reopens its loop, lens, trace and view (`keepPin.ts`, `HeldPin.tsx`); 5, a lost reply is settled with the saved
+  run (`GET /api/studies/scenarios/{id}/run-state`, `src/lib/studies.ts`).
+- The visual pass, first part: the two weakest frames read whole. A fitted loop keeps its words at 12 px in a small window, and
+  a probe brings both ends and the way between them into the free canvas (`camera.ts`, `useCamera.ts`, `place.ts`, `overview.ts`;
+  the camera's rule is in ADR-019).
+- Next: the rest of the visual pass (the eight scenes, the keyboard, the panels, the scales), the review and the closing gates.
 - Check it: `pnpm check:state` holds the client's rules, and `pnpm check:flowsheet` walks the repairs in Chromium.
 
 Before it came the flowsheet workspace (December 2026, merged into `main` as #18 and #19). A project opens on its flowsheet, a

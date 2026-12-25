@@ -20,7 +20,7 @@ import { LoopWords, NoSupplier } from './LoopLayer';
 import { sayLoop, wordInk, type LoopSaid } from './loopSays';
 import { samePlant, type Marks } from './marks';
 import { mapBox, OverviewMap } from './OverviewMap';
-import { alongLeader, crowded, endDiffers, heldBoxes, labelBox, lineFor, nearestPipe, overlap, pickOf, placeCallouts, placeChips, placeLabels, type Label, type PipeChip } from './place';
+import { alongLeader, crowded, endDiffers, handScale, heldBoxes, labelBox, lineFor, namesShow, nearestPipe, overlap, pickOf, placeApart, placeCallouts, placeChips, placeLabels, speaks, type Label, type PipeChip, type Seats } from './place';
 import { FRAME_PAD, boundsOf, nodeFor, pipeFor, type Plan, type PlanNode, type PlanPipe } from './plan';
 import { useSheet, type Camera } from './state';
 import { pastTheEnd } from './scale/edge';
@@ -65,7 +65,7 @@ const middle = (p: PlanPipe): Pt => {
 const probable = (ref: string | null): ref is string => !!ref && /^(unit|stream|loop):/.test(ref);
 const headOf = (ref: string) => ref.split(':').slice(0, 2).join(':');
 
-export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale }: {
+export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale, onUnsaid }: {
   plan: Plan;
   sheet: FlowsheetSheet;
   view: LensView;
@@ -74,13 +74,17 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
   marks: Marks;
   handle: (h: CanvasHandle) => void;
   onScale: (k: number) => void;
+  /** How many names and readings of this lens found no room. */
+  onUnsaid: (n: number) => void;
 }) {
   const st = useSheet();
   const wrap = useRef<HTMLDivElement>(null);
   const world = useRef<SVGGElement>(null);
   const paper = useRef<SVGPatternElement>(null);
   const { cam, size, ready, steps, detail, resting, apply, glide, stop, fitNow, wholeK, zoomAt, zoomPoint, uncover } = useCamera({ plan, view, marks, areas, free, wrap, world, paper, onScale });
+  /** The text scale of the drawing, and of what is in hand on it. */
   const s = Math.min(steps, plan.words);
+  const large = plan.loop ? s : handScale(steps, plan.words);
   const [tip, setTip] = useState<Pointed | null>(null);
   /** The pipe a person came to with the keys. */
   const [stepped, setStepped] = useState<string | null>(null);
@@ -183,24 +187,36 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
   const far = tooFar(plan, s);
   /** The loop drawn, in both runs of a comparison. */
   const change = useMemo(() => (plan.loop && st.compare && samePlant(st.compare) ? loopChange(st.compare, plan.loop.loop.id) : null), [plan, st.compare]);
-  const laid = useMemo((): { labels: Map<string, Label>; chips: PipeChip[]; quiet: Set<string>; callouts: LoopSaid['callouts']; loop?: LoopSaid } => {
+  /** What a person has in hand, first things first. What the pointer is on has its card, so a pointer that passes moves no word. */
+  const inHand = useMemo(() => {
+    const { probing: p } = st;
+    return [...new Set([st.sel, st.trace?.target, p && headOf(p.a), p?.b && headOf(p.b), ...violet.nodes, ...lit.units, ...[...lit.streams].map((k) => `stream:${k}`), ...marks.set.keys(), ...marks.diff.keys()].filter((r): r is string => !!r))];
+  }, [st.sel, st.trace, st.probing, violet, lit, marks]);
+  const laid = useMemo((): { labels: Map<string, Label>; chips: PipeChip[]; seats: Seats; callouts: LoopSaid['callouts']; loop?: LoopSaid; unsaid?: number } => {
     if (plan.loop) {
       // A loop's words share its room, so they are placed together.
       const loop = sayLoop(plan, view, marks, s, { sel: st.sel, trace: st.trace, change, areas, units: st.units });
-      return { labels: new Map(), chips: [], quiet: new Set(), callouts: loop.callouts, loop };
+      return { labels: new Map(), chips: [], seats: { quiet: new Set(), size: new Map() }, callouts: loop.callouts, loop };
     }
-    const first = new Set(plan.pipes.filter((p) => pipeIs(p, st.sel) || near.has(p.id)).map((p) => p.id));
-    const quiet = crowded(plan, view, s, far, marks, st.sel);
-    const held = heldBoxes(plan, view, s, detail === 'full', far, marks, st.trace?.target ?? null, quiet);
-    const said = placeLabels(plan, view, s, far, held, first);
-    const callouts = st.trace ? placeCallouts(plan, view, st.trace, areas, st.units, s, held, said) : [];
-    const chips = marks.diff.size + marks.set.size && !far ? placeChips(plan, view, marks, s, held, callouts, first) : [];
-    const over = [...callouts.map((c) => c.box), ...chips.map((c) => c.box), ...[...callouts, ...chips].flatMap((c) => (c.leader ? alongLeader(c.leader, s) : []))];
-    if (!over.length) return { labels: said, callouts, chips, quiet };
+    const held = new Set(inHand);
+    const first = new Set(plan.pipes.filter((p) => pipeIs(p, st.sel) || near.has(p.id) || p.streams.some((x) => held.has(`stream:${x.key}`))).map((p) => p.id));
+    const traced = st.trace?.target ?? null;
+    const full = detail === 'full';
+    const seats = crowded(plan, view, s, far, marks, full, { s: large, refs: inHand, traced });
+    const boxes = heldBoxes(plan, view, s, full, far, marks, traced, seats);
+    const said = placeLabels(plan, view, s, far, boxes, first, large);
+    const callouts = st.trace ? placeCallouts(plan, view, st.trace, areas, st.units, large, boxes, said) : [];
+    const chips = marks.diff.size + marks.set.size && !far ? placeChips(plan, view, marks, large, boxes, callouts, first) : [];
+    const over = [...callouts.map((c) => c.box), ...chips.map((c) => c.box), ...[...callouts, ...chips].flatMap((c) => (c.leader ? alongLeader(c.leader, large) : []))];
     // Words that a callout or its leader covers move out of the way; the others stay.
-    const kept = new Map([...said].filter(([, l]) => !over.some((b) => overlap(b, labelBox(l, s)) > 0)));
-    return { labels: placeLabels(plan, view, s, far, [...held, ...over.map((box) => ({ box, w: 14 }))], first, kept), callouts, chips, quiet };
-  }, [plan, view, s, detail, far, marks, change, st.trace, st.units, st.sel, near, areas, pipeIs]);
+    const kept = new Map([...said].filter(([, l]) => !over.some((b) => overlap(b, labelBox(l)) > 0)));
+    const labels = over.length ? placeLabels(plan, view, s, far, [...boxes, ...over.map((box) => ({ box, w: 14 }))], first, large, kept) : said;
+    const apart = far ? [] : placeApart(plan, view, s, boxes, over, labels, first, large);
+    const stands = new Set([...labels.keys(), ...apart.map((c) => c.id.slice('apart:'.length))]);
+    return { labels, callouts, chips: [...chips, ...apart], seats, unsaid: far ? 0 : plan.pipes.filter((p) => speaks(p, view) && !stands.has(p.id)).length + [...seats.quiet].filter((k) => !k.startsWith('short:')).length };
+  }, [plan, view, s, large, detail, far, marks, change, st.trace, st.units, st.sel, near, areas, pipeIs, inHand]);
+
+  useEffect(() => onUnsaid(laid.unsaid ?? 0), [laid.unsaid, onUnsaid]);
 
   // Once the drawing rests, a stream's name the title cuts through goes out of sight whole.
   useEffect(() => {
@@ -464,9 +480,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
     setStepped(next.id);
     st.set({ hover: pickOf(next) });
     const mid = middle(next);
-    const to = uncover({ x: mid.x - 20, y: mid.y - 20, w: 40, h: 40 });
-    if (to) glide(to);
-    const c = to ?? cam.current;
+    const c = uncover(() => [{ x: mid.x - 20, y: mid.y - 20, w: 40, h: 40 }]);
     setTip({ x: mid.x * c.k + c.x, y: mid.y * c.k + c.y, ref: pickOf(next), pipe: next.id });
   };
 
@@ -666,9 +680,15 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
           {plan.loop && <NoSupplier scene={plan.loop} s={s} />}
           {plan.nodes.map((n) => {
             const dim = !nodeLit(n);
-            if (n.kind === 'unit') return <UnitNode key={n.id} node={n} view={view} s={s} detail={detail} dim={dim} violet={violet.nodes.has(n.ref) || (violetSel && st.sel === n.ref)} mark={marks} far={far || laid.quiet.has(n.id)} mute={laid.quiet.has(`over:${n.id}`)} short={laid.quiet.has(`short:${n.id}`)} lead={st.trace && st.trace.target === n.ref ? words(showValue(st.trace, st.units)) : null} ports={ports.get(n.id)} onLoop={laid.loop?.units.get(n.id)} numbered={laid.callouts.find((c) => c.on === n.id)?.box.w} named={st.sel === n.ref || st.hover === n.ref || ends.includes(n) || (lit.on && !dim)} />;
-            if (n.kind === 'area') return <AreaNode key={n.id} node={n} view={view} s={s} dim={dim} violet={n.area!.unitIds.some((u) => violet.nodes.has(`unit:${u}`))} mark={marks} onOpen={st.tool === 'pick'} />;
-            return <EndNode key={n.id} node={n} s={s} dim={dim} far={far || (laid.quiet.has(n.id) && st.hover !== n.ref && st.sel !== n.ref)} reading={n.kind === 'end' && view.lens !== 'process' ? view.pipe(n.streams!, { returns: false, main: false }).label : null} diff={n.kind === 'end' ? endDiffers(n.streams!, marks) : null} />;
+            const { quiet, size: sizes } = laid.seats;
+            const own = sizes.get(n.id) ?? s;
+            if (n.kind === 'unit') {
+              const named = st.sel === n.ref || st.hover === n.ref || ends.includes(n) || (lit.on && !dim);
+              // One that is named whatever the distance has no place of its own in a plant seen from so far.
+              return <UnitNode key={n.id} node={n} view={view} s={far && named ? large : own} detail={detail} names={namesShow(s, detail === 'full')} dim={dim} violet={violet.nodes.has(n.ref) || (violetSel && st.sel === n.ref)} mark={marks} far={far || quiet.has(n.id)} mute={quiet.has(`over:${n.id}`)} short={quiet.has(`short:${n.id}`)} lead={st.trace && st.trace.target === n.ref ? words(showValue(st.trace, st.units)) : null} ports={ports.get(n.id)} onLoop={laid.loop?.units.get(n.id)} numbered={laid.callouts.find((c) => c.on === n.id)?.box.w} named={named} />;
+            }
+            if (n.kind === 'area') return <AreaNode key={n.id} node={n} view={view} s={s} head={own} dim={dim} violet={n.area!.unitIds.some((u) => violet.nodes.has(`unit:${u}`))} mark={marks} onOpen={st.tool === 'pick'} />;
+            return <EndNode key={n.id} node={n} s={own} dim={dim} far={far || (quiet.has(n.id) && st.hover !== n.ref && st.sel !== n.ref)} reading={n.kind === 'end' && view.lens !== 'process' ? view.pipe(n.streams!, { returns: false, main: false }).label : null} diff={n.kind === 'end' ? endDiffers(n.streams!, marks) : null} />;
           })}
           {laid.loop?.words.map((w) => (
             <LoopWords key={w.key} word={w} s={s} ink={wordInk(w, view)} on={!!w.ref && st.value === w.ref} hover={!!w.ref && st.hover === w.ref} dim={lit.on && !(w.ref?.startsWith('unit:') ? lit.units.has(w.ref) : lit.all)} pinned={!!w.ref && w.kind !== 'moved' && marks.pinned.has(w.ref)} />
@@ -689,7 +709,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
                 />
               )}
               {[question.a, question.b].map((p, i) => p && (
-                <g key={i} transform={`translate(${p.x} ${p.y}) scale(${s})`}>
+                <g key={i} transform={`translate(${p.x} ${p.y}) scale(${large})`}>
                   <circle r={11} />
                   <text y={4} textAnchor="middle" fontSize={12}>
                     {i === 0 ? 'A' : 'B'}
@@ -700,11 +720,11 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
           )}
           {laid.chips.map((c) => (
             <g key={c.id} pointerEvents="none">
-              {c.leader && <path className="of-chip-leader" d={`M${c.leader[0].x} ${c.leader[0].y}L${c.leader[1].x} ${c.leader[1].y}`} strokeWidth={1.2 * s} />}
-              <CardMark at={c} s={s} />
+              {c.leader && <path className={cx('of-chip-leader', c.card.look === 'quiet' && 'of-quiet')} d={`M${c.leader[0].x} ${c.leader[0].y}L${c.leader[1].x} ${c.leader[1].y}`} strokeWidth={1.2 * s} />}
+              <CardMark at={c} s={c.s} />
             </g>
           ))}
-          {laid.callouts.map((c) => <CalloutMark key={c.rows[0].n} c={c} s={s} lit={st.mark} onPoint={(n) => !drag.current && st.set({ mark: n })} />)}
+          {laid.callouts.map((c) => <CalloutMark key={c.rows[0].n} c={c} s={large} lit={st.mark} onPoint={(n) => !drag.current && st.set({ mark: n })} />)}
           {loop && <path className="of-band" d={`M${loop.map((p) => `${p.x} ${p.y}`).join('L')}Z`} strokeWidth={1.5 * s} />}
         </g>
       </svg>

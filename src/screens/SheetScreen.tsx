@@ -48,6 +48,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   const held = useHeld((x) => !!x.held);
   const [canvas, setCanvas] = useState<CanvasHandle | null>(null);
   const [scale, setScale] = useState(1);
+  const [unsaid, setUnsaid] = useState(0);
   const [size, setSize] = useState({ w: 0, h: 0, beside: 0 });
   const stage = useRef<HTMLDivElement>(null);
   const { sheet, enter, leave } = s;
@@ -118,10 +119,13 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   const width = stageW - left;
   const tight = width < 760;
   // A loop's own words say what its lines are, so its legend opens where there is room for both.
-  const folded = width < (s.scope.loop ? 1240 : 940) || under > 0;
+  // In a low window an open one would reach the side panel's tabs.
+  const folded = width < (s.scope.loop ? 1240 : 940) || under > 0 || (size.h > 0 && size.h < 640);
   const title = { room: width, inside: !!(s.scope.area || s.scope.loop), covered: over };
   const top = titleRoom(title, !!sheet && (!sheet.runnable || (!s.compare && !!draft?.changes.length && (!s.sideOpen || s.reviewing))));
   const free: Insets = useMemo(() => ({ top, right, bottom, left }), [top, right, bottom, left]);
+  // In a narrow window a drawer lies over the title and the controls, and what is selected still moves out from under it.
+  const bare: Insets = useMemo(() => ({ top, right, bottom, left: leftOpen && stageW > 340 + 180 ? 340 : left }), [top, right, bottom, left, leftOpen, stageW]);
   // Words over the drawing stand beside the held result's card where there is room, so both are read.
   const by = left + 16 + WIDTH + 12;
   const room = size.w - right - by - 16;
@@ -210,7 +214,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
     <div className="h-full flex min-h-0 relative" data-testid="sheet-screen">
       <div className="flex-1 min-w-0 flex flex-col">
         <div ref={stage} className="relative flex-1 min-h-0 overflow-hidden">
-          <Canvas plan={plan} sheet={sheet} view={view} areas={areas} free={free} marks={marks} handle={handle} onScale={setScale} />
+          <Canvas plan={plan} sheet={sheet} view={view} areas={areas} free={bare} marks={marks} handle={handle} onScale={setScale} onUnsaid={setUnsaid} />
           <TitleBar sheet={sheet} report={s.report} free={free} on={title} />
           <HeldPin sheet={sheet} free={free} height={size.h} />
           <ScaleDoor sheet={sheet} right={right} />
@@ -220,7 +224,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
               <>
                 <ToolStrip tight={tight} width={width} />
                 <div className={cx('justify-self-end max-w-full flex flex-col items-end gap-2', width < 660 && 'absolute right-0 bottom-[calc(100%+8px)]')}>
-                  <Legend key={folded ? 't' : 'w'} view={view} plan={plan} marks={marks} scale={scale} tight={folded} />
+                  <Legend key={folded ? 't' : 'w'} view={view} plan={plan} marks={marks} scale={scale} tight={folded} unsaid={unsaid} />
                   {!s.sideOpen && <AskEntry sheet={sheet} tight={tight} />}
                 </div>
               </>
@@ -242,7 +246,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
           {s.drawer === 'pins' && <PinsDrawer sheet={sheet} />}
           {!s.sideOpen && <EdgeTabs under={s.drawer === 'streams' ? under : 0} />}
         </div>
-        <StatusBar sheet={sheet} plan={plan} />
+        <StatusBar sheet={sheet} plan={plan} unsaid={unsaid} />
       </div>
       {s.sideOpen && (
         <aside style={{ width: SIDE }} className={cx('max-w-full shrink-0 border-l border-line bg-surface-1 flex flex-col min-h-0', over && 'absolute inset-y-0 right-0 z-[20]')} aria-label="Inspector and Postdoc" data-testid="sheet-side">

@@ -19,13 +19,13 @@ export const TAG_H = 20;
 /** Cut in the middle, so two long names that begin alike still differ. */
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, Math.ceil(n * 0.6))}…${s.slice(1 - Math.floor(n * 0.4))}` : s);
 
-/** A text in one line when it is short, else in as few as hold it, up to `most`, broken where they come out most even. */
+/** A text in one line when it is short, else in as few as hold it, up to `most`, broken where they come out most even: at a space, or after a hyphen or an underscore. */
 export function wrap(text: string, line: number, most = 2): string[] {
   if (text.length <= line) return [text];
   const longest = (lines: string[]) => Math.max(...lines.map((l) => l.length));
   const into = (t: string, n: number): string[] => {
     if (n === 1) return [t];
-    const breaks = [...t].flatMap((c, i) => (c === ' ' ? [[i, i + 1]] : c === '-' ? [[i + 1, i + 1]] : []));
+    const breaks = [...t].flatMap((c, i) => (c === ' ' ? [[i, i + 1]] : c === '-' || c === '_' ? [[i + 1, i + 1]] : []));
     return breaks.map(([a, b]) => [t.slice(0, a), ...into(t.slice(b), n - 1)]).reduce((x, y) => (longest(y) < longest(x) ? y : x), [t]);
   };
   for (let n = 2; n < most; n++) {
@@ -37,6 +37,18 @@ export function wrap(text: string, line: number, most = 2): string[] {
 
 /** A stream's name for the end of its pipe. */
 export const endLines = (s: SheetStream): string[] => wrap((s.name || s.id || s.key).replace(/_/g, ' '), 14).map((l) => clip(l, 24));
+
+/** The words of an off-sheet link: its stream's name as the record writes it, and the area at its other end. */
+export const linkLines = (s: SheetStream, area: string, side: 'in' | 'out') => ({
+  lines: wrap(s.id || s.key, 13).map((l) => clip(l, 18)),
+  leads: wrap(`${side === 'in' ? 'from' : 'to'} ${area}`, 13),
+});
+/** The size of a link's pennant at text scale `t`, and of the area's name under it. */
+export const linkSize = (lines: string[], leads: string[], t: number) => ({
+  w: Math.max(Math.max(...lines.map((l) => l.length)) * MONO + 27, Math.max(...leads.map((l) => l.length)) * CHAR + 2) * t,
+  h: Math.max(30, (18 + (lines.length - 1) * LEADING) * t),
+  foot: (leads.length * LEADING + 2) * t,
+});
 
 /** The room an end's lines take beside its dot at text scale `t`. */
 export const endWidth = (lines: string[], t: number): number => Math.max(46, Math.max(...lines.map((l) => l.length)) * CHAR * t + 18);

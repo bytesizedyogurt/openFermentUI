@@ -14,11 +14,17 @@ export interface Insets {
 }
 
 export const clampK = (k: number) => Math.min(MAX_K, Math.max(MIN_K, k));
-/** The step the text scale takes at camera scale k: 1 near full size, larger as the drawing shrinks, so words keep a
- *  readable size on the glass. `full` is the least part of their own size they keep: 0.86 over a plant, whose layout
- *  leaves them room for that, and the whole of it over a loop. */
-export const textScale = (k: number, full: number) => (k >= full ? 1 : Math.pow(1.09, Math.ceil(Math.log(full / k) / Math.log(1.09))));
-export const wordsKeep = (plan: Plan) => (plan.loop ? 1 : 0.86);
+/** The step the text scale takes at camera scale k: 1 at full size and larger as the drawing shrinks, so that words set
+ *  at it keep a readable size on the glass. */
+export const textScale = (k: number) => (k >= 1 ? 1 : Math.pow(1.09, Math.ceil(Math.log(1 / k) / Math.log(1.09))));
+/** While the drawing moves, words keep the step they have as long as they read well at it. */
+export const textHeld = (k: number, was: number) => (was * k >= 0.85 && was * k <= 1.3 ? was : textScale(k));
+/** How much of a piece of equipment is drawn at camera scale k. While the drawing moves, `was` stands a little past its end. */
+export type Detail = 'full' | 'plain' | 'mark';
+export function detailAt(k: number, was?: Detail): Detail {
+  const at = (x: number): Detail => (x > 0.5 ? 'full' : x > 0.2 ? 'plain' : 'mark');
+  return was && (at(k * 1.1) === was || at(k / 1.1) === was) ? was : at(k);
+}
 
 /** Whether a plant with every unit open is so far off that words would cover it: a tag then shows for what is pointed at, selected or lit, and areas carry the names. */
 export const tooFar = (plan: Plan, scale: number) => plan.frames.length > 0 && Math.min(scale, plan.words) > 2.9;
@@ -68,7 +74,7 @@ export function fitClear(plan: Plan, box: Box, size: { w: number; h: number }, f
   const pad = 14;
   // A stream's name grows as the drawing shrinks, and a lens writes a reading under it.
   const names = (c: Camera): Box[] => {
-    const s = Math.min(textScale(c.k, wordsKeep(plan)), plan.words);
+    const s = Math.min(textScale(c.k), plan.words);
     if (tooFar(plan, s)) return [];
     return plan.nodes.flatMap((n) => {
       if (n.kind !== 'end' || !n.lines) return [];
@@ -93,19 +99,54 @@ export function fitClear(plan: Plan, box: Box, size: { w: number; h: number }, f
   return over.length > 1 ? fitClear(plan, box, size, free, over.slice(0, 1)) : first;
 }
 
-/** The least move of a camera that brings `box` into the free canvas, clear of what stands `over` it there. Where nothing
- *  clears it, it comes into the free canvas alone; one too large for the room stands across its middle. */
-export function leastClear(c: Camera, box: Box, size: { w: number; h: number }, free: Insets, over: (c: Camera) => Box[], pad = 14): Camera {
-  const at = onGlass(box, c);
+/** The least move of a camera that brings every one of the boxes into the free canvas, clear of what stands `over` it
+ *  there; the camera itself where they are already, and null where no move does. */
+export function leastClear(c: Camera, boxes: Box[], size: { w: number; h: number }, free: Insets, over: (c: Camera) => Box[], pad = 14): Camera | null {
+  if (!boxes.length) return c;
+  const at = boxes.map((b) => onGlass(b, c));
   const all = freeBox(size, free);
-  const meets = (a: Box, b: Box, gap: number) => a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y;
-  // The places it may take along one side: the nearest in the room, and beside each thing in the way.
-  const places = (x: 'x' | 'y', w: 'w' | 'h') => {
-    const [from, to] = [all[x] + pad, all[x] + all[w] - pad - at[w]];
-    if (to < from) return [(from + to) / 2];
-    return [Math.min(to, Math.max(from, at[x])), ...over(c).flatMap((o) => [o[x] - pad - at[w], o[x] + o[w] + pad]).filter((v) => v >= from && v <= to)];
+  const things = over(c);
+  // How far they may go along one side with all of them in the room, and the moves worth trying: none, the least that
+  // brings them in, and beside each thing in the way.
+  const moves = (x: 'x' | 'y', w: 'w' | 'h') => {
+    const from = all[x] + pad - Math.min(...at.map((b) => b[x]));
+    const to = all[x] + all[w] - pad - Math.max(...at.map((b) => b[x] + b[w]));
+    if (to < from) return [];
+    const beside = at.flatMap((b) => things.flatMap((o) => [o[x] - pad - b[x] - b[w], o[x] + o[w] + pad - b[x]]));
+    return [...new Set([Math.min(to, Math.max(from, 0)), ...beside.filter((d) => d >= from && d <= to)])].sort((a, b) => Math.abs(a) - Math.abs(b));
   };
-  const moves = places('x', 'w').flatMap((x) => places('y', 'h').map((y) => ({ ...c, x: c.x + x - at.x, y: c.y + y - at.y })));
-  const far = (m: Camera) => Math.abs(m.x - c.x) + Math.abs(m.y - c.y);
-  return moves.filter((m) => !over(m).some((o) => meets(onGlass(box, m), o, pad - 1))).sort((a, b) => far(a) - far(b))[0] ?? moves[0];
+  const [across, down] = [moves('x', 'w'), moves('y', 'h')];
+  const gap = pad - 1;
+  const clear = (dx: number, dy: number) => {
+    const there = over({ ...c, x: c.x + dx, y: c.y + dy });
+    return !at.some((b) => there.some((o) => b.x + dx < o.x + o.w + gap && b.x + dx + b.w + gap > o.x && b.y + dy < o.y + o.h + gap && b.y + dy + b.h + gap > o.y));
+  };
+  let best: [number, number] | null = null;
+  let least = Infinity;
+  for (const dx of across)
+    for (const dy of down) {
+      const far = Math.abs(dx) + Math.abs(dy);
+      if (far >= least) break;
+      if (clear(dx, dy)) [least, best] = [far, [dx, dy]];
+    }
+  return best && (best[0] || best[1] ? { ...c, x: c.x + best[0], y: c.y + best[1] } : c);
+}
+
+/** The same, drawn smaller about the middle of the boxes by as little as lets it, down to `least` of the camera's scale.
+ *  Words keep their size on the glass, so the boxes are read again at each scale. */
+export function bring(c: Camera, boxes: (k: number) => Box[], size: { w: number; h: number }, free: Insets, over: (c: Camera) => Box[], least = 1): Camera | null {
+  const room = freeBox(size, free);
+  for (let f = 1; f >= least; f *= 0.97) {
+    const k = c.k * f;
+    const now = boxes(k);
+    const mid = (x: 'x' | 'y', w: 'w' | 'h') => {
+      const [a, b] = [Math.min(...now.map((o) => o[x])), Math.max(...now.map((o) => o[x] + o[w]))];
+      return Math.min(room[x] + room[w], Math.max(room[x], ((a + b) / 2) * c.k + c[x]));
+    };
+    const p = f < 1 ? { x: mid('x', 'w'), y: mid('y', 'h') } : null;
+    const at = p ? { k, x: p.x - ((p.x - c.x) / c.k) * k, y: p.y - ((p.y - c.y) / c.k) * k } : c;
+    const to = leastClear(at, now, size, free, over);
+    if (to) return to;
+  }
+  return null;
 }

@@ -9,8 +9,8 @@
 // A pin opened again brings the camera it was kept with, which comes down once, before the page is seen.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useStore } from '@/store';
-import { clampK, fitClear, fitTo, freeBox, leastClear, MAX_K, roomIs, sameRoom, textScale, wordsKeep, type Insets } from './camera';
-import { extentOf } from './extent';
+import { bring, clampK, detailAt, fitClear, fitTo, freeBox, MAX_K, roomIs, sameRoom, textHeld, textScale, type Detail, type Insets } from './camera';
+import { extentsOf, runsOf } from './extent';
 import type { Box, Pt } from './layout';
 import type { LensView } from './lens';
 import type { Marks } from './marks';
@@ -20,7 +20,9 @@ import { useScale } from './scale/store';
 import { useSheet, type Camera } from './state';
 
 /** The legend's height in the lens with the most to say, over a plant and over a loop. */
-const LEGEND_TALL = { plant: 196, loop: 230 };
+const LEGEND_TALL = { plant: 220, loop: 230 };
+/** How far the drawing shrinks to keep the selection whole beside a panel, where moving it is not enough. */
+const NARROWED = 0.6;
 
 /** Whether a part of a drawing takes in nearly all of it; `of` is the drawing's size, as a camera keeps it. */
 const holds = (part: Box, of: string) => {
@@ -45,14 +47,14 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
   const cam = useRef<Camera>({ x: 0, y: 0, k: 1 });
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [steps, setS] = useState(1);
-  const [detail, setDetail] = useState<'full' | 'plain' | 'mark'>('full');
+  const [detail, setDetail] = useState<Detail>('full');
   const [resting, setResting] = useState<Camera>(cam.current);
   const raf = useRef(0);
   /** Where a glide under way will rest. */
   const heading = useRef<Camera | null>(null);
   const settle = useRef<number>();
-  const live = useRef({ size, free, full: wordsKeep(plan) });
-  live.current = { size, free, full: wordsKeep(plan) };
+  const live = useRef({ size, free });
+  live.current = { size, free };
   /** Tells one drawing of a scope from another: the same plant set out for a stage of another shape. */
   const drawing = `${Math.round(plan.w)}x${Math.round(plan.h)}`;
   const drawingRef = useRef(drawing);
@@ -71,19 +73,22 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     const { x, y, k } = cam.current;
     const aside = pushed.current && near(pushed.current.to, cam.current) ? pushed.current.from : null;
     useSheet.getState().setCam({ x, y, k, whole: isWhole(cam.current), of: drawingRef.current, ...(aside && { from: { x: aside.x, y: aside.y, k: aside.k } }) });
+    setS(textScale(k));
+    setDetail(detailAt(k));
     setResting(cam.current);
     onScale(k);
   }, [onScale, isWhole]);
   const apply = useCallback(
-    (c: Camera) => {
+    /** `lands` says that the drawing comes to rest here at once, so its words take their own size. */
+    (c: Camera, lands = false) => {
       cam.current = c;
       world.current?.setAttribute('transform', `translate(${c.x} ${c.y}) scale(${c.k})`);
       const step = 24 * c.k * (c.k < 0.35 ? 4 : c.k < 0.7 ? 2 : 1);
       paper.current?.setAttribute('patternTransform', `translate(${c.x % step} ${c.y % step})`);
       paper.current?.setAttribute('width', String(step));
       paper.current?.setAttribute('height', String(step));
-      setS(textScale(c.k, live.current.full));
-      setDetail(c.k > 0.5 ? 'full' : c.k > 0.2 ? 'plain' : 'mark');
+      setS((was) => (lands ? textScale(c.k) : textHeld(c.k, was)));
+      setDetail((was) => detailAt(c.k, lands ? undefined : was));
       window.clearTimeout(settle.current);
       settle.current = window.setTimeout(rest, 90);
     },
@@ -94,7 +99,7 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
       stop();
       const from = cam.current;
       if (reduced || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        apply(to);
+        apply(to, true);
         return;
       }
       heading.current = to;
@@ -144,7 +149,8 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
   const wholeK = useCallback(() => fitCam().k, [fitCam]);
   const zoomAt = useCallback(
     (p: Pt, by: number, smooth = false) => {
-      const c = cam.current;
+      // Presses that follow each other fast add up: the next starts from where the last is going.
+      const c = (smooth && heading.current) || cam.current;
       const k = clampK(c.k * by);
       const next = { k, x: p.x - ((p.x - c.x) / c.k) * k, y: p.y - ((p.y - c.y) / c.k) * k };
       if (smooth) glide(next);
@@ -166,44 +172,53 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     const p = { x: (b.x + b.w / 2) * c.k + c.x, y: (b.y + b.h / 2) * c.k + c.y };
     return p.x > 0 && p.y > 0 && p.x < z.w && p.y < z.h ? p : mid;
   }, [plan, areas]);
-  /** The same camera moved aside by the least that keeps a box clear of the held result's card, right or down. */
-  const besideHeld = useCallback(
-    (c: Camera, b: Box): Camera => {
-      const stage = wrap.current?.getBoundingClientRect();
-      const card = wrap.current?.parentElement?.querySelector('[data-testid=held]')?.getBoundingClientRect();
-      if (!stage || !card) return c;
-      const { free: f, size: z } = live.current;
-      const pad = 20;
-      const right = card.right - stage.left + pad - (b.x * c.k + c.x);
-      const down = card.bottom - stage.top + pad - (b.y * c.k + c.y);
-      if (right <= 0 || down <= 0) return c;
-      const fits = { right: (b.x + b.w) * c.k + c.x + right <= z.w - f.right, down: (b.y + b.h) * c.k + c.y + down <= z.h - f.bottom };
-      if (fits.down && (down <= right || !fits.right)) return { ...c, y: c.y + down };
-      return fits.right ? { ...c, x: c.x + right } : c;
+  /** The canvas as it stands now: a panel that opens with a request has changed it before React has read its size. */
+  const stage = useCallback(() => {
+    const el = wrap.current;
+    return el ? { w: el.clientWidth, h: el.clientHeight } : live.current.size;
+  }, [wrap]);
+  /** The camera from which these boxes stand in the free canvas, clear of the legend, the held card and the map: moved by
+   *  the least that does it, and drawn smaller down to `least` where that is let. Null where none does. */
+  const fully = useCallback(
+    (c: Camera, boxes: (k: number) => Box[], least = 1): Camera | null => {
+      const [z, f, { legend, card }] = [stage(), live.current.free, floats()];
+      return bring(c, boxes, z, f, (at) => [...legend, ...card, mapBox(plan, at, z, f)].filter((o): o is Box => !!o), least);
     },
-    [wrap],
+    [plan, stage, floats],
   );
-  /** The least move that uncovers a box, or null when it is in sight. */
-  const uncover = useCallback((b: Box | null): Camera | null => {
-    if (!b) return null;
-    // From where the drawing is on its way to, so a panel that opens meanwhile adjusts the end and the way there goes on.
+  /** The same, and what no camera clears comes into the free canvas alone; what is larger than that stays while any of it is in sight. */
+  const into = useCallback(
+    (c: Camera, boxes: (k: number) => Box[], least = 1): Camera => {
+      const now = boxes(c.k);
+      const to = now.length ? fully(c, boxes, least) : c;
+      if (to) return to;
+      const [z, f] = [stage(), live.current.free];
+      const pad = 24;
+      const slide = (lo: number, hi: number, min: number, max: number) => (hi - lo > max - min ? (lo > max || hi < min ? (min + max) / 2 - (lo + hi) / 2 : 0) : lo < min ? min - lo : hi > max ? max - hi : 0);
+      const [x, y] = [Math.min(...now.map((o) => o.x)), Math.min(...now.map((o) => o.y))];
+      const [w, h] = [Math.max(...now.map((o) => o.x + o.w)), Math.max(...now.map((o) => o.y + o.h))];
+      return { ...c, x: c.x + slide(x * c.k + c.x, w * c.k + c.x, f.left + pad, z.w - f.right - pad), y: c.y + slide(y * c.k + c.y, h * c.k + c.y, f.top + pad, z.h - f.bottom - pad) };
+    },
+    [fully, stage],
+  );
+  const extents = useCallback((refs: (string | null)[]) => (k: number) => extentsOf(plan, view, marks, areas, st.units, refs, k), [plan, view, marks, areas, st.units]);
+  /** Goes there from where the drawing is on its way to, and says where that is. */
+  const uncover = useCallback((boxes: (k: number) => Box[]): Camera => {
     const c = heading.current ?? cam.current;
-    const { free: f, size: z } = live.current;
-    const pad = 24;
-    const slide = (lo: number, hi: number, min: number, max: number) => (hi - lo > max - min ? (lo > max || hi < min ? (min + max) / 2 - (lo + hi) / 2 : 0) : lo < min ? min - lo : hi > max ? max - hi : 0);
-    const dx = slide(b.x * c.k + c.x, (b.x + b.w) * c.k + c.x, f.left + pad, z.w - f.right - pad);
-    const dy = slide(b.y * c.k + c.y, (b.y + b.h) * c.k + c.y, f.top + pad, z.h - f.bottom - pad);
-    const to = besideHeld({ k: c.k, x: c.x + dx, y: c.y + dy }, b);
-    return to.x !== c.x || to.y !== c.y ? to : null;
-  }, [besideHeld]);
+    const to = into(c, boxes);
+    if (!near(to, c)) glide(to);
+    return to;
+  }, [into, glide]);
 
-  /** A thing with its surroundings: about two units' width of context on each side. */
-  const inPlace = useCallback((b: Box) => besideHeld(fitTo({ x: b.x - 260, y: b.y - 170, w: b.w + 520, h: b.h + 340 }, live.current.size, live.current.free, 10, 1.15), b), [besideHeld]);
+  /** Things with their surroundings: about two units' width of context on each side. */
+  const inPlace = (refs: string[]): Camera | null => {
+    const b = boundsOf(plan, refs, areas);
+    return b && into(fitTo({ x: b.x - 260, y: b.y - 170, w: b.w + 520, h: b.h + 340 }, live.current.size, live.current.free, 10, 1.15), extents(refs), 0.8);
+  };
   /** The selection in its place: where a camera kept over a drawing of another shape comes down. */
   const onSelection = (): Camera | null => {
     const sel = useSheet.getState().sel;
-    const b = sel ? boundsOf(plan, [sel], areas) : null;
-    return b && inPlace(b);
+    return sel ? inPlace([sel]) : null;
   };
 
   const measure = useCallback(() => {
@@ -240,25 +255,28 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
       const kept = useSheet.getState().cams[plan.key];
       stop();
       const whole = fitNow();
-      apply(!kept || kept.whole ? whole : kept.of && kept.of !== drawing ? (onSelection() ?? whole) : kept);
+      apply(!kept || kept.whole ? whole : kept.of && kept.of !== drawing ? (onSelection() ?? whole) : kept, true);
     }
     if (was.ask === asked.n || (was.ask === -1 && asked.frame !== 'focus')) return;
     if (asked.frame === 'fit') {
       glide(fitNow());
       return;
     }
-    const b = boundsOf(plan, asked.refs, areas);
-    if (!b) return;
     if (asked.frame === 'focus') {
-      const to = inPlace(b);
-      if (fresh) {
+      const to = inPlace(asked.refs);
+      if (to && fresh) {
         passed.current = useSheet.getState().cams[plan.key] ?? null;
-        apply(to);
-      } else glide(to);
+        apply(to, true);
+      } else if (to) glide(to);
       return;
     }
-    const to = uncover(b);
-    if (to) glide(to);
+    const c = heading.current ?? cam.current;
+    const ends = extents(asked.refs);
+    const way = asked.way?.filter((r) => !asked.refs.includes(r)) ?? [];
+    // The two ends of a question come into sight with the way between them, where the drawing then stays readable, and
+    // the ends alone where it would not. Where they stand in sight already nothing moves.
+    const to = asked.way ? fully(c, (k) => [...ends(k), ...extents(way.filter((r) => r.startsWith('unit:')))(k), ...runsOf(plan, way.filter((r) => r.startsWith('stream:')))], 0.6) ?? into(c, ends, 0.3) : into(c, ends);
+    if (!near(to, c)) glide(to);
     // Size and insets are read as they stand when a request comes; a panel that opens moves nothing by itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, plan.key, drawing, st.ask.n]);
@@ -277,21 +295,20 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
       if (whole) fitted.current = kept;
       return kept;
     }
-    const { legend, card } = floats();
+    const legend = floats().legend;
     // Set out for a window of another shape the drawing has other places. One that was all in sight is so again, as it
     // was before its card came down over it, and any other comes down on what was selected.
     const all = whole || (other && !!box && holds(box, of!));
     const to = all ? fitNow({ legend, card: [] }) : other ? (onSelection() ?? fitNow()) : box ? fitTo(box, size, free, 0, MAX_K) : kept;
     const { probing: p, value, sel } = useSheet.getState();
-    const read = extentOf(plan, view, marks, areas, st.units, p?.b ? [p.a, p.b] : [value ?? sel], to.k);
-    return read ? leastClear(to, read, size, free, (c) => [...legend, ...card, mapBox(plan, c, size, free)].filter((b): b is Box => !!b)) : to;
+    return into(to, extents(p?.b ? [p.a, p.b] : [value ?? sel]), 0.8);
   };
   // A pin's camera comes down as the drawing does, and the store then holds where, so the held card is of that place.
   useLayoutEffect(() => {
     if (!ready || keptCam?.box === undefined) return;
     stop();
     pushed.current = null;
-    apply(comeBack(keptCam));
+    apply(comeBack(keptCam), true);
     rest();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, keptCam]);
@@ -307,7 +324,9 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
       if (to) glide(to);
       return;
     }
-    const apart = (a: Camera) => Math.abs(a.x - cam.current.x) + Math.abs(a.y - cam.current.y) + Math.abs(a.k - cam.current.k) * 100 > 0.5;
+    // A step back in the middle of a glide is measured from where the glide would end, so it turns round.
+    const c = heading.current ?? cam.current;
+    const apart = (a: Camera) => Math.abs(a.x - c.x) + Math.abs(a.y - c.y) + Math.abs(a.k - c.k) * 100 > 0.5;
     if (!apart(keptCam)) return;
     // A camera that showed the drawing whole shows it whole in the room there is now, a panel open or closed since.
     const to = keptCam.whole ? fitNow() : keptCam;
@@ -316,8 +335,8 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
   }, [keptCam]);
 
   const room = useRef({ win: '', w: 0, h: 0, covers: '', compared: false });
-  /** Where a panel pushed the drawing from, while nobody has moved it since. */
-  const pushed = useRef<{ from: Camera; to: Camera } | null>(null);
+  /** Where a panel pushed the drawing from and the room there was then, while nobody has moved it since. */
+  const pushed = useRef<{ from: Camera; to: Camera; covers: string } | null>(null);
   useEffect(() => {
     // Under the scale stage the drawing waits as it was left, whatever the panels do.
     if (!ready || useScale.getState().stop) return;
@@ -336,7 +355,10 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     const p = pushed.current && was.win === win && near(pushed.current.to, c) ? pushed.current : null;
     pushed.current = more ? null : p;
     if (p && more) {
-      glide(p.from);
+      // With another panel still open it goes back only as far as that one leaves the selection in sight.
+      const to = sel && p.covers !== covers ? into(p.from, extents([sel]), NARROWED) : p.from;
+      if (!near(to, p.from)) pushed.current = { ...p, to };
+      glide(to);
       return;
     }
     if (isWhole(c)) {
@@ -350,11 +372,14 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
         return;
       }
     }
-    const to = sel ? uncover(boundsOf(plan, [sel], areas)) : null;
-    if (!to) return;
-    pushed.current = { from: p ? p.from : c, to };
+    if (!sel) return;
+    const to = into(c, extents([sel]), NARROWED);
+    if (near(to, c)) return;
+    pushed.current = p ? { ...p, to } : { from: c, to, covers: was.covers };
     glide(to);
-  }, [ready, size, free, plan, areas, isWhole, fitCam, uncover, glide]);
+    // What a lens or a run writes over the selection moves nothing by itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, size, free, plan, areas, isWhole, fitCam, glide]);
 
   return { cam, size, ready, steps, detail, resting, apply, glide, stop, fitNow, wholeK, zoomAt, zoomPoint, uncover };
 }

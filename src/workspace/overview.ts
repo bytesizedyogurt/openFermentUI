@@ -8,36 +8,41 @@ import { tidy, type Box, type Pt } from './layout';
 import type { Art, PlanNode, PlanPipe } from './plan';
 import { CHAR, LEADING, MONO, READING, endLines, endWidth, wrap } from './text';
 
-/** The text scale the drawing leaves room for. */
-export const OVERVIEW_WORDS = 1.75;
-const T = OVERVIEW_WORDS;
+/** The least room a card and the ends beside it leave for words, as a text scale. */
+export const LEAST_WORDS = 1.75;
 const CARD = { w: 280, h: 290 };
 /** From a card's edge to the end of a feed or a product. */
 const LEAD = 46;
 const LANE = 19;
-/** The least height one feed or product takes beside a card. */
-const SLOT = Math.round(33 * T);
-/** How far a feed's or product's words reach over its pipe and under it, where a reading may stand. */
-const over = (t: Tie) => (linesOf(t).length * LEADING * T) / 2;
-const under = (t: Tie) => over(t) + LEADING * T;
 /** How far the last reading may stand past its card's edge: the first lane runs further off. */
 const EAVE = 22;
-/** The heights the ends beside a card stand at, from the card's middle: `own` level with it, the others down on the way in and up on the way out, each clear of the one before. */
-function slots(list: Tie[], side: 'in' | 'out', own: number): number[] {
-  const out = new Array<number>(list.length).fill(0);
-  let [y, last] = [0, own < 0 ? null : list[own]];
-  list.forEach((t, i) => {
-    if (i === own) return;
-    y += Math.max(SLOT, last ? (side === 'in' ? under(last) + over(t) : over(last) + under(t)) + 6 : 0);
-    out[i] = side === 'in' ? y : -y;
-    last = t;
-  });
-  return out;
+
+/** What words take beside a card and inside it at text scale `t`. */
+function roomFor(t: number) {
+  /** How far a feed's or product's words reach over its pipe and under it, where a reading may stand. */
+  const over = (x: Tie) => (linesOf(x).length * LEADING * t) / 2;
+  const under = (x: Tie) => over(x) + LEADING * t;
+  return {
+    over,
+    under,
+    /** At a card's top for its name, its count or what changed in it, one of them in two lines. */
+    head: Math.round(58 * t),
+    /** At its foot for the name of the equipment it shows. */
+    foot: Math.round(2 * LEADING * t + 14),
+    /** The heights the ends beside a card stand at, from the card's middle: `own` level with it, the others down on the way in and up on the way out, each clear of the one before. */
+    slots(list: Tie[], side: 'in' | 'out', own: number): number[] {
+      const out = new Array<number>(list.length).fill(0);
+      let [y, last] = [0, own < 0 ? null : list[own]];
+      list.forEach((x, i) => {
+        if (i === own) return;
+        y += Math.max(33 * t, last ? (side === 'in' ? under(last) + over(x) : over(last) + under(x)) + 6 : 0);
+        out[i] = side === 'in' ? y : -y;
+        last = x;
+      });
+      return out;
+    },
+  };
 }
-/** Room at a card's top for its name, its count and a reading. */
-const HEAD = Math.round(43 * T);
-/** Room at its foot for the name of the equipment it shows. */
-export const CAPTION = Math.round(2 * LEADING * T + 14);
 
 export interface Tie {
   id: string;
@@ -107,7 +112,7 @@ function lead(a: SheetArea, units: SheetUnit[]): SheetUnit {
   return units.find((u) => u.type === a.leading[0]) ?? units.reduce((x, y) => (count(y) > count(x) ? y : x));
 }
 /** It stands on the floor of its card, as large as the card lets it. */
-function artOf(symbol: EquipmentSymbol, room: Box): Art {
+function artOf(symbol: EquipmentSymbol, room: Box): Omit<Art, 'foot'> {
   const e = EQUIPMENT[symbol];
   const k = Math.min(1.75, room.w / e.w, room.h / e.h);
   return { symbol, x: room.x + (room.w - e.w * k) / 2, y: room.y + room.h - e.h * k, k };
@@ -135,12 +140,14 @@ interface Run {
   level: number[];
 }
 
-export function overview(sheet: FlowsheetSheet, ties: Tie[], aspect: number): { nodes: PlanNode[]; pipes: PlanPipe[]; w: number; h: number } {
+/** `wide` is the shape of the whole window, which says how many areas stand in a row; `aspect` is the shape of the room beside a side panel, which the cards fill; `T` is the text scale the drawing leaves room for. */
+export function overview(sheet: FlowsheetSheet, ties: Tie[], wide: number, aspect: number, T: number): { nodes: PlanNode[]; pipes: PlanPipe[]; w: number; h: number } {
+  const words = roomFor(T);
   const areaOf = new Map(sheet.units.map((u) => [u.id, u.area]));
   const route = [...new Set((sheet.mainRoute?.unitIds ?? []).map((u) => areaOf.get(u)).filter((a): a is string => !!a))];
   const ids = sheet.areas.map((a) => a.id);
   const main = route.length ? route.filter((a) => ids.includes(a)) : ids;
-  const { cells, rows, cols } = arrange(main, ids.filter((a) => !main.includes(a)), ties, aspect);
+  const { cells, rows, cols } = arrange(main, ids.filter((a) => !main.includes(a)), ties, wide);
   const at = (id: string) => cells.get(id)!;
   const inner = ties.filter((t) => t.from && t.to);
   const feeds = (id: string) => ties.filter((t) => t.to === id && !t.from);
@@ -155,8 +162,10 @@ export function overview(sheet: FlowsheetSheet, ties: Tie[], aspect: number): { 
     for (const [g, list, side] of [[c, feeds(id), 'right'], [c + 1, products(id), 'left']] as const)
       for (const t of list) {
         const w = LEAD + endWidth(linesOf(t), T);
-        said[g][r][side] = Math.max(said[g][r][side], w, LEAD + 14 + READING * MONO * T);
-        gutter[g] = Math.max(gutter[g], w + (g === 0 || g === cols ? 0 : 26));
+        const read = Math.max(w, LEAD + 14 + READING * MONO * T);
+        said[g][r][side] = Math.max(said[g][r][side], read);
+        // At the drawing's own edges the reading a lens writes under a name counts as well: nothing beyond gives it room.
+        gutter[g] = Math.max(gutter[g], g === 0 || g === cols ? read : w + 26);
       }
   }
 
@@ -195,9 +204,9 @@ export function overview(sheet: FlowsheetSheet, ties: Tie[], aspect: number): { 
     if (!list.length) return 0;
     const crossed = [...new Set(list.flatMap(rowsOf))];
     const [left, right] = [Math.max(16, wordsAt(g, crossed, 'left') + 14), Math.max(16, wordsAt(g, crossed, 'right') + 14)];
-    const wide = left + (list.length - 1) * LANE + right;
-    const more = Math.max(0, gutter[g] - wide);
-    gutter[g] = Math.max(gutter[g], wide);
+    const took = left + (list.length - 1) * LANE + right;
+    const more = Math.max(0, gutter[g] - took);
+    gutter[g] = Math.max(gutter[g], took);
     return left + (wordsAt(g, crossed, 'left') ? (wordsAt(g, crossed, 'right') ? more / 2 : more * 0.7) : wordsAt(g, crossed, 'right') ? more * 0.3 : more / 2);
   });
 
@@ -205,15 +214,15 @@ export function overview(sheet: FlowsheetSheet, ties: Tie[], aspect: number): { 
   const straight = (r: Run) => at(r.tie.from!).c === at(r.tie.to!).c && r.lanes.length === 1 && at(r.tie.from!).r !== at(r.tie.to!).r;
   const laneOf = Array.from({ length: rows + 1 }, (_, l) => runs.filter((r) => !straight(r) && r.lanes.includes(l)));
   const laneH = laneOf.map((l, i) => (l.length ? (l.length - 1) * LANE + 74 : i === 0 || i === rows ? 8 : 64));
-  const words = gutter.reduce((a, b) => a + b, 0);
+  const between = gutter.reduce((a, b) => a + b, 0);
   const lanes = laneH.reduce((a, b) => a + b, 0);
-  const extent = (list: Tie[], side: 'in' | 'out') => slots(list, side, -1).map((h, i) => Math.abs(h) + (side === 'in' ? under(list[i]) : over(list[i])));
+  const extent = (list: Tie[], side: 'in' | 'out') => words.slots(list, side, -1).map((h, i) => Math.abs(h) + (side === 'in' ? words.under(list[i]) : words.over(list[i])));
   const reach = Math.max(0, ...ids.flatMap((id) => [...extent(feeds(id), 'in'), ...extent(products(id), 'out')]));
   let cardW = CARD.w;
   let cardH = Math.max(CARD.h, 2 * (reach - EAVE));
-  const across = () => (cols * cardW + words) / aspect;
+  const across = () => (cols * cardW + between) / aspect;
   const down = () => rows * cardH + lanes;
-  if (across() > down()) cardH = Math.min(cardW * 1.3, cardH + (across() - down()) / rows);
+  if (across() > down()) cardH = Math.max(cardH, Math.min(cardW * 1.3, cardH + (across() - down()) / rows));
   else cardW = Math.min(cardH * 1.35, cardW + ((down() - across()) * aspect) / cols);
   // A stage wider or taller still spreads the gutters and the lanes.
   if (across() > down()) {
@@ -319,8 +328,8 @@ export function overview(sheet: FlowsheetSheet, ties: Tie[], aspect: number): { 
     const a = label.get(id)!;
     const units = sheet.units.filter((u) => u.area === id);
     const shown = lead(a, units);
-    const room = { x: 22, y: HEAD, w: b.w - 44, h: b.h - HEAD - CAPTION };
-    nodes.push({ id: `area:${id}`, kind: 'area', ref: `area:${id}`, area: a, label: a.label, box: b, body: b, art: artOf(shown.symbol, room), lines: wrap(shown.type, Math.floor((b.w - 24) / (CHAR * T))) });
+    const room = { x: 22, y: words.head, w: b.w - 44, h: b.h - words.head - words.foot };
+    nodes.push({ id: `area:${id}`, kind: 'area', ref: `area:${id}`, area: a, label: a.label, box: b, body: b, art: { ...artOf(shown.symbol, room), foot: words.foot }, lines: wrap(shown.type, Math.floor((b.w - 24) / (CHAR * T))) });
   }
   const pipe = (t: Tie, from: string, to: string, points: Pt[]) => pipes.push({ id: t.id, streams: t.streams, from, to, points, returns: t.returns, main: t.main });
   for (const t of level) {
@@ -337,7 +346,7 @@ export function overview(sheet: FlowsheetSheet, ties: Tie[], aspect: number): { 
       // The route's own feed or product runs level with it; the others stand below on the way in, above on the way out.
       const taken = level.some((t) => (side === 'in' ? (t.to === id && box(t.from!).x < b.x) || (t.from === id && box(t.to!).x < b.x) : (t.from === id && box(t.to!).x > b.x) || (t.to === id && box(t.from!).x > b.x)));
       const own = taken ? -1 : list.findIndex((t) => t.main);
-      const stands = slots(list, side, own);
+      const stands = words.slots(list, side, own);
       list.forEach((t, i) => {
         const h = mid + stands[i];
         const lines = linesOf(t);

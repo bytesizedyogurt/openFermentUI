@@ -41,6 +41,18 @@ Option 3.
 - **The drawing holds still.** The layout is computed from the record's connections alone, so a value,
   a lens, a selection or a run of the same plant moves nothing. A fitted drawing follows the window
   and grows back when a drawer leaves; a camera a person has moved stays where they put it.
+- **The camera has one rule.** A person moves it, and so does a request to see something: Find, a
+  numbered input, the two ends of a probe. A request moves it by the least that brings what was asked
+  for whole into the canvas no panel, legend or pinned card covers, and draws it smaller where moving
+  alone falls short. A probe brings both ends and the way between them. A pointer, a lens and a late
+  answer move nothing. A panel that hides the selection pushes the drawing aside and gives the place
+  back when it closes (`src/workspace/camera.ts`, `useCamera.ts`; `pnpm check:flowsheet`,
+  `probe-framed`).
+- **Words keep their size and take turns.** The layout leaves room for words that stand about 12 px
+  tall when the drawing is fitted. What a person has in hand (the selection, a trace, a probe's ends, a
+  change between two runs) is set at full size first. Another reading that has no room waits, the main
+  route's stands apart with a leader where one is clear, and the status bar counts what is hidden
+  (`src/workspace/place.ts`; `readable`).
 - **The frame.** A graphite bar and rail stand round every screen: Sheet, Streams, Runs, Sources and
   Pins on the rail, the specialist screens under More.
 - **What is kept where.** Pins are project rows (`openferment.pins`, migration 0011) with their refs

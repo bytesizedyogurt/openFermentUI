@@ -5,9 +5,9 @@ import { type FlowsheetSheet, type SheetArea, type SheetStream, type SheetUnit, 
 import { EQUIPMENT, type EquipmentSymbol } from './Equipment';
 import { corridors, gridOf, layered, longestRun, tidy, type Box, type LayoutEdge, type LayoutNode, type Pt } from './layout';
 import { loopHere, loopPlan } from './loopPlan';
-import { OVERVIEW_WORDS, overview, type Tie } from './overview';
+import { LEAST_WORDS, overview, type Tie } from './overview';
 import type { Shapes } from './shape';
-import { CHAR, LEADING, MONO, TAG_GAP, TAG_H, endLines, endWidth, wrap } from './text';
+import { CHAR, LEADING, MONO, TAG_GAP, TAG_H, endLines, endWidth, linkLines, linkSize, wrap } from './text';
 
 export interface Scope {
   /** The area shown alone; null for the plant. */
@@ -30,10 +30,11 @@ export interface PlanNode {
   area?: SheetArea;
   /** The streams an end or a link stands for. */
   streams?: SheetStream[];
-  /** Where a link leads. */
+  /** Where a link leads, and the lines that say so. */
   toArea?: string;
+  leads?: string[];
   side?: 'in' | 'out';
-  /** The height an end's pipe comes in at. */
+  /** The height the pipe of an end or a link comes in at. */
   at?: number;
   label: string;
   /** The name in lines short enough to stand whole. */
@@ -44,15 +45,16 @@ export interface PlanNode {
   scale?: number;
   /** A loop's own words for a unit on it. */
   user?: LoopSeat;
-  /** The pipes that run level over a unit, near enough for a reading to land on. */
-  over?: { y: number; x0: number; x1: number }[];
+  /** The runs of pipe round a unit, near enough for a reading over it to land on. */
+  runs?: Box[];
 }
-/** A piece of equipment on a closed area's card: its place in the card and its scale. */
+/** A piece of equipment on a closed area's card: its place in the card and its scale, and the height of the foot under it, where its name stands. */
 export interface Art {
   symbol: EquipmentSymbol;
   x: number;
   y: number;
   k: number;
+  foot: number;
 }
 /** What a unit is to the loop drawn. */
 export interface LoopSeat {
@@ -125,13 +127,21 @@ const ARROW_ROOM = 34;
 const BESIDE = 16;
 /** The head of a frame holds its area's name, clear of the pipes. */
 export const FRAME_PAD = { x: 26, top: 112, bottom: 26 };
-/** The pennant of an off-sheet link: its height, and the line under it that names the other area. */
-export const LINK_H = 30;
 /**
  * Words keep their size on the glass, so the further off a drawing is read the more of its paper they take. A drawing
- * is laid out once to learn its size and again with this room: the text scale at which it fits a small window.
+ * is laid out to learn its size, again with the room that size asks for, and a last time with what that takes: the text
+ * scale at which it fits beside the side panel of a window of 1280 by 800.
  */
-const wordScale = (d: { w: number; h: number }) => Math.min(2.6, Math.max(1, 0.9 * Math.max(d.w / 800, d.h / 410)));
+function wordScale(at: (t: number) => { w: number; h: number }, least = 1): number {
+  let t = least;
+  for (let pass = 0; pass < 2; pass++) {
+    const d = at(t);
+    t = Math.min(3, Math.max(least, d.w / 780, d.h / 500));
+  }
+  return t;
+}
+/** What the words may take over the room they were given before they meet. */
+const SLACK = 1.06;
 
 /** An end's place in the layout: its name's width, and a line's height for each line and for a reading under them. Its lines stand evenly about its pipe. */
 function endNode(id: string, lines: string[], t: number): LayoutNode {
@@ -167,11 +177,12 @@ const byName = <T,>(list: T[], name: (x: T) => string): T[] => [...list].sort((a
 export function planOf(sheet: FlowsheetSheet, scope: Scope, shape: Shapes, beside: FlowsheetSheet | null = null): Plan {
   const plan = drawingOf(sheet, scope, shape, beside);
   const lines = plan.pipes.flatMap((p) => p.points.slice(1).map((b, i) => ({ id: p.id, a: p.points[i], b })));
-  const level = plan.pipes.flatMap((p) => p.points.slice(1).flatMap((b, i) => (Math.abs(b.y - p.points[i].y) < 0.5 ? [{ y: b.y, x0: Math.min(b.x, p.points[i].x), x1: Math.max(b.x, p.points[i].x) }] : [])));
+  const all = lines.map(({ a, b }): Box => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) }));
   const nodes = plan.nodes.map((n) => {
     if (n.kind !== 'unit') return n;
-    const over = level.filter((l) => l.y < n.body.y && l.y > n.body.y - 160 && l.x1 > n.body.x - 60 && l.x0 < n.body.x + n.body.w + 60);
-    return over.length ? { ...n, over } : n;
+    const { x, y, w } = n.body;
+    const runs = all.filter((r) => r.y < y && r.y + r.h > y - 160 && r.x + r.w > x - 220 && r.x < x + w + 220);
+    return runs.length ? { ...n, runs } : n;
   });
   return { ...plan, nodes, pipes: plan.pipes.map((p) => ({ ...p, mid: clearOf(p, lines) })) };
 }
@@ -203,7 +214,7 @@ function drawingOf(sheet: FlowsheetSheet, scope: Scope, shape: Shapes, beside: F
   const s = { ...sheet, units: byName(sheet.units, (u) => u.id), streams: byName(sheet.streams, (x) => x.key) };
   const area = scope.area === null ? null : (sheet.areas.find((a) => a.id === scope.area) ?? null);
   if (area) return areaPlan(s, area, aspect);
-  return scope.grouped ? groupedPlan(s, aspect) : openPlan(s, aspect);
+  return scope.grouped ? groupedPlan(s, shape) : openPlan(s, aspect);
 }
 
 interface Drawn {
@@ -235,13 +246,19 @@ function drawUnits(sheet: FlowsheetSheet, units: SheetUnit[], ties: 'ends' | 'po
     const other = inHere ? s.from : s.to;
     const tied = other ? areas.get(other) : undefined;
     const node = `${tied ? 'link' : 'end'}:${side}:${s.key}`;
-    const lines = tied ? undefined : endLines(s);
-    const label = lines?.join(' ') ?? (s.id || s.key);
+    const name = tied ? linkLines(s, sheet.areas.find((a) => a.id === tied)?.label ?? tied, side) : { lines: endLines(s) };
+    const label = tied ? s.id || s.key : name.lines.join(' ');
     const edge = inHere ? ('left' as const) : ('right' as const);
-    if (lines) nodes.push(endNode(node, lines, t));
+    let half = 0;
+    if (!('leads' in name)) nodes.push(endNode(node, name.lines, t));
     else if (ties === 'ports') nodes.push({ id: node, w: 2, h: 4, band: [2, 2], edge });
-    else nodes.push({ id: node, w: Math.max(tied === 'site' ? 17 : 12, Math.min(label.length, 18) + 3) * 6.9 * t, h: Math.max(LINK_H, 18 * t) + 14 * t - 8, band: [LINK_H / 2, LINK_H / 2], edge });
-    meta.set(node, { id: node, kind: tied ? 'link' : 'end', ref: `stream:${s.key}`, streams: [s], toArea: tied, side, label, lines });
+    else {
+      // The pennant stands evenly about its pipe, with the area's name under it.
+      const size = linkSize(name.lines, name.leads, t);
+      half = size.h / 2;
+      nodes.push({ id: node, w: size.w, h: size.h + size.foot, band: [half, half], edge });
+    }
+    meta.set(node, { id: node, kind: tied ? 'link' : 'end', ref: `stream:${s.key}`, streams: [s], toArea: tied, side, label, ...name, at: half });
     edges.push(
       inHere
         ? { id: s.key, from: node, to: `unit:${s.to}`, main: main.has(s.key) }
@@ -253,7 +270,7 @@ function drawUnits(sheet: FlowsheetSheet, units: SheetUnit[], ties: 'ends' | 'po
   const drawn: PlanNode[] = [];
   for (const [id, m] of meta) {
     const box = l.boxes.get(id);
-    if (box) drawn.push({ ...m, box, body: m.unit ? bodyOf(m.unit, box) : box, ...(m.lines && m.kind === 'end' ? { at: box.y + (box.h - LEADING * t) / 2 } : {}) });
+    if (box) drawn.push({ ...m, box, body: m.unit ? bodyOf(m.unit, box) : box, ...(m.kind === 'link' ? { at: box.y + m.at! } : m.lines && m.kind === 'end' ? { at: box.y + (box.h - LEADING * t) / 2 } : {}) });
   }
   const pipes: PlanPipe[] = edges.flatMap((e) => {
     const r = l.routes.get(e.id);
@@ -272,9 +289,9 @@ const shift = (d: Drawn, dx: number, dy: number): Drawn => ({
 function areaPlan(sheet: FlowsheetSheet, area: SheetArea, aspect: number): Plan {
   const mine = new Set(area.unitIds);
   const units = sheet.units.filter((u) => mine.has(u.id));
-  const t = wordScale(drawUnits(sheet, units, 'ends', aspect));
+  const t = wordScale((x) => drawUnits(sheet, units, 'ends', aspect, x));
   const d = drawUnits(sheet, units, 'ends', aspect, t);
-  return { key: `area:${area.id}`, scope: { area: area.id, grouped: false }, nodes: d.nodes, pipes: d.pipes, frames: [], words: t * 1.06, w: d.w, h: d.h };
+  return { key: `area:${area.id}`, scope: { area: area.id, grouped: false }, nodes: d.nodes, pipes: d.pipes, frames: [], words: t * SLACK, w: d.w, h: d.h };
 }
 
 /** Every unit, each area in a frame of its own, the pipes between areas in the corridors the frames leave. */
@@ -282,9 +299,9 @@ function openPlan(sheet: FlowsheetSheet, aspect: number): Plan {
   const scope = { area: null, grouped: false };
   const key = 'plant:open';
   if (sheet.areas.length < 2) {
-    const t = wordScale(drawUnits(sheet, sheet.units, 'ends', aspect));
+    const t = wordScale((x) => drawUnits(sheet, sheet.units, 'ends', aspect, x));
     const d = drawUnits(sheet, sheet.units, 'ends', aspect, t);
-    return { key, scope, nodes: d.nodes, pipes: d.pipes, frames: [], words: t * 1.06, w: d.w, h: d.h };
+    return { key, scope, nodes: d.nodes, pipes: d.pipes, frames: [], words: t * SLACK, w: d.w, h: d.h };
   }
   const drawn = new Map(sheet.areas.map((a) => [a.id, drawUnits(sheet, sheet.units.filter((u) => a.unitIds.includes(u.id)), 'ports', aspect)]));
   const frames = sheet.areas.map((a) => {
@@ -325,7 +342,7 @@ function openPlan(sheet: FlowsheetSheet, aspect: number): Plan {
 }
 
 /** The plant with its areas closed: the streams between two of them one pipe, the feeds and products of each named by the main route's and then the first by name. No flow is read, so two runs name the same ones. */
-function groupedPlan(sheet: FlowsheetSheet, aspect: number): Plan {
+function groupedPlan(sheet: FlowsheetSheet, shape: Shapes): Plan {
   const areas = areaOf(sheet);
   const back = returning(sheet);
   const main = new Set(sheet.mainRoute?.streamKeys ?? []);
@@ -344,7 +361,9 @@ function groupedPlan(sheet: FlowsheetSheet, aspect: number): Plan {
     const groups = sorted.length <= 2 ? sorted.map((s) => [s]) : [sorted.slice(0, 1), sorted.slice(1)];
     return groups.map((g) => tie(`bundle:end:${from ? 'out' : 'in'}:${from ?? to}:${g[0].key}`, g));
   });
-  return { key: 'plant:grouped', scope: { area: null, grouped: true }, ...overview(sheet, ties, aspect), frames: [], words: OVERVIEW_WORDS * 1.06 };
+  const at = (t: number) => overview(sheet, ties, shape.wide, shape.plant, t);
+  const t = wordScale(at, LEAST_WORDS);
+  return { key: 'plant:grouped', scope: { area: null, grouped: true }, ...at(t), frames: [], words: t * SLACK };
 }
 
 /** The box a set of refs covers on the plan, or null when none is drawn; a unit inside a closed area is that area. */

@@ -27,7 +27,7 @@ import { ServiceDown, ServiceRefused } from '@/lib/http';
 import { getSheet, loopOf, parseRef, probe as askProbe, targetOf, traceValue, type FlowsheetSheet, type ProbeResult, type ValueTrace } from '@/lib/sheet';
 import { useStore } from '@/store';
 import type { Units } from './format';
-import { areasAt, onLoop, realRef, type Walk } from './graph';
+import { areasAt, onLoop, realRef, type Walk, wayBetween } from './graph';
 import { inListed, inputWords } from './inputs';
 import type { Box } from './layout';
 import { parameterTarget } from './lens';
@@ -219,7 +219,7 @@ export interface SheetState extends Kept {
   talks: Record<string, string>;
   table: Table;
   /** Raised to ask the canvas for a camera move: what to frame, and how. */
-  ask: { n: number; frame: 'fit' | 'focus' | 'reveal'; refs: string[] };
+  ask: { n: number; frame: 'fit' | 'focus' | 'reveal'; refs: string[]; way?: string[] };
 
   enter: (project: string) => Promise<void>;
   /** Follows a link to a record. `live` says whether the page that followed it is still up. */
@@ -453,7 +453,7 @@ export const useSheet = create<SheetState>((set, get) => {
     // What a person goes to is what the panel shows; a draft under review waits behind its button.
     ...(ref ? { sideOpen: true, ...(keepReview ? {} : { reviewing: false }) } : {}),
   });
-  const askFor = (frame: 'fit' | 'focus' | 'reveal', refs: string[] = []) => set((s) => ({ ask: { n: s.ask.n + 1, frame, refs } }));
+  const askFor = (frame: 'fit' | 'focus' | 'reveal', refs: string[] = [], way?: string[]) => set((s) => ({ ask: { n: s.ask.n + 1, frame, refs, way } }));
   /** A probe with one end takes the next unit or stream a person goes to. */
   const answers = (s: SheetState, ref: string | null): ref is string => !!s.probing && s.probing.b === null && isEnd(ref) && ref !== targetOf(s.probing.a);
   /** Opens a value's trace and the panel with it. One that is put back leaves the panel as the person has it. */
@@ -820,7 +820,8 @@ export const useSheet = create<SheetState>((set, get) => {
         ...NO_VALUE,
         past: s.past.slice(0, -1),
         scope: v.scope,
-        cams: v.cam ? { ...s.cams, [scopeKey(v.scope)]: v.cam } : s.cams,
+        // A copy, so that the canvas sees a camera come back that the store has held all through a glide.
+        cams: v.cam ? { ...s.cams, [scopeKey(v.scope)]: { ...v.cam } } : s.cams,
         sel: exists(sheet, v.sel) || (v.sel && !realRef(v.sel)) ? v.sel : null,
         lens: v.lens,
         walk: null,
@@ -944,6 +945,9 @@ export const useSheet = create<SheetState>((set, get) => {
         set({ sel: ends[0], ...NO_VALUE });
       }
       set({ pathShown: 0, hover: null, probing: { a, b: ref, result: null, problem: null }, tool: 'pick', sideOpen: true, side: 'inspector' });
+      // The camera is asked once, here: the answer that comes later finds the drawing where the person has it.
+      const [from, to] = ends.map((e) => e ?? '');
+      askFor('reveal', [from, to], wayBetween(s.sheet, from, to));
       const recordId = s.sheet.recordId;
       const put = (answer: Pick<Probing, 'result' | 'problem'>) => {
         const now = get();

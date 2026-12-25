@@ -128,7 +128,7 @@ const returning = (sheet: FlowsheetSheet): Key[] => (sheet.recycles.length ? [{ 
 const plainPipe = (streams: SheetStream[], st: { returns: boolean; main: boolean }): PipeLook => ({
   colour: st.returns ? RETURN : st.main ? PIPE : QUIET,
   width: st.main ? 5.5 : 3.2,
-  label: streams.length === 1 ? streams[0].id || null : null,
+  label: streams.length === 1 ? streams[0].id || null : `${streams.length} streams`,
   missing: false,
 });
 
@@ -193,7 +193,7 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
     const most = Math.max(...sheet.units.map((u) => whole(u.heat)), 1e-9);
     // Every figure stands in the unit that suits the largest, so two units' heat can be set beside each other.
     const read = (h: Partial<Heat> | null | undefined, one: Badge['tone'] | null): Badge | null => {
-      const ways = waysOf(h, most * 1e-6).map((x) => ({ ...x, at: showLike(x.size, most, 'kJ/hr', units, 3) }));
+      const ways = waysOf(h, most * 1e-6).map((x) => ({ ...x, at: showLike(x.size, most, 'kJ/hr', units) }));
       if (!ways.length) return null;
       const alike = ways.every((x) => x.at.unit === ways[0].at.unit);
       return {
