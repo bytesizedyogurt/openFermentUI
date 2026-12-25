@@ -23,7 +23,7 @@ const STOPS: Stop[] = [
     route: '/',
     surface: 'Sheet',
     title: 'The plant first',
-    body: 'A project opens on its plant as a drawing. Select equipment or a stream to read it, select a value to see what it rests on, and use Probe to ask how two things are related. Try a change on a run and compare the two on the same drawing. All of it reads the record, with or without Postdoc.',
+    body: 'A project opens on its plant as a drawing. Select equipment or a stream and the inspector opens beside it; select a value to see what it rests on. Probe says how two things are related, and Utilities opens each steam and cooling loop. Try a change on a run and compare the two on the same drawing. All of it reads the record, with or without Postdoc.',
   },
   {
     route: '/postdoc',

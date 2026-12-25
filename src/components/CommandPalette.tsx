@@ -12,6 +12,9 @@ import {
   Library,
   FlaskConical,
   Boxes,
+  ChevronsLeftRight,
+  ChevronsRightLeft,
+  MapPin,
   ClipboardList,
   GitBranch,
   LineChart,
@@ -22,17 +25,12 @@ import {
   Spline,
   CornerDownLeft,
   BookOpenText,
-  Coins,
-  Flame,
   GitCompareArrows,
   Maximize,
+  Droplets,
   Pin,
   Plus,
-  Scale,
   Table2,
-  Thermometer,
-  Waves,
-  Workflow,
   type LucideIcon,
 } from 'lucide-react';
 import { useStore } from '@/store';
@@ -40,16 +38,17 @@ import { navigate } from '@/router';
 import { RUNBOOK_STATUS_LABEL } from '@/data/labels';
 import { strainWords } from '@/lib/catalogues';
 import { RAIL, SUB_VIEWS } from '@/data/nav';
-import { streamName, streamRef, unitRef } from '@/lib/sheet';
+import { streamName, streamRef, unitRef, type SheetUnit } from '@/lib/sheet';
 import { lensesOf } from '@/workspace/lens';
+import { askAbout } from '@/workspace/bits';
 import { LENSES, day } from '@/workspace/Chrome';
-import { useSheet, type Lens } from '@/workspace/state';
+import { openLoop } from '@/workspace/LoopPanel';
+import { useScale } from '@/workspace/scale/store';
+import { useSheet } from '@/workspace/state';
 import { goSheet } from './Shell';
 import { cx } from './ui';
 
 const GROUP_WORDS: Record<Item['group'], string> = { Sheet: 'On the sheet', Navigate: 'Navigate', Actions: 'Actions', Ask: 'Ask' };
-
-const LENS_ICON: Record<Lens, LucideIcon> = { process: Workflow, temperature: Thermometer, flow: Waves, duty: Flame, cost: Coins, evidence: Scale };
 
 interface Item {
   id: string;
@@ -79,18 +78,31 @@ function scoreItem(query: string, it: Item): number {
   return Math.max(direct, viaAlias);
 }
 
+/** How well a name answers what was typed: whole, from its start, from the start of a word, anywhere, or word by word. */
 function score(query: string, label: string): number {
-  if (!query) return 1;
-  const q = query.toLowerCase();
+  const q = query.trim().toLowerCase();
+  if (!q) return 1;
   const l = label.toLowerCase();
   if (l === q) return 100;
   if (l.startsWith(q)) return 80;
+  if (l.includes(` ${q}`)) return 70;
   if (l.includes(q)) return 60;
-  // subsequence (fuzzy)
-  let qi = 0;
-  for (let i = 0; i < l.length && qi < q.length; i++) if (l[i] === q[qi]) qi++;
-  return qi === q.length ? 30 : 0;
+  return q.includes(' ') && q.split(/\s+/).every((w) => l.includes(w)) ? 50 : 0;
 }
+
+/** Whether the typed letters stand in a name in order: a second look, for a slip of the hand, when nothing holds the word itself. */
+function loosely(query: string, it: Item): boolean {
+  const q = query.trim().toLowerCase();
+  return [it.label, ...(it.aliases ?? [])].some((name) => {
+    let at = 0;
+    for (const c of name.toLowerCase()) if (c === q[at]) at++;
+    return at === q.length;
+  });
+}
+
+/** What an exchanger does to the process, by the sign of its duty, so a person finds "a cooler" by that word. */
+const works = (u: SheetUnit): string | null =>
+  ['exchanger', 'condenser', 'heater'].includes(u.symbol) && typeof u.duty?.value === 'number' && u.duty.value !== 0 ? (u.duty.value < 0 ? 'cooler' : 'heater') : null;
 
 export function CommandPalette() {
   const open = useStore((s) => s.ui.paletteOpen);
@@ -136,18 +148,23 @@ export function CommandPalette() {
     const command = (id: string, icon: LucideIcon, label: string, hint: string, run: () => void, aliases?: string[]): Item => ({ id: `sh-${id}`, group: 'Sheet', label, hint, aliases, icon, run: () => goSheet(run) });
     const away = lensesOf(sheet, report);
     return [
-      ...sheet.units.map((u): Item => ({ id: `u-${u.id}`, group: 'Sheet', label: `${u.id}: ${u.type}`, hint: sheet.areas.find((a) => a.id === u.area)?.label ?? 'unit', aliases: [u.id], icon: Boxes, run: go(unitRef(u.id)) })),
+      ...sheet.units.map((u): Item => ({ id: `u-${u.id}`, group: 'Sheet', label: `${u.id}: ${u.type}`, hint: [sheet.areas.find((a) => a.id === u.area)?.label ?? 'unit', works(u)].filter(Boolean).join(', '), aliases: [u.id, works(u) ?? ''].filter(Boolean), icon: Boxes, run: go(unitRef(u.id)) })),
       ...sheet.streams.map((x): Item => ({ id: `st-${x.key}`, group: 'Sheet', label: `Stream ${streamName(x)}`, hint: `${x.from ?? 'outside'} → ${x.to ?? 'outside'}`, aliases: [x.id ?? '', x.name ?? ''].filter(Boolean), icon: GitBranch, run: go(streamRef(x.key)) })),
       ...sheet.areas.map((a): Item => ({ id: `ar-${a.id}`, group: 'Sheet', label: a.label, hint: `${a.unitIds.length} units: ${a.leading.join(', ')}`, icon: SheetIcon, run: () => goSheet(() => s().goScope({ area: a.id, grouped: s().scope.grouped }, { sel: null, frame: 'fit' })) })),
+      ...sheet.loops.map((l): Item => ({ id: `lo-${l.id}`, group: 'Sheet', label: l.label, hint: `${l.kind} utility, ${l.users.length} units`, aliases: ['utility', 'utilities'], icon: Droplets, run: () => goSheet(() => openLoop(l)) })),
       ...(runs ?? []).flatMap((r): Item[] => (r.sff ? [{ id: `run-${r.id}`, group: 'Sheet', label: sheetScenarios?.find((x) => x.id === r.scenarioId)?.title ?? sheetRecords?.find((x) => x.id === r.sff!.recordId)?.title ?? r.plant, hint: `run ${r.id.slice(0, 6)}, ${day(r.at)}`, aliases: [r.id], icon: LineChart, run: () => goSheet(() => void s().open(r.sff!.recordId)) }] : [])),
       command('probe', Spline, 'Probe: how are two things related?', 'P', () => s().setTool('probe'), ['related', 'relationship', 'between']),
       command('compare', GitCompareArrows, 'Compare with another run', 'C', () => s().set({ drawer: 'runs', choosing: true })),
-      command('draft', Plus, 'New scenario from this run', 'propose changes, then run', () => s().set({ reviewing: true, sideOpen: true, side: 'inspector' }), ['change', 'draft', 'what if']),
+      ...(sheet.runnable ? [command('draft', Plus, 'New scenario from this run', 'propose changes, then run', () => s().set({ reviewing: true, sideOpen: true, side: 'inspector' }), ['change', 'draft', 'what if'])] : []),
+      command('ask', Sparkles, 'Ask Postdoc about what is on the sheet', 'A', askAbout, ['question', 'postdoc']),
       command('streams', Table2, 'Stream table', 'S', () => s().set({ drawer: 'streams' })),
       command('pins', Pin, 'Pins', 'places kept with the project', () => s().set({ drawer: 'pins' })),
       command('sources', BookOpenText, 'What this record rests on', 'sources', () => s().set({ drawer: 'sources' }), ['evidence', 'assumptions', 'provenance']),
+      command('wider', ChevronsLeftRight, 'Look wider: past the plant’s fence', 'W', () => void useScale.getState().open({ way: 'out' }), ['scale', 'outward', 'site', 'earth', 'zoom out', 'context']),
+      command('closer', ChevronsRightLeft, 'Look closer into what is selected', 'D', () => void useScale.getState().open({ way: 'in' }), ['scale', 'inside', 'construction', 'contents', 'zoom in', 'molecule']),
+      command('around', MapPin, 'Add what stands round the plant', 'a site, a city, a watershed or the weather, from a source', () => useScale.getState().write(), ['context', 'site', 'location', 'weather', 'watershed']),
       command('whole', Maximize, 'Whole plant', 'fit the drawing', () => s().goScope({ area: null, grouped: s().scope.grouped }, { sel: null, frame: 'fit' }), ['overview', 'zoom out']),
-      ...LENSES.filter((l) => !away[l.id]).map((l) => command(`lens-${l.id}`, LENS_ICON[l.id], `Show ${l.label.toLowerCase()}`, `lens, ${LENSES.indexOf(l) + 1}`, () => s().set({ lens: l.id }))),
+      ...LENSES.filter((l) => !away[l.id]).map((l) => command(`lens-${l.id}`, l.icon, `Show ${l.label.toLowerCase()}`, `lens, ${LENSES.indexOf(l) + 1}`, () => s().set({ lens: l.id }))),
     ];
   }, [sheet, report, runs, sheetRecords, sheetScenarios, project, sheetProject]);
 
@@ -180,18 +197,19 @@ export function CommandPalette() {
         icon: r.icon,
         run: () => navigate(r.to),
       })),
-      { id: 'n-ing', group: 'Navigate', label: 'Intake — ingest board', hint: 'what is queued, fetched, failed', aliases: ['ingest', 'library ingest', 'fetch'], icon: Library, run: () => navigate('/intake/ingest') },
-      { id: 'n-cmp', group: 'Navigate', label: 'Proforma — compare scenarios', aliases: ['compare', 'simulate compare'], icon: LineChart, run: () => navigate('/biorepo/compare') },
+      { id: 'n-ing', group: 'Navigate', label: 'Intake: ingest board', hint: 'what is queued, fetched, failed', aliases: ['ingest', 'library ingest', 'fetch'], icon: Library, run: () => navigate('/intake/ingest') },
+      { id: 'n-cmp', group: 'Navigate', label: 'Proforma: compare scenarios', aliases: ['compare', 'simulate compare'], icon: LineChart, run: () => navigate('/biorepo/compare') },
       { id: 'n-set', group: 'Navigate', label: 'Settings', icon: SettingsIcon, run: () => navigate('/settings/appearance') },
-      { id: 'n-arch', group: 'Navigate', label: 'Architecture — the named components', hint: 'what every name means', aliases: ['components', 'names', 'glossary', 'vocabulary', 'map'], icon: Boxes, run: () => navigate('/settings/architecture') },
+      { id: 'n-arch', group: 'Navigate', label: 'Architecture: the named components', hint: 'what every name means', aliases: ['components', 'names', 'glossary', 'vocabulary', 'map'], icon: Boxes, run: () => navigate('/settings/architecture') },
       { id: 'n-abt', group: 'Navigate', label: 'About & colophon', icon: SettingsIcon, run: () => navigate('/settings/about') },
     ];
     for (const p of papers) {
       nav.push({
         id: `p-${p.id}`,
         group: 'Navigate',
-        label: `${p.id} — ${p.title}`,
+        label: p.title || p.id,
         hint: p.year !== null ? `${p.year} · paper` : 'paper',
+        aliases: [p.id],
         icon: Library,
         run: () => navigate(`/biorepo/paper/${p.id}`),
       });
@@ -254,7 +272,7 @@ export function CommandPalette() {
       {
         id: 'a-review',
         group: 'Actions',
-        label: 'Open Guild — start a review session',
+        label: 'Open Guild and start a review session',
         hint: `${records.filter((r) => r.status === 'unverified').length} unverified`,
         run: () => navigate('/guild'),
       },
@@ -306,11 +324,8 @@ export function CommandPalette() {
   const results = useMemo(() => {
     // With nothing typed the list opens on the sheet's commands and places; its many units and streams wait for a word.
     const pool = query.trim() ? [...onSheet, ...items] : [...onSheet.filter((i) => i.id.startsWith('sh-')), ...items];
-    const best = pool
-      .map((it) => ({ it, s: scoreItem(query, it) }))
-      .filter((x) => x.s > 0)
-      .sort((a, b) => b.s - a.s)
-      .slice(0, 30);
+    const held = pool.map((it) => ({ it, s: scoreItem(query, it) })).filter((x) => x.s > 0);
+    const best = (held.length ? held : pool.filter((it) => loosely(query, it)).map((it) => ({ it, s: 1 }))).sort((a, b) => b.s - a.s).slice(0, 30);
     // Each group stands once, the one with the best match first.
     const order = [...new Set(best.map((x) => x.it.group))];
     const scored = order.flatMap((g) => best.filter((x) => x.it.group === g).map((x) => x.it));

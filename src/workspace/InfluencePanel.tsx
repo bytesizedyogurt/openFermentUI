@@ -1,0 +1,292 @@
+// "Did this affect my run?", answered as far as the record goes. Three rungs, each with its own mark and its own words:
+// the two are physically connected; the executed model read the one for the other; two comparable runs show the effect.
+// A mark says how a rung stands by its shape as well as its tone: a full disc for yes, a struck one for no, a broken one
+// for not known. Every word and number is the service's, read from the record, so it answers with Postdoc away.
+import { useEffect, useState, type ReactNode } from 'react';
+import { ArrowRight, Loader2 } from 'lucide-react';
+import { cx } from '@/components/ui';
+import { getInfluence, type Influence as Answer, type InfluenceRun, type InfluenceStanding, type InfluenceStep } from '@/lib/influence';
+import { parseRef, targetOf, unitRef, type FlowsheetSheet } from '@/lib/sheet';
+import { valueAt } from './bits';
+import { showChange, showValue, words } from './format';
+import { owned } from './held';
+import { exists, useSheet } from './state';
+
+/** Answers by record and pair. A record never changes, and a later run can add a comparison, so an answer is read again after a while. */
+const read = new Map<string, { at: number; answer: Answer }>();
+const FRESH_FOR = 60_000;
+
+/** The answer for one pair. A changed pair aborts the call before it, and an answer that comes late for another pair is left. */
+export function useInfluence(recordId: string, of: string, on: string) {
+  const project = useSheet((s) => s.project);
+  const runs = useSheet((s) => s.runs?.length ?? 0);
+  const key = JSON.stringify([project, runs, recordId, of, on]);
+  const [got, setGot] = useState<{ key: string; answer: Answer | null; problem: string | null }>({ key: '', answer: null, problem: null });
+  const [again, setAgain] = useState(0);
+  useEffect(() => {
+    const kept = read.get(key);
+    if (kept && Date.now() - kept.at < FRESH_FOR) {
+      setGot({ key, answer: kept.answer, problem: null });
+      return;
+    }
+    const ac = new AbortController();
+    getInfluence(recordId, of, on, ac.signal)
+      .then((answer) => {
+        read.set(key, { at: Date.now(), answer });
+        if (!ac.signal.aborted) setGot({ key, answer, problem: null });
+      })
+      .catch((e: unknown) => {
+        if (!ac.signal.aborted) setGot({ key, answer: null, problem: e instanceof Error ? e.message : String(e) });
+      });
+    return () => ac.abort();
+    // `key` names the pair, the record and the project.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, again]);
+  const now = got.key === key ? got : null;
+  return { answer: now?.answer ?? null, problem: now?.problem ?? null, retry: () => { setGot({ key: '', answer: null, problem: null }); setAgain((n) => n + 1); } };
+}
+
+const RUNG: Record<InfluenceStep['kind'], { title: string; mark: ReactNode }> = {
+  connected: {
+    title: 'A physical connection',
+    mark: (
+      <>
+        <circle cx={7.6} cy={13} r={2.6} />
+        <circle cx={18.4} cy={13} r={2.6} />
+        <path d="M10.2 13h5.6" />
+      </>
+    ),
+  },
+  used: {
+    title: 'An input the model used',
+    mark: (
+      <>
+        <path d="M14 7.6h4.4v10.8H14" />
+        <path d="M6.6 13h8M12 10.2l2.8 2.8-2.8 2.8" />
+      </>
+    ),
+  },
+  demonstrated: {
+    title: 'An effect shown by comparable runs',
+    mark: (
+      <>
+        <path d="M9 18.2v-5M13.4 18.2V7.8M7 18.2h9" />
+        <path d="M18.6 12V7.4M16.9 9l1.7-1.7L20.3 9" />
+      </>
+    ),
+  },
+};
+const SAYS: Record<InfluenceStep['standing'], string> = { yes: 'Yes', no: 'No', unknown: 'Not known' };
+
+/** A rung's mark in the shape its standing gives it. */
+function Mark({ kind, standing }: { kind: InfluenceStep['kind']; standing: InfluenceStep['standing'] }) {
+  return (
+    <svg width={26} height={26} viewBox="0 0 26 26" className={cx('block shrink-0', standing === 'yes' ? 'text-violet' : 'text-ink-soft')} aria-hidden>
+      <circle cx={13} cy={13} r={12} fill={standing === 'yes' ? 'currentColor' : 'rgb(var(--surface-1))'} stroke="currentColor" strokeWidth={1.4} strokeDasharray={standing === 'unknown' ? '3 3' : undefined} />
+      <g fill="none" stroke={standing === 'yes' ? 'rgb(var(--surface-1))' : 'currentColor'} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+        {standing === 'unknown' ? <path d="M10.2 10.4a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1-1.4 2M13 18.1v.1" /> : RUNG[kind].mark}
+        {standing === 'no' && <path d="M4.8 21.2L21.2 4.8" stroke="currentColor" />}
+      </g>
+    </svg>
+  );
+}
+
+const VERDICT: Record<InfluenceStanding, { tag: string; look: string }> = {
+  demonstrated: { tag: 'Demonstrated', look: 'bg-violet text-surface-1 border-violet' },
+  used: { tag: 'Used', look: 'bg-violet-wash text-violet border-violet' },
+  connected: { tag: 'Connected', look: 'bg-surface-1 text-ink border-ink/60' },
+  excluded: { tag: 'Excluded', look: 'bg-surface-1 text-ink border-ink/60 line-through decoration-1' },
+  unknown: { tag: 'Not established', look: 'bg-surface-1 text-ink-soft border-ink/60 border-dashed' },
+};
+
+/** Whether `of` mattered to `on` in one record. Load it anywhere; it asks for itself. */
+export function Influence({ of, on, recordId, dense }: { of: string; on: string; recordId: string; dense?: boolean }) {
+  const { answer, problem, retry } = useInfluence(recordId, of, on);
+  if (problem)
+    return (
+      <div className="text-[13px] leading-[19px]" role="alert" data-testid="influence">
+        <p>{problem}</p>
+        <button type="button" className="btn btn-sm mt-2" onClick={retry}>
+          Try again
+        </button>
+      </div>
+    );
+  if (!answer)
+    return (
+      <p className="text-[13px] leading-[19px] text-ink-soft flex items-center gap-2 py-1" aria-live="polite" data-testid="influence" data-loading="true">
+        <Loader2 size={14} className="animate-spin shrink-0" aria-hidden /> Reading the record and its comparable runs
+      </p>
+    );
+  return <Shown a={answer} recordId={recordId} dense={!!dense} />;
+}
+
+const sentences = (text: string) => text.split(/(?<=[.!?])\s+(?=[A-Z])/);
+
+function Shown({ a, recordId, dense }: { a: Answer; recordId: string; dense: boolean }) {
+  const v = VERDICT[a.verdict.standing];
+  // The verdict says again what its rungs say; each sentence is read once, on its own rung.
+  const said = sentences(a.verdict.words).filter((x) => !a.steps.some((s) => s.words.includes(x)));
+  const last = a.steps.find((s) => s.words === a.lastVerified);
+  return (
+    <div data-testid="influence" data-standing={a.verdict.standing} aria-live="polite">
+      <span className={cx('inline-block rounded border px-1.5 text-[11.5px] leading-[18px] font-semibold', v.look)}>{v.tag}</span>
+      <h3 className={cx('font-semibold text-balance mt-1.5', dense ? 'text-[14.5px] leading-[20px]' : 'text-[16px] leading-[22px]')}>{a.verdict.title}</h3>
+      {said.length > 0 && <p className="mt-1 text-[13px] leading-[19px]">{said.join(' ')}</p>}
+      <ol className="mt-3" aria-label="How far the record goes">
+        {a.steps.map((s, i) => (
+          <Rung key={s.kind} s={s} next={a.steps[i + 1]} recordId={recordId} on={a.on.ref} />
+        ))}
+      </ol>
+      <dl className="mt-1 border-t border-line pt-2.5 text-[12.5px] leading-[18px] space-y-1.5">
+        <div>
+          <dt className="inline font-semibold">Last verified step: </dt>
+          <dd className="inline">{last ? RUNG[last.kind].title.replace(/^A/, 'a') : a.lastVerified}</dd>
+        </div>
+        {a.missing && (
+          <div>
+            <dt className="inline font-semibold">What is missing: </dt>
+            <dd className="inline">{a.missing.charAt(0).toLowerCase() + a.missing.slice(1)}</dd>
+          </div>
+        )}
+      </dl>
+      <Settle a={a} recordId={recordId} />
+    </div>
+  );
+}
+
+function Rung({ s, next, recordId, on }: { s: InfluenceStep; next?: InfluenceStep; recordId: string; on: string }) {
+  const set = useSheet((x) => x.set);
+  const here = useSheet((x) => x.sheet?.recordId === recordId);
+  const light = here ? s.refs.map((r) => targetOf(r)).filter((r): r is string => !!r) : [];
+  return (
+    <li
+      className="grid grid-cols-[26px_minmax(0,1fr)] gap-x-2.5"
+      data-testid={`influence-${s.kind}`}
+      data-standing={s.standing}
+      onMouseEnter={() => light.length && set({ pointed: light })}
+      onMouseLeave={() => light.length && set({ pointed: [] })}
+    >
+      <span className="flex flex-col items-center">
+        <Mark kind={s.kind} standing={s.standing} />
+        {next && <span className={cx('flex-1 w-0 min-h-[10px] my-1 border-l-[1.5px]', next.standing === 'yes' ? 'border-violet' : 'border-dashed border-ink/40')} aria-hidden />}
+      </span>
+      <div className="pb-3">
+        <div className="flex items-baseline justify-between gap-2 text-[13px] leading-[20px] pt-[3px]">
+          <span className="font-semibold">{RUNG[s.kind].title}</span>
+          <span className={cx('shrink-0', s.standing === 'yes' ? 'text-violet font-semibold' : 'text-ink-soft')}>{SAYS[s.standing]}</span>
+        </div>
+        <p className="text-[12.5px] leading-[18px]">{s.words}</p>
+        {s.runs.length > 0 && <Runs list={s.runs} held={s.standing === 'no'} recordId={recordId} on={on} />}
+      </div>
+    </li>
+  );
+}
+
+/** How many runs stand open under a rung; the rest wait behind a button. */
+const FEW = 3;
+
+/** The runs behind a demonstration: what each set the input to, what it gave, and by how much that differs from the run it is set against. Each opens its comparison. */
+function Runs({ list, held, recordId, on }: { list: InfluenceRun[]; held: boolean; recordId: string; on: string }) {
+  const units = useSheet((s) => s.units);
+  const startCompare = useSheet((s) => s.startCompare);
+  const [all, setAll] = useState(false);
+  const recordOf = (runId: string | null) => list.find((r) => r.runId === runId)?.recordId ?? null;
+  const say = (q: InfluenceRun['setTo'], ref?: string) => words(showValue({ ...q, ref }, units));
+  return (
+    <div className="mt-1.5 rounded-md border border-line divide-y divide-line">
+      <ul className="divide-y divide-line">
+        {(all ? list : list.slice(0, FEW)).map((r) => {
+          const base = r.against ? recordOf(r.against) : null;
+          const row = (
+            <>
+              <span className="min-w-0">
+                <span className="block truncate" title={r.title}>
+                  <span className="font-num">{r.runId.slice(0, 6)}</span> <span className="text-ink-soft">{r.recordId === recordId ? 'the run on this sheet' : r.title}</span>
+                </span>
+                <span className="block text-ink-soft">
+                  set to <span className="font-num text-ink">{say(r.setTo)}</span>, gave <span className="font-num text-ink">{say(r.gave, on)}</span>
+                </span>
+              </span>
+              {r.against && r.change && typeof r.change.value === 'number' && (
+                <span className="text-right whitespace-nowrap">
+                  <span className={cx('block font-num font-semibold', held ? 'text-ink-soft' : 'text-violet')}>{held ? 'held still' : words(showChange(r.change.value, r.change.unit, units))}</span>
+                  <span className="block text-ink-soft">
+                    from <span className="font-num">{r.against.slice(0, 6)}</span>
+                  </span>
+                </span>
+              )}
+            </>
+          );
+          const look = 'w-full grid grid-cols-[minmax(0,1fr)_auto] gap-2 px-2 py-1.5 text-left text-[12px] leading-[17px]';
+          return (
+            <li key={r.runId}>
+              {base && r.recordId ? (
+                <button type="button" className={cx(look, 'hover:bg-ink/[0.05]')} onClick={() => void startCompare(base, r.recordId!)} title={`Compare it with run ${r.against!.slice(0, 6)} on the sheet`} data-testid="influence-run">
+                  {row}
+                </button>
+              ) : (
+                <div className={look}>{row}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {list.length > FEW && (
+        <button type="button" className="w-full min-h-[26px] px-2 text-left text-[12px] text-ink-soft hover:text-ink hover:bg-ink/[0.05]" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? 'Show fewer' : `Show ${list.length - FEW} more runs`}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Opens an input's editor where the person can see what it drives. */
+async function tryChange(key: string, ref: string | null) {
+  const s = useSheet.getState();
+  s.set({ side: 'inspector', sideOpen: true, reviewing: false });
+  if (ref) await s.investigate(ref);
+  s.set({ editing: key });
+}
+
+/** Opens the panel's own list of the inputs of the thing it stands on, and gives it the keyboard. */
+function openInputs(ref: string) {
+  const s = useSheet.getState();
+  s.set({ side: 'inspector', sideOpen: true, reviewing: false });
+  s.goTo(ref);
+  requestAnimationFrame(() => {
+    const title = document.querySelector<HTMLButtonElement>('#try-a-change > button');
+    if (title?.getAttribute('aria-expanded') === 'false') title.click();
+    title?.focus({ preventScroll: true });
+    requestAnimationFrame(() => title?.parentElement?.scrollIntoView({ block: 'start' }));
+  });
+}
+
+/** The one thing to do next that would settle what the record leaves open. */
+function nextStep(a: Answer, sheet: FlowsheetSheet): { label: string; run: () => void } | null {
+  const s = useSheet.getState();
+  const [, used, shown] = a.steps;
+  if (a.verdict.standing === 'excluded') {
+    const held = used?.refs.find((r) => valueAt(sheet, r));
+    return held ? { label: `Show ${owned(sheet, held)} in the run`, run: () => void s.investigate(held) } : null;
+  }
+  if (shown?.standing === 'yes' || !sheet.runnable) return null;
+  const v = valueAt(sheet, a.of.ref);
+  const key = v?.settable ?? (a.of.ref.startsWith('run-input:') ? a.of.ref.slice('run-input:'.length) : null);
+  if (key) return { label: `Try a change to ${v ? owned(sheet, a.of.ref) : a.of.label}`, run: () => void tryChange(key, v ? a.of.ref : null) };
+  const p = parseRef(a.of.ref);
+  if (v) return { label: `See what sets ${owned(sheet, a.of.ref)}`, run: () => void s.investigate(a.of.ref) };
+  const free = p?.kind === 'unit' && sheet.units.find((u) => u.id === p.id)?.values.some((x) => x.settable);
+  return free && exists(sheet, unitRef(p.id)) ? { label: `Try a change to one of ${p.id}’s inputs`, run: () => openInputs(unitRef(p.id)) } : null;
+}
+
+function Settle({ a, recordId }: { a: Answer; recordId: string }) {
+  const sheet = useSheet((s) => s.sheet);
+  const does = sheet?.recordId === recordId ? nextStep(a, sheet) : null;
+  if (!does) return null;
+  return (
+    <button type="button" className="btn btn-sm mt-3 !h-auto min-h-[30px] !whitespace-normal text-left" onClick={does.run} data-testid="influence-settle">
+      {does.label} <ArrowRight size={13} className="shrink-0" aria-hidden />
+    </button>
+  );
+}
+

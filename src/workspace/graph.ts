@@ -1,6 +1,6 @@
 // Walking the sheet's connections: neighbours, the way up or down from a stream or a unit, a recycle, a constituent.
 // Each walk reads the record's own streams and answers what to light on the drawing, with words for where it stopped.
-import { parseRef, streamName, streamRef, unitRef, type FlowsheetSheet, type SheetStream } from '@/lib/sheet';
+import { loopOf, loopRef, parseRef, streamName, streamRef, unitRef, type FlowsheetSheet, type SheetStream } from '@/lib/sheet';
 import { plural } from './format';
 
 export interface Walk {
@@ -31,9 +31,16 @@ export function areasAt(sheet: FlowsheetSheet, ref: string | null): string[] {
   return [...new Set(units.map((u) => sheet.units.find((x) => x.id === u)?.area).filter((a): a is string => !!a))];
 }
 
+/** Whether a loop's drawing holds an object: the loop itself, its supplier and its users. */
+export function onLoop(sheet: FlowsheetSheet, loop: string | null | undefined, ref: string): boolean {
+  const l = loopOf(sheet, loop);
+  return !!l && (ref === loopRef(l.id) || ref === unitRef(l.supplier ?? '') || l.users.some((u) => ref === unitRef(u.unitId)));
+}
+
 /** Where an object stands when the open view leaves it out; empty when it is on the drawing. A closed area stands for its units, and hides the streams that stay inside it. */
-export function outside(sheet: FlowsheetSheet, open: { area: string | null; grouped: boolean }, ref: string | null): string[] {
+export function outside(sheet: FlowsheetSheet, open: { area: string | null; grouped: boolean; loop?: string | null }, ref: string | null): string[] {
   const at = areasAt(sheet, ref);
+  if (open.loop) return ref && onLoop(sheet, open.loop, ref) ? [] : at;
   if (open.area !== null) return at.includes(open.area) ? [] : at;
   if (!open.grouped || !ref?.startsWith('stream:')) return [];
   const st = streamByKey(sheet, ref.slice(7));

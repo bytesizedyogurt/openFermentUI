@@ -1,6 +1,7 @@
 // What a person's work adds to the drawing: drafts, differences between two runs, findings and pins, by ref.
-import { streamValue, type FlowsheetSheet, type SheetUnit } from '@/lib/sheet';
-import { num, show, showChange, words, type Units } from './format';
+import { loopOf, streamValue, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
+import { num, showChange, words, type Units } from './format';
+import { inputShown } from './inputs';
 import { parameterTarget, type Badge } from './lens';
 import type { Change, changedInputs, Comparison, Lens, FlowBasis } from './state';
 
@@ -11,7 +12,6 @@ export interface Marks {
   set: Map<string, string[]>;
   finding: Set<string>;
   pinned: Set<string>;
-  unitsOf: Map<string, SheetUnit[]>;
   /** Which of a probe's paths stands on the sheet. */
   pathShown: number;
 }
@@ -21,6 +21,12 @@ const STILL = 1e-5;
 
 export const changed = (a: number, b: number) => Math.abs(b - a) > STILL * Math.max(Math.abs(a), Math.abs(b), 1e-12);
 
+/** A unit's heat duty, whose sign says which way the heat goes. Going the same way in both runs, it is compared by its size, so more cooling reads as more. */
+export function dutySizes(a: SheetValue, b: SheetValue): { from: number; to: number; way: 'heating' | 'cooling' } | null {
+  if (!/:(derived\.duty|result\.Duty)$/.test(a.ref) || typeof a.value !== 'number' || typeof b.value !== 'number' || a.value * b.value <= 0) return null;
+  return { from: Math.abs(a.value), to: Math.abs(b.value), way: a.value > 0 ? 'heating' : 'cooling' };
+}
+
 function badge(from: number, to: number, unit: string, units: Units): Badge | null {
   if (!changed(from, to)) return null;
   const up = to > from;
@@ -29,10 +35,36 @@ function badge(from: number, to: number, unit: string, units: Units): Badge | nu
   return { text, tone: 'plain', mark: up ? '▲' : '▼' };
 }
 
+/** Two records of one plant, whose tags name the same equipment. */
+export const samePlant = ({ base, other }: Pick<Comparison, 'base' | 'other'>) => base.plant !== null && base.plant === other.plant;
+
+/** What a loop's drawing writes under a lens, by ref. A duty is written by its size, since the loop tells its direction. */
+function writtenOn(sheet: FlowsheetSheet, loop: string, lens: Lens): Map<string, SheetValue> {
+  const l = loopOf(sheet, loop);
+  if (!l || lens === 'cost' || lens === 'evidence') return new Map();
+  const by = {
+    process: [l.load, l.supply, l.return, ...l.users.flatMap((u) => [u.duty, u.flow])],
+    temperature: [l.supply, l.return],
+    flow: l.users.map((u) => u.flow),
+    duty: [l.load, ...l.users.map((u) => u.duty)],
+  }[lens];
+  return new Map(by.filter((v): v is SheetValue => !!v).map((v) => [v.ref, v]));
+}
+
 /** The differences the lens can show beside equipment and pipes, from the baseline to the alternative. */
-export function diffsOf(c: Comparison | null, lens: Lens, basis: FlowBasis, units: Units): Map<string, Badge> {
+export function diffsOf(c: Comparison | null, lens: Lens, basis: FlowBasis, units: Units, loop?: string | null): Map<string, Badge> {
   const out = new Map<string, Badge>();
-  if (!c) return out;
+  if (!c || !samePlant(c)) return out;
+  if (loop && lens !== 'cost') {
+    const other = writtenOn(c.other, loop, lens);
+    for (const [ref, a] of writtenOn(c.base, loop, lens)) {
+      const b = other.get(ref);
+      if (typeof a.value !== 'number' || typeof b?.value !== 'number' || a.unit !== b.unit) continue;
+      const m = a.unit === 'K' ? badge(a.value, b.value, a.unit, units) : badge(Math.abs(a.value), Math.abs(b.value), a.unit, units);
+      if (m) out.set(ref, m);
+    }
+    return out;
+  }
   const field = lens === 'temperature' ? 'temperature' : basis;
   if (lens === 'process' || lens === 'temperature' || lens === 'flow') {
     const other = new Map(c.other.streams.map((s) => [s.key, s]));
@@ -52,7 +84,8 @@ export function diffsOf(c: Comparison | null, lens: Lens, basis: FlowBasis, unit
       const a = lens === 'cost' ? u.costs.installed : u.duty;
       const b = lens === 'cost' ? t?.costs.installed : t?.duty;
       if (typeof a?.value !== 'number' || typeof b?.value !== 'number') continue;
-      const m = badge(a.value, b.value, a.unit, units);
+      const size = dutySizes(a, b);
+      const m = badge(size?.from ?? a.value, size?.to ?? b.value, a.unit, units);
       if (m) out.set(`unit:${u.id}`, m);
     }
   }
@@ -64,27 +97,16 @@ type Differing = ReturnType<typeof changedInputs>;
 /** What was set differently, by the unit or stream it belongs to. */
 function setOn(inputs: Differing, units: Units): Map<string, string[]> {
   const out = new Map<string, string[]>();
-  const say = (v: Differing[number]['a'], unit: string) => (typeof v === 'number' ? show(v, unit, units) : { text: String(v), unit: '' });
   for (const i of inputs) {
     if (!i.target) continue;
-    const [a, b] = [say(i.a, i.unit), say(i.b, i.unit)];
+    const [a, b] = [i.a, i.b].map((value) => inputShown(value, i, units));
     out.set(i.target, [...(out.get(i.target) ?? []), `${a.unit === b.unit ? a.text : words(a)} → ${words(b)}`]);
   }
   return out;
 }
 
 export function marksOf(sheet: FlowsheetSheet, changes: Change[], diff: Map<string, Badge>, pinned: Set<string>, pathShown: number, inputs: Differing, units: Units): Marks {
-  const unitsOf = new Map<string, SheetUnit[]>();
-  const cost = (u: SheetUnit) => (typeof u.costs.installed?.value === 'number' ? u.costs.installed.value : 0);
-  for (const a of sheet.areas) {
-    const mine = sheet.units.filter((u) => u.area === a.id);
-    // The marks on a closed area's face: one of each symbol, the costliest first.
-    const sorted = [...mine].sort((x, y) => cost(y) - cost(x));
-    const seen = new Set<string>();
-    const first = sorted.filter((u) => !seen.has(u.symbol) && seen.add(u.symbol));
-    unitsOf.set(a.id, [...first, ...sorted.filter((u) => !first.includes(u))]);
-  }
   const finding = new Set<string>();
   for (const f of sheet.findings) if (f.status !== 'pass') [...f.unitIds.map((u) => `unit:${u}`), ...f.streamKeys.map((k) => `stream:${k}`)].forEach((r) => finding.add(r));
-  return { draft: new Set(changes.map((c) => parameterTarget(c.key, sheet)).filter((x): x is string => !!x)), diff, set: setOn(inputs, units), finding, pinned, unitsOf, pathShown };
+  return { draft: new Set(changes.map((c) => parameterTarget(c.key, sheet)).filter((x): x is string => !!x)), diff, set: setOn(inputs, units), finding, pinned, pathShown };
 }

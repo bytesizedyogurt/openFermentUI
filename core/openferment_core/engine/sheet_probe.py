@@ -2,15 +2,17 @@
 streams, in a loop, on parallel branches, through a utility or an input both
 rest on, or by nothing the record shows. The streams the file lists are the
 only pipes read; a utility is a duty written on a unit, and what the record
-leaves out is said in `limits`. Two equal numbers are never a relation.
+leaves out is said in `limits`. Two units on one heating or cooling loop have
+it named in `loop`, whatever else joins them. Two equal numbers are never a relation.
 """
 from __future__ import annotations
 
 from collections import deque
 
-from ..models import (ProbeBranch, ProbeEnd, ProbeFollowUp, ProbePath, ProbeQuantity, ProbeResult, ProbeShared)
+from ..models import (ProbeBranch, ProbeEnd, ProbeFollowUp, ProbeLoop, ProbePath, ProbeQuantity, ProbeResult, ProbeShared)
 from .sheet import Read, Resolved, find, humanised, number
-from .sheet_trace import draft, fmt, inputs_of, rests_on, said, _param_ref
+from .sheet_loops import PIPES, Loop, common_loop, role_of
+from .sheet_trace import draft, inputs_of, rests_on, said, _param_ref
 
 MAX_PATHS = 4
 MAX_NAMED = 6
@@ -108,6 +110,8 @@ def _nodes(read: Read, at: Resolved) -> set[str]:
     if at.target.startswith("area:"):
         area = next(a for a in read.sheet.areas if a.id == at.target[5:])  # type: ignore[index]
         return {f"unit:{u}" for u in area.unitIds}
+    if at.target.startswith("loop:"):
+        return {f"unit:{u}" for u in read.loops[at.target[5:]].members}
     return {at.target}
 
 
@@ -138,6 +142,13 @@ def _behind(read: Read, ref: str) -> set[str]:
     return seen - {ref}
 
 
+def _utility(read: Read, agent: str, words: str) -> ProbeShared:
+    """One heating or cooling agent both ends use, under the ref of what its supplier gives."""
+    held = next((v for u, x in read.units.items() if agent in x.supplies and (v := read.values.get(f"unit:{u}:utility.{agent}"))), None)
+    return ProbeShared(label=humanised(agent), value=held.value if held else None, unit=held.unit if held else "", ref=held.ref if held else None,
+                       kind="utility", words=words)
+
+
 def _shared_utilities(read: Read, a: str, b: str) -> list[ProbeShared]:
     """The utilities two units both touch, heat first, then electricity."""
     ua, ub = read.units[a], read.units[b]
@@ -154,11 +165,7 @@ def _shared_utilities(read: Read, a: str, b: str) -> list[ProbeShared]:
                          f"{u.id} takes {q} of heat from it" if u.heat[agent] > 0 else f"{u.id} gives {q} of heat to it")
         if makers and a not in makers and b not in makers:
             parts.append(f"{_listed(makers)} suppl{'ies' if len(makers) == 1 else 'y'} it")
-        maker = makers[0] if makers else None
-        ref = f"unit:{maker}:utility.{agent}" if maker else None
-        held = read.values.get(ref) if ref else None
-        out.append(ProbeShared(label=humanised(agent), value=held.value if held else None, unit=held.unit if held else "", ref=ref if held else None,
-                               kind="utility", words=f"{'; '.join(parts)}. The file writes {name} as a duty on each unit and draws no pipe for it."))
+        out.append(_utility(read, agent, f"{'; '.join(parts)}. The file writes {name} as a duty on each unit and draws no pipe for it."))
     for agent in read.power_agents:
         refs = [next((r for r in (f"unit:{u}:utility.{agent}", f"unit:{u}:utility.{agent} (produced)")
                       if r in read.values and number(read.values[r].value)), None) for u in (a, b)]
@@ -255,17 +262,68 @@ def _limits(read: Read) -> list[str]:
     return out
 
 
+def _open_ended(read: Read) -> set[str]:
+    """The units with a stream whose other end is a unit the file does not list."""
+    return {f"unit:{u}" for s in read.streams.values() for u in (s.source, s.sink)
+            if (s.source and s.source not in read.units) or (s.sink and s.sink not in read.units) if u in read.units}
+
+
+def _loop_of(read: Read, at: Resolved) -> Loop | None:
+    return read.loops[at.target[5:]] if at.target and at.target.startswith("loop:") else None
+
+
+def _beside_loop(read: Read, graph: _Graph, loop: Loop, other: Resolved, nodes: set[str]) -> dict:
+    """How a loop relates to something else on the sheet: a unit that stands
+    on it, another loop, or something the streams tie to one of its units."""
+    label = loop.shown.label  # type: ignore[union-attr]
+    said_so = label[:1].lower() + label[1:]
+    second = _loop_of(read, other)
+    if second is not None:
+        both = sorted(loop.members & second.members)
+        if not both:
+            return {"relation": "none", "title": "No unit stands on both loops", "noPath": "disconnected",
+                    "words": f"The file writes no unit that uses or supplies both {loop.name} and {second.name}."}
+        one = both[0]
+        return {"relation": "shared", "title": f"{_listed(both)} stand{'s' if len(both) == 1 else ''} on both loops",
+                "words": f"{role_of(loop, one)}. {role_of(second, one)}." + (f" {len(both)} units stand on both." if len(both) > 1 else "") + f" {PIPES}"}
+    units = {n[5:] for n in nodes if n.startswith("unit:")}
+    on = sorted(units & loop.members)
+    if len(units) == 1 and len(nodes) == 1 and on:
+        verb = "supplies" if any(u.id == on[0] for u in loop.makers) else "draws on"
+        shown = loop.shown
+        return {"relation": "shared", "title": f"{on[0]} {verb} the {said_so}", "words": f"{role_of(loop, on[0])}. {PIPES}",
+                "shared": [_utility(read, loop.agent, f"{role_of(loop, on[0])}. {PIPES}")],
+                "loop": ProbeLoop(id=shown.id, label=shown.label, words=f"{shown.supplierWords} {shown.words}")}  # type: ignore[union-attr]
+    if on:
+        return {"relation": "shared", "title": f"{_listed(on)} in {_short(read, other)} stand{'s' if len(on) == 1 else ''} on the {said_so}",
+                "words": f"{'. '.join(role_of(loop, u) for u in on)}. {PIPES}"}
+    members, name = {f"unit:{u}" for u in loop.members}, _short(read, other)
+    ways = [(w, d) for w, d in ((graph.shortest(sorted(members), nodes, set(), set()), "out"), (graph.shortest(sorted(nodes), members, set(), set()), "in")) if w]
+    first_words = f"The file writes no {loop.name} on {name}." if units else f"{name} is a stream of the plant's material."
+    if not ways:
+        lost = any(_open_ended(read) & (group | set(graph.reach(group, graph.next)) | set(graph.reach(group, graph.back))) for group in (nodes, members))
+        more = " A stream near one of them names a unit the file does not list, so a tie beyond it is open." if lost else ""
+        return {"relation": "none", "title": f"No tie between {name} and the {said_so}", "words": f"{first_words} No stream joins it to a unit on the loop.{more}",
+                "noPath": "missing-data" if lost else "disconnected"}
+    way, direction = min(ways, key=lambda x: len(x[0]))
+    near = _name(read, way[0] if direction == "out" else way[-1])
+    path = _path(read, way, "a-to-b")
+    return {"relation": "series", "title": f"{name} meets the {said_so} at {near}", "way": (way, direction),
+            "words": f"{first_words} The nearest unit on the loop is {near}. {path.words} {role_of(loop, near)}."}
+
+
+def _short(read: Read, at: Resolved) -> str:
+    if at.target is None or at.target.startswith(("area:", "loop:")):
+        return at.label
+    return _name(read, at.target)
+
+
 def probed(read: Read, a: str, b: str) -> ProbeResult:
     at_a, at_b = find(read, a), find(read, b)
     graph = _Graph(read)
     na, nb = _nodes(read, at_a), _nodes(read, at_b)
 
-    def short(at: Resolved) -> str:
-        if at.target is None or at.target.startswith("area:"):
-            return at.label
-        return _name(read, at.target)
-
-    ta, tb = short(at_a), short(at_b)
+    ta, tb = _short(read, at_a), _short(read, at_b)
     ends = {"a": ProbeEnd(ref=a, label=at_a.label, target=at_a.target), "b": ProbeEnd(ref=b, label=at_b.label, target=at_b.target)}
     with read.lock:
         inputs = _shared_inputs(read, at_a, at_b)
@@ -274,19 +332,30 @@ def probed(read: Read, a: str, b: str) -> ProbeResult:
     utilities = _shared_utilities(read, *units) if len(units) == 2 and units[0] != units[1] else []
     shared = inputs + utilities
     limits = _limits(read)
+    on_loop = common_loop(read, *units) if len(units) == 2 and units[0] != units[1] else None
     follow: list[tuple[str, str]] = []
     if inputs or (_is_value(at_a) and _is_value(at_b)):
         follow.append(("shared-assumption", "Which assumption do they share?"))
 
     def result(relation: str, title: str, words: str, **more) -> ProbeResult:
+        more.setdefault("loop", on_loop)
         return ProbeResult(a=ends["a"], b=ends["b"], relation=relation, title=title, words=words + entering, shared=shared, limits=limits,  # type: ignore[arg-type]
                            followUps=[ProbeFollowUp(id=i, label=w) for i, w in dict(follow).items()], **more)  # type: ignore[arg-type]
 
+    first, second = _loop_of(read, at_a), _loop_of(read, at_b)
+    if (first or second) and first is not second and na and nb:
+        found = _beside_loop(read, graph, first, at_b, nb) if first else _beside_loop(read, graph, second, at_a, na)  # type: ignore[arg-type]
+        relation, title, words, way = found.pop("relation"), found.pop("title"), found.pop("words"), found.pop("way", None)
+        shared += found.pop("shared", [])
+        if way is not None:
+            outward = (way[1] == "out") == bool(first)  # whether the way runs from a to b
+            found["paths"] = [_path(read, way[0], "a-to-b" if outward else "b-to-a")]
+        return result(relation, title, words, **found)
     if a == b or (na and na & nb):
         if a == b:
             return result("same", f"Both are {at_a.label}", "Both ends name one thing.")
         if na == nb:
-            return result("same", f"Both stand on {ta}", f"{at_a.label} and {at_b.label} are read from one {at_a.target.partition(':')[0]}.")  # type: ignore[union-attr]
+            return result("same", f"Both stand on {f'the {ta[:1].lower()}{ta[1:]}' if first else ta}", f"{at_a.label} and {at_b.label} are read from one {at_a.target.partition(':')[0]}.")  # type: ignore[union-attr]
         inner, outer = (ta, tb) if len(na) < len(nb) else (tb, ta)
         return result("same", f"{inner} stands in {outer}", f"{inner} is one of the units drawn in {outer}.")
     if not na or not nb:
@@ -353,8 +422,7 @@ def probed(read: Read, a: str, b: str) -> ProbeResult:
         return result("parallel", title, words, split=split, join=join, branches=branches, branchWords=branch_words)
 
     # nothing joins them along the streams
-    lost = {f"unit:{u}" for s in read.streams.values() for u in (s.source, s.sink)
-            if (s.source and s.source not in read.units) or (s.sink and s.sink not in read.units) if u in read.units}
+    lost = _open_ended(read)
     around = [graph.reach(set(n) | set(u) | set(d), graph.next) | graph.reach(set(n) | set(u) | set(d), graph.back) for n, u, d in zip((na, nb), ups, downs)]
     alone = [_name(read, n) for t in (na, nb) for n in t if n.startswith("unit:") and not graph.next[n] and not graph.back[n]]
     makers = [n[5:] for t in (na, nb) if len(t) == 1 for n in t if n.startswith("unit:") and read.units[n[5:]].supplies]

@@ -54,7 +54,7 @@ Option 3.
 ## Consequences
 
 - Departures from the reference image, each because the record holds no such thing: the share bar
-  under a traced value (no record states shares of a duty), a numbered run ("RUN 024"; a run is named
+  under a traced value (drawn since ADR-020, where a loop's recorded users give the share), a numbered run ("RUN 024"; a run is named
   by its id and title), and a drawn heat-integration subsystem (a plant whose record has one draws
   it). The lens control carries six lenses where the image shows three.
 - A record with no run reads, traces and probes, and says why it cannot run.

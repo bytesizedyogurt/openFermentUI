@@ -9,9 +9,8 @@
 // streams in flight are held here once, by turn id, so `isAsking` and
 // `stopAsk` answer for every surface.
 //
-// NO FALLBACK when it fails: a convincing fake standing in for a broken
-// service is the one outcome worth avoiding, because everything looks like it
-// is working. When nothing answers at all, the question never reached a
+// NO FALLBACK when it fails: every answer on the page is the service's own.
+// When nothing answers at all, the question never reached a
 // service: its turn is taken back, and the conversation with it when it was
 // begun for this question, and `ended` says `unreachable` so the surface can
 // put the question back in its box.
@@ -45,23 +44,26 @@ export function stopAsk(turnId: string): void {
 
 /** What a turn was asked about, to ask it again: the refs the service read, and none of the values it read then. */
 export const contextAgain = (context: TurnContext | null | undefined): AskContext | null =>
-  context ? { flowsheetId: context.flowsheetId, refs: context.refs.map((r) => r.ref), trace: context.trace, probe: context.probe } : null;
+  context ? { flowsheetId: context.flowsheetId, refs: context.refs.map((r) => r.ref), trace: context.trace, probe: context.probe, ...(context.on ? { on: context.on } : {}) } : null;
 
 /**
  * Ask one question, in the conversation named or in a new one titled by it.
  * `context` is what the person points at on a sheet, refs alone: the service
- * reads it from its own record and the turn keeps what it read. `onReached` is
- * called as the service is heard from.
+ * reads it from its own record and the turn keeps what it read. `shown` is the
+ * same as the person saw it on their labels, which the turn wears until the
+ * service says what it read. `onReached` is called as the service is heard from.
  */
 export function startAsk({
   text,
   conversationId,
   context,
+  shown,
   onReached,
 }: {
   text: string;
   conversationId?: string | null;
   context?: AskContext | null;
+  shown?: TurnContext | null;
   onReached?: () => void;
 }): Asked {
   const store = useStore.getState();
@@ -81,8 +83,7 @@ export function startAsk({
     status: 'running',
     by,
     artifactIds: [],
-    // The service says what the question points at as it takes the turn.
-    context: null,
+    context: shown ?? null,
   });
   return { conversationId: convId, turnId, ended: follow(text, convId, turnId, by, ac, context ?? null, onReached) };
 }
@@ -126,7 +127,7 @@ async function follow(
     if (err instanceof PostdocDown) {
       const health = await postdocHealth().catch(() => null);
       if (health === null) {
-        // Nothing answers: not a failed answer, an unasked question.
+        // Nothing answers, so the question was never asked.
         useStore.getState().dropLiveTurn(convId, turnId);
         return { status: 'unreachable' };
       }
@@ -137,7 +138,7 @@ async function follow(
       status: 'failed',
       error: {
         message: 'The request to Postdoc failed.',
-        remedy: 'Check the service log — it will name what went wrong.',
+        remedy: 'Check the service log: it names what went wrong.',
       },
     });
     return { status: 'failed', health: null };

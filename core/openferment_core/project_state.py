@@ -4,8 +4,9 @@ stage 2; ADR-001, ADR-005).
 Depositions, measured evidence, runbooks adopted from a draft and every
 runbook's lock, the parameter panel's overrides, the fits chosen for a
 scenario's inputs, the scenarios made in Proforma, the trains built in
-pureOS's Builder, Postdoc's Live conversations, and what people pinned on a
-flowsheet's sheet with the views they saved. Until stage 2 each was the
+pureOS's Builder, Postdoc's Live conversations, what people pinned on a
+flowsheet's sheet with the views they saved, and what stands round the plant
+(a site, a city, a watershed, the weather). Until stage 2 each was the
 browser's own, in IndexedDB, so two devices disagreed about one project. Each
 is now rows of its table under the project; a page loads them all from
 `GET /api/state` and writes one at a time, and the browser keeps only the
@@ -14,7 +15,8 @@ writes the service has not yet acknowledged.
 A row holds what the page sent, in the shape the page's generated types give
 it (`src/api/types.gen.ts`), and each kind has its model in models.py (alpha
 2.2 E.0b): a deposition, measured evidence, a runbook, a Proforma scenario,
-a train the Builder saved, an override, a lock, a Live conversation, a pin. What is
+a train the Builder saved, an override, a lock, a Live conversation, a pin, a
+context record. What is
 checked here is what makes a row a row: a known kind, an id of the right
 shape that the value repeats, a value that reads as its kind's model, a size
 a page can send, and, once a runbook is locked, predictions and measures
@@ -75,6 +77,7 @@ from .basis import EstimateRefused, refuse_estimates
 from .db import models as t
 from .db import rows
 from .models import (
+    ContextRecord,
     Deposition,
     LiveConversation,
     MeasuredEvidence,
@@ -160,11 +163,13 @@ KINDS: dict[str, Kind] = {
         Kind("trains", t.trains, "pureos", columns=lambda v: {"kind": "made"},
              where=lambda: [t.trains.c.kind == "made"]),
         Kind("pins", t.pins, "proforma"),
+        Kind("contexts", t.contexts, "proforma"),
     )
 }
-# A deposition and a measurement are records of the bench: no model's
-# estimate enters them (ADR-006).
-RECORD_KINDS = ("depositions", "measuredEvidence")
+# A deposition and a measurement are records of the bench, and a context
+# record is what a person read at a source: no model's estimate enters them
+# (ADR-006).
+RECORD_KINDS = ("depositions", "measuredEvidence", "contexts")
 # Three kinds keep their own tables' shapes: a lock is (runbook, hash, when),
 # the overrides of one scope are one row per key, and a Live conversation is
 # Postdoc's own, kept as a conversation and its turns (postdoc/conversations.py):
@@ -188,6 +193,7 @@ READERS: dict[str, tuple[TypeAdapter[Any], str]] = {
     "scenarios": (TypeAdapter(ProformaScenario), "a Proforma scenario"),
     "trains": (TypeAdapter(TrainMade), "a train the Builder saved"),
     "pins": (TypeAdapter(Pin), "a pin"),
+    "contexts": (TypeAdapter(ContextRecord), "a context record"),
     LOCKS: (TypeAdapter(RunbookLock), "a lock"),
     OVERRIDES: (TypeAdapter(Override), "an override"),
     CONVERSATIONS: (TypeAdapter(LiveConversation), "a Live conversation"),
@@ -457,6 +463,7 @@ def state() -> ProjectState:
         conversations=[c for body in held[CONVERSATIONS]
                        if (c := read(CONVERSATIONS, str(body.get("id")), body)) is not None],
         pins=[row for _, row in read_all("pins")],
+        contexts=[row for _, row in read_all("contexts")],
         depositedBy=held[MAKERS],
         refused=refused,
     )

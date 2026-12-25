@@ -5,8 +5,8 @@
 // page adopts from a draft, promotes or opens to revise, and every runbook's
 // lock, the parameter panel's overrides, the fits chosen for a scenario's
 // inputs, the scenarios made in Proforma, the trains built in pureOS's
-// Builder, Postdoc's Live conversations, and what people pinned on a
-// flowsheet's sheet load from `GET /api/state` when a project opens, and
+// Builder, Postdoc's Live conversations, what people pinned on a
+// flowsheet's sheet, and the records of what stands round a plant load from `GET /api/state` when a project opens, and
 // every change is sent one row at a time. The browser keeps only
 // the rows the service has not yet acknowledged: an outbox, saved with the
 // preferences (durable.ts), so a deposition at the bench survives a reload
@@ -16,6 +16,7 @@
 // named in `refused` while the rest load. What it answers is the generated
 // `ProjectState` (alpha 2.2 E.11), each row served as kept.
 import type { components } from '@/api/types.gen';
+import type { ContextRecord } from './contexts';
 import type { LiveConversation } from './postdoc';
 import { ServiceDown, ServiceRefused, call } from './http';
 
@@ -40,7 +41,10 @@ type StateKept = components['schemas']['StateKept'];
  * service writes from its rows' makers and no page sends (project_state.py `MAKERS`); and the rows the service keeps
  * that do not read as their kind, each with why.
  */
-export type ProjectState = components['schemas']['ProjectState'];
+export type ProjectState = components['schemas']['ProjectState'] & {
+  /** The site, the city, the weather round a plant, each from a source a person named (lib/contexts.ts). */
+  contexts: ContextRecord[];
+};
 
 /**
  * What a person keeps from a flowsheet's sheet, by ref and with no value copied: a `pin`, what they pointed at with a
@@ -62,6 +66,7 @@ export const EMPTY_STATE: ProjectState = {
   trains: {},
   conversations: [],
   pins: [],
+  contexts: [],
   depositedBy: {},
   refused: [],
 };
@@ -105,6 +110,7 @@ function rowsOf(state: ProjectRows): Record<StateKind, Map<string, unknown>> {
     trains: entries(state.trains),
     conversations: byId(state.conversations, (c) => c.id),
     pins: byId(state.pins, (p) => p.id),
+    contexts: byId(state.contexts ?? [], (c) => c.id),
   };
 }
 
@@ -155,6 +161,7 @@ export function applyEntries(state: ProjectState, entries: OutboxEntry[]): Proje
     trains: record('trains'),
     conversations: list('conversations'),
     pins: list('pins'),
+    contexts: list('contexts'),
   };
 }
 
@@ -162,7 +169,9 @@ export function applyEntries(state: ProjectState, entries: OutboxEntry[]): Proje
  * The Live conversations a page holds once a project's rows load: those the
  * page started first, then every one the service keeps, newest first. The
  * service keeps every conversation, so the page holds every one too, and a
- * link to the oldest opens it.
+ * link to the oldest opens it. Each turn's status is the service's: a turn
+ * it is answering reads `running`, and one nobody is answering any longer
+ * reads `interrupted` (postdoc/conversations.py).
  */
 export function conversationsHeld(saved: LiveConversation[], current: LiveConversation[]): LiveConversation[] {
   const ids = new Set(current.map((c) => c.id));

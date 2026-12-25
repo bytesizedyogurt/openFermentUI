@@ -1,0 +1,69 @@
+# ADR-020 — One continuous view: utility loops, the influence ladder, and scales
+
+- **Status**: accepted (the owner's holiday brief of December 2026; the owner may reverse it)
+- **Date**: 2026-12-25
+
+## Context
+
+The flowsheet workspace (ADR-019) opens a project on its plant. The owner's second brief asks for one
+experience on it: click a cooler's duty and see which inputs explain it, hold that result while looking
+outward at the site and inward at a stream's property, ask whether either mattered to the run, change an
+input, compare on the same drawing, and return to the first result in one action. Three things were
+missing: a drawing of a utility service, which the record writes as duties with no pipes; an answer to
+"did this affect my run?" that keeps a connection, a used input and a shown effect apart; and a way to
+look at the plant at other sizes that says whose record each view comes from.
+
+## Options considered
+
+1. **Zoom the schematic.** A magnified symbol tells nothing new, and the brief says so.
+2. **Fill the missing scales with general knowledge**: pipe schedules, site layouts, molecular pictures.
+   Every one would read as the project's own record.
+3. **A ladder of views the service builds from what is recorded**, with context a person keeps and
+   general references told apart from both, and gaps said in words.
+
+## Decision
+
+Option 3.
+
+- **Loops.** `engine/sheet_loops.py` reads each heating or cooling agent as a loop: its supplier, its
+  users with their recorded duties, and, where the record's own streams give the agent's enthalpy rise,
+  the flow each user's duty implies. A loop has refs (`loop:<agent>`, `loop:<agent>:load`, …) and is
+  traced, probed and pinned like anything else. The drawing says that the file holds no pipes for it.
+- **Influence.** `GET /api/flowsheets/{id}/influence` answers for any two refs with three steps, always
+  in this order: a physical connection, an input the executed model used, an effect shown by runs that
+  differ in that input alone. It names the last step the record establishes and the link that is
+  missing. An effect is shown by two runs that were both solved again: a run read as its package built
+  it differs from any solved run by the solving alone, so such a pair is listed and settles nothing.
+  "Excluded" needs the record to establish it: a complete parameter list with no such input and the
+  fixed value that stands in its place, or runs that change the input and give the value back the same
+  to one part in a million million. Code computes the verdict.
+- **Scales.** `GET /api/flowsheets/{id}/scales` gives a ladder of stops on four paths (site,
+  construction, contents, calculation), each with its length where one is recorded, its source and its
+  standing: this project's record, a context record a person keeps, a general reference, or a typical
+  structure. Stops the record cannot support are listed with the reason. The browser draws each in
+  metres on a logarithmic ruler, and says "schematic" where no length exists.
+- **Context records.** A project keeps records of its site and surroundings (`openferment.contexts`,
+  migration 0012) with their source, date, extent and readings, each marked verified or assumed by a
+  person. They never enter a run, and no model writes one.
+- **General references** live in one file (`engine/scale_references.json`, read by `scale_references.py`) with a source, an address and
+  the date read for every number. They are definitions and standards, and count as software in the
+  sense of the execution prompt's §1 item 7, as unit factors do.
+- **Left open.** Two parts of the design have no service side yet: an answer that carries a proposed
+  change for the open run's inputs, and an influence tool Postdoc can call. The browser shows a proposal
+  when an answer carries one, and today none does; the influence ladder works on the sheet with Postdoc
+  offline, since code computes it (`docs/PROGRESS.md`, Known debts).
+
+## Consequences
+
+- A share of a loop's load is now the record's to give, so the share bar ADR-019 left out stands under a
+  cooler's duty.
+- A unit with no recorded sizes has a short ladder. No pipe in these records states a diameter, so no
+  pipe is drawn to scale.
+- A demonstration costs a run. The answer names the run that would settle a question.
+- No dependency is added.
+
+## Revisit condition
+
+The owner declines it; a record begins to state pipes, a plot plan or a site; a second reader needs
+context records to feed a run, which takes a decision of its own; or the typical structures grow past a
+handful and want a store.

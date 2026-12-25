@@ -1,0 +1,348 @@
+// The things a drawing is made of: a pipe, a unit, a closed area, the end of a stream, and the marks laid over them.
+// Each is drawn from the plan's places and one lens's words, and redraws alone when what it says of itself changes.
+import { memo } from 'react';
+import { cx } from '@/components/ui';
+import { Equipment, EquipmentNozzles } from './Equipment';
+import { plural } from './format';
+import { longestRun, pathOf, type Box, type Pt } from './layout';
+import type { Badge, LensView } from './lens';
+import type { Marks } from './marks';
+import { arrowSize, chipWidth, drawnWidth, endMid, overUnit, pickOf, unitWords, type Callout, type Label } from './place';
+import { CAPTION } from './overview';
+import { LINK_H, TAG_GAP, type PlanNode, type PlanPipe } from './plan';
+import { CHAR, LEADING } from './text';
+
+const toneClass: Record<Badge['tone'], string> = {
+  in: 'of-badge-in',
+  out: 'of-badge-out',
+  plain: 'of-badge-plain',
+  person: 'of-badge-plain',
+  measured: 'of-badge-plain',
+  estimate: 'of-badge-plain',
+  package: 'of-badge-quiet',
+  missing: 'of-badge-quiet',
+};
+
+export function Chip({ x, y, s, badge, kind }: { x: number; y: number; s: number; badge: Badge; kind?: string }) {
+  const text = `${badge.mark ? `${badge.mark} ` : ''}${badge.text}`;
+  const w = chipWidth(badge) * s;
+  return (
+    <g className={cx('of-badge', kind ?? toneClass[badge.tone])} transform={`translate(${x - w / 2} ${y})`}>
+      <rect width={w} height={21 * s} rx={5 * s} />
+      <text x={w / 2} y={14.6 * s} fontSize={12 * s} textAnchor="middle">
+        {text}
+      </text>
+      {badge.share !== undefined && <rect className="of-badge-track" x={0} y={23.5 * s} width={w} height={3 * s} rx={1.5 * s} />}
+      {badge.share !== undefined && <rect className="of-badge-bar" x={0} y={23.5 * s} width={Math.max(1.5 * s, w * badge.share)} height={3 * s} rx={1.5 * s} />}
+    </g>
+  );
+}
+
+/** What was set differently between two runs, over the unit or the pipe it belongs to. */
+export function SetChip({ x, y, s, texts, side = 0 }: { x: number; y: number; s: number; texts: string[]; /** Which way it runs from x: left, right or both. */ side?: -1 | 0 | 1 }) {
+  const text = `${texts[0]}${texts.length > 1 ? `, ${texts.length - 1} more` : ''}`;
+  return <Chip x={x + side * (text.length * 3.3 + 7) * s} y={y} s={s} badge={{ text, tone: 'plain' }} kind="of-badge-set" />;
+}
+
+function Arrow({ at, dx, dy, size, colour }: { at: Pt; dx: number; dy: number; size: number; colour: string }) {
+  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+  return <path d={`M0 0L${-size * 1.5} ${-size * 0.72}L${-size * 1.18} 0L${-size * 1.5} ${size * 0.72}Z`} transform={`translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${angle})`} fill={colour} />;
+}
+
+interface PipeProps {
+  pipe: PlanPipe;
+  view: LensView;
+  label?: Label;
+  s: number;
+  dim?: boolean;
+  lit?: boolean;
+  selected?: boolean;
+  violet?: boolean;
+  proposed?: boolean;
+  /** An input of its stream differs between two compared runs. */
+  outlined?: boolean;
+  far: boolean;
+  /** Drawn over the others, for the pipe a person points at. */
+  raised?: boolean;
+}
+
+/** Every pipe carries a margin in the paper's colour, so one that crosses over another leaves a gap in it. */
+export const Pipe = memo(function Pipe({ pipe, view, label, s, dim, lit, selected, violet, proposed, outlined, far, raised }: PipeProps) {
+  const look = view.look(pipe);
+  // The pipe runs on behind the bodies it joins, which are opaque there.
+  const pts = pipe.points;
+  const d = pathOf(pts, pipe.line ? 14 : 9);
+  const colour = violet ? 'rgb(var(--violet))' : look.colour;
+  const width = Math.max(drawnWidth(look.width, s), selected || lit || raised ? Math.max(5 * Math.sqrt(s), drawnWidth(look.width, s) + 1.6) : 0);
+  const run = longestRun(pts);
+  const end = pts[pts.length - 1];
+  const before = pts[pts.length - 2] ?? end;
+  const size = arrowSize(width, s, far);
+  // A pipe that ends at equipment stops at its flange; one that runs on into another carries no arrow there.
+  const back = pipe.to.startsWith('end:') ? 1 : 5;
+  const len = Math.hypot(end.x - before.x, end.y - before.y) || 1;
+  const tip = { x: end.x - ((end.x - before.x) / len) * back, y: end.y - ((end.y - before.y) / len) * back };
+  const at = { x: (run.a.x + run.b.x) / 2, y: (run.a.y + run.b.y) / 2 };
+  const mid = run.length > (pipe.line ? 130 : 190) ? { x: at.x + (Math.sign(run.b.x - run.a.x) * size) / 2, y: at.y + (Math.sign(run.b.y - run.a.y) * size) / 2 } : null;
+  return (
+    <g className={cx('of-pipe', dim && 'of-dim')} data-pick={raised ? undefined : pickOf(pipe)} data-pipe={raised ? undefined : pipe.id} data-testid={raised ? undefined : 'sheet-pipe'} pointerEvents={raised ? 'none' : undefined}>
+      <path d={d} fill="none" stroke="rgb(var(--sheet))" strokeWidth={width + 7 * Math.sqrt(s)} />
+      {outlined && <path className="of-set" d={d} strokeWidth={width + 7 * Math.sqrt(s)} />}
+      {selected && <path d={d} fill="none" stroke={violet ? 'rgb(var(--violet) / 0.2)' : 'rgb(var(--ink) / 0.16)'} strokeWidth={width + 10 * Math.sqrt(s)} strokeLinejoin="round" />}
+      <path d={d} fill="none" stroke={colour} strokeWidth={width} strokeLinejoin="round" strokeDasharray={look.missing ? `${7 * s} ${6 * s}` : undefined} />
+      {pipe.streams.length > 1 && <path d={d} fill="none" stroke="rgb(var(--sheet))" strokeWidth={Math.max(1, width * 0.22)} />}
+      {/* A line of a utility stands for a duty: a fine light dash along it sets it apart from a pipe the file lists. */}
+      {pipe.line && !look.missing && <path className="of-service" d={d} strokeWidth={Math.max(1.1, width * 0.2)} strokeDasharray={`${3 * Math.sqrt(s)} ${7 * Math.sqrt(s)}`} />}
+      {pipe.to && <Arrow at={tip} dx={end.x - before.x || (end.y === before.y ? 1 : 0)} dy={end.y - before.y} size={size} colour={colour} />}
+      {mid && <Arrow at={mid} dx={run.b.x - run.a.x} dy={run.b.y - run.a.y} size={size} colour={colour} />}
+      {label && !raised && (
+        <text className={cx('of-pipe-label', selected && 'of-strong')} data-label="" x={label.x} y={label.y} fontSize={12 * s} textAnchor={label.anchor}>
+          {label.text}
+        </text>
+      )}
+      {proposed && <circle cx={at.x} cy={at.y} r={6 * s} fill="rgb(var(--violet))" stroke="rgb(var(--sheet))" strokeWidth={2 * s} />}
+      {!raised && <path d={d} fill="none" stroke="transparent" strokeWidth={Math.max(16, width + 10) * Math.max(1, s * 0.9)} />}
+    </g>
+  );
+});
+
+const cut = (text: string, room: number) => (text.length <= room ? text : `${text.slice(0, Math.max(1, room - 1))}…`);
+
+export interface Ports {
+  left: number[];
+  right: number[];
+}
+interface UnitProps {
+  node: PlanNode;
+  view: LensView;
+  s: number;
+  detail: 'full' | 'plain' | 'mark';
+  dim: boolean;
+  violet: boolean;
+  mark: Marks;
+  /** The plant with every unit open, too far off for words. */
+  far: boolean;
+  /** Named whatever the distance: selected, pointed at or lit. */
+  named: boolean;
+  /** The value being traced, over the unit it belongs to. */
+  lead: string | null;
+  ports?: Ports;
+}
+
+export const UnitNode = memo(function UnitNode({ node, view, s, detail, dim, violet, mark, far, named, lead, ports }: UnitProps) {
+  const u = node.unit!;
+  const { body } = node;
+  const k = node.scale ?? 1;
+  const cxm = body.x + body.w / 2;
+  const { tag, name } = unitWords(node, s, detail === 'full');
+  const set = mark.set.get(node.ref);
+  const said = !far || named || violet;
+  const chips = overUnit(node, view, mark, lead, s);
+  const top = chips.length ? chips[chips.length - 1].y : body.y;
+  // Marks flank the tag, and stay small beside the equipment from far off.
+  const near = Math.min(s, 1.8);
+  const level = tag.y + tag.h / 2;
+  return (
+    <g className={cx('of-unit', dim && 'of-dim', violet && 'of-violet')} data-pick={node.ref} data-testid="sheet-unit" data-unit={u.id}>
+      {node.user && !node.user.counted && name && (
+        <rect className="of-apart" x={name.box.x - 10 * s} y={top - 9 * s} width={name.box.w + 20 * s} height={name.box.y + name.box.h - top + 14 * s} rx={9 * s} strokeWidth={1.3 * s} strokeDasharray={`${5 * s} ${5 * s}`} />
+      )}
+      <rect x={body.x - 4} y={body.y - 4} width={body.w + 8} height={body.h + TAG_GAP + 4} fill="transparent" />
+      <g transform={`translate(${body.x} ${body.y})${k === 1 ? '' : ` scale(${k})`}`}>
+        <Equipment symbol={u.symbol} detail={detail} />
+        {ports && <EquipmentNozzles symbol={u.symbol} detail={detail} left={ports.left} right={ports.right} />}
+      </g>
+      {said && (
+        <g transform={`translate(${tag.x} ${tag.y})`} className="of-tag">
+          <rect width={tag.w} height={tag.h} rx={4 * s} />
+          <text x={tag.w / 2} y={14.2 * s} fontSize={12 * s} textAnchor="middle">
+            {u.id}
+          </text>
+        </g>
+      )}
+      {name && (
+        <text className="of-unit-name" fontSize={11.8 * s} textAnchor="middle">
+          {name.lines.map((l, i) => (
+            <tspan key={i} x={name.x} y={name.y + i * LEADING * s}>
+              {l}
+            </tspan>
+          ))}
+          {node.user?.words.map((l, i) => (
+            <tspan key={l} className="of-unit-note" x={name.x} y={name.y + (name.lines.length + i) * LEADING * s + 2 * s}>
+              {l}
+            </tspan>
+          ))}
+        </text>
+      )}
+      {set && <rect className="of-set" x={body.x - 8} y={body.y - 8} width={body.w + 16} height={body.h + 14} rx={8} strokeWidth={2 * s} />}
+      {said && chips.map((c, i) => <Chip key={i} x={c.x} y={c.y} s={s} badge={c.badge} kind={c.kind} />)}
+      {said && set && <SetChip x={cxm} y={top - 30 * s} s={s} texts={set} />}
+      {mark.draft.has(node.ref) && <rect className="of-proposed" x={body.x - 9} y={body.y - 9} width={body.w + 18} height={body.h + 18} rx={8} strokeWidth={2 * s} strokeDasharray={`${3 * s} ${4 * s}`} />}
+      {mark.finding.has(node.ref) && (
+        <path className="of-finding" transform={`translate(${said ? tag.x + tag.w + 12 * near : body.x + body.w} ${said ? level : body.y}) scale(${near})`} d="M0 -8L8 6H-8ZM0 -2.6V1.4M0 3.7V3.8" strokeWidth={1.4}>
+          <title>The format check has a finding here</title>
+        </path>
+      )}
+      {mark.pinned.has(node.ref) && <PinMark x={said ? tag.x - 14 * near : body.x - 12 * near} y={said ? level : body.y} s={near} />}
+    </g>
+  );
+});
+
+export const PinMark = ({ x, y, s }: { x: number; y: number; s: number }) => <path className="of-pinned" transform={`translate(${x} ${y}) scale(${s})`} d="M0 -7H10V7L5 3L0 7Z" />;
+
+export const AreaNode = memo(function AreaNode({ node, view, s, dim, violet, mark, onOpen }: Pick<UnitProps, 'node' | 'view' | 's' | 'dim' | 'violet' | 'mark'> & { onOpen: boolean }) {
+  const a = node.area!;
+  const { box } = node;
+  const badge = view.area(a);
+  const drafted = a.unitIds.some((u) => mark.draft.has(`unit:${u}`));
+  const differ = a.unitIds.filter((u) => mark.diff.has(`unit:${u}`)).length;
+  const set = a.unitIds.reduce((n, u) => n + (mark.set.get(`unit:${u}`)?.length ?? 0), 0);
+  const [left, wide] = [box.x + 18, box.w - 36];
+  // The title keeps clear of the arrow that opens the area.
+  const title = Math.min(15 * s, (wide - 26 * s) / (a.label.length * 0.55));
+  const sub = badge && differ ? Math.min(12 * s, wide / ((badge.text.length + 14) * 0.54)) : 12 * s;
+  const btn = 26 * s;
+  return (
+    <g className={cx('of-area', dim && 'of-dim', violet && 'of-violet')} data-pick={node.ref} data-enter={a.id} data-testid="sheet-area" data-area={a.id}>
+      <rect className="of-area-back" x={box.x + 6} y={box.y - 6} width={box.w} height={box.h} rx={12} />
+      <rect className="of-area-face" x={box.x} y={box.y} width={box.w} height={box.h} rx={12} />
+      {node.art && (
+        <>
+          <path className="of-area-floor" d={`M${left} ${box.y + box.h - CAPTION}H${left + wide}`} />
+          <g transform={`translate(${box.x + node.art.x} ${box.y + node.art.y}) scale(${node.art.k})`}>
+            <Equipment symbol={node.art.symbol} detail="full" />
+          </g>
+          <text className="of-area-sub" fontSize={11.8 * s} textAnchor="middle">
+            {!set && node.lines?.map((l, i) => (
+              <tspan key={i} x={box.x + box.w / 2} y={box.y + box.h - CAPTION / 2 + (4 + (i - (node.lines!.length - 1) / 2) * LEADING) * s}>
+                {l}
+              </tspan>
+            ))}
+          </text>
+        </>
+      )}
+      <text className="of-area-title" x={left} y={box.y + 13 + 13 * s} fontSize={title}>
+        {a.label}
+      </text>
+      <text className="of-area-sub" x={left} y={box.y + 13 + 30 * s} fontSize={sub}>
+        {badge ? <tspan className="of-strong">{`${badge.mark ? `${badge.mark} ` : ''}${badge.text}`}</tspan> : differ ? null : plural(a.unitIds.length, 'unit')}
+        {differ > 0 && <tspan className="of-differ">{`${badge ? ', ' : ''}${differ} ${differ === 1 ? 'differs' : 'differ'}`}</tspan>}
+      </text>
+      {badge?.share !== undefined && <rect className="of-badge-track" x={left} y={box.y + 13 + 36 * s} width={wide} height={3.5 * s} rx={1.7 * s} />}
+      {badge?.share !== undefined && <rect className="of-badge-bar" x={left} y={box.y + 13 + 36 * s} width={Math.max(1.5 * s, wide * badge.share)} height={3.5 * s} rx={1.7 * s} />}
+      {onOpen && (
+        <g className="of-area-open" data-open={a.id} transform={`translate(${box.x + box.w - btn - 7} ${box.y + 7})`}>
+          <title>{`Open ${a.label}`}</title>
+          <rect width={btn} height={btn} rx={6 * s} />
+          <path d={`M${8 * s} ${13 * s}H${18 * s}M${14 * s} ${9 * s}L${18 * s} ${13 * s}L${14 * s} ${17 * s}`} strokeWidth={1.7 * s} />
+        </g>
+      )}
+      {drafted && <rect className="of-proposed" x={box.x - 5} y={box.y - 5} width={box.w + 10} height={box.h + 10} rx={15} strokeWidth={2 * s} strokeDasharray={`${3 * s} ${4 * s}`} />}
+      {set > 0 && <rect className="of-set" x={box.x - 5} y={box.y - 5} width={box.w + 10} height={box.h + 10} rx={15} strokeWidth={2 * s} />}
+      {set > 0 && <SetChip x={box.x + box.w / 2} y={box.y + box.h - (node.art ? CAPTION / 2 + 10.5 * s : 24 * s)} s={s} texts={[set === 1 ? '1 input differs' : `${set} inputs differ`]} />}
+    </g>
+  );
+});
+
+export const EndNode = memo(function EndNode({ node, s, dim, far, reading, diff }: { node: PlanNode; s: number; dim: boolean; far: boolean; reading: string | null; diff?: Badge }) {
+  const { box } = node;
+  const incoming = node.side === 'in';
+  const one = node.streams?.length === 1;
+  if (node.kind === 'link') {
+    // An off-sheet link: a pennant that points the way the material goes, with the area at its other end. It grows with its words, away from its pipe, and is as long as the area's name under it, so that name ends before the pipe turns.
+    const h = Math.max(LINK_H, 18 * s);
+    const room = box.w + 24 * s;
+    const name = cut(node.label, Math.floor((room - 24 * s) / (12 * s * 0.6)));
+    const area = `${incoming ? 'from ' : 'to '}${node.toArea === 'site' ? 'Site and shared' : `Area ${node.toArea}`}`;
+    const w = Math.min(room, Math.max(area.length * CHAR * s, name.length * 12 * s * 0.6 + 26 * s));
+    const x = incoming ? box.x + box.w - w : box.x;
+    const y = box.y + (LINK_H - h) / 2;
+    return (
+      <g className={cx('of-link', dim && 'of-dim')} data-pick={node.ref} data-to={node.toArea} data-testid="sheet-link">
+        <path d={`M${x} ${y}H${x + w - h * 0.42}L${x + w} ${y + h / 2}L${x + w - h * 0.42} ${y + h}H${x}Z`} />
+        <text x={x + 8 * s} y={y + h / 2 + 4.2 * s} fontSize={12 * s}>
+          {name}
+        </text>
+        <text className="of-link-area" x={x + 1} y={y + h + 12.5 * s} fontSize={12 * s}>
+          {area}
+        </text>
+      </g>
+    );
+  }
+  const unresolved = node.streams?.some((x) => x.unresolved);
+  const edge = incoming ? box.x + box.w : box.x;
+  const x = incoming ? box.x + box.w - 12 : box.x + 14;
+  const mid = endMid(node);
+  const lines = node.lines ?? [];
+  const first = mid + (4 - ((lines.length - 1) * LEADING) / 2) * s;
+  return (
+    <g className={cx('of-end', dim && 'of-dim', unresolved && 'of-unresolved')} data-pick={one ? node.ref : `ends:${node.id}`} data-testid="sheet-end">
+      <rect x={box.x} y={Math.min(box.y, mid - 12) - 4} width={box.w} height={Math.max(box.h, 24) + 8} fill="transparent" />
+      {unresolved ? (
+        <text x={incoming ? edge - 4 : edge + 4} y={mid + 5} fontSize={14 * s} textAnchor={incoming ? 'end' : 'start'}>
+          ?
+        </text>
+      ) : (
+        <circle cx={edge} cy={mid} r={3.6 * Math.sqrt(s)} />
+      )}
+      {!far && (
+        <text x={x} y={first} fontSize={12 * s} textAnchor={incoming ? 'end' : 'start'}>
+          {lines.map((l, i) => (
+            <tspan key={i} x={x} dy={i ? LEADING * s : 0}>
+              {l}
+            </tspan>
+          ))}
+          {(diff || reading) && (
+            <tspan className={diff ? 'of-differ' : 'of-end-reading'} x={x} dy={LEADING * s}>
+              {diff ? `${diff.mark} ${diff.text}` : reading}
+            </tspan>
+          )}
+        </text>
+      )}
+    </g>
+  );
+});
+
+/** Corner brackets round a selection, clear of the equipment. */
+export function Brackets({ box, s, violet }: { box: Box; s: number; violet: boolean }) {
+  const p = 10;
+  const l = Math.min(15 * s, box.w / 3, box.h / 3);
+  const [x0, y0, x1, y1] = [box.x - p, box.y - p, box.x + box.w + p, box.y + box.h + 4];
+  return (
+    <g className={cx('of-brackets', violet && 'of-violet')} pointerEvents="none">
+      <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} />
+      <path
+        d={`M${x0} ${y0 + l}V${y0}H${x0 + l}M${x1 - l} ${y0}H${x1}V${y0 + l}M${x1} ${y1 - l}V${y1}H${x1 - l}M${x0 + l} ${y1}H${x0}V${y1 - l}`}
+        strokeWidth={3 * s}
+      />
+    </g>
+  );
+}
+
+/** A trace's numbered values beside what they belong to, with a leader to the exact point. */
+export function CalloutMark({ c, s }: { c: Callout; s: number }) {
+  return (
+    <g className="of-callout" pointerEvents="none" data-testid="sheet-callout">
+      {c.leader && (
+        <>
+          <path d={`M${c.leader[0].x} ${c.leader[0].y}L${c.leader[1].x} ${c.leader[1].y}`} strokeWidth={1.4 * s} />
+          <circle cx={c.leader[0].x} cy={c.leader[0].y} r={3 * s} />
+        </>
+      )}
+      <rect x={c.box.x} y={c.box.y} width={c.box.w} height={c.box.h} rx={6 * s} strokeWidth={1.4 * s} />
+      {c.rows.map((r, j) => (
+        <g key={r.n} transform={`translate(${c.box.x + (c.bare ? 14 + 21 * j : 14) * s} ${c.box.y + (c.bare ? 13 : 14 + 23 * j) * s}) scale(${s})`}>
+          <circle r={8.5} />
+          <text className="of-n" y={4} fontSize={11.5} textAnchor="middle">
+            {r.n}
+          </text>
+          {!c.bare && (
+            <text x={14} y={4.3} fontSize={12.5} style={c.colour ? { fill: c.colour } : undefined}>
+              {r.text}
+            </text>
+          )}
+        </g>
+      ))}
+    </g>
+  );
+}

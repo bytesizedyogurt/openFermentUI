@@ -122,6 +122,15 @@ saved share their tables with a study's scenario and a model's kept train; a pag
 id of one of those is refused in words naming it, and that row stays as its own door kept it (bug
 hunt H5-03).
 
+What stands round a plant is kept as a `ContextRecord` (kind `contexts`, migration 0012): its `kind`
+(`site`, `district`, `city`, `watershed`, `weather` or `region`), a name, the `source` it was read at with
+its address and date, the `scope` it speaks for, `readings` each with a unit and a period, a note, and
+`standing`, the person's word: `verified` when they checked it is this plant's, `assumed` when a study takes
+it for one. `span` is how far across it is, in mm, cm, m, km, in, ft or mi, and is left out when the source
+states no size. `latitude` and `longitude` come together, in degrees, north and east positive. A person
+keeps one through the page: no tool writes one, a model's estimate in one is refused, and no run reads one.
+`GET /api/flowsheets/{id}/scales` places them outward by span (`docs/api/sff.md`).
+
 A scope's overrides are one row a key (bug hunt H7-04). A page writes a scope with
 `PUT /api/state/overrides/{scope}`, `{by, value, base}`: `value` the scope's list as the page now
 holds it, `base` the list the page's view stood on (`[]` for a scope it held none of). The service

@@ -711,6 +711,103 @@ input[type='range'].touch-range::-moz-range-thumb {
   stroke: rgb(var(--ink) / 0.22);
   stroke-width: 1.4;
 }
+.of-area-floor {
+  fill: none;
+  stroke: rgb(var(--ink) / 0.16);
+  stroke-width: 1.4;
+}
+/* The way into a closed area, always in sight at the card's corner. */
+.of-area-open {
+  cursor: pointer;
+}
+.of-area-open rect {
+  fill: rgb(var(--ink) / 0.05);
+}
+.of-area-open path {
+  fill: none;
+  stroke: rgb(var(--ink-soft));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.of-area:hover .of-area-open rect {
+  fill: rgb(var(--ink) / 0.1);
+}
+.of-area-open:hover rect,
+.of-area .of-area-open:hover rect {
+  fill: rgb(var(--frame));
+}
+.of-area:hover .of-area-open path {
+  stroke: rgb(var(--ink));
+}
+.of-area .of-area-open:hover path {
+  stroke: rgb(var(--frame-ink));
+}
+/* A utility loop: lines that stand for duties, the values on them, and a unit outside the total. */
+.of-service {
+  fill: none;
+  stroke: rgb(var(--sheet) / 0.9);
+  stroke-linecap: round;
+}
+.of-apart {
+  fill: rgb(var(--ink) / 0.02);
+  stroke: rgb(var(--ink) / 0.38);
+}
+.of-sheet .of-unit-note {
+  fill: rgb(var(--ink-soft));
+  font-weight: 400;
+}
+.of-lit-end {
+  fill: none;
+  stroke: rgb(var(--ink) / 0.6);
+  pointer-events: none;
+}
+.of-loop-word {
+  cursor: pointer;
+  transition: opacity 160ms ease-out;
+}
+.of-loop-box {
+  fill: transparent;
+}
+.of-loop-word.of-over .of-loop-box {
+  fill: rgb(var(--ink) / 0.06);
+}
+.of-loop-word.of-on .of-loop-box {
+  fill: rgb(var(--violet) / 0.1);
+  stroke: rgb(var(--violet));
+}
+.of-loop-word text {
+  fill: rgb(var(--ink));
+  paint-order: stroke;
+  stroke: rgb(var(--sheet));
+  stroke-width: 3px;
+}
+.of-loop-word .of-loop-value {
+  font-weight: 650;
+}
+.of-sheet .of-loop-word .of-loop-small,
+.of-sheet .of-loop-word .of-loop-line,
+.of-sheet .of-loop-word .of-caps {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+.of-loop-word .of-loop-small,
+.of-loop-word .of-caps {
+  fill: rgb(var(--ink-soft));
+  font-weight: 400;
+}
+.of-loop-word .of-loop-line {
+  font-weight: 500;
+}
+.of-loop-word .of-caps {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.of-loop-word.of-dim {
+  opacity: 0.2;
+}
+.of-loop-leader {
+  fill: none;
+  stroke: rgb(var(--ink) / 0.5);
+}
 .of-frame text {
   fill: rgb(var(--ink));
   font-weight: 600;
@@ -854,7 +951,8 @@ input[type='range'].touch-range::-moz-range-thumb {
 .of-callout circle {
   fill: rgb(var(--violet));
 }
-.of-callout path {
+.of-callout path,
+.of-chip-leader {
   fill: none;
   stroke: rgb(var(--violet));
 }
@@ -869,22 +967,57 @@ input[type='range'].touch-range::-moz-range-thumb {
 .of-tip {
   position: absolute;
   z-index: 12;
-  max-width: 236px;
+  width: max-content;
+  max-width: 280px;
   pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  padding: 7px 10px;
-  border-radius: 7px;
-  font-size: 12.5px;
+  display: grid;
+  gap: 4px;
+  padding: 9px 12px 10px;
+  border-radius: 9px;
+  font-size: 13px;
   line-height: 17px;
   background: rgb(var(--frame));
   color: rgb(var(--frame-ink));
+  box-shadow: 0 6px 18px -6px rgb(20 28 32 / 0.45);
 }
-.of-tip b {
+.of-tip-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  font-weight: 600;
+}
+.of-tip-name b {
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  overflow-wrap: anywhere;
 }
-.of-tip em {
+.of-tip-way {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgb(var(--frame-soft));
+}
+.of-tip-way svg {
+  flex-shrink: 0;
+}
+.of-tip-reading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 5px;
+  border-top: 1px solid rgb(var(--frame-line));
+  color: rgb(var(--frame-soft));
+}
+.of-tip-reading b {
+  color: rgb(var(--frame-ink));
+  font-weight: 600;
+  white-space: nowrap;
+}
+.of-tip-reading em {
   font-style: normal;
+}
+.of-tip-note {
   color: rgb(var(--frame-soft));
 }
 .of-float {
@@ -893,11 +1026,18 @@ input[type='range'].touch-range::-moz-range-thumb {
   border-radius: 9px;
   box-shadow: 0 2px 8px -3px rgb(20 28 32 / 0.18);
 }
+/* The title stands on the paper itself, with a soft edge, so what is drawn under it goes out of sight whole. */
+.of-title {
+  margin: -4px -8px;
+  padding: 4px 8px;
+  background: rgb(var(--sheet));
+  box-shadow: 0 0 12px 10px rgb(var(--sheet));
+}
 .of-map {
   position: absolute;
   z-index: 8;
   padding: 7px;
-  background: rgb(var(--surface-1) / 0.94);
+  background: rgb(var(--surface-1));
   border: 1px solid rgb(var(--line));
   border-radius: 8px;
   cursor: move;
@@ -924,7 +1064,8 @@ input[type='range'].touch-range::-moz-range-thumb {
   font-weight: 500;
   color: rgb(var(--ink-soft));
 }
-.of-tool:hover:not(:disabled) {
+/* A chosen tool keeps its fill under the pointer. */
+.of-tool:hover:not(:disabled, [aria-disabled='true'], [aria-pressed='true'], [aria-checked='true'], [aria-selected='true']) {
   background: rgb(var(--ink) / 0.07);
   color: rgb(var(--ink));
 }
@@ -948,6 +1089,20 @@ input[type='range'].touch-range::-moz-range-thumb {
   background: rgb(var(--violet));
   color: rgb(var(--surface-1));
 }
+/* The probe's own key, on its button: the one tool a question starts from. */
+.of-key {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgb(var(--violet-wash));
+  color: rgb(var(--violet));
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 600;
+}
 @media (pointer: coarse) {
   .of-tool {
     min-width: 44px;
@@ -956,7 +1111,7 @@ input[type='range'].touch-range::-moz-range-thumb {
 }
 /* A reading in the inspector: the whole row asks where the value comes from. */
 .of-row {
-  width: 100%;
+  width: calc(100% + 16px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;

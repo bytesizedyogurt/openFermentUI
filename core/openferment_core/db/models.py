@@ -307,6 +307,10 @@ protocols = _scoped("protocols", updated=True)
 # (project_state.py): one row a pin, kept whole by its id.
 pins = _scoped("pins", updated=True)
 
+# What stands round a plant, as a person keeps it with its source
+# (project_state.py): one row a record, kept whole by its id.
+contexts = _scoped("contexts", updated=True)
+
 jobs = _scoped("jobs", Column("kind", Text, nullable=False), Column("state", Text, nullable=False), updated=True)
 
 # ── Guild and Primer ──────────────────────────────────────────────────────

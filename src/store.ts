@@ -82,6 +82,7 @@ import {
   type ProjectRows,
   type ProjectState,
 } from '@/lib/projectState';
+import type { ContextRecord } from '@/lib/contexts';
 import {
   EMPTY_GUILD,
   GuildRefused,
@@ -515,6 +516,8 @@ interface OFState {
   liveConversations: LiveConversation[];
   /** What people pinned on the project's flowsheet sheets and the views they saved, oldest first (lib/projectState.ts). */
   pins: Pin[];
+  /** What stands round the project's plants, each from a source a person named, oldest first (lib/contexts.ts). */
+  contexts: ContextRecord[];
 
   // ── runtime ──────────────────────────────────────────────────────────
   runs: Record<string, RunState>;
@@ -721,6 +724,9 @@ interface OFState {
   keepPin: (pin: Pin) => void;
   /** Take a pin or a saved view back. */
   dropPin: (id: string) => void;
+  /** Keep a record of what stands round a plant, or keep it as changed: one a record's id. */
+  keepContext: (record: ContextRecord) => void;
+  dropContext: (id: string) => void;
 
   // deposition (OF-BLD-006 §4)
   /**
@@ -1058,6 +1064,7 @@ const initialState = () => ({
   activity: [] as ActivityEvent[],
   liveConversations: [] as LiveConversation[],
   pins: [] as Pin[],
+  contexts: [] as ContextRecord[],
   runs: {} as Record<string, RunState>,
   activeRunId: null,
   jobs: [] as Job[],
@@ -1247,7 +1254,9 @@ export const useStore = create<OFState>()((set, get) => ({
     // Rows this browser kept before alpha 2.0 go to the open project, once.
     const legacy = get().stateLegacy;
     const outbox = legacy ? queueOwed(get().stateOutbox, changes(EMPTY_STATE, legacy, project, decidedBy())) : get().stateOutbox;
-    // What this browser still owes the service stands over what it holds.
+    // What this browser still owes the service stands over what it holds. The rows laid in are what the service
+    // keeps, so none of them is a change to send: the rows an earlier read left stand aside while they are laid.
+    set({ stateSeen: null });
     get().applyProjectState(applyEntries(held, outbox.filter((e) => e.project === project)));
     set({ stateSeen: projectStateOf(get()), stateOutbox: outbox, stateLegacy: null, stateProblem: null });
     if (legacy)
@@ -1336,6 +1345,7 @@ export const useStore = create<OFState>()((set, get) => ({
         // A turn the service reads as running is being answered there; the screen follows it.
         liveConversations: conversationsHeld(state.conversations, []),
         pins: state.pins,
+        contexts: state.contexts ?? [],
       };
     }),
 
@@ -2654,6 +2664,9 @@ export const useStore = create<OFState>()((set, get) => ({
   keepPin: (pin) =>
     set((s) => ({ pins: s.pins.some((p) => p.id === pin.id) ? s.pins.map((p) => (p.id === pin.id ? pin : p)) : [...s.pins, pin] })),
   dropPin: (id) => set((s) => ({ pins: s.pins.filter((p) => p.id !== id) })),
+  keepContext: (record) =>
+    set((s) => ({ contexts: s.contexts.some((c) => c.id === record.id) ? s.contexts.map((c) => (c.id === record.id ? record : c)) : [...s.contexts, record] })),
+  dropContext: (id) => set((s) => ({ contexts: s.contexts.filter((c) => c.id !== id) })),
 
   // ── Proforma's assumptions (OF-BLD-014 §8.4) ──────────────────────────
   // A typed value carries the person and the day; the service refuses one
@@ -4016,6 +4029,7 @@ export function projectStateOf(s: OFState): ProjectRows {
     trains: s.trainsMade,
     conversations: s.liveConversations,
     pins: s.pins,
+    contexts: s.contexts,
   };
 }
 
@@ -4042,6 +4056,7 @@ function legacyStateOf(snap: DurableSnapshot): ProjectRows | null {
     trains: snap.trainsMade ?? {},
     conversations: snap.liveConversations ?? [],
     pins: [],
+    contexts: [],
   };
   const held = Object.values(state).some((v) => (Array.isArray(v) ? v.length > 0 : Object.keys(v).length > 0));
   return held ? state : null;
@@ -4136,16 +4151,11 @@ let protocolReads = 0;
 const STATE_RETRY_MS = 15_000;
 
 /**
- * The Live conversations after a hydrate: those this page started since it
- * loaded, then the service's (which it lists in the order they were made),
- * newest first, one per id. Each turn's status is the service's: a turn it is
- * answering reads `running`, and one nobody is answering any longer reads
- * `interrupted` (postdoc/conversations.py).
+ * Every change to the open project's rows goes to the outbox and is sent (lib/projectState.ts); nothing is compared
+ * before the rows have loaded. It answers how to stop watching.
  */
-// Every change to the open project's rows goes to the outbox and is sent
-// (lib/projectState.ts); nothing is compared before the rows have loaded.
-if (typeof window !== 'undefined') {
-  useStore.subscribe((s, prev) => {
+export function watchProjectRows(): () => void {
+  return useStore.subscribe((s, prev) => {
     if (
       !s.stateSeen ||
       !s.projectId ||
@@ -4158,7 +4168,8 @@ if (typeof window !== 'undefined') {
         s.scenarios === prev.scenarios &&
         s.trainsMade === prev.trainsMade &&
         s.liveConversations === prev.liveConversations &&
-        s.pins === prev.pins)
+        s.pins === prev.pins &&
+        s.contexts === prev.contexts)
     )
       return;
     const now = projectStateOf(s);
@@ -4167,6 +4178,7 @@ if (typeof window !== 'undefined') {
     if (owed.length) void useStore.getState().flushProjectState();
   });
 }
+if (typeof window !== 'undefined') watchProjectRows();
 
 if (durableAvailable()) {
   useStore.subscribe((s, prev) => {

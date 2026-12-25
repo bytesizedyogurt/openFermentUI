@@ -1,9 +1,11 @@
 // What each lens says about the same drawing: a pipe's colour, weight and reading, a unit's reading, and the legend
 // that explains them. A lens changes how a thing is drawn and never where. A value the record leaves out is drawn as
 // missing, apart from every value it holds.
-import { streamValue, type FlowsheetSheet, type SheetArea, type SheetStream, type SheetUnit } from '@/lib/sheet';
+import { loopOf, streamValue, type FlowsheetSheet, type SheetArea, type SheetStream, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
 import { brief, num, show, words, type Units } from './format';
+import { onALoop } from './loopLens';
+import type { PlanPipe } from './plan';
 import type { FlowBasis, Lens } from './state';
 
 export interface PipeLook {
@@ -31,6 +33,8 @@ export interface Key {
 }
 export interface LensView {
   lens: Lens;
+  /** A line of the drawing: a pipe by its streams, a utility's line by what it stands for. */
+  look: (p: Pick<PlanPipe, 'streams' | 'returns' | 'main' | 'line'>) => PipeLook;
   pipe: (streams: SheetStream[], state: { returns: boolean; main: boolean }) => PipeLook;
   unit: (u: SheetUnit) => Badge | null;
   area: (a: SheetArea) => Badge | null;
@@ -38,6 +42,8 @@ export interface LensView {
   keys: Key[];
   /** The basis and how missing data reads. */
   note: string;
+  /** The utility loop it reads, when one is drawn. */
+  loop?: UtilityLoop;
 }
 
 export const PIPE = 'rgb(var(--pipe))';
@@ -114,7 +120,15 @@ const plainPipe = (streams: SheetStream[], st: { returns: boolean; main: boolean
   missing: false,
 });
 
-export function lensView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: Units, report: RunReport | null): LensView {
+/** The lens over the drawing open: over one utility loop it reads the loop's own values. */
+export function lensView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: Units, report: RunReport | null, loop?: string | null): LensView {
+  const v = plantView(sheet, lens, basis, units, report);
+  const view: LensView = { ...v, look: (p) => v.pipe(p.streams, p) };
+  const l = loopOf(sheet, loop);
+  return l ? onALoop(view, l, units) : view;
+}
+
+function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: Units, report: RunReport | null): Omit<LensView, 'look'> {
   const none = () => null;
   if (lens === 'temperature') {
     const t = sheet.streams.map((s) => numberOf(s, 'temperature')).filter((x): x is number => x !== null);

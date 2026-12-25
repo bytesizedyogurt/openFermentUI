@@ -1,17 +1,20 @@
 // The drawers beside and below the drawing: streams, runs, sources and pins. The drawing stays in view with each.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeftRight, Download, Loader2, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeftRight, Download, Loader2, Search, X } from 'lucide-react';
 import { useStore } from '@/store';
 import { href } from '@/router';
 import { cx } from '@/components/ui';
 import { projectDocuments, searchLiterature, type LiteratureDocument, type SearchResponse } from '@/lib/literature';
 import { streamName, streamRef, streamValue, type FlowsheetSheet, type SheetStream } from '@/lib/sheet';
-import { Reading, Section, Tag, refWords } from './bits';
+import type { EngineRun } from '@/lib/studies';
+import { Reading, Section, Tag, passageAt, refWords } from './bits';
 import { day } from './Chrome';
 import { phaseWords, plural } from './format';
-import { keepNow, reopen } from './keepPin';
+import { keepNow } from './keepPin';
+import { inputName, inputWords } from './inputs';
 import { parameterTarget, toneOf } from './lens';
-import { useSheet, type Table } from './state';
+import { PinRow } from './PinRow';
+import { SET_BY, runName, useSheet, type SheetState, type Table } from './state';
 
 function Left({ title, children, action, testid }: { title: string; children: ReactNode; action?: ReactNode; testid: string }) {
   const set = useSheet((s) => s.set);
@@ -31,26 +34,88 @@ function Left({ title, children, action, testid }: { title: string; children: Re
 
 // ── Runs and records ─────────────────────────────────────────────────
 
+/** What somebody set for a run, each input by its name on the open sheet when that is the same plant; null for a run on the package's own. */
+function setIn(run: EngineRun, { sheet, report, units }: SheetState): string | null {
+  const set = run.inputs.filter((i) => i.quantity.origin && SET_BY.has(i.quantity.origin.kind));
+  const name = (key: string) => {
+    const spec = sheet && sheet.plant === run.plant ? report?.parameters?.specs.find((p) => p.key === key) : undefined;
+    return spec ? inputName(key, spec.label, sheet!) : key.replace(/^(unit|stream|rxn)\./, '').replace(/[._]/g, ' ');
+  };
+  const of = ({ name: key, quantity: q }: (typeof set)[number]) => `${name(key)} ${inputWords(q.value, { key, unit: q.unit ?? '' }, units).replace(/ /g, '\u00a0')}`;
+  return set.length ? `${set.slice(0, 2).map(of).join(', ')}${set.length > 2 ? ` and ${set.length - 2} more` : ''}` : null;
+}
+
+function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
+  const s = useSheet();
+  const id = run.sff?.recordId;
+  const draft = s.drafts[run.id];
+  const set = setIn(run, s);
+  // The pair this run was last set beside, when that baseline is still here to go back to.
+  const against = id ? s.compared[id] : undefined;
+  const base = against && s.runs?.find((r) => r.sff?.recordId === against);
+  const again = !s.choosing && !s.compare && base;
+  const link = 'inline-flex items-center gap-1 min-h-6 text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2';
+  return (
+    <li className={cx('rounded-lg border px-3 py-2', on ? 'border-ink/60 bg-surface-0' : 'border-line')} data-testid="run-row" data-run={run.id}>
+      <button type="button" className="block w-full text-left disabled:cursor-default" disabled={!id || (s.choosing && on)} onClick={() => id && (s.choosing && s.recordId ? void s.startCompare(s.recordId, id) : void s.open(id))}>
+        <span className="block text-[13.5px] leading-[18px] font-medium break-words">{titleOf(s, run)}</span>
+        <span className="block text-[12px] leading-[17px] text-ink-soft">
+          <span className="font-num">{run.id.slice(0, 6)}</span>, {day(run.at)}
+          {run.by && `, ${run.by}`}
+        </span>
+        {!run.refused && run.engine === 'biosteam' && <span className="block text-[12px] leading-[17px] text-ink-soft break-words">{set ? `Set: ${set}` : 'Nothing set: the package’s own inputs'}</span>}
+        {run.refused && <span className="block text-[12px] leading-[17px] text-signal-warn mt-0.5 break-words">Did not finish: {run.refused}</span>}
+        {!run.refused && !id && <span className="block text-[12px] text-ink-soft mt-0.5">Wrote no drawing.</span>}
+      </button>
+      <div className="flex flex-wrap gap-x-3 text-[12px] leading-[17px] items-center">
+        {on && !s.choosing && <span className="text-ink-soft">On the sheet</span>}
+        {!s.choosing && draft && draft.changes.length > 0 && (
+          <button type="button" className="min-h-6 text-violet hover:underline" onClick={() => void s.open(id!).then(() => s.set({ reviewing: true, sideOpen: true, side: 'inspector' }))}>
+            {draft.status === 'running' ? 'Its draft is running' : `Draft with ${plural(draft.changes.length, 'change')}`}
+          </button>
+        )}
+        {again && (
+          <button type="button" className={link} onClick={() => void s.startCompare(against!, id!)} title={`Beside ${titleOf(s, base)}`} data-testid="compare-again">
+            <ArrowLeftRight size={11} aria-hidden /> Compare with {base.id.slice(0, 6)} again
+          </button>
+        )}
+        {id && !on && !again && !s.choosing && s.recordId && (
+          <button type="button" className={link} onClick={() => void s.startCompare(s.recordId!, id)}>
+            <ArrowLeftRight size={11} aria-hidden /> Compare
+          </button>
+        )}
+        {!s.choosing && (
+          <a className={link} href={href(`/proforma/runs/${run.id}`)}>
+            Full report
+          </a>
+        )}
+      </div>
+    </li>
+  );
+}
+
+const titleOf = (s: SheetState, r: EngineRun) => s.scenarios?.find((x) => x.id === r.scenarioId)?.title ?? s.records?.find((x) => x.id === r.sff?.recordId)?.title ?? r.plant;
+
 export function RunsDrawer() {
   const s = useSheet();
   const [find, setFind] = useState('');
   const q = find.trim().toLowerCase();
-  const nameOf = (runId: string) => {
-    const r = s.runs!.find((x) => x.id === runId)!;
-    return s.scenarios?.find((x) => x.id === r.scenarioId)?.title ?? s.records?.find((x) => x.id === r.sff?.recordId)?.title ?? r.plant;
-  };
-  const runs = (s.runs ?? []).filter((r) => !q || `${nameOf(r.id)} ${r.plant} ${r.configuration ?? ''} ${r.by} ${r.id}`.toLowerCase().includes(q));
+  const runs = (s.runs ?? []).filter((r) => !q || `${titleOf(s, r)} ${r.plant} ${r.configuration ?? ''} ${r.by} ${r.id}`.toLowerCase().includes(q));
   const others = (s.records ?? []).filter((r) => r.origin !== 'run' && (!q || `${r.title} ${r.source}`.toLowerCase().includes(q)));
   const here = s.compare ? [s.compare.base.recordId, s.compare.other.recordId] : [s.recordId];
-  const pick = (id: string) => {
-    if (s.choosing && s.recordId) void s.startCompare(s.recordId, id);
-    else void s.open(id);
-  };
+  // A comparison reads best inside one plant, so its runs come first; a run with no drawing has nothing to lay beside.
+  const drawn = runs.filter((r) => r.sff?.recordId && !here.includes(r.sff.recordId));
+  const groups: { title: string | null; list: EngineRun[] }[] = s.choosing
+    ? [
+        { title: 'The same plant and configuration', list: drawn.filter((r) => r.plant === s.sheet?.plant && r.configuration === s.sheet.configuration) },
+        { title: 'Another plant or configuration', list: drawn.filter((r) => r.plant !== s.sheet?.plant || r.configuration !== s.sheet?.configuration) },
+      ]
+    : [{ title: null, list: runs }];
   return (
     <Left title={s.choosing ? 'Compare with…' : 'Runs'} testid="runs-drawer">
-      {s.choosing && (
-        <p className="text-[12.5px] leading-[18px] text-ink-soft mb-2">
-          The run on the sheet is the baseline. Choose the alternative.
+      {s.choosing && s.sheet && (
+        <p className="text-[13px] leading-[19px] text-ink-soft mb-2">
+          The baseline is {runName(s.sheet.runId)}, {s.sheet.scenarioTitle ?? s.sheet.title}. Choose the alternative.
         </p>
       )}
       <input className="input w-full mb-2" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find by name, plant or person" aria-label="Find a run" />
@@ -63,46 +128,27 @@ export function RunsDrawer() {
           </button>
         </p>
       )}
-      <ul className="space-y-1">
-        {runs.map((r) => {
-          const id = r.sff?.recordId;
-          const on = !!id && here.includes(id);
-          return (
-            <li key={r.id} className={cx('rounded-lg border px-3 py-2', on ? 'border-ink/60 bg-surface-0' : 'border-line')} data-testid="run-row">
-              <button type="button" className="block w-full text-left disabled:cursor-default" disabled={!id || (s.choosing && on)} onClick={() => id && pick(id)}>
-                <span className="block text-[13.5px] leading-[18px] font-medium break-words">{nameOf(r.id)}</span>
-                <span className="block text-[12px] leading-[17px] text-ink-soft">
-                  <span className="font-num">{r.id.slice(0, 6)}</span>, {day(r.at)}
-                  {r.by && `, ${r.by}`}
-                </span>
-                {r.refused && <span className="block text-[12px] leading-[17px] text-signal-warn mt-0.5">Did not finish: {r.refused}</span>}
-                {!r.refused && !id && <span className="block text-[12px] text-ink-soft mt-0.5">Wrote no drawing.</span>}
-              </button>
-              <div className="flex gap-3 mt-1 text-[12px]">
-                {on && !s.choosing && <span className="text-ink-soft">On the sheet</span>}
-                {id && !on && !s.choosing && s.recordId && (
-                  <button type="button" className="inline-flex items-center gap-1 text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => void s.startCompare(s.recordId!, id)}>
-                    <ArrowLeftRight size={11} aria-hidden /> Compare
-                  </button>
-                )}
-                {!s.choosing && (
-                  <a className="text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2" href={href(`/proforma/runs/${r.id}`)}>
-                    Full report
-                  </a>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      {s.runs && !runs.length && <p className="text-[13px] text-ink-soft">{q ? 'No run matches.' : 'This project has no run yet.'}</p>}
+      {groups.map(
+        (g) =>
+          g.list.length > 0 && (
+            <div key={g.title ?? 'all'} className="mb-4 last:mb-0">
+              {g.title && <h3 className="of-label mb-1">{g.title}</h3>}
+              <ul className="space-y-1">
+                {g.list.map((r) => (
+                  <RunCard key={r.id} run={r} on={!!r.sff && here.includes(r.sff.recordId)} />
+                ))}
+              </ul>
+            </div>
+          ),
+      )}
+      {s.runs && !groups.some((g) => g.list.length) && <p className="text-[13px] text-ink-soft">{q ? 'No run matches.' : s.choosing ? 'This project has no other run with a drawing.' : 'This project has no run yet.'}</p>}
       {others.length > 0 && !s.choosing && (
         <div className="mt-4">
           <div className="of-label mb-1">Records without a run</div>
           <ul className="space-y-1">
             {others.map((r) => (
               <li key={r.id}>
-                <button type="button" className={cx('w-full text-left rounded-lg border px-3 py-2', here.includes(r.id) ? 'border-ink/60 bg-surface-0' : 'border-line hover:border-ink/40')} onClick={() => pick(r.id)}>
+                <button type="button" className={cx('w-full text-left rounded-lg border px-3 py-2', here.includes(r.id) ? 'border-ink/60 bg-surface-0' : 'border-line hover:border-ink/40')} onClick={() => void s.open(r.id)}>
                   <span className="block text-[13.5px] leading-[18px] font-medium break-words">{r.title}</span>
                   <span className="block text-[12px] text-ink-soft">
                     {r.origin === 'library' ? 'Library' : 'Imported'}, {plural(r.units, 'unit')}
@@ -341,8 +387,8 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
               return (
                 <div key={v.key} className="py-1.5 border-b border-line last:border-0 text-[13px] leading-[18px]">
                   <div className="flex justify-between gap-2">
-                    <span>{sp?.label ?? v.key}</span>
-                    <Reading v={{ value: v.value, unit: sp?.unit ?? '' }} />
+                    <span className="min-w-0 break-words">{inputName(v.key, sp?.label ?? v.key, sheet)}</span>
+                    <Reading v={{ value: v.value, unit: sp?.unit ?? '', key: v.key, label: sp?.label }} />
                   </div>
                   <div className="flex items-center gap-2 text-[12px] text-ink-soft">
                     {TONE_WORDS[toneOf(v.origin)!] ?? ''}
@@ -392,11 +438,11 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
                 <div key={h.passageId} className="py-2 border-b border-line last:border-0 text-[12.5px] leading-[18px]">
                   <p className="line-clamp-4">{h.text}</p>
                   <div className="flex items-center gap-2 mt-1">
-                    <a className="truncate underline decoration-dotted text-ink-soft" href={href(`/biorepo/paper/${h.documentId}?section=${encodeURIComponent(h.passageId)}`)}>
+                    <a className="truncate underline decoration-dotted text-ink-soft" href={href(passageAt(h.documentId, h.passageId))}>
                       {h.title || h.documentId}
                     </a>
                     {s.sel && (
-                      <button type="button" className="btn btn-sm ml-auto" onClick={() => keepNow('pin', { excerpt: h.text.slice(0, 1200), note: h.title || h.documentId, title: `A passage beside ${refWords(sheet, s.value ?? s.sel!)}` })}>
+                      <button type="button" className="btn btn-sm ml-auto" onClick={() => keepNow('pin', { excerpt: h.text.slice(0, 1200), note: h.title || h.documentId, documentId: h.documentId, passageId: h.passageId, title: `A passage beside ${refWords(sheet, s.value ?? s.sel!)}` })}>
                         Keep beside {refWords(sheet, s.sel).slice(0, 18)}
                       </button>
                     )}
@@ -452,38 +498,32 @@ export function PinsDrawer({ sheet }: { sheet: FlowsheetSheet | null }) {
       {gone && (
         <p className="text-[12.5px] rounded-md border border-line px-3 py-2 mb-2" role="status">
           Pin removed.{' '}
-          <button type="button" className="underline" onClick={() => { keep(gone); setGone(null); }}>
+          <button type="button" className="underline" onClick={() => { keep(gone); setGone(null); }} autoFocus>
             Put it back
           </button>
         </p>
       )}
       {!list.length && (
         <p className="text-[13px] leading-[19px] text-ink-soft">
-          A pin keeps a place on the sheet with the question you had there. Select something and choose Pin. It opens later on the same run, as you saw it.
+          A pin keeps a place on the sheet, with your question on it. Open a value, choose Pin to hold it, then Keep. It opens later on the same run, as you saw it.
         </p>
       )}
       <ul className="space-y-1.5">
         {list.map((p) => {
           const rec = records?.find((r) => r.id === p.flowsheetId);
           return (
-            <li key={p.id} className="rounded-lg border border-line px-3 py-2" data-testid="pin-row">
-              <button type="button" className="w-full text-left disabled:cursor-default" disabled={records !== null && !rec} onClick={() => void reopen(p)}>
-                <span className="block text-[13.5px] leading-[18px] font-medium break-words">{p.title}</span>
-                {p.question && p.question !== p.title && <span className="block text-[12.5px] leading-[17px] mt-0.5">{p.question}</span>}
-                {p.excerpt && <span className="block text-[12.5px] leading-[17px] mt-1 border-l-2 border-violet pl-2 line-clamp-3">{p.excerpt}</span>}
-                <span className="block text-[12px] text-ink-soft mt-1">
-                  {p.kind === 'view' ? 'View' : p.probe ? 'Relationship' : p.trace ? 'Value' : p.compareTo ? 'Comparison' : p.turnId ? 'Answer' : 'Place'} in {rec?.title ?? 'a record this project no longer lists'}
-                </span>
-              </button>
-              <div className="flex items-center justify-between text-[12px] text-ink-soft mt-0.5">
-                <span>
-                  {p.by}, {day(p.at)}
-                </span>
-                <button type="button" className="p-1 hover:text-ink" aria-label={`Remove the pin ${p.title}`} onClick={() => { drop(p.id); setGone(p); }}>
-                  <Trash2 size={13} />
-                </button>
-              </div>
-            </li>
+            <PinRow
+              key={p.id}
+              p={p}
+              title={rec?.title ?? null}
+              gone={records !== null && !rec}
+              day={day(p.at)}
+              source={p.documentId ? { to: href(passageAt(p.documentId, p.passageId)), words: p.note || p.documentId } : null}
+              onRemove={() => {
+                drop(p.id);
+                setGone(p);
+              }}
+            />
           );
         })}
       </ul>

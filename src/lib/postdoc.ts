@@ -7,11 +7,7 @@
 // reads the earlier turns from what the service keeps (`fetchConversation`).
 //
 // NO SILENT FALLBACK. When the service is unreachable this says so and says how
-// to start it. It never quietly replays a scripted flow — a convincing fake
-// hiding a broken service is the single worst outcome available here, because
-// everything looks like it is working and the thing you are demonstrating is
-// not running. The scripted flows still exist; they are fixtures now, not a
-// safety net (§9).
+// to start it. An answer on the screen always came from the service (§9).
 //
 // Every shape here is the service's own, generated from its models into
 // src/api/types.gen.ts (ADR-007): the health it answers, the question as
@@ -27,13 +23,33 @@ export type Health = S['Health'];
 /** What `POST /api/ask` and `/api/ask/stream` take: the question, who asks, and the conversation and turn it is kept as. */
 export type AskRequest = S['AskRequest'];
 /** What a person points at on a flowsheet's sheet as they ask: the record and refs of its sheet, no label or value. */
-export type AskContext = S['AskContext'];
+export type AskContext = S['AskContext'] & HeldRef;
 /** What a question pointed at, as the service read it from its own record and keeps it with the turn. */
-export type TurnContext = S['TurnContext'];
+export type TurnContext = S['TurnContext'] & HeldRef;
+// The service holds no model of these two yet: `on`, which it passes over today, and `changes`, which no answer carries
+// (ADR-020, what is left open). The page sends the one and draws the other where it stands.
+interface HeldRef {
+  /** The result the person holds while they ask, by ref: what the question is asked of. */
+  on?: string | null;
+}
+/** A change to one input of the turn's own run that an answer proposes; accepting it opens a draft, and nothing runs. */
+export interface ProposedChange {
+  recordId: string;
+  /** The parameter's key in the run. */
+  key: string;
+  label: string;
+  /** What it stands on, on the sheet. */
+  target: string | null;
+  base: { value: number; unit: string };
+  value: number | null;
+  unit: string;
+  rationale: string;
+  bounds: string | null;
+}
 /** An earlier turn sent with a follow-up asked outside a conversation the service keeps: the question and the plan's words. */
 export type PriorTurn = S['PriorTurn'];
 /** The validated answer (models.py `AnswerPlan`): claims whose words hold no number, each with what it rests on. */
-export type AnswerPlan = S['AnswerPlan'];
+export type AnswerPlan = S['AnswerPlan'] & { changes?: ProposedChange[] };
 /** The tokens a plan took, the share the prompt cache served, its cost and the models that answered. */
 type AnswerPlanUsage = S['Usage'];
 /** One claim, each number it states typed with its origin (`ClaimValue`), and each sentence it quotes from a passage (`PassageRef`). */
@@ -53,8 +69,8 @@ export type RunbookDraft = S['RunbookDraft'];
 export type TraceStep = S['TraceStep'];
 export type StopReason = AnswerPlan['stopped'];
 /** A conversation as the service keeps it, its turns oldest first (postdoc/conversations.py). */
-export type LiveConversation = S['LiveConversation'];
-export type LiveTurn = S['LiveTurn'];
+export type LiveTurn = S['LiveTurn'] & { plan?: AnswerPlan | null; context?: TurnContext | null };
+export type LiveConversation = Omit<S['LiveConversation'], 'turns'> & { turns: LiveTurn[] };
 
 /** Exactly what to type to start the service and the app: the project's own command, run from the repository root. */
 export const START_COMMAND = 'pnpm prototype:up';
@@ -126,22 +142,19 @@ async function post(path: string, question: string, opts: AskOptions): Promise<R
       signal: opts.signal,
     });
   } catch (e) {
-    // An aborted request is the user changing their mind, not a failure.
+    // An aborted request is a person changing their mind, and it passes as one.
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
     throw new PostdocDown('Postdoc service not running.');
   }
 
   if (!response.ok) {
-    // A DEAD UPSTREAM DOES NOT LOOK LIKE A NETWORK ERROR. The Vite dev proxy
-    // answers 500 when it cannot reach the service, so the fetch above
-    // resolves and the catch never runs — telling the reader to "check the
-    // service log" when there is no service and no log.
+    // The Vite dev proxy answers 500 when it cannot reach the service, so the
+    // fetch above resolves and its catch is passed by.
     //
     // 422 is the one status our own service produces, for a malformed request
     // body. Everything else is ambiguous between "the service crashed" and
-    // "the proxy could not reach it", so ask health which it was. One extra
-    // request, and the difference is the difference between "start it" and
-    // "look at why it fell over".
+    // "the proxy could not reach it", so ask health which it was: one
+    // extra request tells "start it" from "look at why it fell over".
     if (response.status !== 422) {
       try {
         await postdocHealth(opts.signal);
@@ -151,7 +164,7 @@ async function post(path: string, question: string, opts: AskOptions): Promise<R
     }
     throw new PostdocDown(
       `Postdoc service answered ${response.status} ${response.statusText}.`,
-      'The service is running, so check its log — it will name what went wrong.',
+      'The service is running, and its log says what went wrong.',
     );
   }
   return response;
@@ -195,7 +208,7 @@ export async function askPostdocStream(
   opts: AskOptions = {},
 ): Promise<AnswerPlan> {
   const response = await post('/api/ask/stream', question, opts);
-  const checkLog = 'The service is running, so check its log — it will name what went wrong.';
+  const checkLog = 'The service is running, and its log says what went wrong.';
   if (!response.body) throw new PostdocDown('Postdoc answered with no stream.', checkLog);
   const reader = response.body.getReader();
   const decoder = new TextDecoder();

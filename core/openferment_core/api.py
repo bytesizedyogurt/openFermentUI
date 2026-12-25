@@ -149,7 +149,10 @@ from .models import (
     SFFExportRequest,
     SFFFlowsheet,
     FlowsheetSheet,
+    Influence,
     ProbeResult,
+    ScaleLadder,
+    Constituent,
     ValueTrace,
     SFFLibraryEntry,
     SFFLibraryImport,
@@ -234,7 +237,7 @@ NO_SUCH_PROJECT = "The project the request names is one the database does not ho
 AS_KEPT = frozenset({"Runbook", "RunbookStage", "Prediction", "Measure", "Range", "RunbookDraft",
                      "Deposition", "DepositionEntry", "DepositionObservation", "Reconciliation",
                      "ReconciliationDelta", "MeasuredEvidence", "MeasuredConditions", "ProformaScenario",
-                     "TrainMade", "Override", "Pin", "AuditRow"})
+                     "TrainMade", "Override", "Pin", "ContextRecord", "ContextReading", "AuditRow"})
 SCHEMA_REF = "#/components/schemas/"
 
 
@@ -1129,8 +1132,9 @@ def flowsheets_sheet(record_id: str) -> FlowsheetSheet:
     """A record as the workspace draws and reads it: its units, streams,
     areas and recycles with every value the file states, and the outputs of
     the run that wrote it. Nothing is simulated."""
-    from .engine import sff, sheet
+    from .engine import constituent, sff, sheet
 
+    constituent.warm()  # a person who opens a sheet may look closer at what it holds
     try:
         return sheet.sheet(record_id, project_id=projects.current())
     except sff.FlowsheetNotFound as e:
@@ -1161,6 +1165,64 @@ def flowsheets_probe(record_id: str, a: str = Query(max_length=400), b: str = Qu
 
     try:
         return sheet.probe(record_id, a, b, project_id=projects.current())
+    except sff.FlowsheetNotFound as e:
+        raise HTTPException(status_code=404, detail=f"the project holds no flowsheet {record_id}") from e
+    except sheet.RefRefused as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@app.get("/api/flowsheets/{record_id}/influence", response_model=Influence)
+def flowsheets_influence(record_id: str, of: str = Query(max_length=400), on: str = Query(max_length=400)) -> Influence:
+    """Whether one thing affected one value of a record (engine/sheet_influence.py):
+    connected to it, used by the model for it, or shown by two runs of this
+    project that differ in it alone, with the last step the record holds and
+    what is missing for the next. `of` is a ref of the sheet, or
+    `context:<id>`, `reference:<key>`, `component:<id>` or
+    `run-input:<parameter key>`; `on` names one value. 404 and 422 as the
+    trace's."""
+    from .engine import sff, sheet
+
+    try:
+        return sheet.influence(record_id, of, on, project_id=projects.current())
+    except sff.FlowsheetNotFound as e:
+        raise HTTPException(status_code=404, detail=f"the project holds no flowsheet {record_id}") from e
+    except sheet.RefRefused as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+# A record looked at wider and closer (engine/scales.py, engine/constituent.py).
+
+
+@app.get("/api/flowsheets/{record_id}/scales", response_model=ScaleLadder)
+def flowsheets_scales(record_id: str, ref: str = Query("", max_length=400)) -> ScaleLadder:
+    """The views that hold something for one thing on a record's sheet, or for
+    the plant when `ref` is empty: outward to what crosses its fence, the
+    context records a person kept and general references; inward to a unit's
+    build, a stream's constituents and a value's calculation. `skipped` says
+    what the record lacks. 404 and 422 as the trace's."""
+    from .engine import scales, sff, sheet
+
+    try:
+        return scales.scales(record_id, ref, project_id=projects.current())
+    except sff.FlowsheetNotFound as e:
+        raise HTTPException(status_code=404, detail=f"the project holds no flowsheet {record_id}") from e
+    except sheet.RefRefused as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@app.get("/api/flowsheets/{record_id}/constituent", response_model=Constituent)
+def flowsheets_constituent(record_id: str, component: str = Query(max_length=200),
+                           stream: str | None = Query(None, max_length=400)) -> Constituent:
+    """One chemical of a record's file: its formula and molar mass as the file
+    states them, its structure and the pure chemical's properties at the
+    stream's temperature, each with the method that gives it, and how the run
+    used it. `stream` is a stream's key or its ref. 404 for a record the
+    project does not hold; 422 for a chemical or a stream the record does not
+    have."""
+    from .engine import constituent, sff, sheet
+
+    try:
+        return constituent.constituent_of(record_id, component, stream, project_id=projects.current())
     except sff.FlowsheetNotFound as e:
         raise HTTPException(status_code=404, detail=f"the project holds no flowsheet {record_id}") from e
     except sheet.RefRefused as e:

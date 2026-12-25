@@ -1,24 +1,59 @@
 // What stands over the drawing: its title and run, the lens in hand, the tools, the camera, the legend and the
 // status line. Each control says its name and its key.
-import { useMemo, useState, type KeyboardEvent } from 'react';
-import { BoxSelect, ChevronDown, ChevronUp, Hand, Maximize, Minus, MousePointer2, Plus, Spline, Undo2 } from 'lucide-react';
-import { cx } from '@/components/ui';
-import type { FlowsheetSheet } from '@/lib/sheet';
+import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  Boxes,
+  ChevronDown,
+  ChevronUp,
+  CircleDashed,
+  Coins,
+  Droplets,
+  Flame,
+  Hand,
+  History,
+  LayoutGrid,
+  ListChecks,
+  Maximize,
+  Minus,
+  MousePointer2,
+  Plus,
+  Scale,
+  Scan,
+  SlidersHorizontal,
+  Snowflake,
+  Sparkles,
+  Spline,
+  Thermometer,
+  Undo2,
+  Waves,
+  Workflow,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
+import { Popover, closePopover, cx } from '@/components/ui';
+import { loopOf, loopRef, plantName, type FlowsheetSheet } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
+import { askAbout } from './bits';
 import type { CanvasHandle, Insets } from './Canvas';
-import { plural } from './format';
+import { DraftLine } from './DraftLine';
+import { plural, showValue, words } from './format';
+import { realRef } from './graph';
+import { inSentence, named } from './held';
 import { BASIS_WORDS, bases, lensesOf, type Key, type LensView } from './lens';
-import { diffsOf } from './marks';
+import { openLoop } from './LoopPanel';
+import { diffsOf, samePlant, type Marks } from './marks';
 import type { Plan } from './plan';
-import { draftOf, useSheet, type Lens, type Tool } from './state';
+import { LookButtons } from './scale/Door';
+import { useScale } from './scale/store';
+import { useSheet, type Lens, type Tool } from './state';
 
-export const LENSES: { id: Lens; label: string }[] = [
-  { id: 'process', label: 'Process' },
-  { id: 'temperature', label: 'Temperature' },
-  { id: 'flow', label: 'Flow' },
-  { id: 'duty', label: 'Duty' },
-  { id: 'cost', label: 'Cost' },
-  { id: 'evidence', label: 'Evidence' },
+export const LENSES: { id: Lens; label: string; icon: LucideIcon }[] = [
+  { id: 'process', label: 'Process', icon: Workflow },
+  { id: 'temperature', label: 'Temperature', icon: Thermometer },
+  { id: 'flow', label: 'Flow', icon: Waves },
+  { id: 'duty', label: 'Duty', icon: Zap },
+  { id: 'cost', label: 'Cost', icon: Coins },
+  { id: 'evidence', label: 'Evidence', icon: Scale },
 ];
 
 /** The arrow keys walk a group of choices, which is one stop for Tab. */
@@ -32,64 +67,64 @@ function walk(e: KeyboardEvent<HTMLDivElement>) {
   next?.click();
 }
 
-export function TitleBar({ sheet, report, free }: { sheet: FlowsheetSheet; report: RunReport | null; free: Insets }) {
+/** What is drawn, by its plain name: the plant, one of its areas, or a utility loop. */
+function drawnName(sheet: FlowsheetSheet, scope: { area: string | null; loop?: string | null }): string {
+  return loopOf(sheet, scope.loop)?.label ?? sheet.areas.find((a) => a.id === scope.area)?.label ?? plantName(sheet.title);
+}
+
+/** Whose numbers these are: the scenario's name, the package's own run, or the kind of file. */
+export const runName = (sheet: FlowsheetSheet): string => sheet.scenarioTitle ?? (sheet.runId ? 'Package’s own run' : sheet.origin === 'library' ? 'Library file' : 'Imported file');
+
+/** The room the title takes at the top of a stage this wide, which the drawing keeps clear; `line`: a line about the record or its draft stands under it. */
+export const titleRoom = (width: number, line: boolean) => (width < STACKED ? 118 : 94) + (line ? 24 : 0) + (width < 740 ? 44 : 0);
+/** Under this width the ways into the drawing take a row of their own under the run. */
+const STACKED = 1130;
+/** Under this width, with a drawer and the panel both open, the foot of the drawing keeps its buttons alone. */
+const SLIM = 540;
+
+const LINK = 'inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-[13px] text-ink-soft hover:text-ink hover:bg-ink/[0.06] whitespace-nowrap';
+
+/** The title and the lenses. The lenses step aside while the panel covers their side of a narrow window. */
+export function TitleBar({ sheet, report, free, width, covered }: { sheet: FlowsheetSheet; report: RunReport | null; free: Insets; width: number; covered: boolean }) {
   const s = useSheet();
-  const draft = useSheet(draftOf);
-  const run = s.runs?.find((r) => r.id === sheet.runId);
   const why = lensesOf(sheet, report);
-  const area = sheet.areas.find((a) => a.id === s.scope.area);
+  const room = width - free.left;
   const c = s.compare;
+  const run = s.runs?.find((r) => r.id === sheet.runId);
   return (
-    <div className="absolute top-0 right-0 z-[9] px-4 pt-3.5 flex flex-wrap items-start justify-between gap-x-6 gap-y-2 pointer-events-none" style={{ left: free.left }}>
-      <div className="min-w-0 basis-[290px] grow max-w-[560px]">
-        <div className="pointer-events-auto w-fit max-w-full rounded-lg bg-[rgb(var(--sheet)/0.88)] px-2 -mx-2 py-1 -my-1">
-          <h1 className="text-[22px] leading-[27px] font-semibold tracking-[-0.01em] truncate" title={sheet.scenarioTitle ?? sheet.title} data-testid="sheet-title">
-            {area ? area.label : (sheet.scenarioTitle ?? sheet.title)}
+    <div className="absolute top-0 z-[9] px-4 pt-3.5 flex flex-wrap items-start justify-between gap-x-6 gap-y-2 pointer-events-none" style={{ left: free.left, right: covered ? free.right : 0 }}>
+      <div className="min-w-0 basis-[290px] grow max-w-[680px]">
+        <div className="of-title pointer-events-auto w-fit max-w-full">
+          <h1 className="text-[24px] leading-[30px] font-semibold tracking-[-0.015em] truncate" title={sheet.title} data-testid="sheet-title">
+            {drawnName(sheet, s.scope)}
           </h1>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-[13px] text-ink-soft">
+          <div className={cx('flex mt-0.5', room < STACKED ? 'flex-col items-start' : 'items-center gap-2')}>
             {c ? (
               <div className="inline-flex of-float !shadow-none p-0.5" role="radiogroup" aria-label="Which run the sheet shows" onKeyDown={walk}>
                 {(['base', 'other'] as const).map((k) => (
-                  <button key={k} type="button" role="radio" aria-checked={c.showing === k} tabIndex={c.showing === k ? 0 : -1} className="of-tool !h-7 !text-[12.5px]" onClick={() => s.showSide(k)}>
+                  <button key={k} type="button" role="radio" aria-checked={c.showing === k} tabIndex={c.showing === k ? 0 : -1} className="of-tool !h-7 !text-[12.5px]" title={`${runName(c[k])}, run ${c[k].runId?.slice(0, 6) ?? 'none'}`} onClick={() => s.showSide(k)}>
                     {k === 'base' ? 'Baseline' : 'Alternative'}
+                    {c[k].runId && <span className="font-num text-[12px] opacity-80">{c[k].runId!.slice(0, 6)}</span>}
                   </button>
                 ))}
               </div>
             ) : (
-              <button type="button" className="inline-flex items-center gap-1 hover:text-ink" onClick={() => s.set({ drawer: s.drawer === 'runs' ? null : 'runs', choosing: false })} data-testid="run-line" title="Choose another run or record">
-                {sheet.runId ? (
-                  <span>
-                    Run{' '}
-                    <span className="font-num">{sheet.runId.slice(0, 6)}</span>
-                    {run && <>, {day(run.at)}</>}
-                  </span>
-                ) : sheet.origin === 'library' ? (
-                  'Library record'
-                ) : (
-                  'Imported record'
-                )}
-                <ChevronDown size={13} aria-hidden />
+              <button type="button" className={cx(LINK, '-ml-2 max-w-[calc(100%+8px)] min-w-0')} aria-expanded={s.drawer === 'runs'} onClick={() => s.set({ drawer: s.drawer === 'runs' ? null : 'runs', choosing: false })} data-testid="run-line" title={`${runName(sheet)}${run ? `, run on ${day(run.at)}` : ''}. Choose another run or record.`}>
+                <History size={15} className="shrink-0" aria-hidden />
+                <span className="truncate">{runName(sheet)}</span>
+                <span aria-hidden>/</span>
+                <span className="font-num text-[12.5px]">{sheet.runId ? `RUN ${sheet.runId.slice(0, 6)}` : sheet.sffVersion ? `SFF ${sheet.sffVersion}` : 'NO RUN'}</span>
+                <ChevronDown size={14} className="shrink-0" aria-hidden />
               </button>
             )}
-            {area && (
-              <button type="button" className="underline decoration-dotted underline-offset-2 hover:text-ink" onClick={() => s.goScope({ area: null, grouped: s.scope.grouped }, { sel: `area:${area.id}`, frame: 'fit' })}>
-                Whole plant
-              </button>
-            )}
-            {!area && sheet.areas.length > 1 && (
-              <button type="button" className="underline decoration-dotted underline-offset-2 hover:text-ink" onClick={() => s.goScope({ area: null, grouped: !s.scope.grouped }, { frame: 'fit' })} data-testid="group-toggle">
-                {s.scope.grouped ? 'Show every unit' : 'Group by area'}
-              </button>
-            )}
-            {!!(draft && (draft.changes.length || draft.future.length)) && !s.reviewing && !c && (
-              <button type="button" className="rounded-md bg-violet-wash text-violet font-medium px-2 py-0.5 hover:underline" onClick={() => s.set({ reviewing: true, sideOpen: true, side: 'inspector' })} data-testid="draft-chip">
-                {draft.status === 'running' ? 'Draft running' : draft.status === 'done' ? 'Draft ran: see it' : `Draft: ${plural(draft.changes.length, 'change')}`}
-              </button>
-            )}
+            <Ways sheet={sheet} ruled={room >= STACKED} />
           </div>
+          {!sheet.runnable && <ReadOnly />}
+          {/* The panel says the same at its own head while it stands open. */}
+          {(!s.sideOpen || s.reviewing) && <DraftLine />}
         </div>
       </div>
-      <div className="pointer-events-auto flex flex-col items-end gap-1.5 ml-auto">
+      <div className={cx('pointer-events-auto flex flex-col items-end gap-1.5 ml-auto', covered && 'hidden')}>
         <div className="of-float p-[3px] inline-flex" role="radiogroup" aria-label="What the sheet shows" onKeyDown={walk}>
           {LENSES.map((l, i) => (
             <button
@@ -104,11 +139,12 @@ export function TitleBar({ sheet, report, free }: { sheet: FlowsheetSheet; repor
               onClick={() => s.set({ lens: l.id })}
               data-testid={`lens-${l.id}`}
             >
+              {room >= 960 && <l.icon size={15} aria-hidden />}
               {l.label}
             </button>
           ))}
         </div>
-        {s.lens === 'flow' && bases(sheet).length > 1 && (
+        {s.lens === 'flow' && !s.scope.loop && bases(sheet).length > 1 && (
           <div className="of-float p-[2px] inline-flex" role="radiogroup" aria-label="Flow basis" onKeyDown={walk}>
             {bases(sheet).map((b) => (
               <button key={b} type="button" role="radio" aria-checked={s.basis === b} tabIndex={s.basis === b ? 0 : -1} className="of-tool !h-7 !min-w-0 !px-2 !text-[12.5px]" onClick={() => s.set({ basis: b })}>
@@ -122,23 +158,132 @@ export function TitleBar({ sheet, report, free }: { sheet: FlowsheetSheet; repor
   );
 }
 
+/** The ways into the drawing from its title: what the run gave, every unit or its areas, and each utility loop. */
+function Ways({ sheet, ruled }: { sheet: FlowsheetSheet; ruled: boolean }) {
+  const s = useSheet();
+  const whole = s.scope.area === null && !s.scope.loop;
+  const ran = sheet.results.length > 0 && whole;
+  return (
+    <div className={cx('flex items-center gap-0.5', ruled ? 'shrink-0 border-l border-line pl-1.5' : 'flex-wrap -ml-2')}>
+      {!whole && (
+        <button type="button" className={LINK} onClick={() => s.goScope({ area: null, grouped: s.scope.grouped }, { sel: s.scope.area ? `area:${s.scope.area}` : realRef(s.sel), frame: 'fit' })} data-testid="whole-plant">
+          <Maximize size={14} aria-hidden /> Whole plant
+        </button>
+      )}
+      {ran && (
+        <button
+          type="button"
+          className={LINK}
+          onClick={() => {
+            void s.investigate(null);
+            s.set({ sel: null, region: [], walk: null, reviewing: false, sideOpen: true, side: 'inspector' });
+          }}
+          title="What this run gave: its price, its product, its cost"
+          data-testid="results"
+        >
+          <ListChecks size={14} aria-hidden /> Results
+        </button>
+      )}
+      {whole && sheet.areas.length > 1 && (
+        <button type="button" className={LINK} onClick={() => s.goScope({ area: null, grouped: !s.scope.grouped }, { frame: 'fit' })} data-testid="group-toggle">
+          {s.scope.grouped ? <Boxes size={14} aria-hidden /> : <LayoutGrid size={14} aria-hidden />}
+          {s.scope.grouped ? 'Every unit' : 'By area'}
+        </button>
+      )}
+      {sheet.loops.length > 0 && (
+        <Popover
+          openOnHover={false}
+          width={348}
+          label="Utilities"
+          trigger={(p) => (
+            <button {...p} type="button" className={LINK} title="The heating and cooling loops, each with its load" data-testid="utilities">
+              <Droplets size={14} aria-hidden /> Utilities <ChevronDown size={13} aria-hidden />
+            </button>
+          )}
+        >
+          <LoopList sheet={sheet} />
+        </Popover>
+      )}
+    </div>
+  );
+}
+
+/** Each utility loop of the plant with its load, its supplier and how many units draw on it. */
+export function LoopList({ sheet }: { sheet: FlowsheetSheet }) {
+  const s = useSheet();
+  return (
+    <ul className="-m-1" aria-label="Utility loops" data-testid="loop-list">
+      {sheet.loops.map((l) => (
+        <li key={l.id}>
+          <button
+            type="button"
+            className={cx('w-full flex items-start gap-3 text-left rounded-md px-2 py-2 hover:bg-ink/5', s.scope.loop === l.id && 'bg-ink/[0.07]')}
+            aria-current={s.scope.loop === l.id ? 'true' : undefined}
+            onClick={(e) => {
+              openLoop(l);
+              closePopover(e);
+            }}
+            data-testid="loop-choice"
+            data-loop={l.id}
+          >
+            {l.kind === 'cooling' ? <Snowflake size={16} className="text-[rgb(var(--pipe))] shrink-0 mt-0.5" aria-label="Cooling" /> : <Flame size={16} className="text-[rgb(var(--pipe-return))] shrink-0 mt-0.5" aria-label="Heating" />}
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] leading-[18px] font-medium">{l.label}</span>
+              <span className="block text-[12px] leading-[16px] text-ink-soft">
+                {plural(l.users.filter((u) => u.counted).length, 'unit')}
+                {l.supplier ? `, supplied by ${l.supplier}` : ', no supplier named'}
+              </span>
+            </span>
+            <span className="font-num text-[13px] leading-[18px] whitespace-nowrap">{l.load ? words(showValue(l.load, s.units)) : <span className="font-sans italic text-ink-soft">no load</span>}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Said once, by the title: what a record without a model still answers, and where to go to change something. */
+function ReadOnly() {
+  const s = useSheet();
+  return (
+    <p className="text-[13px] leading-[19px] text-ink-soft" data-testid="read-only">
+      Read only: trace and pin it here. To change it,{' '}
+      <button type="button" className="underline decoration-dotted underline-offset-2 hover:text-ink" onClick={() => s.set({ drawer: 'runs', choosing: false })}>
+        open a run
+      </button>
+      .
+    </p>
+  );
+}
+
 export const day = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-const TOOLS: { id: Tool; label: string; key: string; icon: typeof Hand; does: string }[] = [
+const TOOLS: { id: Tool; label: string; key: string; icon: LucideIcon; does: string }[] = [
   { id: 'pick', label: 'Pick', key: 'V', icon: MousePointer2, does: 'Select equipment, streams and areas' },
   { id: 'pan', label: 'Pan', key: 'H', icon: Hand, does: 'Drag the drawing; or hold Space with any tool' },
   { id: 'probe', label: 'Probe', key: 'P', icon: Spline, does: 'Ask how two things are related' },
-  { id: 'region', label: 'Circle', key: 'R', icon: BoxSelect, does: 'Draw round several units to read them together' },
+  { id: 'region', label: 'Circle', key: 'R', icon: CircleDashed, does: 'Draw round several units to read them together' },
 ];
 
-export function ToolStrip({ free, tight }: { free: Insets; tight: boolean }) {
+const Rule = () => <span className="w-px h-6 bg-line mx-1 shrink-0" aria-hidden />;
+
+/** The controls along the foot of the drawing: the camera at the left, the tools in the middle, the legend and the question at the right. */
+export function FootBar({ free, children }: { free: Insets; children: ReactNode }) {
+  return (
+    <div className="absolute z-[9] grid items-end gap-3 pointer-events-none [&>*]:pointer-events-auto" style={{ left: free.left + 16, right: 16, bottom: free.bottom - 56, gridTemplateColumns: 'minmax(max-content,1fr) auto minmax(0,1fr)' }}>
+      {children}
+    </div>
+  );
+}
+
+export function ToolStrip({ tight, width }: { tight: boolean; width: number }) {
   const s = useSheet();
   return (
-    <div className="absolute z-[9] right-0 flex justify-center pointer-events-none" style={{ left: free.left, bottom: free.bottom - 56 }}>
-      <div className="pointer-events-auto of-float p-[3px] inline-flex" role="toolbar" aria-label="Tools">
-        {TOOLS.map((t) => (
+    <div className="of-float of-tools p-[3px] inline-flex items-center" role="toolbar" aria-label="Tools">
+      {TOOLS.map((t) => (
+        <span key={t.id} className="contents">
+          {t.id === 'region' && <Rule />}
           <button
-            key={t.id}
             type="button"
             className={cx('of-tool', t.id === 'probe' && 'of-asking')}
             aria-pressed={s.tool === t.id}
@@ -150,37 +295,94 @@ export function ToolStrip({ free, tight }: { free: Insets; tight: boolean }) {
           >
             <t.icon size={16} aria-hidden />
             {!tight && t.label}
+            {t.id === 'probe' && width >= SLIM && (
+              <span className="of-key" aria-hidden>
+                P
+              </span>
+            )}
           </button>
-        ))}
-      </div>
+        </span>
+      ))}
     </div>
   );
 }
 
-export function CameraCluster({ free, canvas, scale }: { free: Insets; canvas: CanvasHandle | null; scale: number }) {
+export function CameraCluster({ canvas, scale, tight, width }: { canvas: CanvasHandle | null; scale: number; tight: boolean; width: number }) {
   const s = useSheet();
   return (
-    <div className="absolute z-[9] of-float p-[3px] inline-flex items-center" style={{ left: free.left + 16, bottom: free.bottom - 56 }} role="group" aria-label="View">
+    <div className="of-float p-[3px] inline-flex items-center justify-self-start" role="group" aria-label="View">
       <button type="button" className="of-tool !px-0" aria-label="Zoom out" title="Zoom out (−)" onClick={() => canvas?.zoom(1 / 1.25)}>
         <Minus size={15} aria-hidden />
       </button>
-      <span className="font-num text-[12px] w-[38px] text-center text-ink-soft" aria-live="off">
-        {Math.round(scale * 100)}%
-      </span>
+      {width >= SLIM && (
+        <span className="font-num text-[12.5px] w-[42px] text-center" aria-live="off">
+          {Math.round(scale * 100)}%
+        </span>
+      )}
       <button type="button" className="of-tool !px-0" aria-label="Zoom in" title="Zoom in (+)" onClick={() => canvas?.zoom(1.25)}>
         <Plus size={15} aria-hidden />
       </button>
-      <button type="button" className="of-tool !px-0" aria-label="Fit the drawing" title="Fit the drawing (F)" onClick={() => canvas?.fit()} data-testid="sheet-fit">
-        <Maximize size={15} aria-hidden />
+      <Rule />
+      <button type="button" className="of-tool" aria-label="Fit" title="Fit the drawing in the window (F)" aria-keyshortcuts="F" onClick={() => canvas?.fit()} data-testid="sheet-fit">
+        <Scan size={15} aria-hidden /> {!tight && 'Fit'}
       </button>
-      <button type="button" className="of-tool !px-0" aria-label="Previous view" title="Previous view (B)" disabled={!s.past.length} onClick={s.back} data-testid="sheet-back">
-        <Undo2 size={15} aria-hidden />
+      <Rule />
+      <LookButtons tight={width < STACKED} />
+      <Rule />
+      <button type="button" className="of-tool !px-0" aria-label="Back to the view before" title="Back to the view before (B)" aria-keyshortcuts="B" disabled={!s.past.length} onClick={s.back} data-testid="sheet-back">
+        <Undo2 size={16} aria-hidden />
       </button>
     </div>
   );
 }
 
-function Swatch({ k }: { k: Key }) {
+/** While the side panel is closed: a question about what is selected, one press away. */
+export function AskEntry({ sheet, tight }: { sheet: FlowsheetSheet; tight: boolean }) {
+  // What the composer will attach: the thing selected, or the loop that is drawn.
+  const at = useSheet((s) => realRef(s.sel) ?? (s.scope.loop ? loopRef(s.scope.loop) : null));
+  const about = at ? inSentence(named(sheet, at)) : 'this plant';
+  return (
+    <button type="button" className="of-float !border-violet/45 h-[44px] px-3 max-w-[min(300px,100%)] inline-flex items-center gap-2.5 text-[13.5px] text-ink-soft hover:text-ink hover:!border-violet" onClick={askAbout} title="Ask Postdoc (A)" aria-keyshortcuts="A" aria-label={`Ask about ${about}`} data-testid="ask-entry">
+      <Sparkles size={16} className="text-violet shrink-0" aria-hidden />
+      <span className="truncate">{tight ? 'Ask' : `Ask about ${about}`}</span>
+    </button>
+  );
+}
+
+/** The closed side panel's own tabs, at the edge it opens from. */
+export function EdgeTabs() {
+  const set = useSheet((s) => s.set);
+  // A view of another scale stands over the sheet, and the panel opens from there too.
+  const staged = useScale((s) => s.stop !== null);
+  const tab = 'w-full flex flex-col items-center gap-1 py-2.5 text-[11.5px] leading-[14px] font-medium text-ink-soft hover:text-ink hover:bg-ink/[0.05]';
+  return (
+    <div className={cx('absolute right-0 top-1/2 -translate-y-1/2 w-[62px] of-float !rounded-r-none !border-r-0 overflow-hidden divide-y divide-line', staged ? 'z-[17]' : 'z-[10]')} role="group" aria-label="Side panel" data-over-scale data-testid="edge-tabs">
+      <button type="button" className={tab} title="Open the inspector (I)" onClick={() => set({ sideOpen: true, side: 'inspector' })} data-testid="edge-inspector">
+        <SlidersHorizontal size={17} aria-hidden /> Inspector
+      </button>
+      <button type="button" className={tab} title="Open Postdoc (A)" onClick={askAbout} data-testid="edge-postdoc">
+        <Sparkles size={17} className="text-violet" aria-hidden /> Postdoc
+      </button>
+    </div>
+  );
+}
+
+/** A line of the legend: a lens's own key, or a mark of the drawing that every lens keeps. */
+type Entry = Key | { look: 'several'; text: string } | { look: 'finding'; text: string };
+
+function Swatch({ k }: { k: Entry }) {
+  if (k.look === 'several')
+    return (
+      <svg width={26} height={10} className="shrink-0" aria-hidden>
+        <path d="M1 3H25M1 7H25" stroke="rgb(var(--pipe-quiet))" strokeWidth={1.6} />
+      </svg>
+    );
+  if (k.look === 'finding')
+    return (
+      <svg width={26} height={14} viewBox="-13 -8 26 14" className="shrink-0" aria-hidden>
+        <path className="of-finding" d="M0 -7L7 5H-7ZM0 -2.4V1M0 3V3.1" strokeWidth={1.4} />
+      </svg>
+    );
   if (k.look === 'band') return <span className="w-4 h-3 rounded-[2px] shrink-0" style={{ background: k.colour }} aria-hidden />;
   if (k.look === 'mark')
     return (
@@ -195,21 +397,26 @@ function Swatch({ k }: { k: Key }) {
   );
 }
 
-export function Legend({ view, free, tight }: { view: LensView; free: Insets; tight: boolean }) {
+export function Legend({ view, plan, marks, tight }: { view: LensView; plan: Plan; marks: Marks; tight: boolean }) {
   const [open, setOpen] = useState(!tight);
   const { compare, basis, units } = useSheet();
-  const moved = useMemo(() => (compare ? diffsOf(compare, view.lens, basis, units).size : null), [compare, view.lens, basis, units]);
-  const subject = { process: 'mass flow', temperature: 'temperature', flow: 'flow', duty: 'heat duty', cost: 'installed cost', evidence: null }[view.lens];
+  const moved = useMemo(() => (compare ? diffsOf(compare, view.lens, basis, units, view.loop?.id).size : null), [compare, view.lens, basis, units, view.loop]);
+  const keys: Entry[] = [
+    ...view.keys,
+    ...(!view.loop && plan.pipes.some((p) => p.streams.length > 1) ? [{ look: 'several' as const, text: 'Several streams drawn as one' }] : []),
+    ...(plan.nodes.some((n) => marks.finding.has(n.ref)) ? [{ look: 'finding' as const, text: 'The format check has a finding' }] : []),
+  ];
+  const subject = { process: view.loop ? 'duties, flows and temperatures' : 'mass flow', temperature: 'temperature', flow: 'flow', duty: 'heat duty', cost: 'installed cost', evidence: null }[view.lens];
   return (
-    <div className="absolute z-[8] of-float px-2.5 py-1.5 max-w-[230px]" style={{ right: 16, bottom: free.bottom - 56 }} data-testid="sheet-legend">
-      <button type="button" className="w-full flex items-center justify-between gap-3 text-[12px] font-semibold min-h-[24px]" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {view.title}
+    <div className={cx('of-float px-3 py-1.5', open ? 'w-[230px]' : 'max-w-[230px]')} data-testid="sheet-legend">
+      <button type="button" className="w-full flex items-center justify-between gap-3 text-[12px] font-semibold min-h-[24px]" aria-expanded={open} aria-label={`Legend: ${view.title}`} onClick={() => setOpen(!open)}>
+        {open ? view.title : 'Legend'}
         {open ? <ChevronDown size={13} aria-hidden /> : <ChevronUp size={13} aria-hidden />}
       </button>
       {open && (
         <div className="pb-1">
           <ul className="space-y-1 mt-0.5">
-            {view.keys.map((k) => (
+            {keys.map((k) => (
               <li key={k.text} className="flex items-center gap-2 text-[12px] leading-[16px]">
                 <Swatch k={k} />
                 {k.text}
@@ -218,7 +425,7 @@ export function Legend({ view, free, tight }: { view: LensView; free: Insets; ti
           </ul>
           {moved !== null && subject && (
             <p className="flex items-center gap-2 text-[12px] leading-[16px] mt-1 text-violet font-medium">
-              {moved ? `▲ ▼ The alternative’s ${subject} against the baseline’s` : `The same ${subject} in both runs`}
+              {!samePlant(compare!) ? 'Two different plants: the drawing marks no difference' : moved ? `▲ ▼ The alternative’s ${subject} against the baseline’s` : `The same ${subject} in both runs`}
             </p>
           )}
           {view.note && <p className="text-[11.5px] leading-[15px] text-ink-soft mt-1.5">{view.note}</p>}
@@ -235,12 +442,11 @@ export function StatusBar({ sheet, plan }: { sheet: FlowsheetSheet; plan: Plan }
   return (
     <div className="h-7 shrink-0 border-t border-line bg-surface-1 px-3 flex items-center gap-4 text-[12px] text-ink-soft whitespace-nowrap overflow-hidden" data-testid="sheet-status">
       <span>
-        {s.scope.area !== null ? `${plural(shown, 'unit')} here, ` : ''}
+        {s.scope.loop ? `${plural(shown, 'unit')} on this loop, ` : s.scope.area !== null ? `${plural(shown, 'unit')} here, ` : ''}
         {plural(sheet.units.length, 'unit')} and {plural(sheet.streams.length, 'stream')} in the plant
       </span>
-      <span className="hidden lg:inline">{plural(sheet.recycles.length, 'recycle')}</span>
+      {sheet.recycles.length > 0 && <span className="hidden lg:inline">{plural(sheet.recycles.length, 'recycle')}</span>}
       {failing > 0 && <span className="hidden lg:inline">{plural(failing, 'format finding')}</span>}
-      {!sheet.runnable && <span className="text-ink">Read only: no model behind it</span>}
       <span className="flex-1" />
       {s.listProblem && <span className="text-signal-warn truncate">The service is not answering; the sheet is as last read.</span>}
       <button type="button" className="hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.set({ units: s.units === 'plant' ? 'recorded' : 'plant' })} title="Values stay as recorded; this changes how they are written">

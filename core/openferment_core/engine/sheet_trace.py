@@ -305,7 +305,7 @@ def _param_op(read: Read, key: str, label: str | None = None, source: str | None
     spec, v = read.params[key]
     ref = _param_ref(read, key)
     origin = _param_origin(read, key)
-    return Op(label=label or spec.label, value=v.value, unit=spec.unit, ref=ref, origin=origin,
+    return Op(label=label or spec.label, value=v.value, unit=read.values[ref].unit if ref else spec.unit, ref=ref, origin=origin,
               target=find(read, ref).target if ref else None,
               source=source or (f"set for this run: {_who(origin)}" if v.source and is_set(v.source) else "the run's parameters, at the package's own value"))
 
@@ -769,13 +769,13 @@ def _utility(read: Read, u: Unit, key: str) -> Draft:
 
 def _supply(read: Read, u: Unit, agent: str, v: float, ref: str, basis: list[tuple[str, str]]) -> Draft:
     """What a facility supplies, held against what the file's units use of it."""
+    from .sheet_loops import left_out_of
+
     name = humanised(agent).lower()
     users = [(x, x.heat[agent]) for x in read.units.values() if x.id != u.id and x.heat.get(agent) and agent not in x.supplies]
-    makers = [x for x, _ in users if x.supplies]
     words = f"The {name} {u.id} supplies to the site"
     tried = []
-    # Every user; else all but one facility's own use; else no facility's.
-    for leave in ([], *([x] for x in makers), *([makers] if len(makers) > 1 else [])):
+    for leave in left_out_of([x for x, _ in users]):
         left = [x.id for x in leave]
         chosen = [(x, q) for x, q in users if x.id not in left]
         if not chosen:
@@ -854,7 +854,7 @@ def _lmtd(read: Read, u: Unit) -> Relation | None:
         if at is None or ti is None or to is None:
             return None
         d1, d2 = at - to, at - ti
-        ops = [Op(f"{humanised(agent)}: temperature", at, "K", None, "the file's utilities", f"unit:{u.id}"),
+        ops = [Op(f"{humanised(agent)}: temperature", at, "K", f"loop:{agent}:supply" if f"loop:{agent}:supply" in read.values else None, "the file's utilities", f"unit:{u.id}"),
                _op(read, f"stream:{u.outs[0]}:temperature", "leaving"), _op(read, f"stream:{u.ins[0]}:temperature", "entering")]
     else:
         return None
@@ -927,6 +927,8 @@ def _result(read: Read, u: Unit, key: str) -> Draft:
         got = _as_flow(read, u, v, unit)
         if got:
             tried.append((f"{words}: {got[0]}.", got[1]))
+        tried += [(f"The {x.name} {u.id} circulates: the heat of the units it serves, over the change in enthalpy between supply and return.", rel)
+                  for x, rel in _circulated(read, ref)]
     for w, rel in tried:
         if rel.closes:
             return Draft("derived", w, rel, others=[r for _, r in tried if r is not rel], ends="" or None)
@@ -936,6 +938,14 @@ def _result(read: Read, u: Unit, key: str) -> Draft:
     elif not unit and not isinstance(held.value, str) and held.note:
         plain.ends = f"{NOTHING} The file states no unit for it."
     return plain
+
+
+def _circulated(read: Read, ref: str) -> list[tuple[Any, Relation]]:
+    """The loop whose circulating flow the file states under this ref, with the relation that gives it."""
+    from .sheet_loops import flow_relation
+
+    held = [x for x in read.loops.values() if x.water is not None and x.water.stated == ref]
+    return [(x, rel) for x in held if (rel := flow_relation(read, x)) is not None]
 
 
 def _as_flow(read: Read, u: Unit, v: float, unit: str) -> tuple[str, Relation] | None:
@@ -1232,6 +1242,10 @@ def draft(read: Read, ref: str) -> Draft:
         out = _stream(read, at.target[len("stream:"):], ref[len(at.target) + 1:])  # type: ignore[index,arg-type]
     elif kind == "run":
         out = _run_output(read, ref[len("run:"):])
+    elif kind == "loop" and ref in read.values:
+        from .sheet_loops import loop_draft
+
+        out = loop_draft(read, ref)
     else:
         from .sheet import RefRefused
 
@@ -1317,7 +1331,7 @@ def traced(read: Read, ref: str) -> ValueTrace:
             continue
         seen.add(mark)
         numbered = None
-        if o.target:
+        if o.target and not o.target.startswith("loop:"):  # a loop is lit whole, and has no one place for a number
             n += 1
             numbered = n
         origin = o.origin
@@ -1351,8 +1365,10 @@ def traced(read: Read, ref: str) -> ValueTrace:
     alternates = [TraceAlternate(text=r.text, substituted=r.put_in, result=r.result, resultUnit=r.unit, residual=r.residual,
                                  words=(r.check + " " if r.check else "") + (f"It agrees to {share(r.residual)}." if r.closes else f"It does not close: it is off by {share(r.residual)}."))
                   for r in d.others]
+    from .sheet_loops import share_of
+
     uses = _uses(read).get(ref, [])
     return ValueTrace(ref=ref, label=at.label, value=at.value, unit=at.unit, target=at.target, standing=d.standing, words=d.words,  # type: ignore[arg-type]
                       equation=equation, contributors=contributors, alternates=alternates, basis=facts, ends=d.ends, gap=d.gap,
                       usedBy=[TraceUse(ref=r, label=find(read, r).label) for r in uses[:MAX_USES]],
-                      settable=_settables(read, ref, at.target))
+                      settable=_settables(read, ref, at.target), share=share_of(read, ref))

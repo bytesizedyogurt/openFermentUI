@@ -839,6 +839,164 @@
         "title": "BriefRequest",
         "type": "object"
       },
+      "CalculationData": {
+        "description": "A value's trace followed inward, each value once. `cut` is true when\nmore stands behind the last values than is drawn.",
+        "properties": {
+          "cut": {
+            "default": false,
+            "title": "Cut",
+            "type": "boolean"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/CalculationEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/CalculationNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "view": {
+            "const": "calculation",
+            "default": "calculation",
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "view",
+          "ref",
+          "nodes",
+          "edges",
+          "cut"
+        ],
+        "title": "CalculationData",
+        "type": "object"
+      },
+      "CalculationEdge": {
+        "description": "One value entering another's relation, by their ids.",
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "target"
+        ],
+        "title": "CalculationEdge",
+        "type": "object"
+      },
+      "CalculationNode": {
+        "description": "One value of a calculation: `text` is the relation that gives it, and\n`depth` its steps from the value asked about.",
+        "properties": {
+          "depth": {
+            "title": "Depth",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "standing": {
+            "enum": [
+              "derived",
+              "recorded",
+              "solved",
+              "given",
+              "listed"
+            ],
+            "title": "Standing",
+            "type": "string"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "unit": {
+            "default": "",
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "id",
+          "ref",
+          "label",
+          "value",
+          "unit",
+          "target",
+          "standing",
+          "text",
+          "depth"
+        ],
+        "title": "CalculationNode",
+        "type": "object"
+      },
       "Candidate": {
         "description": "An extraction the anchoring rules accepted (§2.4), before any human has\nlooked at it. Mirrors the browser's ExtractionRecord minus the four fields\nreview owns — audit, gold, corrected, reviewer — because a candidate has\nno review history yet and must not be able to claim one.\n\nProvenance and status are fixed at 'unverified' by construction. The model\ndoes not get a slot to set either.",
         "properties": {
@@ -2808,6 +2966,451 @@
         "title": "ComputedBasis",
         "type": "object"
       },
+      "Constituent": {
+        "description": "GET /api/flowsheets/{id}/constituent: one component of a record's file.\n`formula` and `molarMass` (g/mol) are the file's, and `registryId` is a CAS\nnumber, the file's or the one it was found by. The structure and the\nproperties come from the `chemicals` and `thermo` data packages, for a\nname or a registry number whose formula and molar mass are the file's\nown; `missing` says in words what could not be given.",
+        "properties": {
+          "atoms": {
+            "items": {
+              "$ref": "#/components/schemas/MoleculeAtom"
+            },
+            "title": "Atoms",
+            "type": "array"
+          },
+          "bonds": {
+            "items": {
+              "$ref": "#/components/schemas/MoleculeBond"
+            },
+            "title": "Bonds",
+            "type": "array"
+          },
+          "drawnFrom": {
+            "title": "Drawnfrom",
+            "type": "string"
+          },
+          "formula": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "molarMass": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Molarmass"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "properties": {
+            "items": {
+              "$ref": "#/components/schemas/ConstituentProperty"
+            },
+            "title": "Properties",
+            "type": "array"
+          },
+          "registryId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registryid"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MolecularSize"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "smiles": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smiles"
+          },
+          "streamRef": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Streamref"
+          },
+          "usedBy": {
+            "title": "Usedby",
+            "type": "string"
+          },
+          "volumePerMolecule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MolecularVolume"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "formula",
+          "registryId",
+          "molarMass",
+          "smiles",
+          "atoms",
+          "bonds",
+          "drawnFrom",
+          "properties",
+          "volumePerMolecule",
+          "size",
+          "usedBy",
+          "missing",
+          "streamRef"
+        ],
+        "title": "Constituent",
+        "type": "object"
+      },
+      "ConstituentData": {
+        "description": "A constituent of a stream (`constituent`) and its molecule\n(`molecule`): the same reading of it, drawn at two sizes.",
+        "properties": {
+          "constituent": {
+            "$ref": "#/components/schemas/Constituent"
+          },
+          "view": {
+            "enum": [
+              "constituent",
+              "molecule"
+            ],
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "view",
+          "constituent"
+        ],
+        "title": "ConstituentData",
+        "type": "object"
+      },
+      "ConstituentProperty": {
+        "description": "A property of the pure constituent, with the method that gives it and\nthe temperature it is given at, in K; null for one that has none, such as\na boiling point.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "temperature": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "value",
+          "unit",
+          "method",
+          "temperature"
+        ],
+        "title": "ConstituentProperty",
+        "type": "object"
+      },
+      "ContextData": {
+        "description": "A context record a person kept: a `map` where a place is known for it,\na `context` card where none is.",
+        "properties": {
+          "place": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScalePlace"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "record": {
+            "$ref": "#/components/schemas/ContextRecord"
+          },
+          "view": {
+            "enum": [
+              "map",
+              "context"
+            ],
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "view",
+          "record",
+          "place"
+        ],
+        "title": "ContextData",
+        "type": "object"
+      },
+      "ContextReading": {
+        "description": "One number a context record's source states, with its unit and the\ntime it speaks of (a month, a year, a span of years).",
+        "properties": {
+          "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period"
+          },
+          "unit": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "value",
+          "unit"
+        ],
+        "title": "ContextReading",
+        "type": "object"
+      },
+      "ContextRecord": {
+        "description": "Something that stands round a plant, as a person keeps it from a\nsource they name: its site, a district, a city, a watershed, the weather,\na region. `standing` is the person's word: `verified` when they checked\nit is this plant's, `assumed` when a study takes it for one. A person\nalone keeps one, and no run reads one.",
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "site",
+              "district",
+              "city",
+              "watershed",
+              "weather",
+              "region"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": -90.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "maximum": 180.0,
+                "minimum": -180.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "readings": {
+            "items": {
+              "$ref": "#/components/schemas/ContextReading"
+            },
+            "maxItems": 60,
+            "title": "Readings",
+            "type": "array"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "source": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "sourceUrl": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourceurl"
+          },
+          "span": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContextSpan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "standing": {
+            "enum": [
+              "verified",
+              "assumed"
+            ],
+            "title": "Standing",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "source",
+          "standing",
+          "by",
+          "at"
+        ],
+        "title": "ContextRecord",
+        "type": "object"
+      },
       "ContextRef": {
         "description": "One thing pointed at, as the record states it: a value with its unit,\nor a unit, a stream or an area, which holds no value of its own.\n`target` is the unit or the stream it stands on.",
         "properties": {
@@ -2861,6 +3464,26 @@
           "target"
         ],
         "title": "ContextRef",
+        "type": "object"
+      },
+      "ContextSpan": {
+        "description": "How far across a thing is, in a unit of length.",
+        "properties": {
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "exclusiveMinimum": 0.0,
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "unit"
+        ],
+        "title": "ContextSpan",
         "type": "object"
       },
       "CoverageHit": {
@@ -4578,6 +5201,249 @@
         "title": "FamilyInfo",
         "type": "object"
       },
+      "FenceClosure": {
+        "description": "The mass entering the plant against the mass leaving it, added up here\nfrom the file's streams. `off` is their distance over the mass in, and\n`unitId` the unit most of it stands at, where one accounts for it.",
+        "properties": {
+          "closes": {
+            "title": "Closes",
+            "type": "boolean"
+          },
+          "massIn": {
+            "title": "Massin",
+            "type": "number"
+          },
+          "massOut": {
+            "title": "Massout",
+            "type": "number"
+          },
+          "off": {
+            "title": "Off",
+            "type": "number"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "unitId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unitid"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "massIn",
+          "massOut",
+          "unit",
+          "off",
+          "closes",
+          "unitId",
+          "words"
+        ],
+        "title": "FenceClosure",
+        "type": "object"
+      },
+      "FenceData": {
+        "description": "What crosses the plant boundary on this record, largest first on each\nside. The record holds no plot plan, so the fence has no length.",
+        "properties": {
+          "closure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FenceClosure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "feeds": {
+            "items": {
+              "$ref": "#/components/schemas/FenceStream"
+            },
+            "title": "Feeds",
+            "type": "array"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/FenceStream"
+            },
+            "title": "Products",
+            "type": "array"
+          },
+          "still": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Still",
+            "type": "array"
+          },
+          "utilities": {
+            "items": {
+              "$ref": "#/components/schemas/FenceUtility"
+            },
+            "title": "Utilities",
+            "type": "array"
+          },
+          "view": {
+            "const": "fence",
+            "default": "fence",
+            "title": "View",
+            "type": "string"
+          },
+          "wastes": {
+            "items": {
+              "$ref": "#/components/schemas/FenceStream"
+            },
+            "title": "Wastes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "view",
+          "feeds",
+          "products",
+          "wastes",
+          "utilities",
+          "closure",
+          "still"
+        ],
+        "title": "FenceData",
+        "type": "object"
+      },
+      "FenceStream": {
+        "description": "A stream with one end outside the plant.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "mass": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mass"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          },
+          "unit": {
+            "default": "",
+            "title": "Unit",
+            "type": "string"
+          },
+          "unitId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unitid"
+          },
+          "words": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Words"
+          }
+        },
+        "required": [
+          "ref",
+          "label",
+          "unitId",
+          "mass",
+          "unit",
+          "share",
+          "words"
+        ],
+        "title": "FenceStream",
+        "type": "object"
+      },
+      "FenceUtility": {
+        "description": "Power, fuel or steam: what crosses the fence, and what is made and\nused inside it (`within`). `refs` are the values it is added up from.",
+        "properties": {
+          "direction": {
+            "enum": [
+              "in",
+              "out",
+              "within"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Refs",
+            "type": "array"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "direction",
+          "value",
+          "unit",
+          "refs",
+          "words"
+        ],
+        "title": "FenceUtility",
+        "type": "object"
+      },
       "FermosBinding": {
         "description": "GET /api/fermos/bind: a family's parameters bound\nfor a strain, product and sugar from a fit, the records, a kept\nsimulation and the conventions, starting no integration.",
         "properties": {
@@ -5489,6 +6355,13 @@
             "title": "Findings",
             "type": "array"
           },
+          "loops": {
+            "items": {
+              "$ref": "#/components/schemas/UtilityLoop"
+            },
+            "title": "Loops",
+            "type": "array"
+          },
           "mainRoute": {
             "anyOf": [
               {
@@ -5676,6 +6549,7 @@
           "streams",
           "areas",
           "recycles",
+          "loops",
           "mainRoute",
           "components",
           "findings",
@@ -6509,6 +7383,271 @@
           "count"
         ],
         "title": "HistogramBin",
+        "type": "object"
+      },
+      "Influence": {
+        "description": "GET /api/flowsheets/{id}/influence: whether one thing affected one\nvalue of a run, as far as the record shows. `steps` are always the three\nrungs in one order; `lastVerified` is the last step the record\nestablishes and `missing` what would settle the next one.",
+        "properties": {
+          "lastVerified": {
+            "title": "Lastverified",
+            "type": "string"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing"
+          },
+          "of": {
+            "$ref": "#/components/schemas/InfluenceEnd"
+          },
+          "on": {
+            "$ref": "#/components/schemas/InfluenceEnd"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/InfluenceStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/InfluenceVerdict"
+          }
+        },
+        "required": [
+          "of",
+          "on",
+          "verdict",
+          "steps",
+          "lastVerified",
+          "missing"
+        ],
+        "title": "Influence",
+        "type": "object"
+      },
+      "InfluenceEnd": {
+        "description": "What is asked about (`of`), or the value it is asked of (`on`). `value`\nis null for a thing with no one value: a unit, a stream, a context record,\na general reference, a chemical.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "unit": {
+            "default": "",
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "ref",
+          "label",
+          "value",
+          "unit"
+        ],
+        "title": "InfluenceEnd",
+        "type": "object"
+      },
+      "InfluenceQuantity": {
+        "description": "A value with its unit, as one run holds it.",
+        "properties": {
+          "unit": {
+            "default": "",
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value",
+          "unit"
+        ],
+        "title": "InfluenceQuantity",
+        "type": "object"
+      },
+      "InfluenceRun": {
+        "description": "One run of a demonstration: what it set the input to and what it gave\nfor the value asked of. `against` names the run it is set beside and\n`change` is what it gave minus what that run gave; both are null for the\nrun the others are set beside.",
+        "properties": {
+          "against": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Against"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InfluenceQuantity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gave": {
+            "$ref": "#/components/schemas/InfluenceQuantity"
+          },
+          "recordId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recordid"
+          },
+          "runId": {
+            "title": "Runid",
+            "type": "string"
+          },
+          "setTo": {
+            "$ref": "#/components/schemas/InfluenceQuantity"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "runId",
+          "recordId",
+          "title",
+          "setTo",
+          "gave",
+          "against",
+          "change"
+        ],
+        "title": "InfluenceRun",
+        "type": "object"
+      },
+      "InfluenceStep": {
+        "description": "One rung of the answer. `connected`: the streams, a loop or a trace\nlead from one to the other. `used`: the model read it for this value.\n`demonstrated`: two comparable runs differ in it alone. `standing` is\n`yes` or `no` when the record settles the rung and `unknown` when it\ndoes not.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "connected",
+              "used",
+              "demonstrated"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Refs",
+            "type": "array"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/InfluenceRun"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "standing": {
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ],
+            "title": "Standing",
+            "type": "string"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "standing",
+          "words",
+          "refs",
+          "runs"
+        ],
+        "title": "InfluenceStep",
+        "type": "object"
+      },
+      "InfluenceVerdict": {
+        "description": "The furthest rung the record supports. `excluded` only when the record\nestablishes that it had no part in the value.",
+        "properties": {
+          "standing": {
+            "enum": [
+              "demonstrated",
+              "used",
+              "connected",
+              "excluded",
+              "unknown"
+            ],
+            "title": "Standing",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "standing",
+          "title",
+          "words"
+        ],
+        "title": "InfluenceVerdict",
         "type": "object"
       },
       "InputSensitivity": {
@@ -7591,6 +8730,65 @@
         "title": "LiveTurn",
         "type": "object"
       },
+      "LoopUser": {
+        "description": "A unit that draws on a loop. `duty` is the utility value the file\nwrites on it, under its own ref; `share` its part of the loop's counted\nload, null for a unit the supplier's total leaves out (`counted` false,\n`words` saying so); `flow` the agent it circulates, where the record\ngives the loop's flow back.",
+        "properties": {
+          "counted": {
+            "default": true,
+            "title": "Counted",
+            "type": "boolean"
+          },
+          "duty": {
+            "$ref": "#/components/schemas/SheetValue"
+          },
+          "flow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SheetValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          },
+          "unitId": {
+            "title": "Unitid",
+            "type": "string"
+          },
+          "words": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Words"
+          }
+        },
+        "required": [
+          "unitId",
+          "duty",
+          "share",
+          "flow",
+          "counted",
+          "words"
+        ],
+        "title": "LoopUser",
+        "type": "object"
+      },
       "MassBalance": {
         "properties": {
           "closure": {
@@ -7678,6 +8876,41 @@
           "precision"
         ],
         "title": "Material",
+        "type": "object"
+      },
+      "MaterialData": {
+        "description": "The materials a unit is said to be built of, or, on a representative\nstop, the arrangement of atoms typical of one.",
+        "properties": {
+          "crystal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleCrystal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "materials": {
+            "items": {
+              "$ref": "#/components/schemas/ScaleMaterial"
+            },
+            "title": "Materials",
+            "type": "array"
+          },
+          "view": {
+            "const": "material",
+            "default": "material",
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "view",
+          "materials",
+          "crystal"
+        ],
+        "title": "MaterialData",
         "type": "object"
       },
       "MaterialStock": {
@@ -8071,6 +9304,104 @@
           "detail"
         ],
         "title": "ModuleRow",
+        "type": "object"
+      },
+      "MolecularSize": {
+        "description": "A length for a molecule or a formula unit: the edge of a cube of its\nvolume.",
+        "properties": {
+          "metres": {
+            "title": "Metres",
+            "type": "number"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metres",
+          "words"
+        ],
+        "title": "MolecularSize",
+        "type": "object"
+      },
+      "MolecularVolume": {
+        "description": "The volume one molecule takes up in the pure liquid or solid, or one\nformula unit of a salt.",
+        "properties": {
+          "metres3": {
+            "title": "Metres3",
+            "type": "number"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metres3",
+          "words"
+        ],
+        "title": "MolecularVolume",
+        "type": "object"
+      },
+      "MoleculeAtom": {
+        "description": "An atom of a structural formula, its place in lengths of a drawn bond\nfrom the middle of the drawing, with the hydrogens and the charge its\nlabel carries.",
+        "properties": {
+          "charge": {
+            "default": 0,
+            "title": "Charge",
+            "type": "integer"
+          },
+          "element": {
+            "title": "Element",
+            "type": "string"
+          },
+          "hydrogens": {
+            "default": 0,
+            "title": "Hydrogens",
+            "type": "integer"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "element",
+          "x",
+          "y",
+          "hydrogens",
+          "charge"
+        ],
+        "title": "MoleculeAtom",
+        "type": "object"
+      },
+      "MoleculeBond": {
+        "description": "A bond between two atoms by their places in the list; order 1.5 is an\naromatic bond.",
+        "properties": {
+          "a": {
+            "title": "A",
+            "type": "integer"
+          },
+          "b": {
+            "title": "B",
+            "type": "integer"
+          },
+          "order": {
+            "title": "Order",
+            "type": "number"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "order"
+        ],
+        "title": "MoleculeBond",
         "type": "object"
       },
       "NotOffered": {
@@ -10471,6 +11802,30 @@
         "title": "ProbeFollowUp",
         "type": "object"
       },
+      "ProbeLoop": {
+        "description": "The heating or cooling loop both ends stand on.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "words"
+        ],
+        "title": "ProbeLoop",
+        "type": "object"
+      },
       "ProbePair": {
         "description": "The two ends of a probe, each a ref of the sheet's grammar\n(docs/api/sff.md).",
         "properties": {
@@ -10629,6 +11984,16 @@
             "title": "Limits",
             "type": "array"
           },
+          "loop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProbeLoop"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "noPath": {
             "anyOf": [
               {
@@ -10704,7 +12069,8 @@
           "shared",
           "limits",
           "noPath",
-          "followUps"
+          "followUps",
+          "loop"
         ],
         "title": "ProbeResult",
         "type": "object"
@@ -11567,6 +12933,13 @@
       "ProjectState": {
         "description": "GET /api/state: everything the project keeps of the work done in its\npages, keyed as the page keeps it (src/lib/projectState.ts), each row read\nas its kind's model. A row that does not read is named in `refused` with\nwhy, and every other row is served beside it.",
         "properties": {
+          "contexts": {
+            "items": {
+              "$ref": "#/components/schemas/ContextRecord"
+            },
+            "title": "Contexts",
+            "type": "array"
+          },
           "conversations": {
             "items": {
               "$ref": "#/components/schemas/LiveConversation"
@@ -11669,6 +13042,7 @@
           "trains",
           "conversations",
           "pins",
+          "contexts",
           "depositedBy",
           "refused"
         ],
@@ -12367,6 +13741,52 @@
           "pctDelta"
         ],
         "title": "ReconciliationDelta",
+        "type": "object"
+      },
+      "ReferenceData": {
+        "description": "A general reference: its key, the plant's place where a site is kept,\nand the outline a globe is drawn with.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "outline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleFact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "place": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScalePlace"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "view": {
+            "enum": [
+              "atmosphere",
+              "earth",
+              "sun"
+            ],
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "view",
+          "key",
+          "place",
+          "outline"
+        ],
+        "title": "ReferenceData",
         "type": "object"
       },
       "Refusal": {
@@ -13874,6 +15294,942 @@
         "title": "SFFValidation",
         "type": "object"
       },
+      "ScaleBody": {
+        "description": "One shell drawn to scale: a column, a section of a divided one, a\nreactor. `length` runs along its axis; `trays` is how many tray spacings\nits height holds, with the clear heights under and over them, given where\nthey give the recorded height back.",
+        "properties": {
+          "above": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleLength"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "below": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleLength"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "diameter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleLength"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "length": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleLength"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "openArea": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleSaid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "spacing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleLength"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stages": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleSaid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trayMaterial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleSaid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trayType": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleSaid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trays"
+          },
+          "wall": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleLength"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weir": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleLength"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "length",
+          "diameter",
+          "wall",
+          "spacing",
+          "weir",
+          "above",
+          "below",
+          "trays",
+          "stages",
+          "trayType",
+          "trayMaterial",
+          "openArea"
+        ],
+        "title": "ScaleBody",
+        "type": "object"
+      },
+      "ScaleCrystal": {
+        "description": "A typical crystal arrangement: the edge of its cubic cell and the\nplaces of its atoms, as fractions of the edge.",
+        "properties": {
+          "cell": {
+            "title": "Cell",
+            "type": "string"
+          },
+          "edge": {
+            "title": "Edge",
+            "type": "number"
+          },
+          "element": {
+            "title": "Element",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "sites": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Sites",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "cell",
+          "element",
+          "edge",
+          "sites"
+        ],
+        "title": "ScaleCrystal",
+        "type": "object"
+      },
+      "ScaleFact": {
+        "description": "Something a stop states, its number written with its unit.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value",
+          "ref"
+        ],
+        "title": "ScaleFact",
+        "type": "object"
+      },
+      "ScaleFeature": {
+        "description": "A size inside a stop, with its ref where the sheet holds the value.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "metres": {
+            "title": "Metres",
+            "type": "number"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "metres",
+          "ref",
+          "words"
+        ],
+        "title": "ScaleFeature",
+        "type": "object"
+      },
+      "ScaleFocus": {
+        "description": "What a ladder was asked for: a unit, a stream, an area, a loop or a\nvalue, by its ref.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "label"
+        ],
+        "title": "ScaleFocus",
+        "type": "object"
+      },
+      "ScaleLadder": {
+        "description": "GET /api/flowsheets/{id}/scales: the views that hold something for one\nthing on a sheet, or for the plant when nothing is named. `sited` is true\nwhen a person kept the plant's site as verified. `paths` are those with a\nstop, and `skipped` says what the record lacks.",
+        "properties": {
+          "focus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleFocus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "paths": {
+            "items": {
+              "$ref": "#/components/schemas/ScalePath"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "recordId": {
+            "title": "Recordid",
+            "type": "string"
+          },
+          "sited": {
+            "default": false,
+            "title": "Sited",
+            "type": "boolean"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/ScaleSkip"
+            },
+            "title": "Skipped",
+            "type": "array"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/ScaleStop"
+            },
+            "title": "Stops",
+            "type": "array"
+          }
+        },
+        "required": [
+          "recordId",
+          "focus",
+          "sited",
+          "paths",
+          "stops",
+          "skipped"
+        ],
+        "title": "ScaleLadder",
+        "type": "object"
+      },
+      "ScaleLength": {
+        "description": "A length in metres beside the figure and the unit it is read from.\n`words` say how a length the file leaves without a unit got one.",
+        "properties": {
+          "metres": {
+            "title": "Metres",
+            "type": "number"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "words": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Words"
+          }
+        },
+        "required": [
+          "metres",
+          "value",
+          "unit",
+          "ref",
+          "words"
+        ],
+        "title": "ScaleLength",
+        "type": "object"
+      },
+      "ScaleMaterial": {
+        "description": "A material the record names, and the part it names it for.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "part": {
+            "title": "Part",
+            "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          }
+        },
+        "required": [
+          "part",
+          "name",
+          "ref"
+        ],
+        "title": "ScaleMaterial",
+        "type": "object"
+      },
+      "ScaleNozzle": {
+        "description": "A stream that enters or leaves a vessel. `end` is `top` or `bottom`\nwhere the record's numbers say which product it is; the record gives no\nnozzle an elevation or a bore.",
+        "properties": {
+          "direction": {
+            "enum": [
+              "in",
+              "out"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "enum": [
+                  "top",
+                  "bottom"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "phases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Phases",
+            "type": "array"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "words": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Words"
+          }
+        },
+        "required": [
+          "ref",
+          "label",
+          "direction",
+          "phases",
+          "end",
+          "words"
+        ],
+        "title": "ScaleNozzle",
+        "type": "object"
+      },
+      "ScalePath": {
+        "description": "A question a ladder can follow.",
+        "properties": {
+          "key": {
+            "enum": [
+              "site",
+              "construction",
+              "contents",
+              "calculation"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "question"
+        ],
+        "title": "ScalePath",
+        "type": "object"
+      },
+      "ScalePlace": {
+        "description": "Where a stop is centred on Earth, and the context record that says so.",
+        "properties": {
+          "contextId": {
+            "title": "Contextid",
+            "type": "string"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "standing": {
+            "enum": [
+              "verified",
+              "assumed"
+            ],
+            "title": "Standing",
+            "type": "string"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude",
+          "name",
+          "contextId",
+          "standing",
+          "words"
+        ],
+        "title": "ScalePlace",
+        "type": "object"
+      },
+      "ScaleResolution": {
+        "description": "The finest detail a stop's source carries.",
+        "properties": {
+          "metres": {
+            "title": "Metres",
+            "type": "number"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metres",
+          "words"
+        ],
+        "title": "ScaleResolution",
+        "type": "object"
+      },
+      "ScaleSaid": {
+        "description": "A word or a count the record states, and the value it stands in.",
+        "properties": {
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "ref"
+        ],
+        "title": "ScaleSaid",
+        "type": "object"
+      },
+      "ScaleSkip": {
+        "description": "What a ladder lacks for this focus, and why. The first entry of a path\nwith no stop says why the path is closed.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "path": {
+            "enum": [
+              "site",
+              "construction",
+              "contents",
+              "calculation"
+            ],
+            "title": "Path",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "label",
+          "why"
+        ],
+        "title": "ScaleSkip",
+        "type": "object"
+      },
+      "ScaleSpan": {
+        "description": "How far across a stop is. `basis` says whose number it is: `recorded`\nby the file, `derived` from its numbers here, `defined` by a standard, or\n`stated` by a source the stop names: the one a person kept a context record\nfrom, or an open database's entry.",
+        "properties": {
+          "basis": {
+            "enum": [
+              "recorded",
+              "derived",
+              "defined",
+              "stated"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "metres": {
+            "title": "Metres",
+            "type": "number"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metres",
+          "words",
+          "basis"
+        ],
+        "title": "ScaleSpan",
+        "type": "object"
+      },
+      "ScaleStop": {
+        "description": "One view of a ladder. `standing` says whose picture it is: this\nproject's own `record`, a `context` record a person kept, a general\n`reference` independent of the project, or a `representative` structure\ntypical of a material the record names. `ref` names it for a question of influence\nwhere the thing has a name; `parent` is the stop beside it on the way back\nto the sheet.",
+        "properties": {
+          "data": {
+            "discriminator": {
+              "mapping": {
+                "atmosphere": "#/components/schemas/ReferenceData",
+                "calculation": "#/components/schemas/CalculationData",
+                "constituent": "#/components/schemas/ConstituentData",
+                "context": "#/components/schemas/ContextData",
+                "earth": "#/components/schemas/ReferenceData",
+                "fence": "#/components/schemas/FenceData",
+                "internals": "#/components/schemas/VesselData",
+                "map": "#/components/schemas/ContextData",
+                "material": "#/components/schemas/MaterialData",
+                "molecule": "#/components/schemas/ConstituentData",
+                "sheet": "#/components/schemas/SheetData",
+                "stream": "#/components/schemas/StreamData",
+                "sun": "#/components/schemas/ReferenceData",
+                "vessel": "#/components/schemas/VesselData",
+                "wall": "#/components/schemas/VesselData"
+              },
+              "propertyName": "view"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SheetData"
+              },
+              {
+                "$ref": "#/components/schemas/FenceData"
+              },
+              {
+                "$ref": "#/components/schemas/ContextData"
+              },
+              {
+                "$ref": "#/components/schemas/ReferenceData"
+              },
+              {
+                "$ref": "#/components/schemas/VesselData"
+              },
+              {
+                "$ref": "#/components/schemas/MaterialData"
+              },
+              {
+                "$ref": "#/components/schemas/StreamData"
+              },
+              {
+                "$ref": "#/components/schemas/ConstituentData"
+              },
+              {
+                "$ref": "#/components/schemas/CalculationData"
+              }
+            ],
+            "title": "Data"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "direction": {
+            "enum": [
+              "out",
+              "here",
+              "in"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/ScaleFact"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/ScaleFeature"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "path": {
+            "enum": [
+              "site",
+              "construction",
+              "contents",
+              "calculation"
+            ],
+            "title": "Path",
+            "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleResolution"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "sourceUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourceurl"
+          },
+          "span": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleSpan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "standing": {
+            "enum": [
+              "record",
+              "context",
+              "reference",
+              "representative"
+            ],
+            "title": "Standing",
+            "type": "string"
+          },
+          "view": {
+            "enum": [
+              "sheet",
+              "fence",
+              "map",
+              "context",
+              "atmosphere",
+              "earth",
+              "sun",
+              "vessel",
+              "internals",
+              "wall",
+              "material",
+              "stream",
+              "constituent",
+              "molecule",
+              "calculation"
+            ],
+            "title": "View",
+            "type": "string"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "label",
+          "direction",
+          "view",
+          "standing",
+          "ref",
+          "span",
+          "features",
+          "resolution",
+          "facts",
+          "source",
+          "sourceUrl",
+          "date",
+          "scope",
+          "words",
+          "parent",
+          "data"
+        ],
+        "title": "ScaleStop",
+        "type": "object"
+      },
+      "ScaleVolume": {
+        "description": "A volume the record states.",
+        "properties": {
+          "metres3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metres3"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "unit",
+          "ref",
+          "metres3"
+        ],
+        "title": "ScaleVolume",
+        "type": "object"
+      },
       "ScenarioCreate": {
         "description": "POST /api/studies/scenarios.",
         "properties": {
@@ -14273,6 +16629,43 @@
         "title": "SeriesFitQuality",
         "type": "object"
       },
+      "ShareOf": {
+        "description": "The whole a share is taken of. `ref` is null when no value of the\nsheet states the whole.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "unit": {
+            "default": "",
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "ref",
+          "label",
+          "value",
+          "unit"
+        ],
+        "title": "ShareOf",
+        "type": "object"
+      },
       "SheetArea": {
         "description": "A group of units openFerment draws together. The file names no areas:\n`basis` says whether the units' tags place them, their connections do, or\nnothing does.",
         "properties": {
@@ -14402,6 +16795,37 @@
           "purchase"
         ],
         "title": "SheetCosts",
+        "type": "object"
+      },
+      "SheetData": {
+        "description": "The sheet itself, by its counts.",
+        "properties": {
+          "areas": {
+            "title": "Areas",
+            "type": "integer"
+          },
+          "streams": {
+            "title": "Streams",
+            "type": "integer"
+          },
+          "units": {
+            "title": "Units",
+            "type": "integer"
+          },
+          "view": {
+            "const": "sheet",
+            "default": "sheet",
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "view",
+          "units",
+          "streams",
+          "areas"
+        ],
+        "title": "SheetData",
         "type": "object"
       },
       "SheetFact": {
@@ -15836,6 +18260,93 @@
         "title": "StoredAnswer",
         "type": "object"
       },
+      "StreamData": {
+        "description": "A stream by its constituents on the basis the file states: those above\n`floor` of the whole, largest first, and the rest counted.",
+        "properties": {
+          "basis": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mass",
+                  "mol"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basis"
+          },
+          "chosen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chosen"
+          },
+          "floor": {
+            "title": "Floor",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/StreamOther"
+            },
+            "title": "Others",
+            "type": "array"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/StreamPart"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "rest": {
+            "default": 0,
+            "title": "Rest",
+            "type": "integer"
+          },
+          "restShare": {
+            "default": 0.0,
+            "title": "Restshare",
+            "type": "number"
+          },
+          "view": {
+            "const": "stream",
+            "default": "stream",
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "view",
+          "ref",
+          "label",
+          "basis",
+          "floor",
+          "parts",
+          "rest",
+          "restShare",
+          "chosen",
+          "others"
+        ],
+        "title": "StreamData",
+        "type": "object"
+      },
       "StreamImpurity": {
         "properties": {
           "chemical": {
@@ -15852,6 +18363,98 @@
           "massFraction"
         ],
         "title": "StreamImpurity",
+        "type": "object"
+      },
+      "StreamOther": {
+        "description": "Another stream of the same unit, to look into in its place.",
+        "properties": {
+          "direction": {
+            "enum": [
+              "in",
+              "out"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "label",
+          "direction"
+        ],
+        "title": "StreamOther",
+        "type": "object"
+      },
+      "StreamPart": {
+        "description": "One component of a stream. `structured` says whether a molecule can be\ndrawn for it.",
+        "properties": {
+          "component": {
+            "title": "Component",
+            "type": "string"
+          },
+          "massShare": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Massshare"
+          },
+          "molShare": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Molshare"
+          },
+          "phases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Phases",
+            "type": "array"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "structured": {
+            "default": false,
+            "title": "Structured",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "component",
+          "ref",
+          "massShare",
+          "molShare",
+          "phases",
+          "structured"
+        ],
+        "title": "StreamPart",
         "type": "object"
       },
       "StreamPurity": {
@@ -17122,6 +19725,29 @@
           "relation"
         ],
         "title": "TraceSettable",
+        "type": "object"
+      },
+      "TraceShare": {
+        "description": "The part one unit's value has in a whole: its utility or duty in the\nloop's load, its cost in the plant's sum.",
+        "properties": {
+          "of": {
+            "$ref": "#/components/schemas/ShareOf"
+          },
+          "share": {
+            "title": "Share",
+            "type": "number"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "of",
+          "share",
+          "words"
+        ],
+        "title": "TraceShare",
         "type": "object"
       },
       "TraceStep": {
@@ -19414,6 +22040,121 @@
         "title": "UtilityDuties",
         "type": "object"
       },
+      "UtilityLoop": {
+        "description": "One heating or cooling agent of the file with the unit that supplies\nit and the units that draw on it, largest first. The supplier sends the\nagent out at `supply` and each user returns it at `return`. The file\nwrites duties on units and draws no pipe, so `words` say how each number\nwas read and `limits` what the file leaves open. `closes` is true when\nthe counted users add up to the total the file writes on the supplier.",
+        "properties": {
+          "closes": {
+            "title": "Closes",
+            "type": "boolean"
+          },
+          "flow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SheetValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "cooling",
+              "heating"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "limits": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limits",
+            "type": "array"
+          },
+          "load": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SheetValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "return": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SheetValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "supplier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier"
+          },
+          "supplierWords": {
+            "title": "Supplierwords",
+            "type": "string"
+          },
+          "supply": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SheetValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/LoopUser"
+            },
+            "title": "Users",
+            "type": "array"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "supplier",
+          "supplierWords",
+          "users",
+          "load",
+          "supply",
+          "return",
+          "flow",
+          "closes",
+          "words",
+          "limits"
+        ],
+        "title": "UtilityLoop",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -19524,6 +22265,16 @@
             "title": "Settable",
             "type": "array"
           },
+          "share": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TraceShare"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "standing": {
             "enum": [
               "derived",
@@ -19594,7 +22345,8 @@
           "ends",
           "gap",
           "usedBy",
-          "settable"
+          "settable",
+          "share"
         ],
         "title": "ValueTrace",
         "type": "object"
@@ -19669,6 +22421,112 @@
           "installed"
         ],
         "title": "VesselCostItem",
+        "type": "object"
+      },
+      "VesselData": {
+        "description": "What the construction views draw, the same for a vessel, its internals\nand its wall, so the three are one drawing.",
+        "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleSaid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bodies": {
+            "items": {
+              "$ref": "#/components/schemas/ScaleBody"
+            },
+            "title": "Bodies",
+            "type": "array"
+          },
+          "material": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleSaid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nozzles": {
+            "items": {
+              "$ref": "#/components/schemas/ScaleNozzle"
+            },
+            "title": "Nozzles",
+            "type": "array"
+          },
+          "orientation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "vertical",
+                  "horizontal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orientation"
+          },
+          "shape": {
+            "enum": [
+              "column",
+              "vessel",
+              "exchanger",
+              "other"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "shells": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleSaid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "view": {
+            "enum": [
+              "vessel",
+              "internals",
+              "wall"
+            ],
+            "title": "View",
+            "type": "string"
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleVolume"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "view",
+          "shape",
+          "orientation",
+          "bodies",
+          "material",
+          "volume",
+          "area",
+          "shells",
+          "nozzles"
+        ],
+        "title": "VesselData",
         "type": "object"
       },
       "VesselDesign": {
@@ -23510,6 +26368,102 @@
         "x-openferment-scope": "project"
       }
     },
+    "/api/flowsheets/{record_id}/constituent": {
+      "get": {
+        "description": "One chemical of a record's file: its formula and molar mass as the file\nstates them, its structure and the pure chemical's properties at the\nstream's temperature, each with the method that gives it, and how the run\nused it. `stream` is a stream's key or its ref. 404 for a record the\nproject does not hold; 422 for a chemical or a stream the record does not\nhave.",
+        "operationId": "flowsheets_constituent_api_flowsheets__record_id__constituent_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "title": "Record Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "component",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "title": "Component",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "stream",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stream"
+            }
+          },
+          {
+            "description": "The project the request acts in; ?project= in its place.",
+            "in": "header",
+            "name": "X-OpenFerment-Project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place.",
+            "in": "query",
+            "name": "project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Constituent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The project the request names is one the database does not hold, in words."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Flowsheets Constituent",
+        "x-openferment-scope": "project"
+      }
+    },
     "/api/flowsheets/{record_id}/file": {
       "get": {
         "description": "The SFF file as it is held, byte for byte as it came.",
@@ -23574,6 +26528,95 @@
           }
         },
         "summary": "Flowsheets File",
+        "x-openferment-scope": "project"
+      }
+    },
+    "/api/flowsheets/{record_id}/influence": {
+      "get": {
+        "description": "Whether one thing affected one value of a record (engine/sheet_influence.py):\nconnected to it, used by the model for it, or shown by two runs of this\nproject that differ in it alone, with the last step the record holds and\nwhat is missing for the next. `of` is a ref of the sheet, or\n`context:<id>`, `reference:<key>`, `component:<id>` or\n`run-input:<parameter key>`; `on` names one value. 404 and 422 as the\ntrace's.",
+        "operationId": "flowsheets_influence_api_flowsheets__record_id__influence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "title": "Record Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "of",
+            "required": true,
+            "schema": {
+              "maxLength": 400,
+              "title": "Of",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "on",
+            "required": true,
+            "schema": {
+              "maxLength": 400,
+              "title": "On",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The project the request acts in; ?project= in its place.",
+            "in": "header",
+            "name": "X-OpenFerment-Project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place.",
+            "in": "query",
+            "name": "project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Influence"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The project the request names is one the database does not hold, in words."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Flowsheets Influence",
         "x-openferment-scope": "project"
       }
     },
@@ -23663,6 +26706,86 @@
           }
         },
         "summary": "Flowsheets Probe",
+        "x-openferment-scope": "project"
+      }
+    },
+    "/api/flowsheets/{record_id}/scales": {
+      "get": {
+        "description": "The views that hold something for one thing on a record's sheet, or for\nthe plant when `ref` is empty: outward to what crosses its fence, the\ncontext records a person kept and general references; inward to a unit's\nbuild, a stream's constituents and a value's calculation. `skipped` says\nwhat the record lacks. 404 and 422 as the trace's.",
+        "operationId": "flowsheets_scales_api_flowsheets__record_id__scales_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "title": "Record Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ref",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 400,
+              "title": "Ref",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The project the request acts in; ?project= in its place.",
+            "in": "header",
+            "name": "X-OpenFerment-Project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place.",
+            "in": "query",
+            "name": "project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScaleLadder"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The project the request names is one the database does not hold, in words."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Flowsheets Scales",
         "x-openferment-scope": "project"
       }
     },

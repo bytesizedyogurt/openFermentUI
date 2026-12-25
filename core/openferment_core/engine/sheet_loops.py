@@ -1,0 +1,537 @@
+"""The heating and cooling loops of a sheet (docs/api/sff.md, The loops).
+
+A loop is one heating or cooling agent of the file, the unit that supplies it
+and the units that draw on it. The supplier sends the agent out at the
+temperature the file states for it, and each user returns it warmer (a cooling
+agent) or cooler (a heating one). An SFF file writes this as a duty on each
+unit and draws no pipe, so everything here is read from those duties and from
+the supplier's own streams:
+
+    load    what the counted users take or give, added up, and held against
+            the total the file writes on the supplier
+    supply  the temperature the file states for the agent
+    return  the temperature of the stream the supplier drains from the
+            returned agent, a cooling tower's blowdown
+    flow    the load over the rise in molar enthalpy between the stream that
+            makes up the losses, which enters at the supply temperature, and
+            that drain; given only when it gives back the flow the file states
+            on the supplier to one part in a thousand
+
+A user the supplier's total leaves out stays in the list, said so. Each number
+has a ref (`loop:<agent>:load`, `flow`, `supply`, `return`, `flow.<unit>`) and
+a trace like any other value of the sheet.
+"""
+from __future__ import annotations
+
+import math
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from ..models import LoopUser, ProbeLoop, ShareOf, SheetValue, TraceGap, TraceShare, UtilityLoop
+from .sheet import Read, Stream, Unit, _dict, _list, _near, _split, _stated, find, humanised, number, same_unit
+from .sheet_trace import CLOSES, OWN, Draft, Op, Relation, _largest, _op, _sum_text, fmt, off, said, share as percent
+
+KJ_PER_HR_IN_MW = 3.6e6
+PIPES = "The file writes utilities as duties on units and draws no pipes for them."
+_FLOWS = {"kmol/hr": ("molarFlow", "kJ/kmol", "ṅ"), "kg/hr": ("massFlow", "kJ/kg", "ṁ")}
+
+
+@dataclass
+class Water:
+    """How the supplier's own streams give the agent's way out and back:
+    `feed` enters at the supply temperature, `drain` leaves at the return
+    temperature, and `rise` is what each kmol (or kg) takes up between them.
+    `flow` is the load over that rise, held against the flow the file states
+    under `stated`."""
+
+    feed: str
+    drain: str
+    basis: str = ""
+    low: float = 0.0
+    high: float = 0.0
+    stated: str | None = None
+    flow: float | None = None
+    residual: float | None = None
+
+    @property
+    def rise(self) -> float:
+        return abs(self.high - self.low)
+
+    @property
+    def closes(self) -> bool:
+        return self.residual is not None and self.residual <= CLOSES
+
+
+@dataclass
+class Loop:
+    """One loop as read, beside the words and values the sheet shows of it."""
+
+    agent: str
+    name: str
+    cooling: bool
+    makers: list[Unit]
+    users: list[tuple[Unit, float]]
+    left_out: set[str]
+    total: float | None
+    load: float = 0.0
+    water: Water | None = None
+    shown: UtilityLoop | None = None
+    # unit id -> the agent it circulates, where the loop's flow closes
+    flows: dict[str, float] = field(default_factory=dict)
+
+    @property
+    def id(self) -> str:
+        return self.agent
+
+    @property
+    def counted(self) -> list[tuple[Unit, float]]:
+        return [(u, q) for u, q in self.users if u.id not in self.left_out]
+
+    @property
+    def members(self) -> set[str]:
+        return {u.id for u in self.makers} | {u.id for u, _ in self.users}
+
+
+# ── words ───────────────────────────────────────────────────────────────
+
+
+def degrees(value: float, unit: str) -> str:
+    """A temperature as an engineer says it; one in another unit than K as the file writes it."""
+    return f"{round(value - 273.15, 1):g} °C" if unit == "K" else said(value, unit)
+
+
+def heat(q: float) -> str:
+    return f"{abs(q) / KJ_PER_HR_IN_MW:.3g} MW"
+
+
+def _names(ids: list[str]) -> str:
+    return ids[0] if len(ids) == 1 else f"{', '.join(ids[:-1])} and {ids[-1]}"
+
+
+def _many(n: int, one: str) -> str:
+    return f"{n} {one}{'s' if n != 1 else ''}"
+
+
+# ── who is on a loop ────────────────────────────────────────────────────
+
+
+def left_out_of(users: list[Unit]) -> list[list[Unit]]:
+    """The ways a supplier's total may count its users, tried in this order:
+    every user, then all but one unit that supplies a utility itself, then
+    all but every such unit. A tower's total may leave out the cooling a
+    boiler package writes on itself."""
+    makers = [u for u in users if u.supplies]
+    return [[], *([u] for u in makers), *([makers] if len(makers) > 1 else [])]
+
+
+def _left_out(users: list[tuple[Unit, float]], total: float | None) -> tuple[set[str], bool]:
+    """The users the supplier's total leaves out, and whether the rest add up to it."""
+    if total is None:
+        return set(), False
+    for leave in left_out_of([u for u, _ in users]):
+        ids = {u.id for u in leave}
+        rest = [q for u, q in users if u.id not in ids]
+        if rest and off(-math.fsum(rest), total) <= CLOSES:
+            return ids, True
+    return set(), False
+
+
+def _read_loop(read: Read, agent: str) -> Loop | None:
+    """The agent's supplier and users; None when one unit alone uses it and none supplies it."""
+    makers = [u for u in read.units.values() if agent in u.supplies]
+    users = [(u, u.heat[agent]) for u in read.units.values() if u.heat.get(agent) and agent not in u.supplies]
+    if not makers and len(users) < 2:
+        return None
+    hot = read.heating(agent)
+    if hot is None:
+        hot = math.fsum(q for _, q in users) > 0
+    total = math.fsum(u.heat[agent] for u in makers) if makers else None
+    ids, _ = _left_out(users, total)
+    loop = Loop(agent=agent, name=humanised(agent).lower(), cooling=not hot, makers=makers,
+                users=sorted(users, key=lambda x: -abs(x[1])), left_out=ids, total=total)
+    loop.load = abs(math.fsum(q for _, q in loop.counted))
+    return loop
+
+
+# ── the agent's way out and back ────────────────────────────────────────
+
+
+def supply_of(read: Read, agent: str) -> tuple[float, str] | None:
+    """The temperature the file states for an agent."""
+    value, unit = _stated(_dict(read.agents.get(agent)).get("temperature"), read.unit_of("temperature"))
+    return (number(value), unit) if number(value) is not None else None  # type: ignore[return-value]
+
+
+def _of_agent(read: Read, agent: str, s: Stream) -> bool:
+    """Whether a stream is the agent itself: its phase alone, and no component the agent lacks."""
+    made = [c for c in _list(_dict(read.agents.get(agent)).get("composition")) if isinstance(c, dict)]
+    names, phases = {c.get("component_name") for c in made}, {c.get("phase") for c in made}
+    holds = {c for c, f in s.fractions.items() if f > 0}
+    return bool(names and holds) and holds <= names and set(s.phases) <= phases
+
+
+def _stated_flow(read: Read, unit: str) -> SheetValue | None:
+    """The circulating flow the file states on a supplier: its one design result named a flow rate, in kmol/hr or kg/hr."""
+    found = [v for r, v in read.values.items() if r.startswith(f"unit:{unit}:result.") and "flow rate" in r.lower()
+             and number(v.value) is not None]
+    return found[0] if len(found) == 1 else None
+
+
+def _water(read: Read, loop: Loop) -> Water | None:
+    """The supplier's two streams that show the agent going out and coming
+    back, and the flow they give; None when the file draws no such pair."""
+    at = supply_of(read, loop.agent)
+    if len(loop.makers) != 1 or at is None:
+        return None
+    maker = loop.makers[0]
+
+    def pick(keys: list[str], stands: Callable[[float], bool]) -> Stream | None:
+        found = [s for s in (read.streams[k] for k in keys) if (t := s.q.get("temperature")) and t[1] == at[1] and stands(t[0])
+                 and _of_agent(read, loop.agent, s) and s.q.get("massFlow", (0.0, ""))[0] > 0]
+        return max(found, key=lambda s: s.q["massFlow"][0]) if found else None
+
+    feed = pick(maker.ins, lambda t: _near(t, at[0]))
+    drain = pick(maker.outs, lambda t: not _near(t, at[0]) and (t > at[0]) == loop.cooling)
+    if feed is None or drain is None:
+        return None
+    out = Water(feed=feed.key, drain=drain.key)
+    flow = _stated_flow(read, maker.id)
+    if flow is None or not number(flow.value) or same_unit(flow.unit) not in _FLOWS:
+        return out
+    basis = _FLOWS[same_unit(flow.unit)][0]
+    amounts = [s.get(basis, same_unit(flow.unit)) for s in (feed, drain)]
+    heats = [s.get("enthalpyFlow", "kJ/hr") for s in (feed, drain)]
+    if None in heats or not all(amounts):
+        return out
+    out.basis, out.stated = basis, flow.ref
+    out.low, out.high = (h / n for h, n in zip(heats, amounts))  # type: ignore[operator]
+    if (out.high > out.low) != loop.cooling or not out.rise:
+        return out
+    out.flow = loop.load / out.rise
+    out.residual = off(out.flow, float(flow.value))  # type: ignore[arg-type]
+    return out
+
+
+# ── what the sheet shows ────────────────────────────────────────────────
+
+
+def loops_of(read: Read, put: Callable[..., SheetValue]) -> list[UtilityLoop]:
+    """Every loop of the file, each of its values kept under its ref by `put`."""
+    out = []
+    for agent in read.agents:
+        loop = _read_loop(read, agent)
+        if loop is None:
+            continue
+        loop.water = _water(read, loop)
+        read.loops[agent] = loop
+        loop.shown = _shown(read, loop, put)
+        out.append(loop.shown)
+    return out
+
+
+def _shown(read: Read, loop: Loop, put: Callable[..., SheetValue]) -> UtilityLoop:
+    ref, water = f"loop:{loop.agent}", loop.water
+    duties = {u.id: read.values[f"unit:{u.id}:utility.{loop.agent}"] for u, _ in loop.users}
+    unit = next(iter(duties.values())).unit if duties else "kJ/hr"
+    at = supply_of(read, loop.agent)
+    supply = put(f"{ref}:supply", "Supply temperature", at[0], at[1], "utility", "As the file states it with its utilities.") if at else None
+    load = put(f"{ref}:load", "Load", loop.load, unit, "utility",
+               f"The heat {'given to' if loop.cooling else 'taken from'} the {loop.name} by the units counted, added up here.") if loop.counted else None
+    returned = flow = None
+    if water is not None and (water.closes or water.flow is None):
+        t = read.streams[water.drain].q["temperature"]
+        returned = put(f"{ref}:return", "Return temperature", t[0], t[1], "utility", f"Read from {_name(read, water.drain)}.")
+    if water is not None and water.closes:
+        held = read.values[water.stated]  # type: ignore[index]
+        flow = put(f"{ref}:flow", "Circulating flow", held.value, held.unit, "utility", _by_mass(read, loop, float(held.value), held.unit))  # type: ignore[arg-type]
+        loop.flows = {u.id: abs(q) / water.rise for u, q in loop.counted}
+    users = []
+    for u, q in loop.users:
+        counted = u.id not in loop.left_out
+        users.append(LoopUser(
+            unitId=u.id, duty=duties[u.id], share=abs(q) / loop.load if counted and loop.load else None, counted=counted, words=_user_words(read, loop, u),
+            flow=put(f"{ref}:flow.{u.id}", f"Flow through {u.id}", loop.flows[u.id], flow.unit, "utility",
+                     _by_mass(read, loop, loop.flows[u.id], flow.unit)) if flow is not None and u.id in loop.flows else None))
+    closes = loop.total is not None and bool(loop.counted) and off(loop.load, abs(loop.total)) <= CLOSES
+    return UtilityLoop(id=loop.agent, label=f"{humanised(loop.agent)} loop", kind="cooling" if loop.cooling else "heating",
+                       supplier=loop.makers[0].id if len(loop.makers) == 1 else None, supplierWords=_supplier_words(loop, closes), users=users,
+                       load=load, supply=supply, returned=returned, flow=flow, closes=closes, words=_words(read, loop, at), limits=_limits(read, loop))
+
+
+def _name(read: Read, key: str) -> str:
+    return read.streams[key].id or key
+
+
+def _by_mass(read: Read, loop: Loop, flow: float, unit: str) -> str | None:
+    """A molar flow said by mass, when the file states the molar mass of the agent's one component."""
+    made = {c.get("component_name") for c in _list(_dict(read.agents.get(loop.agent)).get("composition")) if isinstance(c, dict)}
+    mass = read.molar_mass.get(next(iter(made))) if len(made) == 1 else None
+    if mass is None or same_unit(unit) != "kmol/hr":
+        return None
+    return f"{fmt(flow * mass)} kg/hr of {next(iter(made)).lower()}, at the molar mass the file states."  # type: ignore[union-attr]
+
+
+def _supplier_words(loop: Loop, closes: bool) -> str:
+    if not loop.makers:
+        return f"The file names no unit that supplies {loop.name}."
+    ids = [u.id for u in loop.makers]
+    total = said(abs(loop.total or 0.0), "kJ/hr")
+    if len(ids) > 1:
+        return f"{_names(ids)} each supply it, {total} together. The file does not say which of them serves which unit."
+    if not loop.users:
+        return f"{ids[0]} supplies it, {total}. The file writes no use of it on any unit."
+    if closes:
+        n = len(loop.counted)
+        added = f"the sum of the duties of the {n} units counted here" if n > 1 else f"the duty of {loop.counted[0][0].id}"
+        return f"{ids[0]} supplies it: the file writes {total} on {ids[0]}, which is {added}."
+    return (f"{ids[0]} supplies it: the file writes {total} on {ids[0]}. The units that use it add up to {said(loop.load, 'kJ/hr')}, "
+            "and the file does not say where the difference goes.")
+
+
+def _user_words(read: Read, loop: Loop, u: Unit) -> str | None:
+    if u.id in loop.left_out:
+        maker = loop.makers[0].id if loop.makers else "the supplier"
+        return (f"The file writes this duty on {u.id}, and the total on {maker} leaves it out. It has no share here, and the file does not say "
+                f"what supplies it.")
+    passed = [a for a in u.supplies if len(u.heat) == 2 and off(-u.heat[a], u.heat[loop.agent]) <= CLOSES]
+    if passed:
+        return f"{u.id} passes on the heat of the {humanised(passed[0]).lower()} it supplies."
+    return None
+
+
+def _words(read: Read, loop: Loop, at: tuple[float, str] | None) -> str:
+    """What the loop does and how each number was read."""
+    who = loop.makers[0].id if len(loop.makers) == 1 else None
+    n, water = len(loop.counted), loop.water
+    takes = f"{_many(n, 'unit')} give{'s' if n == 1 else ''} it {heat(loop.load)}" if loop.cooling else f"{_many(n, 'unit')} take{'s' if n == 1 else ''} {heat(loop.load)} from it"
+    out = f"{who} sends {loop.name} out" if who else f"The file supplies {loop.name}"
+    out += (f" at {degrees(*at)}" if at else "") + (f", and {takes}." if loop.users else ".")
+    pressure, unit = _stated(_dict(read.agents.get(loop.agent)).get("pressure"), read.unit_of("pressure"))
+    if not loop.cooling and number(pressure) is not None and unit == "Pa":
+        out += f" The file states {number(pressure) / 1e5:g} bar for it."  # type: ignore[operator]
+    if water is None:
+        return out
+    feed, drain = _name(read, water.feed), _name(read, water.drain)
+    t = read.streams[water.drain].q["temperature"]
+    if water.closes:
+        return (f"{out} It returns at {degrees(*t)}. {feed} enters {who} at the supply temperature and {drain} leaves it at the return "
+                f"temperature; the load over the {'rise' if loop.cooling else 'fall'} in enthalpy between the two gives back the flow the file states on {who} to "
+                f"{percent(water.residual or 0.0)}.")
+    if water.flow is None:
+        return f"{out} The return temperature, {degrees(*t)}, is read from {drain}, which {who} drains; the file states nothing that checks it."
+    return out
+
+
+def _limits(read: Read, loop: Loop) -> list[str]:
+    out, water = [PIPES], loop.water
+    who = loop.makers[0].id if len(loop.makers) == 1 else None
+    if loop.left_out:
+        ids = [u.id for u, _ in loop.users if u.id in loop.left_out]
+        q = math.fsum(abs(x) for u, x in loop.users if u.id in loop.left_out)
+        out.append(f"{who}'s total leaves out {_names(ids)}, on which the file writes {said(q, 'kJ/hr')} ({heat(q)}) of {loop.name}.")
+    if water is not None and water.closes:
+        out.append("Each unit's flow is its duty over the loop's one change in enthalpy. The file states no return temperature for a unit alone.")
+        return out
+    if water is not None and water.flow is not None:
+        out.append(f"The load over the change in enthalpy from {_name(read, water.feed)} to {_name(read, water.drain)} gives {said(water.flow, read.values[water.stated].unit)}, "  # type: ignore[index]
+                   f"{percent(water.residual or 0.0)} away from the flow the file states on {who}, so no flow and no return temperature are given.")
+        return out
+    held = _stated_flow(read, who) if who else None
+    if water is not None:
+        lacks = [_name(read, k) for k in (water.feed, water.drain) if read.streams[k].get("enthalpyFlow", "kJ/hr") is None]
+        out.append((f"The file states no enthalpies for {_names(lacks)}, so no flow can be worked out." if lacks else
+                    f"The file states no circulating flow on {who} to hold one against, so none is given.")
+                   + (f" The flow it states on {who} is {said(held.value, held.unit)}{'' if held.unit else ', with no unit'}." if lacks and held else ""))
+    else:
+        out.append(f"The file states no temperature at which the {loop.name} returns, and no flow of it on the units.")
+        if held is not None:
+            out.append(f"{who}'s design states a flow rate of {said(held.value, held.unit)}. The file does not say how much of it goes to these units.")
+    return out
+
+
+# ── traces ──────────────────────────────────────────────────────────────
+
+
+def _ends(loop: Loop) -> str:
+    ids = [u.id for u, _ in loop.users if u.id in loop.left_out]
+    return PIPES + (f" {_names(ids)} also use{'s' if len(ids) == 1 else ''} {loop.name} and {'is' if len(ids) == 1 else 'are'} left out of this sum, as the "
+                    "supplier's total leaves it out." if ids else "")
+
+
+def _pair_ops(read: Read, name: str, water: Water) -> list[Op]:
+    """The two streams' enthalpies and amounts, which give the enthalpy each kmol takes up."""
+    who = {water.drain: "at the return temperature", water.feed: "at the supply temperature"}
+    return [_op(read, f"stream:{k}:{f}", f"the {name} {who[k]}") for k in (water.drain, water.feed) for f in ("enthalpyFlow", water.basis)]
+
+
+def flow_relation(read: Read, loop: Loop) -> Relation | None:
+    """The circulating flow from the load, held against the flow the file states on the supplier."""
+    water = loop.water
+    if water is None or water.flow is None or water.stated is None:
+        return None
+    held = read.values[water.stated]
+    _, per, sym = _FLOWS[same_unit(held.unit)]
+    ends = ("return", "supply", water.high, water.low) if loop.cooling else ("supply", "return", water.low, water.high)
+    return Relation(f"{sym} = Q / (h_{ends[0]} − h_{ends[1]})", f"{fmt(loop.load)} kJ/hr / ({fmt(ends[2])} − {fmt(ends[3])}) {per}",
+                    water.flow, held.unit, water.residual or 0.0, [_op(read, f"loop:{loop.agent}:load", "what the counted units exchange with it"), *_pair_ops(read, loop.name, water)],
+                    f"h_return is the enthalpy of {_name(read, water.drain)} over its amount, h_supply that of {_name(read, water.feed)}.")
+
+
+def loop_draft(read: Read, ref: str) -> Draft:
+    """The trace of one value of a loop."""
+    agent, part = _split(ref[len("loop:"):], read.loops)  # type: ignore[misc]
+    loop: Loop = read.loops[agent]
+    if part == "load":
+        return _load(read, loop, ref)
+    if part == "supply":
+        return _supply_draft(read, loop)
+    if part == "return":
+        return _return_draft(read, loop, ref)
+    if part == "flow":
+        states = [_op(read, f"loop:{agent}:{x}", f"where h_{x} is taken") for x in ("return", "supply")]
+        return Draft("derived", f"The {loop.name} that circulates: the heat of the units counted, over the change in enthalpy between supply and return. "
+                                f"The file states the same flow on {loop.makers[0].id}.", flow_relation(read, loop), ops=states, ends=_ends(loop))
+    return _user_flow(read, loop, part[len("flow."):])
+
+
+def _load(read: Read, loop: Loop, ref: str) -> Draft:
+    unit = read.values[ref].unit
+    refs = [f"unit:{u.id}:utility.{loop.agent}" for u, _ in loop.counted]
+    n = len(refs)
+    rel = Relation(f"Q = Σ |Q({loop.name})| over {'the unit' if n == 1 else f'the {n} units'} counted", _sum_text([("+", abs(q)) for _, q in loop.counted], unit), loop.load, unit, 0.0,
+                   _largest([_op(read, r, "the duty the file writes on the unit") for r in refs], "units"), OWN)
+    others = []
+    if loop.total is not None:
+        ops = [_op(read, f"unit:{u.id}:utility.{loop.agent}", "what the supplier's own total says") for u in loop.makers]
+        others.append(Relation(f"Q = Q written on {_names([u.id for u in loop.makers])}", said(abs(loop.total), unit), abs(loop.total), unit, off(abs(loop.total), loop.load), ops,
+                               "The file's own total."))
+    return Draft("derived", f"The heat the {loop.name} {'takes up' if loop.cooling else 'gives'} each hour: the duties of the units counted, added up.", rel, others=others,
+                 basis=[("Sign", "each unit's duty is negative when it gives heat up; the load is their size" if loop.cooling else "positive, the heat the units take"),
+                        ("Time", "per hour, at steady state")], ends=_ends(loop), deps=set(refs))
+
+
+def _supply_draft(read: Read, loop: Loop) -> Draft:
+    ops = [_op(read, f"stream:{loop.water.feed}:temperature", "makes up what the loop loses, and enters at this temperature")] if loop.water else []
+    ends = "The file states it with its utilities and does not say who set it or on what evidence."
+    if read.params:
+        ends += " None of the run's parameters sets it, so it is a fixed value of this plant's model."
+    return Draft("given", f"The temperature at which the file supplies {loop.name}.", ops=ops, ends=ends,
+                 gap=TraceGap(words="The file names no site, season or source for this temperature.", query=f"{loop.name} supply temperature plant design"), follow=False)
+
+
+def _return_draft(read: Read, loop: Loop, ref: str) -> Draft:
+    water, held = loop.water, read.values[ref]
+    assert water is not None
+    op = _op(read, f"stream:{water.drain}:temperature", f"drained from the returned {loop.name}")
+    who = loop.makers[0].id
+    if not water.closes:
+        return Draft("recorded", f"The temperature of {_name(read, water.drain)}, which {who} drains, read here as the temperature the {loop.name} returns at.", ops=[op],
+                     ends="The file states no enthalpies and no circulating flow that would check this reading. " + PIPES)
+    rel = Relation(f"T(return) = T({_name(read, water.drain)})", said(held.value, held.unit), float(held.value), held.unit, 0.0, [op],  # type: ignore[arg-type]
+                   f"{OWN} With it, the load gives back the flow the file states on {who} to {percent(water.residual or 0.0)}.")
+    return Draft("derived", f"The temperature at which the {loop.name} comes back to {who}: that of {_name(read, water.drain)}, which {who} drains from it.", rel, ends=PIPES)
+
+
+def _user_flow(read: Read, loop: Loop, unit: str) -> Draft:
+    water = loop.water
+    assert water is not None
+    held = read.values[f"loop:{loop.agent}:flow.{unit}"]
+    q = next(abs(x) for u, x in loop.users if u.id == unit)
+    _, per, sym = _FLOWS[same_unit(held.unit)]
+    rel = Relation(f"{sym}({unit}) = |Q({unit})| / |h_return − h_supply|", f"{fmt(q)} kJ/hr / {fmt(water.rise)} {per}", float(held.value), held.unit, 0.0,  # type: ignore[arg-type]
+                   [_op(read, f"unit:{unit}:utility.{loop.agent}", "the duty the file writes on the unit"), *_pair_ops(read, loop.name, water)], OWN)
+    states = [_op(read, f"loop:{loop.agent}:{x}", f"where h_{x} is taken") for x in ("return", "supply")]
+    return Draft("derived", f"The {loop.name} {unit} needs for its duty, at the loop's one change in enthalpy.", rel, ops=states,
+                 ends=f"The file states no return temperature for {unit} alone. One that returns the {loop.name} at another temperature would circulate another amount.")
+
+
+# ── shares ──────────────────────────────────────────────────────────────
+
+
+def share_of(read: Read, ref: str) -> TraceShare | None:
+    """The part a unit's utility or duty has in its loop's load, or its cost
+    in the plant's sum; None for any other value."""
+    at = find(read, ref)
+    if at.target is None or not at.target.startswith("unit:") or at.ref == at.target:
+        return None
+    u = read.units[at.target[len("unit:"):]]
+    group, _, key = ref[len(at.target) + 1:].partition(".")
+    if group == "cost" and key in ("installed", "purchase"):
+        return _cost_share(read, u, key)
+    if group == "utility" and key in read.loops:
+        return _loop_share(read, u, read.loops[key], "")
+    if group == "derived" and key == "duty":
+        used = [a for a, q in u.heat.items() if q]
+        if len(used) == 1 and used[0] in read.loops:
+            loop, q = read.loops[used[0]], u.heat[used[0]]
+            duty = number(read.values[ref].value) or 0.0
+            same = off(abs(duty), abs(q)) <= CLOSES
+            return _loop_share(read, u, loop, f"This duty is {u.id}'s use of the {loop.name}. " if same else
+                               f"This duty, {heat(duty)}, is what {u.id} passes on of the {heat(q)} it {'takes from' if q > 0 else 'gives to'} the {loop.name}. ")
+    return None
+
+
+def _loop_share(read: Read, u: Unit, loop: Loop, first: str) -> TraceShare | None:
+    row = next((x for x in loop.shown.users if x.unitId == u.id), None) if loop.shown else None
+    if row is None or row.share is None or loop.shown is None or loop.shown.load is None:
+        return None
+    load = loop.shown.load
+    does = "gives" if loop.cooling else "takes"
+    return TraceShare(of=ShareOf(ref=load.ref, label=find(read, load.ref).label, value=float(load.value), unit=load.unit), share=row.share,  # type: ignore[arg-type]
+                      words=f"{first}{u.id} {does} {percent(row.share)} of the {heat(loop.load)} that {_many(len(loop.counted), 'unit')} "
+                            f"{'give to' if loop.cooling else 'take from'} the {loop.name}.")
+
+
+def _cost_share(read: Read, u: Unit, kind: str) -> TraceShare | None:
+    rows = [v for x in read.units if (v := read.values.get(f"unit:{x}:cost.{kind}")) is not None]
+    total, mine = math.fsum(float(v.value) for v in rows), read.values[f"unit:{u.id}:cost.{kind}"]  # type: ignore[arg-type]
+    if not total or mine.value is None:
+        return None
+    word = "installed" if kind == "installed" else "purchase"
+    stated = read.values.get("run:price.installed_equipment_cost") if kind == "installed" else None
+    ref = stated.ref if stated is not None and number(stated.value) and off(total, float(stated.value)) <= CLOSES else None  # type: ignore[arg-type]
+    part = float(mine.value) / total  # type: ignore[arg-type]
+    return TraceShare(of=ShareOf(ref=ref, label=f"{'Installed' if kind == 'installed' else 'Purchase'} cost of the plant's equipment", value=total, unit=mine.unit), share=part,
+                      words=f"{u.id} is {percent(part)} of the {word} cost of the {_many(len(rows), 'unit')} the file prices, added up.")
+
+
+# ── two units on one loop ───────────────────────────────────────────────
+
+
+def role_of(loop: Loop, unit: str) -> str:
+    """What one unit does on the loop."""
+    maker = next((u for u in loop.makers if u.id == unit), None)
+    if maker is not None:
+        return f"{unit} supplies the {loop.name}, {heat(maker.heat[loop.agent])} in all"
+    q = next(x for u, x in loop.users if u.id == unit)
+    part = (f", {percent(abs(q) / loop.load)} of its load" if unit not in loop.left_out and loop.load else
+            f", which the total on {_names([u.id for u in loop.makers])} leaves out")
+    return f"{unit} {'gives' if q < 0 else 'takes'} {heat(q)} {'to' if q < 0 else 'from'} the {loop.name}{part}"
+
+
+def common_loop(read: Read, a: str, b: str) -> ProbeLoop | None:
+    """The loop two units both stand on; when they share two, one whose total
+    counts both, and then the one that carries most of their heat."""
+    both = [x for x in read.loops.values() if a in x.members and b in x.members]
+    if not both:
+        return None
+
+    def carried(loop: Loop) -> float:
+        return math.fsum(abs(q) for u, q in loop.users if u.id in (a, b))
+
+    loop = max(both, key=lambda x: (not {a, b} & x.left_out, carried(x)))
+    maker = loop.makers[0].id if len(loop.makers) == 1 else None
+    words = f"{role_of(loop, a)}. {role_of(loop, b)}."
+    out = [u for u in (a, b) if u in loop.left_out]
+    if out:
+        fed = [u for u in (a, b) if u not in out and u != maker]
+        words += (f" {maker} supplies it to {fed[0]}." if maker and fed else "") + f" The file does not say what supplies {_names(out)}."
+    elif maker and maker not in (a, b):
+        words += f" {maker} supplies it to both."
+    elif maker:
+        other = b if maker == a else a
+        words += (f" Heat goes from {other} to {maker} with the returning {loop.name}." if loop.cooling else f" Heat goes from {maker} to {other} with it.")
+    more = [x.name for x in both if x is not loop]
+    if more:
+        words += f" Both are on the {_names(more)} loop{'s' if len(more) > 1 else ''} too."
+    return ProbeLoop(id=loop.agent, label=loop.shown.label if loop.shown else loop.name, words=f"{words} {PIPES}")

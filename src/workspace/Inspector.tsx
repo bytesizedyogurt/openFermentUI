@@ -1,23 +1,23 @@
 // What the selection is, what the record says of it, and what can be done from here. Every value is a row that asks
 // where it comes from; every tag goes to its object.
-import { ArrowRight, Crosshair, LogIn, Pin as PinIcon, Spline, X } from 'lucide-react';
+import { ArrowRight, ChevronsLeftRight, ChevronsRightLeft, Crosshair, LogIn, Spline, X } from 'lucide-react';
 import { useStore } from '@/store';
 import { href } from '@/router';
-import { parseRef, streamName, streamRef, unitRef, type FlowsheetSheet, type SheetStream, type SheetUnit, type SheetValue } from '@/lib/sheet';
-import { cx } from '@/components/ui';
-import { Actions, Reading, Section, Tag, ValueRow, type Act } from './bits';
-import { ChangeEditor, settable } from './ChangeEditor';
+import { loopOf, parseRef, streamName, streamRef, unitRef, type FlowsheetSheet, type SheetStream, type SheetUnit, type SheetValue } from '@/lib/sheet';
+import { Actions, Reading, Section, Tag, ValueRow, askAbout, type Act } from './bits';
+import { ChangeEditor } from './ChangeEditor';
 import { EquipmentMark, EQUIPMENT } from './Equipment';
-import { num, phaseWords, plural, show, words } from './format';
+import { midway, num, phaseWords, plural, show, words } from './format';
 import { constituentWalk, follow, inletsOf, neighbours, outletsOf, recycleWalk, routeWalk } from './graph';
-import { keepNow } from './keepPin';
+import { PanelHead, TITLE } from './Head';
+import { inputName, settable } from './inputs';
 import { originsOn } from './lens';
+import { LoopLines, LoopPanel } from './LoopPanel';
 import type { Plan } from './plan';
-import { useSheet } from './state';
+import { useScale } from './scale/store';
+import { draftOf, useSheet } from './state';
 import { TracePanel } from './TracePanel';
 import { ProbePanel } from './ProbePanel';
-
-const TITLE = 'text-[19px] leading-[25px] font-semibold text-balance';
 
 export function Inspector({ sheet, plan }: { sheet: FlowsheetSheet; plan: Plan }) {
   const s = useSheet();
@@ -26,7 +26,9 @@ export function Inspector({ sheet, plan }: { sheet: FlowsheetSheet; plan: Plan }
   const p = s.sel ? parseRef(s.sel) : null;
   const unit = p?.kind === 'unit' ? sheet.units.find((u) => u.id === p.id) : undefined;
   const stream = p?.kind === 'stream' ? sheet.streams.find((x) => x.key === p.id) : undefined;
-  const area = p?.kind === 'area' ? sheet.areas.find((a) => a.id === p.id) : undefined;
+  // On the drawing of one area or one loop, that is what stands open until something on it is chosen.
+  const area = sheet.areas.find((a) => a.id === (p?.kind === 'area' ? p.id : s.sel ? null : s.scope.area));
+  const loop = loopOf(sheet, p?.kind === 'loop' ? p.id : s.sel ? null : s.scope.loop);
   const bundle = s.sel && !p ? (plan.pipes.find((x) => x.id === s.sel)?.streams ?? plan.nodes.find((n) => `ends:${n.id}` === s.sel)?.streams) : undefined;
   return (
     <>
@@ -41,6 +43,8 @@ export function Inspector({ sheet, plan }: { sheet: FlowsheetSheet; plan: Plan }
         <AreaView id={area.id} sheet={sheet} />
       ) : bundle ? (
         <BundleView streams={bundle} sheet={sheet} />
+      ) : loop ? (
+        <LoopPanel key={loop.id} loop={loop} sheet={sheet} />
       ) : (
         <PlantView sheet={sheet} />
       )}
@@ -88,12 +92,6 @@ function WalkStrip() {
   );
 }
 
-function askAbout() {
-  const s = useSheet.getState();
-  s.set({ side: 'postdoc', sideOpen: true });
-  requestAnimationFrame(() => document.getElementById('sheet-ask')?.focus());
-}
-
 function copyLink(ref: string | null) {
   const s = useSheet.getState();
   const at = `${window.location.origin}${window.location.pathname}${href(`/sheet/${encodeURIComponent(s.sheet!.recordId)}${ref ? `?ref=${encodeURIComponent(ref)}` : ''}`)}`;
@@ -110,9 +108,10 @@ function shared(sheet: FlowsheetSheet, ref: string): { first: Act[]; more: Act[]
   return {
     first: [
       { label: 'Related to…', keys: 'P', icon: <Spline size={13} aria-hidden />, run: () => s.setTool('probe') },
-      { label: 'Pin', icon: <PinIcon size={13} aria-hidden />, run: () => void keepNow('pin') },
+      { label: 'Look inside', keys: 'D', icon: <ChevronsRightLeft size={13} aria-hidden />, run: () => void useScale.getState().open({ ref, way: 'in' }) },
     ],
     more: [
+      { label: 'Look outward from here', keys: 'W', run: () => void useScale.getState().open({ ref, way: 'out' }) },
       ...(ref.startsWith('unit:') ? [{ label: 'Neighbours', keys: 'N', run: () => s.set({ walk: neighbours(sheet, [name], ref) }) }] : []),
       { label: 'Follow upstream', keys: '[', run: () => s.set({ walk: follow(sheet, ref, 'upstream') }) },
       { label: 'Follow downstream', keys: ']', run: () => s.set({ walk: follow(sheet, ref, 'downstream') }) },
@@ -125,6 +124,9 @@ function shared(sheet: FlowsheetSheet, ref: string): { first: Act[]; more: Act[]
 }
 
 const isShown = (v: SheetValue | null | undefined): v is SheetValue => !!v && v.value !== null;
+
+/** A name by its letters alone, so "SeedHoldTank" and "Seed hold tank" are one. */
+const letters = (name: string) => name.replace(/[^a-z]/gi, '').toLowerCase();
 
 function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
   const s = useSheet();
@@ -141,22 +143,24 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
   const kind = EQUIPMENT[u.symbol].name;
   return (
     <div className="p-4" data-testid="unit-panel" data-unit={u.id}>
-      <div className="flex items-center gap-2 text-[12.5px]">
-        <span className="font-num bg-ink text-surface-1 rounded px-1.5">{u.id}</span>
-        {area && (
-          <button type="button" className="text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.goScope({ area: area.id, grouped: s.scope.grouped }, { sel: ref, frame: 'focus' })} title={area.basisWords}>
-            {area.label}
-          </button>
-        )}
-        <EquipmentMark symbol={u.symbol} size={18} />
-      </div>
-      <h2 className={cx(TITLE, 'mt-1.5')}>{u.type}</h2>
+      <PanelHead
+        tag={u.id}
+        kind={
+          area && (
+            <button type="button" className="hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.goScope({ area: area.id, grouped: s.scope.grouped }, { sel: ref, frame: 'focus' })} title={area.basisWords}>
+              {area.label}
+            </button>
+          )
+        }
+        pin={u.id}
+      />
+      <h2 className={TITLE}>{u.type}</h2>
       {u.symbol === 'unknown' ? (
         <p className="text-[12.5px] text-ink-soft mt-0.5">Drawn as a plain block: this unit type has no symbol here.</p>
       ) : (
         kind.toLowerCase() !== u.type.toLowerCase() && <p className="text-[12.5px] text-ink-soft mt-0.5">Drawn as: {kind.toLowerCase()}</p>
       )}
-      {u.method && <p className="text-[12.5px] text-ink-soft mt-0.5">{u.method}</p>}
+      {u.method && letters(u.method) !== letters(u.type) && <p className="text-[12.5px] text-ink-soft mt-0.5 break-words">Worked out by the model {u.method}</p>}
       <div className="mt-3">
         <Actions first={acts.first} more={acts.more} />
       </div>
@@ -168,6 +172,7 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
           ))}
         </div>
       )}
+      <LoopLines u={u} sheet={sheet} />
       {!u.connected && <p className="mt-3 text-[12.5px] text-ink-soft">The record gives this unit no streams, so nothing on the sheet connects to it.</p>}
 
       <div className="mt-3">
@@ -215,13 +220,8 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
           </Section>
         )}
         {sheet.runnable && free.length > 0 && (
-          <Section title="Try a change" count={free.length} open={!!s.editing && free.some((f) => f.key === s.editing)}>
+          <Section title="Try a change" id="try-a-change" count={free.length} open={!!s.editing && free.some((f) => f.key === s.editing)}>
             <SettableList keys={free.map((f) => f.key)} />
-          </Section>
-        )}
-        {!sheet.runnable && sheet.notRunnable && (
-          <Section title="Trying a change" open={false}>
-            <p className="text-[12.5px] leading-[18px] text-ink-soft">{sheet.notRunnable}</p>
           </Section>
         )}
         {u.thermo.length > 0 && (
@@ -247,7 +247,7 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
 
 function SettableList({ keys }: { keys: string[] }) {
   const s = useSheet();
-  const d = s.sheet?.runId ? s.drafts[s.sheet.runId] : undefined;
+  const d = useSheet(draftOf);
   return (
     <>
       {keys.map((k) => {
@@ -261,9 +261,9 @@ function SettableList({ keys }: { keys: string[] }) {
           );
         return (
           <button key={k} type="button" className="of-row" onClick={() => s.set({ editing: k })} data-testid="settable">
-            <span className="text-ink-soft">{h.spec.label}</span>
+            <span className="text-ink-soft break-words">{inputName(k, h.spec.label, s.sheet!)}</span>
             <span className="text-right">
-              <Reading v={{ value: h.value, unit: h.spec.unit }} />
+              <Reading v={{ value: h.value, unit: h.spec.unit, key: k, label: h.spec.label }} />
               {now && (
                 <span className="block text-violet">
                   → <Reading v={now} />
@@ -316,7 +316,7 @@ function StreamRow({ st, way }: { st: SheetStream; way?: 'in' | 'out' }) {
       data-testid="stream-row"
     >
       <span className="text-[12px] text-ink-soft">{way ?? ''}</span>
-      <span className="truncate">
+      <span className="min-w-0 break-words">
         <span className="font-num">{streamName(st)}</span>
         <span className="text-ink-soft">
           {way ? (other ? ` ${way === 'in' ? 'from' : 'to'} ${other}` : way === 'in' ? ' from outside' : ' leaves the plant') : ` ${st.from ?? 'outside'} → ${st.to ?? 'outside'}`}
@@ -337,14 +337,17 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
   const free = (s.report?.parameters?.specs ?? []).filter((p) => (p.key.startsWith(`stream.${st.id}.`) || (p.key.startsWith('feed.') && sheet.mainRoute?.streamKeys[0] === st.key)) && settable(s.report, p.key));
   return (
     <div className="p-4" data-testid="stream-panel" data-stream={st.key}>
-      <div className="flex items-center gap-1.5 text-[12.5px]">
-        {st.from ? <Tag to={unitRef(st.from)}>{st.from}</Tag> : <span className="text-ink-soft">Outside</span>}
-        <ArrowRight size={13} className="text-ink-soft" aria-hidden />
-        {st.to ? <Tag to={unitRef(st.to)}>{st.to}</Tag> : <span className="text-ink-soft">Outside</span>}
-      </div>
-      <h2 className={cx(TITLE, 'mt-1.5')}>
-        Stream {streamName(st)}
-      </h2>
+      <PanelHead
+        kind={
+          <span className="flex flex-wrap items-center gap-1.5">
+            {st.from ? <Tag to={unitRef(st.from)}>{st.from}</Tag> : 'Outside'}
+            <ArrowRight size={13} aria-label="to" />
+            {st.to ? <Tag to={unitRef(st.to)}>{st.to}</Tag> : 'Outside'}
+          </span>
+        }
+        pin={`stream ${streamName(st)}`}
+      />
+      <h2 className={TITLE}>Stream {streamName(st)}</h2>
       <p className="text-[12.5px] text-ink-soft mt-0.5">
         {st.role === 'feed' ? 'Feed' : st.role === 'product' ? 'Leaves the plant' : st.role === 'unresolved' ? 'Unresolved' : 'Between units'}
         {st.phases.length > 0 && `, ${phaseWords(st.phases)}`}
@@ -373,7 +376,8 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
               >
                 <span className="truncate">
                   {c.component}
-                  {c.phase && <span className="text-ink-soft"> {c.phase}</span>}
+                  {/* One phase is said once, under the stream's name. */}
+                  {c.phase && st.phases.length > 1 && <span className="text-ink-soft"> {phaseWords([c.phase])}</span>}
                 </span>
                 <span className="font-num">{f === null ? '—' : `${num(f * 100, 3)} %`}</span>
                 {f !== null && <span className="absolute left-2 bottom-[1px] h-[2px] bg-ink/45 rounded" style={{ width: `calc((100% - 16px) * ${Math.min(1, f)})` }} aria-hidden />}
@@ -382,7 +386,7 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
           })}
         </Section>
         {sheet.runnable && free.length > 0 && (
-          <Section title="Try a change" count={free.length} open={!!s.editing}>
+          <Section title="Try a change" id="try-a-change" count={free.length} open={!!s.editing}>
             <SettableList keys={free.map((f) => f.key)} />
           </Section>
         )}
@@ -437,7 +441,7 @@ function UnitRows({ units }: { units: SheetUnit[] }) {
           data-testid="unit-row"
         >
           <EquipmentMark symbol={u.symbol} size={18} />
-          <span className="truncate">
+          <span className="min-w-0 break-words">
             <span className="font-num">{u.id}</span> <span className="text-ink-soft">{u.type}</span>
           </span>
           {u.costs.installed && installedOf(u) > 0 ? <Reading v={u.costs.installed} /> : <span className="text-ink-soft text-[12px]">no cost</span>}
@@ -456,17 +460,15 @@ function AreaView({ id, sheet }: { id: string; sheet: FlowsheetSheet }) {
   const plant = sheet.units.reduce((n, u) => n + installedOf(u), 0);
   return (
     <div className="p-4" data-testid="area-panel">
+      <PanelHead kind="Area of the plant" pin={s.sel ? a.label : undefined} />
       <h2 className={TITLE}>{a.label}</h2>
       <p className="text-[13px] text-ink-soft mt-0.5">
         {plural(units.length, 'unit')}
-        {a.leading.length > 0 && `, led by ${a.leading.join(' and ').toLowerCase()}`}
+        {a.leading.length > 0 && `, led by ${a.leading.map(midway).join(', ')}`}
       </p>
       <div className="mt-3">
         <Actions
-          first={[
-            { label: 'Open the area', keys: 'Enter', icon: <LogIn size={13} aria-hidden />, run: () => s.goScope({ area: id, grouped: s.scope.grouped }, { sel: null }) },
-            { label: 'Pin', icon: <PinIcon size={13} aria-hidden />, run: () => void keepNow('pin') },
-          ]}
+          first={s.scope.area === id ? [] : [{ label: 'Open the area', keys: 'Enter', icon: <LogIn size={13} aria-hidden />, run: () => s.goScope({ area: id, grouped: s.scope.grouped }, { sel: null }) }]}
           more={[
             { label: 'Its neighbours', keys: 'N', run: () => s.set({ walk: neighbours(sheet, a.unitIds, `area:${id}`) }) },
             { label: 'Ask Postdoc about it', run: askAbout },
@@ -516,6 +518,7 @@ function RegionView({ sheet }: { sheet: FlowsheetSheet }) {
   const outs = sheet.streams.filter((x) => x.from && ids.includes(x.from) && !(x.to && ids.includes(x.to)));
   return (
     <div className="p-4" data-testid="region-panel">
+      <PanelHead kind="Your own circle" pin={`these ${plural(units.length, 'unit')}`} />
       <h2 className={TITLE}>{plural(units.length, 'unit')} circled</h2>
       <p className="text-[13px] text-ink-soft mt-0.5">
         {plural(ins.length, 'stream')} in, {outs.length} out across the line around them.
@@ -524,7 +527,6 @@ function RegionView({ sheet }: { sheet: FlowsheetSheet }) {
         <Actions
           first={[
             { label: 'Neighbours', icon: <Crosshair size={13} aria-hidden />, run: () => s.set({ walk: neighbours(sheet, ids, s.region[0]) }) },
-            { label: 'Pin', icon: <PinIcon size={13} aria-hidden />, run: () => void keepNow('pin') },
             { label: 'Ask Postdoc', run: askAbout },
           ]}
         />
@@ -558,11 +560,6 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
   return (
     <div className="p-4" data-testid="plant-panel">
       <h2 className={TITLE}>{sheet.runId ? 'What this run gave' : 'What this record holds'}</h2>
-      {!sheet.runId && sheet.notRunnable && (
-        <p className="text-[13px] leading-[19px] mt-1.5" data-testid="record-limits">
-          {sheet.notRunnable}
-        </p>
-      )}
       <div className="mt-3">
         {top.map((v) => (
           <ValueRow key={v.ref} v={v} />
@@ -577,6 +574,7 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
         <Actions
           first={[
             ...(route ? [{ label: 'Feedstock to product', run: () => s.set({ walk: route }) }] : []),
+            { label: 'Look outward', keys: 'W', icon: <ChevronsLeftRight size={13} aria-hidden />, run: () => void useScale.getState().open({ way: 'out' }) },
             { label: 'Copy a link', run: () => copyLink(null) },
           ]}
         />

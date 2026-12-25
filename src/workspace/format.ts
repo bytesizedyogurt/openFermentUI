@@ -41,9 +41,18 @@ const PRETTY = new Map<string, string>([
   ['hr', 'h'],
   ['kW/m^2/K', 'kW/(m²·K)'],
   ['USD/kg', '$/kg'],
+  ['USD/gal', '$/gal'],
   ['USD/yr', '$/yr'],
+  ['degC', '°C'],
+  ['degF', '°F'],
 ]);
-export const prettyUnit = (u: string) => PRETTY.get(u) ?? u.replace(/\^2/g, '²').replace(/\^3/g, '³');
+export const prettyUnit = (u: string) => PRETTY.get(u) ?? u.replace(/\^2|(?<=\bm)2\b/g, '²').replace(/\^3|(?<=\bm)3\b/g, '³');
+
+/** Money, its sign before the currency's. An amount under a thousandth is written out: a price is read in figures. */
+const usd = (n: number) => {
+  const a = Math.abs(n);
+  return `${n < 0 ? '−' : ''}$${a >= 1e-6 && a < 1e-3 ? a.toLocaleString('en-US', { maximumSignificantDigits: 4 }) : num(a)}`;
+};
 
 /** A number in its own unit, as a person at the plant reads it. */
 export function show(value: number, unit: string, units: Units = 'plant'): Shown {
@@ -64,38 +73,71 @@ export function show(value: number, unit: string, units: Units = 'plant'): Shown
       return a >= 1000 ? { text: num(value / 1000), unit: 'MW' } : { text: num(value), unit: 'kW' };
     case '$':
     case 'USD':
-      return a >= 1e6 ? { text: `$${num(value / 1e6)}`, unit: 'million' } : { text: `$${num(value)}`, unit: '' };
+      return a >= 1e6 ? { text: usd(value / 1e6), unit: 'million' } : { text: usd(value), unit: '' };
     case 'USD/yr':
-      return a >= 1e6 ? { text: `$${num(value / 1e6)}`, unit: 'million/yr' } : { text: `$${num(value)}`, unit: '/yr' };
+      return a >= 1e6 ? { text: usd(value / 1e6), unit: 'million/yr' } : { text: usd(value), unit: '/yr' };
     case 'USD/kg':
-      return { text: `$${num(value)}`, unit: '/kg' };
+    case 'USD/gal':
+      return { text: usd(value), unit: unit.slice(3) };
     default:
       return { text: num(value), unit: prettyUnit(unit) };
   }
 }
 
-const kelvins = (delta: number, units: Units): Shown => ({ text: num(delta, 3), unit: units === 'plant' ? '°C' : 'K' });
+/**
+ * Whether a value is the difference of two temperatures, read from the last word of its ref or key, or from its label.
+ * Such a value keeps its size and its kelvins: 10 K apart is 10 K in every unit a person reads.
+ */
+export const isDifference = (...names: (string | null | undefined)[]): boolean =>
+  names.some((n) => {
+    const last = n?.split(/[:.]\s*/).pop() ?? '';
+    return /difference|approach|superheat|subcool|temperature (rise|drop|change|lift|span)/i.test(last) || /\bLMTD\b|\bdT(min|_|\b)/.test(last);
+  });
 
 /** A difference of two values in one unit: a temperature difference keeps its kelvins. */
 export function showChange(delta: number, unit: string, units: Units = 'plant'): Shown {
-  const s = unit === 'K' ? kelvins(delta, units) : show(delta, unit, units);
+  const s = unit === 'K' ? { text: num(delta, 3), unit: units === 'plant' ? '°C' : 'K' } : show(delta, unit, units);
   return { ...s, text: delta > 0 ? `+${s.text}` : s.text };
 }
 
-/** `difference` marks a value that is itself a difference: a temperature one keeps its size in either unit. */
-export function showValue(v: Pick<SheetValue, 'value' | 'unit'> & { difference?: boolean }, units: Units = 'plant'): Shown {
+/** What a reading is written from: a value, its unit, and whatever names it carries. */
+export interface Named extends Pick<SheetValue, 'value' | 'unit'> {
+  ref?: string | null;
+  key?: string | null;
+  label?: string | null;
+}
+
+export function showValue(v: Named, units: Units = 'plant'): Shown {
   if (v.value === null || v.value === undefined) return { text: 'not stated', unit: '' };
   if (typeof v.value === 'boolean') return { text: v.value ? 'yes' : 'no', unit: '' };
   if (typeof v.value === 'string') return { text: v.value, unit: prettyUnit(v.unit) };
-  if (v.difference && v.unit === 'K') return kelvins(v.value, units);
+  if (v.unit === 'K' && isDifference(v.ref, v.key, v.label)) return { text: num(v.value, 3), unit: 'K' };
   return show(v.value, v.unit, units);
 }
+
+/** Whether a number stands for a size that has to have a unit and the record writes none, so the reading says so. */
+export const lacksUnit = (v: Named): boolean => typeof v.value === 'number' && !v.unit && /\b(pressure|spacing|height|length|diameter|weight|thickness|time)$/i.test(v.label ?? '');
 
 export const words = (s: Shown) => (s.unit ? `${s.text}${s.unit.startsWith('/') ? '' : ' '}${s.unit}` : s.text);
 
 /** The value exactly as the record holds it, for a title or a note. */
 export const recorded = (v: Pick<SheetValue, 'value' | 'unit'>) =>
   v.value === null || v.value === undefined ? 'The record states no value.' : `Recorded as ${String(v.value)}${v.unit ? ` ${v.unit}` : ''}`;
+
+/** A share of a whole as a percentage: whole numbers from ten up, and one that is tiny said so. */
+export const share = (f: number): string => {
+  const p = f * 100;
+  return p !== 0 && Math.abs(p) < 0.1 ? 'under 0.1 %' : `${p.toLocaleString('en-US', { maximumFractionDigits: Math.abs(p) >= 10 ? 0 : 1 }).replace('-', '−')} %`;
+};
+
+/** The numbers of a value the record writes as a list, when there are enough of them to shorten. */
+export function listed(value: SheetValue['value'] | undefined): string[] | null {
+  const parts = typeof value === 'string' ? value.split(/,\s+/) : [];
+  return parts.length > 4 && parts.every((p) => p !== '' && Number.isFinite(Number(p))) ? parts : null;
+}
+
+/** A label as it stands inside a sentence; an acronym and a unit's id, such as Ammonia_storage, keep their capitals. */
+export const midway = (label: string) => (/^[A-Z][a-z]+\b/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label);
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 

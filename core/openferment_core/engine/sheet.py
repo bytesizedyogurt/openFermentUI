@@ -7,12 +7,15 @@ units, streams, areas, recycles, a main route and every value the file states,
 each under a ref (docs/api/sff.md). For a file a run wrote it adds the run's
 outputs and says which values a scenario may set. `trace` (engine/sheet_trace.py)
 says where one value comes from, and `probe` (engine/sheet_probe.py) how two
-things on the sheet relate. `resolve` reads any ref as a label, a value and the
-unit or stream it stands on.
+things on the sheet relate. The heating and cooling loops the units share are
+read by engine/sheet_loops.py, and engine/sheet_influence.py says whether one
+thing affected one value of a run. `resolve` reads any ref as a label, a value
+and the unit, stream or loop it stands on.
 
     GET /api/flowsheets/{id}/sheet
     GET /api/flowsheets/{id}/trace?ref=
     GET /api/flowsheets/{id}/probe?a=&b=
+    GET /api/flowsheets/{id}/influence?of=&on=
 
 A record's file never changes under one hash, so what was read of it is kept
 in this process, keyed by the project, the record, the file's hash and the run.
@@ -33,7 +36,7 @@ from sqlalchemy import select
 from .. import artifacts, db, projects
 from ..db import models as t
 from ..db import rows
-from ..models import (Artifact, EngineRun, FlowsheetSheet, ParameterSpec, ParameterValue, ProbeResult, SFFFlowsheet,
+from ..models import (Artifact, EngineRun, FlowsheetSheet, Influence, ParameterSpec, ParameterValue, ProbeResult, SFFFlowsheet,
                       SheetArea, SheetComponent, SheetCosts, SheetFact, SheetFinding, SheetFraction, SheetReaction,
                       SheetRecycle, SheetRoute, SheetStream, SheetUnit, SheetValue, ValueTrace)
 from . import library, sff
@@ -87,8 +90,8 @@ class RefRefused(ValueError):
 
 @dataclass(frozen=True)
 class Resolved:
-    """What a ref names: its label, its value where it has one, and the unit
-    or stream it stands on (None for a run's output that stands on none)."""
+    """What a ref names: its label, its value where it has one, and the unit,
+    stream or loop it stands on (None for a run's output that stands on none)."""
 
     ref: str
     label: str
@@ -194,13 +197,21 @@ class Read:
     molar_mass: dict[str, float]
     biosteam: bool
     closing: set[str]
+    # agent -> its loop (sheet_loops.Loop)
+    loops: dict[str, Any] = field(default_factory=dict)
     traces: dict[str, Any] = field(default_factory=dict)
     used_by: dict[str, list[str]] | None = None
     lock: Any = field(default_factory=threading.RLock)
 
     def settable(self, key: str) -> bool:
+        """Whether a scenario may set a run parameter: a number, and one the plant takes as well as reads back."""
         got = self.params.get(key)
-        return bool(got) and got[0].dimension != "words" and number(got[1].value) is not None
+        return bool(got) and got[0].dimension != "words" and number(got[1].value) is not None and not self.unset(key)
+
+    def unset(self, key: str) -> bool:
+        """Whether the plant's own note on a parameter says it is read back and lets no scenario set it (workers/library_plants.py)."""
+        got = self.params.get(key)
+        return got is not None and "read back, not set" in f"{got[0].gloss} {got[1].detail or ''}"
 
     def efficiency(self, agent: str) -> float | None:
         return number(self.agents.get(agent, {}).get("heat_transfer_efficiency"))
@@ -449,6 +460,11 @@ def _main_route(read: Read) -> SheetRoute | None:
                              "at each unit, over streams that close no recycle."))
 
 
+def _vapour_share(cls: str) -> str | None:
+    """What `V` is on a unit that boils or condenses, by its class: a share. On a vessel BioSTEAM's `V` is a volume."""
+    return "Vapour share at the outlet" if cls.startswith("HX") else "Vapour share" if re.search("Evaporator|Condenser|Flash", cls) else None
+
+
 def _cost_unit(read_doc: dict[str, Any]) -> tuple[str, str | None]:
     said = _dict(read_doc.get("metadata")).get("TEA_currency")
     if isinstance(said, str) and said:
@@ -582,8 +598,8 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
             if not unit and read.biosteam and k in _BIOSTEAM_UNITS and number(v) is not None:
                 unit, note = _BIOSTEAM_UNITS[k], "BioSTEAM keeps this in this unit; the file states none."
             label = _INPUT_LABELS.get(k, humanised(k))
-            if k == "V" and u.cls.startswith("HX"):
-                unit, label = "", "Vapour share at the outlet"
+            if k == "V" and (share := _vapour_share(u.cls)):
+                unit, label = "", share
             if isinstance(v, (list, tuple)):
                 v = ", ".join(str(x) for x in v)
             elif isinstance(v, dict):
@@ -598,8 +614,9 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
                 continue
             spec, held_value = read.params[param]
             label = re.sub(rf"^{re.escape(uid)}\s*:?\s*", "", spec.label)
-            listed.append(value(f"{ref}:input.{k}", _INPUT_LABELS.get(k, label[:1].upper() + label[1:]), held_value.value,
-                                spec.unit, "input", "Read back from the plant by the run; the SFF file does not state it.",
+            share = _vapour_share(u.cls) if k == "V" else None
+            listed.append(value(f"{ref}:input.{k}", share or _INPUT_LABELS.get(k, label[:1].upper() + label[1:]), held_value.value,
+                                "" if share else spec.unit, "input", "Read back from the plant by the run; the SFF file does not state it.",
                                 param if read.settable(param) else None))
         design_units = _dict(raw.get("quantity_units_for_design_results"))
         for k, held in _dict(raw.get("design_results")).items():
@@ -678,6 +695,10 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
                                      duty.value if duty is not None else None,
                                      [read.streams[k].phases for k in u.ins], [read.streams[k].phases for k in u.outs])
 
+    from .sheet_loops import loops_of
+
+    loops = loops_of(read, value)
+
     areas = _areas(read.units, read.streams, docs)
     back = _back_edges(read.units, read.streams)
     read.closing = back
@@ -737,7 +758,7 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
         plant=run.plant if run else None, configuration=run.configuration if run else None,
         scenarioId=run.scenarioId if run else None, provenance=run.provenance if run else art.provenance if art else None,
         simulator=record.simulator, sffVersion=record.sffVersion, valid=record.validation.valid, runnable=runnable,
-        notRunnable=not_runnable, units=list(docs.values()), streams=out_streams, areas=areas, recycles=recycles,
+        notRunnable=not_runnable, units=list(docs.values()), streams=out_streams, areas=areas, recycles=recycles, loops=loops,
         mainRoute=_main_route(read), components=components, findings=findings, results=results)
     return read
 
@@ -867,7 +888,24 @@ def find(held: Read, ref: str) -> Resolved:
         if found is None:
             raise RefRefused(f"the sheet has no area {rest!r}")
         return Resolved(ref, found.label, target=ref)
-    raise RefRefused(f"{ref!r} is no ref: one starts with unit:, stream:, run: or area:")
+    if kind == "loop":
+        return _find_loop(held, ref, rest)
+    raise RefRefused(f"{ref!r} is no ref: one starts with unit:, stream:, loop:, run: or area:")
+
+
+def _find_loop(held: Read, ref: str, rest: str) -> Resolved:
+    """A loop, or one of its values. The flow through one unit stands on that unit."""
+    got = _split(rest, held.loops)
+    if got is None:
+        raise RefRefused(f"the sheet has no heating or cooling loop {rest.partition(':')[0]!r}")
+    agent, more = got
+    label, target = held.loops[agent].shown.label, f"loop:{agent}"
+    if ref == target:
+        return Resolved(ref, label, target=target)
+    v = held.values.get(ref)
+    if v is None:
+        raise RefRefused(f"the record gives no {more or 'value with an empty name'} for the {label[:1].lower() + label[1:]}")
+    return Resolved(ref, f"{label}: {v.label}", v.value, v.unit, f"unit:{more[len('flow.'):]}" if more.startswith("flow.") else target)
 
 
 # ── what the routes, the tools and Postdoc ask ──────────────────────────
@@ -893,3 +931,9 @@ def probe(record_id: str, a: str, b: str, *, project_id: str) -> ProbeResult:
     from .sheet_probe import probed
 
     return probed(read(record_id, project_id=project_id)[0], a, b)
+
+
+def influence(record_id: str, of: str, on: str, *, project_id: str) -> Influence:
+    from .sheet_influence import influenced
+
+    return influenced(record_id, of, on, project_id=project_id)

@@ -115,6 +115,15 @@ def test_the_sheet_reads_either_style_with_its_units_as_written(toolkit, style, 
     assert s.mainRoute.unitIds[0] == "M1" and s.mainRoute.streamKeys[-1] == "ethanol"
 
 
+@pytest.mark.parametrize("cls, label", [("MultiEffectEvaporator", "Vapour share"), ("WasteVaporCondenser", "Vapour share"), ("Flash", "Vapour share"),
+                                        ("HXutility", "Vapour share at the outlet"), ("StorageTank", "Volume")])
+def test_a_v_is_a_vapour_share_on_an_evaporator_and_a_volume_on_a_vessel(toolkit, cls, label):  # noqa: F811
+    doc = plant()
+    doc["units"].append({"id": "F9", "unit_type": "Placeholder", "design_simulation_method": f"{cls} on x", "design_input_specs": {"V": 0.5}})
+    held = next(u for u in sheet.sheet(kept(doc), project_id=PROJECT).units if u.id == "F9")
+    assert [(v.label, v.unit) for v in held.values if v.ref == "unit:F9:input.V"] == [(label, "")]
+
+
 def test_a_stream_with_no_id_or_a_repeated_one_is_keyed_by_its_place(toolkit):  # noqa: F811
     doc = small_doc()
     doc["streams"][1]["id"] = ""

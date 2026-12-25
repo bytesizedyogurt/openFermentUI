@@ -82,6 +82,7 @@
 - C: A project keeps its protocols, made once and each version kept as it was kept, each step's skills held to the skill catalogue; Guild, Practice and the module reads read their steps (ADR-017).
 - C: A lesson keeps its body in the lesson catalogue: its minutes, its blocks (prose and the nine named embeds) and its checkpoint, a numeric answer a value, a unit and a tolerance a person writes (ADR-018).
 - C: A project opens on its flowsheet: the service reads the SFF record into a sheet, a trace and a probe (`engine/sheet*.py`), one ref names a thing everywhere, `src/workspace/` draws it, pins are project rows, and drafts and views are the browser's (ADR-019).
+- C: The sheet reads utility loops, answers whether one thing affected another in three steps (a connection, an input the model used, an effect two solved runs show), and builds a ladder of scales from what the record, a person's context records and cited references hold; code computes each verdict and says each gap in words (`engine/sheet_loops.py`, `sheet_influence.py`, `scales.py`, ADR-020).
 
 ## Communication contracts
 
@@ -132,6 +133,7 @@
 - C: ADR-017: the owner declines it, a protocol needs a review state before a version becomes current, or a protocol's own fields need to change after it is made.
 - C: ADR-018: the owner declines it, a lesson needs a block beyond the nine embeds, or lessons need an order and a grouping of their own.
 - C: ADR-019: the owner declines it, a plant outgrows an SVG drawing, a record states positions of its own, or accounts give drafts a home on the service.
+- C: ADR-020: the owner declines it, a record begins to state pipes, a plot plan or a site, or a context record is asked to feed a run.
 
 ## Stop conditions (ask the owner first; execution prompt §11.1)
 
@@ -148,4 +150,4 @@
 - R: Tag `alpha-1.0` marks `d19224f`, the tree before this build, and a deleted piece returns from it (ADR-010); the tag's push waits on the owner (`docs/PROGRESS.md`, Blockers).
 - C: `docs/handoff/2026-10/` holds the owner's handoff documents (white paper, development plan, reference atlas), with extracted text in `txt/`.
 - C: A citation such as OF-BLD-012 §2.3, OF-DES or OF-COR-001 in code or tests names an alpha 1.0 document; those kept are in `docs/history/`, and none carries authority.
-- C: `docs/decisions/` holds ADR-000 to ADR-019; `docs/PROGRESS.md` holds the log of every stage, the departures, the debts and the blockers; `docs/reports/` holds measured reports.
+- C: `docs/decisions/` holds ADR-000 to ADR-020; `docs/PROGRESS.md` holds the log of every stage, the departures, the debts and the blockers; `docs/reports/` holds measured reports.

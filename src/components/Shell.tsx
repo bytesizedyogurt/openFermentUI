@@ -1,14 +1,41 @@
 // The graphite frame round every screen (ADR-019): the rail of the sheet's places with the specialist screens under
 // More, and the bar that says where a person is, finds things, compares and starts a scenario.
-import { Activity, ChevronRight, CircleHelp, FlaskConical, GitCompareArrows, LayoutGrid, Moon, Pin, Play, Plus, Rows3, Rows4, Search, Sheet as SheetIcon, Sun, Table2, BookOpenText, type LucideIcon } from 'lucide-react';
+import { Fragment, useLayoutEffect, useRef, useState } from 'react';
+import {
+  Activity,
+  BookOpenText,
+  ChevronRight,
+  CircleHelp,
+  Ellipsis,
+  FlaskConical,
+  GitCompareArrows,
+  LayoutGrid,
+  ListChecks,
+  Loader2,
+  Moon,
+  Pin,
+  Play,
+  Plus,
+  Rows3,
+  Rows4,
+  Search,
+  Sheet as SheetIcon,
+  Sun,
+  Table2,
+  TriangleAlert,
+  Undo2,
+  type LucideIcon,
+} from 'lucide-react';
 import { useStore } from '@/store';
 import { href, navigate, useRoute } from '@/router';
 import { DESTINATIONS } from '@/data/nav';
 import { JobsPanel } from './JobsTray';
 import { ProjectSwitch } from './ProjectSwitch';
-import { Popover, cx } from './ui';
-import { parseRef, streamName } from '@/lib/sheet';
-import { useSheet, whenOpen, type Drawer } from '@/workspace/state';
+import { Popover, closePopover, cx } from './ui';
+import { loopOf, parseRef, plantName, streamName } from '@/lib/sheet';
+import { LoopList } from '@/workspace/Chrome';
+import { nextStep, runName, stageOf, useSheet, whenOpen, type Drawer, type SheetState, type Stage } from '@/workspace/state';
+import { useScale } from '@/workspace/scale/store';
 
 /** The open project's sheet, or the list of projects when none is open. */
 export function goSheet(then?: () => void) {
@@ -38,6 +65,8 @@ export function WorkspaceRail() {
   const drawer = useSheet((s) => s.drawer);
   const projectId = useStore((s) => s.projectId);
   const setUI = useStore((s) => s.setUI);
+  // Every place but the sheet reads a flowsheet, so they open once the project has one.
+  const empty = useSheet((s) => s.project === projectId && !s.loading && !s.sheet && s.records !== null && !s.records.length);
   const elsewhere = !onSheet && route.path !== '/';
   return (
     <nav className="of-rail hidden md:flex flex-col w-[74px] shrink-0 px-1.5 py-2 gap-0.5 overflow-y-auto" aria-label="Primary">
@@ -50,11 +79,13 @@ export function WorkspaceRail() {
             className="of-rail-item disabled:opacity-40"
             data-on={on}
             aria-current={on ? 'page' : undefined}
-            disabled={!projectId}
-            title={projectId ? p.does : 'Open a project first'}
+            disabled={!projectId || (empty && p.id !== null)}
+            title={!projectId ? 'Open a project first' : empty && p.id ? 'Opens when the project has a flowsheet' : p.does}
             data-testid={`rail-${p.label.toLowerCase()}`}
             onClick={() => {
               const set = useSheet.getState().set;
+              // The sheet itself lies under the scale stage.
+              if (p.id === null) useScale.getState().close();
               const next = onSheet && drawer === p.id ? null : p.id;
               if (onSheet) set({ drawer: next, choosing: false });
               else goSheet(() => set({ drawer: p.id, choosing: false }));
@@ -85,7 +116,7 @@ export function WorkspaceRail() {
                   href={href(d.to)}
                   className={cx('flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-ink/5', isActive(route.path, d.to) && 'bg-ink/[0.07]')}
                   aria-current={isActive(route.path, d.to) ? 'page' : undefined}
-                  onClick={(e) => e.currentTarget.ownerDocument.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))}
+                  onClick={closePopover}
                 >
                   <d.icon size={16} className="text-ink-soft shrink-0" aria-hidden />
                   <span className="min-w-0">
@@ -114,54 +145,149 @@ export function WorkspaceRail() {
   );
 }
 
+interface Step {
+  label: string;
+  title?: string;
+  /** Set in the number face, as every tag on the drawing is. */
+  tag?: boolean;
+  /** The way back to it; the last step is where the person stands. */
+  go?: () => void;
+  /** The step opens a choice in place of going somewhere. */
+  menu?: React.ReactNode;
+}
+
+/** Where a person stands on the sheet: the plant, its area or loop, and the thing in hand. */
+function stepsOf(s: SheetState): Step[] {
+  const { sheet, scope, sel } = s;
+  if (!sheet) return [];
+  const { grouped } = scope;
+  const plant: Step = { label: plantName(sheet.title), title: `${sheet.title}: the whole plant`, go: () => s.goScope({ area: null, grouped }, { sel: null, frame: 'fit' }) };
+  const area = sheet.areas.find((a) => a.id === scope.area);
+  const loop = loopOf(sheet, scope.loop);
+  const inside: Step[] = area
+    ? [{ label: area.label, title: area.basisWords, go: () => s.goScope({ area: area.id, grouped }, { sel: null, frame: 'fit' }) }]
+    : loop
+      ? [
+          { label: 'Utilities', menu: <LoopList sheet={sheet} /> },
+          { label: loop.label, go: () => s.goScope(scope, { sel: null, frame: 'fit' }) },
+        ]
+      : [];
+  const p = sel ? parseRef(sel) : null;
+  const stream = p?.kind === 'stream' ? sheet.streams.find((x) => x.key === p.id) : null;
+  const picked = p?.kind === 'area' ? sheet.areas.find((a) => a.id === p.id && a.id !== scope.area)?.label : null;
+  const thing: Step[] = p?.kind === 'unit' ? [{ label: p.id, tag: true }] : stream ? [{ label: streamName(stream), tag: true }] : picked ? [{ label: picked }] : [];
+  return [plant, ...inside, ...thing];
+}
+
+const STEP = 'text-[rgb(var(--frame-soft))] hover:text-[rgb(var(--frame-ink))]';
+const Sep = () => <ChevronRight size={14} className="shrink-0 opacity-50" aria-hidden />;
+
+/** The path in the room the bar has. Where it is short of room the middle steps fold into one button, the nearest to the project first. */
+function Path({ steps }: { steps: Step[] }) {
+  const box = useRef<HTMLElement>(null);
+  const ghost = useRef<HTMLSpanElement>(null);
+  const [folded, setFolded] = useState(0);
+  const words = steps.map((x) => x.label).join('/');
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const fold = () => {
+      const each = [...ghost.current!.children].map((c) => c.getBoundingClientRect().width + 26);
+      let over = each.reduce((a, b) => a + b, 0) - el.clientWidth;
+      let n = 0;
+      while (over > 0 && n < each.length - 1) over -= each[n] - (n++ === 0 ? 50 : 0);
+      setFolded(n);
+    };
+    const ro = new ResizeObserver(fold);
+    ro.observe(el);
+    fold();
+    return () => ro.disconnect();
+  }, [words]);
+  const last = steps.length - 1;
+  const face = (x: Step) => (x.tag ? 'font-num text-[12.5px]' : '');
+  return (
+    <nav ref={box} className="relative flex items-center gap-1.5 flex-1 min-w-0 overflow-hidden" aria-label="Where you are" data-testid="crumbs">
+      <span ref={ghost} className="absolute invisible whitespace-nowrap" aria-hidden>
+        {steps.map((x) => (
+          <span key={x.label} className={face(x)}>
+            {x.label}
+          </span>
+        ))}
+      </span>
+      {folded > 0 && (
+        <>
+          <Sep />
+          <Popover
+            openOnHover={false}
+            width={240}
+            label="Steps between"
+            trigger={(p) => (
+              <button {...p} type="button" className={cx(STEP, 'h-7 w-7 grid place-items-center rounded shrink-0')} aria-label="Show the steps between" title={steps.slice(0, folded).map((x) => x.label).join(' > ')}>
+                <Ellipsis size={16} aria-hidden />
+              </button>
+            )}
+          >
+            <ul className="-m-1">
+              {steps.slice(0, folded).map(
+                (x) =>
+                  x.go && (
+                    <li key={x.label}>
+                      <button type="button" className="w-full text-left rounded-md px-2 py-1.5 text-[13px] hover:bg-ink/5" onClick={(e) => { x.go!(); closePopover(e); }}>
+                        {x.label}
+                      </button>
+                    </li>
+                  ),
+              )}
+            </ul>
+          </Popover>
+        </>
+      )}
+      {steps.slice(folded).map((x, i) => (
+        <Fragment key={x.label}>
+          <Sep />
+          {i + folded === last ? (
+            <span className={cx('truncate', face(x))} title={x.title ?? x.label} aria-current="location">
+              {x.label}
+            </span>
+          ) : x.menu ? (
+            <Popover openOnHover={false} width={348} label={x.label} trigger={(p) => (
+              <button {...p} type="button" className={cx(STEP, 'min-h-[28px] whitespace-nowrap')}>
+                {x.label}
+              </button>
+            )}>
+              {x.menu}
+            </Popover>
+          ) : (
+            <button type="button" className={cx(STEP, 'min-h-[28px] whitespace-nowrap', face(x))} onClick={x.go} title={x.title ?? x.label}>
+              {x.label}
+            </button>
+          )}
+        </Fragment>
+      ))}
+    </nav>
+  );
+}
+
 function Crumbs() {
   const route = useRoute();
   const onSheet = useOnSheet();
   const s = useSheet();
-  const sep = <ChevronRight size={14} className="shrink-0 opacity-50" aria-hidden />;
-  const step = 'truncate max-w-[220px] text-[rgb(var(--frame-soft))] hover:text-[rgb(var(--frame-ink))]';
-  if (!onSheet) {
-    const d = DESTINATIONS.find((x) => isActive(route.path, x.to));
-    const words = d?.label ?? (route.segments[0] === 'overview' ? 'Overview' : route.segments[0] === 'settings' ? 'Settings' : null);
-    return words ? (
-      <>
-        {sep}
-        <span className="truncate" aria-current="page">
-          {words}
-        </span>
-      </>
-    ) : null;
-  }
-  if (!s.sheet) return null;
-  const area = s.sheet.areas.find((a) => a.id === s.scope.area);
-  const p = s.sel ? parseRef(s.sel) : null;
-  const thing = p?.kind === 'unit' ? p.id : p?.kind === 'stream' ? s.sheet.streams.find((x) => x.key === p.id) : null;
-  const plant = s.sheet.scenarioTitle ?? s.sheet.title;
-  return (
-    <>
-      {sep}
-      <button type="button" className={step} onClick={() => s.goScope({ area: null, grouped: s.scope.grouped }, { sel: null, frame: 'fit' })} title={`${plant}: the whole plant`}>
-        {plant}
-      </button>
-      {area && (
-        <>
-          {sep}
-          <button type="button" className={step} onClick={() => s.goScope({ area: area.id, grouped: s.scope.grouped }, { sel: null, frame: 'fit' })}>
-            {area.label}
-          </button>
-        </>
-      )}
-      {thing && (
-        <>
-          {sep}
-          <span className="font-num text-[12.5px] truncate" aria-current="location">
-            {typeof thing === 'string' ? thing : streamName(thing)}
-          </span>
-        </>
-      )}
-    </>
-  );
+  if (onSheet) return <Path steps={stepsOf(s)} />;
+  const d = DESTINATIONS.find((x) => isActive(route.path, x.to));
+  const words = d?.label ?? (route.segments[0] === 'overview' ? 'Overview' : route.segments[0] === 'settings' ? 'Settings' : null);
+  return <Path steps={words ? [{ label: words }] : []} />;
 }
+
+/** What the lime button does next, by where the run on the sheet stands. */
+const NEXT: Record<Stage, { label: string; title: string; icon: LucideIcon }> = {
+  none: { label: 'New scenario', title: 'Propose changes to the run on the sheet, then run them', icon: Plus },
+  fixed: { label: 'New scenario', title: 'This record has no model behind it: see where a scenario can start', icon: Plus },
+  draft: { label: 'Review draft', title: 'Every proposed value beside the baseline, then the run', icon: ListChecks },
+  running: { label: 'See the run', title: 'The draft is running', icon: Loader2 },
+  refused: { label: 'Review draft', title: 'The run did not go through. The draft is kept, with what stopped it.', icon: TriangleAlert },
+  done: { label: 'Compare result', title: 'The draft ran: set its result beside the baseline', icon: GitCompareArrows },
+  compare: { label: 'Back', title: 'Put the comparison away and return to where it started, as you left it', icon: Undo2 },
+};
 
 export function WorkspaceHeader() {
   const ui = useStore((s) => s.ui);
@@ -172,23 +298,16 @@ export function WorkspaceHeader() {
   const projectId = useStore((s) => s.projectId);
   const running = jobs.filter((j) => j.status === 'running').length + (activeRunId ? 1 : 0);
   // The sheet may still hold the project that was open before this one.
-  const mine = useSheet((s) => s.project === projectId);
-  const compare = useSheet((s) => s.compare) && mine;
   const sheet = useSheet((s) => (s.project === projectId ? s.sheet : null));
+  const empty = useSheet((s) => s.project === projectId && !s.loading && !s.sheet && s.records !== null && !s.records.length);
+  const stage = useSheet((s) => (s.project === projectId ? stageOf(s) : 'none'));
   const onSheet = useOnSheet();
   const set = useSheet((s) => s.set);
+  const next = NEXT[stage];
+  // The way back names the run it goes to.
+  const back = useSheet((s) => (s.compare ? `Back to ${runName(s.compare.before.runId)}` : null));
 
-  const startCompare = () => {
-    if (onSheet && compare) void useSheet.getState().exitCompare();
-    else goSheet(() => set({ drawer: 'runs', choosing: true }));
-  };
-  const newScenario = () => {
-    if (sheet?.runnable || !sheet) goSheet(() => set({ reviewing: true, sideOpen: true, side: 'inspector' }));
-    else {
-      setUI({ newScenarioOpen: true });
-      navigate('/proforma');
-    }
-  };
+  const startCompare = () => goSheet(() => set({ drawer: 'runs', choosing: true }));
   return (
     <header className="of-frame-bar h-14 shrink-0 flex items-center gap-2.5 pl-3 pr-3 relative z-[30]">
       <a href="#/" className="flex items-center gap-2 shrink-0" title="All projects" aria-label="openFerment: all projects">
@@ -198,26 +317,30 @@ export function WorkspaceHeader() {
         </svg>
         <span className="hidden xl:inline text-[16px] font-semibold tracking-[-0.01em]">openFerment</span>
       </a>
-      <div className="flex items-center gap-1.5 min-w-0 text-[13.5px]">
+      <span className="hidden xl:block w-px h-6 bg-[rgb(var(--frame-line))] ml-2" aria-hidden />
+      <div className="flex items-center gap-1.5 flex-1 min-w-0 text-[13.5px]">
         <ProjectSwitch />
-        <span className="hidden lg:flex items-center gap-1.5 min-w-0">
-          <Crumbs />
-        </span>
+        <Crumbs />
       </div>
-      <span className="flex-1" />
       <button type="button" className="of-frame-btn" onClick={() => setUI({ paletteOpen: true })} title="Find equipment, streams, runs, papers and commands (⌘K)" data-testid="find">
         <Search size={15} aria-hidden /> <span className="hidden sm:inline">Find</span>
         <span className="hidden lg:inline text-[12px] text-[rgb(var(--frame-soft))]">⌘K</span>
       </button>
-      {projectId && (
-        <button type="button" className="of-frame-btn hidden md:inline-flex" aria-pressed={!!compare} onClick={startCompare} disabled={onSheet && !sheet} title={compare ? 'Put the comparison away (C)' : 'Compare the run on the sheet with another (C)'} data-testid="compare">
-          <GitCompareArrows size={15} aria-hidden /> {compare && onSheet ? 'End compare' : 'Compare'}
+      {projectId && stage !== 'compare' && (
+        <button type="button" className="of-frame-btn hidden md:inline-flex" onClick={startCompare} disabled={empty || (onSheet && !sheet)} title={empty ? 'Opens when the project has a flowsheet' : 'Compare the run on the sheet with another (C)'} data-testid="compare">
+          <GitCompareArrows size={15} aria-hidden /> Compare
         </button>
       )}
       {projectId && (
-        <button type="button" className="of-frame-btn of-lime" onClick={newScenario} title={sheet && !sheet.runnable ? 'This record has no model to run: choose a plant to run in Proforma' : 'Propose changes to the run on the sheet, then run them'} data-testid="new-scenario-draft">
-          <Plus size={15} aria-hidden /> <span className="hidden sm:inline">New scenario</span>
-        </button>
+        empty ? (
+          <a className="of-frame-btn of-lime" href={href('/proforma/studies')} title="Choose a model plant and run it" data-testid="run-a-plant">
+            <Play size={15} aria-hidden /> Run a plant
+          </a>
+        ) : (
+          <button type="button" className="of-frame-btn of-lime" onClick={() => goSheet(nextStep)} title={next.title} data-stage={stage} data-testid="new-scenario-draft">
+            <next.icon size={15} className={cx(stage === 'running' && 'motion-safe:animate-spin')} aria-hidden /> <span className="hidden sm:inline">{stage === 'compare' ? back : next.label}</span>
+          </button>
+        )
       )}
       <span className="w-px h-6 bg-[rgb(var(--frame-line))] mx-0.5 hidden md:block" aria-hidden />
       <Popover

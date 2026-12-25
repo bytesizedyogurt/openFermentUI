@@ -11,10 +11,10 @@
 //   this renders  Ethanol yield on glucose in cenpk113-7d under anaerobic conditions
 //                 <the record's value and unit> · <its provenance> · <its paper>
 //
-// The provenance tick reuses the existing visual language rather than inventing
-// a fourth one — a claim is evidence, and evidence in this system is ticked.
-import { createContext, useContext } from 'react';
-import { AlertTriangle, ExternalLink, HelpCircle, Quote, SearchX } from 'lucide-react';
+// The provenance tick is the one the rest of the app uses: a claim is evidence,
+// and evidence in this system is ticked.
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { AlertTriangle, Crosshair, ExternalLink, HelpCircle, Quote, SearchX } from 'lucide-react';
 import type { ExtractionRecord, Paper } from '@/lib/review';
 import type { AnswerPlan, Claim, ClaimValue, CoverageMap, Evidence, ModuleRow, Passage, RunbookDraft, TurnContext } from '@/lib/postdoc';
 import { taggedPieces } from '@/lib/tags';
@@ -30,8 +30,28 @@ import { EvidenceCard } from './EvidenceCard';
 import { STOPPED_WORDS } from './PlanTrace';
 import { depositionPath } from './ReadingOrigin';
 
-/** Where the answer's tags point, when it is read beside the sheet it is about. */
-const Pointing = createContext<{ known: ReadonlySet<string>; onPoint: (ref: string) => void } | null>(null);
+/** How an answer read beside the sheet it is about points at it. */
+export interface PointsAt {
+  /** The refs of the units and streams the record holds. */
+  known: ReadonlySet<string>;
+  /** Show a thing on the sheet: the one act that moves the drawing. */
+  onPoint: (ref: string) => void;
+  /** The hand or the keyboard rests on a thing, or leaves it: it lights up on the drawing. */
+  onRest?: (ref: string | null, at?: HTMLElement) => void;
+  /** The record the answer is about: its values in the answer point too. */
+  recordId?: string;
+  /** One of its values as the sheet writes it. */
+  reads?: (ref: string) => string | null;
+}
+const Pointing = createContext<PointsAt | null>(null);
+
+/** What a thing in the answer does as the hand or the keyboard comes to it. */
+const resting = (at: PointsAt, ref: string) => ({
+  onMouseEnter: (e: { currentTarget: HTMLElement }) => at.onRest?.(ref, e.currentTarget),
+  onMouseLeave: () => at.onRest?.(null),
+  onFocus: (e: { currentTarget: HTMLElement }) => at.onRest?.(ref, e.currentTarget),
+  onBlur: () => at.onRest?.(null),
+});
 
 /** An answer's own words, each unit and stream of the record it was asked about a button that points at it. */
 function Said({ text }: { text: string }) {
@@ -48,7 +68,9 @@ function Said({ text }: { text: string }) {
             type="button"
             className="font-num text-accent underline decoration-dotted underline-offset-2 hover:decoration-solid"
             onClick={() => at.onPoint(piece.ref)}
-            title={`Show ${piece.ref.startsWith('unit:') ? 'unit' : 'stream'} ${piece.text} on the sheet`}
+            {...resting(at, piece.ref)}
+            title={at.onRest ? undefined : `Show ${piece.ref.startsWith('unit:') ? 'unit' : 'stream'} ${piece.text} on the sheet`}
+            aria-label={`${piece.text}, show on sheet`}
             data-ref={piece.ref}
           >
             {piece.text}
@@ -57,6 +79,30 @@ function Said({ text }: { text: string }) {
       )}
     </>
   );
+}
+
+/** A value of the record in an answer, with its way to the sheet. A value from anywhere else stands as it is. */
+function OnSheet({ id, children }: { id: string | null | undefined; children: ReactNode }) {
+  const at = useContext(Pointing);
+  const head = `sheet:${at?.recordId}:`;
+  if (!at?.recordId || !id?.startsWith(head)) return <>{children}</>;
+  const ref = id.slice(head.length);
+  const { onMouseEnter, onMouseLeave, onFocus, onBlur } = resting(at, ref);
+  return (
+    <div onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave} data-testid="answer-value">
+      {children}
+      <button type="button" className="ml-2.5 mt-0.5 inline-flex items-center gap-1 min-h-[24px] text-caption font-medium text-accent underline decoration-dotted underline-offset-2 hover:decoration-solid" onClick={() => at.onPoint(ref)} onFocus={onFocus} onBlur={onBlur} data-ref={ref}>
+        <Crosshair size={12} aria-hidden /> Show on sheet
+      </button>
+    </div>
+  );
+}
+
+/** A computed value, written the way the sheet beside it writes it. */
+function EvidenceOnSheet({ evidence }: { evidence: Evidence }) {
+  const at = useContext(Pointing);
+  const head = `sheet:${at?.recordId}:`;
+  return <EvidenceCard evidence={evidence} reads={at?.recordId && evidence.id.startsWith(head) ? at.reads?.(evidence.id.slice(head.length)) : null} />;
 }
 
 /** What the question pointed at when it was asked, as the service read it, with the way back to it. */
@@ -78,7 +124,7 @@ function AskedIn({ context }: { context: TurnContext }) {
   );
 }
 
-/** The value, rendered from the record — never from the claim's text. */
+/** The value, rendered from the record. */
 function RecordValue({ record }: { record: ExtractionRecord }) {
   const prov = provenanceOf(record);
   return (
@@ -105,11 +151,11 @@ function RecordValue({ record }: { record: ExtractionRecord }) {
 }
 
 /**
- * ADR-006 — the numbers a claim states, each with where it came from, as the
+ * ADR-006: the numbers a claim states, each with where it came from, as the
  * validator typed them. A model's estimate is marked as one wherever it
  * appears: the model that made it and what it rests on, under the assumed mark.
  */
-function ClaimValues({ values }: { values: ClaimValue[] }) {
+function ClaimValues({ values, carded }: { values: ClaimValue[]; /** The computed values the claim shows on cards of their own, which point at the sheet there. */ carded: string[] }) {
   if (!values.length) return null;
   return (
     <ul className="mt-2 space-y-1" data-testid="claim-values">
@@ -118,7 +164,9 @@ function ClaimValues({ values }: { values: ClaimValue[] }) {
         const o = q.origin;
         const range = q.low != null && q.high != null ? ` (${fmt(q.low)} to ${fmt(q.high)})` : '';
         return (
-          <li key={`${v.label}-${v.source ?? 'estimate'}`} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <li key={`${v.label}-${v.source ?? 'estimate'}`}>
+            <OnSheet id={v.source && !carded.includes(v.source) ? v.source : null}>
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span className="text-caption text-ink-soft">{v.label}</span>
             <span className="font-num text-reading text-ink">
               {fmt(q.value)} {q.unit}
@@ -137,6 +185,8 @@ function ClaimValues({ values }: { values: ClaimValue[] }) {
                 {o?.kind === 'record' ? 'record' : 'computed'} {v.source}
               </span>
             )}
+            </div>
+            </OnSheet>
           </li>
         );
       })}
@@ -150,7 +200,7 @@ const SUPPORT_NOTE: Record<Claim['support'], string | null> = {
   unsupported: 'Stated as an absence: the claim names what the project holds none of.',
 };
 
-/** OF-BLD-015 §7.2 — where a module row lives in the app, when it has a page. */
+/** OF-BLD-015 §7.2: where a module row lives in the app, when it has a page. */
 function rowHref(row: ModuleRow): string {
   const at: Record<string, string> = {
     'runbooks/runbook': `/runbooks/${row.id}`,
@@ -222,13 +272,13 @@ function ClaimRow({
       <div className="flex items-baseline gap-2.5">
         <span className="font-num text-caption text-ink-soft shrink-0 mt-0.5">{index + 1}</span>
         <div className="min-w-0 flex-1">
-          {/* The claim, exactly as written. It contains no number — that is
-              enforced server-side, not hoped for here. */}
+          {/* The claim, exactly as written. The service's validator keeps
+              numbers out of it. */}
           <p className="text-reading text-ink">
             <Said text={claim.text} />
           </p>
 
-          <ClaimValues values={claim.values ?? []} />
+          <ClaimValues values={claim.values ?? []} carded={claim.evidenceIds ?? []} />
 
           {cited.length > 0 && (
             <div className="mt-2 space-y-1.5">
@@ -238,7 +288,7 @@ function ClaimRow({
             </div>
           )}
 
-          {/* OF-BLD-014 §5.4 — sentences the claim quotes, checked word for
+          {/* OF-BLD-014 §5.4: sentences the claim quotes, checked word for
               word against their passages, and computed values it rests on. */}
           {(claim.passages ?? []).length > 0 && (
             <div className="mt-2 space-y-1.5">
@@ -254,7 +304,9 @@ function ClaimRow({
                 .map((id) => evidence.get(id))
                 .filter((e): e is Evidence => Boolean(e))
                 .map((e) => (
-                  <EvidenceCard key={e.id} evidence={e} />
+                  <OnSheet key={e.id} id={e.id}>
+                    <EvidenceOnSheet evidence={e} />
+                  </OnSheet>
                 ))}
             </div>
           )}
@@ -332,29 +384,34 @@ function DraftCard({ draft }: { draft: RunbookDraft }) {
 
 /**
  * `context` is what the turn was asked about, shown in a line with the way back
- * to it. `onPoint` with `known`, the refs of the units and streams the
- * context's record holds, makes each of their tags in the answer's words a
- * button that points at it.
+ * to it. With `known` and `onPoint` the answer stands beside the sheet of the
+ * record it is about: each tag in its words is a button that points there.
+ * `beside` is for a panel that says around the answer what was asked and keeps
+ * what the answer took to make behind a line.
  */
 export function AnswerPlanView({
   plan,
   context,
   known,
   onPoint,
-}: {
+  onRest,
+  recordId,
+  reads,
+  beside = false,
+}: Partial<PointsAt> & {
   plan: AnswerPlan;
   context?: TurnContext | null;
-  known?: ReadonlySet<string>;
-  onPoint?: (ref: string) => void;
+  beside?: boolean;
 }) {
+  const points = useMemo(() => (known && onPoint ? { known, onPoint, onRest, recordId, reads } : null), [known, onPoint, onRest, recordId, reads]);
   return (
-    <Pointing.Provider value={known && onPoint ? { known, onPoint } : null}>
-      <Answer plan={plan} context={context ?? null} />
+    <Pointing.Provider value={points}>
+      <Answer plan={plan} context={context ?? null} beside={beside} />
     </Pointing.Provider>
   );
 }
 
-function Answer({ plan, context }: { plan: AnswerPlan; context: TurnContext | null }) {
+function Answer({ plan, context, beside }: { plan: AnswerPlan; context: TurnContext | null; beside: boolean }) {
   const hasClaims = plan.claims.length > 0;
   const passages = new Map((plan.passages ?? []).map((p) => [p.id, p]));
   const evidence = new Map((plan.evidence ?? []).map((e) => [e.id, e]));
@@ -364,17 +421,70 @@ function Answer({ plan, context }: { plan: AnswerPlan; context: TurnContext | nu
   // model answered, or an answer that was not a plan, says so (§5.R).
   const last = plan.trace?.[plan.trace.length - 1];
   const answered = last?.kind === 'final' && last.ok;
+  const foot = (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1">
+      <ComponentTag
+        component="Postdoc"
+        action={
+          last?.kind === 'final' && !last.ok
+            ? 'no answer'
+            : plan.declined
+              ? 'declined'
+              : `${plan.claims.length} claim${plan.claims.length === 1 ? '' : 's'}`
+        }
+      />
+      {/* Cost is quiet but present: a person who spends the budget sees each
+          question's price. The models, the tokens with their cached share, and
+          why the loop stopped sit beside it (OF-BLD-014 §5.4). */}
+      <span
+        className="font-num text-caption text-ink-soft inline-flex flex-wrap items-center gap-x-1 gap-y-0.5"
+        data-testid="plan-footer"
+        title={`${plan.usage.inputTokens} in / ${plan.usage.outputTokens} out`}
+      >
+        {plan.usage.models && plan.usage.models.length > 0 && (
+          <>
+            {plan.usage.models.join(' → ')}
+            <span className="opacity-45">·</span>
+          </>
+        )}
+        {plan.usage.inputTokens.toLocaleString()} tokens in / {plan.usage.outputTokens.toLocaleString()} out
+        {/* OF-BLD-014 §3.3: how much of the prompt the cache served. */}
+        {cachedShare(plan.usage) !== null && (
+          <>
+            <span className="opacity-45">·</span>
+            <span
+              title={`${(plan.usage.cacheReadTokens ?? 0).toLocaleString()} prompt tokens read from the cache, ${(plan.usage.cacheWriteTokens ?? 0).toLocaleString()} written to it`}
+            >
+              {cachedShare(plan.usage)}% of the prompt cached
+            </span>
+          </>
+        )}
+        <span className="opacity-45">·</span>
+        {formatCost(plan.usage.costUsd)}
+        {plan.trace && plan.trace.length > 0 && (
+          <>
+            <span className="opacity-45">·</span>
+            <span className="font-sans">
+              {toolCalls} tool {toolCalls === 1 ? 'call' : 'calls'};{' '}
+              {answered ? STOPPED_WORDS[plan.stopped ?? 'done'] : 'no answer came back'}
+            </span>
+          </>
+        )}
+      </span>
+      {plan.coverage && <CoverageFooter coverage={plan.coverage} />}
+    </div>
+  );
 
   return (
     <div className="space-y-4">
-      {context && <AskedIn context={context} />}
+      {context && !beside && <AskedIn context={context} />}
       {/* A decline is an ANSWER, and rendered as one. The tone follows
           explainRefusal() in src/engine/units.ts: say what is missing and what
-          would establish it, rather than apologising for the absence. */}
+          would establish it. */}
       {plan.declined && (
         // A decline the model chose is an answer. A question no model could
-        // take up — no key, a spent budget, an answer that never arrived
-        // whole — ends on a failed final step, and is titled as a failure.
+        // take up (no key, a spent budget, an answer cut short on its way)
+        // ends on a failed final step, and is titled as a failure.
         <Callout kind="info" title={last?.kind === 'final' && !last.ok ? 'Postdoc could not answer this' : 'Postdoc declined to answer this'}>
           <p className="text-ink">
             <Said text={plan.declined} />
@@ -400,21 +510,20 @@ function Answer({ plan, context }: { plan: AnswerPlan; context: TurnContext | nu
 
       {!hasClaims && !plan.declined && (
         <Callout kind="info" title="Nothing to show">
-          Postdoc returned no claims and no reason. That is a fault in the answer, not a
-          statement about the corpus.
+          Postdoc returned no claims and no reason. The fault is in the answer.
         </Callout>
       )}
 
-      {/* Gaps are a section of their own, not a footnote. Naming what is
-          absent is the answer §6 asks for most often. */}
+      {/* Gaps are a section of their own: naming what is absent is the answer
+          §6 asks for most often. */}
       {plan.runbookDraft && <DraftCard draft={plan.runbookDraft} />}
 
       {plan.gaps.length > 0 && (
         <section aria-labelledby="plan-gaps">
           <div className="flex items-center gap-2 mb-1.5">
-            <SearchX size={15} className="text-ink-soft shrink-0" aria-hidden />
-            <span id="plan-gaps" className="font-medium text-reading">
-              Gaps in the corpus
+            <SearchX size={beside ? 13 : 15} className="text-ink-soft shrink-0" aria-hidden />
+            <span id="plan-gaps" className={beside ? 'of-label' : 'font-medium text-reading'}>
+              {beside ? 'What is missing' : 'Gaps in the corpus'}
             </span>
           </div>
           <ul className="space-y-1">
@@ -430,9 +539,8 @@ function Answer({ plan, context }: { plan: AnswerPlan; context: TurnContext | nu
         </section>
       )}
 
-      {/* §5 — rejections are surfaced, not just logged. A rate that climbs is
-          the signal that the prompt has drifted, and a count that only reaches
-          a log file is a count nobody looks at. */}
+      {/* §5: rejections are shown. A rate that climbs is the signal that the
+          prompt has drifted, and a person sees it here first. */}
       {plan.rejected > 0 && (
         <div className="rounded-card border border-signal-warn/45 bg-signal-warn/[0.08] p-3">
           <div className="flex items-center gap-2 mb-1">
@@ -456,58 +564,23 @@ function Answer({ plan, context }: { plan: AnswerPlan; context: TurnContext | nu
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1">
-        <ComponentTag
-          component="Postdoc"
-          action={
-            last?.kind === 'final' && !last.ok
-              ? 'no answer'
-              : plan.declined
-                ? 'declined'
-                : `${plan.claims.length} claim${plan.claims.length === 1 ? '' : 's'}`
-          }
-        />
-        {/* Cost is quiet but present. A visible per-query price is what makes
-            the budget-gating story real rather than theoretical. The models,
-            the tokens with their cached share, and why the loop stopped sit
-            beside it (OF-BLD-014 §5.4). */}
-        <span
-          className="font-num text-caption text-ink-soft inline-flex flex-wrap items-center gap-x-1 gap-y-0.5"
-          data-testid="plan-footer"
-          title={`${plan.usage.inputTokens} in / ${plan.usage.outputTokens} out`}
-        >
-          {plan.usage.models && plan.usage.models.length > 0 && (
-            <>
-              {plan.usage.models.join(' → ')}
-              <span className="opacity-45">·</span>
-            </>
-          )}
-          {plan.usage.inputTokens.toLocaleString()} tokens in / {plan.usage.outputTokens.toLocaleString()} out
-          {/* OF-BLD-014 §3.3 — how much of the prompt the cache served. */}
-          {cachedShare(plan.usage) !== null && (
-            <>
-              <span className="opacity-45">·</span>
-              <span
-                title={`${(plan.usage.cacheReadTokens ?? 0).toLocaleString()} prompt tokens read from the cache, ${(plan.usage.cacheWriteTokens ?? 0).toLocaleString()} written to it`}
-              >
-                {cachedShare(plan.usage)}% of the prompt cached
-              </span>
-            </>
-          )}
-          <span className="opacity-45">·</span>
-          {formatCost(plan.usage.costUsd)}
-          {plan.trace && plan.trace.length > 0 && (
-            <>
-              <span className="opacity-45">·</span>
-              <span className="font-sans">
-                {toolCalls} tool {toolCalls === 1 ? 'call' : 'calls'};{' '}
-                {answered ? STOPPED_WORDS[plan.stopped ?? 'done'] : 'no answer came back'}
-              </span>
-            </>
-          )}
-        </span>
-        {plan.coverage && <CoverageFooter coverage={plan.coverage} />}
-      </div>
+      {!beside && (plan.changes?.length ?? 0) > 0 && (
+        <p className="text-body" data-testid="answer-changes">
+          This answer proposes {inWords(plan.changes!.length)} change{plan.changes!.length === 1 ? '' : 's'} to the run.{' '}
+          <a className="text-accent underline decoration-dotted underline-offset-2" href={href(`/sheet/${encodeURIComponent(plan.changes![0].recordId)}`)}>
+            Open its sheet to try {plan.changes!.length === 1 ? 'it' : 'them'}
+          </a>
+        </p>
+      )}
+
+      {beside ? (
+        <details>
+          <summary className="cursor-pointer text-caption text-ink-soft hover:text-ink">What this answer took</summary>
+          {foot}
+        </details>
+      ) : (
+        foot
+      )}
     </div>
   );
 }
@@ -516,7 +589,7 @@ const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eig
 const inWords = (n: number) => WORDS[n] ?? String(n);
 
 /**
- * OF-BLD-015 §7.1 — which modules the coverage pass searched and where it
+ * OF-BLD-015 §7.1: which modules the coverage pass searched and where it
  * found what the question names, with the modules read only in part.
  */
 function CoverageFooter({ coverage }: { coverage: CoverageMap }) {
@@ -556,8 +629,7 @@ export function PostdocDownNotice({ message, remedy }: { message: string; remedy
       <p className="text-ink-soft mt-1.5 inline-flex items-start gap-1.5">
         <HelpCircle size={13} className="shrink-0 mt-0.5" aria-hidden />
         <span>
-          Nothing answers in the service's place. A convincing fake standing in for a broken
-          service is worse than a blank screen, because everything looks like it is working.
+          Nothing answers in the service's place, so what you read here is always the service's own.
         </span>
       </p>
     </Callout>
