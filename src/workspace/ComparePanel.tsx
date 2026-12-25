@@ -2,7 +2,7 @@
 // where on the sheet. The way back to the run the comparison started from stands at its head. Keeping the comparison
 // has the service work the differences out again and hold them.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowLeftRight, ArrowRight, Check, ChevronLeft, ChevronRight, Info, Loader2, Pin as PinIcon, TriangleAlert } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, Check, ChevronLeft, ChevronRight, Info, Loader2, Pin as PinIcon, TriangleAlert } from 'lucide-react';
 import { useStore } from '@/store';
 import { href } from '@/router';
 import { compareRuns } from '@/lib/studies';
@@ -19,7 +19,7 @@ import { keepNow } from './keepPin';
 import { LoopChanges } from './LoopChanges';
 import { loopChange } from './loopCompare';
 import { samePlant } from './marks';
-import { changedInputs, runName, useSheet } from './state';
+import { changedInputs, useSheet } from './state';
 
 /** A run's name; beside a run of another plant it says its plant too. */
 const nameOf = (sheet: FlowsheetSheet, alone = true) => (alone ? nameIn(sheet) : `${plantName(sheet.title)}: ${lower(nameIn(sheet))}`);
@@ -185,7 +185,7 @@ const Note = ({ warn, children }: { warn?: boolean; children: ReactNode }) => (
 );
 
 const FOCUS = {
-  first: ['[data-testid=compare-back]'],
+  first: ['[role=radio][aria-checked=true]'],
   next: {},
   home: ['[data-testid=trace-back]', '[data-testid=new-scenario-draft]'],
 };
@@ -263,23 +263,19 @@ export function ComparePanel() {
   };
   const from = c.before.runId ? s.drafts[c.before.runId] : undefined;
   const drafted = from?.status === 'done' && [base.runId, other.runId].includes(from.resultRunId);
-  const origin = [base, other].find((x) => x.recordId === c.before.recordId);
 
   return (
     <div className="p-4" data-testid="compare-panel" ref={panel}>
-      <div className="flex flex-wrap items-center gap-1.5 mb-3">
-        <button type="button" className="btn btn-sm" onClick={() => void s.exitCompare()} title={`${origin ? nameOf(origin) : 'The run you came from'}, with what you had open there (C)`} data-testid="compare-back">
-          <ArrowLeft size={13} aria-hidden /> Back to {runName(c.before.runId)}
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <h2 className="text-[19px] leading-[25px] font-semibold !outline-none" tabIndex={-1}>
+          What changed
+        </h2>
         {drafted && (
           <button type="button" className="btn btn-sm" onClick={() => void s.exitCompare({ toDraft: true })} title="The draft with its values, to change and run again">
             Change the draft
           </button>
         )}
       </div>
-      <h2 className="text-[19px] leading-[25px] font-semibold !outline-none" tabIndex={-1}>
-        What changed
-      </h2>
       <div className="mt-2.5 rounded-lg border border-line overflow-hidden" role="radiogroup" aria-label="Which run the sheet shows">
         {(
           [
@@ -315,7 +311,7 @@ export function ComparePanel() {
         ))}
       </div>
       <div className="flex flex-wrap gap-1.5 mt-2">
-        <button type="button" className="btn btn-sm" onClick={s.swapCompare} title="Make the alternative the baseline">
+        <button type="button" className="btn btn-sm" onClick={s.swapCompare} title="Make the alternative the baseline" data-testid="compare-swap">
           <ArrowLeftRight size={13} aria-hidden /> Swap
         </button>
         {c.kept ? (
@@ -325,7 +321,7 @@ export function ComparePanel() {
         ) : (
           base.runId &&
           other.runId && (
-            <button type="button" className="btn btn-sm" disabled={keeping === 'saving'} title="The service compares the two runs and keeps the result with the project" onClick={() => void keep()} data-testid="compare-keep">
+            <button type="button" className="btn btn-sm !border-ink/60 !font-semibold" disabled={keeping === 'saving'} title="The service compares the two runs and keeps the result with the project" onClick={() => void keep()} data-testid="compare-keep">
               {keeping === 'saving' && <Loader2 size={13} className="animate-spin" aria-hidden />} Keep this comparison
             </button>
           )

@@ -1264,7 +1264,7 @@ export const isFinal = (d: Draft) => d.status === 'refused' && d.kind !== 'faile
 /** A run by the first six of its id, as every place on the sheet writes it. */
 export const runName = (runId: string | null | undefined) => (runId ? `run ${runId.slice(0, 6)}` : 'the record');
 
-/** The sheet's one next step: into a draft, on to its result, or back to the run a comparison started from. */
+/** The sheet's one next step: into a draft, on to its result, or back to the run a comparison started from. A record with no model has none here. */
 export function nextStep() {
   const s = useSheet.getState();
   const stage = stageOf(s);

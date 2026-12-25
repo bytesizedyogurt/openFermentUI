@@ -1,7 +1,7 @@
 // Where one value comes from: the question a person asks of it, the answer in words, its part of a whole, what went
 // into it with the same numbers as on the sheet, the relation it closes, and an input to try.
 import { useState } from 'react';
-import { ArrowLeft, ArrowUpRight, BookOpen, Check, Loader2, Maximize, Search, SlidersHorizontal, Spline } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BookOpen, Check, ListChecks, Loader2, Maximize, Search, SlidersHorizontal, Spline } from 'lucide-react';
 import { href } from '@/router';
 import { useStore } from '@/store';
 import { searchLiterature, type SearchResponse } from '@/lib/literature';
@@ -341,6 +341,9 @@ function Body({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet }) {
   );
 }
 
+/** The look of the panel's one step on. */
+const LEADS = 'btn w-full !h-11 justify-center relative !text-[14px] !font-semibold !rounded-lg';
+
 /** The one action that leads on from a value: change an input it rests on. The unit's other inputs wait under it, folded. */
 function TryChange({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet }) {
   const s = useSheet();
@@ -354,16 +357,25 @@ function TryChange({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet 
   // An input's own trace shows it already, so its one entry adds a line only once a draft changes it.
   const itself = inputs.length === 1 && valueAt(sheet, trace.ref)?.settable === inputs[0].key && !draft?.changes.some((c) => c.key === inputs[0].key);
   const editing = s.editing && options.some((o) => o.key === s.editing) ? s.editing : null;
+  // Once a change waits in the draft the step that leads on is its review, and another change stands under it.
+  const drafted = draft?.changes.length ?? 0;
+  const waits = drafted > 0 && (draft!.status === 'editing' || draft!.status === 'refused');
+  const review = drafted > 0 && !editing && (
+    <button type="button" className={waits ? cx(LEADS, 'btn-violet') : 'btn btn-sm mt-1'} onClick={() => s.set({ reviewing: true })} data-testid="review-draft-here">
+      {waits && <ListChecks size={16} className="absolute left-4" aria-hidden />} Review the draft ({drafted})
+    </button>
+  );
   return (
     <div className="mt-3" data-testid="try-change">
+      {waits && review}
       {editing ? (
         <ChangeEditor key={editing} paramKey={editing} onDone={() => s.set({ editing: null })} />
       ) : (
         <>
           {inputs.length > 0 && (
             <>
-              <button type="button" className="btn btn-violet w-full !h-11 justify-center relative !text-[14px] !font-semibold !rounded-lg" onClick={() => s.set({ editing: inputs[0].key })} data-testid="try-change-go">
-                <SlidersHorizontal size={16} className="absolute left-4" aria-hidden /> Try a change
+              <button type="button" className={drafted ? 'btn w-full justify-center mt-2' : cx(LEADS, 'btn-violet')} onClick={() => s.set({ editing: inputs[0].key })} data-testid="try-change-go">
+                <SlidersHorizontal size={drafted ? 14 : 16} className={cx(!drafted && 'absolute left-4')} aria-hidden /> Try a change
               </button>
               {!itself && <Settables list={inputs} sheet={sheet} />}
             </>
@@ -378,11 +390,7 @@ function TryChange({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet 
           )}
         </>
       )}
-      {draft && draft.changes.length > 0 && !editing && (
-        <button type="button" className="btn btn-sm mt-1" onClick={() => s.set({ reviewing: true })} data-testid="review-draft-here">
-          Review the draft ({draft.changes.length})
-        </button>
-      )}
+      {!waits && review}
     </div>
   );
 }

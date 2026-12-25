@@ -16,6 +16,7 @@
  *   readable      the fitted loop's chosen words are tall enough to read at 1280x800
  *   probe-framed  both ends of a probe and the way between stand whole in the free canvas, and a hand-set view stays
  *   focus         closing a thing gives the keyboard back, to a place a person can see
+ *   draft         what is opening can be found into and called off, and one step leads on from New scenario to Return
  *
  *   pnpm build && pnpm check:flowsheet          a service, a database and a data directory of its own, removed after
  *   pnpm check:flowsheet --origin <url>         a service that is already up; it makes a project of its own there
@@ -2518,6 +2519,127 @@ async function focus(c: Case, g: Ground): Promise<void> {
   c.tell('the value editor, the runs drawer, a probe and the scales each give the keyboard back, and the page shows where it is');
 }
 
+// ── [draft] ──────────────────────────────────────────────────────────
+
+/** The sheet of one run, as the page asks for it. */
+const sheetAsk = (run: Run) => (url: URL) => url.pathname.endsWith(`/flowsheets/${run.sff!.recordId}/sheet`);
+/** The lime buttons in sight, by their words: the one step the screen leads on with. */
+const steps = (v: View) =>
+  v.page.evaluate(() => {
+    const lime = Object.assign(document.createElement('i'), { className: 'of-lime' });
+    document.body.append(lime);
+    const colour = getComputedStyle(lime).backgroundColor;
+    lime.remove();
+    return [...document.querySelectorAll<HTMLElement>('button, a')].filter((e) => e.checkVisibility() && getComputedStyle(e).backgroundColor === colour && !e.matches(':disabled, [aria-disabled=true]')).map((e) => e.innerText.replace(/\s+/g, ' ').trim());
+  });
+
+/**
+ * From a plant that is still opening to a finished alternative and back.
+ *
+ * The repaired build: while a link's run is on its way Find says so, marks no question for Postdoc, and Enter goes to
+ * the unit once the run is there; New scenario pressed meanwhile starts from the run the link names. A run or a
+ * comparison on its way is named over the sheet that is up, which stays whole, and Escape or Cancel calls it off. One
+ * lime button at a time leads on: New scenario, Review, Run, Compare, and Return.
+ */
+async function draft(c: Case, g: Ground): Promise<void> {
+  const x = g.exchanger;
+  const six = (run: Run) => run.id.slice(0, 6);
+  // The newest run of the project is another one, so a sheet that opens on it by itself is told apart from the link's.
+  const other = (await g.cool()).run;
+  await c.scene('a plant that is still opening', async (look) => {
+    const v = await look(WIDE, g.signed);
+    const writes: string[] = [];
+    v.page.on('request', (r) => r.method() !== 'GET' && writes.push(`${r.method()} ${new URL(r.url()).pathname}`));
+    const late = await holdAnswer(v, sheetAsk(g.base.run));
+    await v.page.goto(`${ORIGIN}/#/p/${g.project}/sheet/${g.base.run.sff!.recordId}`);
+    await late.asked;
+    c.hold((await v.t('sheet-screen').innerText()).includes(six(g.base.run)), 'the screen while the run opens', `“${squeeze(await v.t('sheet-screen').innerText())}”`);
+    await v.page.keyboard.press('Control+k');
+    await v.page.keyboard.type(x.id);
+    const box = v.page.getByRole('dialog', { name: 'Find' });
+    const marked = await box.getByRole('option', { selected: true }).allInnerTexts();
+    c.hold(!marked.length && /opening/.test(await box.innerText()), `Find, asked for ${x.id} meanwhile`, `“${short(squeeze(await box.innerText()), 160)}”, ${marked.length ? `with “${squeeze(marked[0])}” marked` : 'with nothing marked'}`);
+    await v.page.keyboard.press('Enter');
+    await late.release();
+    const there = await until(async () => (await v.page.locator(`[data-testid=unit-panel][data-unit="${x.id}"]`).count()) > 0, 8000);
+    const at = there ? await place(v) : null;
+    c.hold(!!at?.run.includes(six(g.base.run)) && !writes.length, `Enter, pressed before ${x.id} could be found`, at ? `goes to it once the run is there: ${stands(at)}, ${at.run}, and nothing was sent` : `leads to ${await v.page.evaluate(() => location.hash)}, with ${writes.join(', ') || 'nothing'} sent`);
+  });
+  await c.scene('New scenario, pressed while a link opens', async (look) => {
+    const v = await look(WIDE, g.signed);
+    const late = await holdAnswer(v, sheetAsk(g.base.run));
+    await v.page.goto(`${ORIGIN}/#/p/${g.project}/sheet/${g.base.run.sff!.recordId}`);
+    await late.asked;
+    await v.t('new-scenario-draft').click();
+    await late.release();
+    await v.t('draft-start').waitFor();
+    const at = await place(v);
+    c.hold(at.run.includes(six(g.base.run)), 'the run the draft starts from', `the link names ${six(g.base.run)}, and the sheet is on “${at.run}”`);
+  });
+  await c.scene('what is on its way, called off', async (look) => {
+    for (const [what, how] of [['a comparison', 'Escape'], ['another run', 'Cancel']] as const) {
+      const v = await look();
+      await openRun(v, g.project, g.base.run);
+      await find(v, x.id);
+      await trace(v, x.dutyRef);
+      const late = await holdAnswer(v, sheetAsk(other));
+      if (what === 'a comparison') await v.page.keyboard.press('c');
+      else await v.t('run-line').click();
+      await v.t('runs-drawer').waitFor();
+      const before = await place(v);
+      await v.page.locator(`[data-testid=run-row][data-run="${other.id}"]`).getByRole('button').first().click();
+      await late.asked;
+      const [meanwhile, line] = [await place(v), v.t('sheet-coming')];
+      const said = (await line.count()) ? await says(line) : '';
+      c.hold(said.includes(six(other)) && meanwhile.run === before.run && meanwhile.value === before.value && near(meanwhile, before), `${what} on its way`, `says “${said || meanwhile.loading.join(', ')}” over ${meanwhile.run}, ${meanwhile.panel}`);
+      if (how === 'Escape') await v.page.keyboard.press('Escape');
+      else await line.getByRole('button', { name: how }).click({ timeout: 2000 }).catch(() => undefined);
+      const quiet = await until(async () => !(await line.count()), 2000);
+      await late.release();
+      const after = await place(v);
+      c.hold(quiet && after.run === before.run && after.panel === before.panel && after.value === before.value && near(after, before), `${what}, called off with ${how}`, `the answer let go, the sheet is on ${after.run || 'a comparison'}, ${after.panel}, the camera at ${cam(after)}, set out from ${before.panel} at ${cam(before)}`);
+    }
+  });
+  await c.scene('one step leads on', async (look) => {
+    const v = await look(WIDE, g.signed);
+    await openRun(v, g.project, g.base.run);
+    await find(v, x.id);
+    await trace(v, x.inputRef);
+    const one = async (when: string, words: RegExp) => {
+      const now = await steps(v);
+      c.hold(now.length === 1 && words.test(now[0]), `the step that leads on ${when}`, now.length ? now.join(' and ') : 'none');
+    };
+    await one('from a run', /^New scenario$/);
+    await propose(v, degrees(other === g.base.run ? x.T : numberOf((await sheetOf(g.project, other)).units.find((u) => u.id === x.id)!.values.find((r) => r.ref === x.inputRef))));
+    await one('from a value in the draft', /^Review draft$/);
+    await v.t('review-draft-here').first().click();
+    await v.t('draft-run').waitFor();
+    await one('from the review', /^Run this scenario$/);
+    await v.t('draft-run').click();
+    if (!(await finished(v, SOLVE_MS))) throw new Error(`the draft never finished: “${await draftSays(v)}”`);
+    await still(v);
+    await one('from a finished draft', /^Compare with run /);
+    await v.t('draft-compare').click();
+    await v.t('compare-panel').waitFor();
+    await still(v);
+    await one('from the comparison', new RegExp(`^Back to run ${six(g.base.run)}$`));
+    const ways = await v.page.getByRole('button', { name: /^Back to run/ }).count();
+    c.hold(ways === 1, 'the way back from the comparison', `stands ${ways === 1 ? 'once' : `${ways} times`}`);
+    await v.t('new-scenario-draft').click();
+    await v.t('trace-panel').waitFor();
+  });
+  await c.scene('a record that cannot be run', async (look) => {
+    const v = await look();
+    // The second project holds an imported file alone.
+    await v.page.goto(`${ORIGIN}/#/p/${g.second}`);
+    await v.t('sheet-canvas').waitFor();
+    await still(v);
+    const now = await steps(v);
+    c.hold(now.join() === 'Run a plant', 'the step that leads on from an imported file', now.join(' and ') || 'none');
+  });
+  c.tell('what is opening can be found into and called off, and one step at a time leads on from New scenario to Return');
+}
+
 // ── the service of the check's own, and the run ──────────────────────
 
 /** How many failures a case's own line carries; each stands on a line of its own above it. */
@@ -2532,6 +2654,7 @@ const CASES: Record<string, (c: Case, g: Ground) => Promise<void>> = {
   readable,
   'probe-framed': probeFramed,
   focus,
+  draft,
 };
 
 function freePort(): Promise<number> {

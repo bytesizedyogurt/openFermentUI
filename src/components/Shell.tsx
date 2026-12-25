@@ -283,10 +283,10 @@ function Crumbs() {
   return <Path steps={words ? [{ label: words }] : []} />;
 }
 
-/** What the lime button does next, by where the run on the sheet stands. */
+/** The one next step, by where the run on the sheet stands. It is lime until the panel holds the same step itself. */
 const NEXT: Record<Stage, { label: string; title: string; icon: LucideIcon }> = {
   none: { label: 'New scenario', title: 'Propose changes to the run on the sheet, then run them', icon: Plus },
-  fixed: { label: 'New scenario', title: 'This record has no model behind it: see where a scenario can start', icon: Plus },
+  fixed: { label: 'Run a plant', title: 'Choose a model plant and run it.', icon: Play },
   draft: { label: 'Review draft', title: 'Every proposed value beside the baseline, then the run', icon: ListChecks },
   running: { label: 'See the run', title: 'The draft waits for its run: see where it stands', icon: Loader2 },
   refused: { label: 'Review draft', title: 'The run did not go through. The draft is kept, with what stopped it.', icon: TriangleAlert },
@@ -309,6 +309,16 @@ export function WorkspaceHeader() {
   const onSheet = useOnSheet();
   const set = useSheet((s) => s.set);
   const next = NEXT[stage];
+  // The panel holds the step while the draft is open in it, or one of its inputs is.
+  const scaled = useScale((s) => s.stop !== null);
+  const shown = useSheet((s) => onSheet && !scaled && s.sideOpen && s.side === 'inspector' && (s.reviewing ? 'review' : s.editing ? 'editor' : null));
+  const bare = useSheet((s) => onSheet && s.project === projectId && !s.loading && !s.sheet);
+  const fixed = useSheet((s) => (stage === 'fixed' && s.sheet?.notRunnable) || null);
+  const go = () => {
+    // A review left open under the scale stage comes back as the stage goes.
+    if (scaled && useSheet.getState().reviewing) useScale.getState().close();
+    nextStep();
+  };
   // The way back names the run it goes to.
   const back = useSheet((s) => (s.compare ? `Back to ${runName(s.compare.before.runId)}` : null));
 
@@ -337,13 +347,24 @@ export function WorkspaceHeader() {
         </button>
       )}
       {projectId && (
-        empty ? (
-          <a className="of-frame-btn of-lime" href={href('/proforma/studies')} title="Choose a model plant and run it" data-testid="run-a-plant">
+        empty || (onSheet && stage === 'fixed') ? (
+          <a className="of-frame-btn of-lime" href={href('/proforma/studies')} title={['Choose a model plant and run it.', !empty && fixed].filter(Boolean).join(' ')} data-testid="run-a-plant">
             <Play size={15} aria-hidden /> Run a plant
           </a>
         ) : (
-          <button type="button" className="of-frame-btn of-lime" onClick={() => goSheet(nextStep)} title={next.title} data-stage={stage} data-testid="new-scenario-draft">
-            <next.icon size={15} className={cx(stage === 'running' && 'motion-safe:animate-spin')} aria-hidden /> <span className="hidden sm:inline">{stage === 'compare' ? back : next.label}</span>
+          <button
+            type="button"
+            className={cx('of-frame-btn', !shown && !bare && 'of-lime')}
+            onClick={() => goSheet(go)}
+            disabled={bare || (shown === 'review' && stage !== 'done')}
+            title={bare ? 'Opens when a plant is on the sheet' : shown === 'review' && stage !== 'done' ? 'It is open in the panel' : next.title}
+            data-stage={stage}
+            data-testid="new-scenario-draft"
+          >
+            <next.icon size={15} className={cx(stage === 'running' && 'motion-safe:animate-spin')} aria-hidden />{' '}
+            <span className="hidden sm:inline" data-testid={stage === 'compare' ? 'compare-back' : undefined}>
+              {stage === 'compare' ? back : next.label}
+            </span>
           </button>
         )
       )}
@@ -367,7 +388,7 @@ export function WorkspaceHeader() {
         label="You and this window"
         trigger={(p) => (
           <button {...p} type="button" className="of-frame-btn !border-transparent !px-1.5" title="Your name and how this window looks">
-            <span className={cx('text-[12.5px] truncate max-w-[9rem]', !reviewer && 'text-[rgb(var(--lime))]')} data-testid="signed-in">
+            <span className={cx('text-[12.5px] truncate max-w-[9rem]', !reviewer && 'underline decoration-dotted underline-offset-4')} data-testid="signed-in">
               {reviewer || 'No reviewer name set'}
             </span>
           </button>

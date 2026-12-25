@@ -480,29 +480,6 @@ function Head({ title }: { title: string }) {
   );
 }
 
-/** A record with no model behind it: why, and the ways to one that has. */
-function NoModel({ sheet }: { sheet: FlowsheetSheet }) {
-  const s = useSheet();
-  const runs = (s.runs ?? []).filter((r) => r.sff);
-  return (
-    <div className="p-4 space-y-3" data-testid="no-model">
-      <Head title="This record cannot be run" />
-      <p className="text-[13.5px] leading-[20px]">{sheet.notRunnable ?? 'It is a drawing with no model behind it.'}</p>
-      <p className="text-[13px] leading-[19px] text-ink-soft">A change needs a run whose engine can solve the plant again.</p>
-      <div className="flex flex-wrap gap-1.5">
-        {runs.length > 0 && (
-          <button type="button" className="btn btn-sm" onClick={() => s.set({ drawer: 'runs', choosing: false })}>
-            Open one of {plural(runs.length, 'run')}
-          </button>
-        )}
-        <a className="btn btn-sm" href={href('/proforma/studies')}>
-          Run a plant
-        </a>
-      </div>
-    </div>
-  );
-}
-
 /** A cold service takes about half a minute; past this a person may want the draft back. */
 const LONG_S = 60;
 
@@ -528,7 +505,6 @@ export function DraftReview() {
   const seconds = useSeconds(draft?.startedAt);
   const panel = useRef<HTMLDivElement>(null);
   useKeptFocus(panel, FOCUS);
-  if (!sheet.runnable) return <NoModel sheet={sheet} />;
   const editor = editing && <ChangeEditor key={editing} paramKey={editing} onDone={() => s.set({ editing: null })} />;
   if (!draft || (!draft.changes.length && !draft.past.length && !draft.future.length))
     return (
