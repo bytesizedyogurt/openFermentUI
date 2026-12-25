@@ -1,7 +1,8 @@
 // A unit the record gives no length: its usual shape in dashed line, with what the record does state written on it, and
 // in words what it leaves open.
 import { useId } from 'react';
-import { num, prettyUnit } from '../../format';
+import { inUnits, num, prettyUnit } from '../../format';
+import { useSheet } from '../../state';
 import type { Schematic } from '../types';
 import { GROUND, CUSTOM, HI, INK, LINE, LO, MID, OUTSIDE, SOFT, wide, Words, wrap } from './ink';
 import { vesselOf, type Nozzle, type Vessel } from './read';
@@ -13,7 +14,8 @@ export function VesselSketch(p: Schematic) {
   const id = useId();
   if (!v) return <g />;
   const { w, h } = p.size;
-  const open = p.ladder.skipped.filter((s) => s.path === p.stop.path).map((s) => s.why);
+  const units = useSheet((s) => s.units);
+  const open = p.ladder.skipped.filter((s) => s.path === p.stop.path).map((s) => inUnits(s.why, units));
   const lines = open.flatMap((o) => wrap(o, 13, Math.min(w, 660), 2));
   const foot = h - lines.length * 19 - 26;
   const top = readings.length ? PLATE_H + 26 : 10;

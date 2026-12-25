@@ -76,8 +76,8 @@ export function entryOf({ key, unit }: Pick<Spec, 'key' | 'unit'>, base: number,
   const size = Math.abs(base);
   if (unit === 'K') return { unit: '°C', to: (v) => trim(v - 273.15), from: (t) => trim(t + 273.15) };
   if (unit === 'Pa') return times('bar', 1e5);
-  if (unit === 'kg/hr' && size >= 1000) return times('t/h', 1000);
-  if (unit === 'kJ/hr') return size >= 3.6e6 ? times('MW', 3.6e6) : times('kW', 3600);
+  if ((unit === 'kg/hr' || unit === 'kg/h') && size >= 1000) return times('t/h', 1000);
+  if (unit === 'kJ/hr' || unit === 'kJ/h') return size >= 3.6e6 ? times('MW', 3.6e6) : times('kW', 3600);
   if (unit === 'kW' && size >= 1000) return times('MW', 1000);
   return own;
 }
@@ -114,15 +114,14 @@ export function outsideBounds(spec: Spec, value: unknown, units: Units = 'plant'
   return `${past[0]} the stated ${past[1]} bound, ${`${num(e.to(past[2]), 6)} ${e.unit}`.trim()}. ${sentence(spec.boundsReason)}`.trim();
 }
 
-/** Why no run could hold a value, in words: a temperature that is at absolute zero or under it. The bounds a service states are its own advice, and a value past those may still run. */
-export const impossible = ({ key, unit, label }: Pick<Spec, 'key' | 'unit' | 'label'>, value: number): string | null =>
-  unit === 'K' && value <= 0 && !isDifference(key, label) ? 'No temperature is that low: absolute zero is −273.15 °C.' : null;
-
-/** A number as a person types it: a point for the decimal, commas only between whole groups of three. */
-export function readNumber(text: string): number {
-  const t = text.trim().replace('−', '-');
-  const grouped = /^[-+]?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(t);
-  return grouped || /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t) ? Number(t.replace(/,/g, '')) : NaN;
+/** Why no run could hold a value, in words: a temperature at absolute zero or under it, a pressure with none left, a time
+ *  that runs backwards. The bounds a service states are its own advice, and a value past those may still run. */
+export function impossible({ key, unit, label }: Pick<Spec, 'key' | 'unit' | 'label'>, value: number): string | null {
+  if (isDifference(key, label)) return null;
+  if (unit === 'K' && value <= 0) return 'No temperature is that low: absolute zero is −273.15 °C.';
+  if (unit === 'Pa' && value <= 0 && !/(^|[._\s])(dP|drop)\b|pressure drop/i.test(`${key} ${label}`)) return 'A pressure here is counted from a perfect vacuum, so it stands above zero.';
+  if (unit === 'hr' && value < 0) return 'No time is shorter than zero.';
+  return null;
 }
 
 /** Who gave a value that stands in a run. */

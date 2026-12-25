@@ -1,6 +1,6 @@
 // What each lens says about the same drawing: a pipe's colour, weight and reading, a unit's reading, and the legend
-// that explains them. A lens changes how a thing is drawn and never where. A value the record leaves out is drawn as
-// missing, apart from every value it holds.
+// that explains them. A lens changes how a thing is drawn, and its place stays. A value the record leaves out has a look
+// of its own, missing.
 import { loopOf, streamValue, type FlowsheetSheet, type SheetArea, type SheetStream, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
 import { brief, num, show, words, type Units } from './format';
@@ -30,6 +30,8 @@ export interface Key {
   text: string;
   mark?: string;
   width?: number;
+  /** Stands for the pipes that close a recycle. */
+  returns?: boolean;
 }
 export interface LensView {
   lens: Lens;
@@ -113,6 +115,9 @@ export function originsOn(sheet: FlowsheetSheet, report: RunReport | null) {
   return on;
 }
 
+/** The legend's line for the pipes that close a recycle, which the drawing gives two arrowheads. */
+const returning = (sheet: FlowsheetSheet): Key[] => (sheet.recycles.length ? [{ look: 'line', colour: RETURN, width: 3.2, text: 'Returns: closes a recycle', returns: true }] : []);
+
 const plainPipe = (streams: SheetStream[], st: { returns: boolean; main: boolean }): PipeLook => ({
   colour: st.returns ? RETURN : st.main ? PIPE : QUIET,
   width: st.main ? 5.5 : 3.2,
@@ -146,7 +151,9 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
         if (!known.length) return { colour: MISSING, width: 3.2, label: null, missing: true };
         const a = Math.min(...known);
         const b = Math.max(...known);
-        const text = b - a < 0.05 ? words(show(a, 'K', units)) : `${show(a, 'K', units).text} to ${words(show(b, 'K', units))}`;
+        // Several streams as one are told by whole degrees; the card at the pointer has their readings.
+        const span = at(a) === at(b) ? `${show(a, 'K', units).text} to ${show(b, 'K', units).text}` : `${at(a)}${/^[-−]/.test(at(a)) ? ' to ' : '–'}${at(b)}`;
+        const text = b - a < 0.05 ? words(show(a, 'K', units)) : `${span} ${show(b, 'K', units).unit}`;
         return { colour: HEAT[bin((a + b) / 2)], width: 4.4, label: text, missing: false };
       },
       unit: none,
@@ -171,8 +178,8 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
       },
       unit: none,
       area: none,
-      keys: [0.02, 0.25, 1].map((f) => ({ look: 'width', colour: PIPE, width: wide(f * max), text: words(show(Number((f * max).toPrecision(2)), unit, units)) })),
-      note: `Weight grows with the square root of ${BASIS_WORDS[basis].toLowerCase()} flow. A pipe between closed areas adds its streams. Dashed: not stated.`,
+      keys: [...[0.02, 0.25, 1].map((f) => ({ look: 'width' as const, colour: PIPE, width: wide(f * max), text: words(show(Number((f * max).toPrecision(2)), unit, units)) })), ...returning(sheet)],
+      note: `A line’s thickness grows with the square root of ${BASIS_WORDS[basis].toLowerCase()} flow. A pipe between closed areas adds its streams. Dashed: not stated.`,
     };
   }
   if (lens === 'duty') {
@@ -268,7 +275,7 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
     keys: [
       ...(sheet.mainRoute ? [{ look: 'line' as const, colour: PIPE, width: 5.5, text: 'Feedstock to product' }] : []),
       { look: 'line', colour: QUIET, width: 3.2, text: 'Other streams' },
-      ...(sheet.recycles.length ? [{ look: 'line' as const, colour: RETURN, width: 3.2, text: 'Returns: closes a recycle' }] : []),
+      ...returning(sheet),
     ],
     note: 'Symbols are generic for each unit type. Position and size carry no physical meaning.',
   };

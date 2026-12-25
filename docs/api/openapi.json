@@ -8731,7 +8731,7 @@
         "type": "object"
       },
       "LoopUser": {
-        "description": "A unit that draws on a loop. `duty` is the utility value the file\nwrites on it, under its own ref; `share` its part of the loop's counted\nload, null for a unit the supplier's total leaves out (`counted` false,\n`words` saying so); `flow` the agent it circulates, where the record\ngives the loop's flow back.",
+        "description": "A unit that draws on a loop. `duty` is the utility value the file\nwrites on it, under its own ref; `share` its part of the loop's counted\nload, null for a unit the supplier's total leaves out (`counted` false,\n`words` saying so); `flow` the agent it circulates, where the record\ngives the loop's flow back. A unit that `saves` passes heat between the\nplant's own streams: its duty is taken off the load, and it has no\nshare and no flow.",
         "properties": {
           "counted": {
             "default": true,
@@ -8750,6 +8750,11 @@
                 "type": "null"
               }
             ]
+          },
+          "saves": {
+            "default": false,
+            "title": "Saves",
+            "type": "boolean"
           },
           "share": {
             "anyOf": [
@@ -8784,6 +8789,7 @@
           "share",
           "flow",
           "counted",
+          "saves",
           "words"
         ],
         "title": "LoopUser",
@@ -10867,11 +10873,33 @@
         "type": "object"
       },
       "PinCamera": {
-        "description": "Where a sheet was looked at from: its offset and its scale.",
+        "description": "Where a sheet was looked at from: its offset and its scale, the size of\nthe drawing they were taken over (`of`, which a window of another shape\nchanges), and whether the drawing was fitted `whole`.",
         "properties": {
           "k": {
             "title": "K",
             "type": "number"
+          },
+          "of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Of"
+          },
+          "whole": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whole"
           },
           "x": {
             "title": "X",

@@ -3,7 +3,7 @@ import type { ScaleStop } from '@/lib/scales';
 import { INWARD } from './inward';
 import { metresOf } from './ladder';
 import { OUTWARD } from './outward';
-import type { ScaleCam, ScaleViews, ScaleViewSpec } from './types';
+import type { Near, ScaleCam, ScaleViews, ScaleViewSpec } from './types';
 
 export const VIEWS: ScaleViews = { ...OUTWARD, ...INWARD };
 
@@ -18,6 +18,8 @@ export const focusOf = (stop: ScaleStop): { x: number; y: number } | null => {
   const f = specOf(stop).focusFor;
   return f ? f(stop) : { x: 0, y: 0 };
 };
+/** The nearest place to `from` that a closer view grows from; null where the view has only the one, or any will do. */
+export const nearOf = (stop: ScaleStop, from: { x: number; y: number }): Near | null => specOf(stop).nearFor?.(stop, from) ?? null;
 /** The set of coordinates a view draws in, where it shares one with others. */
 export const worldOf = (stop: ScaleStop): string | null => {
   const w = specOf(stop).world;

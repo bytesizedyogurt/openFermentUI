@@ -11,8 +11,8 @@ coverage map. No label or value the page holds is taken.
 A record the project does not hold is refused (`ContextUnknown`), and the
 question declines in words. A ref, a trace or a probe that does not resolve is
 said in `TurnContext.unresolved` and in the block, and the question goes on
-with the rest. The block holds every citable value and nothing past
-`MAX_BLOCK_CHARS`: what does not fit is counted there, never citable unseen.
+with the rest. The block holds every value a claim may cite, inside
+`MAX_BLOCK_CHARS`, and counts what does not fit.
 """
 from __future__ import annotations
 
@@ -168,7 +168,7 @@ class _Reading:
 @dataclass
 class _Block:
     """The words the model reads and the values it may cite, written together:
-    a value is citable when its line went in, and not otherwise."""
+    a value is citable when its line went in."""
 
     evidence_of: Callable[[str], Evidence | None]
     # What a value's line calls it: its label, and that the file states no unit where it says so.

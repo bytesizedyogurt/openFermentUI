@@ -38,7 +38,7 @@ from typing import Any, ParamSpec, TypeVar
 from ..models import Constituent, ConstituentProperty, MolecularSize, MolecularVolume
 from . import molecule
 from .sheet import Read, RefRefused, Stream, find, number
-from .sheet_trace import off, said
+from .sheet_trace import MODELS, model_words, off, said
 
 P = ParamSpec("P")
 Out = TypeVar("Out")
@@ -336,24 +336,44 @@ def _package(read: Read, s: Stream) -> str | None:
         held = read.units.get(uid or "")
         named = {k: v for k, v in ((held.raw.get("thermo_property_package") or {}) if held else {}).items() if isinstance(v, str)}
         if named:
-            parts = [f"{w} {named[k]}" for k, w in (("mixture", "the mixture rule"), ("gamma", "the activity model")) if k in named]
-            return f"{uid}'s property package, {' and '.join(parts)}" if parts else f"{uid}'s property package"
+            parts = [MODELS.get(named[k]) or f"{w} {model_words(named[k])}" for k, w in (("mixture", "the mixture rule"), ("gamma", "the activity model")) if k in named]
+            return f"{uid}'s property package ({' and '.join(parts)})" if parts else f"{uid}'s property package"
     return None
+
+
+_PHASES = {"l": "liquid", "L": "second liquid", "g": "gas", "s": "solid", "S": "second solid"}
+
+
+def _in_each_phase(s: Stream, component: str) -> str:
+    """A constituent's share of each phase of a stream, for a file that states no phase's flow."""
+    moles = any(c.molFraction is not None for c in s.composition if c.component == component)
+    held = [(c.phase, c.molFraction if moles else c.massFraction) for c in s.composition if c.component == component]
+    parts = [f"{100 * f:.3g} % of its {_PHASES.get(p or '', f'phase {p}')}" for p, f in held if f]
+    return (f"It is in {s.id or s.key}: {' and '.join([', '.join(parts[:-1]), parts[-1]] if len(parts) > 1 else parts)} by {'moles' if moles else 'mass'}. "
+            "The file states no phase's flow, so how much of it the stream carries is open.")
 
 
 def used_by(read: Read, component: str, s: Stream | None) -> str:
     """How the run used a constituent, from the file: its share of a stream and the energy balance it is counted in."""
     if s is None:
-        carry = {k: f for k, x in read.streams.items() if (f := x.component(component)) is not None and f[0] > 0}
-        if not carry:
+        held = [k for k, x in read.streams.items() if component in x.holds and (x.q.get("massFlow") or x.q.get("molarFlow") or (1.0, ""))[0] > 0]
+        carry = {k: f for k in held if (f := read.streams[k].component(component)) is not None and f[0] > 0}
+        if not held:
             return f"The file lists {component}, and none of its streams holds any."
-        most = max(carry, key=lambda k: carry[k][0])
-        return f"It is in {len(carry)} of the file's {len(read.streams)} streams, the largest flow in {read.streams[most].id or most}: {said(*carry[most])}."
+        out = f"It is in {len(held)} of the file's {len(read.streams)} streams"
+        apart = sum(not read.streams[k].fractions for k in held)
+        if carry:
+            most = max(carry, key=lambda k: carry[k][0])
+            out += f"{'. The largest flow that can be worked out is' if apart else ', the largest flow'} in {read.streams[most].id or most}: {said(*carry[most])}"
+        return f"{out}." + (f" {'One stream states' if apart == 1 else f'{apart} streams state'} its share of each phase and no phase's flow, so how much {'that one carries' if apart == 1 else 'they carry'} is open." if apart else "")
     name = s.id or s.key
     share, flow = s.fractions.get(component), s.component(component)
-    if not share:
+    if s.by_phase and not share and component in s.holds:
+        out = _in_each_phase(s, component)
+    elif share:
+        out = f"It is {100 * share:.3g} % of {name} by {'mass' if s.basis == 'mass' else 'moles'}" + (f", {said(*flow)}." if flow else ".")
+    else:
         return f"The record gives {name} no {component}."
-    out = f"It is {100 * share:.3g} % of {name} by {'mass' if s.basis == 'mass' else 'moles'}" + (f", {said(*flow)}." if flow else ".")
     enthalpy, who = s.q.get("enthalpyFlow"), "the run" if read.run is not None else "the model behind this file"
     package = _package(read, s)
     if enthalpy is not None:
@@ -393,7 +413,7 @@ def whole(smiles: str | None) -> tuple[str, str]:
 def constituent(read: Read, component: str, stream: Stream | None = None) -> Constituent:
     """One chemical of the file, whole."""
     listed = next((c for c in read.sheet.components if c.id == component), None)
-    if listed is None and not any(component in s.fractions for s in read.streams.values()):
+    if listed is None and not any(component in s.holds or component in s.fractions for s in read.streams.values()):
         raise RefRefused(f"the file lists no chemical {component!r}")
     formula, mass, registry = (listed.formula, listed.molarMass, listed.registryId) if listed else (None, None, None)
     # A file may write any name in the registry's place. Only a CAS number is given as one.

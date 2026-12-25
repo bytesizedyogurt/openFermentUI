@@ -138,7 +138,7 @@ export function MaterialEnd(p: Schematic) {
       )}
       <Words x={w / 2} y={y + bh + 64 + Math.min(named.length, 4) * 21} anchor="middle" size={15} strong>The record names the material and stops here.</Words>
       <Words x={w / 2} y={y + bh + 88 + Math.min(named.length, 4) * 21} anchor="middle" size={13} soft>
-        {closer ? 'The next view shows a typical arrangement of its atoms, and no specimen of this one.' : 'A closer look needs a specification, a mill certificate or a micrograph of this metal.'}
+        {closer ? 'The next view shows how the atoms of this metal are typically arranged. No specimen of it was looked at.' : 'A closer look needs a specification, a mill certificate or a micrograph of this metal.'}
       </Words>
     </g>
   );

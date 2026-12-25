@@ -191,14 +191,16 @@ function Cell({ part, box, zoom, basis, many, lit, light, enter }: { part: Part;
   const small = (part.share > 0.3 ? 15 : 12.5) / z;
   // A name a little too long for its area is set a little smaller, down to 11 px.
   const full = (part.share > 0.3 ? 20 : 13) / z;
-  const size = Math.max(11 / z, Math.min(full, (full * (w - 2 * pad - 1 / z)) / wide(name, full, false, 600)));
+  const size = Math.max(11 / z, Math.min(full, h / 1.4, (full * (w - 2 * pad - 1 / z)) / wide(name, full, false, 600)));
+  // In a low area the line stands in the middle of its height.
+  const top = Math.min(pad, Math.max(0, (h - size * 1.15) / 2));
   const [nameW, shareW] = [wide(name, size, false, 600), wide(share, small, true)];
   const room = w - 2 * pad;
   const both = h > pad + size + small * 1.7 && Math.max(nameW, shareW) < room;
-  const row = !both && h > size * 1.5 && nameW + shareW + 14 / z < room;
-  const alone = !both && !row && h > size * 1.4 && nameW < room;
+  const row = !both && h > size * 1.3 && nameW + shareW + 14 / z < room;
+  const alone = !both && !row && h > size * 1.3 && nameW < room;
   // A name too long at any size is cut, and stands whole in the key while the hand is on its area.
-  const cut = !both && !row && !alone && h > size * 1.4 && room > 34 / z;
+  const cut = !both && !row && !alone && h > size * 1.3 && room > 34 / z;
   const said = part.gathered ? `${part.gathered} constituents, ${share} ${basis} together` : `${name}, ${share} ${basis}`;
   return (
     <g {...(enter ? button(enter) : {})} aria-label={enter ? `${said}. ${part.gathered ? 'Open them.' : 'Look into it.'}` : said} data-gathered={part.gathered || undefined} onPointerEnter={() => light(true)} onPointerLeave={() => light(false)} onFocus={() => light(true)} onBlur={() => light(false)} data-part={name}>
@@ -209,10 +211,10 @@ function Cell({ part, box, zoom, basis, many, lit, light, enter }: { part: Part;
       {lit && enter && <rect x={x + 1} y={y + 1} width={Math.max(0, w - 2)} height={Math.max(0, h - 2)} rx={1.5} fill={VIOLET} fillOpacity={0.1} stroke={VIOLET} strokeWidth={2.4 / z} />}
       {(both || row || alone || cut) && (
         <g pointerEvents="none" fill={INK}>
-          {part.gathered > 0 && <rect x={x + pad - 4 / z} y={y + pad - 3 / z} width={(both ? Math.max(nameW, shareW) : row ? room : nameW) + 8 / z} height={(both ? size + small * 1.9 : size * 1.4)} rx={3 / z} fill={GROUND} />}
-          <text x={x + pad} y={y + pad + size * 0.86} fontSize={size} fontWeight={600}>{cut ? short(name, size, room, false, 600) : name}</text>
-          {both && <text x={x + pad} y={y + pad + size + small * 1.25} fontSize={small} style={mono}>{share}</text>}
-          {row && <text x={x + w - pad} y={y + pad + size * 0.86} textAnchor="end" fontSize={small} style={mono}>{share}</text>}
+          {part.gathered > 0 && <rect x={x + pad - 4 / z} y={y + top - 3 / z} width={(both ? Math.max(nameW, shareW) : row ? room : nameW) + 8 / z} height={(both ? size + small * 1.9 : size * 1.4)} rx={3 / z} fill={GROUND} />}
+          <text x={x + pad} y={y + top + size * 0.86} fontSize={size} fontWeight={600}>{cut ? short(name, size, room, false, 600) : name}</text>
+          {both && <text x={x + pad} y={y + top + size + small * 1.25} fontSize={small} style={mono}>{share}</text>}
+          {row && <text x={x + w - pad} y={y + top + size * 0.86} textAnchor="end" fontSize={small} style={mono}>{share}</text>}
         </g>
       )}
       {part.structured && w > 58 / z && h > 58 / z && (
@@ -282,7 +284,7 @@ function Key({ y, parts, moles, within, lit }: { y: number; parts: Part[]; moles
     return <text x={0} y={y} fontSize={13} fontWeight={600} fill={INK}>{what}</text>;
   }
   const phases = [...new Set(parts.flatMap((x) => x.phases))];
-  const start = `Each area is a share of ${within ? 'these' : 'the'} ${moles ? 'moles' : within ? 'by mass' : 'mass'}.`;
+  const start = `Each area is a share of the ${moles ? 'moles' : 'mass'}${within ? ' of these' : ''}.`;
   let at = wide(start, 12.5) + 24;
   return (
     <g fontSize={12.5} fill={SOFT}>

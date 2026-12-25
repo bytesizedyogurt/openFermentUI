@@ -14,9 +14,10 @@ import { realRef } from '../graph';
 import { givesWay, named } from '../held';
 import { num } from '../format';
 import { boundsFor, crossed, hasPath, inwardPath, landing, LEAST, lengthWords, nearestTo, routeOf, whyNot } from './ladder';
+import { withSite } from './outward/site';
 import { TALLEST, tallestOf } from './outward/tallest';
 import type { ScaleCam } from './types';
-import { arrive, focusOf, homeOf, isMetric } from './views';
+import { arrive, focusOf, homeOf, isMetric, nearOf } from './views';
 
 /** A schematic's place on the glass: its magnification and how far it is moved, in pixels. */
 export interface Flat {
@@ -122,7 +123,7 @@ export const contextOf = (stop: ScaleStop): ContextRecord | null => (stop.data a
 /** The stream or the utility a person picked on the fence, with the value it stands for on the sheet. */
 export function crossingOf(stop: ScaleStop, picked: string | null): { ref: string; words: string; crossing: FenceStream | FenceUtility } | null {
   if (stop.view !== 'fence' || !picked) return null;
-  const d = stop.data as unknown as FenceData;
+  const d = stop.data as FenceData;
   const st = [...d.feeds, ...d.products, ...d.wastes].find((x) => x.ref === picked);
   if (st) return { ref: st.ref, words: st.label, crossing: st };
   const u = d.utilities.find((x) => x.key === picked);
@@ -157,7 +158,7 @@ function ladderOf(project: string, recordId: string, ref: string | null): Promis
   const k = `${project}/${recordId}/${ref ?? ''}`;
   let p = ladders.get(k);
   if (!p) {
-    p = getScales(recordId, ref).then(withTallest);
+    p = getScales(recordId, ref).then(withTallest).then(withSite);
     p.catch(() => ladders.delete(k));
     ladders.set(k, p);
   }
@@ -169,7 +170,7 @@ export const peek = (ref: string | null): Promise<ScaleLadder> | null => {
   return s.project && s.sheet ? ladderOf(s.project, s.sheet.recordId, ref) : null;
 };
 
-/** The open result, or the thing selected, as a person says it: “H301 cooling duty”. */
+/** The open result, or the thing selected, as a person says it: “H301 heat duty”. */
 export function homeWords(s: SheetState): { words: string; ref: string | null } {
   const ref = s.value ?? realRef(s.sel);
   return s.sheet && ref ? { words: named(s.sheet, ref), ref } : { words: 'the sheet', ref: null };
@@ -367,15 +368,20 @@ export const useScale = create<ScaleState>((set, get) => {
     },
 
     look: (cam) => {
-      const { ladder, path, auto } = get();
+      const { ladder, path, auto, cam: was } = get();
       const stop = stopOf(get());
       if (!ladder || !stop || !isMetric(stop)) return;
       const route = routeOf(ladder, path);
-      // The closer view grows from one point. While that point is off the glass, this view goes on by itself.
-      const f = focusOf(stop);
+      // The closer view grows from one point, or from the nearest of many. While a lone point is off the glass, this view
+      // goes on by itself; a view with many keeps its own ground, since past it there is nothing drawn.
+      const near = nearOf(stop, { x: cam.cx, y: cam.cy });
+      const f = near ?? focusOf(stop);
       const seen = !f || (Math.abs(f.x - cam.cx) <= cam.span * 0.8 && Math.abs(f.y - cam.cy) <= cam.span * 0.55);
       const { least, most } = boundsFor(route, stop.id, auto);
-      const held = { ...cam, span: Math.max(seen ? least : Math.max(LEAST, least / 100), Math.min(most, cam.span)) };
+      const span = Math.max(seen || near ? least : Math.max(LEAST, least / 100), Math.min(most, cam.span));
+      // At its limit the glass stands still: the place moves only as far as the width does.
+      const part = cam.span === was.span ? 1 : Math.max(0, Math.min(1, (span - was.span) / (cam.span - was.span)));
+      const held = { span, cx: was.cx + (cam.cx - was.cx) * part, cy: was.cy + (cam.cy - was.cy) * part };
       set({ cam: held });
       if (!auto) return;
       const way = crossed(route, stop.id, { span: held.span });
@@ -386,7 +392,9 @@ export const useScale = create<ScaleState>((set, get) => {
       const stop = stopOf(get());
       if (!ladder || !stop) return;
       const zoom = Math.max(auto ? 0.4 : 0.2, Math.min(auto ? 6 : 24, flat.zoom));
-      set({ flat: { ...flat, zoom } });
+      const was = get().flat;
+      const part = flat.zoom === was.zoom ? 1 : Math.max(0, Math.min(1, (zoom - was.zoom) / (flat.zoom - was.zoom)));
+      set({ flat: { zoom, x: was.x + (flat.x - was.x) * part, y: was.y + (flat.y - was.y) * part } });
       if (!auto) return;
       const way = crossed(routeOf(ladder, path), stop.id, { zoom });
       if (way) handOver(way);

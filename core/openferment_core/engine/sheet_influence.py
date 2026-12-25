@@ -67,7 +67,7 @@ MAX_RUNS = 400
 
 # What the parameters of a run would be called if one took a reading of the kind.
 _KIND_WORDS = {
-    "weather": r"weather|ambient|wet bulb|dry bulb|humidity|climate|season|rainfall|wind|solar|outdoor",
+    "weather": r"weather|ambient|wet bulb|dry bulb|humidity|climate|season|rainfall|wind|solar|sun|sunlight|irradiance|insolation|outdoor",
     "place": r"site|city|location|latitude|longitude|region|district|altitude|elevation",
     "water": r"watershed|river|basin|aquifer|withdrawal|groundwater",
 }
@@ -122,7 +122,7 @@ def named(read: Read, ref: str) -> str:
     if v is None:  # a component's flow in a stream
         return f"the {at.label.partition(': ')[2].removesuffix(' flow')} in {at.label.partition(': ')[0]}"
     who = at.target.partition(":")[2] if at.target.startswith("unit:") else at.label[: -len(v.label) - 2]  # type: ignore[union-attr]
-    for end, verb in ((" used", "uses"), (" supplied to the site", "supplies"), (" produced", "makes")):
+    for end, verb in ((" used", "uses"), (" supplied to the site", "supplies"), (" produced", "makes"), (" saved by heat integration", "saves")):
         if ":utility." in ref and label.endswith(end):
             return f"the {label.removesuffix(end)} {who} {verb}"
     return f"{who}'s {label}"
@@ -269,7 +269,7 @@ def _same_heat(read: Read, ref: str) -> str | None:
     pair = [f"{node}:derived.duty", f"{node}:utility.{next(iter(u.heat))}"]
     if ref not in pair or any(x not in read.values for x in pair):
         return None
-    duty, used = (number(read.values[x].value) for x in pair)
+    duty, used = number(read.values[pair[0]].value), next(iter(u.heat.values()))
     return pair[1 - pair.index(ref)] if duty and used and abs(abs(duty) - abs(used)) <= CLOSES * abs(used) else None
 
 
@@ -291,9 +291,9 @@ def _thing(read: Read, at: Resolved) -> Asked:
 
 def _component(read: Read, of: str, name: str) -> Asked:
     """A chemical of the file: the streams that carry it, and what their composition enters."""
-    if name not in {c.id for c in read.sheet.components} and not any(name in s.fractions for s in read.streams.values()):
+    if name not in {c.id for c in read.sheet.components} and not any(name in s.holds or name in s.fractions for s in read.streams.values()):
         raise RefRefused(f"the file lists no chemical {name!r}")
-    carry = {k for k, s in read.streams.items() if s.fractions.get(name, 0.0) > 0}
+    carry = {k for k, s in read.streams.items() if name in s.holds}
     fields = [f for f in FIELDS if f != "price"]
     params = [k for k in (f"feed.dry.{name}", *(["feed.moisture"] if name == "Water" else [])) if k in read.params]
     return Asked(InfluenceEnd(ref=of, label=name), name, refs={f"stream:{k}:{f}" for k in carry for f in (f"component.{name}", *fields)},
@@ -470,6 +470,8 @@ def _trace_words(read: Read, asked: Asked, tie: Tie, on: str) -> str:
 def _carried(read: Read, name: str, tie: Tie) -> str:
     key = find(read, tie.hit).target[len("stream:"):]  # type: ignore[index,arg-type]
     s = read.streams[key]
+    if name not in s.fractions:
+        return f"{s.id or key} carries {name}. The file states its share of each phase and no phase's flow, so its part of the whole stream is open."
     return f"{s.id or key} carries {name}, {share(s.fractions[name])} of its {'mass' if s.basis == 'mass' else 'amount'}."
 
 
@@ -1012,12 +1014,12 @@ def _nearest_input(read: Read, nodes: set[str]) -> str | None:
 ALONE = "A run that sets nothing is read as the package built the plant, and two runs that each set a value are both solved again, so those compare cleanly."
 
 
-def _missing(read: Read, asked: Asked, on: str, tie: Tie, shown: Shown, built: bool) -> str:
+def _missing(read: Read, asked: Asked, on: str, tie: Tie, shown: Shown, built: bool, runs: list[Sibling]) -> str:
     """What would settle the next rung."""
     if read.run is None:
         return f"The run that wrote this file, with its inputs, and a second run with {asked.said} changed alone. No engine here holds the file's model."
     if not read.sheet.runnable:
-        return read.sheet.notRunnable or "A second run of this plant."
+        return f"A second run of this plant with {asked.said} changed alone. {read.sheet.notRunnable or ''}".strip()
     keys = [k for k in asked.params if read.settable(k)]
     if shown.open and shown.key:
         return f"Two runs with {_param_named(read, shown.key)} further apart, each with this run's other inputs."
@@ -1032,10 +1034,11 @@ def _missing(read: Read, asked: Asked, on: str, tie: Tie, shown: Shown, built: b
     met = find(read, tie.hit).target if asked.component and tie.hit else None
     near = _nearest_input(read, {met} if met else asked.nodes) if asked.nodes else None
     if near is not None:
-        start = (f"No input of the run sets how much {asked.said} there is." if asked.component else f"No input a scenario sets stands on {asked.said}." if asked.whole else
-                 "No scenario sets it." if asked.params else "It is a result of the run.")
-        return (f"{start} {'Two runs that set an input behind it to two values' if built else 'A run with an input behind it changed alone'} would show whether {on} moves with that input: "
-                f"{_param_named(read, near)} is the nearest.")
+        name = _param_named(read, near)
+        if _paired(read, runs, near, read.run.id)[0]:
+            return f"The effect of {name}, the nearest input behind it, on {on}. Runs of this project already change that input alone: ask whether it mattered to see what they show."
+        return (f"Two runs that set an input behind it to two values, and nothing else: {name}, the nearest, for one. {ALONE}" if built else
+                f"A run with an input behind it changed alone, set beside this one: {name}, the nearest, for one.")
     return f"A relation in the record that carries {asked.said} to {on}, or a run that changes it alone."
 
 
@@ -1108,12 +1111,12 @@ def influenced(record_id: str, of: str, on: str, *, project_id: str) -> Influenc
     steps = [linked, used, shown.step]
     verdict = _verdict(steps, shown, tie, said_on)
     return Influence(of=asked.end, on=value, verdict=verdict, steps=steps, lastVerified=_last(steps, shown, said_on, at),
-                     missing=None if verdict.standing in ("demonstrated", "excluded") else _missing(held, asked, said_on, tie, shown, built))
+                     missing=None if verdict.standing in ("demonstrated", "excluded") else _missing(held, asked, said_on, tie, shown, built, runs))
 
 
 def _absent(read: Read, asked: Asked, on: str, value: InfluenceEnd) -> Influence:
     """A chemical the file lists and no stream carries."""
-    bare = [s.id or k for k, s in read.streams.items() if not s.fractions and s.q.get("massFlow", (0.0, ""))[0] > 0]
+    bare = [s.id or k for k, s in read.streams.items() if not s.fractions and not s.by_phase and s.q.get("massFlow", (0.0, ""))[0] > 0]
     fact = f"The file lists {asked.said} among its chemicals, and no stream whose composition it states carries any."
     if bare:
         steps = [InfluenceStep(kind="connected", standing="unknown", words=f"{fact} It states no composition for {_listed(bare)}."),
@@ -1203,9 +1206,9 @@ def _outside(read: Read, asked: Asked, at: Resolved, walk: Walk, on: str, value:
     if read.run is None or not read.params:
         fact = f"The file states {listed}." if fixed else f"The file states {on}, {tell(at.value, at.unit)}."
         link = _no_list(read)
-        steps = [InfluenceStep(kind="connected", standing="unknown", words=f"Nothing in the file names {name}. {fact}", refs=refs),
-                 InfluenceStep(kind="used", standing="unknown", words=link), InfluenceStep(kind="demonstrated", standing="unknown", words="So no two runs can be set side by side here.")]
-        return answer("unknown", "The record does not say", f"{fact} {link} It does not say whether {name} was read to set them." if fixed else f"{link} {fact}", steps, fact,
+        steps = [InfluenceStep(kind="connected", standing="unknown", words=f"Nothing in the file names {name}." + (f" {fact}" if fixed else ""), refs=refs),
+                 InfluenceStep(kind="used", standing="unknown", words=link), InfluenceStep(kind="demonstrated", standing="unknown", words="Without the inputs behind this file, no two runs can be set side by side here.")]
+        return answer("unknown", "The record does not say", f"{fact} {link} The file does not say whether its model read {name}." if fixed else f"{link} {fact}", steps, fact,
                       f"{'The run that wrote this file, with its' if read.run is None else 'The'} whole list of inputs the model read.")
     given, named_so = _naming(read, asked)
     if given:
@@ -1216,7 +1219,8 @@ def _outside(read: Read, asked: Asked, at: Resolved, walk: Walk, on: str, value:
     n = len(read.params)
     inputs = sum(1 for i in read.run.inputs if i.quantity.origin is not None and i.quantity.origin.kind in SET_ORIGINS)
     checked = f"The run read {n} parameters of this plant back" + (f" and was given {inputs} value{'s' if inputs != 1 else ''}" if inputs else "") + ", and none of them names "
-    kind = {"weather": "weather", "place": "a place", "water": "a watershed or a limit on water", "general": "it"}[about]
+    sunny = about == "weather" and re.search(r"\bsun\b|\bsolar\b", asked.end.label.lower()) is not None
+    kind = {"weather": "sunlight or weather" if sunny else "weather", "place": "a place", "water": "a watershed or a limit on water", "general": "it"}[about]
     if named_so:
         words = f"The run takes {_listed([_param_named(read, k) for k in named_so])}, and the record does not say whether {name} stands behind it."
         steps = [InfluenceStep(kind="connected", standing="unknown", words=words, refs=[r for k in named_so if (r := _param_ref(read, k))]), InfluenceStep(kind="used", standing="unknown", words="The input's own source does not name this record."),
@@ -1244,7 +1248,7 @@ def _outside(read: Read, asked: Asked, at: Resolved, walk: Walk, on: str, value:
     stands = {"water": " The file states how much water arrives, and no limit on it.", "general": ""}.get(about, " Where such a reading would enter, the file states a fixed value.")
     steps = [InfluenceStep(kind="connected", standing="no", words=f"No stream, loop or trace of the file leads from {name} to {on}.{stands}", refs=refs),
              InfluenceStep(kind="used", standing="no", words=f"{checked}{kind}. {took}", refs=refs), _no_pair("No input of the run stands for it.")]
-    title = {"weather": "No: this run read no weather", "place": "No: this run was made for no place", "water": "No: this run read no watershed", "general": "No: this run read no such number"}[about]
+    title = {"weather": f"No: this run read no {'sunlight and no ' if sunny else ''}weather", "place": "No: this run was made for no place", "water": "No: this run read no watershed", "general": "No: this run read no such number"}[about]
     settle = {"weather": "A supply temperature taken from a site reading. The plant offers no input for one, so the model itself would need it.", "place": "A run whose prices and supply temperatures are set from this place, each naming it as its source.",
               "water": "A run with a limit on the water it may draw, set from this record.", "general": None}[about]
     return answer("excluded", title, f"{took}{also}{real}", steps, f"{checked}{kind}." + (f" The file states {listed}." if fixed else ""), settle)

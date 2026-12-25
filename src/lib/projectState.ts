@@ -16,7 +16,6 @@
 // named in `refused` while the rest load. What it answers is the generated
 // `ProjectState` (alpha 2.2 E.11), each row served as kept.
 import type { components } from '@/api/types.gen';
-import type { ContextRecord } from './contexts';
 import type { LiveConversation } from './postdoc';
 import { ServiceDown, ServiceRefused, call } from './http';
 
@@ -37,14 +36,12 @@ type StateKept = components['schemas']['StateKept'];
  * model and served as kept: the depositions and measured evidence, the runbooks a page adopted or made and those
  * studies made (a lock rides in `runbookLocks`), the parameter panel's overrides by scope, the fermOS fits chosen for
  * a scenario's inputs (scenario id, input key, the fit's artifact id), the scenarios made in Proforma, pureOS's trains
- * built in the Builder by train id, and the Live conversations, and the pins and views kept from a sheet; who deposited each deposition, by id, which the
- * service writes from its rows' makers and no page sends (project_state.py `MAKERS`); and the rows the service keeps
- * that do not read as their kind, each with why.
+ * built in the Builder by train id, the Live conversations, the pins and views kept from a sheet, and what stands round a plant, each from a source a
+ * person named (lib/contexts.ts); who deposited each deposition, by id, which the service writes from its rows' makers
+ * and no page sends (project_state.py `MAKERS`); and the rows the service keeps that do not read as their kind, each
+ * with why.
  */
-export type ProjectState = components['schemas']['ProjectState'] & {
-  /** The site, the city, the weather round a plant, each from a source a person named (lib/contexts.ts). */
-  contexts: ContextRecord[];
-};
+export type ProjectState = components['schemas']['ProjectState'];
 
 /**
  * What a person keeps from a flowsheet's sheet, by ref and with no value copied: a `pin`, what they pointed at with a

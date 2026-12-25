@@ -3,7 +3,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight, MoreHorizontal } from 'lucide-react';
 import { Popover, cx } from '@/components/ui';
 import { loopOf, parseRef, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
-import { lacksUnit, listed, recorded, share as percent, showValue, type Named } from './format';
+import { lacksUnit, listed, recorded, share as percent, showValue, type Named, type Shown } from './format';
 import { useSheet } from './state';
 
 /** An object's tag, as the drawing writes it; choosing it goes there. */
@@ -30,9 +30,10 @@ export function Tag({ to, children, quiet, keepProbe }: { to: string; children: 
 }
 
 /** A value with its unit; the record's own figure is its title. */
-export function Reading({ v, strong }: { v: Named; strong?: boolean }) {
+/** `as` is how it is written where it stands beside another reading. */
+export function Reading({ v, strong, as }: { v: Named; strong?: boolean; as?: Shown }) {
   const units = useSheet((s) => s.units);
-  const s = showValue(v, units);
+  const s = as ?? showValue(v, units);
   const missing = v.value === null || v.value === undefined;
   return (
     <span className={cx(typeof v.value === 'string' ? 'break-words' : 'whitespace-nowrap', missing ? 'text-ink-soft italic' : 'text-ink')} title={recorded(v)}>

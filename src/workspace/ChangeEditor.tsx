@@ -2,8 +2,9 @@
 // arrow keys or dragged. A proposal joins the draft and nothing runs; the run it starts from keeps every value.
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { MoveHorizontal, RotateCcw, X } from 'lucide-react';
+import { readNumber } from '@/lib/numbers';
 import { num, type Units } from './format';
-import { boundsOf, entryOf, givenBy, impossible, inputName, inputWords, outsideBounds, readNumber, settable, stepOf, stepped, writtenIn } from './inputs';
+import { boundsOf, entryOf, givenBy, impossible, inputName, inputWords, outsideBounds, settable, stepOf, stepped, writtenIn } from './inputs';
 import { draftOf, runName, useSheet } from './state';
 
 /** How far the pointer goes for one step. */
@@ -18,6 +19,21 @@ function burst(key: string) {
 }
 /** The units a person chose to type an input in, kept while the field moves into the draft's own list. */
 const chosenIn = new Map<string, Units>();
+
+/** While the run's inputs are on their way; when the service could not give them, that and the way to ask again. */
+export function Inputless() {
+  const problem = useSheet((s) => s.reportProblem);
+  const readReport = useSheet((s) => s.readReport);
+  if (!problem) return <p className="text-[13px] text-ink-soft">Reading the run’s inputs</p>;
+  return (
+    <div className="text-[13px] leading-[19px]" role="alert" data-testid="inputs-unread">
+      The run’s inputs did not come back: {problem}
+      <button type="button" className="btn btn-sm mt-2 flex" onClick={readReport}>
+        <RotateCcw size={13} aria-hidden /> Try again
+      </button>
+    </div>
+  );
+}
 
 export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: () => void }) {
   const sheet = useSheet((s) => s.sheet)!;
@@ -34,7 +50,8 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
   const [chosen, setChosen] = useState(chosenIn.get(store));
   const drag = useRef<{ x: number; from: number; step: number; to: number } | null>(null);
 
-  if (!held) return <p className="text-caption text-ink-soft">This run’s inputs are still loading, or the input is a word that a scenario leaves as it is.</p>;
+  if (!report) return <Inputless />;
+  if (!held) return <p className="text-caption text-ink-soft">This input is a word, which a scenario leaves as it is.</p>;
   const { spec, value: base } = held;
   const now = draft?.changes.find((c) => c.key === paramKey);
   const name = inputName(paramKey, spec.label, sheet);
@@ -52,7 +69,8 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
   const wrong = Number.isFinite(read) ? impossible(spec, n) : text.includes(',') ? 'Write the decimal with a point, such as 4.5.' : 'Write a plain number, such as the one the run holds.';
   const outside = wrong ? null : outsideBounds(spec, n, units);
   const origin = report?.parameters?.values.find((v) => v.key === paramKey)?.origin ?? '';
-  const clean = !wrong && n === (now?.value ?? base) && note.trim() === (now?.note ?? '');
+  // A reason goes with a proposed value, so with none proposed it waits in its field.
+  const clean = !wrong && n === (now?.value ?? base) && (!now || note.trim() === now.note);
 
   const type = (value: string) => setTyped(store, { value, note, in: units });
   const put = (value: number, at?: string) => {

@@ -156,7 +156,7 @@ export function limitsOf(c: Comparison, set: ReturnType<typeof changedInputs>, u
     list,
     clear:
       set.length === 1
-        ? 'One input differs. The plant, the configuration, the software and every other input are the same, so each difference below follows from that input in this model.'
+        ? 'One input differs. The plant, the configuration, the software and every other input are the same, so every difference here follows from that input in this model.'
         : 'Plant, configuration, software and inputs are the same in both.',
   };
 }

@@ -15,7 +15,7 @@ from collections import Counter
 
 import pytest
 
-from openferment_core.engine import constituent, molecule, sheet
+from openferment_core.engine import constituent, molecule, sheet, sheet_trace
 
 from test_sff import PROJECT, toolkit  # noqa: F401
 from test_sheet import client, kept, plant  # noqa: F401
@@ -269,6 +269,15 @@ def test_the_answer_says_how_the_run_used_it(toolkit):  # noqa: F811
     assert "50 % of mix by mass" in got.usedBy and "50 kg/hr" in got.usedBy, "a share and a flow of the file's own numbers"
     assert "energy balance" in got.usedBy and "V1's property package" in got.usedBy and "a placeholder model" in got.usedBy
     assert "streams" in ask(rid, "Ethanol", None).usedBy
+
+
+def test_a_class_of_the_simulators_is_said_in_words():
+    assert sheet_trace.model_words("IdealMixture(include_excess_energies=False)") == "ideal mixing with no excess energies"
+    assert sheet_trace.model_words("DortmundActivityCoefficients") == "activity coefficients by the Dortmund method"
+    # one with no words of its own is spelled out, its settings with it
+    assert sheet_trace.model_words("PlaceholderMixture(keep_all_terms=False)") == "Placeholder mixture (keep all terms: no)"
+    for kept in ("a placeholder model", "NRTL", "Mixture(", ""):
+        assert sheet_trace.model_words(kept) == kept, "another shape stays as the file writes it"
 
 
 def test_without_the_packages_the_file_still_answers(toolkit, monkeypatch):  # noqa: F811

@@ -93,13 +93,16 @@ export function nearness(route: ScaleStop[], id: string, at: { span: number } | 
   return here && edge ? share(at.span, here, edge) : 0;
 }
 
-/** The limits a view's glass keeps to: the ends of the route hold a little past their own size. */
+/** The limits a view's glass keeps to. At the end of a path the smallest thing the view draws still stands on the glass,
+ *  since nothing smaller is held; at the widest view there is a little room round it. */
 export function boundsFor(route: ScaleStop[], id: string, auto: boolean): { least: number; most: number } {
   if (!auto) return { least: LEAST, most: MOST };
-  const here = metresOf(route.find((s) => s.id === id)!) ?? 1;
+  const stop = route.find((s) => s.id === id)!;
+  const here = metresOf(stop) ?? 1;
+  const smallest = Math.min(here, ...stop.features.filter((f) => f.metres > 0).map((f) => f.metres));
   return {
-    least: Math.max(LEAST, beside(route, id, 1) ? (edgeSpan(route, id, 1) ?? here) / 2 : here / 400),
-    most: Math.min(MOST, beside(route, id, -1) ? (edgeSpan(route, id, -1) ?? here) * 2 : here * 4),
+    least: Math.max(LEAST, beside(route, id, 1) ? (edgeSpan(route, id, 1) ?? here) / 2 : smallest * 0.6),
+    most: Math.min(MOST, beside(route, id, -1) ? (edgeSpan(route, id, -1) ?? here) * 2 : here * 2),
   };
 }
 

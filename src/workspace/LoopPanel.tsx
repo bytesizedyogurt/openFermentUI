@@ -4,8 +4,10 @@ import { ArrowRight, Check, RefreshCw, TriangleAlert } from 'lucide-react';
 import { unitRef, type FlowsheetSheet, type LoopUser, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
 import { cx } from '@/components/ui';
 import { Actions, Reading, Section, ShareBar, Tag, ValueRow, askAbout } from './bits';
-import { plural, share as percent } from './format';
+import { inUnits, plural, share as percent } from './format';
 import { PanelHead, TITLE } from './Head';
+import { heat } from './loopLens';
+import { piped } from './loopPlan';
 import { useSheet } from './state';
 
 /** Opens a loop's own drawing. A unit selected stays selected when it stands on the loop. */
@@ -18,10 +20,14 @@ export const openLoop = (loop: UtilityLoop, sel?: string | null) => {
 export function LoopPanel({ loop, sheet }: { loop: UtilityLoop; sheet: FlowsheetSheet }) {
   const s = useSheet();
   const open = s.scope.loop === loop.id;
-  const counted = loop.users.filter((u) => u.counted);
-  const apart = loop.users.filter((u) => !u.counted);
+  const counted = loop.users.filter(piped);
+  const apart = [
+    { title: 'Saved by heat integration', users: loop.users.filter((u) => u.saves) },
+    { title: 'Outside the total', users: loop.users.filter((u) => !u.counted && !u.saves) },
+  ].filter((x) => x.users.length);
   // The first two sentences say what the loop does; what the file shows for its temperatures and flow waits below.
-  const said = loop.words.split(/(?<=\.)\s+(?=\S)/);
+  const units = useSheet((x) => x.units);
+  const said = inUnits(loop.words, units).split(/(?<=\.)\s+(?=\S)/);
   const facts = [loop.load, loop.flow, loop.supply, loop.return].filter((v) => v !== null);
   return (
     <div className="p-4" data-testid="loop-panel" data-loop={loop.id}>
@@ -59,16 +65,16 @@ export function LoopPanel({ loop, sheet }: { loop: UtilityLoop; sheet: Flowsheet
             ))}
           </Section>
         )}
-        {apart.length > 0 && (
-          <Section title="Outside the total" count={apart.length}>
-            {apart.map((u) => (
+        {apart.map(({ title, users }) => (
+          <Section key={title} title={title} count={users.length}>
+            {users.map((u) => (
               <div key={u.unitId}>
                 <UserRow user={u} sheet={sheet} />
-                {u.words && <p className="text-[12.5px] leading-[18px] text-ink-soft">{u.words}</p>}
+                {u.words && <p className="text-[12.5px] leading-[18px] text-ink-soft">{inUnits(u.words, units)}</p>}
               </div>
             ))}
           </Section>
-        )}
+        ))}
         {loop.limits.length > 0 && (
           <Section title="What the file leaves open" count={loop.limits.length}>
             <ul className="space-y-1.5 text-[12.5px] leading-[18px]">
@@ -87,6 +93,7 @@ export function LoopPanel({ loop, sheet }: { loop: UtilityLoop; sheet: Flowsheet
 function UserRow({ user, sheet }: { user: LoopUser; sheet: FlowsheetSheet }) {
   const goTo = useSheet((s) => s.goTo);
   const set = useSheet((s) => s.set);
+  const units = useSheet((s) => s.units);
   const ref = unitRef(user.unitId);
   const point = (on: boolean) => () => set({ pointed: on ? [ref] : [] });
   return (
@@ -98,7 +105,7 @@ function UserRow({ user, sheet }: { user: LoopUser; sheet: FlowsheetSheet }) {
       onMouseLeave={point(false)}
       onFocus={point(true)}
       onBlur={point(false)}
-      title={user.words ?? undefined}
+      title={user.words ? inUnits(user.words, units) : undefined}
       data-testid="loop-user"
       data-unit={user.unitId}
     >
@@ -115,6 +122,7 @@ function UserRow({ user, sheet }: { user: LoopUser; sheet: FlowsheetSheet }) {
 /** The loops a unit stands on: its part of each one's load, or the loops it supplies. */
 export function LoopLines({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
   const here = useSheet((s) => s.scope.loop);
+  const units = useSheet((s) => s.units);
   const on = sheet.loops.flatMap((loop) => {
     const user = loop.users.find((x) => x.unitId === u.id);
     return user || loop.supplier === u.id ? [{ loop, user }] : [];
@@ -127,7 +135,7 @@ export function LoopLines({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet })
           <div className="flex items-baseline justify-between gap-3 text-[13px] leading-[19px]">
             <span>
               <span className="font-semibold">{loop.label}</span>
-              {user?.share != null ? `: ${percent(user.share)} of its load` : user ? ': outside its total' : `: ${u.id} supplies it to ${plural(loop.users.length, 'unit')}`}
+              {user?.saves ? `: saves ${heat(user.duty, units)} of its load` : user?.share != null ? `: ${percent(user.share)} of its load` : user ? ': outside its total' : `: ${u.id} supplies it to ${plural(loop.users.length, 'unit')}`}
             </span>
             {here !== loop.id && (
               <button type="button" className="shrink-0 inline-flex items-center gap-1 min-h-[24px] text-[12.5px] text-violet hover:underline underline-offset-2" onClick={() => openLoop(loop, unitRef(u.id))} aria-label={`Open the ${loop.label.toLowerCase()}`} data-testid="open-loop">
@@ -140,7 +148,7 @@ export function LoopLines({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet })
               <ShareBar share={user.share} part={user.duty} whole={loop.load} of={`the load of the ${loop.label.toLowerCase()}`} />
             </div>
           )}
-          {user && !user.counted && user.words && <p className="text-[12.5px] leading-[18px] text-ink-soft">{user.words}</p>}
+          {user && (!user.counted || user.saves) && user.words && <p className="text-[12.5px] leading-[18px] text-ink-soft">{inUnits(user.words, units)}</p>}
         </div>
       ))}
     </div>

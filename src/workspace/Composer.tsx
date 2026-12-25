@@ -7,8 +7,8 @@ import { cx } from '@/components/ui';
 import { isAsking, startAsk, stopAsk } from '@/lib/askPostdoc';
 import { postdocHealth, type Health } from '@/lib/postdoc';
 import type { FlowsheetSheet } from '@/lib/sheet';
-import { attachedNow, contextOf, limitWords, provisional, suggest, useAsking, type Attached } from './asking';
-import { inSentence, placeNow, runWords, toSheet, useHeld, type Place } from './held';
+import { attachedNow, contextOf, inWords, limitWords, provisional, suggest, useAsking, type Attached } from './asking';
+import { placeNow, runWords, toSheet, useHeld, type Place } from './held';
 import { useScale } from './scale/store';
 import { useSheet } from './state';
 
@@ -87,8 +87,16 @@ export function Composer({ sheet }: { sheet: FlowsheetSheet }) {
   useEffect(() => {
     unsent.set(home, text);
   }, [home, text]);
+  // Words typed in Find land here for a person to add to, and Send still asks them.
+  const given = useAsking((a) => a.words);
+  useEffect(() => {
+    if (given === null) return;
+    setText(given);
+    useAsking.setState({ words: null });
+    box.current?.focus();
+  }, [given]);
   const cannot = useCannot(talk?.turns.length ?? 0);
-  const names = on.map((x) => inSentence(x.words));
+  const names = on.map(inWords);
   const about = names.length === 0 ? 'this plant' : names.length < 3 ? names.join(' and ') : `these ${names.length}`;
 
   const send = (q: string) => {

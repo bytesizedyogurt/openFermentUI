@@ -10,16 +10,19 @@ and `ends` says where the evidence stops. Nothing is simulated.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from ..basis import is_set, origin_of
-from ..models import (Origin, SheetFact, TraceAlternate, TraceContributor, TraceEquation, TraceGap, TraceSettable, TraceUse,
+from ..models import (Origin, SheetFact, SheetValue, TraceAlternate, TraceContributor, TraceEquation, TraceGap, TraceSettable, TraceUse,
                       ValueTrace)
 from .sheet import Read, Stream, Unit, _dict, _near, find, humanised, number, same_unit
 
 CLOSES = 1e-3
+# A recorded zero has no size to take a share of, so a relation gives it back when what it leaves is the rounding of the numbers it adds.
+NOTHING_LEFT = 1e-9
 # How near two of a record's numbers stand to be read as one quantity said
 # twice (a design size that is a stream's flow).
 SAME = 1e-6
@@ -59,7 +62,7 @@ def said(v: Any, unit: str) -> str:
 def share(r: float) -> str:
     if r < 1e-9:
         return "less than one part in a billion"
-    return f"{r * 100:.2g}%" if r < 0.1 else f"{r * 100:,.0f}%"
+    return f"{r * 100:.2g} %" if r < 0.1 else f"{r * 100:,.0f} %"
 
 
 def off(result: float, recorded: float, scale: float = 0.0) -> float:
@@ -92,10 +95,14 @@ class Relation:
     residual: float
     ops: list[Op] = field(default_factory=list)
     check: str = ""
+    # a balance around this unit
+    at: str = ""
+    # held against a recorded zero, so `residual` is a share of the numbers it adds up
+    zero: bool = False
 
     @property
     def closes(self) -> bool:
-        return self.residual <= CLOSES
+        return self.residual <= (NOTHING_LEFT if self.zero else CLOSES)
 
 
 @dataclass
@@ -142,6 +149,8 @@ def heat_change(read: Read, u: Unit) -> float | None:
 def utility_heat(read: Read, u: Unit) -> float | None:
     """The heat a unit's utilities give its process: heating times the agent's
     stated efficiency, and cooling as written while its agent's is one."""
+    if u.unread:
+        return None
     total = 0.0
     for agent, q in u.heat.items():
         eta = read.efficiency(agent)
@@ -244,9 +253,10 @@ def _unconfirmed(u: Unit, change: float | None) -> str:
 
 def duty_of(read: Read, unit: str) -> Duty | None:
     """The heat added to the process in a unit, where the record says it. None
-    for a unit that supplies a utility to the site and for one no heat enters."""
+    for a unit that supplies a utility to the site, for a heat exchanger network,
+    for a unit with a utility this service cannot read and for one no heat enters."""
     u = read.units[unit]
-    if u.supplies:
+    if u.supplies or u.network or u.unread:
         return None
     if not any(u.heat.values()):
         two = exchanged(read, u)
@@ -273,6 +283,24 @@ def duty_of(read: Read, unit: str) -> Duty | None:
 def _op(read: Read, ref: str, source: str = "the record", label: str | None = None) -> Op:
     at = find(read, ref)
     return Op(label=label or at.label, value=at.value, unit=at.unit, ref=ref, source=source, target=at.target)
+
+
+def _heat_op(read: Read, u: Unit, agent: str, source: str) -> Op:
+    """A unit's utility as an operand, with the kJ/hr it was read as where the file writes another unit."""
+    op = _op(read, f"unit:{u.id}:utility.{agent}", source)
+    if same_unit(op.unit) != "kJ/hr":
+        op.source += f"; {said(abs(u.heat[agent]), 'kJ/hr')}"
+    return op
+
+
+def _written(rel: Relation, v: SheetValue, q: float) -> Relation:
+    """A relation worked in kJ/hr under BioSTEAM's sign, given in the unit and the sign the file writes the value `q` in."""
+    k = float(v.value) / q  # type: ignore[arg-type]
+    if math.isclose(k, 1.0):
+        return rel
+    per = 1 / abs(k)
+    put = f"−({rel.put_in})" if k < 0 else rel.put_in
+    return replace(rel, put_in=put if math.isclose(per, 1.0) else f"({put}) / {fmt(per)} kJ/hr per {v.unit}", result=rel.result * k, unit=v.unit)
 
 
 def _param_ref(read: Read, key: str) -> str | None:
@@ -365,10 +393,10 @@ def _balance(read: Read, key: str, name: str, at: str, symbol: str, extra: float
     def of(k: str) -> tuple[float, str] | None:
         if name.startswith("component."):
             c = name[len("component."):]
-            got = read.streams[k].component(c)
-            if got is None and read.streams[k].composition and c not in read.streams[k].fractions:
-                whole = read.streams[k].q.get("massFlow" if s.basis == "mass" else "molarFlow")
-                return (0.0, whole[1]) if whole and read.streams[k].basis == s.basis else None
+            got, x = read.streams[k].component(c), read.streams[k]
+            if got is None and x.composition and c not in (x.holds if x.by_phase else x.fractions):
+                whole = x.q.get("massFlow" if s.basis == "mass" else "molarFlow")
+                return (0.0, whole[1]) if whole and (x.by_phase or x.basis == s.basis) else None
             if got is None and (read.streams[k].q.get("massFlow") or (1.0, ""))[0] == 0:
                 return 0.0, (s.component(c) or (0, ""))[1]
             return got
@@ -397,7 +425,7 @@ def _balance(read: Read, key: str, name: str, at: str, symbol: str, extra: float
     text = (f"{symbol}({s.id or key}) = {symbol}({read.streams[got[0][1]].id or got[0][1]})" if plain else
             f"{symbol}({s.id or key}) = Σ{symbol} {into} {at}" + (f" − Σ{symbol} of the others {out}" if any(p[0] == "−" for p in terms) else "")
             + (" + Q" if extra else ""))
-    return Relation(text, _sum_text(parts, mine[1]), result, mine[1], off(result, mine[0], scale), _largest(ops, "streams"))
+    return Relation(text, _sum_text(parts, mine[1]), result, mine[1], off(result, mine[0], scale), _largest(ops, "streams"), at=at, zero=mine[0] == 0)
 
 
 def _balances(read: Read, key: str, name: str, symbol: str) -> list[Relation]:
@@ -415,11 +443,13 @@ def _with_balances(read: Read, key: str, name: str, symbol: str, what: str) -> D
     closing = [r for r in found if r.closes]
     s = read.streams[key]
     if closing:
-        at = s.source if s.source in read.units and closing[0] is found[0] else s.sink
-        return Draft("derived", f"{what}, confirmed by the balance around {at}.", closing[0],
+        return Draft("derived", f"{what}, confirmed by the balance around {closing[0].at}.", closing[0],
                      others=[r for r in found if r is not closing[0]], ends=BALANCE, follow=False)
     ends = NOTHING
-    if found:
+    if found and found[0].zero:
+        r = min(found, key=lambda r: r.residual)
+        ends = (f"The balance around {r.at} leaves {said(r.result, r.unit)}, {share(r.residual)} of the flows it adds up. That is too coarse to confirm a zero, so the value stands as recorded.")
+    elif found:
         at = " and ".join(x for x in (s.source, s.sink) if x in read.units)
         ends = (f"The other streams of {at} do not add up to it: the nearest balance is off by {share(min(r.residual for r in found))}. "
                 "The record does not say where the difference goes.")
@@ -450,12 +480,13 @@ def _stream(read: Read, key: str, name: str) -> Draft:
         if made is not None and made.closes:
             return Draft("derived", f"The amount of {who} flowing: its mass flow divided through its components' molar masses.", made, follow=False)
         return Draft("recorded", f"The molar flow of {who}, as the file states it.", others=[made] if made else [],
-                     ends="The file lacks a molar mass or a fraction for a component of this stream, or they do not reproduce the flow.")
+                     ends="The file states the shares of each phase and no phase's flow, so its components' molar masses cannot be averaged over the stream." if s.by_phase else
+                     "The file lacks a molar mass or a fraction for a component of this stream, or they do not reproduce the flow.")
     if name == "enthalpyFlow":
         u = read.units.get(s.source or "")
         words = f"The enthalpy {who} carries with it, sensible and latent, as the simulator's property package gives it."
         if u is not None and not u.reactions:
-            heat = utility_heat(read, u) if u.heat else 0.0
+            heat = utility_heat(read, u) if u.heat or u.unread else 0.0
             if heat is not None:
                 op = Op(f"{u.id}: heat from its utilities", heat, "kJ/hr", f"unit:{u.id}:derived.duty" if f"unit:{u.id}:derived.duty" in read.values else None,
                         "the unit's utilities, each times its efficiency", f"unit:{u.id}")
@@ -513,12 +544,33 @@ def _component(read: Read, key: str, name: str) -> Draft:
                  ends="The share is the simulator's result; the record holds no relation for it.", follow=False)
 
 
+_CLASS = re.compile(r"([A-Z][a-z]+(?:[A-Z][a-z]+)+)(?:\((.*)\))?")
+# The property models BioSTEAM's files name most, as a reader says them.
+MODELS = {"IdealMixture(include_excess_energies=False)": "ideal mixing with no excess energies", "IdealMixture(include_excess_energies=True)": "ideal mixing with excess energies added",
+          "DortmundActivityCoefficients": "activity coefficients by the Dortmund method", "IdealActivityCoefficients": "ideal activity coefficients",
+          "IdealFugacityCoefficients": "ideal fugacity coefficients"}
+
+
+def model_words(name: str) -> str:
+    """A class of the simulator's as a reader says it: DortmundActivityCoefficients is "activity coefficients by the
+    Dortmund method", and one with no words of its own is spelled out. A name of another shape stays as the file writes it."""
+    m = _CLASS.fullmatch(name.strip())
+    if name.strip() in MODELS or m is None:
+        return MODELS.get(name.strip(), name)
+    first, *rest = re.findall(r"[A-Z][a-z]+", m[1])
+    out = " ".join([first.lower() if first in ("Ideal", "Exact") else first, *(w.lower() for w in rest)])
+    if not m[2]:
+        return out
+    settings = [f"{k.strip().replace('_', ' ')}: {({'True': 'yes', 'False': 'no'}).get(v.strip(), v.strip())}" for k, _, v in (p.partition("=") for p in m[2].split(","))]
+    return f"{out} ({', '.join(settings)})"
+
+
 def _property_basis(read: Read, s: Stream) -> list[tuple[str, str]]:
     u = read.units.get(s.source or "") or read.units.get(s.sink or "")
     thermo = _dict(u.raw.get("thermo_property_package")) if u else {}
     out = [("Phase", ", ".join({"l": "liquid", "g": "gas", "s": "solid"}.get(p, p) for p in s.phases) or "not stated in the file")]
     if thermo:
-        out.append(("Property method", ", ".join(str(thermo[k]) for k in ("mixture", "gamma", "phi") if k in thermo)))
+        out.append(("Property method", ", ".join(model_words(str(thermo[k])) for k in ("mixture", "gamma", "phi") if k in thermo)))
     return out
 
 
@@ -609,11 +661,11 @@ def _by_utilities(read: Read, u: Unit, against: float) -> Relation:
             continue
         eta = read.efficiency(agent)
         name = humanised(agent).lower()
-        op = _op(read, f"unit:{u.id}:utility.{agent}", "the unit's utilities")
+        op = _heat_op(read, u, agent, "the unit's utilities")
         if q > 0:
             terms.append(f"η × Q({name})")
             parts.append(f"{fmt(eta)} × {fmt(q)}")
-            op.source += f"; the file states that {fmt((eta or 0) * 100)}% of its heat reaches the process"
+            op.source += f"; the file states that {fmt((eta or 0) * 100)} % of its heat reaches the process"
         else:
             terms.append(f"Q({name})")
             parts.append(f"({fmt(q)})" if parts else fmt(q))
@@ -700,21 +752,33 @@ def _duty(read: Read, u: Unit) -> Draft:
 
 def _utility(read: Read, u: Unit, key: str) -> Draft:
     ref = f"unit:{u.id}:utility.{key}"
-    v = float(read.values[ref].value)  # type: ignore[arg-type]
+    held = read.values[ref]
     agent = key.removesuffix(" (produced)")
     name = humanised(agent).lower()
+    out = held.label.endswith("supplied to the site")
+    if agent in u.unread:
+        return Draft("recorded", f"The {name} {u.id} {'supplies to the site' if out else 'uses'}, as the file writes it.",
+                     ends=f"{u.unread[agent]} The record holds no relation that reproduces it.")
     if agent in u.heat:
-        basis = [("Sign", "positive when the agent gives heat to the unit"), ("Time", "per hour, at steady state")]
-        if v == 0:
+        # Worked in kJ/hr under BioSTEAM's sign, and given in the unit and the sign the file writes.
+        v = u.heat[agent]
+        basis = [("Sign", (held.note or "").lower().rstrip(".") if (held.note or "").startswith("Written as an amount") else "positive when the agent gives heat to the unit"),
+                 ("Time", "per hour, at steady state")]
+        if u.network:
+            return _integrated(u, agent, v, held)
+        if number(held.value) == 0:
             return Draft("recorded", f"{u.id} exchanges no heat with {name}.", ends=NOTHING, basis=basis)
+        if all(f"unit:{u.id}:utility.{agent}{x}" in read.values for x in ("", " (produced)")):
+            return Draft("recorded", f"The {name} {u.id} {'supplies to the site' if out else 'uses'}, as the file writes it.", basis=basis,
+                         ends="The file writes what the unit takes in and what it gives out apart, and the record holds no relation that gives one of the two alone.")
         if agent in u.supplies:
-            return _supply(read, u, agent, v, ref, basis)
+            return _supply(read, u, agent, v, held, basis)
         made = [a for a in u.supplies if u.heat.get(a)]
         if len(made) == 1 and len(u.heat) == 2 and off(-u.heat[made[0]], v) <= CLOSES:
             passed = -u.heat[made[0]]
             return Draft("derived", f"The {name} {u.id} uses: it passes on the heat it takes from the {humanised(made[0]).lower()} it supplies.",
-                         Relation(f"Q({name}) = −Q({humanised(made[0]).lower()})", f"−({fmt(u.heat[made[0]])}) kJ/hr", passed, "kJ/hr", off(passed, v),
-                                  [_op(read, f"unit:{u.id}:utility.{made[0]}", "what the unit supplies")]), basis=basis)
+                         _written(Relation(f"Q({name}) = −Q({humanised(made[0]).lower()})", f"−({fmt(u.heat[made[0]])}) kJ/hr", passed, "kJ/hr", off(passed, v),
+                                           [_heat_op(read, u, made[0], "what the unit supplies")]), held, v), basis=basis)
         # the energy balance, solved for this agent
         change, others = heat_change(read, u), {a: q for a, q in u.heat.items() if a != agent and q}
         eta = read.efficiency(agent)
@@ -729,15 +793,15 @@ def _utility(read: Read, u: Unit, key: str) -> Draft:
         if len(u.heat) == 1:
             area = _area_relation(read, u, v)
             if area:
-                tried.append(area)
+                tried.append(_written(area, held, v))
         if change is not None and not u.reactions and known:
             result = (change - rest) / factor  # type: ignore[operator]
             text = "Q = " + ("(" if others else "") + "ΔH" + "".join(f" − {'η' if q > 0 else ''}Q({humanised(a).lower()})" for a, q in others.items()) + (")" if others else "") + (" / η" if factor != 1.0 else "")
             put = f"({fmt(change)}" + "".join(f" − ({fmt(q * ((read.efficiency(a) or 1.0) if q > 0 else 1.0))})" for a, q in others.items()) + ")" + (f" / {fmt(factor)}" if factor != 1.0 else "") + " kJ/hr"
-            ops = [*_heat_ops(read, u), *(_op(read, f"unit:{u.id}:utility.{a}", "the unit's other utility") for a in others)]
+            ops = [*_heat_ops(read, u), *(_heat_op(read, u, a, "the unit's other utility") for a in others)]
             if factor != 1.0:
                 ops.append(Op(f"Share of the heat of {name} that reaches the process", factor, "", None, "the file's utilities"))
-            rel = Relation(text, put, result, "kJ/hr", off(result, v), ops)
+            rel = _written(Relation(text, put, result, "kJ/hr", off(result, v), ops), held, v)
             if rel.closes:
                 part = (" It serves the reboiler, as the column's only heating." if v > 0 else " It serves the condenser, as the column's only cooling.") if read.values.get(f"unit:{u.id}:result.Reflux") and len(u.heat) == 2 else ""
                 return Draft("derived", f"The {name} {u.id} uses: what its streams {'gain' if v > 0 else 'lose'}"
@@ -747,7 +811,7 @@ def _utility(read: Read, u: Unit, key: str) -> Draft:
         closing = next((r for r in tried if r.closes), None)
         design = _design_duties(read, u, v) if len(u.heat) == 1 else None
         if closing is None and design is not None and design.closes:
-            closing = design
+            closing = _written(design, held, v)
             word = f"The {name} {u.id} uses: the duties its own design states, together."
         else:
             word = f"The {name} {u.id} uses, from the exchanger's area."
@@ -757,37 +821,52 @@ def _utility(read: Read, u: Unit, key: str) -> Draft:
         if closing is not None:
             return Draft("derived", word, closing, ops=_outlet_held(read, u), others=[r for r in tried if r is not closing], basis=basis, ends=why)
         return Draft("recorded", f"The {name} {u.id} uses, as the simulator wrote it.", others=tried, basis=basis, ends=why)
+    v = float(held.value)  # type: ignore[arg-type]
     if agent in read.power_agents:
         return _power(read, u, key, v)
     s = read.streams.get(agent)
     if s is not None and s.sink == u.id and _near(s.get("massFlow", "kg/hr"), v):
         return Draft("derived", f"The {name} {u.id} takes in, which the file also draws as a stream.",
-                     Relation(f"ṁ({agent}, used) = ṁ({agent}, stream)", said(v, read.values[ref].unit), s.q["massFlow"][0], read.values[ref].unit,
+                     Relation(f"ṁ({agent}, used) = ṁ({agent}, stream)", said(v, held.unit), s.q["massFlow"][0], held.unit,
                               off(s.q["massFlow"][0], v), [_op(read, f"stream:{agent}:massFlow", f"entering {u.id}")]))
     return Draft("recorded", f"The {name} {u.id} uses, as the simulator wrote it.", ends=NOTHING)
 
 
-def _supply(read: Read, u: Unit, agent: str, v: float, ref: str, basis: list[tuple[str, str]]) -> Draft:
-    """What a facility supplies, held against what the file's units use of it."""
+def _integrated(u: Unit, agent: str, q: float, held: SheetValue) -> Draft:
+    """What a heat exchanger network changes in the plant's demand of one agent."""
+    name, ends = humanised(agent).lower(), "The file writes the net change in demand and lists none of the network's own exchangers, so the number cannot be worked again from it."
+    basis = [("Sign", "turned round, as the file writes it: positive for cooling saved, negative for heating saved" if agent in u.saves else "positive when the agent gives heat to the unit"),
+             ("Time", "per hour, at steady state")]
+    if not q:
+        return Draft("recorded", f"Heat integration in {u.id} leaves the plant's use of {name} as it was" + (", to the rounding of the simulator's own sums." if held.value else "."), ends=ends, basis=basis)
+    if agent in u.saves:
+        return Draft("recorded", f"The {name} that heat integration in {u.id} saves: its exchangers pass heat between the plant's own streams, so the units need this much less.", ends=ends, basis=basis)
+    return Draft("recorded", f"The {name} that heat integration in {u.id} adds to what the plant's units use.", ends=ends, basis=basis)
+
+
+def _supply(read: Read, u: Unit, agent: str, v: float, held: SheetValue, basis: list[tuple[str, str]]) -> Draft:
+    """What a facility supplies, held against what the file's units use of it, less what heat integration saves."""
     from .sheet_loops import left_out_of
 
     name = humanised(agent).lower()
     users = [(x, x.heat[agent]) for x in read.units.values() if x.id != u.id and x.heat.get(agent) and agent not in x.supplies]
-    words = f"The {name} {u.id} supplies to the site"
+    words, savers = f"The {name} {u.id} supplies to the site", [x.id for x, _ in users if agent in x.saves]
+    less = f", less what heat integration in {', '.join(savers)} saves" if savers else ""
     tried = []
     for leave in left_out_of([x for x, _ in users]):
         left = [x.id for x in leave]
         chosen = [(x, q) for x, q in users if x.id not in left]
-        if not chosen:
+        if all(agent in x.saves for x, _ in chosen):
             continue
         total = -math.fsum(q for _, q in chosen)
-        ops = _largest([_op(read, f"unit:{x.id}:utility.{agent}", "what the unit uses") for x, _ in chosen], "units")
-        rel = Relation(f"Q(supplied) = −Σ Q({name}) over the units that use it" + (f", {', '.join(left)} left out" if left else ""),
-                       f"−({_sum_text([('+', q) for _, q in chosen], 'kJ/hr')})", total, "kJ/hr", off(total, v), ops)
+        ops = _largest([_heat_op(read, x, agent, "what its heat integration saves" if agent in x.saves else "what the unit uses") for x, _ in chosen], "units")
+        rel = _written(Relation(f"Q(supplied) = −Σ Q({name}) over the units that use it" + less + (f", {', '.join(left)} left out" if left else ""),
+                                f"−({_sum_text([('+', q) for _, q in chosen], 'kJ/hr')})", total, "kJ/hr", off(total, v), ops), held, v)
         if rel.closes:
+            n, every = len(chosen) - len(savers), len(users) - len(savers)
             more = (f" {', '.join(left)} also uses {name} and is left out of this sum; the file does not say what supplies it." if left else "")
-            took = f"{len(chosen)} of the {len(users)} units" if left else f"the {len(chosen)} unit{'s' if len(chosen) != 1 else ''}"
-            return Draft("derived", f"{words}: what {took} that use{'s' if len(chosen) == 1 and not left else ''} it take{'s' if len(chosen) == 1 else ''}{', together' if len(chosen) > 1 else ''}.", rel, others=tried, basis=basis, follow=False,
+            took = f"{n} of the {every} units" if left else f"the {n} unit{'s' if n != 1 else ''}"
+            return Draft("derived", f"{words}: what {took} that use{'s' if n == 1 and not left else ''} it take{'s' if n == 1 else ''}{', together' if n > 1 else ''}{less}.", rel, others=tried, basis=basis, follow=False,
                          deps={f"unit:{x.id}:utility.{agent}" for x, _ in chosen},
                          ends=f"The file writes utilities as duties on units and draws no pipes for them.{more}")
         tried.append(rel)
@@ -881,7 +960,7 @@ def _result(read: Read, u: Unit, key: str) -> Draft:
         q_ref = (f"unit:{u.id}:utility.{next(iter(u.heat))}" if len(u.heat) == 1 else f"unit:{u.id}:derived.duty" if two else None)
         got = by_area(read, u)
         if k and dt and q_ref in read.values and got is not None and (got[1] or _unstated_units_hold(read)):
-            q = abs(float(read.values[q_ref].value))  # type: ignore[index,arg-type]
+            q = abs(next(iter(u.heat.values())) if len(u.heat) == 1 else float(read.values[q_ref].value))  # type: ignore[index,arg-type]
             f = f if f is not None else 1.0
             area = q / 3600 / k / dt / f * FT2_PER_M2
             tried.append((f"The area {u.id} needs to pass its duty.", Relation("A = Q / (U × F × ΔT_lm)", f"{fmt(q / 3600)} kW / ({fmt(k)} kW/m²/K × {fmt(f)} × {fmt(dt)} K) × {FT2_PER_M2} ft²/m²",
@@ -895,7 +974,7 @@ def _result(read: Read, u: Unit, key: str) -> Draft:
                 result = (-q if turned else q) / k
                 tried.append((f"{words}: the heat it exchanges with {humanised(agent).lower()}" + (", in Gcal." if k != 1 else "."),
                               Relation(f"Q(design) = {'−' if turned else ''}Q(utility)", (f"−({fmt(q)}) kJ/hr" if turned else said(q, "kJ/hr")) + (" / 4,184,000 kJ/Gcal" if k != 1 else ""), result, unit, off(result, v),
-                                       [_op(read, f"unit:{u.id}:utility.{agent}", "the unit's utilities")])))
+                                       [_heat_op(read, u, agent, "the unit's utilities")])))
                 break
     if key == "Power" and (ideal := _design(read, u, "Ideal power")[0]) is not None and (eff := _design(read, u, "Efficiency")[0]):
         tried.append((f"The power {u.id}'s shaft needs: the ideal power over the pump's efficiency.",
@@ -1087,7 +1166,7 @@ def _yearly(read: Read, keys: list[str], v: float, text: str, what: str) -> Rela
 
 
 _CASH = ("The price is the one at which the plant's net present value is zero at its rate of return. The record keeps the figures that enter that "
-         "cash flow and not its year-by-year lines, so this last step cannot be worked again from the record. Replaying the run repeats it.")
+         "cash flow and leaves out its year-by-year lines, so this last step cannot be worked again from the record. Replaying the run repeats it.")
 
 
 def _run_output(read: Read, name: str) -> Draft:
@@ -1121,7 +1200,7 @@ def _run_output(read: Read, name: str) -> Draft:
                          ("Economic model", str((read.art.output.get("price") or {}).get("teaClass") or "not stated"))])
         package = number((read.art.output.get("price") or {}).get("packagePrice"))
         if package is not None and v is not None:
-            d.words += (f" The {read.streams[product].id} stream's own price in the file, {said(package, unit)}, is the package's and is a different quantity." if product and not _near(package, v) else
+            d.words += (f" The {read.streams[product].id} stream's own price in the file, {said(package, unit)}, is the package's own quantity, set by the package." if product and not _near(package, v) else
                         " It equals the price the package holds for the product, whose rate of return the package solved at that price." if product and has("price.NPV") and val("price.NPV") == 0 else "")
         return d
     if name == "price.IRR":
@@ -1315,6 +1394,13 @@ def _settables(read: Read, ref: str, target: str | None) -> list[TraceSettable]:
                           ref=_param_ref(read, k), relation="input" if k in direct else "same-unit") for k in ordered[:MAX_SETTABLE]]
 
 
+def _agrees(r: Relation) -> str:
+    """How a second way to a value stands to it."""
+    if r.zero and not r.closes:
+        return f"That is {share(r.residual)} of the flows it adds up, too coarse to confirm a zero."
+    return ("It gives 0 as well." if r.zero else f"It agrees to {share(r.residual)}.") if r.closes else f"It does not close: it is off by {share(r.residual)}."
+
+
 def traced(read: Read, ref: str) -> ValueTrace:
     """A value's trace, whole."""
     at = find(read, ref)
@@ -1342,7 +1428,9 @@ def traced(read: Read, ref: str) -> ValueTrace:
     equation = None
     if d.relation is not None:
         r = d.relation
-        check = r.check if r.check.startswith(OWN) else f"It differs from the recorded value by {share(r.residual)}." + (f" {r.check}" if r.check else "")
+        check = (r.check if r.check.startswith(OWN) else
+                 ("It gives 0 as well." if r.result == 0 else f"What it leaves is {share(r.residual)} of the flows it adds up, so it gives 0 as well.") if r.zero else
+                 f"It differs from the recorded value by {share(r.residual)}." + (f" {r.check}" if r.check else ""))
         equation = TraceEquation(text=r.text, substituted=r.put_in, result=r.result, resultUnit=r.unit, residual=r.residual, check=check)
     facts = []
     if read.run is not None:
@@ -1362,8 +1450,7 @@ def traced(read: Read, ref: str) -> ValueTrace:
     doi = _dict(read.doc.get("metadata")).get("source_doi")
     if isinstance(doi, str) and doi:
         facts.append(SheetFact(label="Source the file names for the plant", value=doi))
-    alternates = [TraceAlternate(text=r.text, substituted=r.put_in, result=r.result, resultUnit=r.unit, residual=r.residual,
-                                 words=(r.check + " " if r.check else "") + (f"It agrees to {share(r.residual)}." if r.closes else f"It does not close: it is off by {share(r.residual)}."))
+    alternates = [TraceAlternate(text=r.text, substituted=r.put_in, result=r.result, resultUnit=r.unit, residual=r.residual, words=(r.check + " " if r.check else "") + _agrees(r))
                   for r in d.others]
     from .sheet_loops import share_of
 

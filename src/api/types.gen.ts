@@ -6237,7 +6237,9 @@ export interface components {
          *     writes on it, under its own ref; `share` its part of the loop's counted
          *     load, null for a unit the supplier's total leaves out (`counted` false,
          *     `words` saying so); `flow` the agent it circulates, where the record
-         *     gives the loop's flow back.
+         *     gives the loop's flow back. A unit that `saves` passes heat between the
+         *     plant's own streams: its duty is taken off the load, and it has no
+         *     share and no flow.
          */
         LoopUser: {
             /**
@@ -6247,6 +6249,11 @@ export interface components {
             counted: boolean;
             duty: components["schemas"]["SheetValue"];
             flow: components["schemas"]["SheetValue"] | null;
+            /**
+             * Saves
+             * @default false
+             */
+            saves: boolean;
             /** Share */
             share: number | null;
             /** Unitid */
@@ -6988,11 +6995,17 @@ export interface components {
         };
         /**
          * PinCamera
-         * @description Where a sheet was looked at from: its offset and its scale.
+         * @description Where a sheet was looked at from: its offset and its scale, the size of
+         *     the drawing they were taken over (`of`, which a window of another shape
+         *     changes), and whether the drawing was fitted `whole`.
          */
         PinCamera: {
             /** K */
             k: number;
+            /** Of */
+            of?: string | null;
+            /** Whole */
+            whole?: boolean | null;
             /** X */
             x: number;
             /** Y */

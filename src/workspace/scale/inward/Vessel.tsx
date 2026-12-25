@@ -4,7 +4,7 @@ import type { Metric } from '../types';
 import { plural } from '../../format';
 import { clipRect, glassOf, useShown, type Glass } from './glass';
 import { CUSTOM, CutMetal, DARK, Dim, FILL, FootNote, INSIDE, LINE, LO, Leader, MID, Person, Rule, SizeLabel, SOFT, Steel, wide, Words } from './ink';
-import { lengthWords, metric, type Len, type Nozzle } from './read';
+import { lengthWords, type Len, type Nozzle } from './read';
 import { Trays, type TrayDetail } from './Trays';
 import { worldOf, type Shell } from './world';
 import { spread } from '../ladder';
@@ -54,13 +54,23 @@ interface Cut {
 }
 
 function footnotes(shells: Shell[], cut: Cut, g: Glass, metal: boolean): { lines: string[]; dash?: boolean } {
-  if (cut.hatched) return { lines: [metal ? 'The thickness and the metal are the record’s. It states no lining, cladding or insulation.' : 'The thickness is the record’s. It names no metal, lining, cladding or insulation.'] };
+  // Close in, the note speaks of a wall that is on the glass, and past it of nothing.
+  if (cut.hatched && !shells.some((x) => x.wall && wallOnGlass(g, x))) return { lines: [] };
+  if (cut.hatched) {
+    const tray = cut.trays && shells.some((x) => x.trays.some((t) => g.Y(x.up + t) > g.t - 60 && g.Y(x.up + t) < g.b + (x.b.weir?.metres ?? 0) * g.k));
+    return {
+      lines: [
+        metal ? 'The thickness and the metal are the record’s. It states no lining, cladding or insulation.' : 'The thickness is the record’s. It names no metal, lining, cladding or insulation.',
+        ...(tray ? ['The tray’s plate, its ring and its liquid follow a typical pattern.'] : []),
+      ],
+    };
+  }
   const s = shells.find((x) => x.trays.length) ?? shells[0];
   if (cut.trays && cut.detail.holes) {
     const area = Number(s.b.openArea?.value);
     return {
       lines: [
-        `Holes, plate and downcomers follow a typical pattern${Number.isFinite(area) && area > 0 ? `, open over ${+(area * 100).toFixed(1)} % of the tray as recorded` : ''}.`,
+        `Holes, plate, downcomers and liquid follow a typical pattern${Number.isFinite(area) && area > 0 ? `, open over ${+(area * 100).toFixed(1)} % of the tray as recorded` : ''}.`,
         'The record states no hole size and no downcomer width.',
       ],
     };
@@ -73,6 +83,29 @@ function footnotes(shells: Shell[], cut: Cut, g: Glass, metal: boolean): { lines
   }
   return { lines, dash: true };
 }
+
+/** The two cuts through a shell's wall, across it: from its outer to its inner face on the glass, the far side first. */
+function wallCuts(g: Glass, s: Shell): [[number, number], [number, number]] {
+  const t = (s.wall ?? 0) * g.k;
+  const [a, b] = s.lying ? [g.Y(s.up + s.radius), g.Y(s.up - s.radius)] : [g.X(s.x - s.radius), g.X(s.x + s.radius)];
+  return [[a - t, a], [b, b + t]];
+}
+/** Whether some of a shell's wall stands on the clear glass. */
+function wallOnGlass(g: Glass, s: Shell): boolean {
+  const [lo, hi] = s.lying ? [g.t, g.b] : [g.l, g.r];
+  const ends = s.lying ? [g.X(s.x - s.length / 2), g.X(s.x + s.length / 2)] : [g.Y(s.up + s.length), g.Y(s.up)];
+  const [from, to] = s.lying ? [g.l, g.r] : [g.t, g.b];
+  return ends[1] > from && ends[0] < to && wallCuts(g, s).some(([a, b]) => b > lo && a < hi);
+}
+/** The cut a close look is at: the right or the top one, or the other when that alone is on the glass. */
+const cutSeen = (g: Glass, s: Shell): { side: 0 | 1; a: number; b: number } => {
+  const [first, last] = wallCuts(g, s);
+  const [lo, hi] = s.lying ? [g.t, g.b] : [g.l, g.r];
+  const on = ([a, b]: [number, number]) => b > lo && a < hi;
+  const side = s.lying ? (on(first) || !on(last) ? 0 : 1) : on(last) || !on(first) ? 1 : 0;
+  const [a, b] = side ? last : first;
+  return { side, a, b };
+};
 
 function Ground({ g, left, right }: { g: Glass; left: number; right: number }) {
   const y = g.Y(0);
@@ -325,6 +358,8 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
     return yt < held && yb > held ? held : null;
   };
   const wall = b.wall && size(b.wall, 'wall', 'Wall thickness');
+  // Close in, the words stand by whichever cut through the wall is on the glass.
+  const cutAt = cutSeen(g, s);
 
   if (s.lying) {
     const above = Math.max(yt - REACH * g.k - 52, g.t + 24);
@@ -334,7 +369,7 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
       <g>
         {b.length && <Dim g={g} dir="h" a={g.X(s.x - half)} b={g.X(s.x + half)} at={above} edge={yt > g.t ? [yt, yt] : null} {...size(b.length, 'length', 'Length')} />}
         {b.diameter && <Dim g={g} dir="v" a={yt + t} b={yb - t} at={side} edge={xl > g.l ? [xl, xl] : null} {...size(b.diameter, 'diameter', 'Diameter')} first={`Ø ${lengthWords(b.diameter).first}`} />}
-        {wall && cut.solid && <Dim g={g} dir="v" a={yt} b={yt + t} at={g.l + (g.r - g.l) * 0.36} aside={-1} {...wall} />}
+        {wall && cut.solid && <Dim g={g} dir="v" a={cutAt.a} b={cutAt.b} at={g.l + (g.r - g.l) * 0.36} aside={-1} {...wall} />}
         {wall && !cut.solid && yt > g.t && (
           <Leader from={[x, yt]} to={[x + 30, yt + 34]} on={wall.on}>
             <SizeLabel x={x + 32} y={yt + 34} anchor="start" bare {...wall} first={`Wall ${wall.first}`} />
@@ -342,9 +377,10 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
         )}
         {cut.hatched && t > 24 && (
           <>
-            <Words x={g.l + (g.r - g.l) * 0.6} y={yt - 14}>Outside</Words>
-            <Words x={g.l + (g.r - g.l) * 0.6} y={yt + t + 24}>{`Inside the ${b.label ? b.label.toLowerCase() : 'vessel'}`}</Words>
-            {material && <MetalName g={g} x={g.l + (g.r - g.l) * 0.6} y={yt + t / 2} name={material} t={t} />}
+            {[`Inside the ${b.label ? b.label.toLowerCase() : 'vessel'}`, 'Outside'].map((words, i) => (
+              <Words key={words} x={g.l + (g.r - g.l) * 0.6} y={i === cutAt.side ? cutAt.b + 24 : cutAt.a - 14}>{words}</Words>
+            ))}
+            {material && <MetalName g={g} x={g.l + (g.r - g.l) * 0.6} y={(cutAt.a + cutAt.b) / 2} name={material} t={t} />}
           </>
         )}
         {named && <Words x={(xl + xr) / 2} y={Math.min(g.Y(0) + 24, g.b - 50)} anchor="middle" strong>{b.label}</Words>}
@@ -390,7 +426,7 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
         <Dim g={g} dir="h" a={xl + t} b={xr - t} at={over} edge={yt > g.t + 40 ? [yt, yt] : null} {...size(b.diameter, 'diameter', 'Diameter')} first={`Ø ${lengthWords(b.diameter).first}`} aside={-1} />
       )}
       {foot !== null && at.has('foot') && (
-        <Dim g={g} dir="v" a={yb} b={g.Y(s.up + lowest)} at={chain} edge={[xr, xr]} quiet column={col('foot')} {...size({ ...b.below!, metres: lowest }, 'below', 'Under the lowest tray')} first={metric(lowest)} second="under the trays" />
+        <Dim g={g} dir="v" a={yb} b={g.Y(s.up + lowest)} at={chain} edge={[xr, xr]} quiet column={col('foot')} {...size(b.below!, 'below', 'Under the lowest tray')} second="under the trays" />
       )}
       {top !== null && at.has('top') && <Dim g={g} dir="v" a={yt} b={g.Y(s.up + highest)} at={chain} edge={[xr, xr]} quiet column={col('top')} {...size(b.above!, 'above', 'Over the top tray')} second="over the top tray" />}
       {mid !== null && at.has('mid') && (
@@ -408,7 +444,7 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
       )}
       {cut.detail.holes && !cut.hatched && b.weir && pair > 0 && <Weir g={g} s={s} tray={pair - 1} {...size(b.weir, 'weir', 'Weir height')} />}
       {wall && cut.solid && b.wall && (
-        <Dim g={g} dir="h" a={xr - t} b={xr} at={Math.min(Math.max(yt + 30, g.t + (g.b - g.t) * (cut.hatched ? 0.5 : 0.84)), yb - 30)} {...wall} />
+        <Dim g={g} dir="h" a={cutAt.a} b={cutAt.b} at={Math.min(Math.max(yt + 30, g.t + (g.b - g.t) * (cut.hatched ? 0.5 : 0.84)), yb - 30)} {...wall} />
       )}
       {wall && wallAt !== null && at.has('wall') && (
         <Leader from={[xr, wallAt]} to={roomRight ? [xr + ELBOW + 11, at.get('wall')!] : [xr - 40, wallAt - 22]} on={wall.on}>
@@ -423,10 +459,12 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
       )}
       {cut.hatched && t > 24 && (
         <>
-          <Words x={xr - t - 16} y={words} anchor="end" size={13.5} strong halo={false}>{`Inside the ${s.trays.length ? 'column' : 'vessel'}`}</Words>
-          <Words x={xr + 16} y={words} size={13.5} strong>Outside</Words>
+          {[`Inside the ${s.trays.length ? 'column' : 'vessel'}`, 'Outside'].map((said, i) => {
+            const right = i === cutAt.side;
+            return <Words key={said} x={right ? cutAt.b + 16 : cutAt.a - 16} y={words} anchor={right ? 'start' : 'end'} size={13.5} strong halo={i === 1}>{said}</Words>;
+          })}
           {/* on the part of the wall that is on the glass */}
-          {material && xr - t < g.r - 40 && xr > g.l + 40 && <MetalName g={g} x={(Math.max(xr - t, g.l) + Math.min(xr, g.r)) / 2} y={g.t + (g.b - g.t) * 0.76} name={material} t={Math.min(xr, g.r) - Math.max(xr - t, g.l)} upright />}
+          {material && cutAt.a < g.r - 40 && cutAt.b > g.l + 40 && <MetalName g={g} x={(Math.max(cutAt.a, g.l) + Math.min(cutAt.b, g.r)) / 2} y={g.t + (g.b - g.t) * 0.76} name={material} t={Math.min(cutAt.b, g.r) - Math.max(cutAt.a, g.l)} upright />}
         </>
       )}
       {named && !small && <Words x={(xl + xr) / 2} y={Math.min(g.Y(0) + 24, g.b - 50)} anchor="middle" strong size={13}>{b.label}</Words>}

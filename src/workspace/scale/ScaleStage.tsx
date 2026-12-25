@@ -9,7 +9,7 @@ import { cx } from '@/components/ui';
 import { useStore } from '@/store';
 import { plantName, targetOf, type FlowsheetSheet } from '@/lib/sheet';
 import type { ScaleStop } from '@/lib/scales';
-import { named, useHeld } from '../held';
+import { named, runWords, useHeld } from '../held';
 import { askHere } from '../asking';
 import { useSheet } from '../state';
 import { beside, emptyBetween, lengthWords, nearness, niceLength, routeOf } from './ladder';
@@ -19,8 +19,8 @@ import { Paths } from './Paths';
 import { RULER, Ruler } from './Ruler';
 import { stillTurning, stopOf, useScale, type Flat } from './store';
 import type { Metric, ScaleCam, Schematic } from './types';
-import { focusOf, homeOf, isMetric, sameWorld, specOf, worldOf } from './views';
-import { across, heard, isGeneral, STANDING } from './words';
+import { focusOf, homeOf, isMetric, nearOf, sameWorld, specOf, worldOf } from './views';
+import { across, heard, isGeneral, standingOf } from './words';
 import './scale.css';
 
 /** What floats over the glass, in pixels from its edges; the rest is clear. */
@@ -33,6 +33,8 @@ const SLIM = 620;
 const THIN = 340;
 /** The least width that holds the fence's two columns of names. */
 const FENCE = 500;
+/** From this width a short line fits to the right of the pinned value. */
+const ROW = 660;
 const FOOT = 78;
 const SIDE = 22;
 /** How far the hatched border of a general reference comes in. */
@@ -187,6 +189,10 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
     const t = setTimeout(() => useScale.setState({ landed: null }), 7000);
     return () => clearTimeout(t);
   }, [landed]);
+  // A pick inside the drawing goes with its view, and the keyboard then comes to the glass.
+  useEffect(() => {
+    if (document.activeElement === document.body) glass.current?.focus({ preventScroll: true });
+  }, [stop.id, shown.stop.id]);
   const live = useRef(shown);
   live.current = shown;
 
@@ -209,11 +215,16 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
       const now = stopOf(st);
       if (!now) return;
       let p = from;
-      const f = isMetric(now) && by > 1 && st.ladder && beside(routeOf(st.ladder, st.path), now.id, 1) ? focusOf(now) : null;
-      if (f) {
+      if (isMetric(now) && by > 1 && st.ladder && beside(routeOf(st.ladder, st.path), now.id, 1)) {
+        const spotOf = (f: { x: number; y: number }) => ({ x: middle.x + ((f.x - st.cam.cx) * short) / st.cam.span, y: middle.y + ((f.y - st.cam.cy) * short) / st.cam.span });
+        const by_ = (q: { x: number; y: number }) => Math.hypot(q.x - from.x, q.y - from.y) < NEAR_MARK;
+        const f = focusOf(now);
+        const near = nearOf(now, { x: st.cam.cx + ((from.x - middle.x) * st.cam.span) / short, y: st.cam.cy + ((from.y - middle.y) * st.cam.span) / short });
+        const [mark, edge] = [f && spotOf(f), near && spotOf(near)];
         // A pointer on the mark of what comes next goes to its very middle, however many powers of ten lie between.
-        const spot = { x: middle.x + ((f.x - st.cam.cx) * short) / st.cam.span, y: middle.y + ((f.y - st.cam.cy) * short) / st.cam.span };
-        if (Math.hypot(spot.x - p.x, spot.y - p.y) < NEAR_MARK) p = spot;
+        if (mark && by_(mark)) p = mark;
+        // On bare paper the glass closes in on the nearest thing drawn, so the way in never ends on nothing.
+        else if (edge && (by_(edge) || (near!.beyond && edge.x > clear.x && edge.x < clear.x + clear.w && edge.y > clear.y && edge.y < clear.y + clear.h))) p = edge;
       }
       if (!isMetric(now)) {
         const { x, y, zoom } = st.flat;
@@ -236,7 +247,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
       }
       st.look(next);
     },
-    [middle, short],
+    [middle, short, clear],
   );
   /** Keys and buttons magnify round the spot the next view grows from while it is in sight, else round the middle. */
   const step = useCallback(
@@ -247,10 +258,11 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
       if (!now || !st.ladder) return;
       let p = middle;
       if (isMetric(now) && by > 1 && beside(routeOf(st.ladder, st.path), now.id, 1)) {
-        const f = focusOf(now) ?? { x: st.cam.cx, y: st.cam.cy };
         const k = short / st.cam.span;
-        const q = { x: middle.x + (f.x - st.cam.cx) * k, y: middle.y + (f.y - st.cam.cy) * k };
-        if (q.x > clear.x && q.x < clear.x + clear.w && q.y > clear.y && q.y < clear.y + clear.h) p = q;
+        const seen = [focusOf(now) ?? { x: st.cam.cx, y: st.cam.cy }, nearOf(now, { x: st.cam.cx, y: st.cam.cy })]
+          .map((f) => f && { x: middle.x + (f.x - st.cam.cx) * k, y: middle.y + (f.y - st.cam.cy) * k })
+          .find((q) => q && q.x > clear.x && q.x < clear.x + clear.w && q.y > clear.y && q.y < clear.y + clear.h);
+        if (seen) p = seen;
       }
       if (still) {
         zoomAt(p, by);
@@ -401,7 +413,10 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
   // The thing the ladder was opened on, where the view is of a part of it.
   const thing = targetOf(ladder.focus?.ref);
   const of = stop.direction === 'in' && thing && named(sheet, thing) !== stop.label ? named(sheet, thing) : null;
-  const said = heard(stop, metric ? s.cam.span : null, s.picked);
+  // The camera counts the shorter side of the clear glass, which sets when views change. What a person reads is the width
+  // they see, from one edge of the glass to the other, the width the scale bar gives back.
+  const broad = (span: number) => (span * w) / short;
+  const said = heard(stop, metric ? broad(s.cam.span) : null, s.picked);
   const answer = held ? held.label : s.home.ref ? s.home.words : null;
   const ways = (
     <>
@@ -418,7 +433,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
             ladder={ladder}
             route={route}
             stop={stop}
-            span={shown.span}
+            span={shown.span && broad(shown.span)}
             least={shown.span ? shown.span / short : null}
             picked={s.picked}
             fine={s.fine}
@@ -472,7 +487,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
             {gap && !crowded && (
               <div className="absolute z-[2] of-float px-3.5 py-3 text-[13px] leading-[18px] w-[256px] -translate-y-1/2" style={{ left: clear.x + Math.max(0, clear.w * 0.24 - 128), top: middle.y }} data-testid="scale-gap">
                 <p>
-                  No length is recorded between <span className="whitespace-nowrap">{lengthWords(gap.from)}</span> and <span className="whitespace-nowrap">{lengthWords(gap.to)}</span>.
+                  No length is recorded between <span className="whitespace-nowrap">{lengthWords(gap.from, 4)}</span> and <span className="whitespace-nowrap">{lengthWords(gap.to, 4)}</span>.
                 </p>
                 <button type="button" className="btn btn-sm mt-2" onClick={gap.way > 0 ? s.closer : s.wider}>
                   Go to {((gap.way > 0 ? near : wide)!).label}
@@ -481,15 +496,24 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
             )}
           </div>
 
-          {metric && s.auto && near && <Out f={focusOf(stop)} at={place} clear={clear} next={near} small={s.cam.span < homeOf(stop).span * 0.7} go={s.closer} />}
-          <Title stop={stop} span={metric ? shown.span : null} zoom={shown.flat.zoom} plant={plantName(sheet.title)} of={of} width={w - (thin ? 30 : tight ? 236 : 424)} foot={w - (thin ? 30 : 190)}>
+          {metric && s.auto && near && <Out f={nearOf(stop, { x: shown.cam.cx, y: shown.cam.cy }) ?? focusOf(stop)} at={place} clear={clear} next={near} small={s.cam.span < homeOf(stop).span * 0.7} go={s.closer} />}
+          <Title stop={stop} span={metric && shown.span ? broad(shown.span) : null} zoom={shown.flat.zoom} plant={plantName(sheet.title)} of={of} width={w - (thin ? 30 : tight ? 236 : 424)} foot={w - (thin ? 30 : 190)}>
             {thin && <div className="mt-1.5 -mx-1 flex flex-col items-start gap-1.5">{ways}</div>}
           </Title>
           {!thin && <div className="absolute top-3.5 right-4 z-[3] flex flex-col items-end gap-1.5">{ways}</div>}
           {(s.landed || s.problem) && (
-            <p className="absolute z-[3] of-float px-3 py-1.5 text-[13px] leading-[18px] max-w-[360px]" style={{ right: 16, top: thin || (held && tight) ? top - 4 : 104 }} role="status">
-              {s.problem ?? s.landed}
-              <button type="button" className="underline ml-2" onClick={() => useScale.setState({ landed: null, problem: null })}>
+            <p
+              className="absolute z-[3] of-float px-3 py-1.5 text-[13px] leading-[18px]"
+              // Beside the detail switch where that row has the room, else a row lower, to the right of the pinned value.
+              style={
+                w - 484 >= 240
+                  ? { right: 172, top: 58, maxWidth: Math.min(360, w - 484) }
+                  : { right: 16, maxWidth: held && w >= ROW ? w - 430 : 360, top: thin || (held && w < ROW) ? top - 4 : 104 }
+              }
+              role="status"
+            >
+              {s.problem ?? s.landed}{' '}
+              <button type="button" className="underline" onClick={() => useScale.setState({ landed: null, problem: null })}>
                 Close
               </button>
             </p>
@@ -503,7 +527,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
               <span className="text-[12px] leading-[14px] text-center w-[104px] whitespace-nowrap" data-testid="scale-span">
                 {metric && shown.span ? (
                   <>
-                    <span className="block font-num font-medium">{lengthWords(shown.span)}</span>
+                    <span className="block font-num font-medium">{lengthWords(broad(shown.span))}</span>
                     <span className="block text-ink-soft">across</span>
                   </>
                 ) : (
@@ -622,7 +646,7 @@ function Title({ stop, of, span, zoom, plant, width, foot, children }: { stop: S
         </h1>
         <div className="flex flex-wrap items-center gap-x-2 text-[12.5px] leading-[18px] mt-0.5 whitespace-nowrap">
           <span className="sc-chip" data-standing={stop.standing} data-testid="scale-standing">
-            {STANDING[stop.standing]}
+            {standingOf(stop)}
           </span>
           <span className="font-num text-[12px] shrink-0">{span !== null ? across(span) : `Schematic, no length${zoom < 0.995 || zoom > 1.005 ? `, magnified ${zoom.toFixed(1)} times` : ''}`}</span>
           {!told && <Source stop={stop} />}
@@ -633,8 +657,10 @@ function Title({ stop, of, span, zoom, plant, width, foot, children }: { stop: S
   );
 }
 
+/** A run is named short, as the rest of the sheet names it: its whole id would be cut off here. */
 function Source({ stop }: { stop: ScaleStop }) {
-  const words = <span className="truncate">{stop.source}</span>;
+  const runId = useSheet((s) => s.sheet?.runId);
+  const words = <span className="truncate">{stop.standing === 'record' && runId ? runWords(runId) : stop.source}</span>;
   return stop.sourceUrl ? (
     <a className="inline-flex items-center gap-1 min-w-0 max-w-[260px] text-ink-soft underline decoration-dotted underline-offset-2 hover:text-ink" href={stop.sourceUrl} target="_blank" rel="noreferrer" title={stop.source}>
       {words}
@@ -687,9 +713,10 @@ function Step({ way, next, near, go, tight }: { way: -1 | 1; next: ScaleStop | n
   return (
     <button type="button" className="sc-step" style={{ flexShrink: long ? 1 : 0 }} disabled={!next} onClick={go} title={next ? `${words}: ${next.label} (${way < 0 ? 'W' : 'D'})` : `Nothing ${words.toLowerCase()} is held for this`} data-testid={way < 0 ? 'scale-wider' : 'scale-closer'}>
       {!tight && <Icon size={16} className="shrink-0 text-ink-soft" aria-hidden />}
-      <span className="min-w-0">
-        <span className="block text-[11.5px] leading-[14px] text-ink-soft">{words}</span>
-        <span className={cx('block truncate font-medium', tight ? 'max-w-[104px]' : 'max-w-[176px]')}>{next ? (next.direction === 'here' ? 'The sheet' : next.label) : way < 0 ? 'The widest' : 'The closest'}</span>
+      <span className={cx('min-w-0', tight && 'pb-[3px]')}>
+        <span className={cx('block text-ink-soft', tight ? 'text-[11px] leading-[11px]' : 'text-[11.5px] leading-[14px]')}>{words}</span>
+        {/* On a narrow glass a long name takes a second line, so it is read whole. */}
+        <span className={cx('font-medium', tight ? 'max-w-[104px] line-clamp-2 text-[11.5px] leading-[12px]' : 'block truncate max-w-[176px]')}>{next ? (next.direction === 'here' ? 'The sheet' : next.label) : way < 0 ? 'The widest' : 'The closest'}</span>
       </span>
       {near > 0.12 && next && <span className="sc-near" style={{ width: `${near * 100}%` }} aria-hidden />}
     </button>

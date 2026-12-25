@@ -25,7 +25,7 @@ export const SHORTCUTS: { context: string; keys: { key: string; does: string }[]
       { key: '1 to 6', does: 'Process, temperature, flow, duty, cost, evidence' },
       { key: '← ↑ ↓ →', does: 'Move to the next thing that way; with ⇧, move the drawing' },
       { key: ', .', does: 'Step along the pipes of what is selected' },
-      { key: 'Enter', does: 'Open the selected area' },
+      { key: 'Enter', does: 'Open the selected area, or read a selected unit or stream in the panel' },
       { key: '[ ]', does: 'Follow upstream or downstream' },
       { key: 'N', does: 'Neighbours of the selected unit' },
       { key: 'F', does: 'Fit the drawing' },

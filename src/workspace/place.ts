@@ -4,7 +4,7 @@ import { loopRef, type SheetValue, type ValueTrace } from '@/lib/sheet';
 import { show, showValue, words, type Units } from './format';
 import { longestRun, type Box, type Pt } from './layout';
 import type { Badge, LensView } from './lens';
-import { sideColour } from './loopLens';
+import { sideInk } from './loopLens';
 import type { Marks } from './marks';
 import { LINK_H, TAG_GAP, TAG_H, nodeFor, pipeFor, type Plan, type PlanNode, type PlanPipe } from './plan';
 import { CHAR, LEADING, MONO } from './text';
@@ -98,7 +98,7 @@ export function loopWords(plan: Plan, view: LensView, units: Units, s: number): 
     const lift = 11 * s + Math.max(0, drawnWidth(view.look(pipe).width, s) / 2 - 3.4 * s);
     const at = side === 'return' ? { x: scene.back.x, y: scene.back.y - lift } : { x: scene.supply.x, y: scene.supply.y - ((lines.length - 1) * 16 + 1) * s - lift };
     const w = Math.max(...lines.map((l) => l.length)) * MONO * s;
-    out.push({ ref: v?.ref ?? pipe.line!.ref, pipe: pipe.id, kind: 'header', lines, colour: sideColour(loop, side), at, anchor, box: block(at.x, at.y, w, lines.length, anchor) });
+    out.push({ ref: v?.ref ?? pipe.line!.ref, pipe: pipe.id, kind: 'header', lines, colour: sideInk(loop, side), at, anchor, box: block(at.x, at.y, w, lines.length, anchor) });
   }
   const load = loop.load ? words(showValue(loop.load, units)) : 'not stated';
   const { at, to } = scene.load;
@@ -111,7 +111,7 @@ export function loopWords(plan: Plan, view: LensView, units: Units, s: number): 
     // Over its branch, clear of the riser at its left and of the arrow at the unit.
     const x = a.x + 13 * s;
     const y = a.y - drawnWidth(view.look(pipe).width, s) / 2 - 20 * s;
-    out.push({ ref: u.flow.ref, pipe: pipe.id, kind: 'flow', lines, colour: sideColour(loop, 'supply'), at: { x, y }, anchor: 'start', box: block(x, y, Math.max(...lines.map((l) => l.length)) * MONO * s, lines.length, 'start') });
+    out.push({ ref: u.flow.ref, pipe: pipe.id, kind: 'flow', lines, colour: sideInk(loop, 'supply'), at: { x, y }, anchor: 'start', box: block(x, y, Math.max(...lines.map((l) => l.length)) * MONO * s, lines.length, 'start') });
   }
   return out;
 }
@@ -196,14 +196,17 @@ export function placeLabels(plan: Plan, view: LensView, s: number, far: boolean,
     // Words on a long run stand clear of the arrow at its middle, and of the arrow at its end.
     const arrow = arrowSize(width, s, far);
     const long = longestRun(p.points);
-    const centre = { x: (long.a.x + long.b.x) / 2, y: (long.a.y + long.b.y) / 2 };
-    const clear: Box[] = long.length > 190 ? [box(centre, centre, arrow * 0.9)] : [];
+    const centre = p.mid ?? { x: (long.a.x + long.b.x) / 2, y: (long.a.y + long.b.y) / 2 };
+    const tall = arrow * 0.72 + 2 * s;
+    const clear: Box[] = long.length > 190 ? [{ x: centre.x - arrow * 0.9, y: centre.y - tall, w: arrow * 1.8, h: tall * 2 }] : [];
     for (const r of runs) {
       if (Math.abs(r.a.y - r.b.y) < 0.5) {
         for (const f of r.len > 190 ? [0.3, 0.7, 0.5, 0.18, 0.82] : [0.5, 0.25, 0.75]) {
           const x = r.a.x + (r.b.x - r.a.x) * f;
           spots.push({ x, y: r.a.y - off, text: look.label, anchor: 'middle' }, { x, y: r.a.y + off + h * 0.78, text: look.label, anchor: 'middle' });
         }
+        // On a run with no room at the side of its arrow, the words stand over the arrow.
+        spots.push({ x: (r.a.x + r.b.x) / 2, y: r.a.y - Math.max(off, tall + 0.2 * h), text: look.label, anchor: 'middle' });
       } else {
         for (const f of [0.5, 0.25, 0.75]) {
           const y = r.a.y + (r.b.y - r.a.y) * f;
@@ -224,7 +227,7 @@ export function placeLabels(plan: Plan, view: LensView, s: number, far: boolean,
 
 export interface Callout {
   box: Box;
-  rows: { n: number; text: string }[];
+  rows: { n: number; text: string; label: string }[];
   /** Numbers alone, in a line: the values stand in the panel. */
   bare: boolean;
   /** The colour of the line it speaks of, on a loop. */
@@ -248,7 +251,7 @@ export function placeCallouts(plan: Plan, view: LensView, mark: Marks, trace: Va
     g.own = g.own && !!node && node === traced;
     // A unit on a loop wears its duty already, so its number is enough.
     g.said = g.said && !!node?.user && node !== traced && view.lens !== 'cost' && view.lens !== 'evidence' && !!view.loop?.users.some((u) => u.duty.ref === c.ref);
-    g.rows.push({ n: c.n, text: words(showValue(c, units)) });
+    g.rows.push({ n: c.n, text: words(showValue(c, units)), label: c.label });
     groups.set(key, g);
   }
   const taken: Held[] = [...heldNow, ...[...said.values()].map((l) => ({ box: labelBox(l, s), w: 3 }))];
@@ -268,7 +271,7 @@ export function placeCallouts(plan: Plan, view: LensView, mark: Marks, trace: Va
       continue;
     }
     const put = settle({ node: g.node, pipe: g.pipe, w, h }, traced, taken, s);
-    if (put) out.push({ ...put, rows: g.rows, bare, ...(g.pipe?.line ? { colour: sideColour(view.loop!, g.pipe.line.side) } : {}) });
+    if (put) out.push({ ...put, rows: g.rows, bare, ...(g.pipe?.line ? { colour: sideInk(view.loop!, g.pipe.line.side) } : {}) });
   }
   return out;
 }

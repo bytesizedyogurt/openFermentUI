@@ -44,9 +44,11 @@ export function SetChip({ x, y, s, texts, side = 0 }: { x: number; y: number; s:
   return <Chip x={x + side * (text.length * 3.3 + 7) * s} y={y} s={s} badge={{ text, tone: 'plain' }} kind="of-badge-set" />;
 }
 
-function Arrow({ at, dx, dy, size, colour }: { at: Pt; dx: number; dy: number; size: number; colour: string }) {
+/** A pipe's direction; one that closes a recycle carries two heads, so it is told apart without its colour. */
+function Arrow({ at, dx, dy, size, colour, twice }: { at: Pt; dx: number; dy: number; size: number; colour: string; twice?: boolean }) {
   const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-  return <path d={`M0 0L${-size * 1.5} ${-size * 0.72}L${-size * 1.18} 0L${-size * 1.5} ${size * 0.72}Z`} transform={`translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${angle})`} fill={colour} />;
+  const head = (x: number) => `M${x} 0L${x - size * 1.5} ${-size * 0.72}L${x - size * 1.18} 0L${x - size * 1.5} ${size * 0.72}Z`;
+  return <path d={twice ? head(0) + head(-size * 1.35) : head(0)} transform={`translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${angle})`} fill={colour} />;
 }
 
 interface PipeProps {
@@ -81,8 +83,9 @@ export const Pipe = memo(function Pipe({ pipe, view, label, s, dim, lit, selecte
   // A pipe that ends at equipment stops at its flange; one that runs on into another carries no arrow there.
   const back = pipe.to.startsWith('end:') ? 1 : 5;
   const len = Math.hypot(end.x - before.x, end.y - before.y) || 1;
+  const twice = pipe.returns && !pipe.line;
   const tip = { x: end.x - ((end.x - before.x) / len) * back, y: end.y - ((end.y - before.y) / len) * back };
-  const at = { x: (run.a.x + run.b.x) / 2, y: (run.a.y + run.b.y) / 2 };
+  const at = pipe.mid ?? { x: (run.a.x + run.b.x) / 2, y: (run.a.y + run.b.y) / 2 };
   const mid = run.length > (pipe.line ? 130 : 190) ? { x: at.x + (Math.sign(run.b.x - run.a.x) * size) / 2, y: at.y + (Math.sign(run.b.y - run.a.y) * size) / 2 } : null;
   return (
     <g className={cx('of-pipe', dim && 'of-dim')} data-pick={raised ? undefined : pickOf(pipe)} data-pipe={raised ? undefined : pipe.id} data-testid={raised ? undefined : 'sheet-pipe'} pointerEvents={raised ? 'none' : undefined}>
@@ -93,8 +96,8 @@ export const Pipe = memo(function Pipe({ pipe, view, label, s, dim, lit, selecte
       {pipe.streams.length > 1 && <path d={d} fill="none" stroke="rgb(var(--sheet))" strokeWidth={Math.max(1, width * 0.22)} />}
       {/* A line of a utility stands for a duty: a fine light dash along it sets it apart from a pipe the file lists. */}
       {pipe.line && !look.missing && <path className="of-service" d={d} strokeWidth={Math.max(1.1, width * 0.2)} strokeDasharray={`${3 * Math.sqrt(s)} ${7 * Math.sqrt(s)}`} />}
-      {pipe.to && <Arrow at={tip} dx={end.x - before.x || (end.y === before.y ? 1 : 0)} dy={end.y - before.y} size={size} colour={colour} />}
-      {mid && <Arrow at={mid} dx={run.b.x - run.a.x} dy={run.b.y - run.a.y} size={size} colour={colour} />}
+      {pipe.to && <Arrow at={tip} dx={end.x - before.x || (end.y === before.y ? 1 : 0)} dy={end.y - before.y} size={size} colour={colour} twice={twice} />}
+      {mid && <Arrow at={mid} dx={run.b.x - run.a.x} dy={run.b.y - run.a.y} size={size} colour={colour} twice={twice} />}
       {label && !raised && (
         <text className={cx('of-pipe-label', selected && 'of-strong')} data-label="" x={label.x} y={label.y} fontSize={12 * s} textAnchor={label.anchor}>
           {label.text}
@@ -319,10 +322,10 @@ export function Brackets({ box, s, violet }: { box: Box; s: number; violet: bool
   );
 }
 
-/** A trace's numbered values beside what they belong to, with a leader to the exact point. */
-export function CalloutMark({ c, s }: { c: Callout; s: number }) {
+/** A trace's numbered values beside what they belong to, with a leader to the exact point. `lit` is the number its row in the panel, or the pointer here, points at. */
+export function CalloutMark({ c, s, lit, onPoint }: { c: Callout; s: number; lit: number | null; onPoint: (n: number | null) => void }) {
   return (
-    <g className="of-callout" pointerEvents="none" data-testid="sheet-callout">
+    <g className="of-callout" data-testid="sheet-callout">
       {c.leader && (
         <>
           <path d={`M${c.leader[0].x} ${c.leader[0].y}L${c.leader[1].x} ${c.leader[1].y}`} strokeWidth={1.4 * s} />
@@ -331,7 +334,16 @@ export function CalloutMark({ c, s }: { c: Callout; s: number }) {
       )}
       <rect x={c.box.x} y={c.box.y} width={c.box.w} height={c.box.h} rx={6 * s} strokeWidth={1.4 * s} />
       {c.rows.map((r, j) => (
-        <g key={r.n} transform={`translate(${c.box.x + (c.bare ? 14 + 21 * j : 14) * s} ${c.box.y + (c.bare ? 13 : 14 + 23 * j) * s}) scale(${s})`}>
+        <g
+          key={r.n}
+          transform={`translate(${c.box.x + (c.bare ? 14 + 21 * j : 14) * s} ${c.box.y + (c.bare ? 13 : 14 + 23 * j) * s}) scale(${s})`}
+          data-mark={r.n}
+          data-on={lit === r.n}
+          onPointerEnter={() => onPoint(r.n)}
+          onPointerLeave={() => onPoint(null)}
+        >
+          <title>{`${r.n}: ${r.label}`}</title>
+          <rect className="of-mark-hit" x={c.bare ? -10.5 : -12} y={c.bare ? -13 : -11.5} width={c.bare ? 21 : c.box.w / s - 4} height={c.bare ? 26 : 23} rx={5} />
           <circle r={8.5} />
           <text className="of-n" y={4} fontSize={11.5} textAnchor="middle">
             {r.n}

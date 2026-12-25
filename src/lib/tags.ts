@@ -2,10 +2,10 @@
 // written about.
 //
 // A claim names a unit or a stream by its tag as the record writes it, and the
-// page that shows the record can point at it. Only a tag the record holds is
-// read as one, whole and as written: `R303` in a record that lists R303, and
-// never the `R303` of `R303_1`. A tag that is also a plain word or a plain
-// number (`water`, `34`) is one only straight after the word unit or stream.
+// page that shows the record can point at it. A tag is read as one when the
+// record holds it, whole and as written: `R303_1` names R303_1 alone. A tag
+// that is also a plain word or a plain number (`water`, `34`) is one only
+// straight after the word unit or stream.
 
 /** A piece of a text: words, or a tag with the ref of the thing it names. */
 export type TaggedPiece = string | { text: string; ref: string };

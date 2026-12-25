@@ -274,7 +274,7 @@ function SettableList({ keys }: { keys: string[] }) {
         );
       })}
       {!!d?.changes.length && (
-        <button type="button" className="btn btn-sm btn-violet mt-2" onClick={() => s.set({ reviewing: true })}>
+        <button type="button" className="btn btn-sm btn-violet mt-2" onClick={() => s.set({ reviewing: true })} data-testid="review-draft-here">
           Review the draft ({d.changes.length})
         </button>
       )}

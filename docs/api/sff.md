@@ -154,8 +154,8 @@ draws no pipe, so each number is read from those duties and from the supplier's 
 |---|---|
 | `id`, `label`, `kind` | the agent, its name, `cooling` or `heating` |
 | `supplier`, `supplierWords` | the one unit that supplies it (null when the file names none, or several), and what the file writes on it |
-| `users` | largest first, each with its `duty`, its `share` of the counted load, its `flow`, `counted` and `words` |
-| `load` | the duties of the counted users, added up; `closes` says whether that gives back the total written on the supplier to one part in a thousand |
+| `users` | largest first, each with its `duty`, its `share` of the counted load, its `flow`, `counted`, `saves` and `words` |
+| `load` | the duties of the counted users in kJ/hr, added up, less what a heat exchanger network saves; `closes` says whether that gives back the total written on the supplier to one part in a thousand |
 | `supply` | the temperature the file states for the agent |
 | `return` | the temperature of the stream the supplier drains from the returned agent (a tower's blowdown) |
 | `flow` | the load over the change in molar (or mass) enthalpy between the stream that makes up the losses, which enters at the supply temperature, and that drain |
@@ -166,6 +166,15 @@ flow the file states on the supplier to one part in a thousand; else `limits` sa
 misses or which statement is lacking. With no enthalpies to check it, a `return` is given alone and
 its trace is `recorded`. A user the supplier's total leaves out stays in the list with `counted`
 false, no share and no flow. Each value of a loop has a trace like any other.
+
+A `HeatExchangerNetwork` passes heat between the plant's own streams. BioSTEAM writes on it the new
+demand less the units' own, so what it saves stands under a turned sign: that user `saves`, its duty
+is taken off the load, and it has no share and no flow. A duty in another unit of heat (kW, MJ/hr,
+BTU/hr) is converted for the sums and shown as the file writes it. One in a unit the reader does not
+know stands as written, its trace says so, and no loop and no balance adds it up. In a file BioSTEAM
+wrote, a duty's sign says who gives the heat. A positive number among the things a unit makes is an
+amount given out, and one for cooling that another simulator writes among the things a unit uses is
+an amount used.
 
 ## The trace
 
@@ -304,7 +313,7 @@ go inward from the sheet.
 | `path` | Its stops, by `view` |
 |---|---|
 | `site` | `sheet`, `fence`, the project's context records (`map` or `context`), then `atmosphere`, `earth` and `sun`, by their span |
-| `construction` | `vessel`, `internals`, `wall`, `material`, and a second `material` stop with a typical crystal |
+| `construction` | `vessel`, `internals`, `wall`, and a `material` stop with a typical crystal of the metal; the metal's name has a `material` stop of its own where the path has no wall or no crystal is kept |
 | `contents` | `stream`, `constituent`, `molecule` |
 | `calculation` | `calculation`: a value and what it is worked out from, four steps in, at most forty values |
 

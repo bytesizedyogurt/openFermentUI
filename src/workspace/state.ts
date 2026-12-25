@@ -55,6 +55,8 @@ export interface View {
   trail: string[];
   /** The question that stood answered over it. */
   probe: { a: string; b: string } | null;
+  /** Whether the panel stood beside it. */
+  panel: boolean;
   /** How to get back to it when it stands on another record or in a comparison (held.ts). */
   go?: () => void;
 }
@@ -156,6 +158,8 @@ export interface SheetState extends Kept {
   project: string | null;
   sheet: FlowsheetSheet | null;
   report: RunReport | null;
+  /** Why the run's report, and so its inputs, did not come back. */
+  reportProblem: string | null;
   loading: boolean;
   /** Why the record asked for is not shown, in words. */
   problem: string | null;
@@ -172,6 +176,8 @@ export interface SheetState extends Kept {
   hover: string | null;
   /** Objects a row in a panel points at while the pointer or the focus is on it. */
   pointed: string[];
+  /** The numbered input of the open trace that the pointer or the focus is on, on the sheet or in the panel. */
+  mark: number | null;
   trace: ValueTrace | null;
   tracing: string | null;
   traceProblem: string | null;
@@ -206,6 +212,8 @@ export interface SheetState extends Kept {
   select: (ref: string | null, opts?: { reveal?: boolean; keepProbe?: boolean }) => void;
   /** Take the person to an object: into its area when it stands closed, framed in its surroundings; one already drawn is only brought into sight unless `focus` asks for more. */
   goTo: (ref: string, opts?: { keepProbe?: boolean; focus?: boolean }) => void;
+  /** Ask for the report of the run on the sheet, which holds its inputs. */
+  readReport: () => void;
   /** Open a value's trace. From an open trace this follows it: the trail grows, Previous view returns, and an open area gives way to the target's when the target is outside it. */
   investigate: (valueRef: string | null) => Promise<void>;
   /** Back along the trail to the value the open one was followed from. */
@@ -254,7 +262,7 @@ const FRESH: Kept = {
   compared: {},
 };
 
-const NO_VALUE = { value: null, trace: null, tracing: null, traceProblem: null, trail: [] as string[] };
+const NO_VALUE = { value: null, trace: null, tracing: null, traceProblem: null, trail: [] as string[], mark: null };
 const TABLE: Table = { find: '', sort: { id: 'massFlow', down: true }, here: true, top: 0, shown: null };
 
 const LAID = {
@@ -263,6 +271,7 @@ const LAID = {
   region: [] as string[],
   hover: null,
   pointed: [] as string[],
+  mark: null as number | null,
   probing: null,
   pathShown: 0,
   walk: null,
@@ -325,10 +334,12 @@ function keepDrafts(project: string, now: Record<string, Draft>, was: Record<str
 export const SET_BY = new Set<string>(['person-assumption', 'model-estimate', 'measurement']);
 const say = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const NO_ANSWER = 'This page stopped waiting for the run. The service gives the same run for the same values, so running the draft again is safe.';
-/** A run that ends while the person is on another screen says so there; the sheet itself shows it. */
-function tell(project: string, t: { kind: 'success' | 'warn'; text: string }) {
-  if (typeof window === 'undefined' || /^#\/p\/[^/?]+\/?(\?|sheet|$)/.test(window.location.hash)) return;
-  if (useStore.getState().projectId === project) useStore.getState().toast({ ...t, href: '/', hrefLabel: 'Open the sheet' });
+/** A run that ends while the person is on another screen, or on another record's sheet, says so there; its own sheet shows it. */
+function tell(project: string, baseRecordId: string, t: { kind: 'success' | 'warn'; text: string }) {
+  if (typeof window === 'undefined' || useStore.getState().projectId !== project) return;
+  const onSheet = /^#\/p\/[^/?]+\/?(\?|sheet|$)/.test(window.location.hash);
+  if (onSheet && useSheet.getState().sheet?.recordId === baseRecordId) return;
+  useStore.getState().toast({ ...t, href: `/sheet/${baseRecordId}`, hrefLabel: 'Open its sheet' });
 }
 export const scopeKey = (s: Scope) => (s.loop ? `loop:${s.loop}` : s.area !== null ? `area:${s.area}` : s.grouped ? 'plant:grouped' : 'plant:open');
 
@@ -383,8 +394,8 @@ const isEnd = (ref: string | null): ref is string => !!ref && /^(unit|stream|loo
 
 export const useSheet = create<SheetState>((set, get) => {
   const viewNow = (): View => {
-    const { scope, cams, sel, value, lens, trail, probing: p } = get();
-    return { scope, cam: cams[scopeKey(scope)] ?? null, sel, value, lens, trail, probe: p?.b ? { a: p.a, b: p.b } : null };
+    const { scope, cams, sel, value, lens, trail, sideOpen: panel, probing: p } = get();
+    return { scope, cam: cams[scopeKey(scope)] ?? null, sel, value, lens, trail, probe: p?.b ? { a: p.a, b: p.b } : null, panel };
   };
   /** What picking `ref` leaves: the last thing's value and trace go, and so does an answered probe. */
   const land = (s: SheetState, ref: string | null, keepProbe?: boolean): Partial<SheetState> => ({
@@ -489,6 +500,7 @@ export const useSheet = create<SheetState>((set, get) => {
     project: null,
     sheet: null,
     report: null,
+    reportProblem: null,
     loading: false,
     problem: null,
     missing: null,
@@ -527,6 +539,7 @@ export const useSheet = create<SheetState>((set, get) => {
         project,
         sheet: null,
         report: null,
+        reportProblem: null,
         loading: true,
         problem: null,
         missing: null,
@@ -562,7 +575,7 @@ export const useSheet = create<SheetState>((set, get) => {
       } else set({ loading: false, recordId: null });
     },
 
-    leave: () => set({ hover: null, pointed: [] }),
+    leave: () => set({ hover: null, pointed: [], mark: null }),
 
     refreshLists: async () => {
       const project = get().project;
@@ -599,6 +612,7 @@ export const useSheet = create<SheetState>((set, get) => {
           ...LAID,
           sheet,
           report: null,
+          reportProblem: null,
           recordId,
           compare: null,
           missing: null,
@@ -611,15 +625,22 @@ export const useSheet = create<SheetState>((set, get) => {
         });
         if (at?.view?.cam) get().setCam(at.view.cam);
         if (value) void openValue(value, [], resumed);
-        if (sheet.runId)
-          runReport(sheet.runId)
-            .then((report) => get().sheet?.recordId === recordId && set({ report }))
-            .catch(() => undefined);
+        get().readReport();
       } catch (e) {
         if (mine.signal.aborted || get().project !== project) return;
         if (e instanceof ServiceRefused && e.status === 404) set({ loading: false, missing: recordId, ...(had ? {} : { recordId: null }) });
         else set({ loading: false, problem: say(e) });
       }
+    },
+
+    readReport: () => {
+      const { sheet } = get();
+      set({ reportProblem: null });
+      if (!sheet?.runId) return;
+      const here = () => get().sheet?.recordId === sheet.recordId && !get().compare;
+      runReport(sheet.runId)
+        .then((report) => here() && set({ report }))
+        .catch((e) => here() && set({ reportProblem: say(e) }));
     },
 
     set: (patch) => set(patch),
@@ -628,7 +649,7 @@ export const useSheet = create<SheetState>((set, get) => {
       set((s) => {
         const v = viewNow();
         const last = s.past[s.past.length - 1];
-        return last && JSON.stringify(last) === JSON.stringify(v) ? {} : { past: [...s.past.slice(-40), v] };
+        return last && !last.go && JSON.stringify(last) === JSON.stringify(v) ? {} : { past: [...s.past.slice(-40), v] };
       }),
 
     back: () => {
@@ -650,6 +671,7 @@ export const useSheet = create<SheetState>((set, get) => {
         lens: v.lens,
         walk: null,
         probing: null,
+        sideOpen: v.panel ?? s.sideOpen,
         tool: s.tool === 'probe' ? 'pick' : s.tool,
         pointed: [],
         region: [],
@@ -875,12 +897,12 @@ export const useSheet = create<SheetState>((set, get) => {
         // The list comes first, so the result has its name and its drawing when the draft says it is done.
         if (get().project === project) await get().refreshLists();
         put({ status: 'done', resultRunId: rep.run.id });
-        tell(project, { kind: 'success', text: `The alternative finished: ${scenario.title}.` });
+        tell(project, d.baseRecordId, { kind: 'success', text: `The alternative finished: ${scenario.title}.` });
       } catch (e) {
         if (leaving) return;
         const cut = !(e instanceof ServiceRefused) || e.status >= 500;
         put({ status: 'refused', cut, problem: e instanceof ServiceDown ? `${e.message} ${e.remedy}` : say(e) });
-        tell(project, { kind: 'warn', text: 'The draft did not run through. Your proposed values are kept.' });
+        tell(project, d.baseRecordId, { kind: 'warn', text: 'The draft did not run through. Your proposed values are kept.' });
         if (get().project === project) void get().refreshLists();
       } finally {
         asked.delete(`${project}/${d.baseRunId}`);
@@ -919,6 +941,7 @@ export const useSheet = create<SheetState>((set, get) => {
           sheet: other,
           recordId: otherRecord,
           report: null,
+          reportProblem: null,
           loading: false,
           sel: keepSel,
           sideOpen: true,

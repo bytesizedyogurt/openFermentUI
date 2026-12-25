@@ -1,6 +1,6 @@
 // The head of every panel that stands on one thing: its tag, what kind of thing it is, and the mark that pins it.
 import type { ReactNode } from 'react';
-import { BookmarkCheck, BookmarkPlus } from 'lucide-react';
+import { Pin } from 'lucide-react';
 import { useStore } from '@/store';
 import { cx } from '@/components/ui';
 import { loopOf, parseRef, streamName, targetOf, type FlowsheetSheet } from '@/lib/sheet';
@@ -30,10 +30,10 @@ export function PinMark({ what }: { what: string }) {
   const sel = useSheet((s) => realRef(s.sel));
   const recordId = useSheet((s) => s.sheet?.recordId);
   const kept = useStore((x) => x.pins.some((p) => p.flowsheetId === recordId && p.kind === 'pin' && !p.probe && !p.turnId && !p.excerpt && !p.compareTo && (value ? p.trace === value : !p.trace && !!sel && p.refs[0] === sel)));
-  const says = kept ? `${what} is kept under Pins. Hold it in sight.` : `Pin ${what}`;
+  const says = kept ? `${what.charAt(0).toUpperCase()}${what.slice(1)} is kept under Pins. Hold it in sight.` : `Pin ${what}`;
   return (
     <button type="button" className={cx('shrink-0 w-8 h-8 -my-1.5 -mr-1.5 grid place-items-center rounded-md hover:bg-ink/[0.07]', kept ? 'text-violet' : 'text-ink-soft hover:text-ink')} aria-label={says} title={says} onClick={() => void keepNow('pin')} data-testid="pin-this">
-      {kept ? <BookmarkCheck size={18} aria-hidden /> : <BookmarkPlus size={18} aria-hidden />}
+      <Pin size={17} className={cx(kept && 'fill-current')} aria-hidden />
     </button>
   );
 }

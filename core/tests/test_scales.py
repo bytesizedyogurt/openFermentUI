@@ -137,11 +137,11 @@ def keep(**said) -> dict:
 # ── how a unit is built ─────────────────────────────────────────────────
 
 
-def test_a_column_goes_from_its_shell_to_its_trays_its_wall_and_its_material(record):
+def test_a_column_goes_from_its_shell_to_its_trays_its_wall_and_the_crystal_of_its_metal(record):
     got = ask(record, "unit:D1")
     at = stops(got)
-    assert inward(got, "construction") == ["vessel", "internals", "wall", "material", "crystal"]
-    assert [at[i].parent for i in inward(got, "construction")] == ["sheet", "vessel", "vessel", "wall", "material"]
+    assert inward(got, "construction") == ["vessel", "internals", "wall", "crystal"]
+    assert [at[i].parent for i in inward(got, "construction")] == ["sheet", "vessel", "vessel", "wall"]
     [body] = at["vessel"].data.bodies
     design = unit(built(), "D1")["design_results"]
     assert body.length.metres == pytest.approx(design["Height"] * FT) and body.diameter.metres == pytest.approx(design["Diameter"] * FT)
@@ -149,7 +149,9 @@ def test_a_column_goes_from_its_shell_to_its_trays_its_wall_and_its_material(rec
     assert at["vessel"].span.metres == body.length.metres and at["wall"].span.metres == body.wall.metres
     assert (at["vessel"].span.basis, at["wall"].span.basis) == ("recorded", "recorded"), "the file writes these units"
     assert (at["vessel"].data.shape, at["vessel"].data.orientation, body.stages.value) == ("column", "vertical", str(STAGES))
-    assert at["material"].label == "Carbon steel" and [m.part for m in at["material"].data.materials] == ["Vessel", "Trays"]
+    named = next(f for f in at["wall"].facts if f.value == "Carbon steel")
+    assert named.ref == "unit:D1:input.vessel_material" and "carbon steel" in at["wall"].words and "no test of a sample" in at["wall"].words
+    assert [m.part for m in at["crystal"].data.materials] == ["Vessel", "Trays"]
 
 
 def test_a_bare_tray_spacing_is_read_in_the_unit_the_package_states_and_the_words_say_so(record):
@@ -227,6 +229,7 @@ def test_an_exchanger_has_an_area_and_a_tube_length_and_says_what_is_missing(rec
     assert [b.key for b in vessel.data.bodies] == ["tubes"] and vessel.data.bodies[0].length.metres == pytest.approx(20.0 * FT)
     assert "no shell diameter" in why(got, "construction", "Shell and tubes")
     assert [(m.part, m.name) for m in stops(got)["material"].data.materials] == [("Shell", "Carbon steel"), ("Tubes", "Stainless steel")]
+    assert stops(got)["crystal"].parent == "material", "with no wall to name it, the metal has a view of its own"
 
 
 def test_a_unit_with_a_volume_alone_is_a_schematic_with_no_length(record):
@@ -521,9 +524,10 @@ def test_an_assumed_site_is_named_a_studys_assumption_wherever_a_stop_rests_on_i
         assert "a study assumes" in at[i].words or "as a study assumes it" in at[i].words, i
         assert at[i].data.place.standing == "assumed" and at[i].data.place.contextId == "site"
     assert at["earth"].standing == "reference" and at["atmosphere"].data.place is None
+    assert "carries no mark" in at["earth"].words and "The mark on it" not in at["earth"].words
     keep(kind="site", standing="verified", latitude=10, longitude=20)
     got = ask(record)
-    assert got.sited and "verified by Ada Moreno" in stops(got)["earth"].words and "A verified site" not in {s.label for s in got.skipped}
+    assert got.sited and "The mark on it is" in stops(got)["earth"].words and "verified by Ada Moreno" in stops(got)["earth"].words and "A verified site" not in {s.label for s in got.skipped}
 
 
 def test_with_no_context_the_ladder_says_what_is_unknown(record):

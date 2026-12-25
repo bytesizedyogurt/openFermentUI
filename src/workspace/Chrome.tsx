@@ -41,6 +41,7 @@ import { realRef } from './graph';
 import { inSentence, named } from './held';
 import { BASIS_WORDS, bases, lensesOf, type Key, type LensView } from './lens';
 import { openLoop } from './LoopPanel';
+import { piped } from './loopPlan';
 import { diffsOf, samePlant, type Marks } from './marks';
 import type { Plan } from './plan';
 import { LookButtons } from './scale/Door';
@@ -104,7 +105,7 @@ export function TitleBar({ sheet, report, free, width, covered }: { sheet: Flows
                 {(['base', 'other'] as const).map((k) => (
                   <button key={k} type="button" role="radio" aria-checked={c.showing === k} tabIndex={c.showing === k ? 0 : -1} className="of-tool !h-7 !text-[12.5px]" title={`${runName(c[k])}, run ${c[k].runId?.slice(0, 6) ?? 'none'}`} onClick={() => s.showSide(k)}>
                     {k === 'base' ? 'Baseline' : 'Alternative'}
-                    {c[k].runId && <span className="font-num text-[12px] opacity-80">{c[k].runId!.slice(0, 6)}</span>}
+                    {c[k].runId && <span className="font-num text-[12px]">{c[k].runId!.slice(0, 6)}</span>}
                   </button>
                 ))}
               </div>
@@ -230,7 +231,7 @@ export function LoopList({ sheet }: { sheet: FlowsheetSheet }) {
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] leading-[18px] font-medium">{l.label}</span>
               <span className="block text-[12px] leading-[16px] text-ink-soft">
-                {plural(l.users.filter((u) => u.counted).length, 'unit')}
+                {plural(l.users.filter(piped).length, 'unit')}
                 {l.supplier ? `, supplied by ${l.supplier}` : ', no supplier named'}
               </span>
             </span>
@@ -393,6 +394,7 @@ function Swatch({ k }: { k: Entry }) {
   return (
     <svg width={26} height={10} className="shrink-0" aria-hidden>
       <line x1={1} x2={25} y1={5} y2={5} stroke={k.colour} strokeWidth={k.width ?? 4} strokeDasharray={k.look === 'dash' ? '4 3' : undefined} />
+      {k.returns && <path d="M21 5L12 0.4L14 5L12 9.6ZM14 5L5 0.4L7 5L5 9.6Z" fill={k.colour} />}
     </svg>
   );
 }
@@ -400,9 +402,10 @@ function Swatch({ k }: { k: Entry }) {
 export function Legend({ view, plan, marks, tight }: { view: LensView; plan: Plan; marks: Marks; tight: boolean }) {
   const [open, setOpen] = useState(!tight);
   const { compare, basis, units } = useSheet();
-  const moved = useMemo(() => (compare ? diffsOf(compare, view.lens, basis, units, view.loop?.id).size : null), [compare, view.lens, basis, units, view.loop]);
+  const moved = useMemo(() => (compare ? [...diffsOf(compare, view.lens, basis, units, view.loop?.id).values()].filter((b) => b.mark).length : null), [compare, view.lens, basis, units, view.loop]);
   const keys: Entry[] = [
-    ...view.keys,
+    // A mark is explained where one is drawn: a recycle inside a closed area shows none.
+    ...view.keys.filter((k) => !k.returns || plan.pipes.some((p) => p.returns)),
     ...(!view.loop && plan.pipes.some((p) => p.streams.length > 1) ? [{ look: 'several' as const, text: 'Several streams drawn as one' }] : []),
     ...(plan.nodes.some((n) => marks.finding.has(n.ref)) ? [{ look: 'finding' as const, text: 'The format check has a finding' }] : []),
   ];
@@ -442,7 +445,7 @@ export function StatusBar({ sheet, plan }: { sheet: FlowsheetSheet; plan: Plan }
   return (
     <div className="h-7 shrink-0 border-t border-line bg-surface-1 px-3 flex items-center gap-4 text-[12px] text-ink-soft whitespace-nowrap overflow-hidden" data-testid="sheet-status">
       <span>
-        {s.scope.loop ? `${plural(shown, 'unit')} on this loop, ` : s.scope.area !== null ? `${plural(shown, 'unit')} here, ` : ''}
+        {s.scope.loop ? `${plural(shown, 'unit')} drawn here, ` : s.scope.area !== null ? `${plural(shown, 'unit')} here, ` : ''}
         {plural(sheet.units.length, 'unit')} and {plural(sheet.streams.length, 'stream')} in the plant
       </span>
       {sheet.recycles.length > 0 && <span className="hidden lg:inline">{plural(sheet.recycles.length, 'recycle')}</span>}

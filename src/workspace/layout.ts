@@ -58,6 +58,8 @@ export interface Layout {
 }
 
 const TRACK = 13;
+/** A step in a pipe shorter than this reads as a break. */
+const STEP = 24;
 const PORT_GAP = 13;
 const ROW_GAP = 30;
 /** Between groups of units that nothing joins. */
@@ -152,6 +154,39 @@ function tracks(spans: { lo: number; hi: number; key: number }[], clear = 6): { 
   return { of, count: held.length };
 }
 
+/** A vertical run between two columns, with the heights at which its pipe comes from the left and leaves to the right. */
+type Run = { lo: number; hi: number; key: number; left: number[]; right: number[]; set: (t: number) => void };
+
+/**
+ * A track for each run between two columns. Runs stand in the order that crosses fewest pipes, and one that would cross
+ * another from a shared track, or run along its line, takes a track of its own.
+ */
+function turns(runs: Run[], clear = 6): { of: number[]; count: number } {
+  const within = (y: number, r: Run) => y > r.lo + 0.5 && y < r.hi - 0.5;
+  const cost = (a: Run, b: Run) =>
+    a.right.filter((y) => within(y, b)).length + b.left.filter((y) => within(y, a)).length
+    + 3 * a.right.filter((y) => b.left.some((z) => Math.abs(y - z) < 4)).length;
+  const order = runs.map((_, i) => i).sort((a, b) => runs[a].key - runs[b].key || runs[a].lo - runs[b].lo);
+  for (let moved = true; moved; ) {
+    moved = false;
+    for (let i = 1; i < order.length; i++) {
+      const [a, b] = [runs[order[i - 1]], runs[order[i]]];
+      if (cost(b, a) < cost(a, b)) {
+        [order[i - 1], order[i]] = [order[i], order[i - 1]];
+        moved = true;
+      }
+    }
+  }
+  const of = new Array<number>(runs.length).fill(0);
+  order.forEach((q, i) => {
+    for (const p of order.slice(0, i)) {
+      const [a, b] = [runs[p], runs[q]];
+      if ((b.hi + clear >= a.lo && b.lo - clear <= a.hi) || cost(a, b) !== cost(b, a)) of[q] = Math.max(of[q], of[p] + 1);
+    }
+  });
+  return { of, count: Math.max(-1, ...of) + 1 };
+}
+
 const crossings = (pairs: [number, number][]): number => {
   let n = 0;
   for (let i = 0; i < pairs.length; i++)
@@ -175,8 +210,8 @@ export function tidy(points: Pt[]): Pt[] {
 
 /**
  * One drawing. Units that pipes join form a group with columns of its own, and the groups are set out together in
- * the shape nearest `aspect`. `ported` keeps every group that reaches the drawing's edges in one stack, so its ties
- * run out to the edge past nothing.
+ * the shape nearest `aspect`. `ported` keeps every group that reaches the drawing's edges in one stack with nothing beside
+ * it, so its ties run out to the edge past nothing.
  */
 export function layered(nodes: LayoutNode[], edges: LayoutEdge[], opts: { aspect: number; ported?: boolean }): Layout {
   const root = new Map(nodes.map((n) => [n.id, n.id]));
@@ -193,7 +228,10 @@ export function layered(nodes: LayoutNode[], edges: LayoutEdge[], opts: { aspect
   for (const n of nodes) groups.set(find(n.id), [...(groups.get(find(n.id)) ?? []), n]);
   const laid = [...groups.values()].map((g) => columns(g, edges));
   if (laid.length === 1) return laid[0];
-  const at = pack(laid, opts.aspect);
+  // The stack with ties keeps both sides clear for them, and the rest stands under it.
+  const first = tied.length ? [...groups.keys()].indexOf(find(tied[0].id)) : -1;
+  const below = pack(laid.filter((_, i) => i !== first), opts.aspect);
+  const at = first < 0 ? below : laid.map((_, i) => (i === first ? { x: 0, y: 0 } : { x: below[i > first ? i - 1 : i].x, y: below[i > first ? i - 1 : i].y + laid[first].h + GROUP_GAP }));
   const out: Layout = { boxes: new Map(), routes: new Map(), w: 0, h: 0 };
   laid.forEach((l, i) => {
     const { x, y } = at[i];
@@ -395,11 +433,17 @@ function columns(nodes: LayoutNode[], edgesIn: LayoutEdge[]): Layout {
   }
 
   // A long pipe's bends brought to one height where every column has the room.
-  const room = (it: Item, y: number) => {
+  /** The heights a bend may stand at between its neighbours. */
+  const span = (it: Item): [number, number] => {
     const col = cols[it.layer];
     const above = col[it.order - 1];
     const below = col[it.order + 1];
-    return (!above || y >= above.y + above.h + gapOf(above, it) - 6) && (!below || y + it.h <= below.y - gapOf(it, below) + 6);
+    return [above ? above.y + above.h + gapOf(above, it) - 6 : -Infinity, below ? below.y - gapOf(it, below) + 6 - it.h : Infinity];
+  };
+  /** The height nearest `y` that every one of these bends may take, or null where they share none. */
+  const shared = (list: Item[], y: number): number | null => {
+    const [lo, hi] = list.map(span).reduce(([a, b], [c, d]) => [Math.max(a, c), Math.min(b, d)], [-Infinity, Infinity]);
+    return lo <= hi ? Math.min(hi, Math.max(lo, y)) : null;
   };
   for (let pass = 0; pass < 3; pass++)
     for (const list of [...chain.values()].sort((a, b) => b.length - a.length)) {
@@ -408,12 +452,13 @@ function columns(nodes: LayoutNode[], edgesIn: LayoutEdge[]): Layout {
       const ends = [mid(list[0].a), mid(list[list.length - 1].b)].map((y) => y - 3);
       const tries = [...ends, ...bends.map((b) => b.y)];
       const score = (y: number) => tries.reduce((n, t) => n + Math.abs(t - y), 0);
-      const y = tries.filter((t) => bends.every((b) => room(b, t))).sort((a, b) => score(a) - score(b))[0];
+      const y = tries.map((t) => shared(bends, t)).filter((t) => t !== null).sort((a, b) => score(a) - score(b))[0];
       if (y !== undefined) for (const b of bends) b.y = y;
       else
         for (let i = 1; i < bends.length; i++) {
-          if (room(bends[i], bends[i - 1].y)) bends[i].y = bends[i - 1].y;
-          else if (room(bends[i - 1], bends[i].y)) bends[i - 1].y = bends[i].y;
+          const two = [bends[i - 1], bends[i]];
+          const at = shared(two, bends[i - 1].y);
+          if (at !== null) for (const b of two) b.y = at;
         }
     }
 
@@ -443,19 +488,47 @@ function columns(nodes: LayoutNode[], edgesIn: LayoutEdge[]): Layout {
     backOut.set(e.from, [...(backOut.get(e.from) ?? []), e]);
     backIn.set(e.to, [...(backIn.get(e.to) ?? []), e]);
   }
-  for (const col of cols)
-    for (const it of col) {
-      spread(it, segOut.get(it) ?? [], 'ya', backOut.get(it.id)?.length ?? 0);
-      spread(it, segIn.get(it) ?? [], 'yb', backIn.get(it.id)?.length ?? 0);
+  const ports = () => {
+    for (const col of cols)
+      for (const it of col) {
+        spread(it, segOut.get(it) ?? [], 'ya', backOut.get(it.id)?.length ?? 0);
+        spread(it, segIn.get(it) ?? [], 'yb', backIn.get(it.id)?.length ?? 0);
+      }
+    // A near-level run is made level by moving the end that has room.
+    for (const s of segs) {
+      const d = s.yb - s.ya;
+      if (d === 0 || Math.abs(d) > 30) continue;
+      const free = (it: Item, list: Seg[] | undefined, y: number, n: number) =>
+        !!it.node && list?.length === 1 && !n && y >= it.y + it.node.band[0] && y <= it.y + it.node.band[1];
+      if (free(s.b, segIn.get(s.b), s.ya, backIn.get(s.b.id)?.length ?? 0)) s.yb = s.ya;
+      else if (free(s.a, segOut.get(s.a), s.yb, backOut.get(s.a.id)?.length ?? 0)) s.ya = s.yb;
     }
-  // A near-level run is made level by moving the end that has room.
-  for (const s of segs) {
-    const d = s.yb - s.ya;
-    if (d === 0 || Math.abs(d) > 30) continue;
-    const free = (it: Item, list: Seg[] | undefined, y: number, n: number) =>
-      !!it.node && list?.length === 1 && !n && y >= it.y + it.node.band[0] && y <= it.y + it.node.band[1];
-    if (free(s.b, segIn.get(s.b), s.ya, backIn.get(s.b.id)?.length ?? 0)) s.yb = s.ya;
-    else if (free(s.a, segOut.get(s.a), s.yb, backOut.get(s.a.id)?.length ?? 0)) s.ya = s.yb;
+  };
+  ports();
+  // A pipe that steps by a few pixels reads as a broken one where others cross it. A unit or a run of bends that has the
+  // room moves to take such a step out, as long as the drawing then holds fewer of them.
+  const steps = () => segs.reduce((n, s) => n + (Math.abs(s.yb - s.ya) > 0.5 && Math.abs(s.yb - s.ya) < STEP ? (s.edge.main ? 3 : 1) : 0), 0);
+  let held = steps();
+  for (let pass = 0; pass < 4 && held; pass++) {
+    const was = held;
+    for (const s of segs) {
+      const d = s.yb - s.ya;
+      if (Math.abs(d) <= 0.5 || Math.abs(d) >= STEP) continue;
+      const bends = chain.get(s.edge.id)!.slice(0, -1).map((x) => x.b);
+      for (const [move, by] of [[[s.a], d], [[s.b], -d], [bends, d], [bends, -d]] as [Item[], number][]) {
+        if (!move.length || move.some((it) => { const [lo, hi] = span(it); return it.y + by < lo || it.y + by > hi; })) continue;
+        for (const it of move) it.y += by;
+        ports();
+        const now = steps();
+        if (now < held) {
+          held = now;
+          break;
+        }
+        for (const it of move) it.y -= by;
+        ports();
+      }
+    }
+    if (held === was) break;
   }
   const backPort = (e: LayoutEdge, side: 'out' | 'in') => {
     const it = items.get(side === 'out' ? e.from : e.to)!;
@@ -485,20 +558,19 @@ function columns(nodes: LayoutNode[], edgesIn: LayoutEdge[]): Layout {
 
   // ── a track for each vertical run in the gap between columns ──
   const width = cols.map((c) => Math.max(0, ...c.filter((it) => it.node).map((it) => it.node!.w)));
-  type Run = { lo: number; hi: number; key: number; set: (t: number) => void };
   const gaps: Run[][] = Array.from({ length: last + 2 }, () => []);
-  for (const s of segs) if (Math.abs(s.ya - s.yb) > 0.5) gaps[s.b.layer].push({ lo: Math.min(s.ya, s.yb), hi: Math.max(s.ya, s.yb), key: s.yb > s.ya ? 1e5 - s.ya : 2e5 + s.ya, set: (t) => (s.x = t) });
+  for (const s of segs) if (Math.abs(s.ya - s.yb) > 0.5) gaps[s.b.layer].push({ lo: Math.min(s.ya, s.yb), hi: Math.max(s.ya, s.yb), key: s.yb > s.ya ? 1e5 - s.ya : 2e5 + s.ya, left: [s.ya], right: [s.yb], set: (t) => (s.x = t) });
   const backX = backs.map(() => ({ out: 0, in: 0 }));
   backs.forEach((e, i) => {
     const yo = backPort(e, 'out');
     const yi = backPort(e, 'in');
-    gaps[items.get(e.from)!.layer + 1].push({ lo: laneY(i), hi: yo, key: 0, set: (t) => (backX[i].out = t) });
-    gaps[items.get(e.to)!.layer].push({ lo: laneY(i), hi: yi, key: 9e5, set: (t) => (backX[i].in = t) });
+    gaps[items.get(e.from)!.layer + 1].push({ lo: laneY(i), hi: yo, key: 0, left: [laneY(i), yo], right: [], set: (t) => (backX[i].out = t) });
+    gaps[items.get(e.to)!.layer].push({ lo: laneY(i), hi: yi, key: 9e5, left: [], right: [laneY(i), yi], set: (t) => (backX[i].in = t) });
   });
   const colX: number[] = [];
   let x = 0;
   for (let l = 0; l <= last + 1; l++) {
-    const t = tracks(gaps[l]);
+    const t = turns(gaps[l]);
     const room = t.count * TRACK;
     const gap = l === 0 ? (t.count ? room + 26 : 0) : l === last + 1 ? (t.count ? room + 26 : 0) : Math.max(COL_GAP, room + 34);
     const first = x + (gap - room) / 2 + TRACK / 2;

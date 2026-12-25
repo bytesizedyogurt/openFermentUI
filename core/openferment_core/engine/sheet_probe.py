@@ -7,6 +7,7 @@ it named in `loop`, whatever else joins them. Two equal numbers are never a rela
 """
 from __future__ import annotations
 
+import re
 from collections import deque
 
 from ..models import (ProbeBranch, ProbeEnd, ProbeFollowUp, ProbeLoop, ProbePath, ProbeQuantity, ProbeResult, ProbeShared)
@@ -161,11 +162,12 @@ def _shared_utilities(read: Read, a: str, b: str) -> list[ProbeShared]:
         parts = []
         for u in (ua, ub):
             q = said(abs(u.heat[agent]), "kJ/hr")
-            parts.append(f"{u.id} supplies {q} of it" if agent in u.supplies else
+            parts.append(f"{u.id} supplies {q} of it" if agent in u.supplies else f"heat integration in {u.id} saves {q} of it" if agent in u.saves else
                          f"{u.id} takes {q} of heat from it" if u.heat[agent] > 0 else f"{u.id} gives {q} of heat to it")
         if makers and a not in makers and b not in makers:
             parts.append(f"{_listed(makers)} suppl{'ies' if len(makers) == 1 else 'y'} it")
-        out.append(_utility(read, agent, f"{'; '.join(parts)}. The file writes {name} as a duty on each unit and draws no pipe for it."))
+        said_so = re.sub("^heat", "Heat", "; ".join(parts))
+        out.append(_utility(read, agent, f"{said_so}. The file writes {name} as a duty on each unit and draws no pipe for it."))
     for agent in read.power_agents:
         refs = [next((r for r in (f"unit:{u}:utility.{agent}", f"unit:{u}:utility.{agent} (produced)")
                       if r in read.values and number(read.values[r].value)), None) for u in (a, b)]
@@ -180,7 +182,7 @@ def _shared_utilities(read: Read, a: str, b: str) -> list[ProbeShared]:
 
 def _shared_inputs(read: Read, a: Resolved, b: Resolved) -> list[ProbeShared]:
     """What the traces of two values both rest on: run parameters, and values
-    of the record that enter both. Read from the traces, never from equal numbers."""
+    of the record that enter both, as the traces name them."""
     if not (_is_value(a) and _is_value(b)):
         return []
     out = []
@@ -288,8 +290,9 @@ def _beside_loop(read: Read, graph: _Graph, loop: Loop, other: Resolved, nodes: 
                 "words": f"{role_of(loop, one)}. {role_of(second, one)}." + (f" {len(both)} units stand on both." if len(both) > 1 else "") + f" {PIPES}"}
     units = {n[5:] for n in nodes if n.startswith("unit:")}
     on = sorted(units & loop.members)
+    savers = {u.id for u, _ in loop.saving}
     if len(units) == 1 and len(nodes) == 1 and on:
-        verb = "supplies" if any(u.id == on[0] for u in loop.makers) else "draws on"
+        verb = "supplies" if any(u.id == on[0] for u in loop.makers) else "takes load off" if on[0] in savers else "draws on"
         shown = loop.shown
         return {"relation": "shared", "title": f"{on[0]} {verb} the {said_so}", "words": f"{role_of(loop, on[0])}. {PIPES}",
                 "shared": [_utility(read, loop.agent, f"{role_of(loop, on[0])}. {PIPES}")],

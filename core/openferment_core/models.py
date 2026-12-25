@@ -4481,13 +4481,16 @@ class LoopUser(BaseModel):
     writes on it, under its own ref; `share` its part of the loop's counted
     load, null for a unit the supplier's total leaves out (`counted` false,
     `words` saying so); `flow` the agent it circulates, where the record
-    gives the loop's flow back."""
+    gives the loop's flow back. A unit that `saves` passes heat between the
+    plant's own streams: its duty is taken off the load, and it has no
+    share and no flow."""
 
     unitId: str
     duty: SheetValue
     share: float | None = None
     flow: SheetValue | None = None
     counted: bool = True
+    saves: bool = False
     words: str | None = None
 
 
@@ -6074,11 +6077,15 @@ class RunbookLock(BaseModel):
 
 
 class PinCamera(BaseModel):
-    """Where a sheet was looked at from: its offset and its scale."""
+    """Where a sheet was looked at from: its offset and its scale, the size of
+    the drawing they were taken over (`of`, which a window of another shape
+    changes), and whether the drawing was fitted `whole`."""
 
     x: float
     y: float
     k: float
+    of: str | None = None
+    whole: bool | None = None
 
 
 class Pin(BaseModel):

@@ -8,8 +8,9 @@ import { searchLiterature, type SearchResponse } from '@/lib/literature';
 import type { FlowsheetSheet, SheetValue, ValueTrace } from '@/lib/sheet';
 import { cx } from '@/components/ui';
 import { Actions, Reading, Section, ShareBar, passageAt, refWords, valueAt } from './bits';
-import { ChangeEditor } from './ChangeEditor';
-import { midway, num, prettyUnit, showValue } from './format';
+import { ChangeEditor, Inputless } from './ChangeEditor';
+import { midway, num, prettyUnit, putIn, showValue } from './format';
+import { inSentence } from './held';
 import { outside, wholeFor } from './graph';
 import { PanelHead, TITLE, headOf } from './Head';
 import { inputName, settable } from './inputs';
@@ -27,6 +28,8 @@ const STANDING: Record<ValueTrace['standing'], string> = {
 /** The question a person asks of a value, from what the record calls it. */
 function questionOf(label: string, v: SheetValue | undefined, given: boolean): string {
   if (given || typeof v?.value === 'string' || typeof v?.value === 'boolean') return typeof v?.value === 'number' ? `What sets this ${midway(label)}?` : `What sets “${label}”?`;
+  const saved = /^(.*) saved by heat integration$/.exec(label);
+  if (saved) return `Why is this much ${midway(saved[1])} saved?`;
   const agent = /^(.*) (?:used|produced|supplied to the site)$/.exec(label);
   if (agent) return `Why this much ${midway(agent[1])}?`;
   if (/duty$/i.test(label)) return 'Why this duty?';
@@ -74,6 +77,13 @@ export function TracePanel({ sheet }: { sheet: FlowsheetSheet }) {
   );
 }
 
+/** From a number on the sheet to its row in the panel, which takes the focus and so lights both. */
+export function toRow(n: number) {
+  useSheet.getState().set({ side: 'inspector', sideOpen: true, mark: n });
+  // The panel may be on its way in.
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-testid="trace-row"][data-n="${n}"]`)?.focus()));
+}
+
 /** Brings a contributor into sight and leaves the open question where it is; one outside the open view opens its area. */
 function locate(sheet: FlowsheetSheet, target: string) {
   const s = useSheet.getState();
@@ -98,7 +108,7 @@ function Contributor({ c, sheet }: { c: ValueTrace['contributors'][number]; shee
   const [, tag, said] = /^(\S+): (.+)$/.exec(c.label) ?? [null, null, c.label];
   const name = (said.charAt(0).toUpperCase() + said.slice(1)).replace(/_/g, ' ');
   const target = c.target;
-  const point = (on: boolean) => () => target && s.set({ pointed: on ? [target] : [] });
+  const point = (on: boolean) => () => target && s.set({ pointed: on ? [target] : [], mark: on ? c.n ?? null : null });
   return (
     <li className="relative border-b border-line last:border-0 group">
       <button
@@ -112,6 +122,8 @@ function Contributor({ c, sheet }: { c: ValueTrace['contributors'][number]; shee
         onBlur={point(false)}
         title={target ? `Show ${tag ?? name} on the sheet` : undefined}
         data-testid="trace-row"
+        data-n={c.n}
+        data-lit={c.n !== null && s.mark === c.n}
       >
         {c.n !== null ? <Marker n={c.n} away={at.length > 0} /> : <BookOpen size={16} className="text-ink-soft justify-self-center" aria-hidden />}
         <span className="min-w-0">
@@ -155,11 +167,12 @@ function Sum({ terms }: { terms: Term[] }) {
 
 function Relation({ trace }: { trace: ValueTrace }) {
   const eq = trace.equation!;
+  const units = useSheet((s) => s.units);
   const terms = termsOf(trace);
   return (
     <div className="mt-3 rounded-lg bg-surface-0 px-3.5 py-3" data-testid="trace-equation">
       <div className="font-num text-[13px] leading-[19px] text-ink-soft break-words">{eq.text}</div>
-      <div className="mt-1">{terms ? <Sum terms={terms} /> : <div className="font-num text-[13px] leading-[19px] break-words">{eq.substituted.replace(/(^|[\s(])-(?=\d)/g, '$1−').replace(/kJ\/hr/g, 'kJ/h')}</div>}</div>
+      <div className="mt-1">{terms ? <Sum terms={terms} /> : <div className="font-num text-[13px] leading-[19px] break-words">{putIn(eq.substituted, units)}</div>}</div>
       <div className="mt-1 text-[27px] leading-[34px] tracking-[-0.01em]" data-testid="trace-value">
         <Reading v={{ value: eq.result, unit: eq.resultUnit, ref: trace.ref, label: trace.label }} strong />
       </div>
@@ -224,9 +237,9 @@ function Body({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet }) {
             {trace.alternates.map((a) => (
               <div key={a.text} className="text-[12.5px] leading-[19px] mb-2">
                 <div className="font-num">{a.text}</div>
-                <div className="font-num text-ink-soft break-words">{a.substituted}</div>
+                <div className="font-num text-ink-soft break-words">{putIn(a.substituted, s.units)}</div>
                 <div>
-                  Gives <Reading v={{ value: a.result, unit: a.resultUnit, label: trace.label }} />, {num(Math.abs(a.residual) * 100, 2)} % from the recorded value. {a.words}
+                  Gives <Reading v={{ value: a.result, unit: a.resultUnit, label: trace.label }} />{trace.value === 0 ? (a.result === 0 ? '' : ', where the record says 0') : `, ${num(Math.abs(a.residual) * 100, 2)} % from the recorded value`}. {a.words}
                 </div>
               </div>
             ))}
@@ -268,6 +281,7 @@ function TryChange({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet 
   const inputs = options.filter((x) => x.relation === 'input');
   const near = options.filter((x) => x.relation !== 'input');
   if (!sheet.runnable) return null;
+  if (!s.report && s.reportProblem && trace.settable.length) return <div className="mt-3"><Inputless /></div>;
   if (!options.length) return null;
   // An input's own trace shows it already, so its one entry adds a line only once a draft changes it.
   const itself = inputs.length === 1 && valueAt(sheet, trace.ref)?.settable === inputs[0].key && !draft?.changes.some((c) => c.key === inputs[0].key);
@@ -297,7 +311,7 @@ function TryChange({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet 
         </>
       )}
       {draft && draft.changes.length > 0 && !editing && (
-        <button type="button" className="btn btn-sm mt-1" onClick={() => s.set({ reviewing: true })}>
+        <button type="button" className="btn btn-sm mt-1" onClick={() => s.set({ reviewing: true })} data-testid="review-draft-here">
           Review the draft ({draft.changes.length})
         </button>
       )}
@@ -414,7 +428,7 @@ function Gap({ trace, words, query }: { trace: ValueTrace; words: string; query:
                 <button
                   type="button"
                   className="btn btn-sm ml-auto"
-                  onClick={() => keepNow('pin', { refs: [trace.ref], trace: trace.ref, question: words, excerpt: r.text.slice(0, 1200), note: r.title || r.documentId, documentId: r.documentId, passageId: r.passageId, title: `A source for ${trace.label.toLowerCase()}` })}
+                  onClick={() => keepNow('pin', { refs: [trace.ref], trace: trace.ref, question: words, excerpt: r.text.slice(0, 1200), note: r.title || r.documentId, documentId: r.documentId, passageId: r.passageId, title: `A source for ${inSentence(trace.label)}` })}
                 >
                   Keep beside
                 </button>

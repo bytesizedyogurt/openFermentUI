@@ -152,7 +152,8 @@ def test_a_chemicals_missing_run_changes_an_input_behind_the_stream_the_trace_na
     _, rid = made(price=0.06)
     got = ask(rid, "component:Two")
     # J1 stands below the duty and carries it too; X1 fills the stream the trace of the duty names
-    assert got.missing.startswith("No input of the run sets how much Two there is.") and "X1" in got.missing and "J1" not in got.missing
+    assert got.missing.startswith("A run with an input behind it changed alone") and "X1" in got.missing and "J1" not in got.missing
+    assert "No input of the run sets how much of it there is" in got.steps[2].words
 
 
 def test_a_component_no_stream_carries_is_excluded_when_every_stream_states_its_composition(toolkit):  # noqa: F811
@@ -428,6 +429,15 @@ def test_a_result_no_run_sets_names_the_input_behind_it(worker):
     assert got.steps[2].standing == "unknown" and "no input of the run" in got.steps[2].words and "X1" in got.missing
 
 
+def test_what_is_missing_asks_for_no_run_the_project_holds(worker):
+    made(E2_T=305.0, X1_dT=6.0)
+    _, rid = made(E2_T=310.0, X1_dT=6.0)
+    # done carries what E2 was told to reach, and the two runs above change that input alone
+    got = ask(rid, "stream:done:enthalpyFlow", "unit:W1:utility.cooling_water")
+    assert got.missing.startswith("The effect of E2's temperature") and "Runs of this project already change that input alone" in got.missing
+    assert ask(rid, "unit:E2:input.T", "unit:W1:utility.cooling_water").verdict.standing == "demonstrated"
+
+
 def test_runs_of_another_project_are_no_evidence(worker, client):  # noqa: F811
     _, one = made(E2_T=302.0)
     assert client.post("/api/projects", json={"id": "elsewhere", "name": "Elsewhere", "by": "A. Reader"}).status_code < 300
@@ -474,6 +484,8 @@ def test_a_file_with_no_run_behind_it_leaves_the_weather_open_and_names_the_miss
     got = ask(kept(plant_for({})), record("c-1", "weather", "Placeholder station"))
     assert got.verdict.standing == "unknown" and rungs(got) == ["unknown"] * 3
     assert "The run that wrote this file" in got.missing and "16.9 °C" in got.lastVerified
+    # Each step is read by itself on a panel, so it names what it speaks of.
+    assert "does not say whether its model read" in got.verdict.words and got.steps[2].words == "Without the inputs behind this file, no two runs can be set side by side here."
 
 
 def test_a_watershed_is_open_when_the_file_states_no_water_drawn(worker):
@@ -518,6 +530,14 @@ def test_a_general_reference_is_no_input_of_a_run(worker, monkeypatch):
     _, rid = made()
     got = ask(rid, "reference:placeholder")
     assert got.verdict.standing == "excluded" and got.of.label == "A placeholder size" and "the same for every plant" in got.verdict.words
+
+
+def test_the_sun_is_asked_of_as_sunlight_and_weather(worker, monkeypatch):
+    monkeypatch.setitem(scale_references.REFERENCES, "placeholder", SimpleNamespace(label="Sun and a placeholder"))
+    _, rid = made()
+    got = ask(rid, "reference:placeholder")
+    assert got.verdict.standing == "excluded" and got.verdict.title == "No: this run read no sunlight and no weather"
+    assert "none of them names sunlight or weather" in got.steps[1].words
 
 
 # ── the ladder as a whole ───────────────────────────────────────────────

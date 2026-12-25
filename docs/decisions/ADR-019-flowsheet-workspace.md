@@ -37,7 +37,7 @@ Option 3.
   pin, a link and a question to Postdoc.
 - **The sheet is the project's address.** `/p/:project` opens the sheet; the page of conversations
   and the live trace moves to `/overview`. A plant of more than twenty-four units with areas of its
-  own opens grouped by area; an area opens alone, and "Show every unit" draws the whole.
+  own opens grouped by area; an area opens alone, and "Every unit" draws the whole.
 - **The drawing holds still.** The layout is computed from the record's connections alone, so a value,
   a lens, a selection or a run of the same plant moves nothing. A fitted drawing follows the window
   and grows back when a drawer leaves; a camera a person has moved stays where they put it.

@@ -1,35 +1,14 @@
 // What stands round a plant, kept by a person from a source they name: its site, a district, a city, a watershed, the
-// weather, a region (the project's rows of kind `contexts`, core/openferment_core/project_state.py). A record goes to
-// this project's own service and to nowhere else, and no run reads one.
-//
-// Written by hand to the service's `ContextRecord` until the lead regenerates src/api/types.gen.ts: generated once the
-// service's types land.
-export type ContextKind = 'site' | 'district' | 'city' | 'watershed' | 'weather' | 'region';
+// weather, a region (the project's rows of kind `contexts`, core/openferment_core/project_state.py). A record stays with
+// this project's own service, and no run reads one.
+import type { components } from '@/api/types.gen';
+import { readNumber } from './numbers';
 
-export interface ContextReading {
-  label: string;
-  value: number;
-  unit: string;
-  period?: string | null;
-}
+type S = components['schemas'];
 
-export interface ContextRecord {
-  id: string;
-  kind: ContextKind;
-  name: string;
-  span?: { value: number; unit: string } | null;
-  latitude?: number | null;
-  longitude?: number | null;
-  source: string;
-  sourceUrl?: string | null;
-  date?: string | null;
-  scope?: string | null;
-  readings?: ContextReading[];
-  note?: string | null;
-  standing: 'verified' | 'assumed';
-  by: string;
-  at: string;
-}
+export type ContextRecord = S['ContextRecord'];
+export type ContextReading = S['ContextReading'];
+export type ContextKind = ContextRecord['kind'];
 
 export const KINDS: { id: ContextKind; label: string }[] = [
   { id: 'site', label: 'The plant’s site' },
@@ -82,12 +61,6 @@ export const draftFrom = (r: ContextRecord): ContextDraft => ({
   standing: r.standing,
   readings: (r.readings ?? []).map((x) => ({ label: x.label, value: String(x.value), unit: x.unit, period: x.period ?? '' })),
 });
-
-/** A number as a person types one; NaN when it is none. A comma groups thousands and a true minus reads as one. */
-export const readNumber = (text: string): number => {
-  const t = text.trim().replace(/−/g, '-').replace(/,(?=\d{3}(\D|$))/g, '');
-  return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t) ? Number(t) : NaN;
-};
 
 export type DraftField = 'name' | 'span' | 'latitude' | 'longitude' | 'source' | 'sourceUrl' | 'standing' | 'readings';
 

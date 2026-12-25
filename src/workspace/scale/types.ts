@@ -51,6 +51,12 @@ export interface Schematic {
   go: (stopId: string) => void;
 }
 
+export interface Near {
+  x: number;
+  y: number;
+  beyond: boolean;
+}
+
 /** How one kind of view is drawn: to scale, or as a schematic. */
 export interface ScaleViewSpec {
   metric?: (p: Metric) => ReactElement;
@@ -60,6 +66,9 @@ export interface ScaleViewSpec {
   /** The point a closer view grows from, in this view's metres. Left out, the origin; null where any place in
    *  the view will do, as the standard air stands over any place on Earth. */
   focusFor?: (stop: ScaleStop) => { x: number; y: number } | null;
+  /** The nearest place to `from` that a closer view may also grow from, where it has many: a wall runs all round its shell.
+   *  `beyond` says that `from` lies on bare paper, outside everything the view draws to a size. */
+  nearFor?: (stop: ScaleStop, from: { x: number; y: number }) => Near | null;
   /** Views that name one world draw in one set of coordinates, so going between them is one unbroken zoom and the camera
    *  carries over: a column's shell, trays and wall. */
   world?: string | ((stop: ScaleStop) => string | null);

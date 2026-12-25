@@ -133,6 +133,29 @@ export function frameWall(w: World): ScaleCam {
 /** The shell a closer look goes into: the first with trays and a wall, else with a wall. */
 export const mainShell = (w: World): Shell => w.shells.find((s) => s.trays.length > 0 && s.wall) ?? w.shells.find((s) => s.wall) ?? w.shells.find((s) => s.trays.length > 0) ?? w.shells[0];
 
+/** The spot in the metal of the shells nearest a place, on either side and at any height, and whether that place lies outside
+ *  every shell. */
+export function nearestWall(w: World, from: { x: number; up: number }): { x: number; up: number; beyond: boolean } {
+  const within = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+  const walled = w.shells.filter((s) => s.wall);
+  let best = { x: 0, up: 0, far: Infinity };
+  let beyond = true;
+  for (const s of w.shells) {
+    const t = s.wall ?? 0;
+    // `out` is the way from the axis to the wall, `along` the way the axis runs.
+    const [out, along] = s.lying ? [from.up - s.up, from.x - s.x] : [from.x - s.x, from.up - s.up];
+    const [lo, hi] = s.lying ? [-s.length / 2, s.length / 2] : [0, s.length];
+    if (Math.abs(out) <= s.radius + t && along >= lo && along <= hi) beyond = false;
+    if (walled.length && !s.wall) continue;
+    const o = (out < 0 ? -1 : 1) * within(Math.abs(out), s.radius, s.radius + t);
+    const a = within(along, lo, hi);
+    const at = s.lying ? { x: s.x + a, up: s.up + o } : { x: s.x + o, up: s.up + a };
+    const far = Math.hypot(at.x - from.x, at.up - from.up);
+    if (far < best.far) best = { ...at, far };
+  }
+  return { x: best.x, up: best.up, beyond };
+}
+
 /** The spot between the two trays nearest the middle of the shell, by the wall a closer look goes into. */
 export function wallSpot(s: Shell): { x: number; up: number } {
   if (s.lying) return { x: s.x, up: s.up + s.radius };

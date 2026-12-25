@@ -3,7 +3,9 @@
  * the built app, in Chromium, against a real service that serves dist/ on
  * loopback and holds a project the proof has filled (scripts/prove.py step 9
  * starts it): Home → the project on its sheet, its overview → the run's record on the sheet, a
- * value traced, two units probed, a change drafted (ADR-019) → a document pasted in and searched → a run's
+ * value traced, two units probed, a change drafted (ADR-019) → a duty pinned
+ * and looked at from outside and from within, its cooling loop drawn, and an
+ * alternative run and compared on the drawing (scripts/walk-view.ts, ADR-020) → a document pasted in and searched → a run's
  * report and its SFF graph → a scenario begun from the run → the plants Studies
  * offers to run → the project's SFF flowsheets → the catalogues screen, where
  * the person keeps a placeholder strain, edits it, takes in a file naming it
@@ -51,6 +53,7 @@ import type { Override } from '../src/lib/params';
 import type { ProjectState } from '../src/lib/projectState';
 import type { DepositionReading, RunReport } from '../src/lib/studies';
 import type { Protocol } from '../src/lib/protocols';
+import { walkView } from './walk-view';
 
 const env = (name: string): string => {
   const v = process.env[name]?.trim();
@@ -233,6 +236,8 @@ async function main(): Promise<void> {
     await page.getByTestId('draft-review').waitFor();
     return `${closed ? `${closed} areas, one opened; ` : ''}a value traced; “${relation}” probed; a proposal drafted, its run left to a person`;
   });
+
+  await walkView({ page, origin: ORIGIN, project: PROJECT, record: `run-${RUN}`, step, runTimeout: RUN_TIMEOUT });
 
   await step('Ingest', async () => {
     await at(page, '/intake/ingest');

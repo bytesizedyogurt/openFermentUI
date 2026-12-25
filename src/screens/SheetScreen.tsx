@@ -15,6 +15,7 @@ import { DraftReview } from '@/workspace/DraftReview';
 import { follow, neighbours, realRef } from '@/workspace/graph';
 import { HeldPin } from '@/workspace/HeldPin';
 import { Inspector } from '@/workspace/Inspector';
+import { useStepFocus } from '@/workspace/keepFocus';
 import { lensView, lensesOf } from '@/workspace/lens';
 import { diffsOf, marksOf } from '@/workspace/marks';
 import { PinsDrawer, RunsDrawer, SourcesDrawer, StreamsDrawer, drawerHeight } from '@/workspace/Panels';
@@ -25,7 +26,7 @@ import { ScaleDoor } from '@/workspace/scale/Door';
 import { StopPanel } from '@/workspace/scale/StopPanel';
 import { useScale } from '@/workspace/scale/store';
 import { useShape } from '@/workspace/shape';
-import { changedInputs, draftOf, exists, scopeKey, useSheet } from '@/workspace/state';
+import { changedInputs, draftOf, exists, useSheet } from '@/workspace/state';
 
 const NO_CHANGES: never[] = [];
 
@@ -83,7 +84,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   }, [sheet === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Every run of a plant is set out alike, so two of them compare in place.
-  const shape = useShape(`${sheet?.plant ? `${sheet.plant}/${sheet.configuration}` : sheet?.recordId}/${scopeKey(s.scope)}`, size, size.beside, size.w > 0);
+  const shape = useShape(size, size.beside, size.w > 0);
   const plan = useMemo(() => (sheet ? planOf(sheet, s.scope, shape) : null), [sheet, s.scope, shape]);
   const areas = useMemo(() => new Map(sheet?.units.flatMap((u) => (u.area ? [[u.id, u.area] as const] : [])) ?? []), [sheet]);
   const pinned = useMemo(() => new Set(pins.filter((p) => p.flowsheetId === sheet?.recordId).flatMap((p) => p.refs.flatMap((r) => [targetOf(r) ?? r, r]))), [pins, sheet]);
@@ -104,9 +105,16 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   const width = size.w - left;
   const tight = width < 760;
   const folded = width < 940 || under > 0;
-  const top = titleRoom(width, !!sheet && (!sheet.runnable || (!s.compare && !!draft?.changes.length)));
+  const top = titleRoom(width, !!sheet && (!sheet.runnable || (!s.compare && !!draft?.changes.length && (!s.sideOpen || s.reviewing))));
   const free: Insets = useMemo(() => ({ top, right, bottom, left }), [top, right, bottom, left]);
   const handle = useCallback((h: CanvasHandle) => setCanvas(h), []);
+
+  // What the side panel holds: another step is a panel of its own, read from its top.
+  const comparing = !!s.compare && !s.value && !s.probing && s.tool !== 'probe';
+  const reading = `${sheet?.recordId}/${s.probing ? `${s.probing.a}/${s.probing.b}` : (s.value ?? s.sel ?? '')}`;
+  const step = s.side === 'postdoc' ? 'postdoc' : writing ? 'writing' : scaled ? `scale/${scaled}` : s.reviewing ? `review/${sheet?.recordId}` : comparing ? 'compare' : reading;
+  const panel = useRef<HTMLDivElement>(null);
+  useStepFocus(panel, step, s.value);
 
   // Keys belong to the sheet while nobody is typing and nothing stands over it.
   const canvasRef = useRef(canvas);
@@ -117,9 +125,9 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       if (e.defaultPrevented || e.altKey) return;
       if (el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)) return;
       if (e.metaKey || e.ctrlKey) {
-        // Undo and redo belong to the draft of the run on the sheet.
+        // Undo and redo belong to the draft of the run on the sheet, and a comparison shows none.
         const st = useSheet.getState();
-        if (e.key.toLowerCase() !== 'z' || !draftOf(st)) return;
+        if (e.key.toLowerCase() !== 'z' || st.compare || !draftOf(st)) return;
         (e.shiftKey ? st.redo : st.undo)();
         e.preventDefault();
         return;
@@ -241,7 +249,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
             </button>
           </div>
           {!s.reviewing && <DraftLine panel />}
-          <div className="flex-1 min-h-0 overflow-y-auto" key={s.side === 'postdoc' ? 'postdoc' : writing ? 'writing' : scaled ? `scale/${scaled}` : s.reviewing ? `review/${sheet.recordId}` : s.compare && !s.value && !s.probing && s.tool !== 'probe' ? 'compare' : `${sheet.recordId}/${s.probing ? `${s.probing.a}/${s.probing.b}` : (s.value ?? s.sel ?? '')}`}>
+          <div className="flex-1 min-h-0 overflow-y-auto !outline-none" key={step} id="sheet-panel" ref={panel} tabIndex={-1}>
             {s.side === 'postdoc' ? (
               <PostdocDock sheet={sheet} />
             ) : writing ? (
@@ -250,7 +258,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
               <StopPanel sheet={sheet} />
             ) : s.reviewing ? (
               <DraftReview />
-            ) : s.compare && !s.value && !s.probing && s.tool !== 'probe' ? (
+            ) : s.compare && comparing ? (
               <ComparePanel key={`${s.compare.base.recordId}/${s.compare.other.recordId}`} />
             ) : (
               <Inspector sheet={sheet} plan={plan} />

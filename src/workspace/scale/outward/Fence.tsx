@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import type { FenceData, FenceStream, FenceUtility } from '@/lib/scales';
 import { INK, LINE, MID, SOFT, VIOLET, wide } from '../inward/ink';
 import type { Schematic } from '../types';
-import { showValue, words } from '../../format';
+import { inUnits, showValue, words } from '../../format';
 import { useSheet } from '../../state';
 import { plantName } from '@/lib/sheet';
 import { cutToFit } from '../words';
@@ -59,10 +59,11 @@ function lay(groups: { side: Side; list: FenceStream[] }[], per: number, pitch: 
 }
 
 export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic) {
-  const d = stop.data as unknown as FenceData;
+  const d = stop.data as FenceData;
   const units = useSheet((s) => s.units);
   const title = useSheet((s) => s.sheet?.title ?? '');
   const here = ladder.stops.find((s) => s.direction === 'here');
+  const closes = d.closure ? inUnits(d.closure.words, units) : '';
   // Words keep one size on the glass however far it is magnified, so a closer look has room for more rows.
   const u = 1 / Math.max(1, zoom);
   const fs = 12.5 * u;
@@ -178,8 +179,8 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
       {d.utilities.length > 0 && <Power list={d.utilities} y={room + 10 * u} w={w} u={u} fs={fs} picked={picked} pick={pick} say={(x) => words(showValue({ value: x.value, unit: x.unit }, units))} />}
       {d.closure && (
         <text x={0} y={size.h - 6 * u} fontSize={fs * 0.96} fill={SOFT}>
-          {d.closure.words.length * fs * 0.5 > w ? d.closure.words.split(/(?<=\.)\s/)[0] : d.closure.words}
-          <title>{d.closure.words}</title>
+          {closes.length * fs * 0.5 > w ? closes.split(/(?<=\.)\s/)[0] : closes}
+          <title>{closes}</title>
         </text>
       )}
     </g>

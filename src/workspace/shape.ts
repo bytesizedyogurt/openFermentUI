@@ -1,5 +1,5 @@
-// The shape a drawing is set out for. The stage's own shape picks it in a few coarse steps, and a drawing keeps the one
-// it was first seen in: a panel that opens beside it, or a window a little wider, moves nothing.
+// The shape a drawing is set out for, picked in a few coarse steps from the window's own shape, the room of a side panel
+// counted in. So a drawing is the same one with a panel open or shut, after a reload, and when a pin brings it back.
 import { useRef } from 'react';
 
 const SHAPES = [0.8, 1.05, 1.4, 1.85, 2.35, 3];
@@ -10,15 +10,12 @@ function shapeOf(size: { w: number; h: number }): number {
   return SHAPES.reduce((a, b) => (Math.abs(Math.log(b / aspect)) < Math.abs(Math.log(a / aspect)) ? b : a));
 }
 
-/** A drawing's shape, held by its key until the window itself changes shape. `beside` is the width of the panel that stands beside the stage. */
-export function useShape(key: string, size: { w: number; h: number }, beside: number, measured: boolean): number {
-  const held = useRef({ window: 0, of: new Map<string, number>() });
-  const now = shapeOf(size);
-  if (!measured) return now;
-  const whole = (size.w + beside) / size.h;
-  if (Math.abs(Math.log(whole / (held.current.window || 1))) > 0.12) held.current = { window: whole, of: new Map() };
-  const kept = held.current.of.get(key);
-  if (kept !== undefined) return kept;
-  held.current.of.set(key, now);
-  return now;
+/** The shape for this window, held until the window changes by more than a little. `beside` is the width of the panel that stands beside the stage. */
+export function useShape(size: { w: number; h: number }, beside: number, measured: boolean): number {
+  const held = useRef({ window: 0, shape: 0 });
+  const whole = { w: size.w + beside, h: size.h };
+  if (!measured) return shapeOf(whole);
+  const ratio = whole.w / whole.h;
+  if (Math.abs(Math.log(ratio / (held.current.window || 1))) > 0.12) held.current = { window: ratio, shape: shapeOf(whole) };
+  return held.current.shape;
 }

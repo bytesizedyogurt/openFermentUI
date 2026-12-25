@@ -29,6 +29,8 @@ interface AskingState {
   answer: { place: Place; turnId: string; ref: string } | null;
   /** Answers that came while the person was looking at something else, the newest last. */
   arrived: Arrived[];
+  /** Words typed elsewhere for the question box, which takes them up as it reads them. */
+  words: string | null;
   set: (patch: Partial<Omit<AskingState, 'set'>>) => void;
 }
 
@@ -39,7 +41,7 @@ export interface Arrived {
   about: string;
 }
 
-const FRESH = { off: [], heldAlone: false, answer: null, arrived: [] };
+const FRESH = { off: [], heldAlone: false, answer: null, arrived: [], words: null };
 export const useAsking = create<AskingState>((set) => ({ ...FRESH, set: (patch) => set(patch) }));
 
 // What a question goes with belongs to one project, and what was taken off one record means nothing on another.
@@ -63,8 +65,11 @@ function viewOnStage(): Attached[] {
   if (!stop) return [];
   const f = stop.features.find((x) => x.key === picked);
   const thing = crossingOf(stop, picked) ?? (f?.ref ? { ref: f.ref, words: f.label } : null);
+  // A calculation's view stands on a value, which goes by the name it has everywhere else on the sheet.
+  const { sheet } = useSheet.getState();
+  const words = stop.ref && sheet && valueAt(sheet, stop.ref) ? named(sheet, stop.ref) : stop.label;
   return [
-    ...(stop.ref ? [{ ref: stop.ref, words: stop.label, role: 'view' as const }] : []),
+    ...(stop.ref ? [{ ref: stop.ref, words, role: 'view' as const }] : []),
     ...(thing?.ref ? [{ ref: thing.ref, words: thing.words, role: 'view' as const }] : []),
   ];
 }
@@ -134,6 +139,9 @@ export function provisional(s: SheetState, held: Held | null, on: Attached[]): T
   };
 }
 
+/** A label as it stands inside a sentence. Earth, the Sun and a place a person named keep their capitals. */
+export const inWords = (x: Pick<Attached, 'ref' | 'words'>): string => (/^(context:|reference:(earth|sun))/.test(x.ref) ? x.words : inSentence(x.words).replace(/^A /, 'a '));
+
 /** Questions that name what is attached, offered for a person to change and send. */
 export function suggest(s: SheetState, on: Attached[]): string[] {
   const sheet = s.sheet;
@@ -160,10 +168,10 @@ export function suggest(s: SheetState, on: Attached[]): string[] {
     const v = valueAt(sheet, other.ref);
     const k = parseRef(other.ref);
     const duty = k?.kind === 'unit' && !k.rest ? sheet.units.find((u) => u.id === k.id)?.duty : null;
-    const [its, one] = [owned(sheet, result.ref), other.role === 'view' ? inSentence(other.words) : owned(sheet, other.ref)];
+    const [its, one] = [owned(sheet, result.ref), other.role === 'view' && !v ? inWords(other) : owned(sheet, other.ref)];
     if (v?.settable) return ['Was this input used?', `What would a change to ${one} do to ${its}?`];
     if (duty?.value) return [`Was ${of(other.words)} duty used to work out ${result.ref.endsWith(':derived.duty') ? of(named(sheet, targetOf(result.ref)!)) : its}?`, `What ties ${other.words} to ${its}?`];
-    return [`Did ${one} affect ${its} in this run?`, `What ties ${one} to ${its}?`];
+    return [`Did ${one} affect ${its} in this ${sheet.runId ? 'run' : 'file'}?`, `What ties ${one} to ${its}?`];
   }
   const one = other ?? result;
   if (!one) return ['Which steps matter most to the price?', 'Which inputs here have the weakest evidence?'];
@@ -181,7 +189,7 @@ export function suggest(s: SheetState, on: Attached[]): string[] {
     return st ? [`What sets the flow of ${streamName(st)}?`, `Where does ${streamName(st)} end up?`] : [];
   }
   if (k?.kind === 'area') return [`Which units cost most in ${one.words}?`, `What enters and leaves ${one.words}?`];
-  return [`Did ${inSentence(one.words)} affect this run?`];
+  return [sheet.runId ? `Did ${inWords(one)} affect this run?` : `Did ${inWords(one)} affect any result in this file?`];
 }
 
 /** Turn to Postdoc with the box ready to type in, its question about the held result alone when another run is on the sheet. */

@@ -54,17 +54,18 @@ export function Ruler({ ladder, route, stop, span, least, picked, fine, height, 
           1-2-5
         </button>
       </div>
-      <svg className={cx('absolute inset-0 pointer-events-none', !on && 'opacity-40')} width={RULER} height={height} aria-hidden>
+      <svg className="absolute inset-0 pointer-events-none" width={RULER} height={height} aria-hidden>
         {on && bottom > top && (
           <>
             <rect x={AXIS - 9} y={top} width={9} height={bottom - top} fill="rgb(var(--violet) / 0.16)" />
             <path d={`M${AXIS} ${top}H${AXIS - 9}V${bottom}H${AXIS}`} fill="none" stroke="rgb(var(--violet))" strokeWidth={2} />
           </>
         )}
-        <line x1={AXIS} x2={AXIS} y1={y0 - 4} y2={y1 + 4} stroke="rgb(var(--ink) / 0.55)" />
+        {/* On a view with no length the axis steps back, and its words stay as dark as ever. */}
+        <line x1={AXIS} x2={AXIS} y1={y0 - 4} y2={y1 + 4} stroke={`rgb(var(--ink) / ${on ? 0.55 : 0.25})`} />
         {marks.map((t) => {
           const long = t.kind === 'named' ? 8 : t.kind === 'decade' ? 5 : 3;
-          return <line key={`${t.kind}${t.at}`} x1={AXIS} x2={AXIS + long} y1={y(t.at)} y2={y(t.at)} stroke={`rgb(var(--ink) / ${t.kind === 'part' ? 0.35 : 0.6})`} />;
+          return <line key={`${t.kind}${t.at}`} x1={AXIS} x2={AXIS + long} y1={y(t.at)} y2={y(t.at)} stroke={`rgb(var(--ink) / ${(t.kind === 'part' ? 0.35 : 0.6) * (on ? 1 : 0.45)})`} />;
         })}
         {marks.map((t) => t.words && (
           <text key={t.at} x={AXIS - 12} y={y(t.at) + 4} textAnchor="end" fontSize={11} fill="rgb(var(--ink-soft))" fontFamily="'IBM Plex Sans', sans-serif">

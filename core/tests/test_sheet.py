@@ -309,3 +309,110 @@ def test_the_tools_read_the_sheet_and_cite_it(held):
                       ("flowsheet_probe", {"record": held, "a": "unit:X1", "b": "x"})):
         got = tools.run(name, inp, ctx)
         assert got.error and "refused" in got.error
+
+
+# ── files another simulator wrote, and files with an odd field ──────────
+
+
+@pytest.mark.parametrize("unit, each", [("kW", 3600.0), ("MJ/h", 1000.0), ("BTU/hr", 1.05505585262)])
+def test_a_duty_in_another_unit_is_added_up_in_kj_and_shown_as_the_file_writes_it(toolkit, unit, each):  # noqa: F811
+    doc = plant()
+    for agent in doc["utilities"]["heat_utilities"]:
+        agent["quantity_units_for_utility_results"] = unit
+    s = sheet.sheet(kept(doc), project_id=PROJECT)
+    shown = {v.ref: (v.value, v.unit) for u in s.units for v in u.values}
+    assert shown["unit:E2:utility.cooling_water"] == (-50.0, unit)
+    [loop] = [x for x in s.loops if x.id == "cooling_water"]
+    assert (loop.supplier, loop.load.unit) == ("W1", "kJ/hr") and loop.load.value == pytest.approx(120.0 * each)
+    for ref in every_ref(s):
+        t = sheet.trace(s.recordId, ref, project_id=PROJECT)
+        assert (t.value, t.unit) == shown.get(ref, (t.value, t.unit)) and (t.equation is None or t.equation.resultUnit == t.unit)
+
+
+@pytest.mark.parametrize("unit, said", [("", "states no unit"), ("tonne/hr", "is not converted to kJ/hr")])
+def test_a_duty_in_a_unit_that_is_no_heat_stands_as_written_and_is_added_to_nothing(toolkit, unit, said):  # noqa: F811
+    doc = plant()
+    for agent in doc["utilities"]["heat_utilities"]:
+        agent["quantity_units_for_utility_results"] = unit
+    s = sheet.sheet(kept(doc), project_id=PROJECT)
+    assert not s.loops and next(u for u in s.units if u.id == "E1").duty is None
+    for ref in every_ref(s):
+        assert sheet.trace(s.recordId, ref, project_id=PROJECT).words
+    t = sheet.trace(s.recordId, "unit:W1:utility.cooling_water", project_id=PROJECT)
+    assert t.standing == "recorded" and said in t.ends and "supplies to the site" in t.words
+
+
+def odd(change) -> dict:
+    doc = plant()
+    doc["quantity_units_global"]["molar_flow"] = {"aliases": ["total_molar_flow"], "quantity_units": "kmol/hr"}
+    doc["chemicals"] = [{"id": "One", "molar_mass": 10.0, "registry_id": "placeholder"}, {"id": "Two", "molar_mass": 20.0}]
+    next(s for s in doc["streams"] if s["id"] == "done")["stream_properties"]["total_molar_flow"] = 0.6
+    change(doc)
+    return doc
+
+
+@pytest.mark.parametrize("change", [
+    lambda d: d["chemicals"][0].update(molar_mass=0), lambda d: d["chemicals"][0].update(registry_id=12), lambda d: d["chemicals"][0].update(formula=["A", 2]),
+    lambda d: d["units"][0].update(reactions=[{"equation": "One -> Two", "reactant": ["One"], "conversion": 0.5}]),
+], ids=["a zero molar mass", "a number for a registry id", "a list for a formula", "a list for a reactant"])
+def test_one_odd_field_leaves_every_other_value_readable(toolkit, change):  # noqa: F811
+    s = sheet.sheet(kept(odd(change)), project_id=PROJECT)
+    refs = every_ref(s)
+    assert len(refs) > 40 and all(sheet.trace(s.recordId, r, project_id=PROJECT).ref == r for r in refs)
+
+
+def test_a_phase_written_as_a_number_is_read_as_its_digits(toolkit):  # noqa: F811
+    doc = inline(plant())
+    for s in doc["streams"]:
+        for c in s["stream_properties"].get("composition", []):
+            c["phase"] = 1
+    assert {p for s in sheet.sheet(kept(doc), project_id=PROJECT).streams for p in s.phases} == {"1"}
+
+
+def by_phase() -> dict:
+    """plant() at 0.0.3 with `done` in two phases, each phase's shares adding up to one and no phase's flow stated."""
+    doc = inline(plant())
+    done = next(s for s in doc["streams"] if s["id"] == "done")
+    done["stream_properties"]["composition"] = [
+        {"phase": "l", "component_name": "One", "mass_fraction": 0.4}, {"phase": "l", "component_name": "Two", "mass_fraction": 0.6},
+        {"phase": "g", "component_name": "One", "mass_fraction": 0.9}, {"phase": "g", "component_name": "Two", "mass_fraction": 0.1}]
+    return doc
+
+
+def test_shares_of_each_phase_with_no_phase_flow_give_no_share_of_the_stream(toolkit):  # noqa: F811
+    rid = kept(by_phase())
+    done = next(s for s in sheet.sheet(rid, project_id=PROJECT).streams if s.id == "done")
+    assert done.compositionBasis is None and done.phases == ["l", "g"] and len(done.composition) == 4
+    with pytest.raises(sheet.RefRefused, match="each phase"):
+        sheet.trace(rid, "stream:done:component.One", project_id=PROJECT)
+    # the neighbour's balance leaves the stream out, so nothing is said to be off
+    beside = sheet.trace(rid, "stream:cooled:component.One", project_id=PROJECT)
+    assert all(abs(a.residual) <= CLOSES for a in beside.alternates) and "off by" not in (beside.ends or "")
+
+
+def test_a_recorded_zero_is_confirmed_by_a_balance_that_gives_zero_alone(toolkit):  # noqa: F811
+    doc = plant()
+    for sid, sink, mass in (("spare", "V1", 0.0), ("bleed", "B1", 0.0)):
+        doc["streams"].append({"id": sid, "source_unit_id": "None", "sink_unit_id": sink, "stream_properties": {"total_mass_flow": mass}})
+    next(s for s in doc["streams"] if s["id"] == "v1")["stream_properties"]["total_mass_flow"] = 6.002
+    next(s for s in doc["streams"] if s["id"] == "j1")["stream_properties"]["total_mass_flow"] = 6.002
+    rid = kept(doc)
+    exact = sheet.trace(rid, "stream:bleed:massFlow", project_id=PROJECT)
+    assert exact.standing == "derived" and exact.equation.result == 0 and exact.equation.check == "It gives 0 as well."
+    left = sheet.trace(rid, "stream:spare:massFlow", project_id=PROJECT)
+    assert left.standing == "recorded" and left.equation is None and "too coarse to confirm a zero" in left.ends
+    assert "too coarse to confirm a zero" in left.alternates[0].words and "recorded value" not in left.alternates[0].words
+
+
+def test_one_units_values_are_all_given_and_what_a_summary_leaves_out_is_counted(toolkit, monkeypatch):  # noqa: F811
+    doc = plant()
+    next(u for u in doc["units"] if u["id"] == "X1")["purchase_costs"] = {f"Placeholder part {n}": float(n) for n in range(1, 61)}
+    rid, ctx = kept(doc), tools.ToolContext(project=PROJECT)
+    one = tools.run("flowsheet_sheet", {"record": rid, "words": "X1"}, ctx)
+    held = sum(1 for u in sheet.sheet(rid, project_id=PROJECT).units if u.id == "X1" for v in u.values)
+    assert held > 40 and len(one.summary["values"]) + one.summary.get("leftOut", {}).get("values", 0) >= held
+    assert {v["evidenceId"] for v in one.summary["values"]} == {e.id for e in one.evidence}
+    from openferment_core.tools import flowsheets
+    monkeypatch.setattr(flowsheets, "ROOM", 3000)
+    cut = tools.run("flowsheet_sheet", {"record": rid, "words": "X1"}, ctx).summary
+    assert cut["leftOut"]["values"] > 0 and cut["leftOut"]["refs"].startswith("unit:X1:") and "flowsheet_trace" in cut["leftOut"]["note"]

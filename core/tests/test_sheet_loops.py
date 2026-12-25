@@ -88,7 +88,7 @@ def test_the_flow_follows_from_the_towers_own_streams_and_closes_on_the_flow_it_
 def test_a_stated_flow_the_streams_do_not_give_back_leaves_flow_and_return_unsaid(toolkit):  # noqa: F811
     loop = loops(kept(tower(flow=7.0)))["cooling_water"]
     assert loop.flow is None and loop.returned is None and all(u.flow is None for u in loop.users)
-    assert loop.closes and any("no flow and no return temperature are given" in x and "14%" in x for x in loop.limits)
+    assert loop.closes and any("no flow and no return temperature are given" in x and "14 %" in x for x in loop.limits)
 
 
 def test_with_no_enthalpies_the_return_is_read_and_said_to_be_unchecked(toolkit):  # noqa: F811
@@ -149,7 +149,7 @@ def test_the_route_writes_a_loop_as_the_contract_names_it(held, client):  # noqa
     loop = next(x for x in client.get(f"/api/flowsheets/{held}/sheet").json()["loops"] if x["id"] == "cooling_water")
     assert set(loop) == {"id", "label", "kind", "supplier", "supplierWords", "users", "load", "supply", "return", "flow", "closes", "words", "limits"}
     assert loop["return"]["ref"] == f"{LOOP}:return"
-    assert set(loop["users"][0]) == {"unitId", "duty", "share", "flow", "counted", "words"}
+    assert set(loop["users"][0]) == {"unitId", "duty", "share", "flow", "counted", "saves", "words"}
 
 
 def test_a_duty_and_the_utility_behind_it_say_their_part_of_the_loops_load(held):
@@ -216,3 +216,74 @@ def test_a_loop_is_an_end_of_the_probe(held):
     # S1 sends a stream to a unit the file does not list, so R1's part of the plant is open at that end
     apart = ask("unit:R1", LOOP)
     assert (apart.relation, apart.noPath) == ("none", "missing-data") and "is open" in apart.words
+
+
+# ── heat integration, and utilities another simulator writes ────────────
+
+
+def integrated() -> dict:
+    """tower() with a heat exchanger network that saves 20 kJ/hr of the cooling water and 40 of the steam. BioSTEAM writes
+    each as the new demand less the units' own, so the sign stands turned round, and the total on W1 is what is left."""
+    doc = tower()
+    unit = {u["id"]: u for u in doc["units"]}
+    unit["W1"]["utility_consumption_results"]["cooling_water"] = TOWER - 20.0
+    unit["W1"]["design_results"]["Flow rate"] = 5.0
+    doc["units"] += [
+        {"id": "HX9", "unit_type": "Heat exchanger network", "design_simulation_method": "HeatExchangerNetwork on x",
+         "utility_consumption_results": {"cooling_water": 20.0, "steam": -40.0}},
+        {"id": "BT9", "unit_type": "Boiler", "utility_consumption_results": {"steam": -960.0}},
+    ]
+    return doc
+
+
+def test_what_heat_integration_saves_is_taken_off_the_load_and_supplies_nothing(toolkit):  # noqa: F811
+    rid = kept(integrated())
+    s = sheet.sheet(rid, project_id=PROJECT)
+    network = next(u for u in s.units if u.id == "HX9")
+    assert network.duty is None and {v.label for v in network.values if ":utility." in v.ref} == {"Cooling water saved by heat integration", "Steam saved by heat integration"}
+    got = loops(rid)
+    cold, hot = got["cooling_water"], got["steam"]
+    assert (cold.supplier, cold.closes, cold.load.value) == ("W1", True, 100.0) and (hot.supplier, hot.closes, hot.load.value) == ("BT9", True, 960.0)
+    assert "less what heat integration in HX9 saves" in cold.supplierWords and "HX9" in cold.words
+    row = next(u for u in cold.users if u.unitId == "HX9")
+    assert row.saves and row.share is None and row.flow is None and "saves" in row.words
+    assert [u.unitId for loop in got.values() for u in loop.users if u.saves] == ["HX9", "HX9"]
+    assert next(u for u in cold.users if u.unitId == "K1").share == pytest.approx(70.0 / 100.0)
+    assert cold.returned.value == 300.0, "the loop still reads its one supplier's streams"
+    for ref in (f"{LOOP}:load", "unit:W1:utility.cooling_water", "unit:BT9:utility.steam"):
+        t = sheet.trace(rid, ref, project_id=PROJECT)
+        assert t.standing == "derived" and abs(t.equation.residual) <= CLOSES and "HX9" in t.words
+    assert "saves" in sheet.trace(rid, "unit:HX9:utility.steam", project_id=PROJECT).words
+    said = sheet.probe(rid, "unit:HX9", "unit:E1", project_id=PROJECT)
+    assert "HX9 supplies" not in said.words and "saves" in said.words
+
+
+def test_a_total_that_leaves_a_unit_out_names_every_supplier(toolkit):  # noqa: F811
+    doc = tower()
+    next(u for u in doc["units"] if u["id"] == "W1")["utility_consumption_results"]["cooling_water"] = 70.0
+    doc["units"].append({"id": "W2", "unit_type": "Cooling tower", "utility_consumption_results": {"cooling_water": 50.0}})
+    limits = " ".join(loops(kept(doc))["cooling_water"].limits)
+    assert "The total on W1 and W2 leaves out K2" in limits and "None" not in limits
+
+
+def test_a_utility_a_unit_is_said_to_produce_is_given_out(toolkit):  # noqa: F811
+    doc = plant()
+    next(u for u in doc["units"] if u["id"] == "K1")["utility_production_results"] = {"steam": 1000.0}
+    rid = kept(doc)
+    made = next(v for u in sheet.sheet(rid, project_id=PROJECT).units if u.id == "K1" for v in u.values if v.ref == "unit:K1:utility.steam")
+    assert (made.label, made.value) == ("Steam supplied to the site", 1000.0) and "an amount the unit gives out" in made.note
+    steam = loops(rid)["steam"]
+    assert (steam.supplier, [u.unitId for u in steam.users], steam.closes) == ("K1", ["E1"], True)
+    assert "supplies" in sheet.trace(rid, made.ref, project_id=PROJECT).words
+    assert "K1 supplies" in sheet.probe(rid, "unit:K1", "unit:E1", project_id=PROJECT).words
+
+
+def test_a_positive_amount_of_cooling_another_simulator_writes_is_an_amount_used(toolkit):  # noqa: F811
+    doc = plant()
+    doc["metadata"]["process_simulator"] = "A placeholder simulator"
+    for uid, q in (("E2", 50.0), ("K1", 70.0)):
+        next(u for u in doc["units"] if u["id"] == uid)["utility_consumption_results"]["cooling_water"] = q
+    unit = next(u for u in doc["units"] if u["id"] == "W1")
+    unit["utility_production_results"] = unit.pop("utility_consumption_results")
+    loop = loops(kept(doc))["cooling_water"]
+    assert (loop.supplier, loop.closes, {u.unitId for u in loop.users}) == ("W1", True, {"E2", "K1"})

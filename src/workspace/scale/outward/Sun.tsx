@@ -27,7 +27,7 @@ export function Sun(p: Metric) {
       {disc(sx, sy, px(sun?.metres ?? 0), 'rgb(var(--heat-3))')}
       {disc(ex, ey, px(earth?.metres ?? 0), 'rgb(var(--pipe))')}
       {sun && on(sx, sy, px(sun.metres)) && <Mark x={sx} y={sy} r={Math.max(12, Math.min(px(sun.metres) + 7, 400))} w={w} to={[sx + 26, sy - 64]} first="The Sun" second={`${lengthWords(sun.metres * 2, 4)} across, ${onGlass(px(sun.metres * 2))}`} />}
-      {earth && on(ex, ey, px(earth.metres)) && <Mark x={ex} y={ey} r={Math.max(9, Math.min(px(earth.metres) + 6, 400))} w={w} to={[ex - 20, ey - 104]} first="Earth, with the plant on it" second={`${lengthWords(earth.metres * 2, 4)} across, ${onGlass(px(earth.metres * 2))}`} />}
+      {earth && on(ex, ey, px(earth.metres)) && <Mark x={ex} y={ey} r={Math.max(9, Math.min(px(earth.metres) + 6, 400))} w={w} to={[ex + 26 + 280 < w ? ex + 26 : ex - 20, ey - 104]} first="Earth" second={`${lengthWords(earth.metres * 2, 5)} across, ${onGlass(px(earth.metres * 2))}`} />}
       <Dim g={g} dir="h" a={sx} b={ex} at={ey + 58} edge={[sy + 12, ey + 9]} first={lengthWords(far, 4)} name="From the Sun to Earth" on={picked === 'span'} pick={() => pick('span')} />
       <FootNote g={g} lines={['Distance and sizes are drawn at one scale. The dashed curve is a circle at that distance, by custom.']} />
     </g>

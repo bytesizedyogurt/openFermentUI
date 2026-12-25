@@ -34,6 +34,10 @@ function partsOf(u: SheetUnit): string[] {
   return names.length > 1 && parts.length <= 2 ? parts : [];
 }
 
+/** Whether a unit takes the agent from the supplier's headers. One the total leaves out, and one whose heat integration
+ *  lowers the load, stand on the drawing in a frame of their own with no line to them. */
+export const piped = (u: LoopUser) => u.counted && !u.saves;
+
 interface Seat {
   user: LoopUser;
   unit: SheetUnit;
@@ -48,10 +52,10 @@ export function loopPlan(sheet: FlowsheetSheet, loop: UtilityLoop, aspect: numbe
     const unit = unitOf.get(user.unitId);
     if (!unit) return [];
     const e = EQUIPMENT[unit.symbol];
-    return [{ user, unit, k: Math.min(SEAT.w / e.w, SEAT.h / e.h, 1.35), lines: wrap(unit.type, 24), words: user.counted ? [] : [`Outside ${loop.supplier ?? 'the supplier'}’s total`] }];
+    return [{ user, unit, k: Math.min(SEAT.w / e.w, SEAT.h / e.h, 1.35), lines: wrap(unit.type, 24), words: piped(user) ? [] : [user.saves ? 'Its exchangers lower the load' : `Outside ${loop.supplier ?? 'the supplier'}’s total`] }];
   };
-  const counted = loop.users.filter((u) => u.counted).flatMap(seat);
-  const others = loop.users.filter((u) => !u.counted).flatMap(seat);
+  const counted = loop.users.filter(piped).flatMap(seat);
+  const others = loop.users.filter((u) => !piped(u)).flatMap(seat);
   const seats = [...counted, ...others];
   const supplier = loop.supplier ? unitOf.get(loop.supplier) : undefined;
   const parts = supplier ? partsOf(supplier) : [];
@@ -59,7 +63,7 @@ export function loopPlan(sheet: FlowsheetSheet, loop: UtilityLoop, aspect: numbe
 
   // ── the grid that shows largest ──
   const above = (s: Seat) => mid(s.unit.symbol) * s.k + 34 * T;
-  const below = (s: Seat) => (EQUIPMENT[s.unit.symbol].h - mid(s.unit.symbol)) * s.k + TAG + (s.lines.length + s.words.length) * LEADING * T + (s.user.counted ? 0 : 26);
+  const below = (s: Seat) => (EQUIPMENT[s.unit.symbol].h - mid(s.unit.symbol)) * s.k + TAG + (s.lines.length + s.words.length) * LEADING * T + (piped(s.user) ? 0 : 26);
   const rowsAt = (cols: number) => Array.from({ length: Math.ceil(seats.length / cols) }, (_, r) => seats.slice(r * cols, (r + 1) * cols));
   const colW = IN + SEAT.w + OUT + APART;
   const top = 34 * T;
@@ -116,7 +120,7 @@ export function loopPlan(sheet: FlowsheetSheet, loop: UtilityLoop, aspect: numbe
       const box = EQUIPMENT[s.unit.symbol];
       const body: Box = { x: middle(c) - (box.w * s.k) / 2, y: level[r] - mid(s.unit.symbol) * s.k, w: box.w * s.k, h: box.h * s.k };
       place.set(s, { c, r, body });
-      stand(s.unit, body, s.k, s.lines, { loop: loop.id, role: 'user', words: s.words, counted: s.user.counted });
+      stand(s.unit, body, s.k, s.lines, { loop: loop.id, role: 'user', words: s.words, counted: piped(s.user) });
     }),
   );
 

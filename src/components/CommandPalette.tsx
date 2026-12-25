@@ -40,12 +40,13 @@ import { strainWords } from '@/lib/catalogues';
 import { RAIL, SUB_VIEWS } from '@/data/nav';
 import { streamName, streamRef, unitRef, type SheetUnit } from '@/lib/sheet';
 import { lensesOf } from '@/workspace/lens';
+import { useAsking } from '@/workspace/asking';
 import { askAbout } from '@/workspace/bits';
 import { LENSES, day } from '@/workspace/Chrome';
 import { openLoop } from '@/workspace/LoopPanel';
 import { useScale } from '@/workspace/scale/store';
 import { useSheet } from '@/workspace/state';
-import { goSheet } from './Shell';
+import { goSheet, useOnSheet } from './Shell';
 import { cx } from './ui';
 
 const GROUP_WORDS: Record<Item['group'], string> = { Sheet: 'On the sheet', Navigate: 'Navigate', Actions: 'Actions', Ask: 'Ask' };
@@ -121,6 +122,7 @@ export function CommandPalette() {
   const sheetRecords = useSheet((s) => s.records);
   const sheetScenarios = useSheet((s) => s.scenarios);
   const sheetProject = useSheet((s) => s.project);
+  const beside = useOnSheet() && !!sheet;
   const [query, setQuery] = useState('');
   const [sel, setSel] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -337,11 +339,17 @@ export function CommandPalette() {
         group: 'Ask',
         label: `Ask Postdoc: “${query.trim()}”`,
         icon: Sparkles,
-        run: () => navigate(`/postdoc?q=${encodeURIComponent(query.trim())}`),
+        hint: beside ? 'puts it in the question box' : undefined,
+        // With a plant on the screen the question is asked beside it, in the box that says what goes with it.
+        run: () => {
+          if (!beside) return navigate(`/postdoc?q=${encodeURIComponent(query.trim())}`);
+          useAsking.setState({ words: query.trim() });
+          askAbout();
+        },
       });
     }
     return scored;
-  }, [items, onSheet, query]);
+  }, [items, onSheet, query, beside]);
 
   useEffect(() => setSel(0), [query]);
 

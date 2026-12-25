@@ -15,7 +15,7 @@ const OPEN: LatLon = { latitude: 18, longitude: -35 };
 
 /** The site the globe may stand over: one a person has verified. A site assumed for a study leaves it general. */
 export const globeSite = (stop: ScaleStop) => {
-  const p = (stop.data as unknown as ReferenceData).place;
+  const p = (stop.data as ReferenceData).place;
   return p?.standing === 'verified' ? p : null;
 };
 
@@ -27,7 +27,7 @@ const readLand = () =>
   }));
 
 export function Globe(p: Metric) {
-  const { stop, size, cam, px, at, picked, pick } = p;
+  const { stop, size, clear, cam, px, at, picked, pick } = p;
   const { w, h } = size;
   const [polygons, setPolygons] = useState<Pt[][][] | null>(null);
   const [gone, setGone] = useState(false);
@@ -40,7 +40,7 @@ export function Globe(p: Metric) {
     };
   }, []);
   const site = globeSite(stop);
-  const kept = (stop.data as unknown as ReferenceData).place;
+  const kept = (stop.data as ReferenceData).place;
   const R = earthRadius(stop);
   const centre = site ?? OPEN;
   const look = useMemo(() => lookingDown(centre, R), [centre.latitude, centre.longitude, R]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -86,7 +86,8 @@ export function Globe(p: Metric) {
           dir="h"
           a={cx - r}
           b={cx + r}
-          at={Math.min(cy + r + 22, h - 96)}
+          // Over the globe while its top is in sight, clear of the line at the foot of the glass.
+          at={cy - r - 18 >= clear.y ? cy - r - 18 : clear.y + clear.h - 56}
           edge={null}
           first={lengthWords(width.metres * 2, 5)}
           name="Earth across its equator"

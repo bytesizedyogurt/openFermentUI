@@ -6,9 +6,10 @@ import { cx } from '@/components/ui';
 import { loopOf, streamName, streamRef, targetOf, unitRef, type FlowsheetSheet, type ProbeResult } from '@/lib/sheet';
 import { askHere } from './asking';
 import { Actions, Reading, Section, Tag } from './bits';
+import { inUnits } from './format';
 import { outside, streamByKey, wholeFor } from './graph';
 import { TITLE } from './Head';
-import { inSentence, named, owned, resultOn } from './held';
+import { named, owned, resultOn } from './held';
 import { Influence } from './InfluencePanel';
 import { openLoop } from './LoopPanel';
 import { keepNow } from './keepPin';
@@ -59,7 +60,7 @@ export function ProbePanel({ sheet }: { sheet: FlowsheetSheet }) {
         <>
           <h2 className={cx(TITLE, 'mt-3')}>What is {named(sheet, p.a)} related to?</h2>
           <p className="mt-1.5 text-[13.5px] leading-[20px]" aria-live="polite">
-            Click a unit or a stream, or drag to it from the first one. From the keyboard, move with the arrow keys and press Enter. <span className="kbd">Esc</span> puts the question away.
+            Click another unit or a stream, or drag to it from the first one. From the keyboard, move with the arrow keys and press Enter. <span className="kbd">Esc</span> puts the question away.
           </p>
         </>
       )}
@@ -241,7 +242,7 @@ function Answer({ r, sheet, swap }: { r: ProbeResult; sheet: FlowsheetSheet; swa
                     <span className="font-medium">{x.label}</span>
                     {x.value !== null && <Reading v={x} />}
                   </div>
-                  <div className="text-ink-soft">{x.words}</div>
+                  <div className="text-ink-soft">{inUnits(x.words, s.units)}</div>
                 </li>
               ))}
             </ul>
@@ -276,7 +277,7 @@ function Mattered({ a, b, r, sheet }: { a: string; b: string; r: ProbeResult; sh
           const is = asked?.of === w.of && asked.on === w.on;
           return (
             <button key={w.of} type="button" className={cx('btn btn-sm !whitespace-normal text-left', is && '!border-violet !text-violet')} aria-pressed={is} onClick={() => setAsked(is ? null : { of: w.of, on: w.on })} data-testid="probe-matter">
-              Did {inSentence(w.name)} matter to {owned(sheet, w.on)}?
+              Did {owned(sheet, w.of)} matter to {owned(sheet, w.on)}?
             </button>
           );
         })}

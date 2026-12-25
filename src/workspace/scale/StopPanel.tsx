@@ -5,39 +5,54 @@ import { ArrowUpRight, ExternalLink, MessageSquareText, Pencil, Plus, Trash2, Un
 import { useStore } from '@/store';
 import { cx } from '@/components/ui';
 import { kindWords, type ContextRecord } from '@/lib/contexts';
-import type { FenceData, FenceStream, FenceUtility, ScaleFact, ScaleFeature, ScaleLadder, ScaleStop } from '@/lib/scales';
+import type { Constituent, FenceData, FenceStream, FenceUtility, ScaleFact, ScaleFeature, ScaleLadder, ScaleStop } from '@/lib/scales';
 import { parseRef, type FlowsheetSheet } from '@/lib/sheet';
 import { askHere } from '../asking';
 import { Section } from '../bits';
-import { num, prettyUnit, share as percent, showValue, words } from '../format';
+import { inUnits, num, prettyUnit, share as percent, showValue, words } from '../format';
 import { TITLE } from '../Head';
-import { named, useHeld } from '../held';
+import { named, owned, useHeld } from '../held';
 import { Influence } from '../InfluencePanel';
 import { useSheet } from '../state';
 import { contextOf, crossingOf, stopOf, useScale } from './store';
-import { STANDING } from './words';
+import { isGeneral, standingOf } from './words';
 import { lengthWords } from './ladder';
 
 export function StopPanel({ sheet }: { sheet: FlowsheetSheet }) {
   const s = useScale();
+  const units = useSheet((x) => x.units);
   const stop = stopOf(s);
   if (!s.ladder || !stop) return null;
   const record = contextOf(stop);
+  // What stands on this project's own record is read here in the units of the sheet; a cited reference stands as its source writes it.
+  const ours = stop.standing === 'record' || !!stop.ref?.startsWith('component:');
+  const read = (text: string) => (ours ? inUnits(text, units) : text);
+  // A kept record's readings, its standing and its note have places of their own in this panel.
+  const told = record && ['Standing', 'Note', ...(record.readings ?? []).map((r) => r.label)];
+  // A chemical's properties are the same for every project, so they stand apart from what the file states of it.
+  const general = new Set(stop.view === 'constituent' ? (stop.data as { constituent: Constituent }).constituent.properties.map((p) => p.label) : []);
+  const facts = told ? stop.facts.filter((f) => !told.includes(f.label)) : stop.facts;
+  // The fence is nobody's name: a question there is about what crosses it.
+  const askable = !!stop.ref || !!crossingOf(stop, s.picked)?.ref;
+  const proof = shared(stop.features);
+  const [span] = stop.span ? sentences(stop.span.words) : [''];
   return (
     <div className="p-4" data-testid="stop-panel" data-stop={stop.id}>
       <Removed />
       <p className="mb-2.5">
         <span className="sc-chip" data-standing={stop.standing}>
-          {STANDING[stop.standing]}
+          {standingOf(stop)}
         </span>
       </p>
       <h2 className={TITLE}>{stop.label}</h2>
       {record && <p className="text-[12.5px] leading-[18px] text-ink-soft mt-0.5">{kindWords(record.kind)}, {record.standing === 'verified' ? 'verified' : 'assumed for this study'}</p>}
-      <p className="text-[13.5px] leading-[20px] mt-2 break-words">{stop.words}</p>
+      <p className="text-[13.5px] leading-[20px] mt-2 break-words">{read(stop.words)}</p>
       <div className="flex flex-wrap items-center gap-1.5 mt-3">
-        <button type="button" className="btn btn-sm" onClick={() => askHere()} data-testid="stop-ask">
-          <MessageSquareText size={13} aria-hidden /> Ask Postdoc about this
-        </button>
+        {askable && (
+          <button type="button" className="btn btn-sm" onClick={() => askHere()} data-testid="stop-ask">
+            <MessageSquareText size={13} aria-hidden /> Ask Postdoc about this
+          </button>
+        )}
         {record && (
           <button type="button" className="btn btn-sm" onClick={() => s.write(record)} data-testid="context-edit">
             <Pencil size={13} aria-hidden /> Edit
@@ -47,8 +62,9 @@ export function StopPanel({ sheet }: { sheet: FlowsheetSheet }) {
       </div>
 
       <div className="mt-4">
+        {stop.view === 'fence' && <Matter stop={stop} sheet={sheet} />}
         <Crossing stop={stop} sheet={sheet} />
-        <Matter stop={stop} sheet={sheet} />
+        {stop.view !== 'fence' && <Matter stop={stop} sheet={sheet} />}
         {record && (record.readings ?? []).length > 0 && (
           <Section title="Readings" count={record.readings!.length}>
             {record.readings!.map((r, i) => (
@@ -61,24 +77,31 @@ export function StopPanel({ sheet }: { sheet: FlowsheetSheet }) {
             ))}
           </Section>
         )}
-        {stop.facts.length > 0 && (
-          <Section title="What it states" count={stop.facts.length}>
-            {stop.facts.map((f, i) => (
-              <Fact key={`${f.label}/${i}`} f={f} show={s.show} />
-            ))}
-          </Section>
+        {[
+          { title: 'What it states', list: facts.filter((f) => !general.has(f.label)) },
+          { title: 'The pure chemical, general reference', list: facts.filter((f) => general.has(f.label)) },
+        ].map(
+          ({ title, list }) =>
+            list.length > 0 && (
+              <Section key={title} title={title} count={list.length}>
+                {list.map((f, i) => (
+                  <Fact key={`${f.label}/${i}`} f={ours ? { ...f, value: inUnits(f.value, units, true) } : f} show={s.show} />
+                ))}
+              </Section>
+            ),
         )}
         {(stop.features.length > 0 || stop.span) && (
           <Section title="Sizes" count={stop.features.length || undefined}>
             {stop.span && (
               <div className="of-row">
                 <span className="text-ink-soft">This view</span>
-                <span className="text-right">{stop.span.words}</span>
+                <span className="text-right" title={stop.span.words}>{span.length > LONG + 8 ? lengthWords(stop.span.metres, 4) : span.replace(/\.$/, '')}</span>
               </div>
             )}
             {stop.features.map((f) => (
-              <Size key={f.key} f={f} on={s.picked === f.key} pick={() => s.pick(f.key)} />
+              <Size key={f.key} f={f} proof={proof} on={s.picked === f.key} pick={() => s.pick(f.key)} />
             ))}
+            {proof && <p className="text-[12.5px] leading-[18px] text-ink-soft mt-1.5">{proof}</p>}
             {stop.resolution && <p className="text-[12.5px] leading-[18px] text-ink-soft mt-1.5">{stop.resolution.words}</p>}
           </Section>
         )}
@@ -93,7 +116,7 @@ export function StopPanel({ sheet }: { sheet: FlowsheetSheet }) {
             )}
           </p>
           <dl className="mt-1.5">
-            <Line label="Date" value={stop.date ?? 'No date is stated'} quiet={!stop.date} />
+            <Line label={isGeneral(stop.standing) ? 'Read on' : 'Date'} value={stop.date ?? 'No date is stated'} quiet={!stop.date} />
             <Line label="Area it speaks for" value={stop.scope ?? 'No area is stated'} quiet={!stop.scope} />
             {record && <Line label="Kept by" value={`${record.by}, ${new Date(record.at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}`} />}
             {record?.note && <Line label="Note" value={record.note} />}
@@ -110,7 +133,7 @@ function Crossing({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
   const { picked, pick, show } = useScale();
   const units = useSheet((x) => x.units);
   if (stop.view !== 'fence') return null;
-  const d = stop.data as unknown as FenceData;
+  const d = stop.data as FenceData;
   const at = crossingOf(stop, picked);
   const stream = (x: FenceStream) => ({ key: x.ref, label: x.label, says: x.mass === null ? 'No flow stated' : words(showValue({ value: x.mass, unit: x.unit }, units)) });
   const utility = (x: FenceUtility) => ({ key: x.key, label: x.label, says: words(showValue({ value: x.value, unit: x.unit }, units)) });
@@ -127,7 +150,7 @@ function Crossing({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
           <p className="text-[13.5px] leading-[19px] font-semibold break-words">{on.label}</p>
           <p className="font-num text-[17px] leading-[24px] font-semibold">{on.says}</p>
           {'share' in first && first.share !== null && <p className="text-[12.5px] leading-[18px] text-ink-soft">{percent(first.share)} of the mass on this side of the fence</p>}
-          {first.words && <p className="text-[12.5px] leading-[18px] text-ink-soft break-words">{first.words}</p>}
+          {first.words && <p className="text-[12.5px] leading-[18px] text-ink-soft break-words">{inUnits(first.words, units)}</p>}
           {at.ref && (
             <div className="flex flex-wrap gap-1.5 mt-2">
               <button type="button" className="btn btn-sm" onClick={() => show(at.ref)} data-testid="crossing-show">
@@ -135,7 +158,7 @@ function Crossing({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
               </button>
             </div>
           )}
-          {at.ref && <Across of={at.ref} sheet={sheet} label={on.label} />}
+          {at.ref && <Across of={at.ref} sheet={sheet} />}
         </div>
       )}
       {groups.map((g) => (
@@ -174,14 +197,24 @@ function Fact({ f, show }: { f: ScaleFact; show: (ref: string) => void }) {
   );
 }
 
+/** More letters than fit beside a label. */
+const LONG = 26;
+const sentences = (words: string) => words.split(/(?<=\.)\s/);
+/** What the source says of every size alike, such as how their unit was proved: said once, under them all. */
+function shared(features: ScaleFeature[]): string | null {
+  const tails = features.map((f) => sentences(f.words).slice(1).join(' '));
+  return tails.length > 1 && tails[0] && tails.every((t) => t === tails[0]) ? tails[0] : null;
+}
+
 /** A size in this view, to mark on the glass and the ruler. What the source says of it goes under it where it is a sentence. */
-function Size({ f, on, pick }: { f: ScaleFeature; on: boolean; pick: () => void }) {
-  const long = f.words.length > 26;
+function Size({ f, proof, on, pick }: { f: ScaleFeature; proof: string | null; on: boolean; pick: () => void }) {
+  const said = proof ? f.words.slice(0, -proof.length).trim().replace(/\.$/, '') : f.words;
+  const long = said.length > LONG;
   return (
     <button type="button" className="of-row" data-on={on} aria-pressed={on} title="Mark it on the glass and the ruler" onClick={pick}>
       <span className="text-ink-soft break-words">{f.label}</span>
-      <span className="text-right whitespace-nowrap">{long ? lengthWords(f.metres, 4) : f.words}</span>
-      {long && <span className="col-span-2 text-[12.5px] leading-[18px] text-ink-soft">{f.words}</span>}
+      <span className="text-right whitespace-nowrap">{long ? lengthWords(f.metres, 4) : said}</span>
+      {long && <span className="col-span-2 text-[12.5px] leading-[18px] text-ink-soft">{said}</span>}
     </button>
   );
 }
@@ -202,35 +235,52 @@ function useOn(sheet: FlowsheetSheet): { ref: string; words: string } | null {
   const mine = held?.recordId === sheet.recordId && !held.probe ? held.ref : null;
   const ref = [mine, home].find((r) => r && (parseRef(r)?.rest || r.startsWith('run:'))) ?? sheet.results[0]?.ref;
   if (!ref) return null;
-  const what = named(sheet, ref);
-  // A result's name takes small letters inside a sentence, and its article; a unit's tag stays as it is.
-  return { ref, words: /^[A-Z][a-z]/.test(what) ? `the ${what.charAt(0).toLowerCase()}${what.slice(1)}` : what };
+  return { ref, words: owned(sheet, ref) };
 }
 
-/** The same question for one thing that crosses the fence, asked when a person opens it. */
-function Across({ of, sheet, label }: { of: string; sheet: FlowsheetSheet; label: string }) {
-  const [open, setOpen] = useState<string | null>(null);
+/** The same question for the thing picked on the fence, answered as it is picked. */
+function Across({ of, sheet }: { of: string; sheet: FlowsheetSheet }) {
   const on = useOn(sheet);
   if (!on || on.ref === of) return null;
-  return open === of ? (
-    <div className="mt-3 pt-3 border-t border-violet/30">
+  return (
+    <div className="mt-3 pt-3 border-t border-violet/30" data-testid="crossing-matter">
+      <h3 className="text-[13px] leading-[19px] font-semibold mb-1.5">Did it matter to {on.words}?</h3>
       <Influence of={of} on={on.ref} recordId={sheet.recordId} dense />
     </div>
-  ) : (
-    <button type="button" className="btn btn-sm mt-1.5 !h-auto min-h-[28px] !whitespace-normal text-left" onClick={() => setOpen(of)} data-testid="crossing-matter" aria-label={`Did ${label} matter to ${on.words}?`}>
-      Did it matter to {on.words}?
-    </button>
   );
+}
+
+/** What the question is about, by name where the view is of a part or a picture of it: the record knows water, and the answer
+ *  speaks of that water, whatever a general drawing of a molecule shows. */
+function asked(stop: ScaleStop, sheet: FlowsheetSheet): string {
+  const ref = stop.ref!;
+  if (ref.startsWith('component:')) return ref.slice('component:'.length);
+  const of = parseRef(ref) ? owned(sheet, ref) : null;
+  return !of || named(sheet, ref) === stop.label ? 'this' : of;
 }
 
 /** Whether this view mattered to that value. */
 function Matter({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
   const owed = useStore((x) => x.stateOutbox.some((e) => e.kind === 'contexts' && `context:${e.id}` === stop.ref));
   const at = useOn(sheet);
+  const picked = useScale((x) => x.picked);
+  if (stop.view === 'fence' && at && !crossingOf(stop, picked))
+    return (
+      <Section title={`Did it matter to ${at.words}?`}>
+        <p className="text-[13px] leading-[19px]">Pick a stream or a utility on the fence. Each crossing is answered by itself, and Postdoc can be asked about it.</p>
+      </Section>
+    );
+  // A file with no run states no result of its own to ask about, and the panel says how to ask.
+  if (!at && stop.direction === 'out')
+    return (
+      <Section title="Did it matter?">
+        <p className="text-[13px] leading-[19px]">This file states no result to ask about. On the sheet, open a value such as a heat duty and hold it. Each wider view then says whether it mattered to that value.</p>
+      </Section>
+    );
   if (!stop.ref || !at || stop.ref === at.ref) return null;
   const on = at.ref;
   return (
-    <Section title={`Did this matter to ${at.words}?`}>
+    <Section title={`Did ${asked(stop, sheet)} matter to ${at.words}?`}>
       {owed ? <p className="text-[13px] leading-[19px] text-ink-soft">This is on its way to the service. The answer comes once it is kept.</p> : <Influence of={stop.ref} on={on} recordId={sheet.recordId} dense />}
     </Section>
   );
@@ -239,12 +289,13 @@ function Matter({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
 /** What this record lacks, path by path, so a view that is not there reads as missing. */
 function Missing({ ladder, stop, write }: { ladder: ScaleLadder; stop: ScaleStop; write: () => void }) {
   const path = useScale((x) => x.path);
+  const units = useSheet((x) => x.units);
   const mine = ladder.skipped.filter((x) => x.path === path || x.path === 'site');
   const rest = ladder.skipped.filter((x) => !mine.includes(x));
   const row = (x: (typeof mine)[number], i: number) => (
     <li key={`${x.path}/${x.label}/${i}`} className="py-1.5 border-b border-line last:border-b-0">
       <span className="block font-medium">{x.label}</span>
-      <span className="block text-ink-soft">{x.why}</span>
+      <span className="block text-ink-soft">{inUnits(x.why, units)}</span>
     </li>
   );
   return (

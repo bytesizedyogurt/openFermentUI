@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { parseRef, type FlowsheetSheet } from '@/lib/sheet';
 import { cx } from '@/components/ui';
+import { useStore } from '@/store';
 import { clampK, MAX_K, type Insets } from './camera';
 import { AreaNode, Brackets, CalloutMark, Chip, EndNode, Pipe, UnitNode, type Ports } from './Drawing';
 import { EquipmentDefs } from './Equipment';
@@ -11,7 +12,8 @@ import { showValue, words } from './format';
 import { realRef } from './graph';
 import { sayRef } from './heard';
 import { HoverCard, sayLine, type Pointed } from './HoverCard';
-import { longestRun, type Box, type Pt } from './layout';
+import { caught, loopFrom } from './lasso';
+import { longestRun, type Pt } from './layout';
 import type { LensView } from './lens';
 import { Joins, LoopWords, NoSupplier } from './LoopLayer';
 import type { Marks } from './marks';
@@ -21,6 +23,7 @@ import { FRAME_PAD, boundsOf, nodeFor, pipeFor, type Plan, type PlanNode, type P
 import { useSheet, type Camera } from './state';
 import { pastTheEnd } from './scale/edge';
 import { stillTurning } from './scale/store';
+import { toRow } from './TracePanel';
 import { useCamera } from './useCamera';
 
 export type { Insets } from './camera';
@@ -50,6 +53,8 @@ interface Drag {
   aim: Aim | null;
   mode: 'maybe' | 'pan' | 'probe' | 'region';
   moved: boolean;
+  /** Where the pointer has been, on the drawing. */
+  path: Pt[];
   /** What stood first in a probe before this drag set out from something else. */
   prior?: string;
 }
@@ -81,17 +86,23 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
   const [tip, setTip] = useState<Pointed | null>(null);
   /** The pipe a person came to with the keys. */
   const [stepped, setStepped] = useState<string | null>(null);
-  const [band, setBand] = useState<Box | null>(null);
+  /** The loop being drawn round several units. */
+  const [loop, setLoop] = useState<Pt[] | null>(null);
   const [loose, setLoose] = useState<Pt | null>(null);
   const [space, setSpace] = useState(false);
 
+  const zoomed = useRef(0);
   useEffect(() => {
     handle({
       fit: () => {
         useSheet.getState().remember();
         glide(fitNow());
       },
-      zoom: (by) => zoomAt(zoomPoint(), pastTheEnd(by, { k: cam.current.k, whole: wholeK, most: MAX_K, under: realRef(useSheet.getState().sel) }), true),
+      zoom: (by) => {
+        if (performance.now() - zoomed.current > 500) useSheet.getState().remember();
+        zoomed.current = performance.now();
+        zoomAt(zoomPoint(), pastTheEnd(by, { k: cam.current.k, whole: wholeK, most: MAX_K, under: realRef(useSheet.getState().sel) }), true);
+      },
       to: (k) => zoomAt(zoomPoint(), k / cam.current.k, true),
     });
   }, [handle, glide, fitNow, zoomAt, zoomPoint, cam, wholeK]);
@@ -180,6 +191,16 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
     return { labels: placeLabels(plan, view, s, far, [...held, ...over.map((box) => ({ box, w: 14 }))], first, kept), callouts, chips };
   }, [plan, view, s, detail, far, marks, st.trace, st.units, st.sel, near, areas, loopSays, pipeIs]);
 
+  // Once the drawing rests, a stream's name the title cuts through goes out of sight whole.
+  useEffect(() => {
+    const title = wrap.current?.parentElement?.querySelector('.of-title')?.getBoundingClientRect();
+    const edge = 14;
+    world.current?.querySelectorAll('.of-pipe-label').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      el.toggleAttribute('data-cut', !!title && r.left < title.right + edge && r.right > title.left - edge && r.top < title.bottom + edge);
+    });
+  }, [resting, laid, free]);
+
   const ports = useMemo(() => {
     const out = new Map<string, Ports>(plan.nodes.filter((n) => n.kind === 'unit').map((n) => [n.id, { left: [], right: [] }]));
     const of = new Map(plan.nodes.map((n) => [n.id, n]));
@@ -209,7 +230,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
   /** Equipment, ends and words first; then the nearest pipe within reach; then the frame behind. */
   const aimAt = (e: { clientX: number; clientY: number }): Aim | null => {
     const hit = document.elementFromPoint(e.clientX, e.clientY);
-    if (!hit || !wrap.current?.contains(hit)) return null;
+    if (!hit || !wrap.current?.contains(hit) || hit.closest('[data-mark]')) return null;
     const el = hit.closest('[data-pick]');
     const named = el?.getAttribute('data-pick') ?? null;
     const own = el?.getAttribute('data-pipe');
@@ -241,7 +262,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
     const pick = aim?.ref ?? null;
     const tool = st.tool;
     const mode = e.button === 1 || space || tool === 'pan' ? 'pan' : tool === 'region' || (e.shiftKey && !pick) ? 'region' : tool === 'probe' && probable(pick) ? 'probe' : 'maybe';
-    drag.current = { from: p, cam: cam.current, aim, mode, moved: false };
+    drag.current = { from: p, cam: cam.current, aim, mode, moved: false, path: [inWorld(p)] };
     if (mode === 'probe' && !st.probing) st.probeFrom(pick!);
   };
   const move = (e: RPointerEvent) => {
@@ -296,8 +317,8 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
       setLoose(inWorld(p));
     }
     else if (d.mode === 'region') {
-      const [a, b] = [inWorld(d.from), inWorld(p)];
-      setBand({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+      d.path.push(inWorld(p));
+      setLoop([...loopFrom(d.path)]);
     }
   };
   const up = (e: RPointerEvent) => {
@@ -310,11 +331,16 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
     drag.current = null;
     if (!d) return;
     if (d.mode === 'region') {
-      const b = band;
-      setBand(null);
-      if (d.moved && b) {
-        const hit = plan.nodes.filter((n) => (n.kind === 'unit' || n.kind === 'area') && overlap(n.body, b) > 0);
+      setLoop(null);
+      if (d.moved) {
+        const drawn = loopFrom(d.path);
+        const hit = plan.nodes.filter((n) => (n.kind === 'unit' || n.kind === 'area') && caught(n.body, drawn));
         const refs = hit.flatMap((n) => (n.kind === 'unit' ? [n.ref] : n.area!.unitIds.map((u) => `unit:${u}`)));
+        // A loop round nothing leaves the sheet and the tool as they were.
+        if (!refs.length) {
+          useStore.getState().toast({ kind: 'info', text: 'Nothing stood inside that loop. Draw round the units you want to read together.' });
+          return;
+        }
         st.set({ region: refs, sel: null, value: null, trace: null, walk: null, tool: 'pick', side: 'inspector', sideOpen: true });
       }
       return;
@@ -330,14 +356,20 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
       return;
     }
     if (d.moved || (d.mode === 'pan' && st.tool === 'pan') || st.tool === 'probe') return;
-    const open = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-open]')?.getAttribute('data-open');
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const mark = under?.closest('[data-mark]')?.getAttribute('data-mark');
+    if (mark) {
+      toRow(Number(mark));
+      return;
+    }
+    const open = under?.closest('[data-open]')?.getAttribute('data-open');
     if (open) st.goScope({ area: open, grouped: st.scope.grouped }, { sel: null });
     else choose(d.aim?.ref ?? null);
   };
   const cancel = (e: RPointerEvent) => {
     pointers.current.delete(e.pointerId);
     drag.current = null;
-    setBand(null);
+    setLoop(null);
     setLoose(null);
   };
   const twice = (e: React.MouseEvent) => {
@@ -452,7 +484,12 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
       } else if (stepped) {
         e.preventDefault();
         choose(el);
-      } else if (el) st.set({ sideOpen: true });
+      } else if (el) {
+        // The keyboard goes on into what the panel says of it.
+        e.preventDefault();
+        st.set({ sideOpen: true });
+        requestAnimationFrame(() => document.getElementById('sheet-panel')?.focus({ preventScroll: true }));
+      }
       return;
     }
     const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
@@ -654,8 +691,8 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
               <Chip x={c.box.x + c.box.w / 2} y={c.box.y} s={s} badge={c.badge} kind={c.kind} />
             </g>
           ))}
-          {laid.callouts.map((c) => <CalloutMark key={c.rows[0].n} c={c} s={s} />)}
-          {band && <rect className="of-band" x={band.x} y={band.y} width={band.w} height={band.h} strokeWidth={1.5 * s} />}
+          {laid.callouts.map((c) => <CalloutMark key={c.rows[0].n} c={c} s={s} lit={st.mark} onPoint={(n) => !drag.current && st.set({ mark: n })} />)}
+          {loop && <path className="of-band" d={`M${loop.map((p) => `${p.x} ${p.y}`).join('L')}Z`} strokeWidth={1.5 * s} />}
         </g>
       </svg>
       <p className="sr-only" aria-live="polite" data-testid="sheet-heard">

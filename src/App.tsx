@@ -510,7 +510,8 @@ export default function App() {
         <WorkspaceRail />
         <main id="of-main" className={cx('relative flex-1 min-w-0', onSheet ? 'overflow-hidden' : 'overflow-y-auto')}>
           <div className={onSheet ? 'h-full' : 'p-5 max-w-[1600px]'}>
-            {!onSheet && <ProjectNeeded />}
+            {/* The first page lists the projects itself. */}
+            {!onSheet && route.segments.length > 0 && <ProjectNeeded />}
             <ScreenBoundary key={onSheet ? 'sheet' : (route.segments[0] ?? 'home')}>
               <Screen />
             </ScreenBoundary>

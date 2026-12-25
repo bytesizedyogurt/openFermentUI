@@ -1,5 +1,5 @@
 // The form for what stands round the plant: one record, from one source a person names. It stands in the side panel, so the
-// map it changes stays in sight. What is typed goes to this project's own service when it is kept, and to nowhere else.
+// map it changes stays in sight. What is typed goes to this project's own service when it is kept.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Plus, X } from 'lucide-react';
 import { reviewerName, timeId, useStore } from '@/store';

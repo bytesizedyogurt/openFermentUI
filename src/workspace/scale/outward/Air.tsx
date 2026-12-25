@@ -4,14 +4,17 @@ import { useId } from 'react';
 import type { ScaleFeature } from '@/lib/scales';
 import { useSheet } from '../../state';
 import { num } from '../../format';
-import { HI, INK, LINE, LO, PAPER, VIOLET, WATER, wide, Words } from '../inward/ink';
+import { FootNote, HI, INK, LINE, LO, PAPER, VIOLET, WATER, wide, Words } from '../inward/ink';
+import { glassOf } from '../inward/glass';
 import { lengthWords } from '../ladder';
+import { useScale } from '../store';
 import type { Metric } from '../types';
 import { Mark, onGlass } from './Mark';
 import { Pickable } from './Pickable';
 import { TALLEST, tallestOf } from './tallest';
 
-export function Air({ stop, size, clear, px, at, picked, pick }: Metric) {
+export function Air(p: Metric) {
+  const { stop, ladder, size, clear, px, at, picked, pick } = p;
   const tall = tallestOf(useSheet((s) => s.sheet));
   const { w, h } = size;
   const ground = at(0, 0)[1];
@@ -32,7 +35,10 @@ export function Air({ stop, size, clear, px, at, picked, pick }: Metric) {
     }
   }
   const waiting = levels.filter((l) => !shown.includes(l) && y(l.metres) > clear.y && y(l.metres) < clear.y + clear.h).length;
-  const below = `${waiting} more ${waiting === 1 ? 'level' : 'levels'} below: magnify to part them`;
+  // Where a map stands between the air and the plant, it takes the glass before the lowest levels part.
+  const gives = useScale((s) => s.auto) && ladder.stops.some((s) => (s.view === 'map' || s.view === 'context') && s.span !== null && s.span.metres < top);
+  const below = `${waiting} more ${waiting === 1 ? 'level' : 'levels'} below: ${gives ? 'choose Held, then magnify' : 'magnify to part them'}`;
+  const flat = ground < h && w / px(1) > 2e5;
   const x0 = at(0, 0)[0];
   const [cw, ch] = tall ? [px(tall.across ?? tall.metres / 8), px(tall.metres)] : [0, 0];
   return (
@@ -45,9 +51,12 @@ export function Air({ stop, size, clear, px, at, picked, pick }: Metric) {
         <g>
           <rect x={0} y={ground} width={w} height={h - ground} fill="rgb(var(--ink) / 0.1)" />
           <path d={`M0 ${ground}H${w}`} stroke={LINE} strokeWidth={2} />
-          <text x={clear.x} y={Math.min(h - 84, ground + 19)} fontSize={12.5} fill={INK}>
-            Ground
-          </text>
+          {/* The line about the flat ground names it where the view is wide. */}
+          {!flat && (
+            <text x={clear.x} y={Math.min(h - 84, ground + 19)} fontSize={12.5} fill={INK}>
+              Ground
+            </text>
+          )}
         </g>
       )}
       {levels.map((l) => {
@@ -92,6 +101,7 @@ export function Air({ stop, size, clear, px, at, picked, pick }: Metric) {
           </Pickable>
         </>
       )}
+      {flat && <FootNote g={glassOf(p)} lines={['The ground is drawn flat. Over this width it curves away.']} />}
     </g>
   );
 }

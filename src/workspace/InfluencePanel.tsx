@@ -8,7 +8,7 @@ import { cx } from '@/components/ui';
 import { getInfluence, type Influence as Answer, type InfluenceRun, type InfluenceStanding, type InfluenceStep } from '@/lib/influence';
 import { parseRef, targetOf, unitRef, type FlowsheetSheet } from '@/lib/sheet';
 import { valueAt } from './bits';
-import { showChange, showValue, words } from './format';
+import { inUnits, showChange, showValue, words } from './format';
 import { owned } from './held';
 import { exists, useSheet } from './state';
 
@@ -76,6 +76,12 @@ const RUNG: Record<InfluenceStep['kind'], { title: string; mark: ReactNode }> = 
     ),
   },
 };
+/** What was read on a rung that shows no tie, for the line that says how far the record was followed. */
+const FOLLOWED: Record<InfluenceStep['kind'], string> = {
+  connected: 'every connection the file draws was followed',
+  used: 'every input the run read was looked through',
+  demonstrated: 'the comparable runs were set side by side',
+};
 const SAYS: Record<InfluenceStep['standing'], string> = { yes: 'Yes', no: 'No', unknown: 'Not known' };
 
 /** A rung's mark in the shape its standing gives it. */
@@ -95,7 +101,7 @@ const VERDICT: Record<InfluenceStanding, { tag: string; look: string }> = {
   demonstrated: { tag: 'Demonstrated', look: 'bg-violet text-surface-1 border-violet' },
   used: { tag: 'Used', look: 'bg-violet-wash text-violet border-violet' },
   connected: { tag: 'Connected', look: 'bg-surface-1 text-ink border-ink/60' },
-  excluded: { tag: 'Excluded', look: 'bg-surface-1 text-ink border-ink/60 line-through decoration-1' },
+  excluded: { tag: 'Excluded', look: 'bg-ink/[0.08] text-ink border-transparent' },
   unknown: { tag: 'Not established', look: 'bg-surface-1 text-ink-soft border-ink/60 border-dashed' },
 };
 
@@ -120,18 +126,20 @@ export function Influence({ of, on, recordId, dense }: { of: string; on: string;
   return <Shown a={answer} recordId={recordId} dense={!!dense} />;
 }
 
-const sentences = (text: string) => text.split(/(?<=[.!?])\s+(?=[A-Z])/);
+const sentences = (text: string) => text.split(/(?<=[.!?])\s+(?=[A-Z\d])/);
 
 function Shown({ a, recordId, dense }: { a: Answer; recordId: string; dense: boolean }) {
   const v = VERDICT[a.verdict.standing];
+  const units = useSheet((s) => s.units);
   // The verdict says again what its rungs say; each sentence is read once, on its own rung.
   const said = sentences(a.verdict.words).filter((x) => !a.steps.some((s) => s.words.includes(x)));
-  const last = a.steps.find((s) => s.words === a.lastVerified);
+  // The last step stands on one of the rungs above, which has said it already.
+  const last = a.steps.find((s) => s.words.includes(sentences(a.lastVerified)[0]));
   return (
     <div data-testid="influence" data-standing={a.verdict.standing} aria-live="polite">
       <span className={cx('inline-block rounded border px-1.5 text-[11.5px] leading-[18px] font-semibold', v.look)}>{v.tag}</span>
       <h3 className={cx('font-semibold text-balance mt-1.5', dense ? 'text-[14.5px] leading-[20px]' : 'text-[16px] leading-[22px]')}>{a.verdict.title}</h3>
-      {said.length > 0 && <p className="mt-1 text-[13px] leading-[19px]">{said.join(' ')}</p>}
+      {said.length > 0 && <p className="mt-1 text-[13px] leading-[19px]">{inUnits(said.join(' '), units)}</p>}
       <ol className="mt-3" aria-label="How far the record goes">
         {a.steps.map((s, i) => (
           <Rung key={s.kind} s={s} next={a.steps[i + 1]} recordId={recordId} on={a.on.ref} />
@@ -140,12 +148,12 @@ function Shown({ a, recordId, dense }: { a: Answer; recordId: string; dense: boo
       <dl className="mt-1 border-t border-line pt-2.5 text-[12.5px] leading-[18px] space-y-1.5">
         <div>
           <dt className="inline font-semibold">Last verified step: </dt>
-          <dd className="inline">{last ? RUNG[last.kind].title.replace(/^A/, 'a') : a.lastVerified}</dd>
+          <dd className="inline">{last ? (last.standing === 'yes' ? RUNG[last.kind].title.replace(/^A/, 'a') : FOLLOWED[last.kind]) : inUnits(a.lastVerified, units)}</dd>
         </div>
         {a.missing && (
           <div>
             <dt className="inline font-semibold">What is missing: </dt>
-            <dd className="inline">{a.missing.charAt(0).toLowerCase() + a.missing.slice(1)}</dd>
+            <dd className="inline">{inUnits(a.missing.charAt(0).toLowerCase() + a.missing.slice(1), units)}</dd>
           </div>
         )}
       </dl>
@@ -157,6 +165,7 @@ function Shown({ a, recordId, dense }: { a: Answer; recordId: string; dense: boo
 function Rung({ s, next, recordId, on }: { s: InfluenceStep; next?: InfluenceStep; recordId: string; on: string }) {
   const set = useSheet((x) => x.set);
   const here = useSheet((x) => x.sheet?.recordId === recordId);
+  const units = useSheet((x) => x.units);
   const light = here ? s.refs.map((r) => targetOf(r)).filter((r): r is string => !!r) : [];
   return (
     <li
@@ -175,7 +184,7 @@ function Rung({ s, next, recordId, on }: { s: InfluenceStep; next?: InfluenceSte
           <span className="font-semibold">{RUNG[s.kind].title}</span>
           <span className={cx('shrink-0', s.standing === 'yes' ? 'text-violet font-semibold' : 'text-ink-soft')}>{SAYS[s.standing]}</span>
         </div>
-        <p className="text-[12.5px] leading-[18px]">{s.words}</p>
+        <p className="text-[12.5px] leading-[18px]">{inUnits(s.words, units)}</p>
         {s.runs.length > 0 && <Runs list={s.runs} held={s.standing === 'no'} recordId={recordId} on={on} />}
       </div>
     </li>

@@ -4,7 +4,7 @@
 //
 // Nothing moves the drawing but a person, a new drawing, or a window of another size. A panel that opens leaves it
 // where it stands; when that would hide the selection the drawing moves by the least that uncovers it, and goes back
-// when the panel closes.
+// when the panel closes. A drawing shown whole with nothing selected stays whole: a panel beside it takes its own room.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useStore } from '@/store';
 import { clampK, fitClear, fitTo, textScale, type Insets } from './camera';
@@ -35,6 +35,8 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
   const [detail, setDetail] = useState<'full' | 'plain' | 'mark'>('full');
   const [resting, setResting] = useState<Camera>(cam.current);
   const raf = useRef(0);
+  /** Where a glide under way will rest. */
+  const heading = useRef<Camera | null>(null);
   const settle = useRef<number>();
   const live = useRef({ size, free });
   live.current = { size, free };
@@ -46,7 +48,10 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
   const fitted = useRef<Camera | null>(null);
   const isWhole = useCallback((c: Camera) => !!fitted.current && near(fitted.current, c), []);
 
-  const stop = useCallback(() => cancelAnimationFrame(raf.current), []);
+  const stop = useCallback(() => {
+    cancelAnimationFrame(raf.current);
+    heading.current = null;
+  }, []);
   const apply = useCallback(
     (c: Camera) => {
       cam.current = c;
@@ -76,6 +81,7 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
         apply(to);
         return;
       }
+      heading.current = to;
       const t0 = performance.now();
       const tick = (t: number) => {
         const f = Math.min(1, (t - t0) / 300);
@@ -85,6 +91,7 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
         const w = to.k === from.k ? e : (k - from.k) / (to.k - from.k);
         apply(f < 1 ? { k, x: from.x + (to.x - from.x) * w, y: from.y + (to.y - from.y) * w } : to);
         if (f < 1) raf.current = requestAnimationFrame(tick);
+        else heading.current = null;
       };
       raf.current = requestAnimationFrame(tick);
     },
@@ -165,6 +172,15 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
     return to.x !== c.x || to.y !== c.y ? to : null;
   }, [besideHeld]);
 
+  /** A thing with its surroundings: about two units' width of context on each side. */
+  const inPlace = useCallback((b: Box) => besideHeld(fitTo({ x: b.x - 260, y: b.y - 170, w: b.w + 520, h: b.h + 340 }, live.current.size, live.current.free, 10, 1.15), b), [besideHeld]);
+  /** The selection in its place: where a camera kept over a drawing of another shape comes down. */
+  const onSelection = (): Camera | null => {
+    const sel = useSheet.getState().sel;
+    const b = sel ? boundsOf(plan, [sel], areas) : null;
+    return b && inPlace(b);
+  };
+
   useLayoutEffect(() => {
     const el = wrap.current;
     if (!el) return;
@@ -178,7 +194,7 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
   // A new drawing takes its own kept camera, or shows itself whole; another run of the plant keeps the view it stands
   // in. A request then frames what it names.
   const drawn = useRef({ key: '', drawing: '', ask: -1 });
-  /** The camera an area was left with, when a request to see something in it has just framed that instead. */
+  /** The camera an area was left with, before a request framed something in it. */
   const passed = useRef<Camera | null>(null);
   const ready = size.w > 0;
   useLayoutEffect(() => {
@@ -191,7 +207,7 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
       const kept = useSheet.getState().cams[plan.key];
       stop();
       const whole = fitNow();
-      apply(!kept || kept.whole || (kept.of && kept.of !== drawing) ? whole : kept);
+      apply(!kept || kept.whole ? whole : kept.of && kept.of !== drawing ? (onSelection() ?? whole) : kept);
     }
     if (was.ask === asked.n || (was.ask === -1 && asked.frame !== 'focus')) return;
     if (asked.frame === 'fit') {
@@ -201,8 +217,7 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
     const b = boundsOf(plan, asked.refs, areas);
     if (!b) return;
     if (asked.frame === 'focus') {
-      // The thing with its surroundings: about two units' width of context on each side.
-      const to = besideHeld(fitTo({ x: b.x - 260, y: b.y - 170, w: b.w + 520, h: b.h + 340 }, size, free, 10, 1.15), b);
+      const to = inPlace(b);
       if (fresh) {
         passed.current = useSheet.getState().cams[plan.key] ?? null;
         apply(to);
@@ -221,9 +236,17 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
     const over = passed.current;
     passed.current = null;
     if (keptCam === over) return;
-    if (!keptCam || !ready || (keptCam.of && keptCam.of !== drawingRef.current)) return;
-    const c = cam.current;
-    if (Math.abs(keptCam.x - c.x) + Math.abs(keptCam.y - c.y) + Math.abs(keptCam.k - c.k) * 100 > 0.5) glide(keptCam);
+    if (!keptCam || !ready) return;
+    if (keptCam.of && keptCam.of !== drawingRef.current) {
+      const to = keptCam.whole ? fitNow() : onSelection();
+      if (to) glide(to);
+      return;
+    }
+    const apart = (a: Camera) => Math.abs(a.x - cam.current.x) + Math.abs(a.y - cam.current.y) + Math.abs(a.k - cam.current.k) * 100 > 0.5;
+    if (!apart(keptCam)) return;
+    // A camera that showed the drawing whole shows it whole in the room there is now, a panel open or closed since.
+    const to = keptCam.whole ? fitNow() : keptCam;
+    if (apart(to)) glide(to);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keptCam]);
 
@@ -240,28 +263,29 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
     const h = size.h - free.bottom;
     room.current = { win, w, h, covers };
     if (!was.win || was.covers === covers) return;
-    const c = cam.current;
+    const c = heading.current ?? cam.current;
     // A panel at the side closed, or the table under the drawing.
     const more = (w > was.w && h >= was.h) || (h > was.h && w >= was.w);
-    const p = pushed.current;
-    pushed.current = null;
-    if (p && more && near(p.to, c)) {
+    // A panel closes in two steps, so a drawing that nobody has moved since goes on knowing where it was pushed from.
+    const p = pushed.current && was.win === win && near(pushed.current.to, c) ? pushed.current : null;
+    pushed.current = more ? null : p;
+    if (p && more) {
       glide(p.from);
       return;
     }
+    const sel = useSheet.getState().sel;
     if (isWhole(c)) {
       const to = fitCam();
-      // The drawing follows the window, and takes the room a panel gives back.
-      if (was.win !== win || to.k > c.k * 1.0001) {
+      // The drawing follows the window, makes room for a panel while nothing is selected, and takes back what one gives.
+      if (was.win !== win || (!sel && w < was.w) || to.k > c.k * 1.0001) {
         fitted.current = to;
         if (!near(to, c)) glide(to);
         return;
       }
     }
-    const sel = useSheet.getState().sel;
     const to = sel ? uncover(boundsOf(plan, [sel], areas)) : null;
     if (!to) return;
-    pushed.current = { from: p && near(p.to, c) ? p.from : c, to };
+    pushed.current = { from: p ? p.from : c, to };
     glide(to);
   }, [ready, size, free, plan, areas, isWhole, fitCam, uncover, glide]);
 

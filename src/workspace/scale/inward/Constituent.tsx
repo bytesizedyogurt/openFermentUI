@@ -1,5 +1,6 @@
 // One constituent of a stream: its structure where one is known, what the record says of it, and the properties of the
 // pure chemical, each with the method it comes from and the temperature it is given at.
+import { inUnits } from '../../format';
 import { useSheet } from '../../state';
 import type { Schematic } from '../types';
 import { button, GROUND, CUSTOM, INK, LINE, mono, short, SOFT, wide, Words, wrap } from './ink';
@@ -34,7 +35,7 @@ export function ConstituentCard(p: Schematic) {
   // The right half: what the record says of it here, the properties, and what is missing.
   const x = beside ? cardW + 34 : 0;
   const room = w - x;
-  const used = wrap(c.usedBy, 13, room, 7);
+  const used = wrap(inUnits(c.usedBy, units), 13, room, 7);
   const y0 = beside ? 0 : cardH + 78;
   const table = y0 + 26 + used.length * 19 + 20;
   const rows = Math.max(0, Math.min(c.properties.length, Math.floor((h - table - 34 - (c.missing.length ? 56 : 0)) / ROW)));
@@ -74,7 +75,7 @@ export function ConstituentCard(p: Schematic) {
       ))}
       {c.properties.length > 0 && (
         <g data-testid="constituent-properties">
-          <Words x={x} y={table + 12} size={13.5} strong>The pure chemical</Words>
+          <Words x={x} y={table + 12} size={13.5} strong>The pure chemical, general reference</Words>
           <path d={`M${x} ${table + 22}H${w}`} stroke={LINE} strokeOpacity={0.35} />
           {c.properties.slice(0, rows).map((q, i) => {
             const y = table + 22 + i * ROW;

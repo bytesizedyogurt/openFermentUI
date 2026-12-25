@@ -61,3 +61,66 @@ export function useKeptFocus(panel: RefObject<HTMLElement>, { first, next, home 
     pick(root, [row, again, next[was.part], 'h2'].filter((q): q is string => !!q))?.focus({ preventScroll: true });
   });
 }
+
+/** A drawer leaves the keyboard where it is as it opens. Closed from inside, it hands it back to what opened it, or to the drawing. */
+export function useReturnedFocus(panel: RefObject<HTMLElement>) {
+  useEffect(() => {
+    const root = panel.current;
+    if (!root) return;
+    const from = document.activeElement;
+    let held = false;
+    const into = () => (held = true);
+    const out = (e: FocusEvent) => {
+      if (e.relatedTarget && !root.contains(e.relatedTarget as Node)) held = false;
+    };
+    root.addEventListener('focusin', into);
+    root.addEventListener('focusout', out);
+    return () => {
+      root.removeEventListener('focusin', into);
+      root.removeEventListener('focusout', out);
+      if (!held || !nowhere()) return;
+      handed = true;
+      requestAnimationFrame(() => {
+        if (!handed) return;
+        handed = false;
+        if (nowhere()) (usable(from) && from !== document.body ? from : document.querySelector<HTMLElement>('[data-testid=sheet-canvas]'))?.focus({ preventScroll: true });
+      });
+    };
+  }, [panel]);
+}
+
+/**
+ * The Inspector and a value's working are built anew in one place at every step, `at` naming the step. A keyboard that
+ * stood there goes on: an opened value starts at its way back, a closed one returns to its row, an input that joined the
+ * draft leads to the review, and anything else starts at the head of the panel. A mouse keeps the page as it was.
+ */
+export function useStepFocus(panel: RefObject<HTMLElement>, at: string, value: string | null) {
+  const last = useRef<{ el: Element; keys: boolean; editor: boolean } | null>(null);
+  const was = useRef({ at, value });
+  useEffect(() => {
+    const into = (e: FocusEvent) => {
+      const el = e.target as Element;
+      last.current = panel.current?.contains(el) ? { el, keys: el.matches(':focus-visible'), editor: !!el.closest('[data-testid=change-editor]') } : null;
+    };
+    document.addEventListener('focusin', into);
+    return () => document.removeEventListener('focusin', into);
+  }, [panel]);
+  useLayoutEffect(() => {
+    const from = was.current;
+    was.current = { at, value };
+    const root = panel.current;
+    const left = last.current;
+    if (!root || !left?.keys || left.el.isConnected || !nowhere()) return;
+    last.current = null;
+    const ways = left.editor
+      ? ['[data-testid=review-draft-here]', '[data-testid=try-change-go]', '[data-testid=settable]']
+      : from.at === at
+        ? []
+        : value
+          ? ['[data-testid=trace-back]']
+          : from.value
+            ? [`[data-ref="${CSS.escape(from.value)}"]`]
+            : [];
+    (pick(root, ways) ?? root).focus();
+  });
+}

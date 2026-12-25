@@ -10,16 +10,20 @@ import type { EngineRun } from '@/lib/studies';
 import { Reading, Section, Tag, passageAt, refWords } from './bits';
 import { day } from './Chrome';
 import { phaseWords, plural } from './format';
-import { keepNow } from './keepPin';
+import { runWords, useHeld } from './held';
+import { keepHeld, keepNow } from './keepPin';
 import { inputName, inputWords } from './inputs';
+import { useReturnedFocus } from './keepFocus';
 import { parameterTarget, toneOf } from './lens';
 import { PinRow } from './PinRow';
 import { SET_BY, runName, useSheet, type SheetState, type Table } from './state';
 
 function Left({ title, children, action, testid }: { title: string; children: ReactNode; action?: ReactNode; testid: string }) {
   const set = useSheet((s) => s.set);
+  const panel = useRef<HTMLElement>(null);
+  useReturnedFocus(panel);
   return (
-    <aside className="absolute left-0 inset-y-0 w-[340px] max-w-[92vw] bg-surface-1 border-r border-line z-[12] flex flex-col" aria-label={title} data-testid={testid}>
+    <aside ref={panel} className="absolute left-0 inset-y-0 w-[340px] max-w-[92vw] bg-surface-1 border-r border-line z-[12] flex flex-col" aria-label={title} data-testid={testid}>
       <div className="flex items-center gap-2 px-4 h-[52px] shrink-0 border-b border-line">
         <h2 className="text-[16px] font-semibold flex-1">{title}</h2>
         {action}
@@ -195,6 +199,8 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
   const s = useSheet();
   const { find, sort, here } = s.table;
   const table = (patch: Partial<Table>) => s.set({ table: { ...useSheet.getState().table, ...patch } });
+  const panel = useRef<HTMLElement>(null);
+  useReturnedFocus(panel);
   const body = useRef<HTMLDivElement>(null);
   const area = sheet.areas.find((a) => a.id === s.scope.area);
   const cols = COLUMNS.filter((c) => !c.field || sheet.streams.some((x) => streamValue(x, c.field!)));
@@ -247,7 +253,7 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
     URL.revokeObjectURL(a.href);
   };
   return (
-    <section className="absolute bottom-0 right-0 bg-surface-1 border-t border-line z-[11] flex flex-col" style={{ left: 0, height }} aria-label="Stream table" data-testid="streams-drawer">
+    <section ref={panel} className="absolute bottom-0 right-0 bg-surface-1 border-t border-line z-[11] flex flex-col" style={{ left: 0, height }} aria-label="Stream table" data-testid="streams-drawer">
       <div className="flex items-center gap-3 px-4 h-11 shrink-0">
         <h2 className="text-[15px] font-semibold">Streams</h2>
         <span className="text-[12.5px] text-ink-soft">{rows.length === sheet.streams.length ? rows.length : `${rows.length} of ${sheet.streams.length}`}</span>
@@ -470,6 +476,27 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
 
 // ── Pins ─────────────────────────────────────────────────────────────
 
+/** The result pinned in sight and still to be kept: it stands at the head of the pins, where a person looks for it. */
+function InSight() {
+  const held = useHeld((h) => h.held);
+  const kept = useStore((x) => !!held?.pinId && x.pins.some((p) => p.id === held.pinId));
+  if (!held || kept) return null;
+  return (
+    <div className="rounded-lg border border-violet/50 bg-violet-wash/60 px-3 py-2 mb-2" data-testid="pin-in-sight">
+      <button type="button" className="block w-full text-left rounded hover:bg-ink/[0.045] -mx-1.5 px-1.5 -my-0.5 py-0.5 box-content" title="Back to where it was read" onClick={() => void useHeld.getState().giveBack()}>
+        <span className="block text-[13.5px] leading-[18px] font-medium break-words">
+          {held.label}
+          {held.reading && <span className="font-num ml-1.5">{held.reading}</span>}
+        </span>
+        <span className="block text-[12px] leading-[17px] text-ink-soft mt-1">Pinned in sight on {runWords(held.runId)}, in this browser</span>
+      </button>
+      <button type="button" className="btn btn-sm mt-1.5" onClick={() => void keepHeld()}>
+        Keep it with the project
+      </button>
+    </div>
+  );
+}
+
 export function PinsDrawer({ sheet }: { sheet: FlowsheetSheet | null }) {
   const pins = useStore((s) => s.pins);
   const drop = useStore((s) => s.dropPin);
@@ -503,9 +530,10 @@ export function PinsDrawer({ sheet }: { sheet: FlowsheetSheet | null }) {
           </button>
         </p>
       )}
+      <InSight />
       {!list.length && (
         <p className="text-[13px] leading-[19px] text-ink-soft">
-          A pin keeps a place on the sheet, with your question on it. Open a value, choose Pin to hold it, then Keep. It opens later on the same run, as you saw it.
+          A kept pin opens later on the same run, as you saw it, with your question on it. Open a value, choose Pin to hold it in sight, then Keep.
         </p>
       )}
       <ul className="space-y-1.5">

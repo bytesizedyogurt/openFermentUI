@@ -195,7 +195,8 @@ READ_TOOL = register(Tool(
 
 # ── the sheet, a value's trace, and how two things relate ───────────────
 
-MAX_VALUES = 40  # values a narrowed unit or stream carries as evidence
+MAX_VALUES = 40  # values the whole sheet, or two or three things together, carry as evidence; one alone carries what ROOM holds
+MAX_REFS = 60  # refs named in place of the values one thing has no room for
 ROOM = 8_800  # characters a summary takes, under the registry's own limit
 
 
@@ -235,14 +236,30 @@ def _sheet_evidence(record: SFFFlowsheet, provenance: str | None, rows: list[tup
 
 
 def _cut(summary: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
-    """The lists of a summary shortened from the longest until it fits, and what was left out said."""
+    """The lists of a summary shortened from the longest until it fits, and what was left out said, with what `leftOut`
+    counts already."""
     full = {k: len(summary[k]) for k in keys}
     while len(json.dumps(summary, ensure_ascii=False, default=str)) > ROOM and any(summary[k] for k in keys):
         longest = max(keys, key=lambda k: len(json.dumps(summary[k], ensure_ascii=False, default=str)))
         summary[longest] = summary[longest][: -max(1, len(summary[longest]) // 10)]
-    left = {k: n - len(summary[k]) for k, n in full.items() if n > len(summary[k])}
+    before = summary.get("leftOut") or {}
+    left = {k: n for k in keys if (n := full[k] - len(summary[k]) + before.get(k, 0))}
     if left:
         summary["leftOut"] = {**left, "note": "Narrow by words to read the rest."}
+    return summary
+
+
+def _cut_one(summary: dict[str, Any]) -> dict[str, Any]:
+    """The values of one unit or stream shortened until they fit. No word narrows one thing further, so the refs of what
+    was left out are given in its place, as many as fit."""
+    refs: list[str] = []
+    while len(json.dumps(summary, ensure_ascii=False, default=str)) > ROOM and summary["values"]:
+        keep = len(summary["values"]) - max(1, len(summary["values"]) // 20)
+        refs = [v["evidenceId"].split(":", 2)[2] for v in summary["values"][keep:]] + refs
+        summary["values"] = summary["values"][:keep]
+        listed = refs[:MAX_REFS]
+        summary["leftOut"] = {"values": len(refs), "refs": ", ".join(listed), "note": "flowsheet_trace reads each by its ref." + (
+            f" {len(refs) - len(listed)} more refs are left out here." if len(refs) > len(listed) else "")}
     return summary
 
 
@@ -273,7 +290,8 @@ def _sheet(inp: FlowsheetSheetInput, ctx: ToolContext) -> ToolResult:
             rows += [(v.ref, f"{u.id}, {v.label}", v.value, v.unit) for v in [*([u.duty] if u.duty else []), *totals, *u.values]]
         for s in streams:
             rows += [(v.ref, f"{s.id or s.key}, {v.label}", v.value, v.unit) for v in s.values]
-    evidence = _sheet_evidence(record, sheet.provenance, rows)[:MAX_VALUES]
+    every, one = _sheet_evidence(record, sheet.provenance, rows), len(units) + len(streams) == 1
+    evidence = every if one else every[:MAX_VALUES]
     summary: dict[str, Any] = {
         "recordId": rid, "title": sheet.title, "matched": {"units": len(units), "streams": len(streams)},
         "units": [{"ref": f"unit:{u.id}", "type": u.type, "area": area.get(u.id), "in": into.get(u.id, []), "out": out.get(u.id, [])}
@@ -283,6 +301,8 @@ def _sheet(inp: FlowsheetSheetInput, ctx: ToolContext) -> ToolResult:
                     for s in streams] if words else [],
         "values": [{"evidenceId": e.id, "label": e.label.removeprefix(f"{record.title}: "), "value": e.value, "unit": e.unit} for e in evidence],
     }
+    if len(every) > len(evidence):
+        summary["leftOut"] = {"values": len(every) - len(evidence)}  # `_cut` adds what it drops itself, and the note
     if any(":utility." in e.id or e.id.endswith(":derived.duty") for e in evidence):
         summary["signs"] = sheets.SIGNS
     if not words:
@@ -292,7 +312,9 @@ def _sheet(inp: FlowsheetSheetInput, ctx: ToolContext) -> ToolResult:
             summary["mainRoute"] = ", ".join(sheet.mainRoute.unitIds)
         summary["note"] = ("A unit's ref is unit:<id> and a stream's stream:<id>. Narrow by one unit's or stream's id to read its values, "
                            "each by the ref flowsheet_trace takes.")
-    return ToolResult(summary=_cut(summary, ("units", "streams", "values")), evidence=evidence)
+    summary = _cut_one(summary) if one else _cut(summary, ("units", "streams", "values"))
+    shown = {v["evidenceId"] for v in summary["values"]}
+    return ToolResult(summary=summary, evidence=[e for e in evidence if e.id in shown])
 
 
 def _trace(inp: FlowsheetTraceInput, ctx: ToolContext) -> ToolResult:

@@ -65,9 +65,13 @@ export function HeldPin({ sheet, free, height }: { sheet: FlowsheetSheet; free: 
   );
 }
 
+/** Whether the pin it was kept as is still under Pins: a removed one leaves the card to be kept again. */
+const useKept = (held: Held) => useStore((x) => !!held.pinId && x.pins.some((p) => p.id === held.pinId));
+
 function Card({ held, sheet, room, top, staged }: { held: Held; sheet: FlowsheetSheet; room: number; top: number; staged: boolean }) {
   const s = useSheet();
   const h = useHeld();
+  const kept = useKept(held);
   const mine = sheet.recordId === held.recordId;
   const other = otherEnd(s, held);
   const [problem, setProblem] = useState<string | null>(null);
@@ -109,7 +113,7 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
           <Do icon={<MessageSquareText size={13} aria-hidden />} run={() => askHere(!mine)} says="Ask Postdoc about this" id="held-ask">
             Ask
           </Do>
-          {held.pinId ? (
+          {kept ? (
             <Do icon={<BookmarkCheck size={13} aria-hidden />} run={() => openPin(held.pinId!)} says="Kept with the project. Open it under Pins, where it takes your question." id="held-kept" lit>
               Kept
             </Do>
@@ -118,12 +122,12 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
               Keep
             </Do>
           )}
-          <Do icon={<X size={13} aria-hidden />} run={letGo} says={held.pinId ? 'Put the card away. It stays under Pins.' : 'Put the card away'} id="held-drop">
+          <Do icon={<X size={13} aria-hidden />} run={letGo} says={kept ? 'Put the card away. It stays under Pins.' : 'Put the card away'} id="held-drop">
             Let go
           </Do>
         </div>
       </div>
-      {h.naming && !held.pinId && <Name />}
+      {h.naming && !kept && <Name />}
       {problem && (
         <p className="px-3 py-2 border-t border-line text-[12.5px] leading-[18px]" role="alert">
           {problem}
@@ -139,6 +143,7 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
  *  back is the stage's own button. */
 function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: string | null }) {
   const h = useHeld();
+  const kept = useKept(held);
   const quiet = (words: string) => <span className="sr-only">{words}</span>;
   return (
     <section className="of-float !rounded-[8px] pointer-events-auto max-w-full !border-violet/50 overflow-hidden" aria-label={`Held: ${held.label}`} data-testid="held" data-record={held.recordId} data-here={mine}>
@@ -159,7 +164,7 @@ function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: 
           <Do icon={<MessageSquareText size={14} aria-hidden />} run={() => askHere(!mine)} says="Ask Postdoc about this" id="held-ask">
             {quiet('Ask')}
           </Do>
-          {held.pinId ? (
+          {kept ? (
             <Do icon={<BookmarkCheck size={14} aria-hidden />} run={() => openPin(held.pinId!)} says="Kept with the project. Open it under Pins, where it takes your question." id="held-kept" lit>
               {quiet('Kept')}
             </Do>
@@ -168,12 +173,12 @@ function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: 
               {quiet('Keep')}
             </Do>
           )}
-          <Do icon={<X size={14} aria-hidden />} run={letGo} says={held.pinId ? 'Put the card away. It stays under Pins.' : 'Put the card away'} id="held-drop">
+          <Do icon={<X size={14} aria-hidden />} run={letGo} says={kept ? 'Put the card away. It stays under Pins.' : 'Put the card away'} id="held-drop">
             {quiet('Let go')}
           </Do>
         </span>
       </div>
-      {h.naming && !held.pinId && <Name />}
+      {h.naming && !kept && <Name />}
       {problem && (
         <p className="px-3 py-2 border-t border-line text-[12.5px] leading-[18px]" role="alert">
           {problem}
@@ -343,6 +348,8 @@ function Other({ held, sheet, other, asking }: { held: Held; sheet: FlowsheetShe
             onClick={() => {
               s.probeFrom(held.ref);
               void s.probeTo(other);
+              // The answer takes this button's place, and the keyboard goes on to it.
+              requestAnimationFrame(() => document.activeElement === document.body && document.getElementById('sheet-panel')?.focus({ preventScroll: true }));
             }}
             title={`Show how ${held.label} and ${name} are related`}
             data-testid="held-relate"
@@ -384,7 +391,7 @@ function Elsewhere({ held, sheet, s, other, newer }: { held: Held; sheet: Flowsh
           This sheet shows {runWords(sheet.runId)}
           {newer && ', a newer run of the same scenario'}. The held result belongs to {runWords(held.runId)}
           {paired ? `, the ${c.base.recordId === held.recordId ? 'baseline' : 'alternative'} here` : ''}.
-          {other && ` How ${named(sheet, other)} is tied to it can be read inside one record: return to ${runWords(held.runId)} to ask.`}
+          {other && ` How ${named(sheet, other)} is tied to it can be read inside one record: return to ${held.runId ? runWords(held.runId) : 'the imported one'} to ask.`}
         </span>
       </p>
       {canCompare && (

@@ -8,7 +8,7 @@ import { create } from 'zustand';
 import type { EngineRun } from '@/lib/studies';
 import { loopOf, parseRef, probe as askProbe, streamName, targetOf, type FlowsheetSheet, type ProbeResult, type SheetValue } from '@/lib/sheet';
 import { valueAt } from './bits';
-import { midway, showValue, words, type Units } from './format';
+import { midway, showValue, words } from './format';
 import { realRef } from './graph';
 import { scopeKey, useSheet, type Comparison, type Drawer, type FlowBasis, type SheetState, type Side, type View } from './state';
 
@@ -28,10 +28,10 @@ export interface Place {
 export function placeNow(): Place | null {
   const s = useSheet.getState();
   if (!s.sheet) return null;
-  const { scope, cams, sel, value, lens, trail, probing: p, compare: c } = s;
+  const { scope, cams, sel, value, lens, trail, sideOpen: panel, probing: p, compare: c } = s;
   return {
     recordId: s.sheet.recordId,
-    view: { scope, cam: cams[scopeKey(scope)] ?? null, sel, value, lens, trail, probe: p?.b ? { a: p.a, b: p.b } : null },
+    view: { scope, cam: cams[scopeKey(scope)] ?? null, sel, value, lens, trail, probe: p?.b ? { a: p.a, b: p.b } : null, panel },
     basis: s.basis,
     drawer: s.drawer,
     side: s.side,
@@ -83,7 +83,7 @@ export const toSheet = () => (document.querySelector<HTMLElement>('[data-testid=
 
 // ── a quantity in words ──────────────────────────────────────────────
 
-/** A thing on the sheet as a person says it: "H301 cooling duty", "s17 temperature", "D403". */
+/** A thing on the sheet as a person says it: "H301 heat duty", "s17 temperature", "D403". */
 export function named(sheet: FlowsheetSheet, ref: string): string {
   const p = parseRef(ref);
   if (!p) return ref;
@@ -96,7 +96,7 @@ export function named(sheet: FlowsheetSheet, ref: string): string {
   return `${thing} ${quantity(v, p.rest)}`;
 }
 
-/** The same name with an owner, for a question: "H301’s cooling duty", "the solved selling price". */
+/** The same name with an owner, for a question: "H301’s heat duty", "the solved selling price". */
 export function owned(sheet: FlowsheetSheet, ref: string): string {
   const [whole, at] = [named(sheet, ref), targetOf(ref)];
   if (ref.startsWith('run:')) return `the ${midway(whole)}`;
@@ -108,16 +108,9 @@ export const of = (name: string) => (name.endsWith('s') ? `${name}’` : `${name
 /** A name as it stands inside a sentence; an area keeps its capital, being called by it. */
 export const inSentence = (name: string) => (/^Area\b/.test(name) ? name : midway(name));
 
-/** A heat duty says which way the heat goes, so its size needs no sign. */
+/** What is read of a thing, by the label the sheet gives it. */
 function quantity(v: SheetValue | undefined, rest: string): string {
-  if (rest === 'derived.duty' && typeof v?.value === 'number' && v.value !== 0) return v.value < 0 ? 'cooling duty' : 'heating duty';
   return midway(v?.label ?? rest.replace(/^component\./, '').replace(/^[a-z]+\./, ''));
-}
-
-/** A value as it is read beside its name: a duty named for its direction is written by its size. */
-export function sizeOf(v: SheetValue, units: Units): string {
-  const duty = v.ref.endsWith(':derived.duty') && typeof v.value === 'number';
-  return words(showValue(duty ? { ...v, value: Math.abs(v.value as number) } : v, units));
 }
 
 /** The value a question of influence is asked of: the ref itself when it is one, a unit by its duty or else its installed cost, a stream by its flow, a loop by its load. */
@@ -223,7 +216,7 @@ export const useHeld = create<HeldState>((set, get) => {
         label: pair ? `${named(sheet, pair.a)} and ${named(sheet, pair.b)}` : named(sheet, at),
         value: v?.value ?? null,
         unit: v?.unit ?? '',
-        reading: v ? sizeOf(v, s.units) : null,
+        reading: v ? words(showValue(v, s.units)) : null,
         probe: pair,
         place,
         pinId,

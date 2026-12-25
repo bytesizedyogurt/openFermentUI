@@ -12,7 +12,7 @@ import { Reading, Section, Tag, refWords } from './bits';
 import { runName as nameIn } from './Chrome';
 import { differenceOf, limitsOf, movedOn, pairsAt, pairsOf, unmatchedIn, type Difference, type Pair, type Unmatched } from './compare';
 import { NameHere } from './DraftReview';
-import { plural, recorded, showValue } from './format';
+import { paired, plural, recorded, showValue } from './format';
 import { givenBy, inputName, inputShown, outsideBounds, writtenIn } from './inputs';
 import { useKeptFocus } from './keepFocus';
 import { keepNow } from './keepPin';
@@ -28,7 +28,7 @@ function Values({ p, d }: { p: Pair; d: Difference }) {
   const units = useSheet((s) => s.units);
   const none = <span className="italic">not stated</span>;
   if (!p.a || !p.b) return <>{p.a ? <Reading v={p.a} /> : none}<Arrow />{p.b ? <Reading v={p.b} /> : none}</>;
-  const [a, b] = [showValue(p.a, units), showValue(p.b, units)];
+  const [a, b] = paired(showValue(p.a, units), showValue(p.b, units));
   if (d.kind === 'moved' && a.text === b.text && a.unit === b.unit)
     return (
       <>
@@ -37,9 +37,9 @@ function Values({ p, d }: { p: Pair; d: Difference }) {
     );
   return (
     <>
-      {a.unit === b.unit ? <span className="font-num text-ink whitespace-nowrap" title={recorded(p.a)}>{a.text}</span> : <Reading v={p.a} />}
+      {a.unit === b.unit ? <span className="font-num text-ink whitespace-nowrap" title={recorded(p.a)}>{a.text}</span> : <Reading v={p.a} as={a} />}
       <Arrow />
-      <Reading v={p.b} />
+      <Reading v={p.b} as={b} />
     </>
   );
 }
@@ -310,7 +310,7 @@ export function ComparePanel() {
           )
         )}
         <button type="button" className="btn btn-sm" onClick={() => keepNow('pin', { title: `${nameOf(other, same)} against ${nameOf(base, same)}` })}>
-          <PinIcon size={13} aria-hidden /> Pin
+          <PinIcon size={13} aria-hidden /> Keep under Pins
         </button>
       </div>
       {keeping === 'name' && !reviewer && (

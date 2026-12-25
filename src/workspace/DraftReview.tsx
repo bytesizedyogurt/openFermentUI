@@ -5,14 +5,15 @@ import { ArrowRight, Check, Info, LocateFixed, Loader2, Lock, Pencil, Play, Redo
 import { useStore } from '@/store';
 import { href } from '@/router';
 import { cx } from '@/components/ui';
+import { readNumber } from '@/lib/numbers';
 import { plantName, type FlowsheetSheet } from '@/lib/sheet';
 import type { EngineRun, RunReport } from '@/lib/studies';
 import { Section, Tag } from './bits';
-import { ChangeEditor } from './ChangeEditor';
+import { ChangeEditor, Inputless } from './ChangeEditor';
 import { day, runName as nameOf } from './Chrome';
 import { useSeconds } from './DraftLine';
 import { num, plural } from './format';
-import { entryOf, givenBy, impossible, inputName, inputWords, outsideBounds, readNumber, setValues, settable, writtenIn, type Spec } from './inputs';
+import { entryOf, givenBy, impossible, inputName, inputWords, outsideBounds, setValues, settable, writtenIn, type Spec } from './inputs';
 import { useKeptFocus } from './keepFocus';
 import { parameterTarget } from './lens';
 import { draftOf, draftTitle, runName, useSheet, type Change, type Draft } from './state';
@@ -49,7 +50,7 @@ function InputFinder() {
   const sheet = s.sheet!;
   const [q, setQ] = useState('');
   const all = useMemo(() => inputsOf(report, sheet), [report, sheet]);
-  if (!report) return <p className="text-[13px] text-ink-soft">Reading the run’s inputs</p>;
+  if (!report) return <Inputless />;
   if (!all.length) return <p className="text-[13px] text-ink-soft">This run lists no numeric input a scenario may set.</p>;
   const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
   const found = all.filter((p) => terms.every((t) => `${p.name} ${p.spec.label} ${p.spec.key} ${p.at ?? ''}`.toLowerCase().includes(t)));

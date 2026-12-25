@@ -25,6 +25,22 @@ export function num(n: number, figures = 4): string {
   return text.replace('-', '−');
 }
 
+/** Two readings that stand as a pair, each with the places of the finer one, as far as four figures carry them. */
+export function paired(a: Shown, b: Shown): [Shown, Shown] {
+  const plain = /^[−$]*[\d,]+(\.\d+)?$/;
+  if (a.unit !== b.unit || !plain.test(a.text) || !plain.test(b.text)) return [a, b];
+  const places = (t: string) => t.split('.')[1]?.length ?? 0;
+  const most = Math.max(places(a.text), places(b.text));
+  const out = (x: Shown): Shown => {
+    const [whole] = x.text.split('.');
+    const figures = whole.replace(/[^\d]/g, '').replace(/^0+/, '').length;
+    const want = Math.min(most, Math.max(places(x.text), 4 - figures));
+    const more = want - places(x.text);
+    return more > 0 ? { ...x, text: `${x.text}${places(x.text) ? '' : '.'}${'0'.repeat(more)}` } : x;
+  };
+  return [out(a), out(b)];
+}
+
 /** A value whose places are kept, so a column or a pair of readings lines up. */
 const fixed = (n: number, places: number) =>
   n.toLocaleString('en-US', { minimumFractionDigits: places, maximumFractionDigits: places }).replace('-', '−');
@@ -43,10 +59,11 @@ const PRETTY = new Map<string, string>([
   ['USD/kg', '$/kg'],
   ['USD/gal', '$/gal'],
   ['USD/yr', '$/yr'],
+  ['USD/kWh', '$/kWh'],
   ['degC', '°C'],
   ['degF', '°F'],
 ]);
-export const prettyUnit = (u: string) => PRETTY.get(u) ?? u.replace(/\^2|(?<=\bm)2\b/g, '²').replace(/\^3|(?<=\bm)3\b/g, '³');
+export const prettyUnit = (u: string) => PRETTY.get(u) ?? u.replace(/\^2|(?<=\b[kcmn]?m)2\b/g, '²').replace(/\^3|(?<=\b[kcmn]?m)3\b/g, '³');
 
 /** Money, its sign before the currency's. An amount under a thousandth is written out: a price is read in figures. */
 const usd = (n: number) => {
@@ -64,8 +81,10 @@ export function show(value: number, unit: string, units: Units = 'plant'): Shown
     case 'Pa':
       return { text: num(value / 1e5), unit: 'bar' };
     case 'kg/hr':
+    case 'kg/h':
       return a >= 1000 ? { text: num(value / 1000), unit: 't/h' } : { text: num(value), unit: 'kg/h' };
-    case 'kJ/hr': {
+    case 'kJ/hr':
+    case 'kJ/h': {
       const kw = value / HOUR;
       return Math.abs(kw) >= 1000 ? { text: num(kw / 1000), unit: 'MW' } : { text: num(kw), unit: 'kW' };
     }
@@ -75,10 +94,15 @@ export function show(value: number, unit: string, units: Units = 'plant'): Shown
     case 'USD':
       return a >= 1e6 ? { text: usd(value / 1e6), unit: 'million' } : { text: usd(value), unit: '' };
     case 'USD/yr':
+    case '$/yr':
       return a >= 1e6 ? { text: usd(value / 1e6), unit: 'million/yr' } : { text: usd(value), unit: '/yr' };
     case 'USD/kg':
     case 'USD/gal':
-      return { text: usd(value), unit: unit.slice(3) };
+    case 'USD/kWh':
+    case '$/kg':
+    case '$/gal':
+    case '$/kWh':
+      return { text: usd(value), unit: unit.replace(/^(USD|\$)/, '') };
     default:
       return { text: num(value), unit: prettyUnit(unit) };
   }
@@ -115,8 +139,39 @@ export function showValue(v: Named, units: Units = 'plant'): Shown {
   return show(v.value, v.unit, units);
 }
 
+/** A sentence or a fact of the service's with its amounts in the units the sheet is read in. A temperature is one where the
+ *  words say what stands at it; a difference of two, such as “10 K apart”, stays as written. */
+export function inUnits(text: string, units: Units, alone = false): string {
+  const n = String.raw`([-−]?\d[\d,]*(?:\.\d+)?(?:e[-+]?\d+)?)`;
+  const amount = (at: string, unit: string) => words(show(Number(at.replace(/,/g, '').replace('−', '-')), unit, units));
+  const said = text
+    .replace(new RegExp(`${n} (kg/hr?|kJ/hr?|kW|Pa|USD/yr|USD/kg|USD/gal|USD/kWh|USD)(?![\\w/·])`, 'g'), (_, at: string, unit: string) => amount(at, unit))
+    .replace(new RegExp(`${n} (kmol/hr?|m3/hr?|kg/m3|nm3|m3|hr)(?![\\w/·])`, 'g'), (_, at: string, unit: string) => `${at.replace(/^-/, '−')} ${prettyUnit(unit)}`)
+    .replace(new RegExp(`(\\b(?:at|from|to|and) )${n} K(?![\\w/·])`, 'g'), (_, lead: string, at: string) => lead + amount(at, 'K'));
+  const only = alone && new RegExp(`^${n} K$`).exec(said);
+  return (only ? amount(only[1], 'K') : said).replace(/(^|[\s(])-(?=\d)/g, '$1−').replace(/(\d) %/g, '$1\u00a0%').replace(/kJ\/kg\/K/g, 'kJ/(kg·K)');
+}
+
+/** What one of a heat or mass flow's display units is worth in the record's own, kJ/h and kg/h. */
+const WORTH: Record<string, number> = { MW: 1000 * HOUR, kW: HOUR, 't/h': 1000, 'kg/h': 1 };
+
+/** An equation with its numbers put in, in the units the sheet is read in. A sum whose terms share the unit at its end is
+ *  turned whole, on the unit of its largest term, and so is a share of one amount; any other form stays as the service wrote it. */
+export function putIn(text: string, units: Units): string {
+  const tidy = (t: string) => t.replace(/(^|[\s(])-(?=\d)/g, '$1−').replace(/(kJ|kg)\/hr\b/g, '$1/h');
+  const [, body, unit] = /^(.*\d\)?) (kJ\/hr?|kg\/hr?)$/.exec(text) ?? [];
+  if (units === 'recorded' || !body) return tidy(text);
+  const N = /\d[\d,]*(?:\.\d+)?(?:e[-+]?\d+)?/g;
+  const of = (t: string) => Number(t.replace(/,/g, ''));
+  const share = /^(\d[\d.]* × )(\d[\d,]*(?:\.\d+)?)$/.exec(body);
+  if (share) return `${share[1]}${words(show(of(share[2]), unit, units))}`;
+  if (/[^\d\s()+−,.e-]/.test(body)) return tidy(text);
+  const as = show(Math.max(...(body.match(N) ?? []).map(of)), unit, units).unit;
+  return `${tidy(body.replace(N, (t) => num(of(t) / WORTH[as])))} ${as}`;
+}
+
 /** Whether a number stands for a size that has to have a unit and the record writes none, so the reading says so. */
-export const lacksUnit = (v: Named): boolean => typeof v.value === 'number' && !v.unit && /\b(pressure|spacing|height|length|diameter|weight|thickness|time)$/i.test(v.label ?? '');
+export const lacksUnit = (v: Named): boolean => typeof v.value === 'number' && !v.unit && /\b(pressure|spacing|height|length|diameter|weight|thickness|time|area|transfer coefficient|mean temperature difference)$/i.test(v.label ?? '');
 
 export const words = (s: Shown) => (s.unit ? `${s.text}${s.unit.startsWith('/') ? '' : ' '}${s.unit}` : s.text);
 

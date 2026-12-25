@@ -42,7 +42,7 @@ export function stopAsk(turnId: string): void {
   inflight.get(turnId)?.abort();
 }
 
-/** What a turn was asked about, to ask it again: the refs the service read, and none of the values it read then. */
+/** What a turn was asked about, to ask it again: by the refs the service read, whose values it reads anew. */
 export const contextAgain = (context: TurnContext | null | undefined): AskContext | null =>
   context ? { flowsheetId: context.flowsheetId, refs: context.refs.map((r) => r.ref), trace: context.trace, probe: context.probe, ...(context.on ? { on: context.on } : {}) } : null;
 

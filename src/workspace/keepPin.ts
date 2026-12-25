@@ -24,7 +24,8 @@ export function draftPin(kind: 'pin' | 'view', over: Partial<Pin> = {}): Pin | n
     question: null,
     note: null,
     flowsheetId: of.recordId,
-    runId: of.runId,
+    // The run read here, so the pin opens on the side of the comparison it was kept from.
+    runId: sheet.runId ?? of.runId,
     refs: [...new Set([...(s.scope.loop ? [`loop:${s.scope.loop}`] : []), ...refs])].slice(0, 40),
     ...placed(s.scope, s.lens, s.cams[scopeKey(s.scope)] ?? null),
     trace: s.value,
@@ -39,7 +40,7 @@ export function draftPin(kind: 'pin' | 'view', over: Partial<Pin> = {}): Pin | n
   };
 }
 
-const placed = (scope: View['scope'], lens: View['lens'], cam: View['cam']) => ({ lens, area: scope.area, grouped: scope.grouped, camera: cam && { x: cam.x, y: cam.y, k: cam.k } });
+const placed = (scope: View['scope'], lens: View['lens'], cam: View['cam']) => ({ lens, area: scope.area, grouped: scope.grouped, camera: cam && { x: cam.x, y: cam.y, k: cam.k, of: cam.of ?? null, whole: cam.whole ?? null } });
 
 const NEEDS_NAME = 'A pin is kept in a person’s name. Set your reviewer name, then keep it again.';
 
@@ -84,13 +85,14 @@ export function keepHeld(): boolean {
     title: held.label.slice(0, 300),
     question: held.probe ? `How are ${held.label} related?` : null,
     note: null,
-    flowsheetId: held.recordId,
+    // A comparison keeps its order, and the run says which side was read.
+    flowsheetId: compare?.base ?? held.recordId,
     runId: held.runId,
     refs: held.probe ? [held.probe.a, held.probe.b] : [...new Set([held.ref, ...(held.target ? [held.target] : [])])],
     ...placed(view.scope, view.lens, view.cam),
     trace: view.value,
     probe: held.probe,
-    compareTo: compare ? (compare.base === held.recordId ? compare.other : compare.base) : null,
+    compareTo: compare?.other ?? null,
     conversationId: null,
     turnId: null,
     excerpt: null,
@@ -117,13 +119,14 @@ export async function reopen(pin: Pin): Promise<boolean> {
   await useSheet.getState().open(pin.flowsheetId, {
     sel: pin.refs.map((r) => (r.startsWith('run:') || r.startsWith('loop:') ? null : r.split(':').slice(0, 2).join(':'))).find(Boolean) ?? null,
     value: pin.trace ?? null,
-    view: { scope: { area: loop ? null : (pin.area ?? null), grouped: pin.grouped ?? true, ...(loop ? { loop } : {}) }, cam: pin.camera ?? null, lens },
+    view: { scope: { area: loop ? null : (pin.area ?? null), grouped: pin.grouped ?? true, ...(loop ? { loop } : {}) }, cam: pin.camera ? { ...pin.camera, of: pin.camera.of ?? undefined, whole: pin.camera.whole ?? undefined } : null, lens },
   });
   const now = useSheet.getState();
   if (now.sheet?.recordId !== pin.flowsheetId) return false;
   now.set({ drawer: null, side: 'inspector', sideOpen: true });
   if (pin.compareTo) {
     await now.startCompare(pin.flowsheetId, pin.compareTo);
+    if (pin.runId && pin.runId === useSheet.getState().compare?.base.runId) now.showSide('base');
     if (pin.trace) void now.investigate(pin.trace);
   }
   if (pin.probe) {

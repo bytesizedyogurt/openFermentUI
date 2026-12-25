@@ -152,7 +152,7 @@ interface Step {
   tag?: boolean;
   /** The way back to it; the last step is where the person stands. */
   go?: () => void;
-  /** The step opens a choice in place of going somewhere. */
+  /** The step opens this choice. */
   menu?: React.ReactNode;
 }
 

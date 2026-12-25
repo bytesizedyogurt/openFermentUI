@@ -45,7 +45,7 @@ DEPTH, MOST_VALUES = 4, 40
 # The kinds of context record from the plant outward: where one whose source states no size takes its place.
 _OUTWARD = ("site", "district", "city", "watershed", "weather", "region")
 _KIND = {"site": "The plant's site", "district": "The district round the plant", "city": "The city near the plant",
-         "watershed": "The watershed the plant draws on", "weather": "The weather at the plant", "region": "The region round the plant"}
+         "watershed": "The watershed the plant draws on", "weather": "Weather kept for the plant", "region": "The region round the plant"}
 _QUESTIONS: dict[ScalePathKey, str] = {"site": "Where does the plant stand, and what is round it?", "construction": "What is it built of, and how big is it?",
                                        "contents": "What is in it, down to a molecule?", "calculation": "What is the number worked out from?"}
 _LABELS: dict[ScalePathKey, str] = {"site": "Site", "construction": "Construction", "contents": "Contents", "calculation": "Calculation"}
@@ -146,7 +146,7 @@ def _shared(rows_: list[FenceStream], total: float) -> list[FenceStream]:
 def _fence(out: _Ladder) -> None:
     """What crosses the plant boundary, and whether the mass in answers to the mass out."""
     read = out.read
-    named = {key: {i.get("stream_id") for i in (read.doc.get("metadata") or {}).get(key) or [] if isinstance(i, dict)} for key in ("feedstocks", "products")}
+    named = {key: {i["stream_id"] for i in (read.doc.get("metadata") or {}).get(key) or [] if isinstance(i, dict) and isinstance(i.get("stream_id"), str)} for key in ("feedstocks", "products")}
     products = {p for p in (*named["products"], read.product) if p}
     feedstocks = {f for f in (*named["feedstocks"], read.feedstock) if f}
     data, unknown = FenceData(), []
@@ -258,6 +258,7 @@ def _heat(out: _Ladder) -> list[FenceUtility]:
     read, rows_ = out.read, []
     for agent in read.agents:
         makers = [u.id for u in read.units.values() if agent in u.supplies]
+        savers = [u.id for u in read.units.values() if agent in u.saves]
         got = _values_of(read, agent)
         mine = [(r, n) for r, n, _ in got if r.split(":")[1] in makers]
         others = [(r, n) for r, n, _ in got if r.split(":")[1] not in makers and n]
@@ -266,12 +267,13 @@ def _heat(out: _Ladder) -> list[FenceUtility]:
         loop = read.loops.get(agent)
         name = loop.shown.label if loop is not None else agent.replace("_", " ").capitalize()
         made = math.fsum(abs(n) for _, n in mine)
-        drawn = math.fsum(abs(n) for _, n in others)
+        drawn = math.fsum(-abs(n) if r.split(":")[1] in savers else abs(n) for r, n in others)
+        less = f", less what heat integration in {', '.join(savers)} saves" if savers else ""
         rows_.append(FenceUtility(
             key=agent, label=name, direction="within" if makers else "in", value=made if makers else drawn, unit=got[0][2],
             refs=[r for r, _ in (mine if makers else others)][:12],
-            words=(f"Supplied on site by {', '.join(makers)}; the units that draw on it write {said(drawn, got[0][2])}." if makers
-                   else "No unit of the record supplies it, so it comes from outside. The value is what the units draw.")))
+            words=(f"Supplied on site by {', '.join(makers)}; the units that draw on it write {said(drawn, got[0][2])}{less}." if makers
+                   else f"No unit of the record supplies it, so it comes from outside. The value is what the units draw{less}.")))
     return sorted(rows_, key=lambda r: (r.direction != "in", -r.value))
 
 
@@ -346,7 +348,8 @@ def _reference_stop(ref: Reference, site: ContextRecord | None) -> ScaleStop:
     land = REFERENCES["land"] if ref.view == "earth" else None
     words = f"{INDEPENDENT} {ref.words}"
     if place is not None:
-        words += f" The mark on it is {place.words[:1].lower()}{place.words[1:]}" if place.words.startswith("At ") else f" The mark on it is {place.words}"
+        # The globe carries a mark for a verified site alone, and says so of an assumed one.
+        words += f" The mark on it is {place.words}" if place.standing == "verified" else f" {place.name} is a site a study assumes, so the globe carries no mark for it."
     return ScaleStop(
         id=ref.key, path="site", label=ref.label, direction="out", view=ref.view, standing="reference", ref=f"reference:{ref.key}",  # type: ignore[arg-type]
         span=ScaleSpan(metres=ref.metres, words=ref.measures.format(length=metres(ref.metres)), basis="defined") if ref.metres else None,
@@ -476,24 +479,31 @@ def _vessel_stops(out: _Ladder, uid: str, kind: str, sizes: Sizes) -> str:
     out.add(id="wall", path="construction", label="Shell wall", direction="in", view="wall", ref=walled.wall.ref, parent="vessel",  # type: ignore[union-attr]
             span=_span(walled.wall, f"{walled.label} wall" if len(bodies) > 1 else "Wall"), features=_shell_features(bodies, ("wall",)),  # type: ignore[arg-type]
             facts=[f for f in _build_facts(out, uid, sizes) if re.search(r"thickness|weight|vessel material", f.label, re.IGNORECASE)],
-            words="The shell cut through, to its recorded thickness. The record states no lining, cladding or insulation.",
+            words="The shell cut through, to its recorded thickness. The record states no lining, cladding or insulation."
+                  + (f" It names the metal, {sizes.data.material.value[:1].lower() + sizes.data.material.value[1:]}. {UNTESTED}" if sizes.data.material else ""),
             data=data.model_copy(update={"view": "wall"}))
     return "wall"
 
 
+UNTESTED = "It states no heat treatment and no test of a sample."
+
+
 def _material_stops(out: _Ladder, uid: str, sizes: Sizes, before: str) -> None:
-    """The material the record names, then a typical arrangement of its atoms where a verified reference holds one."""
+    """The material the record names, then a typical arrangement of its atoms where a verified reference holds one. A
+    wall names its own metal, so the name takes a view of its own only where the path has no wall or ends there."""
     names = list(dict.fromkeys(m.name for m in sizes.materials))
-    out.add(id="material", path="construction", label=names[0] if len(names) == 1 else " and ".join([names[0], *(n[:1].lower() + n[1:] for n in names[1:])]),
-            direction="in", view="material", ref=sizes.materials[0].ref, parent=before,
-            facts=[ScaleFact(label=m.part, value=m.name, ref=m.ref) for m in sizes.materials],
-            words=f"The material the record names for {uid}. It states no heat treatment and no test of a sample.", data=MaterialData(materials=sizes.materials))
     main = sizes.data.material.value if sizes.data.material else names[0]
     found = crystal_of(main)
+    if before != "wall" or found is None:
+        out.add(id="material", path="construction", label=names[0] if len(names) == 1 else " and ".join([names[0], *(n[:1].lower() + n[1:] for n in names[1:])]),
+                direction="in", view="material", ref=sizes.materials[0].ref, parent=before,
+                facts=[ScaleFact(label=m.part, value=m.name, ref=m.ref) for m in sizes.materials],
+                words=f"The material the record names for {uid}. {UNTESTED}", data=MaterialData(materials=sizes.materials))
+        before = "material"
     if found is None:
         out.skip("construction", "Structure of the material", f"No verified reference for the crystal structure of {main} is kept here, so the path ends at its name.")
         return
-    out.add(id="crystal", path="construction", label=found.label, direction="in", view="material", ref=f"reference:{found.key}", parent="material", standing="representative",
+    out.add(id="crystal", path="construction", label=found.label, direction="in", view="material", ref=f"reference:{found.key}", parent=before, standing="representative",
             span=ScaleSpan(metres=found.metres, words=f"The edge of one cell: {metres(found.metres or 0)}.", basis="stated") if found.metres else None,
             features=[ScaleFeature(key=f.key, label=f.label, metres=f.metres, words=f.words) for f in found.features],
             facts=[ScaleFact(label="Cell", value=str(found.more["cell"])), ScaleFact(label="Atoms shown", value=str(found.more["element"]))],
@@ -528,7 +538,9 @@ def _parts(read: Read, s: Stream) -> tuple[list[StreamPart], int, float]:
         p = by.setdefault(c.component, StreamPart(component=c.component, ref=f"stream:{s.key}:component.{c.component}" if s.component(c.component) else None))
         for name in ("massShare", "molShare"):
             f = c.massFraction if name == "massShare" else c.molFraction
-            if f is not None:
+            if s.by_phase:
+                setattr(p, name, s.fractions.get(c.component))
+            elif f is not None:
                 setattr(p, name, (getattr(p, name) or 0.0) + f)
         if c.phase and c.phase not in p.phases and (c.massFraction or c.molFraction):
             p.phases.append(c.phase)
@@ -545,7 +557,7 @@ def _contents(out: _Ladder, key: str, component: str | None, uid: str | None, wh
     read = out.read
     s = read.streams[key]
     name = _named(s)
-    parts, rest, rest_share = _parts(read, s) if s.basis else ([], 0, 0.0)
+    parts, rest, rest_share = _parts(read, s) if s.basis or s.fractions else ([], 0, 0.0)
     chosen = component or (parts[0].component if parts else None)
     named = bool(component) and component not in {p.component for p in parts}
     if component and named:
@@ -559,8 +571,9 @@ def _contents(out: _Ladder, key: str, component: str | None, uid: str | None, wh
         p.structured = chemicals.structured(read, p.component)
     near = [(k, d) for u in ([uid] if uid else []) for d, ks in (("out", read.units[u].outs), ("in", read.units[u].ins)) for k in ks if k != key]
     basis = "mass" if s.basis == "mass" else "moles"
-    words = (f"{name} by its constituents, by {basis}: those above {FLOOR:.0%} of it, largest first{f', and {component}' if named else ''}." + (f" {rest} more make{'s' if rest == 1 else ''} up {percent(rest_share)}." if rest else "") if parts
-             else f"The file states no composition for {name} that adds up over its phases.")
+    words = (f"{name} by its constituents, by {basis}: those above {FLOOR * 100:.0f} % of it, largest first{f', and {component}' if named else ''}." + (f" {rest} more make{'s' if rest == 1 else ''} up {percent(rest_share)}." if rest else "") if parts
+             else f"The file states the shares of each phase of {name} and no phase's flow, so its shares of the whole stream are open." if s.by_phase
+             else f"The file leaves out shares of {name}, so its composition adds up to no whole." if s.composition else f"The file states no composition for {name}.")
     words += f" {why}" if why else ""
     out.add(id="stream", path="contents", label=name, direction="in", view="stream", ref=f"stream:{key}", parent="sheet",
             facts=[ScaleFact(label=v.label, value=said(v.value, v.unit), ref=v.ref) for x in read.sheet.streams if x.key == key for v in x.values if v.value is not None],
@@ -569,7 +582,7 @@ def _contents(out: _Ladder, key: str, component: str | None, uid: str | None, wh
                             others=[StreamOther(ref=f"stream:{k}", label=_named(read.streams[k]), direction=d) for k, d in near]))  # type: ignore[arg-type]
     out.skip("contents", "Pipe", f"The record holds no pipe schedule: {name} has a flow and a state, and no diameter.")
     if chosen is None:
-        out.skip("contents", "Constituents", f"The file states no composition for {name}.")
+        out.skip("contents", "Constituents", f"The file states no phase's flow for {name}, so no constituent has a share of the whole stream." if s.by_phase else f"The file states no composition for {name}.")
         return
     c = chemicals.constituent(read, chosen, s)
     _constituent_stops(out, c, name)
@@ -611,8 +624,8 @@ def _constituent_stops(out: _Ladder, c: Constituent, stream: str) -> None:
     out.add(id="molecule", path="contents", label=f"{'An' if one == 'atom' else 'A'} {one} of {name}", direction="in", view="molecule", standing="reference", ref=f"component:{c.id}", parent="constituent",
             span=ScaleSpan(metres=size.metres, words=f"{metres(size.metres)}. {size.words}", basis="derived") if size else None,
             features=[ScaleFeature(key="molecule", label="Edge of the cube it fills", metres=size.metres, words=size.words)] if size else [],
-            facts=[ScaleFact(label="Structure", value=c.smiles or ""), ScaleFact(label="CAS number", value=c.registryId or "")]
-            + ([ScaleFact(label=f"Volume of one {one}", value=f"{c.volumePerMolecule.metres3 * 1e27:.4g} nm3")] if c.volumePerMolecule else []),
+            facts=[ScaleFact(label="Structure, as SMILES", value=c.smiles or ""), ScaleFact(label="CAS number", value=c.registryId or "")]
+            + ([ScaleFact(label=f"Volume of one {one}", value=f"{c.volumePerMolecule.metres3 * 1e27:.4g} nm³")] if c.volumePerMolecule else []),
             source=f"The chemicals data package, {metadata.version('chemicals')}", sourceUrl=_home("chemicals"), date=None,
             scope="The structure is the same for every project" + (". Its size is read at the temperature its words name" if size else ""),
             words=f"{INDEPENDENT} {c.drawnFrom}", data=ConstituentData(view="molecule", constituent=c))
@@ -673,7 +686,7 @@ def _calculation(out: _Ladder, ref: str) -> None:
     out.add(id="calculation", path="calculation", label=at.label, direction="in", view="calculation", ref=ref, parent="sheet",
             facts=[ScaleFact(label=at.label, value=said(at.value, at.unit), ref=ref)]
             + ([ScaleFact(label="Relation", value=trace.equation.text), ScaleFact(label="Check", value=trace.equation.check)] if trace.equation else [])
-            + [ScaleFact(label=n.label, value=said(n.value, n.unit), ref=n.ref) for n in data.nodes if n.depth == 1],
+            + [ScaleFact(label=n.label, value=said(n.value, n.unit), ref=n.ref) for n in data.nodes if n.depth == 1 and n.value is not None],
             words=trace.words + (" More stands behind the last values than is drawn." if data.cut else ""), data=data)
 
 

@@ -3,7 +3,7 @@
 // run or selection enters it, so none of them moves anything on the sheet.
 import { loopOf, type FlowsheetSheet, type SheetArea, type SheetStream, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
 import { EQUIPMENT, type EquipmentSymbol } from './Equipment';
-import { closing, corridors, gridOf, layered, tidy, type Box, type LayoutEdge, type LayoutNode, type Pt } from './layout';
+import { corridors, gridOf, layered, longestRun, tidy, type Box, type LayoutEdge, type LayoutNode, type Pt } from './layout';
 import { loopPlan } from './loopPlan';
 import { OVERVIEW_WORDS, overview, type Tie } from './overview';
 import { CHAR, LEADING, MONO, endLines, endWidth, wrap } from './text';
@@ -69,6 +69,8 @@ export interface PlanPipe {
   /** One of its streams returns material to an earlier unit. */
   returns: boolean;
   main: boolean;
+  /** Where the arrow along it stands, clear of the pipes that cross it. */
+  mid?: Pt;
   /** A line of a utility loop: no stream of the file. */
   line?: LoopLine;
 }
@@ -109,6 +111,10 @@ export interface Plan {
 export const TAG_GAP = 12;
 export const TAG_H = 20;
 const END_H = 22;
+/** What an arrow along a pipe keeps between itself and a crossing. */
+const ARROW_ROOM = 34;
+/** Closer than this, a pipe beside another covers part of its arrow. */
+const BESIDE = 16;
 /** The head of a frame holds its area's name, clear of the pipes. */
 export const FRAME_PAD = { x: 26, top: 112, bottom: 26 };
 /** The pennant of an off-sheet link: its height, and the line under it that names the other area. */
@@ -150,6 +156,32 @@ const byName = <T,>(list: T[], name: (x: T) => string): T[] => [...list].sort((a
 
 /** `aspect` is the shape of the stage the drawing is set out for, its width over its height. */
 export function planOf(sheet: FlowsheetSheet, scope: Scope, aspect: number): Plan {
+  const plan = drawingOf(sheet, scope, aspect);
+  const lines = plan.pipes.flatMap((p) => p.points.slice(1).map((b, i) => ({ id: p.id, a: p.points[i], b })));
+  return { ...plan, pipes: plan.pipes.map((p) => ({ ...p, mid: clearOf(p, lines) })) };
+}
+
+/** The place nearest the middle of a pipe's longest run with no other pipe crossing it, or running close beside it, there. */
+function clearOf(p: PlanPipe, lines: { id: string; a: Pt; b: Pt }[]): Pt {
+  const { a, b, length, level } = longestRun(p.points);
+  const [along, over] = level ? (['x', 'y'] as const) : (['y', 'x'] as const);
+  // What of the run each other pipe takes: a point where one crosses, a stretch where one runs beside.
+  const taken = lines.flatMap((l) => {
+    if (l.id === p.id) return [];
+    const [lo, hi] = [Math.min(l.a[along], l.b[along]), Math.max(l.a[along], l.b[along])];
+    const [near, far] = [Math.min(l.a[over], l.b[over]) - a[over], Math.max(l.a[over], l.b[over]) - a[over]];
+    return near < BESIDE && far > -BESIDE ? [[lo, hi]] : [];
+  });
+  const at = (f: number) => a[along] + (b[along] - a[along]) * f;
+  const room = (f: number) => Math.min(ARROW_ROOM, ...taken.map(([lo, hi]) => Math.max(lo - at(f), at(f) - hi, 0)));
+  // Within the middle of a run an arrow is looked for first; the ends of a long one serve where the middle is taken.
+  const reach = Math.max(0.25, 0.5 - 60 / Math.max(length, 1));
+  const tries = Array.from({ length: 17 }, (_, i) => 0.5 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (reach / 8));
+  const f = tries.reduce((best, t) => (room(t) > room(best) ? t : best));
+  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+}
+
+function drawingOf(sheet: FlowsheetSheet, scope: Scope, aspect: number): Plan {
   // Two records of one plant may list its units and streams in different orders; the drawing takes them by name.
   const s = { ...sheet, units: byName(sheet.units, (u) => u.id), streams: byName(sheet.streams, (x) => x.key) };
   const loop = loopOf(sheet, scope.loop);
@@ -289,10 +321,9 @@ function groupedPlan(sheet: FlowsheetSheet, aspect: number): Plan {
     const k = `${a ?? ''}>${b ?? ''}`;
     bundles.set(k, [...(bundles.get(k) ?? []), s]);
   }
-  const loops = closing(sheet.areas.map((a) => a.id), [...bundles.keys()].map((k) => ({ id: k, from: k.split('>')[0], to: k.split('>')[1] })).filter((e) => e.from && e.to));
   const ties = [...bundles].flatMap(([k, list]): Tie[] => {
     const [from, to] = k.split('>').map((a) => a || null);
-    const tie = (id: string, streams: SheetStream[]): Tie => ({ id, from, to, streams, main: streams.some((s) => main.has(s.key)), returns: loops.has(k) || streams.some((s) => back.has(s.key)) });
+    const tie = (id: string, streams: SheetStream[]): Tie => ({ id, from, to, streams, main: streams.some((s) => main.has(s.key)), returns: streams.some((s) => back.has(s.key)) });
     if (from && to) return [tie(`bundle:${k}`, list)];
     const sorted = [...list].sort((x, y) => Number(main.has(y.key)) - Number(main.has(x.key)));
     const groups = sorted.length <= 2 ? sorted.map((s) => [s]) : [sorted.slice(0, 1), sorted.slice(1)];

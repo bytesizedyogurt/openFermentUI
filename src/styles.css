@@ -36,6 +36,8 @@
   --pipe: 32 126 186;
   --pipe-quiet: 98 128 147;
   --pipe-return: 206 106 26;
+  --pipe-ink: 24 104 158;
+  --pipe-return-ink: 168 80 12;
   --pipe-missing: 116 128 135;
   --heat-1: 44 96 168;
   --heat-2: 54 148 172;
@@ -77,6 +79,8 @@
   --pipe: 82 168 222;
   --pipe-quiet: 96 122 138;
   --pipe-return: 232 142 66;
+  --pipe-ink: 82 168 222;
+  --pipe-return-ink: 232 142 66;
   --pipe-missing: 112 122 128;
   --heat-1: 92 142 214;
   --heat-2: 88 178 196;
@@ -951,6 +955,16 @@ input[type='range'].touch-range::-moz-range-thumb {
 .of-callout circle {
   fill: rgb(var(--violet));
 }
+.of-callout [data-mark] {
+  cursor: pointer;
+}
+.of-callout .of-mark-hit {
+  fill: transparent;
+  stroke: none;
+}
+.of-callout [data-on='true'] .of-mark-hit {
+  fill: rgb(var(--violet) / 0.16);
+}
 .of-callout path,
 .of-chip-leader {
   fill: none;
@@ -1031,7 +1045,11 @@ input[type='range'].touch-range::-moz-range-thumb {
   margin: -4px -8px;
   padding: 4px 8px;
   background: rgb(var(--sheet));
-  box-shadow: 0 0 12px 10px rgb(var(--sheet));
+  box-shadow: 0 0 12px 10px rgb(var(--sheet)), 0 -2px 0 4px rgb(var(--sheet));
+}
+/* Half a stream's name reads as another stream, so one the title cuts through goes until the drawing moves. */
+.of-pipe-label[data-cut] {
+  visibility: hidden;
 }
 .of-map {
   position: absolute;
@@ -1127,7 +1145,8 @@ input[type='range'].touch-range::-moz-range-thumb {
   align-items: center;
 }
 button.of-row:hover,
-.of-row[data-on='true'] {
+.of-row[data-on='true'],
+.of-row[data-lit='true'] {
   background: rgb(var(--ink) / 0.055);
 }
 .of-label {

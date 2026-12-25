@@ -9,6 +9,8 @@ const PIPE = 'rgb(var(--pipe))';
 const RETURN = 'rgb(var(--pipe-return))';
 
 /** Cold is blue and warm is orange: a cooling loop goes out cold, a heating loop goes out hot. */
+/** The same colours as words wear them, dark enough on paper to read at eleven pixels. */
+export const sideInk = (loop: UtilityLoop, side: 'supply' | 'return') => sideColour(loop, side).replace('))', '-ink))');
 export const sideColour = (loop: UtilityLoop, side: 'supply' | 'return') => ((loop.kind === 'cooling') === (side === 'supply') ? PIPE : RETURN);
 
 export const loopWords = (loop: UtilityLoop) => (loop.kind === 'cooling' ? 'Water side' : 'Steam side');
@@ -39,7 +41,7 @@ export function onALoop(view: LensView, loop: UtilityLoop, units: Units): LensVi
     }
     return { colour, width: l.users.length > 1 ? HEADER : BRANCH, label: null, missing: false };
   };
-  const duty = (u: LoopUser): Badge => ({ text: heat(u.duty, units), tone: 'plain', ...(view.lens === 'duty' && u.share !== null ? { share: u.share } : {}) });
+  const duty = (u: LoopUser): Badge => ({ text: u.saves ? `saves ${heat(u.duty, units)}` : heat(u.duty, units), tone: 'plain', ...(view.lens === 'duty' && u.share !== null ? { share: u.share } : {}) });
   const own = view.lens === 'process' || view.lens === 'duty' || view.lens === 'temperature' || view.lens === 'flow';
   const sides: Key[] = (['supply', 'return'] as const).map((side) => {
     const at = view.lens === 'temperature' ? loop[side] : null;
@@ -51,7 +53,7 @@ export function onALoop(view: LensView, loop: UtilityLoop, units: Units): LensVi
   const more = {
     process: '',
     temperature: '',
-    flow: flows.length ? ' Weight grows with the square root of flow.' : ' Dashed: the file gives nothing to work a flow out from.',
+    flow: flows.length ? ' A line’s thickness grows with the square root of flow.' : ' Dashed: the file gives nothing to work a flow out from.',
     duty: ' Bar: a unit’s share of the load.',
     cost: ' Capital alone, bare installed. k: thousand, M: million.',
     evidence: ' Each mark counts inputs.',

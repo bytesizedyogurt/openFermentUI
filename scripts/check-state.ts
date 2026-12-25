@@ -2428,7 +2428,7 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
     id, path, direction, view, label: id, standing: 'record', ref: null, parent: null,
     span: metres === null ? null : { metres, words: `${metres} m`, basis: 'recorded' },
     features: features.map((m, i) => ({ key: `f${i}`, label: `f${i}`, metres: m, ref: null, words: '' })),
-    resolution: null, facts: [], source: 'a placeholder', sourceUrl: null, date: null, scope: null, words: '', data: { view },
+    resolution: null, facts: [], source: 'a placeholder', sourceUrl: null, date: null, scope: null, words: '', data: { view } as Stop['data'],
   });
   const paths = (['site', 'construction', 'contents', 'calculation'] as const).map((key) => ({ key, label: key, question: '' }));
   const ladder: Ladder = {
@@ -2492,6 +2492,15 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
     `${walk(bare, 'earth', 1)} | ${walk(bare, 'vessel', 1)}`);
   check('a path the record cannot fill says why, and an open one says nothing', scale.whyNot(ladder, 'calculation') === 'No value is open.' && scale.whyNot(ladder, 'contents') === null && !scale.hasPath(ladder, 'calculation'));
   check('a held view goes past where the next one would have taken over', scale.boundsFor(down, 'vessel', false).least < 1e-9 && scale.boundsFor(down, 'vessel', false).most > 1e12);
+  const { nearestWall } = await import('../src/workspace/scale/inward/world');
+  const shellAt = (x: number, lying: boolean, wall: number | null) => ({ x, up: 1, length: 10, radius: 2, wall, lying, trays: [] });
+  const wallsOf = (shells: unknown[]) => ({ shells }) as unknown as Parameters<typeof nearestWall>[0];
+  const [one, two] = [wallsOf([shellAt(0, false, 0.1)]), wallsOf([shellAt(0, false, null), shellAt(20, false, 0.1)])];
+  const spot = (w: typeof one, x: number, up: number) => { const a = nearestWall(w, { x, up }); return `${a.x.toFixed(2)},${a.up.toFixed(2)},${a.beyond}`; };
+  check('from any place the nearest metal is found, on either side, within the shell’s height, and a place outside is told from one inside',
+    spot(one, 9, 5) === '2.10,5.00,true' && spot(one, -9, 50) === '-2.10,11.00,true' && spot(one, -1, 3) === '-2.00,3.00,false' && spot(one, 2.05, 3) === '2.05,3.00,false'
+      && spot(two, 0, 3) === '17.90,3.00,false' && spot(wallsOf([shellAt(0, true, 0.1)]), 0, -4) === '0.00,-1.10,true', [spot(one, 9, 5), spot(one, -9, 50), spot(two, 0, 3)].join(' '));
+  check('the last view of a path stops while the smallest thing it draws is still on the glass', scale.boundsFor(down, 'crystal', true).least >= 0.5 * Math.min(scale.metresOf(down[down.length - 1])!, ...down[down.length - 1].features.map((x) => x.metres)));
   const across = (path: Stop['path'], span: number | null) => scale.landing(ladder, path, span);
   check('a change of path keeps the glass where the new one has a size near it, and opens on its first view where it has none',
     across('contents', 5e-10)?.stop.id === 'molecule' && across('contents', 5e-10)?.near === true && across('contents', 20)?.stop.id === 'stream' && across('site', 20)?.stop.id === 'fence' && across('construction', null)?.stop.id === 'vessel' && across('calculation', 1) === null);
@@ -2557,7 +2566,8 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
 }
 {
   // What a person keeps of the plant's surroundings goes to the project the way a pin does.
-  const { draftProblems, emptyDraft, readNumber, recordOf: contextRecordOf } = await import('../src/lib/contexts');
+  const { draftProblems, emptyDraft, recordOf: contextRecordOf } = await import('../src/lib/contexts');
+  const { readNumber } = await import('../src/lib/numbers');
   const S = () => useStore.getState();
   const was = S().contexts;
   const draft = { ...emptyDraft('site'), name: 'A placeholder yard', source: 'A placeholder survey', span: '1,200', spanUnit: 'm', latitude: '−10.5', longitude: '20', standing: 'assumed' as const, readings: [{ label: 'Mean air temperature', value: '9.5', unit: 'degC', period: '' }] };
@@ -2566,6 +2576,8 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
   const wants = Object.keys(draftProblems(emptyDraft('site')));
   check('and is held back until it has a name, a source and an answer on its standing', ['name', 'source', 'standing'].every((k) => wants.includes(k)) && Object.keys(draftProblems(draft)).length === 0, wants.join());
   check('a number is read as one, and words are none', readNumber('1,200') === 1200 && readNumber('−3.5') === -3.5 && Number.isNaN(readNumber('about 3')) && Number.isNaN(readNumber('')));
+  check('a comma that groups no thousands is refused', ['0,128', '1234,567', '-0,125', '1,20'].every((t) => Number.isNaN(readNumber(t))) && readNumber('51,507,000') === 51507000);
+  check('and the form says so before it keeps a size', !!draftProblems({ ...emptyDraft('city'), name: 'A', source: 'B', span: '0,125' }).span);
   const moved = changes({ ...EMPTY_STATE, contexts: [row] }, { ...EMPTY_STATE, contexts: [] }, 'p', 'A. Placeholder');
   check('a record taken away is one write, and a load brings back what the project keeps', moved.length === 1 && moved[0].kind === 'contexts' && moved[0].id === 'ctx-1' && applyEntries({ ...EMPTY_STATE, contexts: [row] }, moved).contexts.length === 0, JSON.stringify(moved));
   S().applyProjectState({ ...EMPTY_STATE, contexts: [row] });
@@ -2653,12 +2665,103 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
   const { impossible, inputWords } = await import('../src/workspace/inputs');
   const kelvin = { key: 'unit.V1.T', unit: 'K', label: 'V1 temperature' };
   check('a temperature at or under absolute zero is refused before a run', !!impossible(kelvin, 0) && !!impossible(kelvin, -5) && !impossible(kelvin, 268));
+  const hours = { key: 'unit.X1.tau', unit: 'hr', label: 'X1: residence time' };
+  const press = { key: 'unit.X1.P', unit: 'Pa', label: 'X1: P' };
+  check('so is a time below zero and a pressure with none left, while no time at all and a pressure difference stand',
+    !!impossible(hours, -1) && !impossible(hours, 0) && !!impossible(press, 0) && !impossible(press, 1) && !impossible({ key: 'unit.X1.dP', unit: 'Pa', label: 'X1: dP' }, -1));
   const said = [315.9, 321.15, 0.05158702927].map((v, i) => inputWords(v, { key: 'x', unit: i < 2 ? 'K' : 'USD/kg' }, 'plant')).join();
   check('an input stands as it was typed, and a longer number is rounded', said === '42.75 °C,48.0 °C,$0.05159/kg', said);
   check('two units are never subtracted', differenceOf({ a: value(1), b: value(1, 'K') }, 'recorded').kind === 'units');
   const c = { base: sheetOf('r1'), other: sheetOf('r2', 'another'), baseReport: null, otherReport: null } as unknown as Parameters<typeof limitsOf>[0];
   const apart = limitsOf(c, [], []);
   check('two plants are told apart in words, and no cause is claimed', apart.clear === null && /different plants/.test(apart.list[0]), JSON.stringify(apart));
+}
+
+{
+  // The weather view: a record's temperatures and the run's own, on one axis, in one unit.
+  const { axisOf, celsius, placed, takenBy } = await import('../src/workspace/scale/outward/Weather');
+  const { prettyUnit, inUnits } = await import('../src/workspace/format');
+  check('the service’s words are read in the units of the sheet, and a difference of two temperatures stays one',
+    inUnits('1,000,000 kg/hr enters at 283.15 K', 'plant') === '1,000 t/h enters at 10.0 °C' && inUnits('-7,200 kJ/hr', 'plant') === '−2 kW' && inUnits('283.15 K', 'plant', true) === '10.0 °C'
+      && inUnits('10 K apart', 'plant') === '10 K apart' && inUnits('5 m3/hr', 'plant') === '5 m³/h' && inUnits('1,000,000 kg/hr', 'recorded') === '1,000,000 kg/h');
+  const { paired, putIn } = await import('../src/workspace/format');
+  const eq = (text: string) => putIn(text, 'plant');
+  check('an equation’s numbers are read in the units of the sheet: a sum on the unit of its largest term, a share of one amount as an amount',
+    eq('0.5 × 7,200,000 kJ/hr') === '0.5 × 2 MW' && eq('7,200,000 − 360,000 kJ/hr') === '2 − 0.1 MW' && eq('−(3,600) kJ/hr') === '−(1) kW' && eq('4,000 + 500 kg/hr') === '4 + 0.5 t/h', [eq('0.5 × 7,200,000 kJ/hr'), eq('7,200,000 − 360,000 kJ/hr'), eq('−(3,600) kJ/hr'), eq('4,000 + 500 kg/hr')].join(' | '));
+  check('any other form of equation, and one read in the record’s own units, stays as the service wrote it',
+    eq('2 kW/m²/K × 3 m² × 4 K × 3,600 s/hr') === '2 kW/m²/K × 3 m² × 4 K × 3,600 s/hr' && eq('(3 + 4) / 2 kJ/hr') === '(3 + 4) / 2 kJ/h' && putIn('7,200 − 3,600 kJ/hr', 'recorded') === '7,200 − 3,600 kJ/h');
+  const pair = (a: string, b: string, unit = 't/h') => paired({ text: a, unit }, { text: b, unit }).map((x) => x.text).join();
+  check('two readings set side by side stand at the same places, as far as four figures carry them',
+    pair('10', '10.25') === '10.00,10.25' && pair('−4.5', '−4.125') === '−4.500,−4.125' && pair('1,200', '980.5') === '1,200,980.5' && pair('yes', '2.5') === 'yes,2.5', [pair('10', '10.25'), pair('−4.5', '−4.125'), pair('1,200', '980.5')].join(' | '));
+  const { caught, loopFrom } = await import('../src/workspace/lasso');
+  const round = Array.from({ length: 24 }, (_, i) => ({ x: 100 + 60 * Math.cos((i * Math.PI) / 12), y: 100 + 60 * Math.sin((i * Math.PI) / 12) }));
+  const unit = (x: number, y: number) => ({ x: x - 20, y: y - 20, w: 40, h: 40 });
+  check('a loop drawn round a unit catches it wherever the hand set out from, and leaves the one beside it',
+    caught(unit(100, 100), loopFrom(round)) && caught(unit(100, 100), loopFrom([...round.slice(9), ...round.slice(0, 9)])) && !caught(unit(190, 100), loopFrom(round)));
+  check('a drag from corner to corner reads as the box between them', caught(unit(100, 100), loopFrom([{ x: 40, y: 40 }, { x: 90, y: 91 }, { x: 160, y: 160 }])) && !caught(unit(190, 60), loopFrom([{ x: 40, y: 40 }, { x: 160, y: 160 }])));
+  check('a temperature reads in °C whatever unit it was written in, and another kind of value is none',
+    celsius(273.15, 'K') === 0 && celsius(32, 'degF') === 0 && celsius(5, '°C') === 5 && celsius(5, '%') === null && celsius('5', 'K') === null);
+  const loop = (id: string, kind: string, supply: number | null, back: number | null) => ({ id, label: `${id} loop`, kind,
+    supply: supply === null ? null : { value: supply, unit: 'K' }, return: back === null ? null : { value: back, unit: 'K' } });
+  const taken = takenBy({ loops: [loop('Two', 'cooling', 283.15, 293.15), loop('Steam', 'heating', 400, null), loop('One', 'cooling', 278.15, null), loop('Bare', 'cooling', null, null)] } as unknown as Parameters<typeof takenBy>[0]);
+  check('the run’s cooling services stand coldest first, a heating one and one with no stated supply left out',
+    taken.map((x) => `${x.label} ${x.from.toFixed(0)} ${x.to === null ? '-' : x.to.toFixed(0)}`).join() === 'One 5 -,Two 10 20', JSON.stringify(taken));
+  const axis = axisOf([7, 24, 37]);
+  check('the axis holds every temperature with room at both ends', axis.low < 7 && axis.high > 37 && (axis.high - axis.low) / axis.step <= 10, JSON.stringify(axis));
+  // The words of three readings close together: none over another, and no line to the axis through words beneath it.
+  const near = [{ x: 368, long: 160 }, { x: 608, long: 156 }, { x: 676, long: 122 }];
+  const at = placed(near, 256, 1022);
+  check('a reading’s line to the axis passes no other reading’s words', near.every((m, i) => near.every((o, j) => i === j || !(at[i].row > at[j].row && m.x > at[j].left && m.x < at[j].left + o.long)
+    && !(at[i].row === at[j].row && at[i].left < at[j].left + o.long && at[j].left < at[i].left + m.long))), JSON.stringify(at));
+  check('a reading alone stands centred on its line', placed([{ x: 600, long: 100 }], 0, 1000)[0].left === 550);
+  check('an area’s unit takes its raised two', prettyUnit('km2') === 'km²' && prettyUnit('m2') === 'm²' && prettyUnit('m3/hr').startsWith('m³/h'));
+}
+
+{
+  // A comparison's drawing answers the value the person came from, beside what was set.
+  const { askedOf, diffsOf, marksOf } = await import('../src/workspace/marks');
+  type C = Parameters<typeof askedOf>[0];
+  const sheet = (duty: number, held: number) => ({ plant: 'one', findings: [], streams: [], units: [{ id: 'X1', costs: { installed: null }, duty: { ref: 'unit:X1:derived.duty', value: duty, unit: 'MW' }, values: [{ ref: 'unit:X1:design.T', value: held, unit: 'K' }] }] });
+  const pair = (value: string | null, other = sheet(-4, 300)) => ({ base: sheet(-2, 310), other, before: { view: { value } } }) as unknown as C;
+  const asked = askedOf(pair('unit:X1:derived.duty'), 'plant');
+  check('the value a person compared from stands on its unit with both readings', asked?.ref === 'unit:X1' && /^−2(\.0+)? → −4(\.0+)? MW$/.test(asked.badge.text), JSON.stringify(asked));
+  check('with nothing open, or the same in both, it says nothing more', askedOf(pair(null), 'plant') === null && askedOf(pair('unit:X1:derived.duty', sheet(-2, 300)), 'plant') === null);
+  const c = pair('unit:X1:design.T');
+  const held = diffsOf(c, 'process', 'massFlow', 'plant');
+  const set = [{ key: 'X1.T', target: 'unit:X1', label: 'T', unit: 'K', a: 310, b: 300 }] as unknown as Parameters<typeof marksOf>[5];
+  const marks = marksOf(c.other, [], held, new Set(), 0, set, 'plant');
+  check('an input a person had open is told once, as what was set', held.size === 1 && marks.set.size === 1 && marks.diff.size === 0, JSON.stringify([[...held], [...marks.set]]));
+}
+
+{
+  // A loop's drawing pipes the units that take the agent, and stands the others in a frame with no line to them.
+  const { loopPlan } = await import('../src/workspace/loopPlan');
+  type P = Parameters<typeof loopPlan>;
+  const user = (unitId: string, more: object = {}) => ({ unitId, duty: { ref: `unit:${unitId}:utility.water`, value: -5, unit: 'MW' }, share: 0.5, flow: null, counted: true, saves: false, words: null, ...more });
+  const loop = { id: 'water', kind: 'cooling', supplier: 'W1', supply: null, return: null, users: [user('E1'), user('E2'), user('N1', { saves: true, share: null }), user('B1', { counted: false, share: null })] };
+  const sheet = { units: ['W1', 'E1', 'E2', 'N1', 'B1'].map((id) => ({ id, type: 'Placeholder', symbol: 'package', values: [] })) };
+  const plan = loopPlan(sheet as unknown as P[0], loop as unknown as P[1], 1.5);
+  const seat = (id: string) => plan.nodes.find((n) => n.ref === `unit:${id}`)?.user;
+  const lined = new Set(plan.pipes.flatMap((p) => p.line?.users ?? []));
+  check('what heat integration saves is drawn beside its loop, with no pipe to it',
+    plan.nodes.length === 5 && [...lined].sort().join() === 'E1,E2' && !seat('N1')!.counted && !seat('B1')!.counted && seat('N1')!.words.join() !== seat('B1')!.words.join(), JSON.stringify([[...lined], seat('N1'), seat('B1')]));
+}
+
+{
+  // Two splitters, each with a pipe to two vessels: pipes turn between the same columns, and none hides another's bend.
+  const { layered } = await import('../src/workspace/layout');
+  const unit = (id: string, h: number) => ({ id, w: 60, h, band: [10, h - 10] as [number, number] });
+  const at = layered([unit('F', 50), unit('G', 50), unit('S1', 50), unit('S2', 50), unit('V', 110), unit('W', 110), unit('P', 60)],
+    [['F', 'S1'], ['G', 'S2'], ['S1', 'V'], ['S1', 'W'], ['S2', 'V'], ['S2', 'W'], ['P', 'V'], ['V', 'W']].map(([from, to]) => ({ id: `${from}-${to}`, from, to, main: to === 'V' && from === 'P' })), { aspect: 1.6 });
+  const runs = [...at.routes.values()].flatMap((r) => r.points.slice(1).map((b, i) => ({ id: r.id, a: r.points[i], b })));
+  const hidden = runs.flatMap((h) => runs.filter((v) => {
+    if (v.id === h.id || h.a.y !== h.b.y || v.a.x !== v.b.x) return false;
+    const [l, r, t, b] = [Math.min(h.a.x, h.b.x), Math.max(h.a.x, h.b.x), Math.min(v.a.y, v.b.y), Math.max(v.a.y, v.b.y)];
+    return v.a.x > l + 0.5 && v.a.x < r - 0.5 && h.a.y > t + 0.5 && h.a.y < b - 0.5 && Math.min(v.a.x - l, r - v.a.x, h.a.y - t, b - h.a.y) < 9;
+  }).map((v) => `${h.id} over ${v.id}`));
+  check('no crossing falls on the bend of a pipe', hidden.length === 0, hidden.join(', '));
+  const steps = [...at.routes.values()].filter((r) => r.points.some((p, i) => i > 0 && i + 2 < r.points.length && p.x === r.points[i + 1].x && Math.abs(p.y - r.points[i + 1].y) < 8)).map((r) => r.id);
+  check('no pipe takes a step too small to read as a bend', steps.length === 0, steps.join(', '));
 }
 
 console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ The project rows are sent as the page changes them, and kept until the service answers; a refusal is never an outage.');
