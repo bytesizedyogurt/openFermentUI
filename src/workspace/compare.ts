@@ -7,7 +7,7 @@ import { agentOf, heatsOf, mostHeat } from './heat';
 import { inputName, inputWords, setValues } from './inputs';
 import { changed } from './loopCompare';
 import { dutySizes, samePlant } from './marks';
-import type { changedInputs, Comparison, FlowBasis, Lens } from './state';
+import type { changedInputs, Comparison, FlowBasis, Lens, TwoRuns } from './state';
 
 /** One reading in both runs, the baseline's first; null where a run's record leaves it out. */
 export interface Pair {
@@ -193,7 +193,7 @@ export interface Unmatched {
   in: 'base' | 'other';
 }
 /** Units and streams one of the two drawings holds and the other lacks. */
-export function unmatchedIn({ base, other }: Comparison): Unmatched[] {
+export function unmatchedIn({ base, other }: TwoRuns): Unmatched[] {
   if (!samePlant({ base, other })) return [];
   const lone = (from: FlowsheetSheet, to: FlowsheetSheet, side: 'base' | 'other'): Unmatched[] => {
     const units = new Set(to.units.map((u) => u.id));
@@ -208,7 +208,7 @@ export function unmatchedIn({ base, other }: Comparison): Unmatched[] {
 
 /** A side whose run was given an input at a value no unit can have, by name: a simulator answered it, and no plant
  *  stands behind the answer, so the comparison shows no effect of anything. */
-export function noEvidence(c: Comparison): string[] {
+export function noEvidence(c: TwoRuns): string[] {
   return ([['alternative', c.otherReport], ['baseline', c.baseReport]] as const).flatMap(([which, r]) => {
     const why = Object.values(r?.parameters?.impossible ?? {}).map((w) => w.replace(/\.$/, ''));
     return why.length ? [`The ${which} is no evidence of an effect. ${why.join('. ')}. Its results describe no plant.`] : [];
@@ -216,7 +216,7 @@ export function noEvidence(c: Comparison): string[] {
 }
 
 /** What stands between the numbers and a conclusion, and the plain reading when nothing does. */
-export function limitsOf(c: Comparison, set: ReturnType<typeof changedInputs>, unmatched: Unmatched[], units: Units = 'plant'): { list: string[]; clear: string | null } {
+export function limitsOf(c: TwoRuns, set: ReturnType<typeof changedInputs>, unmatched: Unmatched[], units: Units = 'plant'): { list: string[]; clear: string | null } {
   const { base, other, baseReport: a, otherReport: b } = c;
   const list: string[] = [];
   const plant = (s: FlowsheetSheet) => (s.plant ? plantName(s.title) : `${s.title}, which names no plant`);

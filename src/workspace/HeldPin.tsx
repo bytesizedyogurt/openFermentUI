@@ -256,7 +256,7 @@ function useClearOf(box: RefObject<HTMLElement>, target: string | null, held: He
 }
 
 /** The pin's own row under Pins, with the keyboard on its question. */
-function openPin(id: string) {
+export function openPin(id: string) {
   useSheet.getState().set({ drawer: 'pins', choosing: false });
   requestAnimationFrame(() => {
     const row = document.getElementById(`pin-${id}`);

@@ -2535,7 +2535,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     at('k1', { area: 'A' }, 'unit:E2:derived.duty');
     check('another lens and another camera are the same pin, another run and another unit are none', looked === inArea.id && otherRun === null && mark() === null, JSON.stringify([looked, otherRun, mark()]));
     const says = (p: Pin, run: string) => `${whereWords(scopeOf(p), sheets.get(`rec-${run}`)!)}: ${readingOf(p, sheets.get(`rec-${run}`)!, 'plant')}`;
-    check('each says where it stands, and gives its value off its own run alone', says(onLoop, 'k1') === 'on the Water loop: −4 MW' && says(inArea, 'k1') === 'in Area A: −4 MW' && says(onLoop, 'k2') === 'on the Water loop: null', [says(onLoop, 'k1'), says(inArea, 'k1'), says(onLoop, 'k2')].join(' | '));
+    check('each says where it stands, and gives its value off its own run alone', says(onLoop, 'k1') === 'on the water loop: −4 MW' && says(inArea, 'k1') === 'in Area A: −4 MW' && says(onLoop, 'k2') === 'on the water loop: null', [says(onLoop, 'k1'), says(inArea, 'k1'), says(onLoop, 'k2')].join(' | '));
 
     at('k2', { area: null, loop: 'water' }, load);
     const ofLoop = keep();
@@ -3923,6 +3923,22 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     }
   }
   check('in a whole-plant view every pipe keeps a line of its own, square, and clear of the names and their readings', wrong.length === 0, `${wrong.length}: ${wrong.slice(0, 6).join('; ')}`);
+}
+
+{
+  // A kept comparison is known by its two records in their order, wherever on the sheet it was kept, and its page names
+  // each output as the sheet does.
+  const { pinOfPair } = await import('../src/workspace/keepPin');
+  type Kept = Parameters<typeof pinOfPair>[0][number];
+  const pin = (id: string, at: string, more: object = {}) => ({ id, kind: 'pin', title: id, refs: [], flowsheetId: 'run-a', compareTo: 'run-b', area: null, grouped: true, loop: null, by: 'A person', at, ...more }) as unknown as Kept;
+  const pins = [pin('plant', '2026-01-01'), pin('loop', '2026-01-03', { loop: 'water' }), pin('later', '2026-01-02'), pin('answer', '2026-01-09', { turnId: 't' }), pin('swapped', '2026-01-09', { flowsheetId: 'run-b', compareTo: 'run-a' }), pin('view', '2026-01-09', { kind: 'view' }), pin('alone', '2026-01-09', { compareTo: null })];
+  const pair = { base: 'run-a', other: 'run-b' };
+  const on = (scope?: Parameters<typeof pinOfPair>[2]) => pinOfPair(pins, pair, scope)?.id;
+  check('a comparison is kept as its newest pin, on the part of the sheet asked about, and swapped it is another', on() === 'loop' && on({ area: null, grouped: true, loop: null }) === 'later' && on({ area: null, grouped: true, loop: 'water' }) === 'loop' && on({ area: 'one', grouped: true, loop: null }) === undefined && pinOfPair(pins, { base: 'run-b', other: 'run-a' })?.id === 'swapped');
+  const { readFileSync } = await import('node:fs');
+  const words = (file: string, from: string, quote: RegExp) => new Map([...readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').split(from)[1].split(/\n\};?\n/)[0].matchAll(quote)].map((m) => [m[1], m[2].replace(/’/g, "'")]));
+  const [page, sheet] = [words('src/screens/ProformaComparison.tsx', 'const OUTPUT_WORDS', /'([\w.]+)': '([^']+)'/g), words('core/openferment_core/engine/sheet.py', '_RUN_LABELS = {', /"([\w.]+)": "([^"]+)"/g)];
+  check('a comparison’s page calls each output what the sheet calls it', sheet.size > 10 && page.size === sheet.size && [...sheet].every(([k, w]) => page.get(k) === w), [...sheet].filter(([k, w]) => page.get(k) !== w).map(([k]) => k).join());
 }
 
 {

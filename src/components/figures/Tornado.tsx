@@ -52,7 +52,8 @@ export function toTable(props: TornadoProps): FigureTable {
 
 const W = 640;
 const ROW = 22;
-const L = 190;
+/** The room the names take on the left at the least; a longer name takes what it needs. */
+const NAMES = 190;
 const R = 110;
 const T = 8;
 
@@ -60,6 +61,7 @@ export function Tornado(props: TornadoProps) {
   const rows = sorted(props.rows);
   const span = Math.max(1e-9, ...rows.map(magnitude));
   const H = T * 2 + rows.length * ROW;
+  const L = Math.max(NAMES, Math.ceil(Math.max(0, ...rows.map((r) => r.label.length)) * 6) + 10);
   const mid = L + (W - L - R) / 2;
   const x = (v: number) => mid + (v / span) * ((W - L - R) / 2);
   const color = markColor(props.provenance);

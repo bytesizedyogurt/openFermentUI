@@ -2,20 +2,16 @@
 // where on the sheet. The way back to the run the comparison started from stands at its head. Keeping the comparison
 // has the service work the differences out again and hold them.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowLeftRight, ArrowRight, Check, ChevronLeft, ChevronRight, Info, Loader2, Pin as PinIcon, TriangleAlert } from 'lucide-react';
-import { useStore } from '@/store';
-import { href } from '@/router';
-import { compareRuns } from '@/lib/studies';
+import { ArrowLeft, ArrowLeftRight, ArrowRight, ChevronLeft, ChevronRight, Info, TriangleAlert } from 'lucide-react';
 import { cx } from '@/components/ui';
 import { plantName, targetOf, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
 import { Reading, Section, Tag, refWords } from './bits';
 import { LENSES, runName as nameIn } from './Chrome';
 import { differenceOf, limitsOf, movedOn, noEvidence, pairsAt, pairsOf, unmatchedIn, type Difference, type Pair, type Unmatched } from './compare';
-import { NameHere } from './DraftReview';
 import { paired, plural, recorded, showValue } from './format';
 import { givenBy, impossible, inputName, inputShown, outsideBounds, writtenIn, type Spec } from './inputs';
 import { useKeptFocus } from './keepFocus';
-import { keepNow } from './keepPin';
+import { KeepPair } from './KeepPair';
 import { LoopChanges } from './LoopChanges';
 import { loopChange } from './loopCompare';
 import { samePlant } from './marks';
@@ -186,7 +182,8 @@ const Note = ({ warn, children }: { warn?: boolean; children: ReactNode }) => (
 
 const FOCUS = {
   first: ['[data-testid=compare-back]'],
-  next: {},
+  // Kept, the button and the field for a name give way to the word that says so.
+  next: { 'compare-keep': '[data-testid=compare-kept]', 'compare-write': '[data-testid=compare-kept]', 'draft-name': '[data-testid=compare-kept]' },
   home: ['[data-testid=trace-back]', '[data-testid=new-scenario-draft]'],
 };
 
@@ -194,8 +191,6 @@ export function ComparePanel() {
   const s = useSheet();
   const c = s.compare!;
   const { base, other, baseReport, otherReport } = c;
-  const reviewer = useStore((x) => x.reviewer.trim());
-  const [keeping, setKeeping] = useState<'name' | 'saving' | { problem: string } | null>(null);
   const inputs = useMemo(() => changedInputs(c), [c]);
   const unmatched = useMemo(() => unmatchedIn(c), [c]);
   const limits = useMemo(() => limitsOf(c, inputs, unmatched, s.units), [c, inputs, unmatched, s.units]);
@@ -245,22 +240,6 @@ export function ComparePanel() {
     first.current = s.sel;
   }, [s.sel]);
 
-  const keep = async () => {
-    if (!base.runId || !other.runId) return;
-    if (!reviewer) {
-      setKeeping('name');
-      return;
-    }
-    setKeeping('saving');
-    try {
-      const r = await compareRuns({ runIds: [base.runId, other.runId], title: `${nameOf(other, same)} against ${nameOf(base, same)}`.slice(0, 200), by: reviewer });
-      setKeeping(null);
-      const now = useSheet.getState().compare;
-      if (now?.base === base && now.other === other) s.set({ compare: { ...now, kept: r.comparison.id } });
-    } catch (e) {
-      setKeeping({ problem: e instanceof Error ? e.message : String(e) });
-    }
-  };
   const from = c.before.runId ? s.drafts[c.before.runId] : undefined;
   const drafted = from?.status === 'done' && [base.runId, other.runId].includes(from.resultRunId);
   const origin = [base, other].find((x) => x.recordId === c.before.recordId);
@@ -318,21 +297,7 @@ export function ComparePanel() {
         <button type="button" className="btn btn-sm" onClick={s.swapCompare} title="Make the alternative the baseline">
           <ArrowLeftRight size={13} aria-hidden /> Swap
         </button>
-        {c.kept ? (
-          <a className="btn btn-sm" href={href(`/proforma/comparisons/${c.kept}`)}>
-            <Check size={13} aria-hidden /> Kept: open its page
-          </a>
-        ) : (
-          base.runId &&
-          other.runId && (
-            <button type="button" className="btn btn-sm" disabled={keeping === 'saving'} title="The service compares the two runs and keeps the result with the project" onClick={() => void keep()} data-testid="compare-keep">
-              {keeping === 'saving' && <Loader2 size={13} className="animate-spin" aria-hidden />} Keep this comparison
-            </button>
-          )
-        )}
-        <button type="button" className="btn btn-sm" onClick={() => keepNow('pin', { title: `${nameOf(other, same)} against ${nameOf(base, same)}` })}>
-          <PinIcon size={13} aria-hidden /> Keep under Pins
-        </button>
+        <KeepPair c={c} title={`${nameOf(other, same)} against ${nameOf(base, same)}`} />
       </div>
       {never.length > 0 && (
         <div className="mt-3 rounded-lg border border-signal-error/50 p-3 text-[13px] leading-[19px]" role="note" data-testid="compare-impossible">
@@ -342,17 +307,6 @@ export function ComparePanel() {
             </p>
           ))}
         </div>
-      )}
-      {keeping === 'name' && !reviewer && (
-        <div className="mt-2 text-[13px]">
-          A comparison is kept in a person’s name.
-          <NameHere />
-        </div>
-      )}
-      {typeof keeping === 'object' && keeping && (
-        <p className="text-[13px] text-signal-error mt-2" role="alert">
-          {keeping.problem}
-        </p>
       )}
 
       <div className="mt-3">

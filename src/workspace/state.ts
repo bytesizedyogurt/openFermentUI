@@ -131,6 +131,9 @@ export interface Comparison {
   kept: string | null;
 }
 
+/** The two runs of a comparison, as they were kept: each sheet with its report. */
+export type TwoRuns = Pick<Comparison, 'base' | 'other' | 'baseReport' | 'otherReport'>;
+
 /** The stream table as a person left it. */
 export interface Table {
   find: string;
@@ -1161,7 +1164,7 @@ function goOn(s: SheetState) {
 useSheet.subscribe(goOn);
 
 /** What the two runs were given differently, the baseline's value first. */
-export function changedInputs(c: Comparison | null) {
+export function changedInputs(c: TwoRuns | null) {
   const { baseReport, otherReport } = c ?? {};
   // Two plants have inputs of their own, and a key both use belongs to other equipment in each.
   if (!c || !baseReport || !otherReport || c.base.plant !== c.other.plant) return [];

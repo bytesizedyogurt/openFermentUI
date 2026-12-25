@@ -17,6 +17,7 @@
  *   probe-framed  both ends of a probe and the way between stand whole in the free canvas, and a hand-set view stays
  *   focus         closing a thing gives the keyboard back, to a place a person can see
  *   keys          a key, a press or a slide does one thing, on the thing it was meant for, and Escape takes one back
+ *   lists         a run has one name everywhere, and a comparison is kept in one press and opened from its page
  *
  *   pnpm build && pnpm check:flowsheet          a service, a database and a data directory of its own, removed after
  *   pnpm check:flowsheet --origin <url>         a service that is already up; it makes a project of its own there
@@ -2813,6 +2814,77 @@ async function keys(c: Case, g: Ground): Promise<void> {
   c.tell('the keyboard is always somewhere a person can see, and each key, press and slide does one thing');
 }
 
+// ── [lists] ──────────────────────────────────────────────────────────
+
+/**
+ * The lists beside the drawing say what the drawing says.
+ *
+ * The repaired build: the package's own run goes by the title's name for it in the Runs drawer and on the held card,
+ * whole. One press keeps a comparison as a pin and on a page; the page names the input that was changed in the sheet's
+ * own words, says what limits a conclusion, and opens the sheet on the loop, the lens and the selection it was kept
+ * with. Opened again from Pins in another browser, the comparison says that it is kept.
+ */
+async function lists(c: Case, g: Ground): Promise<void> {
+  const x = g.exchanger;
+  const lens = (v: View) => v.page.evaluate(() => document.querySelector('[data-testid^=lens-][aria-checked=true]')?.getAttribute('data-testid') ?? 'no lens');
+  await c.scene('the name of a run', async (look) => {
+    const v = await look();
+    await openRun(v, g.project, g.base.run);
+    const title = squeeze(await v.t('run-line').innerText()).split(' / ')[0];
+    await v.t('run-line').click();
+    const row = v.page.locator(`[data-testid=run-row][data-run="${g.base.run.id}"]`);
+    await row.waitFor();
+    const listed = squeeze(await row.getByRole('button').first().locator('span').first().innerText());
+    c.hold(listed === title, 'the title and the Runs drawer', `“${title}” and “${listed}”`);
+    await v.page.keyboard.press('Escape');
+    await find(v, x.id);
+    await trace(v, x.dutyRef);
+    await v.t('pin-this').first().click();
+    const line = v.t('held-run');
+    await line.waitFor();
+    const [said, room] = [squeeze(await line.innerText()), await line.evaluate((e) => [e.scrollWidth, e.clientWidth])];
+    c.hold(said.endsWith(`, ${title}`) && room[0] <= room[1], 'the held card', `“${said}”, ${room[0]} px in ${room[1]}`);
+  });
+  await c.scene('keeping a comparison', async (look) => {
+    const [warm, cool] = [await g.warm(), await g.cool()];
+    const v = await look(WIDE, g.signed);
+    await openRun(v, g.project, warm.run);
+    await find(v, x.id);
+    await compareWith(v, cool.run);
+    await openLoop(v, LOOP);
+    await v.t('lens-temperature').click();
+    const title = await v.t('compare-panel').locator('[data-testid=compare-base], [data-testid=compare-other]').evaluateAll((all) => all.map((e) => e.querySelector('.font-medium')?.textContent ?? ''));
+    await v.t('compare-keep').focus();
+    await v.page.keyboard.press('Enter');
+    await v.t('compare-page').waitFor();
+    c.hold((await v.t('compare-keep').count()) === 0 && (await focusedOn(v)) === 'compare-kept', 'one press keeps it', `“${squeeze(await v.t('compare-kept').innerText())}” and “${squeeze(await v.t('compare-page').innerText())}”, with the keyboard on ${await focusedOn(v)}`);
+    const camera = await v.page.locator('[data-testid=sheet-canvas] svg > g').first().getAttribute('transform');
+    await v.t('compare-page').click();
+    const page = v.t('proforma-comparison');
+    await v.t('comparison-limits').waitFor();
+    const [values, words] = [squeeze(await v.t('comparison-values').innerText()), squeeze(await page.innerText())];
+    const each = [x.T, coolTo(cool.run, x)].map((T) => `${(T - ZERO_C).toFixed(1)} °C`);
+    c.hold(values.includes(`${x.id} temperature`) && each.every((t) => values.includes(t)) && title.every((t) => words.includes(t)), 'its page speaks as the sheet does', short(values.split('Value').pop() ?? values, 200));
+    await v.t('comparison-open').click();
+    await v.page.locator(`[data-testid=sheet-canvas][data-scope="loop:${LOOP}"]`).waitFor();
+    await v.t('compare-page').waitFor();
+    await still(v);
+    const there = await v.page.locator('[data-testid=sheet-canvas] svg > g').first().getAttribute('transform');
+    c.hold((await lens(v)) === 'lens-temperature' && (await v.t('compare-panel').getByText(`At ${x.id}`).count()) === 1 && there === camera, 'opened on the sheet from its page', `${await lens(v)}, ${there === camera ? 'on the camera it was kept at' : `at ${there}, kept at ${camera}`}`);
+    await c.picture(v, 'opened from its page');
+
+    const w = await look(WIDE);
+    await openRun(w, g.project, g.base.run);
+    await w.page.getByRole('button', { name: 'Pins', exact: true }).first().click();
+    await w.t('pin-open').filter({ hasText: title[0] }).filter({ hasText: 'Comparison' }).first().click();
+    await w.t('compare-panel').waitFor();
+    c.hold(await until(async () => (await w.t('compare-page').count()) === 1, 10_000) && (await w.t('compare-keep').count()) === 0, 'opened from Pins in another browser', (await w.t('compare-kept').count()) ? 'it says that it is kept, and leads to its page' : 'it offers to keep it again');
+  });
+  c.tell('a run goes by one name, and one press keeps a comparison that opens again from its page and from Pins');
+}
+/** The temperature a run was given for the exchanger. */
+const coolTo = (run: Run, x: Exchanger) => Number(run.inputs.find((i) => i.name === x.key)!.quantity.value);
+
 // ── the service of the check's own, and the run ──────────────────────
 
 /** How many failures a case's own line carries; each stands on a line of its own above it. */
@@ -2828,6 +2900,7 @@ const CASES: Record<string, (c: Case, g: Ground) => Promise<void>> = {
   'probe-framed': probeFramed,
   focus,
   keys,
+  lists,
 };
 
 function freePort(): Promise<number> {

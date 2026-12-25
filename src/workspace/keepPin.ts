@@ -52,6 +52,12 @@ export function openResult(s: SheetState): string | null {
 /** The pin that keeps that result already, so holding it again says it is kept. */
 export const keptAs = (pins: Pin[], result: string | null): string | null => (result && pins.find((p) => holds(p) && sameAs(p) === result)?.id) || null;
 
+/** The newest pin of two records set beside each other, in that order, and on the part of the sheet named where one is. */
+export function pinOfPair(pins: Pin[], { base, other }: { base: string; other: string }, scope?: Scope): Pin | null {
+  const of = pins.filter((p) => holds(p) && p.flowsheetId === base && p.compareTo === other && (!scope || scopeKey(scopeOf(p)) === scopeKey(scope)));
+  return of.reduce<Pin | null>((a, b) => (a && a.at > b.at ? a : b), null);
+}
+
 // ── keeping ──────────────────────────────────────────────────────────
 
 /** The place a pin opens on again, with its camera and the part of the drawing that was in sight. */
@@ -164,7 +170,7 @@ const areaName = (sheet: FlowsheetSheet | null, id: string) => sheet?.areas.find
 
 /** A part of the sheet in a few words, so two pins of one quantity tell themselves apart. */
 export function whereWords({ loop, area, grouped }: Scope, sheet: FlowsheetSheet | null): string {
-  if (loop) return `on the ${loopName(sheet, loop)}`;
+  if (loop) return `on the ${inSentence(loopName(sheet, loop))}`;
   if (area !== null) return `in ${areaName(sheet, area)}`;
   return grouped ? 'on the whole plant' : 'on the plant with every unit';
 }
