@@ -429,7 +429,8 @@ function Baseline({ sheet, report }: { sheet: FlowsheetSheet; report: RunReport 
 
 function Steps({ draft }: { draft: Draft }) {
   const s = useSheet();
-  const [dropping, setDropping] = useState(false);
+  /** Whether the question is up; false once it was answered with Keep it, and null before it was ever asked. */
+  const [dropping, setDropping] = useState<boolean | null>(null);
   const running = draft.status === 'running';
   const discard = () => {
     const what = draft.changes.map((c) => c.label);
@@ -438,18 +439,28 @@ function Steps({ draft }: { draft: Draft }) {
   };
   if (dropping)
     return (
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Discard the draft">
+      <div
+        key="question"
+        className="flex flex-wrap items-center gap-1.5"
+        role="group"
+        aria-label="Discard the draft"
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape') return;
+          e.stopPropagation();
+          setDropping(false);
+        }}
+      >
         <span className="text-[13px] mr-auto">Discard {draft.changes.length ? plural(draft.changes.length, 'proposed value') : 'this draft'}?</span>
-        <button type="button" className="btn btn-sm text-signal-error" autoFocus onClick={discard} data-testid="draft-discard">
+        <button type="button" className="btn btn-sm text-signal-error" onClick={discard} data-testid="draft-discard">
           Discard
         </button>
-        <button type="button" className="btn btn-sm" onClick={() => setDropping(false)}>
+        <button type="button" className="btn btn-sm" autoFocus onClick={() => setDropping(false)} data-testid="draft-keep">
           Keep it
         </button>
       </div>
     );
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div key="steps" className="flex flex-wrap items-center gap-1.5">
       <button type="button" className="btn btn-sm" disabled={!draft.past.length || running} onClick={s.undo} title="Undo the last edit (⌘Z)" data-testid="draft-undo">
         <Undo2 size={13} aria-hidden /> Undo
       </button>
@@ -459,7 +470,7 @@ function Steps({ draft }: { draft: Draft }) {
       <button type="button" className="btn btn-sm" disabled={!draft.changes.length || running} onClick={s.resetAll} title="Every input back to the baseline, as one step Undo takes back" data-testid="draft-reset">
         <RotateCcw size={13} aria-hidden /> Reset all
       </button>
-      <button type="button" className="btn btn-sm ml-auto" disabled={running} onClick={() => setDropping(true)}>
+      <button type="button" className="btn btn-sm ml-auto" disabled={running} autoFocus={dropping === false} onClick={() => setDropping(true)} data-testid="draft-drop">
         <Trash2 size={13} aria-hidden /> Discard…
       </button>
     </div>

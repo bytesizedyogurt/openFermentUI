@@ -2540,6 +2540,9 @@ const steps = (v: View) =>
  * the unit once the run is there; New scenario pressed meanwhile starts from the run the link names. A run or a
  * comparison on its way is named over the sheet that is up, which stays whole, and Escape or Cancel calls it off. One
  * lime button at a time leads on: New scenario, Review, Run, Compare, and Return.
+ *
+ * A value typed or stepped waits in its field, where Ctrl+Z takes it back, until Enter puts it in the draft. Escape
+ * closes one thing at a time, the question before the review, and Undo past a finished run leads back to it by Redo.
  */
 async function draft(c: Case, g: Ground): Promise<void> {
   const x = g.exchanger;
@@ -2627,6 +2630,104 @@ async function draft(c: Case, g: Ground): Promise<void> {
     c.hold(ways === 1, 'the way back from the comparison', `stands ${ways === 1 ? 'once' : `${ways} times`}`);
     await v.t('new-scenario-draft').click();
     await v.t('trace-panel').waitFor();
+  });
+  await c.scene('a value, from the keyboard to its run', async (look) => {
+    const v = await look(WIDE, g.signed);
+    const { page } = v;
+    const drafted = async () => (await v.t('review-draft-here').count()) > 0;
+    const field = v.t('change-value');
+    const [editor, review] = [v.t('change-editor'), v.t('draft-review')];
+    const press = async (key: string, times = 1) => {
+      for (let n = 0; n < times; n += 1) await page.keyboard.press(key);
+    };
+    await openRun(v, g.project, g.base.run);
+    await find(v, x.id);
+    await trace(v, x.inputRef);
+    await v.t('try-change-go').first().click();
+    const start = await field.inputValue();
+    await press('ArrowDown', 3);
+    const [stepped, joined] = [await field.inputValue(), await drafted()];
+    await press('Control+z', 3);
+    c.hold(stepped !== start && !joined && (await field.inputValue()) === start && !(await drafted()), 'three steps down and three Ctrl+Z', `from ${start} to ${stepped}, ${joined ? 'in the draft at once' : 'in the field alone'}, and back at ${await field.inputValue()}`);
+
+    await field.fill('warm');
+    const refused = !(await v.t('change-keep').isEnabled()) && (await v.t('change-wrong').count()) > 0;
+    const goal = numberOf((await sheetOf(g.project, other)).units.find((u) => u.id === x.id)!.values.find((r) => r.ref === x.inputRef));
+    await field.fill(degrees(goal)(await unitBeside(v)));
+    await v.t('change-unit').click();
+    const [text, unit] = [await field.inputValue(), await unitBeside(v)];
+    c.hold(refused && text === degrees(goal)(unit), 'a word refused, a number put in its place and the unit changed', `${refused ? 'the word is refused' : 'the word is taken'}, and the field reads ${text} ${unit}`);
+    await field.focus();
+    await press('Enter');
+    await v.t('review-draft-here').waitFor();
+    await press('Control+z');
+    const undone = !(await drafted());
+    await press('Control+Shift+z');
+    c.hold(undone && (await until(drafted, 2000)), 'Undo and Redo on the sheet', undone ? 'take the value out of the draft and put it back' : 'leave the value in the draft');
+
+    await v.t('review-draft-here').click();
+    await review.locator('[data-testid=draft-change] [data-again]').click();
+    await editor.waitFor();
+    await v.t('sheet-canvas').focus();
+    await press('Escape');
+    c.hold(await until(async () => !(await editor.count()) && (await review.count()) > 0, 2000), 'Escape with an input open in the review', `${(await editor.count()) ? 'the input stays open' : 'the input closes'}, ${(await review.count()) ? 'the review stands' : 'and so does the review'}`);
+    if (!(await review.count())) await v.t('new-scenario-draft').click();
+    await review.getByRole('button', { name: 'Discard…' }).focus();
+    await press('Enter');
+    const question = review.getByRole('group', { name: /^Discard/ });
+    await question.waitFor();
+    const at = await focusedOn(v);
+    await press('Escape');
+    c.hold(at === 'draft-keep' && (await until(async () => !(await question.count()) && (await focusedOn(v)) === 'draft-drop', 2000)) && (await v.t('draft-change').count()) === 1, 'the question before a draft is discarded', `opens on ${at}; Escape leads to ${await focusedOn(v)}, with ${await v.t('draft-change').count()} value in the draft`);
+    if (!(await review.count())) await v.t('new-scenario-draft').click();
+
+    const sent = page.waitForRequest((q) => q.method() === 'POST' && /\/studies\/scenarios$/.test(new URL(q.url()).pathname));
+    await v.t('draft-run').click();
+    const values = ((await sent).postDataJSON() as { values: { key: string; quantity: { value: number; unit: string } }[] }).values;
+    const set = values.find((o) => o.key === x.key)?.quantity;
+    c.hold(values.length === 1 && set?.unit === x.unit && Math.abs(set.value - goal) < 1e-9, 'what the service is sent', `${values.length} value, ${x.key} = ${set?.value} ${set?.unit}`);
+    if (!(await finished(v, SOLVE_MS))) throw new Error(`the draft never finished: “${await draftSays(v)}”`);
+    const came = await v.t('draft-done').innerText();
+    await v.t('sheet-canvas').focus();
+    await press('Control+z');
+    const gone = await until(async () => !(await v.t('draft-done').count()), 2000);
+    await press('Control+Shift+z');
+    const back = await until(async () => (await v.t('draft-done').count()) > 0, 2000);
+    c.hold(gone && back && (await v.t('draft-done').innerText()) === came, 'Undo past a finished run, then Redo', back ? `“${squeeze(await v.t('draft-done').innerText())}”` : `the draft says “${await draftSays(v)}”`);
+    if (!back) await v.t('draft-run').click();
+    if (!(await finished(v, SOLVE_MS))) throw new Error(`the draft never finished: “${await draftSays(v)}”`);
+
+    await v.t('draft-compare').click();
+    await v.t('compare-panel').waitFor();
+    await still(v);
+    const were = await sides(v);
+    await v.t('compare-panel').getByRole('button', { name: /^Swap/ }).focus();
+    await press('Enter');
+    const swapped = await until(async () => (await sides(v)) !== were, 5000);
+    const on = await focusedOn(v);
+    await press('Enter');
+    const returned = await until(async () => (await v.t('compare-panel').count()) > 0 && (await sides(v)) === were, 5000);
+    c.hold(swapped && returned, 'Swap, pressed twice from the keyboard', `the keyboard stands on ${on} between the two, and the comparison is ${returned ? 'as it was' : `“${(await v.t('compare-panel').count()) ? await sides(v) : 'gone'}”`}`);
+    if (!(await v.t('compare-panel').count())) return;
+    await v.t('compare-panel').locator('[role=radio][aria-checked=true]').focus();
+    const showing = () => v.t('compare-panel').locator('[role=radio][aria-checked=true]').getAttribute('data-testid');
+    const first = await showing();
+    await press('ArrowDown');
+    c.hold(await until(async () => (await showing()) !== first && (await focusedOn(v)) === (await showing()), 2000), 'an arrow on the side the sheet shows', `from ${first} to ${await showing()}, with the keyboard on ${await focusedOn(v)}`);
+  });
+  await c.scene('one view, saved twice', async (look) => {
+    const v = await look(WIDE, g.signed);
+    await openRun(v, g.project, g.base.run);
+    await v.t('rail-pins').click();
+    const save = v.t('pins-drawer').getByRole('button', { name: 'Save this view' });
+    const views = async () => (await got<{ pins: { kind: string }[] }>(g.project, '/api/state')).pins.filter((p) => p.kind === 'view').length;
+    await save.click();
+    await v.page.getByText(/^(View saved|This view is saved already)/).first().waitFor();
+    await until(async () => (await views()) > 0, 5000);
+    const once = await views();
+    await save.click();
+    const said = await until(async () => (await v.page.getByText(/^This view is saved already/).count()) > 0, 3000);
+    c.hold(said && (await views()) === once, 'Save this view, pressed again', said ? 'says the view is saved already, and one is kept' : `keeps ${await views()} where ${once} was kept`);
   });
   await c.scene('a record that cannot be run', async (look) => {
     const v = await look();

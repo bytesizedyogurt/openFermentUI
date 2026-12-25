@@ -136,9 +136,9 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   const room = size.w - right - by - 16;
   const handle = useCallback((h: CanvasHandle) => setCanvas(h), []);
 
-  // What the side panel holds: another step is a panel of its own, read from its top.
+  // What the side panel holds: another step is a panel of its own, read from its top. Two things swapped are the same step.
   const comparing = !!s.compare && !s.value && !s.probing && s.tool !== 'probe';
-  const reading = `${sheet?.recordId}/${s.probing ? `${s.probing.a}/${s.probing.b}` : (s.value ?? s.sel ?? '')}`;
+  const reading = `${sheet?.recordId}/${s.probing ? [s.probing.a, s.probing.b ?? ''].sort().join('/') : (s.value ?? s.sel ?? '')}`;
   const step = s.side === 'postdoc' ? 'postdoc' : writing ? 'writing' : scaled ? `scale/${scaled}` : s.reviewing ? `review/${sheet?.recordId}` : comparing ? 'compare' : reading;
   const panel = useRef<HTMLDivElement>(null);
   useStepFocus(panel, step, s.value);
@@ -287,7 +287,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
             ) : s.reviewing ? (
               <DraftReview />
             ) : s.compare && comparing ? (
-              <ComparePanel key={`${s.compare.base.recordId}/${s.compare.other.recordId}`} />
+              <ComparePanel key={[s.compare.base.recordId, s.compare.other.recordId].sort().join('/')} />
             ) : (
               <Inspector sheet={sheet} plan={plan} />
             )}

@@ -9,7 +9,7 @@ import { compareRuns } from '@/lib/studies';
 import { cx } from '@/components/ui';
 import { plantName, targetOf, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
 import { Reading, Section, Tag, refWords } from './bits';
-import { LENSES, runName as nameIn } from './Chrome';
+import { LENSES, runName as nameIn, walk } from './Chrome';
 import { differenceOf, limitsOf, movedOn, noEvidence, pairsAt, pairsOf, unmatchedIn, type Difference, type Pair, type Unmatched } from './compare';
 import { NameHere } from './DraftReview';
 import { paired, plural, recorded, showValue } from './format';
@@ -276,7 +276,7 @@ export function ComparePanel() {
           </button>
         )}
       </div>
-      <div className="mt-2.5 rounded-lg border border-line overflow-hidden" role="radiogroup" aria-label="Which run the sheet shows">
+      <div className="mt-2.5 rounded-lg border border-line overflow-hidden" role="radiogroup" aria-label="Which run the sheet shows" onKeyDown={walk}>
         {(
           [
             ['base', 'Baseline', base],
@@ -288,6 +288,7 @@ export function ComparePanel() {
             type="button"
             role="radio"
             aria-checked={c.showing === k}
+            tabIndex={c.showing === k ? 0 : -1}
             className={cx('w-full flex items-start gap-3 px-3 py-2 text-left text-[13px] border-b last:border-0 border-line', c.showing === k ? 'bg-surface-0' : 'hover:bg-ink/[0.03]')}
             onClick={() => s.showSide(k)}
             data-testid={`compare-${k}`}

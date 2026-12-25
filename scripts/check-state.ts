@@ -3019,16 +3019,13 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     recordId: `rec-${runId}`, title: 'A placeholder plant', source: '', origin: 'run', runId, plant, configuration: null, scenarioId: 'ssc-base', scenarioTitle: null, simulator: null, sffVersion: null,
     provenance: null, runnable: true, notRunnable: null, valid: true, areas: [], components: [], findings: [], mainRoute: null, recycles: [], results: [], streams: [], units: [], loops: [],
   });
-  const put = (value: number, visit?: string, key = 'unit.V1.T') => W().startChange({ key, label: key, value, unit: 'K', written: 'K', base: 300, estimate: null }, visit);
+  const put = (value: number, key = 'unit.V1.T') => W().startChange({ key, label: key, value, unit: 'K', written: 'K', base: 300, estimate: null });
   const values = () => draftOf(W())?.changes.map((c) => c.value).join();
   try {
     useStore.setState({ reviewer: 'A. Placeholder' });
     useSheet.setState({ project: 'drafts', sheet: sheetOf('r1'), recordId: 'rec-r1', drafts: {}, scenarios: [], runs: [], compare: null });
-    put(301, 'keys/1');
-    put(302, 'keys/1');
-    put(303, 'keys/1');
-    put(5, undefined, 'unit.V2.T');
-    check('arrow keys pressed together are one step of the draft’s history', draftOf(W())!.past.length === 2 && values() === '303,5', `${draftOf(W())!.past.length} ${values()}`);
+    put(303);
+    put(5, 'unit.V2.T');
     W().resetAll();
     const cleared = values();
     W().undo();
@@ -3179,6 +3176,26 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     sent.length = 0;
     await Promise.all([W().runDraft(), W().runDraft()]);
     check('a second press asks for no second run', sent.filter((u) => /\/run$/.test(u)).length === 1 && draftOf(W())?.status === 'done' && draftOf(W())?.resultRunId === 'r2', sent.join());
+    {
+      // Undo and Redo go past a finished run and come back to it; a new value stands apart from it.
+      const how = () => `${draftOf(W())?.status} ${draftOf(W())?.resultRunId} ${values()}`;
+      const [ended, history] = [how(), draftOf(W())!];
+      W().undo();
+      const before = how();
+      W().redo();
+      const again = how();
+      put(299);
+      const changed = how();
+      W().undo();
+      check('Undo after a run steps to the values before it, and the way back leads to the finished draft with its run',
+        /^editing null/.test(before) && again === ended && /^editing null/.test(changed) && how() === ended, [ended, before, again, changed, how()].join(' | '));
+      useSheet.setState({ drafts: { ...W().drafts, [history.baseRunId]: history } });
+      W().set({ reviewing: true, editing: 'unit.V1.T', side: 'inspector', sideOpen: true });
+      W().escape();
+      const inside = `${W().reviewing} ${W().editing}`;
+      W().escape();
+      check('Escape in a review closes the input that is open in it first, and the review after that', inside === 'true null' && !W().reviewing, inside);
+    }
     check('and the run it started from is still the one on the sheet', W().sheet?.runId === 'r1' && W().recordId === 'rec-r1');
   } finally {
     globalThis.fetch = real;

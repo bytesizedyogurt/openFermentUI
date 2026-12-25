@@ -94,6 +94,9 @@ export interface Change {
  */
 export type ProblemKind = 'refused' | 'failed' | 'unknown' | 'unreachable' | 'note';
 
+/** What a draft's values were when a run of them finished, and the run. */
+export type Ran = Pick<Draft, 'changes' | 'scenarioId' | 'resultRunId'>;
+
 export interface Draft {
   baseRunId: string;
   baseRecordId: string;
@@ -113,8 +116,8 @@ export interface Draft {
   resultRunId: string | null;
   /** When its run was asked for, which tells one ask from the next. */
   startedAt?: string | null;
-  /** The burst of arrow keys its last edit came from, so keys pressed together are one edit. */
-  visit?: string | null;
+  /** The runs its earlier values finished as, so Undo and Redo back to those values lead to the run again. */
+  ran?: Ran[];
 }
 
 export interface Comparison {
@@ -259,8 +262,8 @@ export interface SheetState extends Kept {
   clearProbe: () => void;
   escape: () => boolean;
   setTyped: (key: string, typed: Typed | null) => void;
-  /** Put a value in the draft of the run on the sheet. Edits of one `visit`, such as arrow keys pressed together, are one step of its history. */
-  startChange: (change: Omit<Change, 'at' | 'note'> & { note?: string }, visit?: string) => void;
+  /** Put a value in the draft of the run on the sheet, as one step of its history. */
+  startChange: (change: Omit<Change, 'at' | 'note'> & { note?: string }) => void;
   resetChange: (key: string) => void;
   /** Every input back to the baseline, as one step that Undo takes back. */
   resetAll: () => void;
@@ -633,7 +636,13 @@ export const useSheet = create<SheetState>((set, get) => {
       void reply?.then((answer) => answer && end(answer));
     }
   };
-  const changeDraft = (next: (c: Change[]) => Change[], visit?: string) => {
+  /** The draft with these values in place of its own: finished again where they are values a run finished with, and in work otherwise. */
+  const holding = (d: Draft, changes: Change[]): Draft => {
+    const ran = d.status === 'done' ? [...(d.ran ?? []).slice(-20), { changes: d.changes, scenarioId: d.scenarioId, resultRunId: d.resultRunId }] : d.ran;
+    const again = ran?.find((r) => JSON.stringify(r.changes) === JSON.stringify(changes));
+    return { ...d, changes, ran, ...NO_PROBLEM, status: again ? 'done' : 'editing', scenarioId: again?.scenarioId ?? null, resultRunId: again?.resultRunId ?? null };
+  };
+  const changeDraft = (next: (c: Change[]) => Change[]) => {
     const s = get();
     const sheet = s.sheet;
     if (!sheet?.runId) return;
@@ -652,15 +661,9 @@ export const useSheet = create<SheetState>((set, get) => {
     };
     if (d.status === 'running') return;
     putDraft(sheet.runId, {
-      ...d,
-      changes: next(d.changes),
-      past: visit && visit === d.visit ? d.past : [...d.past.slice(-60), d.changes],
-      visit: visit ?? null,
+      ...holding(d, next(d.changes)),
+      past: [...d.past.slice(-60), d.changes],
       future: [],
-      status: 'editing',
-      ...NO_PROBLEM,
-      scenarioId: null,
-      resultRunId: null,
     });
   };
 
@@ -997,8 +1000,9 @@ export const useSheet = create<SheetState>((set, get) => {
 
     escape: () => {
       const s = get();
-      if (s.reviewing) set({ reviewing: false });
-      else if (s.editing) set({ editing: null });
+      // An input's editor stands in the review, so it closes first.
+      if (s.editing) set({ editing: null });
+      else if (s.reviewing) set({ reviewing: false });
       else if (s.probing || s.tool === 'probe') get().clearProbe();
       else if (s.tool !== 'pick') set({ tool: 'pick' });
       else if (s.walk) set({ walk: null });
@@ -1018,7 +1022,7 @@ export const useSheet = create<SheetState>((set, get) => {
         else delete typed[key];
         return { typed };
       }),
-    startChange: (c, visit) => {
+    startChange: (c) => {
       if (c.value === c.base && !draftNow()?.changes.some((x) => x.key === c.key)) return;
       changeDraft((list) => {
         const at = new Date().toISOString();
@@ -1026,7 +1030,7 @@ export const useSheet = create<SheetState>((set, get) => {
         if (c.value === c.base) return list.filter((x) => x.key !== c.key);
         const next: Change = { ...c, note: c.note ?? old?.note ?? '', at };
         return old ? list.map((x) => (x.key === c.key ? next : x)) : [...list, next];
-      }, visit);
+      });
     },
     resetChange: (key) => changeDraft((list) => list.filter((x) => x.key !== key)),
     resetAll: () => {
@@ -1035,12 +1039,13 @@ export const useSheet = create<SheetState>((set, get) => {
     undo: () => {
       const d = draftNow();
       if (!d || !d.past.length || d.status === 'running') return;
-      putDraft(d.baseRunId, { ...d, changes: d.past[d.past.length - 1], past: d.past.slice(0, -1), future: [d.changes, ...d.future], visit: null, status: 'editing', ...NO_PROBLEM, scenarioId: null, resultRunId: null });
+      putDraft(d.baseRunId, { ...holding(d, d.past[d.past.length - 1]), past: d.past.slice(0, -1), future: [d.changes, ...d.future] });
+      if (d.status === 'done') useStore.getState().toast({ kind: 'info', text: `The last change is undone. ${runName(d.resultRunId).replace(/^r/, 'R')} is kept under Runs, and Redo brings the draft back to it.` });
     },
     redo: () => {
       const d = draftNow();
       if (!d || !d.future.length || d.status === 'running') return;
-      putDraft(d.baseRunId, { ...d, changes: d.future[0], past: [...d.past, d.changes], future: d.future.slice(1), visit: null, status: 'editing', ...NO_PROBLEM, scenarioId: null, resultRunId: null });
+      putDraft(d.baseRunId, { ...holding(d, d.future[0]), past: [...d.past, d.changes], future: d.future.slice(1) });
     },
     patchDraft: (patch) => {
       const d = draftNow();

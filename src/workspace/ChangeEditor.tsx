@@ -1,6 +1,8 @@
 // One input of the run on the sheet: the value the run holds beside the one proposed, typed exactly, stepped with the
-// arrow keys or dragged. A proposal joins the draft and nothing runs; the run it starts from keeps every value.
+// arrow keys or dragged. All three write in the field, where Undo takes them back, and Enter or the button puts the
+// value in the draft. Nothing runs; the run it starts from keeps every value.
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { MoveHorizontal, RotateCcw, X } from 'lucide-react';
 import { readNumber } from '@/lib/numbers';
 import { num, type Units } from './format';
@@ -9,14 +11,6 @@ import { draftOf, runName, useSheet } from './state';
 
 /** How far the pointer goes for one step. */
 const STEP_PX = 5;
-/** Arrow keys pressed closer together than this are one edit. */
-const PAUSE_MS = 2000;
-let last = { key: '', id: 0, at: 0 };
-function burst(key: string) {
-  const at = Date.now();
-  last = { key, id: last.key === key && at - last.at < PAUSE_MS ? last.id : at, at };
-  return `keys/${key}/${last.id}`;
-}
 /** The units a person chose to type an input in, kept while the field moves into the draft's own list. */
 const chosenIn = new Map<string, Units>();
 
@@ -49,6 +43,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
   const [dragged, setDragged] = useState<string | null>(null);
   const [chosen, setChosen] = useState(chosenIn.get(store));
   const drag = useRef<{ x: number; from: number; step: number; to: number } | null>(null);
+  const field = useRef<HTMLInputElement>(null);
 
   if (!report) return <Inputless />;
   if (!held) return <p className="text-caption text-ink-soft">This input is a word, which a scenario leaves as it is.</p>;
@@ -81,11 +76,17 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
   const step = stepOf(entry.to(base), isCount(spec));
 
   const type = (value: string) => setTyped(store, { value, note, in: units });
-  const put = (value: number, at?: string) => {
+  /** Write a stepped or dragged value as typing does, so the browser's own Undo takes it back. */
+  const write = (value: string) => {
+    field.current?.focus();
+    field.current?.select();
+    if (!document.execCommand('insertText', false, value)) type(value);
+  };
+  const put = (value: number) => {
     if (!Number.isFinite(value) || impossible(spec, value) || running) return;
     // A value that stands as a model proposed it stays the model's; a person who sets another makes it their own.
     const estimate = now?.estimate && value === now.value ? now.estimate : null;
-    startChange({ key: paramKey, label: name, value, unit: spec.unit, written, noun, base, note: note.trim(), estimate }, at);
+    startChange({ key: paramKey, label: name, value, unit: spec.unit, written, noun, base, note: note.trim(), estimate });
   };
   const leave = () => {
     setTyped(store, null);
@@ -102,7 +103,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
     const way = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0;
     if (!way || wrong || e.altKey || e.ctrlKey || e.metaKey) return;
     e.preventDefault();
-    put(entry.from(stepped(read, way * step * (e.shiftKey ? 10 : 1))), burst(paramKey));
+    write(String(stepped(read, way * step * (e.shiftKey ? 10 : 1))));
   };
   const grab = (e: PointerEvent<HTMLButtonElement>) => {
     if (wrong || running || e.button !== 0) return;
@@ -118,8 +119,9 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
   const release = (keep: boolean) => {
     const d = drag.current;
     drag.current = null;
-    setDragged(null);
-    if (keep && d && d.to !== d.from) put(entry.from(d.to));
+    // The field is shown its own text again first, so the value written over it is a change.
+    flushSync(() => setDragged(null));
+    if (keep && d && d.to !== d.from) write(String(d.to));
   };
 
   return (
@@ -163,6 +165,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
           <div className="mt-px flex items-stretch h-[32px] rounded-md border border-violet/50 bg-surface-1 focus-within:border-violet focus-within:ring-1 focus-within:ring-violet">
             <input
               autoFocus
+              ref={field}
               id={`${id}-value`}
               className="flex-1 min-w-0 bg-transparent px-2 font-num text-[15px] text-violet font-semibold !outline-none"
               inputMode="decimal"

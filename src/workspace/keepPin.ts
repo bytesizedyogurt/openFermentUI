@@ -52,6 +52,9 @@ export function openResult(s: SheetState): string | null {
 /** The pin that keeps that result already, so holding it again says it is kept. */
 export const keptAs = (pins: Pin[], result: string | null): string | null => (result && pins.find((p) => holds(p) && sameAs(p) === result)?.id) || null;
 
+/** Where a view was saved from: two alike open the same drawing at the same place. */
+const lookOf = (p: Pin) => JSON.stringify([p.flowsheetId, p.compareTo ?? null, p.runId ?? null, scopeKey(scopeOf(p)), p.lens, p.camera && [p.camera.x, p.camera.y, p.camera.k], p.refs, p.trace ?? null, p.probe ? [p.probe.a, p.probe.b] : null]);
+
 // ── keeping ──────────────────────────────────────────────────────────
 
 /** The place a pin opens on again, with its camera and the part of the drawing that was in sight. */
@@ -115,6 +118,11 @@ export function keepNow(kind: 'pin' | 'view', over?: Partial<Pin>): boolean {
   if (!pin.by) {
     useStore.getState().toast({ kind: 'info', text: NEEDS_NAME, href: '/settings/corpus', hrefLabel: 'Settings' });
     return false;
+  }
+  const saved = kind === 'view' && useStore.getState().pins.find((p) => p.kind === 'view' && lookOf(p) === lookOf(pin));
+  if (saved) {
+    useStore.getState().toast({ kind: 'info', text: `This view is saved already: ${saved.title}. It is under Pins, with the project.` });
+    return true;
   }
   useStore.getState().keepPin(pin);
   useStore.getState().toast({ kind: 'success', text: `${kind === 'view' ? 'View saved' : 'Kept'}: ${pin.title}. It is under Pins, with the project.` });

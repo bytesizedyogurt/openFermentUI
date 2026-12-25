@@ -60,7 +60,7 @@ export const LENSES: { id: Lens; label: string; icon: LucideIcon }[] = [
 ];
 
 /** The arrow keys walk a group of choices, which is one stop for Tab. */
-function walk(e: KeyboardEvent<HTMLDivElement>) {
+export function walk(e: KeyboardEvent<HTMLDivElement>) {
   const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (!by) return;
   const all = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role=radio]:not(:disabled)')];
