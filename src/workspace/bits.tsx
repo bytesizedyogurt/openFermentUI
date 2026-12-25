@@ -7,7 +7,7 @@ import { lacksUnit, listed, recorded, share as percent, showValue, type Named, t
 import { useSheet } from './state';
 
 /** An object's tag, as the drawing writes it; choosing it goes there. */
-export function Tag({ to, children, quiet, keepProbe }: { to: string; children: ReactNode; quiet?: boolean; keepProbe?: boolean }) {
+export function Tag({ to, children, quiet, keepProbe, keepReview }: { to: string; children: ReactNode; quiet?: boolean; keepProbe?: boolean; keepReview?: boolean }) {
   const goTo = useSheet((s) => s.goTo);
   const set = useSheet((s) => s.set);
   return (
@@ -17,7 +17,7 @@ export function Tag({ to, children, quiet, keepProbe }: { to: string; children: 
         'font-num text-[12px] leading-[18px] rounded px-1.5 py-px max-w-full truncate align-baseline',
         quiet ? 'border border-line bg-surface-1 hover:border-ink/50' : 'bg-ink text-surface-1 hover:bg-ink/80',
       )}
-      onClick={() => goTo(to, { keepProbe })}
+      onClick={() => goTo(to, { keepProbe, keepReview })}
       onMouseEnter={() => set({ pointed: [to] })}
       onMouseLeave={() => set({ pointed: [] })}
       onFocus={() => set({ pointed: [to] })}

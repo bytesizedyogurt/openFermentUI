@@ -211,7 +211,8 @@ export interface SheetState extends Kept {
   /** Picking something puts an answered probe away unless `keepProbe` asks for it to stay; it answers a probe that waits for its second end. */
   select: (ref: string | null, opts?: { reveal?: boolean; keepProbe?: boolean }) => void;
   /** Take the person to an object: into its area when it stands closed, framed in its surroundings; one already drawn is only brought into sight unless `focus` asks for more. */
-  goTo: (ref: string, opts?: { keepProbe?: boolean; focus?: boolean }) => void;
+  /** Goes to a thing. `itself` shows the thing where one of its own values was open. */
+  goTo: (ref: string, opts?: { keepProbe?: boolean; keepReview?: boolean; itself?: boolean; focus?: boolean }) => void;
   /** Ask for the report of the run on the sheet, which holds its inputs. */
   readReport: () => void;
   /** Open a value's trace. From an open trace this follows it: the trail grows, Previous view returns, and an open area gives way to the target's when the target is outside it. */
@@ -398,10 +399,11 @@ export const useSheet = create<SheetState>((set, get) => {
     return { scope, cam: cams[scopeKey(scope)] ?? null, sel, value, lens, trail, probe: p?.b ? { a: p.a, b: p.b } : null, panel };
   };
   /** What picking `ref` leaves: the last thing's value and trace go, and so does an answered probe. */
-  const land = (s: SheetState, ref: string | null, keepProbe?: boolean): Partial<SheetState> => ({
+  const land = (s: SheetState, ref: string | null, keepProbe?: boolean, keepReview?: boolean): Partial<SheetState> => ({
     ...(s.sel === ref ? {} : { ...NO_VALUE, sel: ref, editing: null, region: [] }),
     ...(s.probing?.b && !keepProbe ? { probing: null } : {}),
-    ...(ref ? { sideOpen: true } : {}),
+    // What a person goes to is what the panel shows; a draft under review waits behind its button.
+    ...(ref ? { sideOpen: true, ...(keepReview ? {} : { reviewing: false }) } : {}),
   });
   const askFor = (frame: 'fit' | 'focus' | 'reveal', refs: string[] = []) => set((s) => ({ ask: { n: s.ask.n + 1, frame, refs } }));
   /** A probe with one end takes the next unit or stream a person goes to. */
@@ -412,7 +414,7 @@ export const useSheet = create<SheetState>((set, get) => {
     const sheet = get().sheet;
     if (!sheet) return;
     const mine = (traceCall = new AbortController());
-    set((s) => ({ value: ref, trail, tracing: ref, traceProblem: null, trace: s.trace?.ref === ref ? s.trace : null, probing: null, walk: null, sideOpen: s.sideOpen || !putBack, sel: targetOf(ref) }));
+    set((s) => ({ value: ref, trail, tracing: ref, traceProblem: null, trace: s.trace?.ref === ref ? s.trace : null, probing: null, walk: null, sideOpen: s.sideOpen || !putBack, ...(putBack ? {} : { reviewing: false }), sel: targetOf(ref) }));
     // An answer is taken while its own question still stands on its own record.
     const put = (patch: Partial<SheetState>) => {
       const s = get();
@@ -722,7 +724,7 @@ export const useSheet = create<SheetState>((set, get) => {
       const { area, grouped, loop } = s.scope;
       const drawn = loop || p.kind === 'loop' ? onLoop(sheet, loop, target) : p.kind === 'area' ? area === null : area !== null ? homes.includes(area) : !grouped || (homes.length === 2 && homes[0] !== homes[1]);
       get().remember();
-      set({ scope: drawn ? s.scope : { area: p.kind === 'area' || p.kind === 'loop' ? null : (homes[0] ?? null), grouped, loop: p.kind === 'loop' ? p.id : null }, ...land(s, target, opts?.keepProbe) });
+      set({ scope: drawn ? s.scope : { area: p.kind === 'area' || p.kind === 'loop' ? null : (homes[0] ?? null), grouped, loop: p.kind === 'loop' ? p.id : null }, ...land(s, target, opts?.keepProbe, opts?.keepReview), ...(opts?.itself ? NO_VALUE : {}) });
       // On the whole plant with every unit open a unit is small, so going to it frames it.
       askFor(opts?.focus || !drawn || (area === null && !grouped && !loop) ? 'focus' : 'reveal', [target]);
       if (answers(s, target)) void get().probeTo(target);

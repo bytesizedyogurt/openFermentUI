@@ -66,7 +66,7 @@ function InputFinder() {
         data-testid="input-row"
         data-key={p.spec.key}
         onClick={() => {
-          if (p.at && p.at !== sel) s.goTo(p.at);
+          if (p.at && p.at !== sel) s.goTo(p.at, { keepReview: true });
           s.set({ editing: p.spec.key, reviewing: true });
         }}
       >
@@ -161,7 +161,7 @@ function ChangeRow({ c, sheet, report, locked }: { c: Change; sheet: FlowsheetSh
           type="button"
           className={cx(look, '-ml-2 pl-2 pr-1 rounded-md hover:bg-ink/[0.04]', s.sel === at && 'bg-ink/[0.05]')}
           title={`Show ${c.label} on the sheet`}
-          onClick={() => s.goTo(at, { focus: true })}
+          onClick={() => s.goTo(at, { focus: true, keepReview: true })}
           onMouseEnter={() => s.set({ pointed: [at] })}
           onMouseLeave={() => s.set({ pointed: [] })}
           onFocus={() => s.set({ pointed: [at] })}
@@ -300,7 +300,7 @@ function Diagnostic({ draft, sheet }: { draft: Draft; sheet: FlowsheetSheet }) {
         <p className="mt-1.5 text-[12.5px] text-ink-soft flex flex-wrap items-center gap-1">
           Show on the sheet:
           {named.map((u) => (
-            <Tag key={u.id} to={`unit:${u.id}`} quiet>
+            <Tag key={u.id} to={`unit:${u.id}`} quiet keepReview>
               {u.id}
             </Tag>
           ))}

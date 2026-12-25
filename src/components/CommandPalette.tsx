@@ -149,7 +149,7 @@ export function CommandPalette() {
   const onSheet = useMemo<Item[]>(() => {
     if (!sheet || !project || sheetProject !== project) return [];
     const s = useSheet.getState;
-    const go = (ref: string) => () => goSheet(() => s().goTo(ref));
+    const go = (ref: string) => () => goSheet(() => s().goTo(ref, { itself: true }));
     const command = (id: string, icon: LucideIcon, label: string, hint: string, run: () => void, aliases?: string[]): Item => ({ id: `sh-${id}`, group: 'Sheet', label, hint, aliases, icon, run: () => goSheet(run) });
     const away = lensesOf(sheet, report);
     return [

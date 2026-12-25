@@ -421,6 +421,8 @@ DOI or PMID. Each now reads the project's rows.
 | 2026-11-08 11:50 | The close review's fixes: `test_host.py` and `test_guidance.py` with the database address empty, on Python 3.12 and on 3.13; ShellCheck 0.11.0 and `bash -n` on the four host scripts; `pnpm test:core` | 58 passed each way; clean; 3060 passed, 1 skipped, 175 deselected | 3 s; 5 min 12 s | stage H, the close review |
 | 2026-11-23 | `pnpm verify` (sixteen stages) and `pnpm prove` offline, on the fixes branch after groups 1 to 6 | 3088 passed, 1 skipped, 175 deselected; `test:sim` 142 passed; `test:lit` 10 passed; 20 screens; 99 of 99 checks | 12 min 52 s; 3 min 36 s | the commit after `a565e52` |
 | 2026-12-25 | The workspace after its three reviews: `test:core` in three shards | 3514 passed, 1 skipped, 175 deselected | 2 min 44 s | the commit after `771fc67` |
+| 2026-12-25 | The workspace after its last independent check: `pnpm build && pnpm prove`, offline, steps 1 to 10 | 103 of 103 checks | 3 min 8 s (the proof) | the commit after `f22d65a` |
+| 2026-12-25 | The same tree: `pnpm verify`, all sixteen stages, with no key | every stage green: `test:core` 3525 passed, 1 skipped, 175 deselected (5 min 14 s); `test:sim` 142 passed (5 min 19 s); `test:lit` 10 passed; smoke, 20 screens | 12 min 29 s | the commit after `f22d65a` |
 
 ## Spend (alpha 2.1)
 
@@ -4158,5 +4160,9 @@ On `claude/alpha-2-2-fixes`, cut from `claude/alpha-2-2-bughunt` at `fa8db4a`, i
       question box stay when a suggestion is added.
     - New checks: twelve made-up plants at two stage shapes hold the whole-plant view's rules (`check:state`), and the walk holds the sheet to
       the run its link names.
+  - The proof on `f22d65a` then found one more, in two of its browser steps: with a draft under review, a unit gone to by Find or picked on the
+    drawing was selected while the panel stayed on the review. The panel now shows what a person goes to, the draft waits behind **Review
+    draft**, and a link inside the review keeps it open; Find also lands on the unit itself when one of its values was being traced. Two
+    checks hold both (`check:state`).
   - Left undone: Postdoc proposes no change in its own words and has no influence tool (Known debts), and no live answer was read, since the
     API rejects this container's key.

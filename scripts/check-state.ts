@@ -2626,6 +2626,23 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
     check('one input put back at its baseline leaves the draft', values() === '');
     W().undo();
 
+    // A draft under review gives the panel to whatever a person goes to next, and waits with its values.
+    const vessel = (id: string) => ({ id, type: 'Placeholder', name: null, area: 'A', glyph: 'vessel', inlets: [], outlets: [], properties: [], findings: [] }) as unknown as Sheet['units'][number];
+    useSheet.setState({ sheet: { ...sheetOf('r1'), units: [vessel('V1'), vessel('V2')] }, scope: { area: null, grouped: false } });
+    const held = values();
+    const shown = (go: () => void) => (W().set({ reviewing: true, side: 'inspector', sideOpen: true }), go(), `${W().sel} ${W().reviewing}`);
+    const [found, picked, linked] = [shown(() => W().goTo('unit:V1')), shown(() => W().select('unit:V2')), shown(() => W().goTo('unit:V1', { keepReview: true }))];
+    check('a unit gone to while a draft is under review takes the panel, a link inside the review keeps it, and the draft holds its values',
+      found === 'unit:V1 false' && picked === 'unit:V2 false' && linked === 'unit:V1 true' && values() === held, `${found} | ${picked} | ${linked} | ${values()}`);
+    const traced = () => W().set({ sel: 'unit:V1', value: 'unit:V1:duty.duty', reviewing: false });
+    traced();
+    W().goTo('unit:V1');
+    const kept = W().value;
+    traced();
+    W().goTo('unit:V1', { itself: true });
+    check('Find lands on the unit itself when one of its values is open, and a tag in the trace leaves the trace open', kept === 'unit:V1:duty.duty' && W().value === null && W().sel === 'unit:V1', `${kept} ${W().value}`);
+    useSheet.setState({ sheet: sheetOf('r1'), sel: null, past: [], reviewing: false });
+
     const sent: string[] = [];
     let refuse = '';
     globalThis.fetch = (async (url: string, init?: RequestInit) => {
