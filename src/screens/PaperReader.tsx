@@ -538,8 +538,13 @@ export default function PaperReader({
                 ref={(el) => {
                   sectionRefs.current[s.id] = el;
                 }}
-                className="mt-6 scroll-mt-4"
+                className={cx('mt-6 scroll-mt-4', !quote && !spanId && s.id === sectionId && 'border-l-[3px] border-accent bg-accent-wash/40 pl-3 -ml-3 py-1')}
               >
+                {!quote && !spanId && s.id === sectionId && (
+                  <p className="text-caption text-ink-soft mb-1" data-testid="section-asked">
+                    The passage you opened
+                  </p>
+                )}
                 {/* A passage with no heading of its own carries the document's
                     title as one (literature/kit.py); the page's title says it already. */}
                 {s.heading !== paper.title && (

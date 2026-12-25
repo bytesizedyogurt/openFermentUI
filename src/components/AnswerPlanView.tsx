@@ -13,9 +13,11 @@
 //
 // The provenance tick reuses the existing visual language rather than inventing
 // a fourth one — a claim is evidence, and evidence in this system is ticked.
+import { createContext, useContext } from 'react';
 import { AlertTriangle, ExternalLink, HelpCircle, Quote, SearchX } from 'lucide-react';
 import type { ExtractionRecord, Paper } from '@/lib/review';
-import type { AnswerPlan, Claim, ClaimValue, CoverageMap, Evidence, ModuleRow, Passage, RunbookDraft } from '@/lib/postdoc';
+import type { AnswerPlan, Claim, ClaimValue, CoverageMap, Evidence, ModuleRow, Passage, RunbookDraft, TurnContext } from '@/lib/postdoc';
+import { taggedPieces } from '@/lib/tags';
 import { useStore, provenanceOf } from '@/store';
 import { navigate, href } from '@/router';
 import { fmt } from '@/engine/units';
@@ -27,6 +29,54 @@ import { PassageQuote } from './PassageQuote';
 import { EvidenceCard } from './EvidenceCard';
 import { STOPPED_WORDS } from './PlanTrace';
 import { depositionPath } from './ReadingOrigin';
+
+/** Where the answer's tags point, when it is read beside the sheet it is about. */
+const Pointing = createContext<{ known: ReadonlySet<string>; onPoint: (ref: string) => void } | null>(null);
+
+/** An answer's own words, each unit and stream of the record it was asked about a button that points at it. */
+function Said({ text }: { text: string }) {
+  const at = useContext(Pointing);
+  if (!at) return <>{text}</>;
+  return (
+    <>
+      {taggedPieces(text, at.known).map((piece, i) =>
+        typeof piece === 'string' ? (
+          piece
+        ) : (
+          <button
+            key={i}
+            type="button"
+            className="font-num text-accent underline decoration-dotted underline-offset-2 hover:decoration-solid"
+            onClick={() => at.onPoint(piece.ref)}
+            title={`Show ${piece.ref.startsWith('unit:') ? 'unit' : 'stream'} ${piece.text} on the sheet`}
+            data-ref={piece.ref}
+          >
+            {piece.text}
+          </button>
+        ),
+      )}
+    </>
+  );
+}
+
+/** What the question pointed at when it was asked, as the service read it, with the way back to it. */
+function AskedIn({ context }: { context: TurnContext }) {
+  const named = context.refs.map((r) => r.label);
+  if (context.trace) named.push('the open trace');
+  if (context.probe) named.push('the relation of two things');
+  const ref = context.refs[0]?.ref ?? context.trace ?? context.probe?.a ?? null;
+  const to = `/sheet/${encodeURIComponent(context.flowsheetId)}${ref ? `?ref=${encodeURIComponent(ref)}` : ''}`;
+  return (
+    <p className="text-caption text-ink-soft" data-testid="asked-in">
+      Asked on{' '}
+      <a href={href(to)} className="hover:text-accent underline decoration-dotted underline-offset-2">
+        {context.title}
+      </a>
+      {named.length > 0 && <>, about {named.join(', ')}</>}
+      {context.unresolved.length > 0 && <>. Not read: {context.unresolved.join('; ')}</>}
+    </p>
+  );
+}
 
 /** The value, rendered from the record — never from the claim's text. */
 function RecordValue({ record }: { record: ExtractionRecord }) {
@@ -174,7 +224,9 @@ function ClaimRow({
         <div className="min-w-0 flex-1">
           {/* The claim, exactly as written. It contains no number — that is
               enforced server-side, not hoped for here. */}
-          <p className="text-reading text-ink">{claim.text}</p>
+          <p className="text-reading text-ink">
+            <Said text={claim.text} />
+          </p>
 
           <ClaimValues values={claim.values ?? []} />
 
@@ -278,7 +330,31 @@ function DraftCard({ draft }: { draft: RunbookDraft }) {
   );
 }
 
-export function AnswerPlanView({ plan }: { plan: AnswerPlan }) {
+/**
+ * `context` is what the turn was asked about, shown in a line with the way back
+ * to it. `onPoint` with `known`, the refs of the units and streams the
+ * context's record holds, makes each of their tags in the answer's words a
+ * button that points at it.
+ */
+export function AnswerPlanView({
+  plan,
+  context,
+  known,
+  onPoint,
+}: {
+  plan: AnswerPlan;
+  context?: TurnContext | null;
+  known?: ReadonlySet<string>;
+  onPoint?: (ref: string) => void;
+}) {
+  return (
+    <Pointing.Provider value={known && onPoint ? { known, onPoint } : null}>
+      <Answer plan={plan} context={context ?? null} />
+    </Pointing.Provider>
+  );
+}
+
+function Answer({ plan, context }: { plan: AnswerPlan; context: TurnContext | null }) {
   const hasClaims = plan.claims.length > 0;
   const passages = new Map((plan.passages ?? []).map((p) => [p.id, p]));
   const evidence = new Map((plan.evidence ?? []).map((e) => [e.id, e]));
@@ -291,6 +367,7 @@ export function AnswerPlanView({ plan }: { plan: AnswerPlan }) {
 
   return (
     <div className="space-y-4">
+      {context && <AskedIn context={context} />}
       {/* A decline is an ANSWER, and rendered as one. The tone follows
           explainRefusal() in src/engine/units.ts: say what is missing and what
           would establish it, rather than apologising for the absence. */}
@@ -299,7 +376,9 @@ export function AnswerPlanView({ plan }: { plan: AnswerPlan }) {
         // take up — no key, a spent budget, an answer that never arrived
         // whole — ends on a failed final step, and is titled as a failure.
         <Callout kind="info" title={last?.kind === 'final' && !last.ok ? 'Postdoc could not answer this' : 'Postdoc declined to answer this'}>
-          <p className="text-ink">{plan.declined}</p>
+          <p className="text-ink">
+            <Said text={plan.declined} />
+          </p>
           {hasClaims && (
             <p className="text-ink-soft mt-1.5">
               What follows is what the corpus does support, which is less than the question
@@ -342,7 +421,9 @@ export function AnswerPlanView({ plan }: { plan: AnswerPlan }) {
             {plan.gaps.map((gap) => (
               <li key={gap} className="text-body text-ink flex items-baseline gap-2">
                 <span className="w-1 h-1 rounded-full bg-ink-soft shrink-0 mt-1.5" aria-hidden />
-                <span>{gap}</span>
+                <span>
+                  <Said text={gap} />
+                </span>
               </li>
             ))}
           </ul>

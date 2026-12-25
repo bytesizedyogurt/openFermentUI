@@ -1,0 +1,261 @@
+// What each lens says about the same drawing: a pipe's colour, weight and reading, a unit's reading, and the legend
+// that explains them. A lens changes how a thing is drawn and never where. A value the record leaves out is drawn as
+// missing, apart from every value it holds.
+import { streamValue, type FlowsheetSheet, type SheetArea, type SheetStream, type SheetUnit } from '@/lib/sheet';
+import type { RunReport } from '@/lib/studies';
+import { brief, num, show, words, type Units } from './format';
+import type { FlowBasis, Lens } from './state';
+
+export interface PipeLook {
+  /** A CSS colour. */
+  colour: string;
+  /** World pixels. */
+  width: number;
+  label: string | null;
+  missing: boolean;
+}
+export interface Badge {
+  text: string;
+  tone: 'in' | 'out' | 'plain' | 'person' | 'measured' | 'estimate' | 'package' | 'missing';
+  /** A symbol said beside the words, so the meaning stands without colour. */
+  mark?: string;
+  /** Of the largest in the record, for a bar. */
+  share?: number;
+}
+export interface Key {
+  look: 'line' | 'band' | 'width' | 'mark' | 'dash';
+  colour: string;
+  text: string;
+  mark?: string;
+  width?: number;
+}
+export interface LensView {
+  lens: Lens;
+  pipe: (streams: SheetStream[], state: { returns: boolean; main: boolean }) => PipeLook;
+  unit: (u: SheetUnit) => Badge | null;
+  area: (a: SheetArea) => Badge | null;
+  title: string;
+  keys: Key[];
+  /** The basis and how missing data reads. */
+  note: string;
+}
+
+export const PIPE = 'rgb(var(--pipe))';
+export const RETURN = 'rgb(var(--pipe-return))';
+const QUIET = 'rgb(var(--pipe-quiet))';
+const MISSING = 'rgb(var(--pipe-missing))';
+const HEAT = ['rgb(var(--heat-1))', 'rgb(var(--heat-2))', 'rgb(var(--heat-3))', 'rgb(var(--heat-4))', 'rgb(var(--heat-5))'];
+
+const numberOf = (s: SheetStream, field: string): number | null => {
+  const v = streamValue(s, field)?.value;
+  return typeof v === 'number' ? v : null;
+};
+
+/** Which lenses the record can answer, each with why when it cannot. */
+export function lensesOf(sheet: FlowsheetSheet, report: RunReport | null): Record<Lens, string | null> {
+  const has = (field: string) => sheet.streams.some((s) => numberOf(s, field) !== null);
+  return {
+    process: null,
+    temperature: has('temperature') ? null : 'The record states no stream temperature.',
+    flow: has('massFlow') || has('molarFlow') || has('volumetricFlow') ? null : 'The record states no stream flow.',
+    duty: sheet.units.some((u) => typeof u.duty?.value === 'number' && u.duty.value !== 0) ? null : 'The record states no heat duty for its units.',
+    cost: sheet.units.some((u) => typeof u.costs.installed?.value === 'number') ? null : 'The record ties no cost to its equipment.',
+    evidence: report?.parameters ? null : sheet.runId ? 'This run lists no inputs with their origins.' : 'No run stands behind this record, so it lists no inputs with their origins.',
+  };
+}
+
+export const bases = (sheet: FlowsheetSheet): FlowBasis[] =>
+  (['massFlow', 'molarFlow', 'volumetricFlow'] as const).filter((f) => sheet.streams.some((s) => numberOf(s, f) !== null));
+export const BASIS_WORDS: Record<FlowBasis, string> = { massFlow: 'Mass', molarFlow: 'Molar', volumetricFlow: 'Volume' };
+
+type OriginTone = 'person' | 'measured' | 'estimate';
+const MARKS: Record<OriginTone, { mark: string; text: string }> = {
+  person: { mark: '◆', text: 'a person’s assumption' },
+  measured: { mark: '●', text: 'a bench measurement' },
+  estimate: { mark: '△', text: 'a model’s estimate' },
+};
+export const toneOf = (origin: string): OriginTone | null =>
+  origin === 'assumption' ? 'person' : origin === 'measurement' ? 'measured' : origin === 'model-estimate' ? 'estimate' : null;
+
+/** The unit or stream a run parameter belongs to (docs/api/runs.md, parameter keys), or null for the plant's own. */
+export function parameterTarget(key: string, sheet: FlowsheetSheet): string | null {
+  const [head, name] = key.split('.');
+  if (head === 'unit' || head === 'rxn') return sheet.units.some((u) => u.id === name) ? `unit:${name}` : null;
+  if (head === 'stream') {
+    const s = sheet.streams.find((x) => x.id === name);
+    return s ? `stream:${s.key}` : null;
+  }
+  if (head === 'feed') {
+    const s = sheet.mainRoute && sheet.streams.find((x) => x.key === sheet.mainRoute!.streamKeys[0]);
+    return s ? `stream:${s.key}` : null;
+  }
+  return null;
+}
+
+/** A run's inputs by the object they stand on: how many, and those a person or a reading or a model set. */
+export function originsOn(sheet: FlowsheetSheet, report: RunReport | null) {
+  const on = new Map<string, { total: number; tones: OriginTone[] }>();
+  for (const v of report?.parameters?.values ?? []) {
+    const at = parameterTarget(v.key, sheet);
+    if (!at) continue;
+    const e = on.get(at) ?? { total: 0, tones: [] };
+    e.total += 1;
+    const t = toneOf(v.origin);
+    if (t) e.tones.push(t);
+    on.set(at, e);
+  }
+  return on;
+}
+
+const plainPipe = (streams: SheetStream[], st: { returns: boolean; main: boolean }): PipeLook => ({
+  colour: st.returns ? RETURN : st.main ? PIPE : QUIET,
+  width: st.main ? 5.5 : 3.2,
+  label: streams.length === 1 ? streams[0].id || null : null,
+  missing: false,
+});
+
+export function lensView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: Units, report: RunReport | null): LensView {
+  const none = () => null;
+  if (lens === 'temperature') {
+    const t = sheet.streams.map((s) => numberOf(s, 'temperature')).filter((x): x is number => x !== null);
+    const lo = Math.min(...t);
+    const hi = Math.max(...t);
+    const step = (hi - lo) / HEAT.length || 1;
+    const bin = (x: number) => Math.min(HEAT.length - 1, Math.max(0, Math.floor((x - lo) / step)));
+    const at = (x: number) => (units === 'plant' ? `${Math.round(x - 273.15)}` : num(x, 3));
+    return {
+      lens,
+      title: 'Temperature',
+      pipe: (streams) => {
+        const all = streams.map((s) => numberOf(s, 'temperature'));
+        const known = all.filter((x): x is number => x !== null);
+        if (!known.length) return { colour: MISSING, width: 3.2, label: null, missing: true };
+        const a = Math.min(...known);
+        const b = Math.max(...known);
+        const text = b - a < 0.05 ? words(show(a, 'K', units)) : `${show(a, 'K', units).text} to ${words(show(b, 'K', units))}`;
+        return { colour: HEAT[bin((a + b) / 2)], width: 4.4, label: text, missing: false };
+      },
+      unit: none,
+      area: none,
+      keys: HEAT.map((colour, i) => ({ look: 'band', colour, text: `${at(lo + i * step)}–${at(lo + (i + 1) * step)}` })),
+      note: `${units === 'plant' ? '°C' : 'K'}, five even steps from the coldest stream to the hottest. Dashed: the record states none.`,
+    };
+  }
+  if (lens === 'flow') {
+    const all = sheet.streams.map((s) => numberOf(s, basis)).filter((x): x is number => x !== null);
+    const max = Math.max(...all, 1e-9);
+    const unit = sheet.streams.map((s) => streamValue(s, basis)?.unit).find(Boolean) ?? '';
+    const wide = (x: number) => 1.6 + 12 * Math.sqrt(Math.max(0, x) / max);
+    return {
+      lens,
+      title: `${BASIS_WORDS[basis]} flow`,
+      pipe: (streams, st) => {
+        const known = streams.map((s) => numberOf(s, basis)).filter((x): x is number => x !== null);
+        if (known.length < streams.length) return { colour: MISSING, width: 3.2, label: null, missing: true };
+        const sum = known.reduce((a, b) => a + b, 0);
+        return { colour: st.returns ? RETURN : PIPE, width: wide(sum), label: words(show(sum, unit, units)), missing: false };
+      },
+      unit: none,
+      area: none,
+      keys: [0.02, 0.25, 1].map((f) => ({ look: 'width', colour: PIPE, width: wide(f * max), text: words(show(Number((f * max).toPrecision(2)), unit, units)) })),
+      note: `Weight grows with the square root of ${BASIS_WORDS[basis].toLowerCase()} flow. A pipe between closed areas adds its streams. Dashed: not stated.`,
+    };
+  }
+  if (lens === 'duty') {
+    const max = Math.max(...sheet.units.map((u) => Math.abs(typeof u.duty?.value === 'number' ? u.duty.value : 0)), 1e-9);
+    const badge = (u: SheetUnit): Badge | null => {
+      const d = u.duty;
+      if (!d || typeof d.value !== 'number' || Math.abs(d.value) < max * 1e-6) return null;
+      const s = show(Math.abs(d.value), d.unit, units);
+      return { text: `${num(Number(s.text.replace(/,/g, '')), 3)} ${s.unit}`, tone: d.value > 0 ? 'in' : 'out', mark: d.value > 0 ? '+' : '−', share: Math.abs(d.value) / max };
+    };
+    return {
+      lens,
+      title: 'Heat duty',
+      pipe: (streams, st) => ({ ...plainPipe(streams, st), colour: QUIET, label: null }),
+      unit: badge,
+      area: (a) => {
+        const vals = sheet.units.filter((u) => a.unitIds.includes(u.id)).flatMap((u) => (typeof u.duty?.value === 'number' ? [u.duty] : []));
+        const sum = (sign: 1 | -1) => vals.reduce((n, d) => n + Math.max(0, sign * (d.value as number)), 0);
+        const [i, o] = [sum(1), sum(-1)];
+        if (i + o < max * 1e-6) return null;
+        const unit = vals[0].unit;
+        // Both figures stand on one line of a card, in the unit of the larger.
+        const top = Math.max(i, o);
+        const whole = show(top, unit, units);
+        const part = (n: number) => num((n / top) * Number(whole.text.replace(/,/g, '')), 3);
+        const parts = [i > 0 ? `+${part(i)}` : '', o > 0 ? `−${part(o)}` : ''].filter(Boolean);
+        return { text: `${parts.join(' ')} ${whole.unit}`, tone: 'plain' };
+      },
+      keys: [
+        { look: 'mark', colour: RETURN, mark: '+', text: 'Heat added to the process' },
+        { look: 'mark', colour: PIPE, mark: '−', text: 'Heat removed from it' },
+      ],
+      note: 'From this run. A closed area adds what its units take and give, apart. A unit without a mark states no duty.',
+    };
+  }
+  if (lens === 'cost') {
+    const cost = (u: SheetUnit) => (typeof u.costs.installed?.value === 'number' ? u.costs.installed.value : null);
+    const max = Math.max(...sheet.units.map((u) => cost(u) ?? 0), 1e-9);
+    const total = sheet.units.reduce((n, u) => n + (cost(u) ?? 0), 0);
+    return {
+      lens,
+      title: 'Installed equipment cost',
+      pipe: (streams, st) => ({ ...plainPipe(streams, st), colour: QUIET, label: null }),
+      unit: (u) => {
+        const c = cost(u);
+        return c ? { text: brief(c), tone: 'plain', share: c / max } : null;
+      },
+      area: (a) => {
+        const c = sheet.units.filter((u) => a.unitIds.includes(u.id)).reduce((n, u) => n + (cost(u) ?? 0), 0);
+        return c ? { text: brief(c), tone: 'plain', share: c / total } : null;
+      },
+      keys: [{ look: 'band', colour: 'rgb(var(--ink) / 0.7)', text: 'Bar: share of the costliest unit, or of the plant for an area' }],
+      note: `Capital alone, ${words(show(total, 'USD', units))} in all, bare installed. Site and shared equipment keeps its own figure. k: thousand, M: million. No figure: no cost recorded.`,
+    };
+  }
+  if (lens === 'evidence') {
+    const on = originsOn(sheet, report);
+    const say = (e: { total: number; tones: OriginTone[] } | undefined): Badge | null => {
+      if (!e) return null;
+      const t = (['measured', 'person', 'estimate'] as const).find((x) => e.tones.includes(x));
+      if (!t) return { text: `${e.total}`, tone: 'package', mark: '○' };
+      return { text: `${e.tones.length} set`, tone: t, mark: [...new Set(e.tones)].map((x) => MARKS[x].mark).join('') };
+    };
+    return {
+      lens,
+      title: 'Where inputs come from',
+      pipe: (streams, st) => {
+        const all = streams.map((s) => on.get(`stream:${s.key}`)).filter((x): x is NonNullable<typeof x> => !!x);
+        const b = say(all.length ? { total: all.reduce((n, e) => n + e.total, 0), tones: all.flatMap((e) => e.tones) } : undefined);
+        const set = b && b.tone !== 'package';
+        return { ...plainPipe(streams, st), colour: set ? 'rgb(var(--ink))' : QUIET, label: b ? `${b.mark} ${b.text}` : null };
+      },
+      unit: (u) => say(on.get(`unit:${u.id}`)),
+      area: (a) => {
+        const all = a.unitIds.map((u) => on.get(`unit:${u}`)).filter((x): x is NonNullable<typeof x> => !!x);
+        return say(all.length ? { total: all.reduce((n, e) => n + e.total, 0), tones: all.flatMap((e) => e.tones) } : undefined);
+      },
+      keys: [
+        { look: 'mark', colour: 'rgb(var(--ink))', mark: MARKS.person.mark, text: 'Set on a person’s assumption' },
+        { look: 'mark', colour: 'rgb(var(--ink))', mark: MARKS.measured.mark, text: 'Set from a bench measurement' },
+        { look: 'mark', colour: 'rgb(var(--ink))', mark: MARKS.estimate.mark, text: 'Set on a model’s estimate' },
+        { look: 'mark', colour: 'rgb(var(--ink-soft))', mark: '○', text: 'Inputs left at the package’s own values' },
+      ],
+      note: 'Counts inputs, by where each came from. Review decisions are kept with the records, apart from this.',
+    };
+  }
+  return {
+    lens: 'process',
+    title: 'Process',
+    pipe: plainPipe,
+    unit: none,
+    area: none,
+    keys: [
+      ...(sheet.mainRoute ? [{ look: 'line' as const, colour: PIPE, width: 5.5, text: 'Feedstock to product' }] : []),
+      { look: 'line', colour: QUIET, width: 3.2, text: 'Other streams' },
+      ...(sheet.recycles.length ? [{ look: 'line' as const, colour: RETURN, width: 3.2, text: 'Returns: closes a recycle' }] : []),
+    ],
+    note: 'Symbols are generic for each unit type. Position and size carry no physical meaning.',
+  };
+}

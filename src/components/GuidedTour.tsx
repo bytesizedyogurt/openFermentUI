@@ -21,9 +21,9 @@ interface Stop {
 const STOPS: Stop[] = [
   {
     route: '/',
-    surface: 'Home',
-    title: 'Project vitals',
-    body: 'Home answers three questions in five seconds: what the project holds, what needs your attention, and where you left off. Every tile is ticked by the provenance of the data behind it, and clicks through to its home screen.',
+    surface: 'Sheet',
+    title: 'The plant first',
+    body: 'A project opens on its plant as a drawing. Select equipment or a stream to read it, select a value to see what it rests on, and use Probe to ask how two things are related. Try a change on a run and compare the two on the same drawing. All of it reads the record, with or without Postdoc.',
   },
   {
     route: '/postdoc',

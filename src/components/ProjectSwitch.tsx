@@ -107,9 +107,9 @@ export function ProjectSwitch() {
       width={340}
       label="Projects"
       trigger={(p) => (
-        <button {...p} className="btn btn-sm min-w-0" title="The project this page acts in" data-testid="project-switch">
+        <button {...p} className="of-frame-btn min-w-0" title="The project this page acts in" data-testid="project-switch">
           <FolderOpen size={14} className="shrink-0" />
-          <span className={cx('truncate max-w-[12rem]', !projectId && 'text-signal-warn')}>{name}</span>
+          <span className={cx('truncate max-w-[12rem]', !projectId && 'text-[rgb(var(--lime))]')}>{name}</span>
         </button>
       )}
     >

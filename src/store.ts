@@ -78,6 +78,7 @@ import {
   rowKey,
   sameOverrides,
   type OutboxEntry,
+  type Pin,
   type ProjectRows,
   type ProjectState,
 } from '@/lib/projectState';
@@ -512,6 +513,8 @@ interface OFState {
    * reload, and a follow-up reads the turns before it.
    */
   liveConversations: LiveConversation[];
+  /** What people pinned on the project's flowsheet sheets and the views they saved, oldest first (lib/projectState.ts). */
+  pins: Pin[];
 
   // ── runtime ──────────────────────────────────────────────────────────
   runs: Record<string, RunState>;
@@ -713,6 +716,11 @@ interface OFState {
    * asked, so nothing is kept as if it had been.
    */
   dropLiveTurn: (conversationId: string, turnId: string) => void;
+
+  /** Keep a pin or a saved view, or keep it as changed: one a pin's id. */
+  keepPin: (pin: Pin) => void;
+  /** Take a pin or a saved view back. */
+  dropPin: (id: string) => void;
 
   // deposition (OF-BLD-006 §4)
   /**
@@ -1049,6 +1057,7 @@ const initialState = () => ({
   // browser, never an authored history (OF-BLD-016 §3.1).
   activity: [] as ActivityEvent[],
   liveConversations: [] as LiveConversation[],
+  pins: [] as Pin[],
   runs: {} as Record<string, RunState>,
   activeRunId: null,
   jobs: [] as Job[],
@@ -1326,6 +1335,7 @@ export const useStore = create<OFState>()((set, get) => ({
         trainsMade: state.trains,
         // A turn the service reads as running is being answered there; the screen follows it.
         liveConversations: conversationsHeld(state.conversations, []),
+        pins: state.pins,
       };
     }),
 
@@ -2639,6 +2649,11 @@ export const useStore = create<OFState>()((set, get) => ({
         return turns.length ? [{ ...c, turns }] : [];
       }),
     })),
+
+  // ── pins and saved views of a flowsheet's sheet ──────────────────────
+  keepPin: (pin) =>
+    set((s) => ({ pins: s.pins.some((p) => p.id === pin.id) ? s.pins.map((p) => (p.id === pin.id ? pin : p)) : [...s.pins, pin] })),
+  dropPin: (id) => set((s) => ({ pins: s.pins.filter((p) => p.id !== id) })),
 
   // ── Proforma's assumptions (OF-BLD-014 §8.4) ──────────────────────────
   // A typed value carries the person and the day; the service refuses one
@@ -4000,6 +4015,7 @@ export function projectStateOf(s: OFState): ProjectRows {
     scenarios: s.scenarios,
     trains: s.trainsMade,
     conversations: s.liveConversations,
+    pins: s.pins,
   };
 }
 
@@ -4025,6 +4041,7 @@ function legacyStateOf(snap: DurableSnapshot): ProjectRows | null {
     scenarios: Object.values(snap.createdScenarios ?? {}),
     trains: snap.trainsMade ?? {},
     conversations: snap.liveConversations ?? [],
+    pins: [],
   };
   const held = Object.values(state).some((v) => (Array.isArray(v) ? v.length > 0 : Object.keys(v).length > 0));
   return held ? state : null;
@@ -4140,7 +4157,8 @@ if (typeof window !== 'undefined') {
         s.proformaFits === prev.proformaFits &&
         s.scenarios === prev.scenarios &&
         s.trainsMade === prev.trainsMade &&
-        s.liveConversations === prev.liveConversations)
+        s.liveConversations === prev.liveConversations &&
+        s.pins === prev.pins)
     )
       return;
     const now = projectStateOf(s);

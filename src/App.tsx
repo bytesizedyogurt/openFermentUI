@@ -5,26 +5,14 @@ import { FlowsheetPage } from '@/screens/FlowsheetPage';
 import Flowsheets from '@/screens/Flowsheets';
 import Catalogues from '@/screens/Catalogues';
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  FlaskConical,
-  Settings as SettingsIcon,
-  HelpCircle,
-  Search,
-  Activity,
-  Sun,
-  Moon,
-  Rows3,
-  Rows4,
-  PanelLeftClose,
-  PanelLeftOpen,
-} from 'lucide-react';
 import { useStore } from '@/store';
-import { useRoute, navigate, href } from '@/router';
-import { cx, Popover, Toasts, Sheet } from '@/components/ui';
+import { useRoute, navigate } from '@/router';
+import { cx, Toasts, Sheet } from '@/components/ui';
 import { CommandPalette } from '@/components/CommandPalette';
-import { JobsPanel } from '@/components/JobsTray';
 import { GuidedTour } from '@/components/GuidedTour';
-import { ProjectNeeded, ProjectSwitch } from '@/components/ProjectSwitch';
+import { ProjectNeeded } from '@/components/ProjectSwitch';
+import { WorkspaceHeader, WorkspaceRail } from '@/components/Shell';
+import { SheetScreen } from '@/screens/SheetScreen';
 import { SHORTCUTS } from '@/data/shortcuts';
 import { RAIL, redirectFor } from '@/data/nav';
 
@@ -72,11 +60,6 @@ import FermOS from '@/screens/FermOS';
 import Depositions from '@/screens/Depositions';
 import RunbookLedger from '@/screens/RunbookLedger';
 
-function isActive(path: string, to: string) {
-  if (to === '/') return path === '/';
-  return path === to || path.startsWith(to + '/');
-}
-
 // ── Route dispatch ─────────────────────────────────────────────────────
 
 /**
@@ -85,25 +68,6 @@ function isActive(path: string, to: string) {
  * blanks the whole app. Keyed by the screen at the call site, so moving to
  * another screen clears it, and moving within one remounts nothing.
  */
-
-/**
- * Who is signing (OF-BLD-016 §3.2): the reviewer name set in Settings →
- * Corpus & ontology, which every decision and assumption carries, or a link
- * there when none is set. There is no sign-in; the name is a claim.
- */
-function SignedIn() {
-  const reviewer = useStore((s) => s.reviewer.trim());
-  return (
-    <a
-      href={href('/settings/corpus')}
-      className={cx('text-caption truncate max-w-[12rem] hover:underline', reviewer ? 'text-ink' : 'text-signal-warn')}
-      title={reviewer ? `Decisions and assumptions are signed ${reviewer}. Change it in Settings.` : 'Set your reviewer name in Settings'}
-      data-testid="signed-in"
-    >
-      {reviewer || 'No reviewer name set'}
-    </a>
-  );
-}
 
 class ScreenBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state: { error: Error | null } = { error: null };
@@ -227,7 +191,10 @@ function Screen() {
       </div>
     );
   }
-  if (route.project && !a) return <ProjectHome project={route.project} />;
+  // ADR-019 — a project opens on its sheet; /sheet/<record>?ref= is a link to one place on one record. The
+  // conversation-first home stands at /overview.
+  if (route.project && (!a || a === 'sheet')) return <SheetScreen project={route.project} recordId={a ? b : undefined} at={route.query.get('ref') ?? undefined} />;
+  if (a === 'overview') return route.project ? <ProjectHome project={route.project} /> : <Home />;
   if (!a) return <Home />;
   if (a === 'flowsheets') return b ? <FlowsheetPage recordId={b} /> : <Flowsheets />;
   // alpha 2.2 E.8 — the project's catalogues, a tab a kind: /catalogues (the strains), /catalogues/products,
@@ -344,7 +311,7 @@ function Screen() {
           </p>
           <div className="flex gap-2">
             <button className="btn" onClick={() => navigate('/')}>
-              Go Home
+              {route.project ? 'Back to the sheet' : 'Go Home'}
             </button>
             <button className="btn" onClick={() => window.location.reload()}>
               Retry
@@ -398,8 +365,6 @@ function HelpSheet() {
 export default function App() {
   const ui = useStore((s) => s.ui);
   const setUI = useStore((s) => s.setUI);
-  const jobs = useStore((s) => s.jobs);
-  const activeRunId = useStore((s) => s.activeRunId);
   const tickTimers = useStore((s) => s.tickTimers);
   const hydrateDurable = useStore((s) => s.hydrateDurable);
   const hydrateOverlay = useStore((s) => s.hydrateOverlay);
@@ -476,7 +441,7 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       const typing =
-        el?.tagName === 'INPUT' || el?.tagName === 'TEXTAREA' || el?.isContentEditable;
+        el?.tagName === 'INPUT' || el?.tagName === 'TEXTAREA' || el?.tagName === 'SELECT' || el?.isContentEditable;
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -495,6 +460,7 @@ export default function App() {
           navigate(item.to);
         }
         setGPressed(false);
+        delete document.documentElement.dataset.chord;
         return;
       }
 
@@ -506,7 +472,12 @@ export default function App() {
         setUI({ helpOpen: true });
       } else if (e.key === 'g') {
         setGPressed(true);
-        window.setTimeout(() => setGPressed(false), 1200);
+        // The sheet has keys of its own, and leaves the second key of a chord alone.
+        document.documentElement.dataset.chord = 'g';
+        window.setTimeout(() => {
+          setGPressed(false);
+          delete document.documentElement.dataset.chord;
+        }, 1200);
       } else if (e.key === 'D' && e.shiftKey) {
         setUI({ density: ui.density === 'dense' ? 'comfortable' : 'dense' });
       } else if (e.key === 'T' && e.shiftKey) {
@@ -517,7 +488,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [gPressed, setUI, ui.density, ui.theme]);
 
-  const runningJobs = jobs.filter((j) => j.status === 'running').length + (activeRunId ? 1 : 0);
 
   // Deposition is a full-screen takeover (§8.12) — a tablet at the bench has
   // no room for a rail, and nothing on it should compete with the step.
@@ -532,199 +502,20 @@ export default function App() {
     );
   }
 
+  const onSheet = route.project !== null && (!route.segments[0] || route.segments[0] === 'sheet');
   return (
     <div className="h-full flex flex-col">
+      <WorkspaceHeader />
       <div className="flex-1 flex min-h-0">
-        {/* Left rail */}
-        <nav
-          className={cx(
-            'shrink-0 border-r border-line bg-surface-1 flex flex-col',
-            // 208px, up from 188. OF-BLD-008 gave the eleven longer
-            // descriptors ("documents in, anchored to source") and at the old
-            // width every one of them truncated — a gloss that ends in an
-            // ellipsis is worse than no gloss, because it reads as a bug.
-            ui.railCollapsed ? 'w-[52px]' : 'w-[208px]',
-            'hidden md:flex',
-          )}
-          aria-label="Primary"
-        >
-          <div
-            className={cx(
-              'h-12 flex items-center border-b border-line',
-              ui.railCollapsed ? 'justify-center px-0' : 'px-3',
-            )}
-          >
-            <a href="#/" className="flex items-center gap-2 min-w-0">
-              <span className="w-6 h-6 rounded bg-accent/12 border border-accent/30 grid place-items-center shrink-0">
-                <FlaskConical size={13} className="text-accent" />
-              </span>
-              {!ui.railCollapsed && (
-                <span className="font-serif text-[15px] leading-none truncate">
-                  open<span className="font-semibold">Ferment</span>
-                </span>
-              )}
-            </a>
+        <WorkspaceRail />
+        <main id="of-main" className={cx('relative flex-1 min-w-0', onSheet ? 'overflow-hidden' : 'overflow-y-auto')}>
+          <div className={onSheet ? 'h-full' : 'p-5 max-w-[1600px]'}>
+            {!onSheet && <ProjectNeeded />}
+            <ScreenBoundary key={onSheet ? 'sheet' : (route.segments[0] ?? 'home')}>
+              <Screen />
+            </ScreenBoundary>
           </div>
-
-          <div className="flex-1 py-2 space-y-0.5 px-2 overflow-y-auto">
-            {RAIL.map((item) => {
-              const active = isActive(route.path, item.to);
-              const Icon = item.icon;
-              return (
-                <a
-                  key={item.to}
-                  href={href(item.to)}
-                  className={cx(
-                    'flex items-start gap-2.5 rounded-btn px-2 py-1.5 text-body transition-colors',
-                    active
-                      ? 'bg-accent-wash text-accent font-medium'
-                      : 'text-ink-soft hover:text-ink hover:bg-ink-soft/[0.06]',
-                    ui.railCollapsed && 'items-center justify-center px-0',
-                  )}
-                  title={`${item.label} — ${item.descriptor}`}
-                  aria-label={`${item.label}: ${item.descriptor}`}
-                  aria-current={active ? 'page' : undefined}
-                >
-                  <Icon
-                    size={ui.railCollapsed ? 18 : 16}
-                    className={cx('shrink-0', !ui.railCollapsed && 'mt-[3px]')}
-                  />
-                  {!ui.railCollapsed && (
-                    <span className="min-w-0">
-                      <span className="block truncate leading-tight">{item.label}</span>
-                      {/* §7 — the gloss. Eight invented words with no
-                          explanation is friction the names have not earned
-                          yet, and this is the cheapest possible fix. */}
-                      {/* Wraps to two lines, so a gloss reads whole. The
-                          rail scrolls when its twelve entries run past the
-                          window's height. */}
-                      <span
-                        className={cx(
-                          'block text-caption leading-tight',
-                          active ? 'text-accent/70' : 'text-ink-soft/70',
-                        )}
-                      >
-                        {item.descriptor}
-                      </span>
-                    </span>
-                  )}
-                </a>
-              );
-            })}
-          </div>
-
-          <div className="border-t border-line px-2 py-2 space-y-0.5">
-            <a
-              href={href('/settings/appearance')}
-              className={cx(
-                'flex items-center gap-2.5 rounded-btn px-2 py-1.5 text-body text-ink-soft hover:text-ink hover:bg-ink-soft/[0.06]',
-                ui.railCollapsed && 'justify-center px-0',
-              )}
-              title="Settings"
-            >
-              <SettingsIcon size={16} className="shrink-0" />
-              {!ui.railCollapsed && 'Settings'}
-            </a>
-            <button
-              onClick={() => setUI({ helpOpen: true })}
-              className={cx(
-                'w-full flex items-center gap-2.5 rounded-btn px-2 py-1.5 text-body text-ink-soft hover:text-ink hover:bg-ink-soft/[0.06]',
-                ui.railCollapsed && 'justify-center px-0',
-              )}
-              title="Help & shortcuts (?)"
-            >
-              <HelpCircle size={16} className="shrink-0" />
-              {!ui.railCollapsed && 'Help'}
-            </button>
-            <button
-              onClick={() => setUI({ railCollapsed: !ui.railCollapsed })}
-              className={cx(
-                'w-full flex items-center gap-2.5 rounded-btn px-2 py-1.5 text-body text-ink-soft hover:text-ink hover:bg-ink-soft/[0.06]',
-                ui.railCollapsed && 'justify-center px-0',
-              )}
-              title={ui.railCollapsed ? 'Expand rail' : 'Collapse rail'}
-            >
-              {ui.railCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
-              {!ui.railCollapsed && 'Collapse'}
-            </button>
-          </div>
-        </nav>
-
-        {/* Content column */}
-        <div className="flex-1 flex flex-col min-w-0">
-          {/* Top utility bar */}
-          <header className="h-12 shrink-0 border-b border-line bg-surface-1 flex items-center gap-2 px-3">
-            <button
-              className="md:hidden btn btn-sm"
-              onClick={() => setUI({ paletteOpen: true })}
-              aria-label="Menu"
-            >
-              <Search size={14} />
-            </button>
-            <button
-              onClick={() => setUI({ paletteOpen: true })}
-              className="hidden md:flex items-center gap-2 h-8 px-2.5 rounded-btn border border-line text-ink-soft hover:border-accent/40 hover:text-ink transition-colors min-w-[280px] max-w-[420px] flex-1"
-            >
-              <Search size={14} />
-              <span className="text-body truncate">Search papers, parameters, protocols…</span>
-              <span className="kbd ml-auto">⌘K</span>
-            </button>
-
-            <div className="flex-1" />
-
-            <Popover
-              openOnHover={false}
-              width={360}
-              label="Jobs"
-              trigger={(p) => (
-                <button
-                  {...p}
-                  className="btn btn-sm relative"
-                  title="Jobs tray"
-                  aria-label={`Jobs tray, ${runningJobs} running`}
-                >
-                  <Activity size={14} />
-                  <span className="hidden lg:inline">Jobs</span>
-                  {runningJobs > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-accent text-[10px] font-num grid place-items-center text-surface-1">
-                      {runningJobs}
-                    </span>
-                  )}
-                </button>
-              )}
-            >
-              <JobsPanel onClose={() => {}} />
-            </Popover>
-
-            <button
-              className="btn btn-sm"
-              onClick={() => setUI({ density: ui.density === 'dense' ? 'comfortable' : 'dense' })}
-              title={`Density: ${ui.density} (⇧D)`}
-              aria-label={`Density: ${ui.density}`}
-            >
-              {ui.density === 'dense' ? <Rows4 size={14} /> : <Rows3 size={14} />}
-            </button>
-            <button
-              className="btn btn-sm"
-              onClick={() => setUI({ theme: ui.theme === 'bench' ? 'night' : 'bench' })}
-              title={`Theme: ${ui.theme === 'bench' ? 'Bench' : 'Night Shift'} (⇧T)`}
-              aria-label="Toggle theme"
-            >
-              {ui.theme === 'bench' ? <Sun size={14} /> : <Moon size={14} />}
-            </button>
-            <ProjectSwitch />
-            <SignedIn />
-          </header>
-
-          <main id="of-main" className="relative flex-1 overflow-y-auto of-grid">
-            <div className="p-5 max-w-[1600px]">
-              <ProjectNeeded />
-              <ScreenBoundary key={route.segments[0] ?? 'home'}>
-                <Screen />
-              </ScreenBoundary>
-            </div>
-          </main>
-        </div>
+        </main>
       </div>
 
       <CommandPalette />

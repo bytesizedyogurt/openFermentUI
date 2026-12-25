@@ -4,9 +4,10 @@
 // The service is the store. Depositions, measured evidence, the runbooks a
 // page adopts from a draft, promotes or opens to revise, and every runbook's
 // lock, the parameter panel's overrides, the fits chosen for a scenario's
-// inputs, the scenarios made in Proforma, the trains built in pureOS's Builder
-// and Postdoc's Live conversations load from `GET /api/state` when a project
-// opens, and every change is sent one row at a time. The browser keeps only
+// inputs, the scenarios made in Proforma, the trains built in pureOS's
+// Builder, Postdoc's Live conversations, and what people pinned on a
+// flowsheet's sheet load from `GET /api/state` when a project opens, and
+// every change is sent one row at a time. The browser keeps only
 // the rows the service has not yet acknowledged: an outbox, saved with the
 // preferences (durable.ts), so a deposition at the bench survives a reload
 // while the service is away and is sent when it answers again. The service
@@ -35,11 +36,17 @@ type StateKept = components['schemas']['StateKept'];
  * model and served as kept: the depositions and measured evidence, the runbooks a page adopted or made and those
  * studies made (a lock rides in `runbookLocks`), the parameter panel's overrides by scope, the fermOS fits chosen for
  * a scenario's inputs (scenario id, input key, the fit's artifact id), the scenarios made in Proforma, pureOS's trains
- * built in the Builder by train id, and the Live conversations; who deposited each deposition, by id, which the
+ * built in the Builder by train id, and the Live conversations, and the pins and views kept from a sheet; who deposited each deposition, by id, which the
  * service writes from its rows' makers and no page sends (project_state.py `MAKERS`); and the rows the service keeps
  * that do not read as their kind, each with why.
  */
 export type ProjectState = components['schemas']['ProjectState'];
+
+/**
+ * What a person keeps from a flowsheet's sheet, by ref and with no value copied: a `pin`, what they pointed at with a
+ * question and a note, or a `view`, how the sheet was looked at. The service's `Pin`.
+ */
+export type Pin = components['schemas']['Pin'];
 
 /** The rows a page keeps of a project, kind by kind: what it compares and sends. */
 export type ProjectRows = Pick<ProjectState, StateKind>;
@@ -54,6 +61,7 @@ export const EMPTY_STATE: ProjectState = {
   scenarios: [],
   trains: {},
   conversations: [],
+  pins: [],
   depositedBy: {},
   refused: [],
 };
@@ -96,6 +104,7 @@ function rowsOf(state: ProjectRows): Record<StateKind, Map<string, unknown>> {
     scenarios: byId(state.scenarios, (s) => s.id),
     trains: entries(state.trains),
     conversations: byId(state.conversations, (c) => c.id),
+    pins: byId(state.pins, (p) => p.id),
   };
 }
 
@@ -145,6 +154,7 @@ export function applyEntries(state: ProjectState, entries: OutboxEntry[]): Proje
     scenarios: list('scenarios'),
     trains: record('trains'),
     conversations: list('conversations'),
+    pins: list('pins'),
   };
 }
 

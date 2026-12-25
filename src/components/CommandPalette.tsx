@@ -1,10 +1,11 @@
-// ⌘K palette (OF-DES-001 §7.2). Three groups: Navigate, Actions, Ask.
+// ⌘K palette (OF-DES-001 §7.2). Four groups: what is on the open sheet (its equipment, streams, areas, runs and
+// commands), Navigate, Actions, Ask.
 //
 // It is also the escape hatch for the renamed vocabulary (§6). Every surface
 // carries the words it used to be called, so someone who reaches for "library"
 // or "run mode" lands on the right screen and learns the new name from the
-// result rather than from a dead search.
-import { useEffect, useMemo, useRef, useState } from 'react';
+// result.
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BookOpen,
@@ -17,7 +18,21 @@ import {
   Settings as SettingsIcon,
   Search,
   Sparkles,
+  Sheet as SheetIcon,
+  Spline,
   CornerDownLeft,
+  BookOpenText,
+  Coins,
+  Flame,
+  GitCompareArrows,
+  Maximize,
+  Pin,
+  Plus,
+  Scale,
+  Table2,
+  Thermometer,
+  Waves,
+  Workflow,
   type LucideIcon,
 } from 'lucide-react';
 import { useStore } from '@/store';
@@ -25,11 +40,20 @@ import { navigate } from '@/router';
 import { RUNBOOK_STATUS_LABEL } from '@/data/labels';
 import { strainWords } from '@/lib/catalogues';
 import { RAIL, SUB_VIEWS } from '@/data/nav';
+import { streamName, streamRef, unitRef } from '@/lib/sheet';
+import { lensesOf } from '@/workspace/lens';
+import { LENSES, day } from '@/workspace/Chrome';
+import { useSheet, type Lens } from '@/workspace/state';
+import { goSheet } from './Shell';
 import { cx } from './ui';
+
+const GROUP_WORDS: Record<Item['group'], string> = { Sheet: 'On the sheet', Navigate: 'Navigate', Actions: 'Actions', Ask: 'Ask' };
+
+const LENS_ICON: Record<Lens, LucideIcon> = { process: Workflow, temperature: Thermometer, flow: Waves, duty: Flame, cost: Coins, evidence: Scale };
 
 interface Item {
   id: string;
-  group: 'Navigate' | 'Actions' | 'Ask';
+  group: 'Sheet' | 'Navigate' | 'Actions' | 'Ask';
   label: string;
   hint?: string;
   /**
@@ -78,22 +102,67 @@ export function CommandPalette() {
   const lessons = useStore((s) => s.lessons);
   const scenarios = useStore((s) => s.scenarios);
   const records = useStore((s) => s.records);
+  const project = useStore((s) => s.projectId);
+  const sheet = useSheet((s) => s.sheet);
+  const report = useSheet((s) => s.report);
+  const runs = useSheet((s) => s.runs);
+  const sheetRecords = useSheet((s) => s.records);
+  const sheetScenarios = useSheet((s) => s.scenarios);
+  const sheetProject = useSheet((s) => s.project);
   const [query, setQuery] = useState('');
   const [sel, setSel] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const ids = useId();
+  /** The next focus belongs on the drawing, since what was chosen is there. */
+  const toSheet = useRef(false);
 
   const close = () => {
     setUI({ paletteOpen: false });
     setQuery('');
     setSel(0);
   };
+  const choose = (it: Item) => {
+    toSheet.current = it.group === 'Sheet';
+    it.run();
+    close();
+  };
+
+  /** The open plant's own things and the sheet's commands, when this project has a sheet open. */
+  const onSheet = useMemo<Item[]>(() => {
+    if (!sheet || !project || sheetProject !== project) return [];
+    const s = useSheet.getState;
+    const go = (ref: string) => () => goSheet(() => s().goTo(ref));
+    const command = (id: string, icon: LucideIcon, label: string, hint: string, run: () => void, aliases?: string[]): Item => ({ id: `sh-${id}`, group: 'Sheet', label, hint, aliases, icon, run: () => goSheet(run) });
+    const away = lensesOf(sheet, report);
+    return [
+      ...sheet.units.map((u): Item => ({ id: `u-${u.id}`, group: 'Sheet', label: `${u.id}: ${u.type}`, hint: sheet.areas.find((a) => a.id === u.area)?.label ?? 'unit', aliases: [u.id], icon: Boxes, run: go(unitRef(u.id)) })),
+      ...sheet.streams.map((x): Item => ({ id: `st-${x.key}`, group: 'Sheet', label: `Stream ${streamName(x)}`, hint: `${x.from ?? 'outside'} → ${x.to ?? 'outside'}`, aliases: [x.id ?? '', x.name ?? ''].filter(Boolean), icon: GitBranch, run: go(streamRef(x.key)) })),
+      ...sheet.areas.map((a): Item => ({ id: `ar-${a.id}`, group: 'Sheet', label: a.label, hint: `${a.unitIds.length} units: ${a.leading.join(', ')}`, icon: SheetIcon, run: () => goSheet(() => s().goScope({ area: a.id, grouped: s().scope.grouped }, { sel: null, frame: 'fit' })) })),
+      ...(runs ?? []).flatMap((r): Item[] => (r.sff ? [{ id: `run-${r.id}`, group: 'Sheet', label: sheetScenarios?.find((x) => x.id === r.scenarioId)?.title ?? sheetRecords?.find((x) => x.id === r.sff!.recordId)?.title ?? r.plant, hint: `run ${r.id.slice(0, 6)}, ${day(r.at)}`, aliases: [r.id], icon: LineChart, run: () => goSheet(() => void s().open(r.sff!.recordId)) }] : [])),
+      command('probe', Spline, 'Probe: how are two things related?', 'P', () => s().setTool('probe'), ['related', 'relationship', 'between']),
+      command('compare', GitCompareArrows, 'Compare with another run', 'C', () => s().set({ drawer: 'runs', choosing: true })),
+      command('draft', Plus, 'New scenario from this run', 'propose changes, then run', () => s().set({ reviewing: true, sideOpen: true, side: 'inspector' }), ['change', 'draft', 'what if']),
+      command('streams', Table2, 'Stream table', 'S', () => s().set({ drawer: 'streams' })),
+      command('pins', Pin, 'Pins', 'places kept with the project', () => s().set({ drawer: 'pins' })),
+      command('sources', BookOpenText, 'What this record rests on', 'sources', () => s().set({ drawer: 'sources' }), ['evidence', 'assumptions', 'provenance']),
+      command('whole', Maximize, 'Whole plant', 'fit the drawing', () => s().goScope({ area: null, grouped: s().scope.grouped }, { sel: null, frame: 'fit' }), ['overview', 'zoom out']),
+      ...LENSES.filter((l) => !away[l.id]).map((l) => command(`lens-${l.id}`, LENS_ICON[l.id], `Show ${l.label.toLowerCase()}`, `lens, ${LENSES.indexOf(l) + 1}`, () => s().set({ lens: l.id }))),
+    ];
+  }, [sheet, report, runs, sheetRecords, sheetScenarios, project, sheetProject]);
 
   const { items } = useMemo<{ items: Item[] }>(() => {
-    // Built from the vocabulary module rather than restated here, so a name
+    // Built from the vocabulary module, so a name
     // can only be changed in one place (§2.2 as revised).
     const nav: Item[] = [
-      ...RAIL.map((r) => ({
+      ...(project
+        ? [
+            { id: 'n-sheet', group: 'Navigate' as const, label: 'Sheet', hint: 'the project’s plant as a drawing', aliases: ['home', 'flowsheet', 'drawing', 'start'], icon: SheetIcon, run: () => navigate('/') },
+            { id: 'n-overview', group: 'Navigate' as const, label: 'Project overview', hint: 'conversations and the live trace', aliases: ['dashboard', 'home'], icon: FlaskConical, run: () => navigate('/overview') },
+          ]
+        : []),
+      { id: 'n-home', group: 'Navigate', label: 'All projects', hint: 'open or start a project', aliases: ['home', 'projects'], icon: Boxes, run: () => { window.location.hash = '/'; } },
+      ...RAIL.filter((r) => r.to !== '/').map((r) => ({
         id: `n-${r.label.toLowerCase()}`,
         group: 'Navigate' as const,
         label: r.label,
@@ -232,40 +301,62 @@ export function CommandPalette() {
     ];
 
     return { items: [...nav, ...actions] };
-  }, [papers, strains, runbooks, protocols, lessons, scenarios, records]);
+  }, [papers, strains, runbooks, protocols, lessons, scenarios, records, project]);
 
   const results = useMemo(() => {
-    const scored = items
+    // With nothing typed the list opens on the sheet's commands and places; its many units and streams wait for a word.
+    const pool = query.trim() ? [...onSheet, ...items] : [...onSheet.filter((i) => i.id.startsWith('sh-')), ...items];
+    const best = pool
       .map((it) => ({ it, s: scoreItem(query, it) }))
       .filter((x) => x.s > 0)
       .sort((a, b) => b.s - a.s)
-      .slice(0, 30)
-      .map((x) => x.it);
+      .slice(0, 30);
+    // Each group stands once, the one with the best match first.
+    const order = [...new Set(best.map((x) => x.it.group))];
+    const scored = order.flatMap((g) => best.filter((x) => x.it.group === g).map((x) => x.it));
 
     // Any unmatched string offers "Ask the agent" (§7.2)
     if (query.trim().length > 2) {
       scored.push({
         id: 'ask-it',
         group: 'Ask',
-        label: `Ask the agent: “${query.trim()}”`,
+        label: `Ask Postdoc: “${query.trim()}”`,
         icon: Sparkles,
         run: () => navigate(`/postdoc?q=${encodeURIComponent(query.trim())}`),
       });
     }
     return scored;
-  }, [items, query]);
+  }, [items, onSheet, query]);
 
   useEffect(() => setSel(0), [query]);
 
-  useEffect(() => {
-    if (open) setTimeout(() => inputRef.current?.focus(), 20);
+  // The box takes the focus as it appears, so the first key typed lands in it. Closing hands the focus to the drawing
+  // when the choice was there, and otherwise back to where it was.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    toSheet.current = false;
+    inputRef.current?.focus();
+    return () => {
+      let tries = 0;
+      const give = () => {
+        if (document.activeElement && document.activeElement !== document.body) return;
+        const drawing = document.querySelector<HTMLElement>('[data-testid="sheet-canvas"]');
+        if (toSheet.current && !drawing && tries++ < 60) return void requestAnimationFrame(give);
+        const held = !toSheet.current && before?.isConnected && before !== document.body ? before : drawing;
+        held?.focus({ preventScroll: true });
+      };
+      requestAnimationFrame(give);
+    };
   }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
-      else if (e.key === 'ArrowDown') {
+      if (e.key === 'Escape' || e.key === 'Tab') {
+        e.preventDefault();
+        if (e.key === 'Escape') close();
+      } else if (e.key === 'ArrowDown') {
         e.preventDefault();
         setSel((s) => Math.min(results.length - 1, s + 1));
       } else if (e.key === 'ArrowUp') {
@@ -274,10 +365,7 @@ export function CommandPalette() {
       } else if (e.key === 'Enter') {
         e.preventDefault();
         const item = results[sel];
-        if (item) {
-          item.run();
-          close();
-        }
+        if (item) choose(item);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -295,40 +383,44 @@ export function CommandPalette() {
   return createPortal(
     <div className="fixed inset-0 z-[80] flex items-start justify-center pt-[12vh] px-4">
       <div className="absolute inset-0 bg-ink/30" onClick={close} />
-      <div className="relative overlay rounded-card w-full max-w-[620px] anim-in overflow-hidden">
+      <div className="relative overlay rounded-card w-full max-w-[620px] anim-in overflow-hidden" role="dialog" aria-modal="true" aria-label="Find">
         <div className="flex items-center gap-2 px-3 py-2.5 border-b border-line">
           <Search size={16} className="text-ink-soft" />
           <input
             ref={inputRef}
             className="flex-1 bg-transparent outline-none text-reading"
-            placeholder="Search papers, parameters, protocols, actions…"
+            placeholder={sheet ? 'Find a unit, stream, run, paper or command' : 'Find a paper, protocol, screen or command'}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Command palette"
+            role="combobox"
+            aria-expanded
+            aria-autocomplete="list"
+            aria-controls={`${ids}-list`}
+            aria-activedescendant={results[sel] ? `${ids}-${sel}` : undefined}
           />
           <span className="kbd">esc</span>
         </div>
-        <div ref={listRef} className="max-h-[52vh] overflow-y-auto py-1" role="listbox">
+        <div ref={listRef} className="max-h-[52vh] overflow-y-auto py-1" role="listbox" id={`${ids}-list`} aria-label="Matches">
           {results.map((it, i) => {
             const showGroup = it.group !== lastGroup;
             lastGroup = it.group;
             const Icon = it.icon;
             return (
-              <div key={it.id}>
+              <div key={it.id} role="presentation">
                 {showGroup && (
-                  <div className="text-caption uppercase tracking-wide text-ink-soft px-3 pt-2 pb-1">
-                    {it.group}
+                  <div role="presentation" className="text-caption uppercase tracking-wide text-ink-soft px-3 pt-2 pb-1">
+                    {GROUP_WORDS[it.group]}
                   </div>
                 )}
                 <button
                   data-sel={i === sel}
+                  id={`${ids}-${i}`}
+                  tabIndex={-1}
                   role="option"
                   aria-selected={i === sel}
-                  onMouseEnter={() => setSel(i)}
-                  onClick={() => {
-                    it.run();
-                    close();
-                  }}
+                  onMouseMove={() => setSel(i)}
+                  onClick={() => choose(it)}
                   className={cx(
                     'w-full flex items-center gap-2.5 px-3 py-1.5 text-left',
                     i === sel ? 'bg-accent-wash' : 'hover:bg-ink-soft/[0.05]',
@@ -344,7 +436,7 @@ export function CommandPalette() {
           })}
           {results.length === 0 && (
             <div className="px-3 py-6 text-center text-ink-soft text-body">
-              Nothing matches. Type more than two characters to ask the agent instead.
+              Nothing matches. Type three characters or more to ask Postdoc.
             </div>
           )}
         </div>

@@ -102,6 +102,10 @@ function Ran({ ran, titles }: { ran: RunReport; titles?: Record<string, string> 
       {ran.run.sff && (
         <>
           {' '}
+          ·{' '}
+          <a className="underline underline-offset-2 hover:text-accent" href={href(`/sheet/${ran.run.sff.recordId}`)} data-testid="ran-sheet">
+            Open it on the sheet
+          </a>{' '}
           · its SFF file{' '}
           <a className="font-num underline underline-offset-2 hover:text-accent" href={href(`/flowsheets/${ran.run.sff.recordId}`)}>
             {ran.run.sff.recordId}

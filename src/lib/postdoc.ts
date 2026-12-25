@@ -26,6 +26,10 @@ type S = components['schemas'];
 export type Health = S['Health'];
 /** What `POST /api/ask` and `/api/ask/stream` take: the question, who asks, and the conversation and turn it is kept as. */
 export type AskRequest = S['AskRequest'];
+/** What a person points at on a flowsheet's sheet as they ask: the record and refs of its sheet, no label or value. */
+export type AskContext = S['AskContext'];
+/** What a question pointed at, as the service read it from its own record and keeps it with the turn. */
+export type TurnContext = S['TurnContext'];
 /** An earlier turn sent with a follow-up asked outside a conversation the service keeps: the question and the plan's words. */
 export type PriorTurn = S['PriorTurn'];
 /** The validated answer (models.py `AnswerPlan`): claims whose words hold no number, each with what it rests on. */
@@ -96,6 +100,10 @@ interface AskOptions {
   turnId?: string;
   /** Who asks, by the reviewer name the page signs with; null when nobody is named. */
   by?: string | null;
+  /** What the person points at on a sheet. */
+  context?: AskContext | null;
+  /** Told of the stream's first event: the turn the service took, and what it read of what the question points at. */
+  onTurn?: (turn: { conversationId: string; turnId: string; context?: TurnContext | null }) => void;
 }
 
 async function post(path: string, question: string, opts: AskOptions): Promise<Response> {
@@ -107,6 +115,7 @@ async function post(path: string, question: string, opts: AskOptions): Promise<R
     ...(opts.conversationId ? { conversationId: opts.conversationId } : {}),
     ...(opts.turnId ? { turnId: opts.turnId } : {}),
     by: opts.by ?? '',
+    ...(opts.context ? { context: opts.context } : {}),
   };
   let response: Response;
   try {
@@ -177,7 +186,8 @@ export function parseEvents(buffer: string): { events: StreamEvent[]; rest: stri
  * with the validated plan. An `error` event, or a stream that ends without a
  * plan, throws PostdocDown with the service's words. The stream's first
  * event, `turn`, names the conversation and the turn the service keeps the
- * question as: the ids the page sent, or ids the service made.
+ * question as (the ids the page sent, or ids the service made) and what it
+ * read of what the question points at; `onTurn` is told of it.
  */
 export async function askPostdocStream(
   question: string,
@@ -197,6 +207,7 @@ export async function askPostdocStream(
     buffer = parsed.rest;
     for (const e of parsed.events) {
       if (e.event === 'step') onStep(e.data as TraceStep);
+      else if (e.event === 'turn') opts.onTurn?.(e.data as Parameters<NonNullable<AskOptions['onTurn']>>[0]);
       else if (e.event === 'plan') return e.data as AnswerPlan;
       else if (e.event === 'error') throw new PostdocDown(String((e.data as { message?: string }).message ?? 'Postdoc failed.'), checkLog);
     }

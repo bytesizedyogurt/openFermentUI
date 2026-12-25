@@ -45,7 +45,9 @@
  * decision on a reload, and a correction with no reviewer name, refused in words with nothing kept
  * (src/lib/review.ts `publishedOf`; src/store.ts `editRecord`); and the fits fermOS → Forecast offers after a reload,
  * the project's kept fits read from the service beside the session's (src/lib/fermos.ts `keptFits`, `forecastFits`;
- * src/screens/FermOSForecast.tsx). Run by `pnpm check:state`, offline: the
+ * src/screens/FermOSForecast.tsx); and the pins and views kept from a flowsheet's sheet, the tags of an answer that
+ * point at it (src/lib/tags.ts), and a question asked from any surface as one turn, with what it points at
+ * (src/lib/askPostdoc.ts). Run by `pnpm check:state`, offline: the
  * service is a stand-in for `fetch`. A fixture of a shape the service's
  * models define is a whole value of its generated type (src/api/types.gen.ts).
  */
@@ -61,10 +63,11 @@ import {
   flush,
   sameOverrides,
   type OutboxEntry,
+  type Pin,
   type ProjectState,
 } from '../src/lib/projectState';
 import type { Override, ParameterSpec } from '../src/lib/params';
-import type { LiveConversation, RunbookDraft } from '../src/lib/postdoc';
+import type { AnswerPlan, AskRequest, LiveConversation, RunbookDraft, TurnContext } from '../src/lib/postdoc';
 import type { FlowsheetInfo, ProformaScenarioInfo, Scenario, ScenarioInput } from '../src/lib/proforma';
 import type { Artifact, BasisSource, Deposition, EngineRun, EngineThing, Prediction, Runbook } from '../src/lib/studies';
 import { offeredConfigurations } from '../src/lib/studies';
@@ -2263,6 +2266,134 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
     g.EventSource = realSource;
     delete nav.locks;
     if (!hadNavigator) delete (globalThis as { navigator?: unknown }).navigator;
+  }
+}
+
+// ── pins, tags and asking about a sheet ────────────────────────────────
+// A pin joins the project's rows as any does; an answer's tags point at the record it was asked about
+// (src/lib/tags.ts, src/components/AnswerPlanView.tsx); and one question asked from any surface
+// (src/lib/askPostdoc.ts) is one turn, whichever screen asked it.
+{
+  const pin: Pin = { id: 'pin-1', kind: 'pin', title: 'A placeholder pin', flowsheetId: 'sff-placeholder', refs: ['unit:R1'], by: 'Ada', at: AT };
+  const view: Pin = { ...pin, id: 'pin-2', kind: 'view', refs: [], lens: 'heat' };
+  const S = () => useStore.getState();
+  const was = S().pins;
+  S().keepPin(pin);
+  S().keepPin(view);
+  const noted: Pin = { ...pin, note: 'a note' };
+  const earlier = projectStateOf(S());
+  S().keepPin(noted);
+  S().dropPin('pin-2');
+  check('a pin kept again under its id is the pin changed, in its place, and one dropped leaves', S().pins.length === 1 && S().pins[0] === noted);
+  const moved = changes(earlier, projectStateOf(S()), 'p', 'Ada');
+  check('a changed pin is sent whole and a dropped one is taken back', JSON.stringify(moved.map((x) => [x.kind, x.id, x.value === null])) ===
+    JSON.stringify([['pins', 'pin-1', false], ['pins', 'pin-2', true]]), JSON.stringify(moved));
+  const over = applyEntries({ ...EMPTY_STATE, pins: [view] }, moved);
+  check('an owed pin is laid over the loaded ones, a take-back removes', over.pins.length === 1 && over.pins[0] === noted);
+  S().applyProjectState({ ...EMPTY_STATE, pins: [view] });
+  check('the project’s pins load into the page', S().pins.length === 1 && S().pins[0] === view);
+  useStore.setState({ pins: was });
+  const source = readFileSync(join(import.meta.dirname, '../src/store.ts'), 'utf8');
+  check('the subscriber that sends the project’s rows compares its pins', source.includes('s.pins === prev.pins'));
+}
+{
+  const { taggedPieces } = await import('../src/lib/tags');
+  const known = new Set(['unit:R1', 'unit:R1_1', 'unit:304_CSL', 'stream:s1', 'stream:34', 'stream:water', 'unit:U1.R3', 'unit:X1', 'stream:X1']);
+  const refs = (text: string) => taggedPieces(text, known).flatMap((p) => (typeof p === 'string' ? [] : [p.ref])).join();
+  const whole = (text: string) => taggedPieces(text, known).map((p) => (typeof p === 'string' ? p : p.text)).join('') === text;
+  const said: [string, string][] = [
+    ['The mash enters R1, then R1_1.', 'unit:R1,unit:R1_1'],
+    ['304_CSL feeds U1.R3 through s1.', 'unit:304_CSL,unit:U1.R3,stream:s1'],
+    ['Stream 34 carries water; 34 of them do.', 'stream:34'],
+    ['The stream water is cold.', 'stream:water'],
+    ['Unit X1 takes stream X1, and X1 stands.', 'unit:X1,stream:X1,unit:X1'],
+    ['R12, r1, AR1 and R1-2 are none of them.', ''],
+    ['stream 34.5 is a number', ''],
+  ];
+  check('an answer’s tags are the record’s own, whole and as written, a plain word or number only after its noun',
+    said.every(([text, want]) => refs(text) === want && whole(text)), JSON.stringify(said.map(([text]) => refs(text))));
+}
+{
+  const { contextAgain, startAsk, stopAsk, isAsking } = await import('../src/lib/askPostdoc');
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { AnswerPlanView } = await import('../src/components/AnswerPlanView');
+  const S = () => useStore.getState();
+  const was = { liveConversations: S().liveConversations, reviewer: S().reviewer };
+  const real = globalThis.fetch;
+  useStore.setState({ liveConversations: [] });
+  const context: TurnContext = {
+    flowsheetId: 'run-a placeholder', runId: null, title: 'A placeholder plant', trace: null, probe: null, unresolved: ['the record holds nothing under unit:X9'],
+    refs: [{ ref: 'unit:R1', label: 'unit R1', value: null, unit: '', target: 'unit:R1' }],
+  };
+  const plan: AnswerPlan = {
+    question: 'What limits this?', gaps: ['No record says what enters s1.'], declined: null, rejected: 0, rejectionReasons: [], evidence: [], passages: [], trace: [],
+    stopped: 'done', coverage: null, rows: [], runbookDraft: null, conversationId: null, turnId: null, context,
+    usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0, models: [] },
+    claims: [{ id: 'c1', text: 'R1 is fed by s1.', recordIds: [], paperIds: [], support: 'unsupported', provenance: 'unverified', passages: [], evidenceIds: [], moduleRefs: [], values: [] }],
+  };
+  const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  const step = { n: 1, kind: 'coverage', tool: null, input: null, summary: 'Swept', ms: 0, ok: true };
+  const turnOf = (c: string, t: string) => S().liveConversations.find((x) => x.id === c)?.turns.find((x) => x.id === t);
+  let body: AskRequest | null = null;
+  const serve = (answer: () => Response | Promise<Response>, health: () => Response) => {
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+      if (String(url).startsWith('/api/health')) return health();
+      body = JSON.parse(String(init?.body)) as AskRequest;
+      if (init?.signal?.aborted) throw new DOMException('', 'AbortError');
+      if (init?.signal) return Promise.race([answer(), new Promise<never>((_, no) => init.signal!.addEventListener('abort', () => no(new DOMException('', 'AbortError'))))]);
+      return answer();
+    }) as typeof fetch;
+  };
+  const up = () => new Response(JSON.stringify({ ok: true, service: 's', model: 'm', fallbackModel: '', hasKey: true }));
+  try {
+    serve(() => new Response(sse('turn', { conversationId: 'x', turnId: 'y', seq: 1, context }) + sse('step', step) + sse('plan', plan)), up);
+    let reached = 0;
+    const ask = { flowsheetId: 'run-a placeholder', refs: ['unit:R1', 'unit:X9'], trace: null, probe: null };
+    const a = startAsk({ text: 'What limits this?', context: ask, onReached: () => (reached += 1) });
+    const asked = turnOf(a.conversationId, a.turnId);
+    check('a question asked is a running turn at once, in a conversation titled by it', asked?.status === 'running' && isAsking(a.turnId) &&
+      S().liveConversations[0].title === 'What limits this?');
+    const end = await a.ended;
+    const kept = turnOf(a.conversationId, a.turnId);
+    check('it sends what the person points at, refs alone, and keeps what the service read of it with the answer',
+      end.status === 'answered' && JSON.stringify((body as AskRequest | null)?.context) === JSON.stringify(ask) && kept?.status === 'answered' &&
+      kept.context?.title === context.title && kept.steps.length === 1 && kept.plan?.claims.length === 1 && reached === 2 && !isAsking(a.turnId),
+      JSON.stringify(kept?.context));
+
+    check('a question asked again points at what it pointed at, refs alone', contextAgain(null) === null &&
+      JSON.stringify(contextAgain(context)) === JSON.stringify({ ...ask, refs: ['unit:R1'] }), JSON.stringify(contextAgain(context)));
+
+    const known = new Set(['unit:R1', 'stream:s1']);
+    const beside = renderToStaticMarkup(createElement(AnswerPlanView, { plan, context, known, onPoint: () => undefined }));
+    check('an answer beside its sheet points: its tags in claims and gaps are buttons', (beside.match(/data-ref="(unit:R1|stream:s1)"/g) ?? []).length === 3);
+    check('it names what it was asked about, what was not read, and the way back to it', beside.includes('A placeholder plant') && beside.includes('unit R1') &&
+      beside.includes('nothing under unit:X9') && beside.includes('/sheet/run-a%20placeholder?ref=unit%3AR1'));
+    const alone = renderToStaticMarkup(createElement(AnswerPlanView, { plan: { ...plan, context: null } }));
+    check('an answer read elsewhere is its words alone', !alone.includes('data-ref=') && !alone.includes('asked-in') && alone.includes('R1 is fed by s1.'));
+
+    serve(() => new Promise<Response>(() => undefined), up);
+    const b = startAsk({ text: 'And this?', conversationId: a.conversationId });
+    await new Promise((f) => setTimeout(f, 10));
+    stopAsk(b.turnId);
+    const stopped = await b.ended;
+    check('a question is stopped from any surface by its turn, and a question that points at nothing sends no context', stopped.status === 'stopped' &&
+      turnOf(b.conversationId, b.turnId)?.status === 'stopped' && b.conversationId === a.conversationId && !('context' in (body ?? {})));
+
+    serve(() => new Response('{}', { status: 500 }), up);
+    const c = startAsk({ text: 'Fails', conversationId: a.conversationId });
+    const failed = await c.ended;
+    check('a service that answers and fails leaves a failed turn with its words', failed.status === 'failed' && failed.health?.model === 'm' &&
+      turnOf(c.conversationId, c.turnId)?.status === 'failed' && !!turnOf(c.conversationId, c.turnId)?.error?.remedy);
+
+    serve(() => { throw new TypeError('fetch failed'); }, () => { throw new TypeError('fetch failed'); });
+    const d = startAsk({ text: 'Unasked' });
+    const unreachable = await d.ended;
+    check('a question nothing received is taken back with the conversation begun for it', unreachable.status === 'unreachable' &&
+      !S().liveConversations.some((x) => x.id === d.conversationId) && !isAsking(d.turnId));
+  } finally {
+    globalThis.fetch = real;
+    useStore.setState(was);
   }
 }
 
