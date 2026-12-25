@@ -2559,6 +2559,123 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
     check('the plant opens on its fence, with the ladder of the plant', Z().stop === 'fence' && asked.length === 2 && !asked[1].includes('ref='), `${Z().stop} ${asked[1]}`);
     useSheet.setState({ project: 'another', sheet: null });
     check('another project takes the ladder, the trail and the view with it', Z().stop === null && Z().ladder === null && Z().trail.length === 0 && Z().project === 'another');
+
+    // Answers held at the door and let through in any order, each a success or a failure.
+    const door = new Map<string, { ok: () => void; fail: () => void }>();
+    globalThis.fetch = ((url: string) =>
+      new Promise<Response>((yes) => {
+        const ref = new URL(String(url), 'http://x').searchParams.get('ref') ?? 'plant';
+        const own = { ...ladder, focus: { ref, label: ref } };
+        door.set(`${/flowsheets\/([^/]+)/.exec(String(url))![1]} ${ref}`, {
+          ok: () => yes(new Response(JSON.stringify(own), { headers: { 'Content-Type': 'application/json' } })),
+          fail: () => yes(new Response(JSON.stringify({ detail: `No views of ${ref}.` }), { status: 422, headers: { 'Content-Type': 'application/json' } })),
+        });
+      })) as typeof fetch;
+    const settle = () => new Promise((r) => setTimeout(r, 5));
+    const answer = async (what: string, how: 'ok' | 'fail' = 'ok') => {
+      await settle();
+      door.get(what)![how]();
+      await settle();
+    };
+    const V = (id: string) => ({ id, type: 'Placeholder', area: 'A', symbol: 'unknown', connected: true, method: null, note: null, duty: null, values: [], costs: { purchase: [], other: [] }, findings: [], reactions: [], thermo: [] }) as unknown as import('../src/lib/sheet').SheetUnit;
+    const plantOf = (recordId: string) => ({ ...unit, recordId, units: [V('V1'), V('V2')] });
+    let n = 0;
+    /** A fresh record, so no ladder is held for it yet. */
+    const start = (project = 'late') => {
+      door.clear();
+      const recordId = `run-${++n}`;
+      useSheet.setState({ project, sheet: plantOf(recordId), recordId, scope: { area: null, grouped: false }, sel: null, value: null, past: [], cams: {} });
+      return recordId;
+    };
+    const S = () => useSheet.getState();
+    const quiet = () => Z().stop === null && !Z().loading && Z().coming === null && Z().problem === null && Z().trail.length === 0;
+    const look = (id: string) => (S().goTo(`unit:${id}`), Z().open({ way: 'in' }));
+
+    let rec = start();
+    void look('V1');
+    const waits = Z().loading && /V1/.test(Z().coming ?? '');
+    S().goTo('unit:V2');
+    const called = quiet();
+    const steps = S().past.length;
+    await answer(`${rec} unit:V1`);
+    check('a view asked for of one unit opens nothing once a person has gone to another: the sheet, its steps back and the wait stay as they are',
+      waits && called && quiet() && S().sel === 'unit:V2' && S().past.length === steps, `${waits} ${called} ${Z().stop} ${S().sel} ${S().past.length}/${steps}`);
+
+    rec = start();
+    void look('V1');
+    void look('V2');
+    await answer(`${rec} unit:V1`);
+    const held = Z().loading && Z().stop === null;
+    await answer(`${rec} unit:V2`);
+    check('of two views asked for, the first answer ends no wait and the second opens with its own name home', held && !Z().loading && Z().focus === 'unit:V2' && Z().ladder?.focus?.ref === 'unit:V2' && Z().home.ref === 'unit:V2' && /V2/.test(Z().home.words) && Z().trail.length === 0,
+      JSON.stringify([held, Z().focus, Z().home]));
+    Z().close();
+    check('and Return comes back to that unit', S().sel === 'unit:V2' && Z().stop === null);
+
+    for (const how of ['ok', 'fail'] as const) {
+      rec = start();
+      void look('V1');
+      void look('V2');
+      await answer(`${rec} unit:V2`);
+      const shown = JSON.stringify([Z().stop, Z().focus, Z().home, Z().trail.length, Z().move.n]);
+      await answer(`${rec} unit:V1`, how);
+      check(`an older answer that comes after a newer view changes nothing: ${how === 'ok' ? 'a success' : 'a failure'}`, JSON.stringify([Z().stop, Z().focus, Z().home, Z().trail.length, Z().move.n]) === shown && Z().problem === null && !Z().loading, `${shown} ${Z().problem}`);
+      Z().close();
+    }
+
+    rec = start();
+    void look('V1');
+    void look('V2');
+    void look('V1');
+    await answer(`${rec} unit:V2`, 'fail');
+    const mute = Z().loading && Z().problem === null;
+    await answer(`${rec} unit:V1`);
+    check('from one unit to another and back, the last question is the one answered', mute && Z().focus === 'unit:V1' && Z().home.ref === 'unit:V1' && Z().trail.length === 0 && Z().problem === null, `${mute} ${Z().focus}`);
+    Z().close();
+
+    rec = start();
+    void look('V1');
+    const off = Z().callOff();
+    await answer(`${rec} unit:V1`, 'fail');
+    check('a view called off opens nothing and says nothing, and with none on its way there is none to call off', off && quiet() && !Z().callOff() && S().sel === 'unit:V1');
+    void look('V1');
+    await settle();
+    await answer(`${rec} unit:V1`, 'fail');
+    check('the failure of the last view asked for is said', Z().problem === 'No views of unit:V1.' && !Z().loading && Z().stop === null, String(Z().problem));
+
+    rec = start();
+    void look('V1');
+    const gone = rec;
+    rec = start();
+    await settle();
+    const run2 = quiet();
+    void look('V1');
+    start('elsewhere');
+    await settle();
+    check('another run and another project each call off the view asked for before', run2 && quiet() && gone !== rec && Z().project === 'elsewhere', `${run2} ${Z().loading} ${Z().project}`);
+
+    rec = start();
+    void look('V1');
+    S().setCam({ x: 5, y: 6, k: 2 } as never);
+    await answer(`${rec} unit:V1`);
+    const cams = JSON.stringify(S().cams);
+    useSheet.setState({ cams: {} });
+    Z().close();
+    check('a drawing moved by hand while a view is read is the place Return comes back to', JSON.stringify(S().cams) === cams && cams.includes('"k":2'), JSON.stringify(S().cams));
+
+    rec = start();
+    void look('V1');
+    await answer(`${rec} unit:V1`);
+    const [first, deep] = [Z().stop, Z().ladder];
+    void Z().open({ ref: 'stream:s1', path: 'contents' });
+    Z().closer();
+    const moved = Z().stop;
+    await answer(`${rec} stream:s1`);
+    check('on the stage, a step made while a further view is read stands, and the late one leaves the trail alone', moved !== first && Z().stop === moved && Z().ladder === deep && Z().trail.length === 1 && !Z().loading, `${first} ${moved} ${Z().stop} ${Z().trail.length}`);
+    void Z().open({ ref: 'stream:s2', path: 'contents' });
+    S().goTo('unit:V2');
+    await answer(`${rec} stream:s2`);
+    check('and a step on the sheet puts the stage away for good', quiet() && S().sel === 'unit:V2');
   } finally {
     globalThis.fetch = real;
     useSheet.setState(before, true);

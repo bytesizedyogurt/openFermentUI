@@ -15,6 +15,7 @@ import { useSheet } from '../state';
 import { beside, emptyBetween, lengthWords, nearness, niceLength, routeOf } from './ladder';
 import { glassOf } from './inward/glass';
 import { Tiny } from './inward/ink';
+import { OnItsWay } from './OnItsWay';
 import { Paths } from './Paths';
 import { RULER, Ruler } from './Ruler';
 import { stillTurning, stopOf, useScale, type Flat } from './store';
@@ -370,7 +371,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
       const onGlass = !el || el === document.body || !!el.closest('.sc-glass');
       const arrow = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
       const does: Record<string, () => void> = {
-        Escape: goHome,
+        Escape: () => st.callOff() || goHome(),
         Backspace: st.back,
         b: st.back,
         w: st.wider,
@@ -501,6 +502,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
             {thin && <div className="mt-1.5 -mx-1 flex flex-col items-start gap-1.5">{ways}</div>}
           </Title>
           {!thin && <div className="absolute top-3.5 right-4 z-[3] flex flex-col items-end gap-1.5">{ways}</div>}
+          {s.loading && <OnItsWay className="absolute z-[4] top-[58px] left-1/2 -translate-x-1/2" />}
           {(s.landed || s.problem) && (
             <p
               className="absolute z-[3] of-float px-3 py-1.5 text-[13px] leading-[18px]"

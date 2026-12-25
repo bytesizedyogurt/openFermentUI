@@ -1,10 +1,11 @@
 // The way from the sheet onto the scale stage, for the parts of the sheet that offer it: the stage itself where it is up,
 // what the service is being asked while it is on its way, and the two buttons beside the sheet's own zoom.
 import { useEffect, useRef } from 'react';
-import { ChevronsLeftRight, ChevronsRightLeft, Loader2 } from 'lucide-react';
+import { ChevronsLeftRight, ChevronsRightLeft } from 'lucide-react';
 import type { FlowsheetSheet } from '@/lib/sheet';
 import { useSheet } from '../state';
 import { useEdge } from './edge';
+import { OnItsWay } from './OnItsWay';
 import { homeWords, useScale } from './store';
 import { ScaleStage } from './ScaleStage';
 
@@ -18,12 +19,7 @@ export function ScaleDoor({ sheet, right }: { sheet: FlowsheetSheet; /** What st
     said.current = { problem, at };
   }, [problem, at]);
   if (stop) return <ScaleStage sheet={sheet} right={right} />;
-  if (loading)
-    return (
-      <div className="absolute z-[14] top-3 left-1/2 -translate-x-1/2 of-float px-3 py-1.5 text-[13px] flex items-center gap-2" aria-live="polite" data-testid="scale-loading">
-        <Loader2 size={14} className="animate-spin" aria-hidden /> Reading what lies wider and closer
-      </div>
-    );
+  if (loading) return <OnItsWay className="absolute z-[14] top-[58px] left-1/2 -translate-x-1/2" />;
   if (!problem) return <Edge />;
   return (
     <div className="absolute z-[14] top-[132px] left-1/2 -translate-x-1/2 of-float px-4 py-3 text-[13px] leading-[19px] w-max max-w-[min(460px,90%)] flex items-start gap-3" role="alert" data-testid="scale-notice">

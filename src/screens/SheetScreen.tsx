@@ -140,7 +140,12 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       if (!st.sheet || useScale.getState().stop) return;
       const target = realRef(st.sel);
       const does: Record<string, () => void> = {
-        Escape: () => (useScale.getState().problem ? useScale.setState({ problem: null }) : void st.escape()),
+        // A view on its way is the newest thing asked for, so it is the first put away.
+        Escape: () => {
+          if (useScale.getState().callOff()) return;
+          if (useScale.getState().problem) useScale.setState({ problem: null });
+          else st.escape();
+        },
         v: () => st.setTool('pick'),
         h: () => st.setTool('pan'),
         p: () => st.setTool('probe'),

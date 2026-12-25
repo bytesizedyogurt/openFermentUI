@@ -8,7 +8,7 @@ import { create } from 'zustand';
 import { useStore } from '@/store';
 import { draftFrom, emptyDraft, type ContextDraft, type ContextKind, type ContextRecord } from '@/lib/contexts';
 import { getScales, type FenceData, type FenceStream, type FenceUtility, type ScaleFeature, type ScaleLadder, type ScalePathKey, type ScaleStop } from '@/lib/scales';
-import { parseRef } from '@/lib/sheet';
+import { parseRef, type FlowsheetSheet } from '@/lib/sheet';
 import { useSheet, type SheetState } from '../state';
 import { realRef } from '../graph';
 import { givesWay, named } from '../held';
@@ -65,6 +65,8 @@ export interface ScaleState {
   /** 1-2-5 ticks on the ruler. */
   fine: boolean;
   loading: boolean;
+  /** What the view on its way is of, in words; null for the plant itself. */
+  coming: string | null;
   problem: string | null;
   /** Raised at each change of view, so the stage knows to move there: eased, or in the hand that made it. */
   move: { n: number; by: 'jump' | 'hand' };
@@ -77,7 +79,11 @@ export interface ScaleState {
   /** The record just taken away, so it can be put back. */
   removed: ContextRecord | null;
 
+  /** Ask for a view. It opens while it is the last thing a person asked for: a newer view, a way out or a step on the
+   *  sheet takes its place, and its answer then changes nothing. */
   open: (opts?: OpenOpts) => Promise<void>;
+  /** Call off the view on its way. True where there was one. */
+  callOff: () => boolean;
   to: (stopId: string) => void;
   wider: () => void;
   closer: () => void;
@@ -110,10 +116,17 @@ const EMPTY = {
   flat: WHOLE,
   picked: null,
   loading: false,
+  coming: null,
   problem: null,
   landed: null,
   home: { words: 'the sheet', ref: null },
 };
+
+/** The navigation asked for last, by its number. An answer opens a view, says why there is none and ends the wait only
+ *  while the number is its own. */
+let turn = 0;
+/** The ladder being read again, by its number, for the same reason. */
+let reading = 0;
 
 /** Leaving the stage closes the form and keeps what was typed in it. */
 const putAway = (s: ScaleState): Partial<ScaleState> => ({ form: s.form && { ...s.form, open: false } });
@@ -137,37 +150,35 @@ export const stopOf = (s: Pick<ScaleState, 'ladder' | 'stop'>): ScaleStop | null
 const KEPT = ['cams', 'side', 'sideOpen', 'basis', 'tool', 'region', 'editing', 'walk', 'trail', 'past'] as const;
 type Left = Pick<SheetState, (typeof KEPT)[number] | 'sheet'>;
 let left: Left | null = null;
-const leaveSheet = (): Left => {
-  const s = useSheet.getState();
+const leaveSheet = (s: SheetState): Left => {
   return Object.fromEntries([...KEPT, 'sheet' as const].map((k) => [k, s[k]])) as unknown as Left;
 };
 /** The stage's own writes to the sheet, which are no person going there. */
 let returning = false;
 
 /** The air over a plant takes the tallest vessel the open record gives a height for, so the two stand on one ground. */
-function withTallest(ladder: ScaleLadder): ScaleLadder {
-  const sheet = useSheet.getState().sheet;
-  const tall = sheet?.recordId === ladder.recordId ? tallestOf(sheet) : null;
+function withTallest(ladder: ScaleLadder, sheet: FlowsheetSheet): ScaleLadder {
+  const tall = tallestOf(sheet);
   if (!tall) return ladder;
   const feature: ScaleFeature = { key: TALLEST, label: `${tall.unitId}, the tallest vessel in this record`, metres: tall.metres, ref: tall.ref, words: `${num(tall.value)} ${tall.unit}, ${lengthWords(tall.metres)}` };
   return { ...ladder, stops: ladder.stops.map((s) => (s.view === 'atmosphere' ? { ...s, features: [feature, ...s.features] } : s)) };
 }
 
 const ladders = new Map<string, Promise<ScaleLadder>>();
-function ladderOf(project: string, recordId: string, ref: string | null): Promise<ScaleLadder> {
-  const k = `${project}/${recordId}/${ref ?? ''}`;
-  let p = ladders.get(k);
-  if (!p) {
-    p = getScales(recordId, ref).then(withTallest).then(withSite);
-    p.catch(() => ladders.delete(k));
-    ladders.set(k, p);
-  }
-  return p;
+function ladderOf(project: string, sheet: FlowsheetSheet, ref: string | null): Promise<ScaleLadder> {
+  const k = `${project}/${sheet.recordId}/${ref ?? ''}`;
+  const held = ladders.get(k);
+  if (held) return held;
+  const asked = getScales(sheet.recordId, ref).then((l) => withTallest(l, sheet)).then(withSite);
+  // A failure is asked for again; one that comes late leaves the newer question where it stands.
+  asked.catch(() => ladders.get(k) === asked && ladders.delete(k));
+  ladders.set(k, asked);
+  return asked;
 }
 /** The ladder of a thing on the open sheet, read ahead so the way in is known before it is taken. */
 export const peek = (ref: string | null): Promise<ScaleLadder> | null => {
   const s = useSheet.getState();
-  return s.project && s.sheet ? ladderOf(s.project, s.sheet.recordId, ref) : null;
+  return s.project && s.sheet ? ladderOf(s.project, s.sheet, ref) : null;
 };
 
 /** The open result, or the thing selected, as a person says it: “H301 heat duty”. */
@@ -203,6 +214,11 @@ export const useScale = create<ScaleState>((set, get) => {
     return h ? [...get().trail.slice(-40), h] : get().trail;
   };
   const moved = (by: 'jump' | 'hand') => ({ n: get().move.n + 1, by });
+  /** Going anywhere takes the place of a view still on its way. */
+  const takeOver = () => {
+    turn += 1;
+    if (get().loading) set({ loading: false, coming: null });
+  };
   /** Put a stop on the glass, whole, or with the glass as it stands. */
   const stand = (ladder: ScaleLadder, stop: ScaleStop, over: Partial<ScaleState> = {}) => {
     const path = stop.direction === 'in' ? stop.path : stop.direction === 'out' ? 'site' : get().path;
@@ -216,6 +232,7 @@ export const useScale = create<ScaleState>((set, get) => {
     const route = routeOf(ladder, path);
     const next = route[route.findIndex((s) => s.id === from.id) + way];
     if (!next) return;
+    takeOver();
     if (next.direction === 'here') {
       get().close();
       turning();
@@ -240,23 +257,20 @@ export const useScale = create<ScaleState>((set, get) => {
     open: async (opts = {}) => {
       const sh = useSheet.getState();
       const { project, sheet } = sh;
-      if (!project || !sheet || get().loading) return;
+      if (!project || !sheet) return;
+      const mine = (turn += 1);
       const entering = get().stop === null;
       // A running or answered comparison and an open question stay as they are underneath.
       const focus = opts.ref !== undefined ? opts.ref : entering ? homeWords(sh).ref : get().focus;
-      set({ loading: true, problem: null, project });
+      set({ loading: true, coming: focus && named(sheet, focus), problem: null, project });
       let ladder: ScaleLadder;
       try {
-        ladder = await ladderOf(project, sheet.recordId, focus);
+        ladder = await ladderOf(project, sheet, focus);
       } catch (e) {
-        if (useSheet.getState().project === project) set({ loading: false, problem: say(e) });
+        if (mine === turn) set({ loading: false, coming: null, problem: say(e) });
         return;
       }
-      const now = useSheet.getState();
-      if (now.project !== project || now.sheet !== sheet) {
-        set({ loading: false });
-        return;
-      }
+      if (mine !== turn) return;
       const inward = opts.path ?? inwardPath(ladder, 'site');
       const stop = opts.stop
         ? ladder.stops.find((s) => s.id === opts.stop)
@@ -269,20 +283,29 @@ export const useScale = create<ScaleState>((set, get) => {
       if (!stop) {
         const why = opts.way === 'in' || opts.path ? (whyNot(ladder, inward ?? 'construction') ?? '') : 'The service holds no wider view of this record.';
         const what = ladder.focus?.label ?? 'this plant';
-        set({ loading: false, problem: opts.way === 'in' ? `There is nothing to look into at ${what}. ${why}` : why });
+        set({ loading: false, coming: null, problem: opts.way === 'in' ? `There is nothing to look into at ${what}. ${why}` : why });
         return;
       }
-      if (entering) left = leaveSheet();
+      // Where the way home leads and what it is called are read from the sheet at one moment, as the view takes the stage.
+      const now = useSheet.getState();
+      if (entering) left = leaveSheet(now);
       const trail = entering ? [] : step();
-      set({ loading: false, focus, trail, ...(entering ? { home: homeWords(sh) } : {}) });
+      set({ loading: false, coming: null, focus, trail, ...(entering ? { home: homeWords(now) } : {}) });
       stand(ladder, stop);
       if (opts.byHand) turning();
+    },
+
+    callOff: () => {
+      if (!get().loading) return false;
+      takeOver();
+      return true;
     },
 
     to: (id) => {
       const { ladder, stop } = get();
       const next = ladder?.stops.find((s) => s.id === id);
       if (!ladder || !next) return;
+      takeOver();
       if (id === stop) {
         get().fit();
         return;
@@ -317,6 +340,7 @@ export const useScale = create<ScaleState>((set, get) => {
       if (!land) return;
       const keep = land.near && span !== null && isMetric(land.stop);
       const label = ladder.paths.find((p) => p.key === path)?.label ?? path;
+      takeOver();
       stand(ladder, land.stop, {
         path,
         trail: step(),
@@ -332,10 +356,13 @@ export const useScale = create<ScaleState>((set, get) => {
       if (!crossed(route, stop.id, { span: cam.span })) return;
       // Taken up again far from the view's own size, it goes to the view that belongs where the glass stands.
       const next = nearestTo(route.filter(isMetric), cam.span);
-      if (next && next.id !== stop.id) stand(ladder, next, { trail: step() });
+      if (!next || next.id === stop.id) return;
+      takeOver();
+      stand(ladder, next, { trail: step() });
     },
 
     back: () => {
+      takeOver();
       const last = get().trail[get().trail.length - 1];
       if (!last) {
         get().close();
@@ -344,6 +371,7 @@ export const useScale = create<ScaleState>((set, get) => {
       set({ ...last, trail: get().trail.slice(0, -1), picked: null, landed: null, problem: null, move: moved('jump') });
     },
     close: () => {
+      takeOver();
       if (get().stop === null) return;
       const was = left;
       left = null;
@@ -418,12 +446,15 @@ export const useScale = create<ScaleState>((set, get) => {
     refresh: async (contextId) => {
       const { project, focus } = get();
       const sheet = useSheet.getState().sheet;
+      const mine = (reading += 1);
       ladders.clear();
       if (!project || !sheet || get().stop === null) return;
+      // An answer is taken while the stage still looks from the same thing and nothing newer has been read.
+      const stands = () => mine === reading && get().project === project && get().stop !== null && get().focus === focus && useSheet.getState().sheet === sheet;
       try {
-        const ladder = await ladderOf(project, sheet.recordId, focus);
+        const ladder = await ladderOf(project, sheet, focus);
+        if (!stands()) return;
         const s = get();
-        if (s.project !== project || s.stop === null || s.focus !== focus) return;
         // A record edited in place is drawn whole again; a new one brings the glass to it.
         const go = contextId ? ladder.stops.find((x) => contextOf(x)?.id === contextId) : undefined;
         const same = ladder.stops.find((x) => x.id === s.stop);
@@ -439,7 +470,7 @@ export const useScale = create<ScaleState>((set, get) => {
           else get().close();
         }
       } catch (e) {
-        set({ problem: say(e) });
+        if (stands()) set({ problem: say(e) });
       }
     },
   };
@@ -458,10 +489,15 @@ const went = (s: SheetState, was: SheetState) =>
 useSheet.subscribe((s, was) => {
   if (s.project !== was.project) {
     // Another project takes everything here with it.
+    turn += 1;
     left = null;
     ladders.clear();
     useScale.setState({ ...EMPTY, project: s.project, form: null, removed: null });
-  } else if (!returning && useScale.getState().stop !== null && went(s, was)) {
+  } else if (!returning && went(s, was)) {
+    // The latest thing a person did stands: a view still on its way is called off, and one on the stage steps aside.
+    useScale.getState().callOff();
+    if (useScale.getState().stop === null) return;
+    turn += 1;
     left = null;
     useScale.setState((x) => ({ ...EMPTY, ...putAway(x) }));
   }
