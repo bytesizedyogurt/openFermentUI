@@ -1,6 +1,7 @@
 // What a person's work adds to the drawing: drafts, differences between two runs, findings and pins, by ref.
-import { isImpossible, loopOf, streamRef, streamValue, targetOf, unitRef, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
+import { isImpossible, loopOf, streamName, streamRef, streamValue, targetOf, unitRef, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
 import { brief, num, paired, showChange, showLike, showValue, words, type Shown, type Units } from './format';
+import { HEAT, heatMoved, mostHeat, WAYS } from './heat';
 import { inputShown } from './inputs';
 import { parameterTarget, type Badge } from './lens';
 import { changed, loopChange } from './loopCompare';
@@ -10,6 +11,8 @@ export interface Marks {
   draft: Set<string>;
   /** What differs between two compared runs, the change of the largest reading first. */
   diff: Map<string, Badge>;
+  /** By area, what differs on the equipment and the streams inside it: how much of it there is, and the first of it. */
+  inside: Map<string, { n: number; tag: string; badge: Badge }>;
   /** The side of a comparison on the sheet; null while one run stands alone. */
   side: 'base' | 'other' | null;
   /** Inputs two compared runs were given differently, each as its two values. */
@@ -22,7 +25,8 @@ export interface Marks {
   pathShown: number;
 }
 
-const HEAT = /^[kMG]?J\/(h|hr|s)$/;
+/** Whether a value is a unit's heat duty, or the heat it takes from or gives to one utility. */
+const isHeat = (v: Pick<SheetValue, 'ref' | 'unit'>) => HEAT.test(v.unit) && /:(derived\.duty|result\.[^:]*\bduty|utility\..+)$/i.test(v.ref);
 /** A unit's heat duty or the heat it takes from one utility, whose sign says which way the heat goes. Going the same way in both runs, it is compared by its size, so more cooling reads as more. A utility's own name says what it does, and `way` is left out. */
 export function dutySizes(a: SheetValue, b: SheetValue): { from: number; to: number; way: 'heating' | 'cooling' | null } | null {
   const duty = /:(derived\.duty|result\.[^:]*\bduty)$/i.test(a.ref);
@@ -87,7 +91,7 @@ function loopDiffs(c: Comparison, id: string, lens: Lens, units: Units): Map<str
 }
 
 /** The value a person had open when they compared, as both runs hold it: the thing it stands on and its two readings. Null where it is the same in both. */
-export function askedOf(c: Comparison, units: Units): { ref: string; badge: Badge } | null {
+export function askedOf(c: Comparison, units: Units): { ref: string; badge: Badge; heat: boolean } | null {
   const ref = targetOf(c.before.view.value);
   if (!ref || !samePlant(c)) return null;
   const [a, b] = [c.base, c.other].map((sheet) => {
@@ -96,48 +100,73 @@ export function askedOf(c: Comparison, units: Units): { ref: string; badge: Badg
     return all.find((v) => v?.ref === c.before.view.value);
   });
   if (typeof a?.value !== 'number' || typeof b?.value !== 'number' || a.unit !== b.unit || !changed(a.value, b.value)) return null;
-  return { ref, badge: { text: fromTo(a, b, units), tone: 'plain' } };
+  return { ref, badge: { text: fromTo(a, b, units), tone: 'plain' }, heat: isHeat(b) };
 }
 const fromTo = (a: Parameters<typeof showValue>[0], b: Parameters<typeof showValue>[0], units: Units) => {
   const [from, to] = paired(showValue(a, units), showValue(b, units));
   return `${from.unit === to.unit ? from.text : words(from)} → ${words(to)}`;
 };
 
-/** The differences the lens can show beside equipment and pipes, from the baseline to the alternative. */
-export function diffsOf(c: Comparison | null, lens: Lens, basis: FlowBasis, units: Units, loop?: string | null): Map<string, Badge> {
-  const out = new Map<string, Badge>();
-  if (!c || !samePlant(c)) return out;
-  if (loop && lens !== 'cost') return lens === 'evidence' ? out : loopDiffs(c, loop, lens, units);
-  const field = lens === 'temperature' ? 'temperature' : basis;
-  if (lens === 'process' || lens === 'temperature' || lens === 'flow') {
-    const other = new Map(c.other.streams.map((s) => [s.key, s]));
-    for (const s of c.base.streams) {
+/** The heat that moved at each unit, over it: the way it moved the most, with what it was and what it became. */
+function heatDiffs(c: Comparison, units: Units): [string, Badge][] {
+  const [least, other] = [mostHeat(c.base, c.other) * 1e-6, new Map(c.other.units.map((u) => [u.id, u]))];
+  return c.base.units
+    .flatMap((u) => {
+      const w = other.get(u.id);
+      const h = w && heatMoved(u.heat, w.heat, least);
+      if (!h) return [];
+      const m = between(h.from || null, h.to || null, (n) => showLike(n, Math.max(h.from, h.to), 'kJ/hr', units));
+      return m ? [{ at: [unitRef(u.id), { ...m, pair: { ...m.pair!, of: WAYS[h.way].kind } }] as [string, Badge], size: Math.abs(h.to - h.from) }] : [];
+    })
+    .sort((x, y) => y.size - x.size)
+    .map((x) => x.at);
+}
+
+/** What a stream carries or how warm it is, where the two runs differ, the largest change first. */
+function streamDiffs(c: Comparison, field: string, units: Units): [string, Badge][] {
+  const other = new Map(c.other.streams.map((s) => [s.key, s]));
+  return c.base.streams
+    .flatMap((s) => {
       const t = other.get(s.key);
-      const a = streamValue(s, lens === 'process' ? 'massFlow' : field);
-      const b = t && streamValue(t, lens === 'process' ? 'massFlow' : field);
-      if (typeof a?.value !== 'number' || typeof b?.value !== 'number' || a.unit !== b.unit) continue;
-      const m = badge(a.value, b.value, a.unit, units);
-      if (m) out.set(`stream:${s.key}`, m);
-    }
-  }
-  // The plain drawing also answers the question the person came with, where the change was asked of.
-  const asked = lens === 'process' ? askedOf(c, units) : null;
-  if (asked) out.set(asked.ref, asked.badge);
-  if (lens === 'cost' || lens === 'duty') {
-    const other = new Map(c.other.units.map((u) => [u.id, u]));
-    const rows = c.base.units.flatMap((u) => {
-      const t = other.get(u.id);
-      const a = lens === 'cost' ? u.costs.installed : u.duty;
-      const b = lens === 'cost' ? t?.costs.installed : t?.duty;
+      const [a, b] = [streamValue(s, field), t && streamValue(t, field)];
       if (typeof a?.value !== 'number' || typeof b?.value !== 'number' || a.unit !== b.unit) return [];
-      const size = dutySizes(a, b);
-      const [from, to] = [size?.from ?? a.value, size?.to ?? b.value];
-      const m = between(from, to, lens === 'cost' ? (n) => ({ text: `${n < 0 ? '−' : ''}${brief(Math.abs(n))}`, unit: '' }) : (n) => showLike(n, Math.max(Math.abs(from), Math.abs(to)), a.unit, units));
-      return m ? [{ ref: unitRef(u.id), m, size: Math.abs(to - from) }] : [];
-    });
-    for (const { ref, m } of rows.sort((x, y) => y.size - x.size)) out.set(ref, m);
-  }
-  return out;
+      const m = badge(a.value, b.value, a.unit, units);
+      return m ? [{ at: [`stream:${s.key}`, m] as [string, Badge], size: Math.abs(b.value - a.value) }] : [];
+    })
+    .sort((x, y) => y.size - x.size)
+    .map((x) => x.at);
+}
+
+function costDiffs(c: Comparison): [string, Badge][] {
+  const other = new Map(c.other.units.map((u) => [u.id, u]));
+  return c.base.units
+    .flatMap((u) => {
+      const [a, b] = [u.costs.installed, other.get(u.id)?.costs.installed];
+      if (typeof a?.value !== 'number' || typeof b?.value !== 'number' || a.unit !== b.unit) return [];
+      const m = between(a.value, b.value, (n) => ({ text: `${n < 0 ? '−' : ''}${brief(Math.abs(n))}`, unit: '' }));
+      return m ? [{ at: [unitRef(u.id), m] as [string, Badge], size: Math.abs(b.value - a.value) }] : [];
+    })
+    .sort((x, y) => y.size - x.size)
+    .map((x) => x.at);
+}
+
+/** The differences the lens can show beside equipment and pipes, from the baseline to the alternative, the largest first.
+ *  The plain drawing shows the heat that moved and the flows, and first what the person had open when they compared. */
+export function diffsOf(c: Comparison | null, lens: Lens, basis: FlowBasis, units: Units, loop?: string | null): Map<string, Badge> {
+  if (!c || !samePlant(c)) return new Map();
+  if (loop && lens !== 'cost') return lens === 'evidence' ? new Map() : loopDiffs(c, loop, lens, units);
+  if (lens === 'cost') return new Map(costDiffs(c));
+  if (lens === 'duty') return new Map(heatDiffs(c, units));
+  if (lens === 'temperature') return new Map(streamDiffs(c, 'temperature', units));
+  if (lens === 'flow') return new Map(streamDiffs(c, basis, units));
+  if (lens === 'evidence') return new Map();
+  const all = new Map([...heatDiffs(c, units), ...streamDiffs(c, 'massFlow', units)]);
+  const asked = askedOf(c, units);
+  if (!asked) return all;
+  // A unit's heat already says how it moved, and which way it goes.
+  const first = asked.heat ? (all.get(asked.ref) ?? asked.badge) : asked.badge;
+  all.delete(asked.ref);
+  return new Map([[asked.ref, first], ...all]);
 }
 
 type Differing = ReturnType<typeof changedInputs>;
@@ -161,5 +190,15 @@ export function marksOf(sheet: FlowsheetSheet, changes: Change[], diff: Map<stri
   // An input the person had open is told once, as what was set.
   const again = (ref: string, b: Badge) => inputs.some((i) => i.target === ref && b.text === fromTo({ ...i, value: i.a }, { ...i, value: i.b }, units));
   const told = new Map([...diff].filter(([ref, b]) => !again(ref, b)));
-  return { draft: new Set(changes.map((c) => parameterTarget(c.key, sheet)).filter((x): x is string => !!x)), diff: told, side, set, finding, never, pinned, pathShown };
+  const inside: Marks['inside'] = new Map();
+  const home = new Map(sheet.units.map((u) => [u.id, u.area]));
+  const at = new Map([
+    ...sheet.units.map((u) => [unitRef(u.id), { tag: u.id, area: u.area }] as const),
+    ...sheet.streams.flatMap((x) => (x.from && x.to && home.get(x.from) === home.get(x.to) ? [[streamRef(x.key), { tag: streamName(x), area: home.get(x.from) }] as const] : [])),
+  ]);
+  for (const [ref, badge] of told) {
+    const on = at.get(ref);
+    if (on?.area) inside.set(on.area, { tag: on.tag, badge, ...inside.get(on.area), n: (inside.get(on.area)?.n ?? 0) + 1 });
+  }
+  return { draft: new Set(changes.map((c) => parameterTarget(c.key, sheet)).filter((x): x is string => !!x)), diff: told, inside, side, set, finding, never, pinned, pathShown };
 }

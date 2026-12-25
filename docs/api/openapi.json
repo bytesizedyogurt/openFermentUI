@@ -17293,7 +17293,7 @@
         "type": "object"
       },
       "SheetUnit": {
-        "description": "A unit operation with every value the file states for it. `findings`\nare indexes into the sheet's findings; `connected` is false for a unit\nno stream touches. `duty` is the heat added to the process, positive\nwhen heat goes in; its note says how it was read. `note` says what an id\nthe file gives to two units leaves unknown of this one.",
+        "description": "A unit operation with every value the file states for it. `findings`\nare indexes into the sheet's findings; `connected` is false for a unit\nno stream touches. `duty` is the heat added to the process, positive\nwhen heat goes in; its note says how it was read. `heat` is what its\nutilities bring and take, apart, and null for a unit that exchanges\nnone. `note` says what an id the file gives to two units leaves unknown\nof this one.",
         "properties": {
           "area": {
             "title": "Area",
@@ -17323,6 +17323,16 @@
             },
             "title": "Findings",
             "type": "array"
+          },
+          "heat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnitHeat"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "title": "Id",
@@ -17430,6 +17440,7 @@
           "thermo",
           "costs",
           "duty",
+          "heat",
           "connected",
           "note",
           "findings"
@@ -21682,6 +21693,33 @@
           "readFrom"
         ],
         "title": "UnitDefault",
+        "type": "object"
+      },
+      "UnitHeat": {
+        "description": "The heat a unit exchanges, in kJ/hr, each way by itself and none of\nthem negative: `taken` from the agents that heat it, `given` to the\nagents that cool it, and `passed` from one process stream to another\nwith no agent between them. An agent the unit supplies to the site counts\nin none of the three.",
+        "properties": {
+          "given": {
+            "default": 0.0,
+            "title": "Given",
+            "type": "number"
+          },
+          "passed": {
+            "default": 0.0,
+            "title": "Passed",
+            "type": "number"
+          },
+          "taken": {
+            "default": 0.0,
+            "title": "Taken",
+            "type": "number"
+          }
+        },
+        "required": [
+          "taken",
+          "given",
+          "passed"
+        ],
+        "title": "UnitHeat",
         "type": "object"
       },
       "UnitNeed": {

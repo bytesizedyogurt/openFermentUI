@@ -1,7 +1,7 @@
 // Where words stand on the drawing. Every tag, name, reading and callout takes a place that covers no other word, no
 // equipment and no pipe's end; what cannot find one is left to the pointer and the panel.
-import type { ValueTrace } from '@/lib/sheet';
-import { cardAt, cardSize, differences, givenHere, reading, type Card, type Placed } from './cards';
+import type { SheetStream, ValueTrace } from '@/lib/sheet';
+import { cardAt, cardSize, differences, givenHere, inWords, reading, type Card, type Placed } from './cards';
 import { showValue, words, type Units } from './format';
 import { longestRun, type Box, type Pt } from './layout';
 import type { LensView } from './lens';
@@ -44,11 +44,12 @@ export function unitWords(n: PlanNode, s: number, full: boolean): { tag: Box; na
 }
 
 /** What stands over a unit: the value traced alone, how its reading differs between two runs, or its reading. Far off a
- *  difference is its change alone. */
-export function overUnit(n: PlanNode, view: LensView, mark: Marks, lead: string | null, s: number): Placed | null {
+ *  difference is its change alone, and with no room for that, the change in the fewest words. */
+export function overUnit(n: PlanNode, view: LensView, mark: Marks, lead: string | null, s: number, short = false): Placed | null {
   const badge = view.unit(n.unit!);
   const diff = mark.diff.get(n.ref);
-  const card: Card | null = lead ? { rows: [[{ text: lead }]], look: 'lead' } : diff ? differences(diff, mark.side)[diff.pair && s >= 1.3 ? 1 : 0] : badge ? reading(badge) : null;
+  const ways = diff && !lead ? differences(diff, mark.side) : [];
+  const card: Card | null = lead ? { rows: [[{ text: lead }]], look: 'lead' } : diff ? ways[short ? ways.length - 1 : diff.pair && s >= 1.3 ? 1 : 0] : badge ? reading(badge) : null;
   if (!card) return null;
   const at = cardAt(card, n.body.x + n.body.w / 2, n.body.y - (card.share === undefined ? 6 : 4) * s, s);
   // A reading on a pipe would pass for the pipe's own, so it comes down onto its unit until it clears it.
@@ -73,7 +74,7 @@ export interface Held {
 }
 const box = (a: Pt, b: Pt, pad: number): Box => ({ x: Math.min(a.x, b.x) - pad, y: Math.min(a.y, b.y) - pad, w: Math.abs(a.x - b.x) + 2 * pad, h: Math.abs(a.y - b.y) + 2 * pad });
 
-/** Which tags, readings and names a crowded drawing leaves to the pointer: a tag takes its place before a reading does and a reading before a stream's name, the unit in hand and the main route first. A unit or an end left out is here by its id, a reading alone as `over:<id>`. */
+/** Which tags, readings and names a crowded drawing leaves to the pointer: a tag takes its place before a reading does and a reading before a stream's name, the unit in hand and the main route first. A unit or an end left out is here by its id, a reading alone as `over:<id>`, and a difference that stands in its fewest words as `short:<id>`. */
 export function crowded(plan: Plan, view: LensView, s: number, far: boolean, mark: Marks, first: string | null): Set<string> {
   const out = new Set<string>();
   if (far || s <= NAMES_TO || plan.loop) return out;
@@ -83,17 +84,28 @@ export function crowded(plan: Plan, view: LensView, s: number, far: boolean, mar
   const units = plan.nodes.filter((n) => n.kind === 'unit').sort((a, b) => rank(a) - rank(b));
   const taken: { of: string; box: Box }[] = units.map((n) => ({ of: n.id, box: n.body }));
   // Words may touch; what counts is one standing on another.
-  const take = (key: string, of: string, b: Box) => {
+  const fits = (of: string, b: Box) => {
     const inner = { x: b.x + 2 * s, y: b.y + 2 * s, w: b.w - 4 * s, h: b.h - 4 * s };
-    if (taken.some((t) => t.of !== of && overlap(inner, t.box) > 0)) out.add(key);
-    else taken.push({ of, box: b });
+    return !taken.some((t) => t.of !== of && overlap(inner, t.box) > 0);
+  };
+  const take = (key: string, of: string, b: Box) => {
+    if (fits(of, b)) taken.push({ of, box: b });
+    else out.add(key);
   };
   for (const n of units) take(n.id, n.id, unitWords(n, s, false).tag);
   for (const n of units) {
-    const at = out.has(n.id) ? null : overUnit(n, view, mark, null, s);
-    if (at) take(`over:${n.id}`, n.id, { ...at.box, h: n.body.y - at.box.y });
+    if (out.has(n.id)) continue;
+    const over = (short: boolean) => {
+      const at = overUnit(n, view, mark, null, s, short);
+      return at && { ...at.box, h: n.body.y - at.box.y };
+    };
+    const [whole, short] = [over(false), mark.diff.has(n.ref) ? over(true) : null];
+    if (whole && short && !fits(n.id, whole) && fits(n.id, short)) {
+      out.add(`short:${n.id}`);
+      take(`over:${n.id}`, n.id, short);
+    } else if (whole) take(`over:${n.id}`, n.id, whole);
   }
-  for (const n of plan.nodes) if (n.kind === 'end' && n.lines) take(n.id, n.id, endBox(n, view, s));
+  for (const n of plan.nodes) if (n.kind === 'end' && n.lines) take(n.id, n.id, endBox(n, view, mark, s));
   return out;
 }
 
@@ -108,14 +120,14 @@ export function heldBoxes(plan: Plan, view: LensView, s: number, full: boolean, 
       out.push({ box: said.tag, w: 10 });
       if (said.name) out.push({ box: said.name.box, w: 9 });
       // The value being traced is about as wide as a reading.
-      const at = quiet.has(`over:${n.id}`) && traced !== n.ref ? null : overUnit(n, view, mark, traced === n.ref ? '−00.00 MW' : null, s);
+      const at = quiet.has(`over:${n.id}`) && traced !== n.ref ? null : overUnit(n, view, mark, traced === n.ref ? '−00.00 MW' : null, s, quiet.has(`short:${n.id}`));
       if (at) out.push({ box: { ...at.box, h: n.body.y - at.box.y }, w: 10 });
       const set = setOver(n, mark, at, s);
       if (set) out.push({ box: set.box, w: 10 });
     } else if (n.kind === 'end' && n.lines) {
       out.push({ box: { x: n.side === 'in' ? n.box.x + n.box.w - 8 : n.box.x - 8, y: n.box.y + n.box.h / 2 - 8, w: 16, h: 16 }, w: 8 });
       if (!far && !quiet.has(n.id)) {
-        const b = endBox(n, view, s);
+        const b = endBox(n, view, mark, s);
         out.push({ box: { ...b, h: b.h + 3 * s }, w: 9 });
       }
     } else if (n.kind === 'link') out.push({ box: { ...n.box, h: Math.max(LINK_H, 18 * s) + 14 * s }, w: 9 });
@@ -130,9 +142,15 @@ export function setOver(n: PlanNode, mark: Marks, over: Placed | null, s: number
   return given ? cardAt(givenHere(given), n.body.x + n.body.w / 2, (over?.box.y ?? n.body.y) - 9 * s, s) : null;
 }
 
+/** How the stream of an end differs between two runs, or how many of the several drawn there do. */
+export function endDiffers(streams: SheetStream[], mark: Marks): string | null {
+  const all = streams.flatMap((x) => mark.diff.get(`stream:${x.key}`) ?? []);
+  return !all.length ? null : streams.length === 1 ? inWords(all[0]) : `${all.length} ${all.length === 1 ? 'differs' : 'differ'}`;
+}
+
 /** An end's name with the reading under it. */
-function endBox(n: PlanNode, view: LensView, s: number): Box {
-  const reading = view.lens === 'process' ? '' : (view.pipe(n.streams!, { returns: false, main: false }).label ?? '');
+function endBox(n: PlanNode, view: LensView, mark: Marks, s: number): Box {
+  const reading = endDiffers(n.streams!, mark) ?? (view.lens === 'process' ? '' : (view.pipe(n.streams!, { returns: false, main: false }).label ?? ''));
   const lines = n.lines ?? [];
   const w = Math.max(...lines.map((l) => l.length * CHAR), reading.length * MONO) * s;
   const mid = endMid(n);

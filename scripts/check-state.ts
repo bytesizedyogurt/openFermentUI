@@ -3086,6 +3086,69 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
   check('beside the package’s own run a comparison says what solving again does, and which run leaves it out', own.clear === null && own.list.some((w) => /Solving again moves many readings/.test(w) && /set E1.* back to 48\.0 °C/.test(w)), JSON.stringify(own));
   const twice = limitsOf(compared('assumption', 'assumption'), [input] as never, []);
   check('two runs solved with one input apart are read as that input’s effect', twice.list.length === 0 && /One input differs/.test(twice.clear ?? ''), JSON.stringify(twice));
+
+  // On the plant, heat is told by the way it goes: a column takes steam and gives to water at once, an exchanger between
+  // two streams reaches no utility, and what moved between two runs stands on its unit first.
+  const { heatIn, waysOf } = await import('../src/workspace/heat');
+  const { crowded, endDiffers, overUnit } = await import('../src/workspace/place');
+  const { differences } = await import('../src/workspace/cards');
+  const V = (ref: string, label: string, value: number, unit: string) => ({ ref, label, value, unit });
+  /** A plant of four units in two areas: a column on both utilities, a cooler, an exchanger between streams, a tank that hands its feed on. */
+  const heated = (cooler: number, column: number, feed: number, runId: string | null = 'r') => {
+    const used = (id: string, agent: string, mw: number) => V(`unit:${id}:utility.${agent}`, `${agent === 'steam' ? 'Steam' : 'Cooling water'} used`, mw * MW, 'kJ/hr');
+    const unit = (id: string, area: string, heat: object | null, values: object[], duty: number | null) => ({ id, area, type: 'Placeholder unit', symbol: 'package', heat, values, duty: duty === null ? null : V(`unit:${id}:derived.duty`, 'Heat duty', duty * MW, 'kJ/hr'), costs: { installed: null, purchase: null } });
+    const stream = (key: string, from: string | null, to: string | null, flow: number) => ({ key, name: key, from, to, values: [V(`stream:${key}:massFlow`, 'Mass flow', flow, 'kg/hr')] });
+    return {
+      plant: 'one', configuration: null, title: 'A plant', runId, findings: [], recycles: [], mainRoute: null, results: [],
+      areas: [{ id: 'one', label: 'one', unitIds: ['K1', 'X1'], leading: [] }, { id: 'two', label: 'two', unitIds: ['C1', 'T1'], leading: [] }],
+      units: [
+        unit('K1', 'one', { taken: 30 * MW, given: column * MW, passed: 0 }, [used('K1', 'steam', 30), used('K1', 'water', -column)], 30 - column),
+        unit('X1', 'one', { taken: 0, given: 0, passed: 50 * MW }, [], 50),
+        unit('C1', 'two', { taken: 0, given: cooler * MW, passed: 0 }, [used('C1', 'water', -cooler)], -cooler),
+        unit('T1', 'two', null, [], null),
+      ],
+      streams: [stream('feed', null, 'T1', feed), stream('handed_on', 'T1', 'C1', feed), stream('other', null, 'K1', 7)],
+      loops: [
+        { id: 'steam', kind: 'heating', supplier: null, users: [{ unitId: 'K1', duty: used('K1', 'steam', 30), counted: true, saves: false, returns: true }], load: V('loop:steam:load', 'Load', 30 * MW, 'kJ/hr') },
+        { id: 'water', kind: 'cooling', supplier: null, users: [['K1', column], ['C1', cooler]].map(([id, mw]) => ({ unitId: id, duty: used(id as string, 'water', -(mw as number)), counted: true, saves: false, returns: true })), load: V('loop:water:load', 'Load', (column + cooler) * MW, 'kJ/hr') },
+      ],
+    } as unknown as Sheet;
+  };
+  const [cold, warm] = [heated(20, 5, 100), heated(21.3, 3.7, 90)];
+  const read = (sheet: Sheet) => lensView(sheet, 'duty', 'massFlow', 'plant', null);
+  const over = (id: string) => read(cold).unit(cold.units.find((u) => u.id === id)!);
+  check('a column wears what it takes and what it gives apart, and an exchanger between streams what it passes',
+    over('K1')?.text === '+30.0 −5.00 MW' && over('K1')?.say === 'takes 30.0 MW and gives 5.00 MW' && over('C1')?.text === '−20.0 MW' && over('X1')?.text === '⇄ 50.0 MW' && over('T1') === null, JSON.stringify(['K1', 'C1', 'X1', 'T1'].map(over)));
+  const load = (id: string) => cold.loops.find((l) => l.id === id)!.load!.value as number;
+  const areas = cold.areas.map((a) => heatIn(cold.units.filter((u) => a.unitIds.includes(u.id))));
+  check('what the areas take and give adds up to the loads of the loops, and heat passed between streams is in neither',
+    areas.reduce((n, a) => n + a.taken!, 0) === load('steam') && areas.reduce((n, a) => n + a.given!, 0) === load('water') && read(cold).area(cold.areas[0])?.text === '+30.0 −5.00 MW' && waysOf(areas[0]).length === 2, JSON.stringify(areas));
+  check('a file nothing was run for says its heat is the file’s', /^From this run\./.test(read(cold).note ?? '') && /^From this file\./.test(read(heated(20, 5, 100, null)).note ?? ''));
+
+  const held = both(cold, warm);
+  const marked = (lens: Parameters<typeof diffsOf>[1]) => [...diffsOf(held, lens, 'massFlow', 'plant')].map(([ref, b]) => `${ref} ${b.mark} ${b.text}${b.pair?.of ? ` ${b.pair.of}` : ''}`);
+  check('two offsetting changes of heat are marked first on the plain drawing, each on its unit, and the flows after them',
+    marked('process').slice(0, 2).sort().join('; ') === 'unit:C1 ▲ +1.300 MW cooling; unit:K1 ▼ −1.300 MW cooling' && marked('process').length === 4 && marked('duty').length === 2 && marked('evidence').length === 0, marked('process').join('; '));
+  const lines = (lens: Parameters<typeof movedOn>[1]) => movedOn(held, lens, 'massFlow').map((m) => `${m.ref} ${m.of ?? ''}`.trim());
+  check('the list beside it names the utility of each, and one change along a chain of streams once',
+    lines('process').slice(0, 2).sort().join('; ') === 'unit:C1:utility.water cooling water; unit:K1:utility.water cooling water' && lines('process').slice(2).join() === 'stream:feed and on through handed_on' && lines('evidence').length === 0, lines('process').join('; '));
+
+  // Closed areas and shared ends name what moved inside them; an open drawing shortens a change before it drops one.
+  const marks = marksOf(warm, [], diffsOf(held, 'process', 'massFlow', 'plant'), new Set(), 0, [], 'plant', 'other');
+  const first2 = [...marks.inside].map(([id, x]) => `${id}: ${x.tag} ${x.badge.mark} ${x.badge.text}, ${x.n}`).sort().join('; ');
+  check('a closed area names the largest change inside it and counts the rest', first2 === 'one: K1 ▼ −1.300 MW, 1; two: C1 ▲ +1.300 MW, 2', first2);
+  check('an end that stands for several streams says how many of them differ', endDiffers(warm.streams.filter((x) => !x.from), marks) === '1 differs' && endDiffers(warm.streams.slice(0, 1), marks) === '▼ −10 %' && endDiffers(warm.streams.slice(2), marks) === null, String(endDiffers(warm.streams.slice(0, 1), marks)));
+  const node = (id: string, x: number) => ({ id, kind: 'unit', label: id, lines: [], ref: `unit:${id}`, unit: warm.units.find((u) => u.id === id), body: { x, y: 200, w: 60, h: 50 }, box: { x: x - 10, y: 150, w: 80, h: 130 }, scale: 1 });
+  const room = (gap: number) => {
+    const plan = { nodes: [node('C1', 100), node('K1', 100 + gap), node('T1', 100 + 2 * gap)], pipes: [], route: { nodes: new Set(), pipes: new Set() }, words: 9, w: 800, h: 500 } as unknown as Parameters<typeof crowded>[0];
+    const view = lensView(warm, 'process', 'massFlow', 'plant', null);
+    const out = crowded(plan, view, 2, false, marks, null);
+    return ['C1', 'K1'].map((id) => (out.has(`over:${id}`) ? 'left out' : overUnit(plan.nodes.find((n) => n.id === id)!, view, marks, null, 2, out.has(`short:${id}`))!.card.rows.map((r) => r.map((p) => p.text).join('')).join(' / '))).join(' | ');
+  };
+  check('far off, two moved units say which way their heat goes, and where they stand close one says its change alone before either is left out',
+    room(400) === '▲ +1.300 MW cooling | ▼ −1.300 MW cooling' && room(230) === '▲ +1.300 MW | ▼ −1.300 MW cooling', [room(400), room(230)].join('; '));
+  const ways = differences({ text: '+1.300 MW', tone: 'plain', mark: '▲', pair: { from: '20.00', to: '21.30', bare: '▲ +1.300', of: 'cooling' } }, 'other').map((x) => x.rows.map((r) => r.map((p) => p.text).join('')).join(' / '));
+  check('a change of heat says which way it goes while there is room, and keeps its unit to the last', ways.join(' | ') === '20.00 → 21.30 / ▲ +1.300 MW cooling | ▲ +1.300 MW cooling | ▲ +1.300 MW', ways.join(' | '));
 }
 
 {

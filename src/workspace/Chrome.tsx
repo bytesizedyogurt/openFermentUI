@@ -419,13 +419,13 @@ export function Legend({ view, plan, marks, scale, tight }: { view: LensView; pl
   // A mark is explained where one is drawn: a recycle inside a closed area shows none, and far off no reading stands.
   const s = Math.min(textScale(scale, wordsKeep(plan)), plan.words);
   const far = tooFar(plan, s);
-  const waiting = useMemo(() => !far && crowded(plan, view, s, far, marks, null).size > 0, [plan, view, s, far, marks]);
+  const waiting = useMemo(() => !far && [...crowded(plan, view, s, far, marks, null)].some((k) => !k.startsWith('short:')), [plan, view, s, far, marks]);
   const keys: Entry[] = [
     ...view.keys.filter((k) => (!k.returns || plan.pipes.some((p) => p.returns)) && !(far && k.look === 'mark')),
     ...(!view.loop && plan.pipes.some((p) => p.streams.length > 1) ? [{ look: 'several' as const, text: 'Several streams drawn as one' }] : []),
     ...(plan.nodes.some((n) => n.kind === 'unit' && marks.never.has(n.ref)) ? [{ look: 'finding' as const, text: 'An input no unit can have' }] : plan.nodes.some((n) => n.kind === 'unit' && marks.finding.has(n.ref)) ? [{ look: 'finding' as const, text: 'The format check has a finding' }] : []),
   ];
-  const subject = { process: view.loop ? 'duties, flows and temperatures' : 'mass flow', temperature: 'temperature', flow: 'flow', duty: 'heat duty', cost: 'installed cost', evidence: null }[view.lens];
+  const subject = { process: view.loop ? 'duties, flows and temperatures' : 'heat and mass flows', temperature: 'temperature', flow: 'flow', duty: 'heat', cost: 'installed cost', evidence: null }[view.lens];
   return (
     <div className={cx('of-float px-3 py-1.5', open ? 'w-[230px]' : 'max-w-[230px]')} data-testid="sheet-legend">
       <button type="button" className="w-full flex items-center justify-between gap-3 text-[12px] font-semibold min-h-[24px]" aria-expanded={open} aria-label={`Legend: ${view.title}`} onClick={() => setOpen(!open)}>

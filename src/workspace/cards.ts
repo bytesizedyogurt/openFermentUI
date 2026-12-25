@@ -34,7 +34,7 @@ export function cardAt(card: Card, x: number, foot: number, s: number): Placed {
   return { card, box: { x: x - w / 2, y: foot - h, w, h } };
 }
 
-const LOOK: Record<Badge['tone'], Card['look']> = { in: 'in', out: 'out', plain: 'plain', person: 'plain', measured: 'plain', estimate: 'plain', package: 'quiet', missing: 'quiet' };
+const LOOK: Record<Badge['tone'], Card['look']> = { in: 'in', out: 'out', plain: 'plain', quiet: 'quiet', person: 'plain', measured: 'plain', estimate: 'plain', package: 'quiet', missing: 'quiet' };
 
 /** A badge's words in one line. */
 export const inWords = (b: Badge) => `${b.mark ? `${b.mark} ` : ''}${b.text}`;
@@ -42,14 +42,15 @@ export const reading = (b: Badge): Card => ({ rows: [[{ text: inWords(b) }]], lo
 
 /** The ways to write a difference, the fullest first: both readings with the change under them, the change, and the
  *  change without its unit. `side` is the run on the sheet, whose own reading stands out; the direction is always from
- *  the baseline to the alternative. */
+ *  the baseline to the alternative. A change of heat says which way the heat goes while there is room for it. */
 export function differences(d: Badge, side: 'base' | 'other' | null): Card[] {
   const alone: Card = { rows: [[{ text: inWords(d) }]], look: 'diff' };
   if (!d.pair) return [alone];
-  const { from, to, bare } = d.pair;
+  const { from, to, bare, of } = d.pair;
   const as = (mine: 'base' | 'other'): Span['as'] => (side && side !== mine ? 'quiet' : undefined);
   const both: Span[] = from === to ? [{ text: to }] : [{ text: from, as: as('base') }, { text: ' → ', as: 'quiet' }, { text: to, as: as('other') }];
-  return [{ rows: [both, [{ text: inWords(d), as: 'violet' }]], look: 'diff' }, alone, { rows: [[{ text: bare }]], look: 'diff' }];
+  const whole = `${inWords(d)}${of ? ` ${of}` : ''}`;
+  return [{ rows: [both, [{ text: whole, as: 'violet' }]], look: 'diff' }, ...(of ? [{ rows: [[{ text: whole }]], look: 'diff' as const }] : []), alone, ...(of ? [] : [{ rows: [[{ text: bare }]], look: 'diff' as const }])];
 }
 
 /** What two runs were given differently at one place, the first of them written out. */

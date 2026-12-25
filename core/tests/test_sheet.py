@@ -177,6 +177,19 @@ def test_a_heaters_duty_carries_its_utilitys_efficiency_and_a_coolers_is_its_str
     assert {c.target for c in supplied.contributors} >= {"unit:E2", "unit:K1"}
 
 
+def test_a_units_heat_stands_apart_by_the_way_it_goes(held, toolkit):  # noqa: F811
+    s = {u.id: u.heat for u in sheet.sheet(held, project_id=PROJECT).units}
+    ways = {k: (h.taken, h.given, h.passed) for k, h in s.items() if h is not None}
+    assert ways["E1"] == (1000.0, 0.0, 0.0), "what the steam gives it, before the efficiency takes its part"
+    assert ways["E2"] == (0.0, 50.0, 0.0) and ways["K1"] == (0.0, 70.0, 0.0)
+    assert ways["X1"] == (0.0, 0.0, 300.0), "an exchanger between two streams takes from no utility and gives to none"
+    assert s["W1"] is None, "what a unit supplies to the site is its loop's total"
+    doc = plant()
+    next(u for u in doc["units"] if u["id"] == "K1")["utility_consumption_results"]["steam"] = 400.0
+    both = next(u for u in sheet.sheet(kept(doc), project_id=PROJECT).units if u.id == "K1")
+    assert (both.heat.taken, both.heat.given, both.heat.passed) == (400.0, 70.0, 0.0)
+
+
 def test_an_exchanger_that_does_not_balance_is_given_no_duty(toolkit):  # noqa: F811
     doc = plant()
     next(x for x in doc["streams"] if x["id"] == "cooled")["stream_properties"]["enthalpy_flow"] = 50.0

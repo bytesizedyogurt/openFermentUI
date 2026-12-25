@@ -7,9 +7,9 @@ import { useStore } from '@/store';
 import { href } from '@/router';
 import { compareRuns } from '@/lib/studies';
 import { cx } from '@/components/ui';
-import { plantName, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
+import { plantName, targetOf, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
 import { Reading, Section, Tag, refWords } from './bits';
-import { runName as nameIn } from './Chrome';
+import { LENSES, runName as nameIn } from './Chrome';
 import { differenceOf, limitsOf, movedOn, noEvidence, pairsAt, pairsOf, unmatchedIn, type Difference, type Pair, type Unmatched } from './compare';
 import { NameHere } from './DraftReview';
 import { paired, plural, recorded, showValue } from './format';
@@ -55,7 +55,10 @@ function PairRow({ p, on, onPick, mono, title }: { p: Pair; on?: boolean; onPick
   const inside = (
     <>
       <span className="flex items-baseline justify-between gap-3">
-        <span className={cx('break-words min-w-0', mono && 'font-num')}>{p.label}</span>
+        <span className="break-words min-w-0">
+          <span className={cx(mono && 'font-num')}>{p.label}</span>
+          {p.of && <span className="text-ink-soft"> {p.of}</span>}
+        </span>
         {d.kind === 'moved' && (
           <span className={by} title={`Alternative minus baseline: ${d.exact}`}>
             <span aria-hidden>{d.up ? '▲ ' : '▼ '}</span>
@@ -205,9 +208,11 @@ export function ComparePanel() {
   const loop = same ? s.scope.loop : null;
   const onLoop = useMemo(() => loopChange(c, loop), [c, loop]);
   const moved = useMemo(() => movedOn(c, s.lens, s.basis, loop), [c, s.lens, s.basis, loop]);
-  // The loop's own arithmetic lists the branches by their duty, so the list under it is for the other readings.
-  const listed = same && !(onLoop && ['process', 'duty', 'evidence'].includes(s.lens));
-  const lensWords = s.lens === 'cost' ? 'installed cost' : s.lens === 'duty' ? 'heat duty' : s.lens === 'temperature' ? 'temperature' : 'flow';
+  // The loop's own arithmetic lists the branches by their duty, so the list under it is for the other readings. Where the
+  // inputs came from is told by the inputs themselves.
+  const listed = same && s.lens !== 'evidence' && !(onLoop && ['process', 'duty'].includes(s.lens));
+  const lensWords = s.lens === 'cost' ? 'installed cost' : s.lens === 'duty' ? 'heat' : s.lens === 'temperature' ? 'temperature' : loop || s.lens === 'flow' ? 'flow' : 'heat or flow';
+  const elsewhere = useMemo(() => (listed && !moved.length ? LENSES.filter((l) => l.id !== s.lens).map((l) => ({ ...l, n: movedOn(c, l.id, s.basis, loop).length })).filter((l) => l.n) : []), [listed, moved, c, s.lens, s.basis, loop]);
   const at = moved.findIndex((m) => m.ref === c.step);
   const go = (n: number) => {
     const m = moved[(n + moved.length) % moved.length];
@@ -236,7 +241,7 @@ export function ComparePanel() {
   const spot = useRef<HTMLDivElement>(null);
   const first = useRef(s.sel);
   useEffect(() => {
-    if (s.sel !== first.current && s.sel !== useSheet.getState().compare?.step) spot.current?.scrollIntoView({ block: 'nearest' });
+    if (s.sel !== first.current && s.sel !== targetOf(useSheet.getState().compare?.step)) spot.current?.scrollIntoView({ block: 'nearest' });
     first.current = s.sel;
   }, [s.sel]);
 
@@ -396,9 +401,20 @@ export function ComparePanel() {
           <p className="text-[12px] leading-[17px] text-ink-soft mt-1.5">Each change is the alternative minus the baseline, with its share of the baseline. A heat duty and the heat of a utility are compared by their size. Values within one part in a hundred thousand count as the same.</p>
         </Section>
         {listed && (
-          <Section title={`Where the ${lensWords} moved`} count={moved.length}>
+          <Section title={`Where ${lensWords.replace(' or ', ' and ')} moved`} count={moved.length}>
             {moved.length === 0 ? (
-              <p className="text-[13px] text-ink-soft">No recorded {lensWords} differs. Another lens over the drawing may show a difference.</p>
+              <div className="text-[13px] leading-[19px] text-ink-soft">
+                <p>{`No recorded ${lensWords} differs${elsewhere.length ? ', and these readings do:' : ', and no other lens holds a difference.'}`}</p>
+                {elsewhere.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-1.5">
+                    {elsewhere.map((l) => (
+                      <button key={l.id} type="button" className="btn btn-sm min-h-7" title={`Show the ${l.label} lens`} onClick={() => s.set({ lens: l.id })}>
+                        <l.icon size={13} aria-hidden /> {l.label}, {l.n} moved
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             ) : (
               <>
                 <div className="flex items-center gap-1.5 mb-1">

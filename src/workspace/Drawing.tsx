@@ -6,7 +6,7 @@ import { cardAt, givenHere, type Placed } from './cards';
 import { Equipment, EquipmentNozzles } from './Equipment';
 import { plural } from './format';
 import { longestRun, pathOf, type Box, type Pt } from './layout';
-import type { Badge, LensView } from './lens';
+import type { LensView } from './lens';
 import type { Marks } from './marks';
 import { arrowSize, drawnWidth, endMid, overUnit, pickOf, setOver, unitWords, type Callout, type Label } from './place';
 import type { UnitSaid } from './loopSays';
@@ -142,6 +142,8 @@ interface UnitProps {
   far: boolean;
   /** Its reading alone would. */
   mute: boolean;
+  /** How it differs between two runs stands in the fewest words. */
+  short: boolean;
   /** Named whatever the distance: selected, pointed at or lit. */
   named: boolean;
   /** The value being traced, over the unit it belongs to. */
@@ -153,7 +155,7 @@ interface UnitProps {
   numbered?: number;
 }
 
-export const UnitNode = memo(function UnitNode({ node, view, s, detail, dim, violet, mark, far, mute, named, lead, ports, onLoop, numbered = 0 }: UnitProps) {
+export const UnitNode = memo(function UnitNode({ node, view, s, detail, dim, violet, mark, far, mute, short, named, lead, ports, onLoop, numbered = 0 }: UnitProps) {
   const u = node.unit!;
   const { body } = node;
   const k = node.scale ?? 1;
@@ -161,7 +163,7 @@ export const UnitNode = memo(function UnitNode({ node, view, s, detail, dim, vio
   const name = onLoop ? onLoop.name : own.name && { ...own.name, quiet: [] };
   const { tag } = onLoop ?? own;
   const said = !!onLoop || !far || named || violet;
-  const card = onLoop ? onLoop.card : mute && !named && !violet && !lead ? null : overUnit(node, view, mark, lead, s);
+  const card = onLoop ? onLoop.card : mute && !named && !violet && !lead ? null : overUnit(node, view, mark, lead, s, short);
   const set = onLoop ? onLoop.set : setOver(node, mark, card, s);
   // Marks flank the tag, and stay small beside the equipment from far off.
   const near = Math.min(s, 1.8);
@@ -217,14 +219,17 @@ export const PinMark = ({ x, y, s }: { x: number; y: number; s: number }) => <pa
 export const AreaNode = memo(function AreaNode({ node, view, s, dim, violet, mark, onOpen }: Pick<UnitProps, 'node' | 'view' | 's' | 'dim' | 'violet' | 'mark'> & { onOpen: boolean }) {
   const a = node.area!;
   const { box } = node;
-  const badge = view.area(a);
   const drafted = a.unitIds.some((u) => mark.draft.has(`unit:${u}`));
-  const differ = a.unitIds.filter((u) => mark.diff.has(`unit:${u}`)).length;
   const set = a.unitIds.reduce((n, u) => n + (mark.set.get(`unit:${u}`)?.length ?? 0), 0);
   const [left, wide] = [box.x + 18, box.w - 36];
   // The title keeps clear of the arrow that opens the area.
   const title = Math.min(15 * s, (wide - 26 * s) / (a.label.length * 0.55));
-  const sub = badge && differ ? Math.min(12 * s, wide / ((badge.text.length + 14) * 0.54)) : 12 * s;
+  // Two runs beside each other are read for what moved: the first of it by name, and how much more there is where that fits.
+  const moved = mark.inside.get(a.id);
+  const first = moved ? `${moved.badge.mark ? `${moved.badge.mark} ` : ''}${moved.tag} ${moved.badge.text}` : '';
+  const more = moved && moved.n > 1 ? `, ${moved.n - 1} more` : '';
+  const room = wide / (12 * s * 0.54);
+  const badge = moved ? null : view.area(a);
   const btn = 26 * s;
   return (
     <g className={cx('of-area', dim && 'of-dim', violet && 'of-violet')} data-pick={node.ref} data-enter={a.id} data-testid="sheet-area" data-area={a.id}>
@@ -248,9 +253,8 @@ export const AreaNode = memo(function AreaNode({ node, view, s, dim, violet, mar
       <text className="of-area-title" x={left} y={box.y + 13 + 13 * s} fontSize={title}>
         {a.label}
       </text>
-      <text className="of-area-sub" x={left} y={box.y + 13 + 30 * s} fontSize={sub}>
-        {badge ? <tspan className="of-strong">{`${badge.mark ? `${badge.mark} ` : ''}${badge.text}`}</tspan> : differ ? null : plural(a.unitIds.length, 'unit')}
-        {differ > 0 && <tspan className="of-differ">{`${badge ? ', ' : ''}${differ} ${differ === 1 ? 'differs' : 'differ'}`}</tspan>}
+      <text className="of-area-sub" x={left} y={box.y + 13 + 30 * s} fontSize={12 * s * Math.min(1, room / (first.length || 1))}>
+        {moved ? <tspan className="of-differ">{first.length + more.length <= room ? first + more : first}</tspan> : badge ? <tspan className="of-strong">{`${badge.mark ? `${badge.mark} ` : ''}${badge.text}`}</tspan> : plural(a.unitIds.length, 'unit')}
       </text>
       {badge?.share !== undefined && <rect className="of-badge-track" x={left} y={box.y + 13 + 36 * s} width={wide} height={3.5 * s} rx={1.7 * s} />}
       {badge?.share !== undefined && <rect className="of-badge-bar" x={left} y={box.y + 13 + 36 * s} width={Math.max(1.5 * s, wide * badge.share)} height={3.5 * s} rx={1.7 * s} />}
@@ -268,7 +272,7 @@ export const AreaNode = memo(function AreaNode({ node, view, s, dim, violet, mar
   );
 });
 
-export const EndNode = memo(function EndNode({ node, s, dim, far, reading, diff }: { node: PlanNode; s: number; dim: boolean; far: boolean; reading: string | null; diff?: Badge }) {
+export const EndNode = memo(function EndNode({ node, s, dim, far, reading, diff }: { node: PlanNode; s: number; dim: boolean; far: boolean; reading: string | null; diff: string | null }) {
   const { box } = node;
   const incoming = node.side === 'in';
   const one = node.streams?.length === 1;
@@ -318,7 +322,7 @@ export const EndNode = memo(function EndNode({ node, s, dim, far, reading, diff 
           ))}
           {(diff || reading) && (
             <tspan className={diff ? 'of-differ' : 'of-end-reading'} x={x} dy={LEADING * s}>
-              {diff ? `${diff.mark} ${diff.text}` : reading}
+              {diff ?? reading}
             </tspan>
           )}
         </text>

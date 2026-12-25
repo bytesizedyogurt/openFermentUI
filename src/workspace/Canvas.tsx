@@ -20,7 +20,7 @@ import { LoopWords, NoSupplier } from './LoopLayer';
 import { sayLoop, wordInk, type LoopSaid } from './loopSays';
 import { samePlant, type Marks } from './marks';
 import { OverviewMap } from './OverviewMap';
-import { alongLeader, crowded, heldBoxes, labelBox, lineFor, nearestPipe, overlap, pickOf, placeCallouts, placeChips, placeLabels, type Label, type PipeChip } from './place';
+import { alongLeader, crowded, endDiffers, heldBoxes, labelBox, lineFor, nearestPipe, overlap, pickOf, placeCallouts, placeChips, placeLabels, type Label, type PipeChip } from './place';
 import { FRAME_PAD, boundsOf, nodeFor, pipeFor, type Plan, type PlanNode, type PlanPipe } from './plan';
 import { useSheet, type Camera } from './state';
 import { pastTheEnd } from './scale/edge';
@@ -669,9 +669,9 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
           {plan.loop && <NoSupplier scene={plan.loop} s={s} />}
           {plan.nodes.map((n) => {
             const dim = !nodeLit(n);
-            if (n.kind === 'unit') return <UnitNode key={n.id} node={n} view={view} s={s} detail={detail} dim={dim} violet={violet.nodes.has(n.ref) || (violetSel && st.sel === n.ref)} mark={marks} far={far || laid.quiet.has(n.id)} mute={laid.quiet.has(`over:${n.id}`)} lead={st.trace && st.trace.target === n.ref ? words(showValue(st.trace, st.units)) : null} ports={ports.get(n.id)} onLoop={laid.loop?.units.get(n.id)} numbered={laid.callouts.find((c) => c.on === n.id)?.box.w} named={st.sel === n.ref || st.hover === n.ref || ends.includes(n) || (lit.on && !dim)} />;
+            if (n.kind === 'unit') return <UnitNode key={n.id} node={n} view={view} s={s} detail={detail} dim={dim} violet={violet.nodes.has(n.ref) || (violetSel && st.sel === n.ref)} mark={marks} far={far || laid.quiet.has(n.id)} mute={laid.quiet.has(`over:${n.id}`)} short={laid.quiet.has(`short:${n.id}`)} lead={st.trace && st.trace.target === n.ref ? words(showValue(st.trace, st.units)) : null} ports={ports.get(n.id)} onLoop={laid.loop?.units.get(n.id)} numbered={laid.callouts.find((c) => c.on === n.id)?.box.w} named={st.sel === n.ref || st.hover === n.ref || ends.includes(n) || (lit.on && !dim)} />;
             if (n.kind === 'area') return <AreaNode key={n.id} node={n} view={view} s={s} dim={dim} violet={n.area!.unitIds.some((u) => violet.nodes.has(`unit:${u}`))} mark={marks} onOpen={st.tool === 'pick'} />;
-            return <EndNode key={n.id} node={n} s={s} dim={dim} far={far || (laid.quiet.has(n.id) && st.hover !== n.ref && st.sel !== n.ref)} reading={n.kind === 'end' && view.lens !== 'process' ? view.pipe(n.streams!, { returns: false, main: false }).label : null} diff={n.kind === 'end' && n.streams!.length === 1 ? marks.diff.get(`stream:${n.streams![0].key}`) : undefined} />;
+            return <EndNode key={n.id} node={n} s={s} dim={dim} far={far || (laid.quiet.has(n.id) && st.hover !== n.ref && st.sel !== n.ref)} reading={n.kind === 'end' && view.lens !== 'process' ? view.pipe(n.streams!, { returns: false, main: false }).label : null} diff={n.kind === 'end' ? endDiffers(n.streams!, marks) : null} />;
           })}
           {laid.loop?.words.map((w) => (
             <LoopWords key={w.key} word={w} s={s} ink={wordInk(w, view)} on={!!w.ref && st.value === w.ref} hover={!!w.ref && st.hover === w.ref} dim={lit.on && !(w.ref?.startsWith('unit:') ? lit.units.has(w.ref) : lit.all)} pinned={!!w.ref && w.kind !== 'moved' && marks.pinned.has(w.ref)} />

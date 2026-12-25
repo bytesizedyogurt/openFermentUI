@@ -3,7 +3,8 @@
 // of its own, missing.
 import { streamValue, type FlowsheetSheet, type SheetArea, type SheetStream, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
-import { brief, num, show, words, type Units } from './format';
+import { brief, num, show, showLike, words, type Units } from './format';
+import { heatIn, waysOf, WAYS, type Heat } from './heat';
 import { onALoop } from './loopLens';
 import type { PlanPipe } from './plan';
 import type { FlowBasis, Lens } from './state';
@@ -18,13 +19,15 @@ export interface PipeLook {
 }
 export interface Badge {
   text: string;
-  tone: 'in' | 'out' | 'plain' | 'person' | 'measured' | 'estimate' | 'package' | 'missing';
+  tone: 'in' | 'out' | 'plain' | 'quiet' | 'person' | 'measured' | 'estimate' | 'package' | 'missing';
   /** A symbol said beside the words, so the meaning stands without colour. */
   mark?: string;
+  /** The same for a person who hears the drawing, where signs stand for words. */
+  say?: string;
   /** Of the largest in the record, for a bar. */
   share?: number;
-  /** Both readings of a difference, the baseline's first, and the change without its unit. */
-  pair?: { from: string; to: string; bare: string };
+  /** Both readings of a difference, the baseline's first, the change without its unit, and what the amount is of where the drawing leaves that open. */
+  pair?: { from: string; to: string; bare: string; of?: string };
 }
 export interface Key {
   look: 'line' | 'band' | 'width' | 'mark' | 'dash';
@@ -70,7 +73,7 @@ export function lensesOf(sheet: FlowsheetSheet, report: RunReport | null): Recor
     process: null,
     temperature: has('temperature') ? null : 'The record states no stream temperature.',
     flow: has('massFlow') || has('molarFlow') || has('volumetricFlow') ? null : 'The record states no stream flow.',
-    duty: sheet.units.some((u) => typeof u.duty?.value === 'number' && u.duty.value !== 0) ? null : 'The record states no heat duty for its units.',
+    duty: sheet.units.some((u) => waysOf(u.heat).length) ? null : 'The record states no heat duty for its units.',
     cost: sheet.units.some((u) => typeof u.costs.installed?.value === 'number') ? null : 'The record ties no cost to its equipment.',
     evidence: report?.parameters ? null : sheet.runId ? 'This run lists no inputs with their origins.' : 'No run stands behind this record, so it lists no inputs with their origins.',
   };
@@ -186,36 +189,34 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
     };
   }
   if (lens === 'duty') {
-    const max = Math.max(...sheet.units.map((u) => Math.abs(typeof u.duty?.value === 'number' ? u.duty.value : 0)), 1e-9);
-    const badge = (u: SheetUnit): Badge | null => {
-      const d = u.duty;
-      if (!d || typeof d.value !== 'number' || Math.abs(d.value) < max * 1e-6) return null;
-      const s = show(Math.abs(d.value), d.unit, units);
-      return { text: `${num(Number(s.text.replace(/,/g, '')), 3)} ${s.unit}`, tone: d.value > 0 ? 'in' : 'out', mark: d.value > 0 ? '+' : '−', share: Math.abs(d.value) / max };
+    const whole = (h: Heat | null | undefined) => (h ? h.taken + h.given + h.passed : 0);
+    const most = Math.max(...sheet.units.map((u) => whole(u.heat)), 1e-9);
+    // Every figure stands in the unit that suits the largest, so two units' heat can be set beside each other.
+    const read = (h: Partial<Heat> | null | undefined, one: Badge['tone'] | null): Badge | null => {
+      const ways = waysOf(h, most * 1e-6).map((x) => ({ ...x, at: showLike(x.size, most, 'kJ/hr', units, 3) }));
+      if (!ways.length) return null;
+      const alike = ways.every((x) => x.at.unit === ways[0].at.unit);
+      return {
+        text: alike ? `${ways.map((x) => `${WAYS[x.way].sign}${x.at.text}`).join(' ')} ${ways[0].at.unit}` : ways.map((x) => `${WAYS[x.way].sign}${words(x.at)}`).join(' '),
+        say: ways.map((x) => `${WAYS[x.way].does} ${words(x.at)}`).join(' and '),
+        tone: one ?? (ways.length > 1 ? 'plain' : ({ taken: 'in', given: 'out', passed: 'quiet' } as const)[ways[0].way]),
+      };
     };
     return {
       lens,
       title: 'Heat duty',
       pipe: (streams, st) => ({ ...plainPipe(streams, st), colour: QUIET, label: null }),
-      unit: badge,
-      area: (a) => {
-        const vals = sheet.units.filter((u) => a.unitIds.includes(u.id)).flatMap((u) => (typeof u.duty?.value === 'number' ? [u.duty] : []));
-        const sum = (sign: 1 | -1) => vals.reduce((n, d) => n + Math.max(0, sign * (d.value as number)), 0);
-        const [i, o] = [sum(1), sum(-1)];
-        if (i + o < max * 1e-6) return null;
-        const unit = vals[0].unit;
-        // Both figures stand on one line of a card, in the unit of the larger.
-        const top = Math.max(i, o);
-        const whole = show(top, unit, units);
-        const part = (n: number) => num((n / top) * Number(whole.text.replace(/,/g, '')), 3);
-        const parts = [i > 0 ? `+${part(i)}` : '', o > 0 ? `−${part(o)}` : ''].filter(Boolean);
-        return { text: `${parts.join(' ')} ${whole.unit}`, tone: 'plain' };
+      unit: (u) => {
+        const b = read(u.heat, null);
+        return b && { ...b, share: whole(u.heat) / most };
       },
+      area: (a) => read(heatIn(sheet.units.filter((u) => a.unitIds.includes(u.id))), 'plain'),
       keys: [
-        { look: 'mark', colour: RETURN, mark: '+', text: 'Heat added to the process' },
-        { look: 'mark', colour: PIPE, mark: '−', text: 'Heat removed from it' },
+        { look: 'mark', colour: RETURN, mark: '+', text: 'Taken from a heating utility' },
+        { look: 'mark', colour: PIPE, mark: '−', text: 'Given to a cooling utility' },
+        ...(sheet.units.some((u) => u.heat?.passed) ? [{ look: 'mark' as const, colour: 'rgb(var(--ink-soft))', mark: '⇄', text: 'Passed between process streams' }] : []),
       ],
-      note: 'From this run. A closed area adds what its units take and give, apart. A unit that states no duty has no mark.',
+      note: `${sheet.runId ? 'From this run.' : 'From this file.'} An area adds what its units take and what they give, apart. Bar: a unit’s heat against the most any unit has.`,
     };
   }
   if (lens === 'cost') {

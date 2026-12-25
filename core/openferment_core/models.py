@@ -4415,12 +4415,26 @@ class SheetCosts(BaseModel):
     purchase: SheetValue | None = None
 
 
+class UnitHeat(BaseModel):
+    """The heat a unit exchanges, in kJ/hr, each way by itself and none of
+    them negative: `taken` from the agents that heat it, `given` to the
+    agents that cool it, and `passed` from one process stream to another
+    with no agent between them. An agent the unit supplies to the site counts
+    in none of the three."""
+
+    taken: float = 0.0
+    given: float = 0.0
+    passed: float = 0.0
+
+
 class SheetUnit(BaseModel):
     """A unit operation with every value the file states for it. `findings`
     are indexes into the sheet's findings; `connected` is false for a unit
     no stream touches. `duty` is the heat added to the process, positive
-    when heat goes in; its note says how it was read. `note` says what an id
-    the file gives to two units leaves unknown of this one."""
+    when heat goes in; its note says how it was read. `heat` is what its
+    utilities bring and take, apart, and null for a unit that exchanges
+    none. `note` says what an id the file gives to two units leaves unknown
+    of this one."""
 
     id: str
     type: str
@@ -4432,6 +4446,7 @@ class SheetUnit(BaseModel):
     thermo: list[SheetFact] = Field(default_factory=list)
     costs: SheetCosts = Field(default_factory=SheetCosts)
     duty: SheetValue | None = None
+    heat: UnitHeat | None = None
     connected: bool = True
     note: str | None = None
     findings: list[int] = Field(default_factory=list)

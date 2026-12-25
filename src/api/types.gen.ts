@@ -9373,8 +9373,10 @@ export interface components {
          * @description A unit operation with every value the file states for it. `findings`
          *     are indexes into the sheet's findings; `connected` is false for a unit
          *     no stream touches. `duty` is the heat added to the process, positive
-         *     when heat goes in; its note says how it was read. `note` says what an id
-         *     the file gives to two units leaves unknown of this one.
+         *     when heat goes in; its note says how it was read. `heat` is what its
+         *     utilities bring and take, apart, and null for a unit that exchanges
+         *     none. `note` says what an id the file gives to two units leaves unknown
+         *     of this one.
          */
         SheetUnit: {
             /** Area */
@@ -9388,6 +9390,7 @@ export interface components {
             duty: components["schemas"]["SheetValue"] | null;
             /** Findings */
             findings: number[];
+            heat: components["schemas"]["UnitHeat"] | null;
             /** Id */
             id: string;
             /** Method */
@@ -10890,6 +10893,31 @@ export interface components {
             readFrom: string;
             /** Value */
             value: number | string | null;
+        };
+        /**
+         * UnitHeat
+         * @description The heat a unit exchanges, in kJ/hr, each way by itself and none of
+         *     them negative: `taken` from the agents that heat it, `given` to the
+         *     agents that cool it, and `passed` from one process stream to another
+         *     with no agent between them. An agent the unit supplies to the site counts
+         *     in none of the three.
+         */
+        UnitHeat: {
+            /**
+             * Given
+             * @default 0
+             */
+            given: number;
+            /**
+             * Passed
+             * @default 0
+             */
+            passed: number;
+            /**
+             * Taken
+             * @default 0
+             */
+            taken: number;
         };
         /**
          * UnitNeed

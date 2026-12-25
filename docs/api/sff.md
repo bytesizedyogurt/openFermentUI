@@ -135,7 +135,12 @@ wrote (`docs/api/runs.md`, Design inputs); `unitBasis` says which of the two a u
 - **Units.** Each has its symbol, its area, its values with their units, its reactions, its cost
   totals and, where the record says it, its `duty`: the heat added to the process, positive when
   heat goes in, with a note saying how it was read. A unit whose own streams deny that its
-  utilities' heat reaches the process is given no duty. Where the file gives one id to two units, the
+  utilities' heat reaches the process is given no duty. Its `heat` tells the same heat by the way it goes, in kJ/hr and
+  each without a sign: `taken` from the heating utilities, `given` to the cooling ones, and `passed` between process
+  streams where no utility is on the unit (what a heat exchanger network spares, or the duty of an exchanger with a
+  stream on either side). A column takes and gives at once, so its `duty` is what is left of the two. What the units take
+  adds up to the loads of the heating loops, and what they give to those of the cooling loops with the users the loads leave
+  out; `passed` is in neither. Where the file gives one id to two units, the
   second is `<id>#2`, both have a `note`, and the streams, which say the id alone, stand on the first:
   each unit's utilities, costs and values are its own, no parameter sets either, and no stream confirms them.
 - **Areas** come from the hundreds of the unit ids (`Area 400`), a unit with no such number

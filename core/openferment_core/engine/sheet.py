@@ -39,7 +39,7 @@ from ..db import models as t
 from ..db import rows
 from ..models import (Artifact, EngineRun, FlowsheetSheet, Influence, ParameterSpec, ParameterValue, ProbeResult, SFFFlowsheet,
                       SheetArea, SheetComponent, SheetCosts, SheetFact, SheetFinding, SheetFraction, SheetReaction,
-                      SheetRecycle, SheetRoute, SheetStream, SheetUnit, SheetValue, UnitBasis, ValueTrace)
+                      SheetRecycle, SheetRoute, SheetStream, SheetUnit, SheetValue, UnitBasis, UnitHeat, ValueTrace)
 from ..workers import design_inputs
 from . import library, sff
 from .sheet_symbols import symbol_of
@@ -606,6 +606,18 @@ def _settle_heat(read: Read, u: Unit) -> None:
             (u.supplies.add if q and (q < 0) == read.heating(agent) else u.supplies.discard)(agent)
 
 
+def _heat_of(read: Read, u: Unit, duty: float | None) -> UnitHeat | None:
+    """What a unit takes from the agents that heat it, gives to the ones that cool it, and passes between streams.
+
+    A network's exchangers pass what they save: the cooling water it spares is that heat, and the steam it spares is
+    that heat over the steam's transfer efficiency (hensmith/_heat_exchanger_network.py), so the cooling is read first."""
+    own = [q for agent, q in u.heat.items() if agent not in u.supplies and agent not in u.saves]
+    saved = {hot: math.fsum(abs(u.heat[a]) for a in u.saves if read.heating(a) is hot) for hot in (False, True)}
+    got = UnitHeat(taken=math.fsum(q for q in own if q > 0), given=math.fsum(-q for q in own if q < 0),
+                   passed=saved[False] or saved[True] or (abs(duty) if duty is not None and not any(u.heat.values()) else 0.0))
+    return got if got.taken or got.given or got.passed else None
+
+
 def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art: Artifact | None) -> Read:
     from . import runs
 
@@ -814,6 +826,7 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
         duty = duty_of(read, uid)
         if duty is not None:
             docs[uid].duty = value(f"unit:{uid}:derived.duty", "Heat duty", duty.value, "kJ/hr", "derived", duty.note)
+        docs[uid].heat = _heat_of(read, u, duty.value if duty is not None else None)
         docs[uid].symbol = symbol_of(u.cls, docs[uid].type, set(_dict(u.raw.get("purchase_costs"))),
                                      duty.value if duty is not None else None,
                                      [read.streams[k].phases for k in u.ins], [read.streams[k].phases for k in u.outs])

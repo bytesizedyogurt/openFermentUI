@@ -1,8 +1,9 @@
 // What two runs say against each other: how one reading moved, what can be set side by side, and what limits a
 // conclusion. Every difference is the alternative minus the baseline, worked out from the two records for reading.
-import { isImpossible, loopOf, plantName, streamName, streamRef, unitRef, type FlowsheetSheet, type SheetUnit, type SheetValue } from '@/lib/sheet';
+import { isImpossible, loopOf, plantName, streamName, streamRef, unitRef, type FlowsheetSheet, type SheetStream, type SheetUnit, type SheetValue } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
 import { isDifference, num, plural, prettyUnit, show, showChange, words, type Units } from './format';
+import { agentOf, heatsOf, mostHeat } from './heat';
 import { inputName, inputWords, setValues } from './inputs';
 import { changed } from './loopCompare';
 import { dutySizes, samePlant } from './marks';
@@ -16,6 +17,8 @@ export interface Pair {
   b: SheetValue | null;
   /** A duty left over once a unit's heating and its cooling are set against each other. */
   net?: boolean;
+  /** What the label's thing is read for, or where its change goes on to. */
+  of?: string;
 }
 
 export type Difference =
@@ -102,32 +105,66 @@ function readingsAt(sheet: FlowsheetSheet, ref: string): SheetValue[] {
 export interface Moved extends Pair {
   size: number;
 }
-/** What moved on the drawing under the lens in hand, the largest first: over a loop, what its branches carry. */
+/** What moved on the drawing under the lens in hand, the largest first: over a loop, what its branches carry. The plain
+ *  drawing lists the heat that moved and then the flows. */
 export function movedOn({ base, other }: Pick<Comparison, 'base' | 'other'>, lens: Lens, basis: FlowBasis, loop?: string | null): Moved[] {
-  if (!samePlant({ base, other })) return [];
-  if (loop && lens !== 'cost') return lens === 'evidence' ? [] : movedOnLoop({ base, other }, loop, lens);
+  if (!samePlant({ base, other }) || lens === 'evidence') return [];
+  if (loop && lens !== 'cost') return movedOnLoop({ base, other }, loop, lens);
+  if (lens === 'cost') return costMoved(base, other, loop);
+  if (lens === 'duty') return heatMovedAt(base, other);
+  if (lens === 'temperature') return streamsMoved(base, other, 'temperature');
+  if (lens === 'flow') return streamsMoved(base, other, basis);
+  return [...heatMovedAt(base, other), ...streamsMoved(base, other, 'massFlow')];
+}
+
+const larger = (p: Moved, q: Moved) => q.size - p.size;
+function pairOf(ref: string, label: string, a: SheetValue | null | undefined, b: SheetValue | null | undefined): Moved[] {
+  return typeof a?.value === 'number' && typeof b?.value === 'number' && a.unit === b.unit && changed(a.value, b.value) ? [{ ref, label, a, b, size: Math.abs(b.value - a.value) }] : [];
+}
+
+function costMoved(base: FlowsheetSheet, other: FlowsheetSheet, loop?: string | null): Moved[] {
   const on = loop ? new Set([base, other].flatMap((x) => loopOf(x, loop)).flatMap((l) => (l ? [l.supplier, ...l.users.map((u) => u.unitId)] : []))) : null;
-  const out: Moved[] = [];
-  const add = (ref: string, label: string, a: SheetValue | null | undefined, b: SheetValue | null | undefined, net = false) => {
-    if (typeof a?.value === 'number' && typeof b?.value === 'number' && a.unit === b.unit && changed(a.value, b.value)) out.push({ ref, label, a, b, size: Math.abs(b.value - a.value), ...(net ? { net } : {}) });
-  };
-  if (lens === 'cost' || lens === 'duty') {
-    const theirs = new Map(other.units.map((u) => [u.id, u]));
-    for (const u of base.units) {
-      if (on && !on.has(u.id)) continue;
+  const theirs = new Map(other.units.map((u) => [u.id, u]));
+  return base.units.filter((u) => !on || on.has(u.id)).flatMap((u) => pairOf(unitRef(u.id), u.id, u.costs.installed, theirs.get(u.id)?.costs.installed)).sort(larger);
+}
+
+/** The heat each unit takes from or gives to a utility, by the value the record writes for it. One that a run is without counts whole. */
+function heatMovedAt(base: FlowsheetSheet, other: FlowsheetSheet): Moved[] {
+  const [theirs, least] = [new Map(other.units.map((u) => [u.id, u])), mostHeat(base, other) * 1e-6];
+  const size = (v: SheetValue | null) => (typeof v?.value === 'number' ? Math.abs(v.value) * inKJ(v.unit) : 0);
+  return base.units
+    .flatMap((u) => {
       const w = theirs.get(u.id);
-      if (lens === 'cost') add(unitRef(u.id), u.id, u.costs.installed, w?.costs.installed);
-      else add(unitRef(u.id), u.id, u.duty, w?.duty, netOf(u));
+      return w ? pairsOf(heatsOf(base, u), heatsOf(other, w)).map((p) => ({ ...p, label: u.id, of: agentOf((p.a ?? p.b)!), size: Math.abs(size(p.b) - size(p.a)) })) : [];
+    })
+    .filter((p) => Math.max(size(p.a), size(p.b)) > least && changed(size(p.a), size(p.b)))
+    .sort(larger);
+}
+/** What one of a heat's unit is worth in kJ/hr. */
+const inKJ = (unit: string) => ({ k: 1, M: 1e3, G: 1e6 })[unit.charAt(0)] ?? 1;
+
+/** The streams that carry another amount or stand at another temperature. One change that a unit hands on whole, as a tank
+ *  does its feed's, is one line, at the stream that is met first. */
+function streamsMoved(base: FlowsheetSheet, other: FlowsheetSheet, field: string): Moved[] {
+  const theirs = new Map(other.streams.map((x) => [x.key, x]));
+  const read = (x: SheetStream | undefined) => x?.values.find((v) => v.ref === `stream:${x.key}:${field}`);
+  const rows = base.streams.flatMap((x) => pairOf(streamRef(x.key), streamName(x), read(x), read(theirs.get(x.key))).map((m) => ({ ...m, x, by: Number(m.b!.value) - Number(m.a!.value) })));
+  type Row = (typeof rows)[number];
+  const before = (r: Row) => rows.find((p) => p !== r && !!r.x.from && p.x.to === r.x.from && Math.abs(p.by - r.by) <= 1e-6 * Math.abs(r.by));
+  const first = (r: Row): Row => {
+    const seen = [r];
+    for (let p = before(r); p; p = before(p)) {
+      if (seen.includes(p)) return seen.reduce((a, b) => (rows.indexOf(a) < rows.indexOf(b) ? a : b));
+      seen.push(p);
     }
-  } else {
-    const field = lens === 'temperature' ? 'temperature' : lens === 'flow' ? basis : 'massFlow';
-    const theirs = new Map(other.streams.map((x) => [x.key, x]));
-    for (const x of base.streams) {
-      const at = `stream:${x.key}:${field}`;
-      add(streamRef(x.key), streamName(x), x.values.find((v) => v.ref === at), theirs.get(x.key)?.values.find((v) => v.ref === at));
-    }
+    return seen[seen.length - 1];
+  };
+  const chains = new Map<Row, string[]>();
+  for (const r of rows) {
+    const f = first(r);
+    chains.set(f, [...(chains.get(f) ?? []), ...(f === r ? [] : [r.label])]);
   }
-  return out.sort((p, q) => q.size - p.size);
+  return [...chains].map(([{ x: _x, by: _by, ...m }, on]) => ({ ...m, ...(on.length ? { of: `and on through ${on.length > 3 ? `${on.slice(0, 2).join(', ')} and ${on.length - 2} more` : on.join(', ')}` } : {}) })).sort(larger);
 }
 
 /** The branches of a loop that differ, by the reading their units wear under the lens. One that a run lacks counts whole. */

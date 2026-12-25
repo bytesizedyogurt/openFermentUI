@@ -324,6 +324,7 @@ def test_what_heat_integration_saves_is_taken_off_the_load_and_supplies_nothing(
     s = sheet.sheet(rid, project_id=PROJECT)
     network = next(u for u in s.units if u.id == "HX9")
     assert network.duty is None and {v.label for v in network.values if ":utility." in v.ref} == {"Cooling water saved by heat integration", "Steam saved by heat integration"}
+    assert (network.heat.taken, network.heat.given, network.heat.passed) == (0.0, 0.0, 20.0), "its exchangers pass what they spare the cooling water"
     got = loops(rid)
     cold, hot = got["cooling_water"], got["steam"]
     assert (cold.supplier, cold.closes, cold.load.value) == ("W1", True, 100.0) and (hot.supplier, hot.closes, hot.load.value) == ("BT9", True, 960.0)

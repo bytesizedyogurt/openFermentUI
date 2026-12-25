@@ -37,7 +37,8 @@ cd core && uv run --frozen --all-extras uvicorn openferment_core.api:app --host 
    used. Point at a number on the drawing and its row lights; select it and the keyboard goes to that row; point at a row and
    its number lights. The bar says how much of the cooling water loop's load this one duty is.
 3. **See the loop.** **Utilities**, then **Cooling water loop**: the tower, its supply and return, and each user with its load.
-   The Temperature lens colours the two sides. B goes back.
+   The Temperature lens colours the two sides. B goes back. On the plant, the **Duty** lens tells the same heat by the way it
+   goes: `+` taken from steam, `−` given to cooling, `⇄` passed between two process streams.
 4. **Pin the duty.** With the trace open, press the pin beside its name. The card reads "H301 heat duty −19.87 MW" with its run,
    and stays wherever you go. Select anything else and the card offers the question between the two; **Return** brings back
    the view, the lens and the selection. **Keep** puts it under Pins with the project, for another day or another window.
@@ -58,8 +59,9 @@ cd core && uv run --frozen --all-extras uvicorn openferment_core.api:app --host 
    Type `45` for the outlet temperature, add it, then **Review the draft**. The baseline, the one changed input and
    everything that stays fixed are listed before anything runs.
 9. **Run it once and compare.** **Run this scenario**, then **Compare**. The drawing carries the input that changed (48 to 45 °C)
-   and the duty you came from (−19.87 to −21.18 MW). The panel gives each difference with its share, and says what limits
-   the comparison.
+   and the duty you came from (−19.87 to −21.18 MW). A closed area names the largest change inside it, and **Where heat and
+   flow moved** steps through them, the largest first: H301 gives 1.307 MW more, R303 and the chilled water plant 1.307 MW
+   less each. The panel gives each difference with its share, and says what limits the comparison.
 10. **One press back.** **Back to run** (with the first run's id) returns to the same trace, the same view and the same numbers.
 
 Two questions worth asking:
