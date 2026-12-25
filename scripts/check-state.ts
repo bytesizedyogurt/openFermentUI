@@ -3656,7 +3656,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const { lensView } = await import('../src/workspace/lens');
   const { sayLoop } = await import('../src/workspace/loopSays');
   const { textScale } = await import('../src/workspace/camera');
-  const { column } = await import('../src/workspace/format');
+  const { column, columnsOf, inUnits, num, putIn, show, showChange, showValue, words: write } = await import('../src/workspace/format');
+  const { entryOf, inputWords } = await import('../src/workspace/inputs');
   type Sheet = Parameters<typeof loopPlan>[0];
   type Pair = Parameters<typeof diffsOf>[0] & object;
   const MW = 3_600_000;
@@ -3763,6 +3764,22 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const v = (value: number) => ({ ref: 'unit:E1:utility.water', label: 'Water used', value, unit: 'kJ/hr' }) as never;
   check('a sum that turns a duty’s sign reads the other run’s the same way round', inOther(5, v(-5), v(-6))?.value === 6 && inOther(-5, v(-5), v(-6))?.value === -6 && inOther(-5, v(-5), v(-5))?.differs === false && inOther(7, v(-5), v(-6)) === null);
   const col = column([75.75 * MW], 'kJ/hr', 'plant');
+  const flows = columnsOf([430232.8, 1076, 133.7].map((value) => ({ value, unit: 'kg/hr' })), 'plant');
+  const said = (value: number, unit = 'kg/hr') => write(flows({ value, unit })!);
+  check('a list of flows stands in one unit at the same places, with one place more for its smallest', [430232.8, 1076, 133.7].map((n) => said(n)).join() === '430.23 t/h,1.08 t/h,0.13 t/h' && flows({ value: 1, unit: 'm3' }) === undefined, said(133.7));
+  const wide = column([1333763, 362.7, 0.4958, 0], 'kg/hr', 'plant', undefined, { fine: true });
+  check('an amount too small for its column says what it lies under, and nothing is nothing', [1333763, 362.7, 0.4958, 0].map((n) => wide.write(n)).join(' ') === '1,333.8 0.4 <0.1 0.0', [1333763, 362.7, 0.4958, 0].map((n) => wide.write(n)).join(' '));
+  check('a column of money stands in whole dollars', column([1613993.2, 40.6], 'USD', 'plant').write(40.6) === '$41' && column([1613993.2, 40.6], 'USD', 'plant').write(-1613993.2, true) === '−$1,613,993');
+  const parts = [21.6664, 41.4877, -37.4996].map((n) => n * MW);
+  const adds = column(parts, 'kJ/hr', 'plant', undefined, { sum: 25.6545 * MW });
+  const at = (n: number) => Number(adds.write(n).replace('−', '-'));
+  check('the figures of a sum add up as they are shown', Math.abs(parts.reduce((n, x) => n + at(x), 0) - at(25.6545 * MW)) < 1e-9, [...parts, 25.6545 * MW].map((n) => adds.write(n)).join(' '));
+  const step = (a: number, b: number, unit: string) => write(showChange(b - a, unit, 'plant', a));
+  check('a change between two shown figures is the one they give, and a small one keeps its own digits', step(320292.4, 334898.6, 'USD') === '+$14,607' && step(145587.4, 152226.6, 'USD') === '+$6,640' && step(0.65891, 0.66492, 'USD/kg') === '+$0.00601/kg' && step(19.8708 * MW, 19.8704 * MW, 'kJ/hr').startsWith('−'), [step(320292.4, 334898.6, 'USD'), step(145587.4, 152226.6, 'USD'), step(0.65891, 0.66492, 'USD/kg')].join(' '));
+  check('a very small number is a power of ten as it is written by hand', num(-9.476e-5) === '−9.48 × 10⁻⁵' && num(3.9106e-6) === '3.91 × 10⁻⁶' && num(1.2e12) === '1.2 × 10¹²' && inUnits('It is off by 3.1e-10.', 'plant') === 'It is off by 3.1 × 10⁻¹⁰.', num(-9.476e-5));
+  check('a rate of return is a percentage, and typed as one', write(showValue({ value: 0.1, unit: '', ref: 'run:price.IRR' })) === '10 %' && entryOf({ key: 'tea.IRR', unit: '' }, 0.1, 'plant').from(12) === 0.12 && inputWords(0.1, { key: 'tea.IRR', unit: '' }, 'plant') === '10 %' && write(showValue({ value: 0.35, unit: '', label: 'Income tax' })) === '0.35');
+  check('a duty in gigacalories an hour is written as the other heat flows are', write(show(1, 'Gcal/hr')) === '1.162 MW' && write(show(-17.09726024, 'Gcal/hr')) === '−19.87 MW' && write(show(1, 'Gcal/hr', 'recorded')) === '1 Gcal/h', write(show(-17.09726024, 'Gcal/hr')));
+  check('a sum over a share is put in whole', putIn('(94,417,469 + 45,026,084) / 0.9 kJ/hr', 'plant') === '(26.23 + 12.51) / 0.9 MW', putIn('(94,417,469 + 45,026,084) / 0.9 kJ/hr', 'plant'));
   check('a column of amounts stands in one unit at the same places', col.unit === 'MW' && [19.87, 5.71, 75.748].map((n) => col.write(n * MW)).join() === '19.87,5.71,75.75' && column([1.31 * MW], 'kJ/hr', 'plant', 75 * MW).write(-1.31 * MW, true) === '−1.310' && column([1.31 * MW], 'kJ/hr', 'plant', 75 * MW).write(0, true) === '0.000');
 
   // The words of a loop keep their size in a small window, and none stands on another.

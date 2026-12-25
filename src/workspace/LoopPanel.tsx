@@ -147,7 +147,7 @@ export function LoopLines({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet })
           </div>
           {user?.share != null && loop.load && (
             <div className="mt-1.5">
-              <ShareBar share={user.share} part={user.duty} whole={loop.load} of={`the load of the ${loop.label.toLowerCase()}`} />
+              <ShareBar share={user.share} part={user.duty} whole={loop.load} of={`the load of the ${loop.label.toLowerCase()}`} said={`${heat(user.duty, loop, units)} of ${heat(loop.load, loop, units)}`} />
             </div>
           )}
           {user && (!user.counted || user.saves) && user.words && <p className="text-[12.5px] leading-[18px] text-ink-soft">{inUnits(user.words, units)}</p>}

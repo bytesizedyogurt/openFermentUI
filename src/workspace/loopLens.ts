@@ -1,7 +1,7 @@
 // The lenses over one utility loop. The file writes a duty on each unit that draws on it and holds no pipe, so what is
 // read here is the loop's own: each unit's duty and flow, and the two temperatures the headers stand at.
 import type { LoopUser, SheetValue, UtilityLoop } from '@/lib/sheet';
-import { showLike, showValue, words, type Units } from './format';
+import { column, showValue, words, type Units } from './format';
 import type { Badge, Key, LensView, PipeLook } from './lens';
 import type { LoopLine } from './plan';
 
@@ -16,10 +16,14 @@ export const sideColour = (loop: UtilityLoop, side: 'supply' | 'return') => ((lo
 export const loopWords = (loop: UtilityLoop) => (loop.kind === 'cooling' ? 'Water side' : 'Steam side');
 
 const size = (v: SheetValue | null | undefined): number | null => (typeof v?.value === 'number' ? Math.abs(v.value) : null);
-/** A duty by its size, its direction told by the loop it is drawn on, in the unit of the loop's load. */
+/** A duty by its size, its direction told by the loop it is drawn on, in the unit and at the places of the loop's load, so
+ *  the figures shown on its branches add up to the load shown. */
 export const heat = (v: SheetValue, loop: UtilityLoop, units: Units) => {
   const n = size(v);
-  return n === null ? words(showValue(v, units)) : words(showLike(n, size(loop.load) ?? n, v.unit, units));
+  if (n === null) return words(showValue(v, units));
+  const load = size(loop.load);
+  const c = column([load || n], v.unit, units, undefined, load ? { sum: load, parts: loop.users.filter((u) => u.counted && !u.saves).map((u) => size(u.duty) ?? 0) } : {});
+  return words({ text: c.write(n), unit: c.unit });
 };
 
 const HEADER = 6.6;

@@ -197,7 +197,7 @@ export function ComparePanel() {
   const never = useMemo(() => noEvidence(c), [c]);
   const same = samePlant(c);
   const results = useMemo(() => {
-    const all = pairsOf(base.results, other.results);
+    const all = pairsOf(base.results, other.results).filter((p) => !(p.a ?? p.b)?.again);
     return same ? all : all.filter((p) => p.a && p.b);
   }, [base, other, same]);
   const loop = same ? s.scope.loop : null;

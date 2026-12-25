@@ -4391,6 +4391,9 @@ class SheetValue(BaseModel):
     # On an input: what it would have to be, in words with its name, when the
     # record holds a value no unit of its class can have.
     impossible: str | None = None
+    # On a result: the ref of the one it says again in another unit, so a list
+    # of results says the quantity once.
+    again: str | None = None
 
 
 class SheetReaction(BaseModel):

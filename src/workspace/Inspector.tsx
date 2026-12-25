@@ -3,12 +3,13 @@
 import { Fragment } from 'react';
 import { ArrowRight, ChevronsLeftRight, ChevronsRightLeft, Crosshair, LogIn, Spline, TriangleAlert, X } from 'lucide-react';
 import { useStore } from '@/store';
+import { cx } from '@/components/ui';
 import { href } from '@/router';
 import { isImpossible, loopOf, parseRef, streamName, streamRef, unitRef, type FlowsheetSheet, type SheetStream, type SheetUnit, type SheetValue } from '@/lib/sheet';
-import { Actions, Reading, Section, Tag, ValueRow, askAbout, type Act } from './bits';
+import { Actions, Reading, Section, Tag, ValueRow, ValueRows, askAbout, type Act } from './bits';
 import { ChangeEditor } from './ChangeEditor';
 import { EquipmentMark, EQUIPMENT } from './Equipment';
-import { midway, num, phaseWords, plural, show, words } from './format';
+import { columnsOf, midway, num, phaseWords, plural, show, words } from './format';
 import { constituentWalk, follow, inletsOf, neighbours, outletsOf, recycleWalk, routeWalk } from './graph';
 import { PanelHead, TITLE } from './Head';
 import { inputName, settable } from './inputs';
@@ -17,6 +18,7 @@ import { LoopLines, LoopPanel } from './LoopPanel';
 import type { Plan } from './plan';
 import { useScale } from './scale/store';
 import { draftOf, useSheet } from './state';
+import { flowColumn, unitSays } from './unitSays';
 import { TracePanel } from './TracePanel';
 import { ProbePanel } from './ProbePanel';
 
@@ -148,6 +150,12 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
   const set = originsOn(sheet, report).get(ref);
   const free = (report?.parameters?.specs ?? []).filter((p) => (p.key.startsWith(`unit.${u.id}.`) || p.key.startsWith(`rxn.${u.id}.`)) && settable(report, p.key));
   const kind = EQUIPMENT[u.symbol].name;
+  const does = unitSays(u, sheet, s.units);
+  // How the drawing and the model name it, once each, for a person who looks for it under that name.
+  const known = [
+    u.symbol === 'unknown' ? 'Drawn as a plain block: this unit type has no symbol here.' : kind.toLowerCase() !== u.type.toLowerCase() && `Drawn as: ${kind.toLowerCase()}.`,
+    u.method && letters(u.method) !== letters(u.type) && `Worked out by the model ${u.method}.`,
+  ].filter(Boolean);
   return (
     <div className="p-4" data-testid="unit-panel" data-unit={u.id}>
       <PanelHead
@@ -162,24 +170,23 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
         pin={u.id}
       />
       <h2 className={TITLE}>{u.type}</h2>
-      {u.symbol === 'unknown' ? (
-        <p className="text-[12.5px] text-ink-soft mt-0.5">Drawn as a plain block: this unit type has no symbol here.</p>
-      ) : (
-        kind.toLowerCase() !== u.type.toLowerCase() && <p className="text-[12.5px] text-ink-soft mt-0.5">Drawn as: {kind.toLowerCase()}</p>
+      {does && (
+        <p className="mt-1.5 text-[13.5px] leading-[20px] break-words" data-testid="unit-says">
+          {does}
+        </p>
       )}
-      {u.method && letters(u.method) !== letters(u.type) && <p className="text-[12.5px] text-ink-soft mt-0.5 break-words">Worked out by the model {u.method}</p>}
-      <div className="mt-3">
-        <Actions first={acts.first} more={acts.more} />
-      </div>
       <Impossible sheet={sheet} unitId={u.id} />
 
       {lead.length > 0 && (
-        <div className="mt-3">
+        <div className="mt-2">
           {lead.map((v) => (
             <ValueRow key={v.ref} v={v} />
           ))}
         </div>
       )}
+      <div className="mt-3">
+        <Actions first={acts.first} more={acts.more} />
+      </div>
       <LoopLines u={u} sheet={sheet} />
       {(u.note || !u.connected) && (
         <p className="mt-3 text-[12.5px] text-ink-soft">{u.note ?? 'The record gives this unit no streams, so nothing on the sheet connects to it.'}</p>
@@ -203,16 +210,12 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
         )}
         {of('utility').length > 0 && (
           <Section title="Utilities" count={of('utility').length} open={false}>
-            {of('utility').map((v) => (
-              <ValueRow key={v.ref} v={v} />
-            ))}
+            <ValueRows list={of('utility')} />
           </Section>
         )}
         {of('cost').length > 0 && (
           <Section title="Cost by item" count={of('cost').length} open={false}>
-            {of('cost').map((v) => (
-              <ValueRow key={v.ref} v={v} />
-            ))}
+            <ValueRows list={of('cost')} />
           </Section>
         )}
         {u.reactions.length > 0 && (
@@ -250,6 +253,7 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
             {plural(set.tones.length, 'input')} of {set.total} here {set.tones.length === 1 ? 'was' : 'were'} set for this run; the others are the package’s own.
           </p>
         )}
+        {known.length > 0 && <p className={cx('text-[12px] leading-[17px] text-ink-soft break-words', !set?.tones.length && 'border-t border-line pt-2')}>{known.join(' ')}</p>}
       </div>
     </div>
   );
@@ -295,20 +299,22 @@ function SettableList({ keys }: { keys: string[] }) {
 function Connections({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
   const ins = inletsOf(sheet, u.id);
   const outs = outletsOf(sheet, u.id);
+  const write = flowColumn([...ins, ...outs], useSheet((s) => s.units));
   if (!ins.length && !outs.length) return null;
   return (
     <Section title="Streams in and out" count={ins.length + outs.length}>
       {ins.map((x) => (
-        <StreamRow key={`i${x.key}`} st={x} way="in" />
+        <StreamRow key={`i${x.key}`} st={x} way="in" write={write} />
       ))}
       {outs.map((x) => (
-        <StreamRow key={`o${x.key}`} st={x} way="out" />
+        <StreamRow key={`o${x.key}`} st={x} way="out" write={write} />
       ))}
     </Section>
   );
 }
 
-function StreamRow({ st, way }: { st: SheetStream; way?: 'in' | 'out' }) {
+/** `write`: how the flows of the list it stands in are written. */
+function StreamRow({ st, way, write }: { st: SheetStream; way?: 'in' | 'out'; write?: ReturnType<typeof flowColumn> }) {
   const select = useSheet((s) => s.select);
   const set = useSheet((s) => s.set);
   const flow = st.values.find((v) => v.ref.endsWith(':massFlow')) ?? st.values[0];
@@ -332,7 +338,7 @@ function StreamRow({ st, way }: { st: SheetStream; way?: 'in' | 'out' }) {
           {way ? (other ? ` ${way === 'in' ? 'from' : 'to'} ${other}` : way === 'in' ? ' from outside' : ' leaves the plant') : ` ${st.from ?? 'outside'} → ${st.to ?? 'outside'}`}
         </span>
       </span>
-      {flow ? <Reading v={flow} /> : <span className="text-ink-soft italic">no flow</span>}
+      {flow ? <Reading v={flow} as={typeof flow.value === 'number' ? write?.(flow.value) : undefined} /> : <span className="text-ink-soft italic">no flow</span>}
     </button>
   );
 }
@@ -469,6 +475,7 @@ const installedOf = (u: SheetUnit) => (typeof u.costs.installed?.value === 'numb
 function UnitRows({ units }: { units: SheetUnit[] }) {
   const units_ = [...units].sort((a, b) => installedOf(b) - installedOf(a));
   const s = useSheet();
+  const write = columnsOf(units.flatMap((u) => (u.costs.installed ? [u.costs.installed] : [])), s.units);
   return (
     <>
       {units_.map((u) => (
@@ -485,7 +492,7 @@ function UnitRows({ units }: { units: SheetUnit[] }) {
           <span className="min-w-0 break-words">
             <span className="font-num">{u.id}</span> <span className="text-ink-soft">{u.type}</span>
           </span>
-          {u.costs.installed && installedOf(u) > 0 ? <Reading v={u.costs.installed} /> : <span className="text-ink-soft text-[12px]">no cost</span>}
+          {u.costs.installed && installedOf(u) > 0 ? <Reading v={u.costs.installed} as={write(u.costs.installed)} /> : <span className="text-ink-soft text-[12px]">no cost</span>}
         </button>
       ))}
     </>
@@ -536,6 +543,7 @@ function BundleView({ streams, sheet }: { streams: SheetStream[]; sheet: Flowshe
   const closing = new Set(sheet.recycles.flatMap((r) => r.closing));
   const flow = (x: SheetStream) => (typeof x.values.find((v) => v.ref.endsWith(':massFlow'))?.value === 'number' ? (x.values.find((v) => v.ref.endsWith(':massFlow'))!.value as number) : 0);
   const returns = streams.filter((x) => closing.has(x.key)).length;
+  const write = flowColumn(streams, useSheet((s) => s.units));
   return (
     <div className="p-4" data-testid="bundle-panel">
       <h2 className={TITLE}>{plural(streams.length, 'stream')} drawn as one</h2>
@@ -544,7 +552,7 @@ function BundleView({ streams, sheet }: { streams: SheetStream[]; sheet: Flowshe
       </p>
       <div className="mt-3">
         {[...streams].sort((a, b) => flow(b) - flow(a)).map((x) => (
-          <StreamRow key={x.key} st={x} />
+          <StreamRow key={x.key} st={x} write={write} />
         ))}
       </div>
     </div>
@@ -557,6 +565,7 @@ function RegionView({ sheet }: { sheet: FlowsheetSheet }) {
   const units = sheet.units.filter((u) => ids.includes(u.id));
   const ins = sheet.streams.filter((x) => x.to && ids.includes(x.to) && !(x.from && ids.includes(x.from)));
   const outs = sheet.streams.filter((x) => x.from && ids.includes(x.from) && !(x.to && ids.includes(x.to)));
+  const write = flowColumn([...ins, ...outs], s.units);
   return (
     <div className="p-4" data-testid="region-panel">
       <PanelHead kind="Your own circle" pin={`these ${plural(units.length, 'unit')}`} />
@@ -578,12 +587,12 @@ function RegionView({ sheet }: { sheet: FlowsheetSheet }) {
         </Section>
         <Section title="Crossing in" count={ins.length}>
           {ins.map((x) => (
-            <StreamRow key={x.key} st={x} />
+            <StreamRow key={x.key} st={x} write={write} />
           ))}
         </Section>
         <Section title="Crossing out" count={outs.length}>
           {outs.map((x) => (
-            <StreamRow key={x.key} st={x} />
+            <StreamRow key={x.key} st={x} write={write} />
           ))}
         </Section>
       </div>
@@ -595,8 +604,9 @@ function RegionView({ sheet }: { sheet: FlowsheetSheet }) {
 function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
   const s = useSheet();
   const route = routeWalk(sheet);
-  const top = sheet.results.slice(0, 6);
-  const rest = sheet.results.slice(6);
+  const results = sheet.results.filter((v) => !v.again);
+  const top = results.slice(0, 6);
+  const rest = results.slice(6);
   const costly = [...sheet.units].filter((u) => installedOf(u) > 0).sort((a, b) => installedOf(b) - installedOf(a)).slice(0, 5);
   return (
     <div className="p-4" data-testid="plant-panel">
@@ -624,9 +634,7 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
       <div className="mt-3">
         {rest.length > 0 && (
           <Section title="Other results" count={rest.length} open={false}>
-            {rest.map((v) => (
-              <ValueRow key={v.ref} v={v} />
-            ))}
+            <ValueRows list={rest} />
           </Section>
         )}
         {costly.length > 0 && (

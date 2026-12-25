@@ -17551,6 +17551,17 @@
       "SheetValue": {
         "description": "One value on the sheet, in the file's own unit (or the run's), under\nthe ref that names it. `settable` is the run parameter a scenario may set\nto vary this value, when the run's parameters name one.",
         "properties": {
+          "again": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Again"
+          },
           "group": {
             "enum": [
               "input",
@@ -17647,7 +17658,8 @@
           "group",
           "note",
           "settable",
-          "impossible"
+          "impossible",
+          "again"
         ],
         "title": "SheetValue",
         "type": "object"

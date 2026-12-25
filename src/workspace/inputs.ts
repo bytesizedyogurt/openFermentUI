@@ -3,7 +3,7 @@
 // always in the parameter's own unit.
 import type { FlowsheetSheet, SheetValue } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
-import { isDifference, num, prettyUnit, showValue, words, type Shown, type Units } from './format';
+import { isDifference, isRate, num, prettyUnit, showValue, words, type Shown, type Units } from './format';
 import { toneOf } from './lens';
 
 export type Spec = NonNullable<RunReport['parameters']>['specs'][number];
@@ -57,7 +57,7 @@ export function inputShown(value: SheetValue['value'], { key, unit, written = un
   const n = Math.abs(entryOf({ key, unit }, value, units).to(value));
   const whole = num(n, 6);
   const brief = s.text.replace(/^[−$]+/, '');
-  return Number(whole.replace(/,/g, '')) === n && whole.length > brief.length ? { ...s, text: s.text.replace(brief, whole) } : s;
+  return Number(n.toPrecision(6)) === n && whole.length > brief.length ? { ...s, text: s.text.replace(brief, whole) } : s;
 }
 export const inputWords = (value: SheetValue['value'], of: Known, units: Units): string => words(inputShown(value, of, units));
 
@@ -80,6 +80,7 @@ export function entryOf({ key, unit }: Pick<Spec, 'key' | 'unit'>, base: number,
   const size = Math.abs(base);
   if (unit === 'K') return { unit: '°C', to: (v) => trim(v - 273.15), from: (t) => trim(t + 273.15) };
   if (unit === 'Pa') return times('bar', 1e5);
+  if (!unit && isRate(key)) return times('%', 0.01);
   if ((unit === 'kg/hr' || unit === 'kg/h') && size >= 1000) return times('t/h', 1000);
   if (unit === 'kJ/hr' || unit === 'kJ/h') return size >= 3.6e6 ? times('MW', 3.6e6) : times('kW', 3600);
   if (unit === 'kW' && size >= 1000) return times('MW', 1000);

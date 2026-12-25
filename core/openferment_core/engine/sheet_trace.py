@@ -1326,8 +1326,9 @@ def _run_output(read: Read, name: str) -> Draft:
                         [_op(read, "run:outputs.ethanolKgPerH", "the run"), _op(read, "run:outputs.dryFeedKgPerH", "the run")]), set(), None)
     elif name == "outputs.mespUsdPerGal" and has("outputs.mespUsdPerKg") and has("outputs.ethanolDensityKgPerGal"):
         a, b = val("outputs.mespUsdPerKg"), val("outputs.ethanolDensityKgPerGal")
+        kg = "run:price.solvedPrice" if has("price.solvedPrice") and val("price.solvedPrice") == a else "run:outputs.mespUsdPerKg"
         got = ("The least selling price for a gallon.", Relation("price(gal) = price(kg) × ρ", f"{said(a, 'USD/kg')} × {said(b, 'kg/gal')}", a * b, unit, off(a * b, v),
-               [_op(read, "run:outputs.mespUsdPerKg", "the run"), _op(read, "run:outputs.ethanolDensityKgPerGal", "the density the package holds")]), set(), None)
+               [_op(read, kg, "the run"), _op(read, "run:outputs.ethanolDensityKgPerGal", "the density the package holds")]), set(), None)
     if got is None or not got[1].closes:
         if got is not None:
             plain.others = [got[1]]

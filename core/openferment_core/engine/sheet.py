@@ -880,6 +880,8 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
         order = [k for k in _LEADING if k in said] + [k for k in said if k not in _LEADING]
         if "price.solvedPrice" in said and "outputs.mespUsdPerKg" in said and said["price.solvedPrice"].value == said["outputs.mespUsdPerKg"].value:
             order = [k for k in order if k != "outputs.mespUsdPerKg"]
+        if _per_gallon(*(v.value if (v := said.get(k)) else None for k in ("price.solvedPrice", "outputs.ethanolDensityKgPerGal", "outputs.mespUsdPerGal"))):
+            said["outputs.mespUsdPerGal"].again = "run:price.solvedPrice"
         results = [said[k] for k in order]
         product = read.product
         flow = values.get(f"stream:{product}:massFlow") if product else None
@@ -903,6 +905,12 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
         notRunnable=not_runnable, units=list(docs.values()), streams=out_streams, areas=areas, recycles=recycles, loops=loops,
         mainRoute=_main_route(read), components=components, findings=findings, results=results)
     return read
+
+
+def _per_gallon(price: object, density: object, gallon: object) -> bool:
+    """Whether a price for a gallon is the price for a kilogram again, through the density the run holds."""
+    held = [x for x in (price, density, gallon) if isinstance(x, (int, float)) and not isinstance(x, bool)]
+    return len(held) == 3 and math.isclose(held[0] * held[1], held[2], rel_tol=1e-6)
 
 
 def _shared_id(u: Unit) -> str | None:

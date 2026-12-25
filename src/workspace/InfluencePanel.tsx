@@ -2,8 +2,8 @@
 // the two are physically connected; the executed model read the one for the other; two comparable runs show the effect.
 // A mark says how a rung stands by its shape as well as its tone: a full disc for yes, a struck one for no, a broken one
 // for not known. Every word and number is the service's, read from the record, so it answers with Postdoc away.
-import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowRight, Loader2 } from 'lucide-react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import { ArrowRight, ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
 import { cx } from '@/components/ui';
 import { getInfluence, type Influence as Answer, type InfluenceRun, type InfluenceStanding, type InfluenceStep } from '@/lib/influence';
 import { parseRef, targetOf, unitRef, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
@@ -84,6 +84,8 @@ const FOLLOWED: Record<InfluenceStep['kind'], string> = {
   used: 'every input the run read was looked through',
   demonstrated: 'the comparable runs were set side by side',
 };
+/** The rungs in a word each, for the line that stands for all three while they are folded. */
+const SHORT: Record<InfluenceStep['kind'], string> = { connected: 'connected', used: 'used', demonstrated: 'shown by runs' };
 const SAYS: Record<InfluenceStep['standing'], string> = { yes: 'Yes', no: 'No', unknown: 'Not known' };
 
 /** A rung's mark in the shape its standing gives it. */
@@ -128,7 +130,18 @@ export function Influence({ of, on, recordId, dense }: { of: string; on: string;
   return <Shown a={answer} recordId={recordId} dense={!!dense} />;
 }
 
+/** The pairs whose steps stand open, so an answer read again keeps the way a person left it. */
+const opened = new Set<string>();
+
 function Shown({ a, recordId, dense }: { a: Answer; recordId: string; dense: boolean }) {
+  const pair = `${recordId} ${a.of.ref} ${a.on.ref}`;
+  const [open, setOpen] = useState(() => opened.has(pair));
+  const steps = useId();
+  const turn = () => {
+    if (open) opened.delete(pair);
+    else opened.add(pair);
+    setOpen(!open);
+  };
   const v = VERDICT[a.verdict.standing];
   const units = useSheet((s) => s.units);
   // The verdict says again what its rungs say; each sentence is read once, on its own rung.
@@ -140,23 +153,34 @@ function Shown({ a, recordId, dense }: { a: Answer; recordId: string; dense: boo
       <span className={cx('inline-block rounded border px-1.5 text-[11.5px] leading-[18px] font-semibold', v.look)}>{v.tag}</span>
       <h3 className={cx('font-semibold text-balance mt-1.5', dense ? 'text-[14.5px] leading-[20px]' : 'text-[16px] leading-[22px]')}>{a.verdict.title}</h3>
       {said && <p className="mt-1 text-[13px] leading-[19px]">{inUnits(said, units)}</p>}
-      <ol className="mt-3" aria-label="How far the record goes">
-        {a.steps.map((s, i) => (
-          <Rung key={s.kind} s={s} next={a.steps[i + 1]} recordId={recordId} on={a.on} />
-        ))}
-      </ol>
-      <dl className="mt-1 border-t border-line pt-2.5 text-[12.5px] leading-[18px] space-y-1.5">
-        <div>
-          <dt className="inline font-semibold">Last verified step: </dt>
-          <dd className="inline">{last ? (last.standing === 'yes' ? RUNG[last.kind].title.replace(/^A/, 'a') : FOLLOWED[last.kind]) : inUnits(a.lastVerified, units)}</dd>
+      <button type="button" className="mt-2 w-full min-h-[32px] flex items-center gap-1.5 text-left text-[12.5px] leading-[18px] text-ink-soft hover:text-ink" aria-expanded={open} aria-controls={steps} onClick={turn} data-testid="influence-steps">
+        {open ? <ChevronDown size={14} className="shrink-0" aria-hidden /> : <ChevronRight size={14} className="shrink-0" aria-hidden />}
+        <span>
+          <span className="font-semibold text-ink">How far the record goes</span>
+          {!open && <>: {a.steps.map((s) => `${SHORT[s.kind]} ${SAYS[s.standing].toLowerCase()}`).join(', ')}</>}
+        </span>
+      </button>
+      {open && (
+        <div id={steps}>
+          <ol className="mt-2" aria-label="How far the record goes">
+            {a.steps.map((s, i) => (
+              <Rung key={s.kind} s={s} next={a.steps[i + 1]} recordId={recordId} on={a.on} />
+            ))}
+          </ol>
+          <dl className="mt-1 border-t border-line pt-2.5 text-[12.5px] leading-[18px] space-y-1.5">
+            <div>
+              <dt className="inline font-semibold">Last verified step: </dt>
+              <dd className="inline">{last ? (last.standing === 'yes' ? RUNG[last.kind].title.replace(/^A/, 'a') : FOLLOWED[last.kind]) : inUnits(a.lastVerified, units)}</dd>
+            </div>
+            {a.missing && (
+              <div>
+                <dt className="inline font-semibold">What is missing: </dt>
+                <dd className="inline">{inUnits(a.missing.charAt(0).toLowerCase() + a.missing.slice(1), units)}</dd>
+              </div>
+            )}
+          </dl>
         </div>
-        {a.missing && (
-          <div>
-            <dt className="inline font-semibold">What is missing: </dt>
-            <dd className="inline">{inUnits(a.missing.charAt(0).toLowerCase() + a.missing.slice(1), units)}</dd>
-          </div>
-        )}
-      </dl>
+      )}
       <Settle a={a} recordId={recordId} />
     </div>
   );

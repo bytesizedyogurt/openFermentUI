@@ -18,6 +18,7 @@
  *   focus         closing a thing gives the keyboard back, to a place a person can see
  *   keys          a key, a press or a slide does one thing, on the thing it was meant for, and Escape takes one back
  *   lists         a run has one name everywhere, and a comparison is kept in one press and opened from its page
+ *   trace-first   a panel says its answer first, and the figures of a list stand in one unit with their points in line
  *
  *   pnpm build && pnpm check:flowsheet          a service, a database and a data directory of its own, removed after
  *   pnpm check:flowsheet --origin <url>         a service that is already up; it makes a project of its own there
@@ -3041,6 +3042,127 @@ const coolTo = (run: Run, x: Exchanger) => Number(run.inputs.find((i) => i.name 
 /** How many failures a case's own line carries; each stands on a line of its own above it. */
 const SHOWN = 4;
 
+// ── the answer first ───────────────────────────────────────────────────
+
+/** Where the parts of the open panel stand on the glass, and the pane they stand in, above the composer. */
+function readPanel(): { pane: Rect; at: Record<string, Rect | null>; says: string; rows: string[] } {
+  const pane = document.querySelector<HTMLElement>('#sheet-panel')!;
+  const box = (e: Element | null) => {
+    const r = e?.getBoundingClientRect();
+    return r ? { l: r.left, t: r.top, r: r.right, b: r.bottom } : null;
+  };
+  const ids = ['trace-value', 'share-bar', 'try-change-go', 'trace-equation', 'trace-rows', 'trace-check', 'unit-says', 'value-row', 'influence-steps'];
+  return {
+    pane: box(pane)!,
+    at: Object.fromEntries(ids.map((id) => [id, box(pane.querySelector(`[data-testid=${id}]`))])),
+    says: pane.innerText.replace(/\s+/g, ' '),
+    rows: [...pane.querySelectorAll('[data-testid=trace-row]')].map((e) => (e as HTMLElement).dataset.n ?? ''),
+  };
+}
+
+/** The figures of a list of rows, each as it is written, with the place of its point on the glass. */
+interface Figure {
+  text: string;
+  unit: string;
+  point: number;
+}
+function readFigures(rows: string): Figure[] {
+  return [...document.querySelectorAll(`#sheet-panel ${rows}`)].flatMap((row) => {
+    const e = [...row.querySelectorAll('.font-num')].filter((x) => /^[−+<]*\$?[\d,]+(\.\d+)?$/.test(x.textContent!.trim())).pop();
+    const node = e?.firstChild;
+    if (!e || !node) return [];
+    const text = e.textContent!.trim();
+    const range = document.createRange();
+    const dot = text.indexOf('.');
+    range.setStart(node, dot < 0 ? text.length - 1 : dot - 1);
+    range.setEnd(node, dot < 0 ? text.length : dot);
+    return [{ text, unit: e.nextElementSibling?.textContent?.trim() ?? '', point: range.getBoundingClientRect().right }];
+  });
+}
+
+async function traceFirst(c: Case, g: Ground): Promise<void> {
+  const x = g.exchanger;
+  const inside = (r: Rect | null, pane: Rect) => !!r && r.t >= pane.t && r.b <= pane.b;
+  /** The list as one column: one unit, as many decimals in each, the points in one line. */
+  const lined = (what: string, list: Figure[]) => {
+    const places = (f: Figure) => f.text.split('.')[1]?.length ?? 0;
+    const off = Math.max(...list.map((f) => f.point)) - Math.min(...list.map((f) => f.point));
+    const ok = list.length > 1 && new Set(list.map((f) => f.unit)).size === 1 && new Set(list.map(places)).size === 1 && off <= 1;
+    c.hold(ok, what, `${list.map((f) => `${f.text} ${f.unit}`.trim()).join(', ') || 'no figures'}${list.length ? `; the points within ${off.toFixed(1)} px` : ''}`);
+  };
+
+  for (const size of [SMALL, { width: 1024, height: 640 }])
+    await c.scene(`a traced duty at ${size.width}x${size.height}`, async (look) => {
+      const v = await look(size);
+      await openRun(v, g.project, g.base.run);
+      await find(v, x.id);
+      const unit = await v.page.evaluate(readPanel);
+      c.hold(!!unit.at['unit-says'] && unit.at['unit-says'].b <= unit.at['value-row']!.t, `${x.id}'s panel opens with what it does`, unit.at['unit-says'] ? `“${await says(v.t('unit-says'))}”` : 'it says nothing of it');
+      await trace(v, x.dutyRef);
+      for (const where of ['in its area', 'on the loop']) {
+        if (where === 'on the loop') await openLoop(v, LOOP);
+        await v.t('trace-rows').waitFor();
+        const p = await v.page.evaluate(readPanel);
+        const hidden = ['trace-value', 'share-bar', 'try-change-go'].filter((id) => !inside(p.at[id], p.pane));
+        c.hold(!hidden.length, `the answer and the change it leads to, ${where}`, hidden.length ? `out of sight as it opens: ${hidden.join(', ')}` : `whole above ${Math.round(p.pane.b)} px, the change ends at ${Math.round(p.at['try-change-go']!.b)} px`);
+        const order = ['trace-value', 'try-change-go', 'trace-equation', 'trace-rows', 'trace-check'].map((id) => p.at[id]?.t ?? NaN);
+        c.hold(order.every((t, i) => i === 0 || t > order[i - 1]), `the order of the trace, ${where}`, `value, change, equation, contributors and checks start at ${order.map((t) => Math.round(t)).join(', ')} px`);
+        await c.picture(v, `traced ${where}`);
+      }
+      const p = await v.page.evaluate(readPanel);
+      const drawn = await v.page.evaluate(() => [...document.querySelectorAll('[data-testid=sheet-canvas] .of-n')].map((e) => e.textContent!.trim()));
+      c.hold(drawn.length > 0 && drawn.every((n) => p.rows.includes(n)), 'the numbers on the drawing stand on their rows', `${drawn.join(', ') || 'none'} on the drawing, ${p.rows.join(', ')} in the panel`);
+    });
+
+  await c.scene('the figures of a list', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    await find(v, g.fermentor);
+    lined(`the streams of ${g.fermentor}`, await v.page.evaluate(readFigures, '[data-testid=stream-row]'));
+    await v.page.keyboard.press('Escape');
+    await openLoop(v, LOOP);
+    await v.t('loop-panel').waitFor();
+    const rows = v.t('loop-panel').getByTestId('loop-user');
+    const drawn = (await rows.evaluateAll((l) => l.map((e) => e.children[1].textContent!.trim()))).slice(0, g.sheet.loops.find((l) => l.id === LOOP)!.users.filter((u) => u.counted && !u.saves).length);
+    const total = drawn.reduce((n, t) => n + parseFloat(t), 0);
+    const load = await says(v.t('loop-panel').getByTestId('value-row').first());
+    c.hold(new Set(drawn.map((t) => `${t.split(' ')[1]} ${t.split(' ')[0].split('.')[1]?.length ?? 0}`)).size === 1 && load.includes(total.toFixed(2)), 'the branches of the loop', `${drawn.join(' + ')} = ${total.toFixed(2)}, under “${load}”`);
+    await v.page.keyboard.press('Escape');
+    await find(v, g.columns[0].id);
+    await v.t('unit-panel').getByRole('button', { name: /^Cost by item/ }).click();
+    lined(`the costs of ${g.columns[0].id}`, await v.page.evaluate(readFigures, '[data-testid=value-row]:is([data-ref*=":cost.installed."], [data-ref*=":cost.purchase."])'));
+  });
+
+  await c.scene('the ladder of influence', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    await find(v, x.id);
+    await trace(v, x.dutyRef);
+    await v.t('sheet-canvas').focus();
+    await v.page.keyboard.press('d');
+    await v.t('influence-steps').waitFor();
+    const rungs = v.t('influence').getByRole('listitem');
+    const [folded, line] = [await rungs.count(), await says(v.t('influence-steps'))];
+    await v.t('influence-steps').click();
+    c.hold(folded === 0 && (await v.page.locator('[data-testid^=influence-][data-standing]').count()) === 3, 'its three steps', `folded to “${line}”, and one press opens them`);
+  });
+
+  await c.scene('a price said once', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    if (!(await v.t('plant-panel').count())) await v.page.keyboard.press('i');
+    await v.t('plant-panel').getByRole('button', { name: /^Other results/ }).click();
+    const refs = await v.t('plant-panel').getByTestId('value-row').evaluateAll((l) => l.map((e) => (e as HTMLElement).dataset.ref!));
+    const priced = refs.filter((r) => ['run:price.solvedPrice', 'run:outputs.mespUsdPerKg', 'run:outputs.mespUsdPerGal'].includes(r));
+    c.hold(priced.length === 1, 'the solved selling price in the list of results', `${priced.join(', ')} among ${refs.length}`);
+    await valueRow(v, 'run:price.solvedPrice').click();
+    await v.t('trace-check').waitFor();
+    const rests = v.t('trace-panel').getByRole('button', { name: /^What rests on it/ });
+    if (await rests.count()) await rests.click();
+    c.hold(/per gallon/.test(await says(v.t('trace-panel'))), 'the price for a gallon', 'waits in what rests on the price');
+  });
+}
+
 const CASES: Record<string, (c: Case, g: Ground) => Promise<void>> = {
   spacing,
   'late-zoom': lateZoom,
@@ -3052,6 +3174,7 @@ const CASES: Record<string, (c: Case, g: Ground) => Promise<void>> = {
   focus,
   keys,
   lists,
+  'trace-first': traceFirst,
 };
 
 function freePort(): Promise<number> {
