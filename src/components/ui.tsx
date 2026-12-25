@@ -275,12 +275,17 @@ export function Sheet({
   width?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // The keyboard comes in once and goes back once, however often the page around it is drawn.
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     ref.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      // Find stands over it with keys of its own.
+      if (useStore.getState().ui.paletteOpen) return;
+      if (e.key === 'Escape') close.current();
       if (e.key === 'Tab' && ref.current) {
         const f = ref.current.querySelectorAll<HTMLElement>(
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
@@ -302,7 +307,7 @@ export function Sheet({
       window.removeEventListener('keydown', onKey);
       prev?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return createPortal(

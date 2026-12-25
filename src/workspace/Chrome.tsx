@@ -39,7 +39,7 @@ import type { CanvasHandle, Insets } from './Canvas';
 import { DraftLine } from './DraftLine';
 import { plural, showValue, words } from './format';
 import { realRef } from './graph';
-import { inSentence, named } from './held';
+import { inSentence, named, toSheet } from './held';
 import { BASIS_WORDS, bases, lensesOf, type Key, type LensView } from './lens';
 import { openLoop } from './LoopPanel';
 import { loopHere, piped } from './loopPlan';
@@ -234,6 +234,8 @@ export function LoopList({ sheet }: { sheet: FlowsheetSheet }) {
             aria-current={s.scope.loop === l.id ? 'true' : undefined}
             onClick={(e) => {
               openLoop(l);
+              // The keyboard goes on in the drawing the choice opens.
+              toSheet();
               closePopover(e);
             }}
             data-testid="loop-choice"

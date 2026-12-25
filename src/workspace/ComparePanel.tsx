@@ -277,7 +277,7 @@ export function ComparePanel() {
           </button>
         )}
       </div>
-      <h2 className="text-[19px] leading-[25px] font-semibold !outline-none" tabIndex={-1}>
+      <h2 className="text-[19px] leading-[25px] font-semibold" tabIndex={-1}>
         What changed
       </h2>
       <div className="mt-2.5 rounded-lg border border-line overflow-hidden" role="radiogroup" aria-label="Which run the sheet shows">

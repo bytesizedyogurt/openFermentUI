@@ -470,7 +470,7 @@ function Head({ title }: { title: string }) {
   const set = useSheet((s) => s.set);
   return (
     <div className="flex items-start justify-between gap-2">
-      <h2 className="text-[19px] leading-[25px] font-semibold !outline-none" tabIndex={-1}>
+      <h2 className="text-[19px] leading-[25px] font-semibold" tabIndex={-1}>
         {title}
       </h2>
       <button type="button" className="w-7 h-7 grid place-items-center -mr-1.5 text-ink-soft hover:text-ink" aria-label="Close; the draft stays" title="Close; the draft stays" onClick={() => set({ reviewing: false, editing: null })}>

@@ -625,6 +625,10 @@ input[type='range'].touch-range::-moz-range-thumb {
   outline-offset: -3px;
   border-radius: 0;
 }
+/* A panel that scrolls clips a ring drawn round it, so its own stands inside its edge. */
+.of-pane:focus-visible {
+  outline-offset: -3px;
+}
 .of-sheet[data-by='pointer']:focus-visible {
   outline: none;
 }

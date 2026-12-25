@@ -2,6 +2,7 @@
 // first step; when the focused control goes away, the control that follows on from it takes over; closing the panel
 // hands the keyboard to the panel that opens in its place, or back to where it came from.
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { toSheet } from './held';
 
 const nowhere = () => !document.activeElement || document.activeElement === document.body;
 const usable = (el: Element | null | undefined): el is HTMLElement => !!el && el.isConnected && !el.matches(':disabled');
@@ -62,8 +63,19 @@ export function useKeptFocus(panel: RefObject<HTMLElement>, { first, next, home 
   });
 }
 
-/** A drawer leaves the keyboard where it is as it opens. Closed from inside, it hands it back to what opened it, or to the drawing. */
-export function useReturnedFocus(panel: RefObject<HTMLElement>) {
+/** Whether the last thing a person did was press a key. One held for a click's sake, such as Shift, says nothing. */
+let byKeys = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', (e) => e.isTrusted && !/^(Shift|Control|Alt|Meta)$/.test(e.key) && (byKeys = true), true);
+  window.addEventListener('pointerdown', () => (byKeys = false), true);
+}
+
+/**
+ * A drawer leaves the keyboard where it is as it opens, unless a key opened it and `first` names where it starts: then
+ * the keyboard goes there, or to the drawer itself while that has still to come. Closed from inside, it hands the
+ * keyboard back to what opened it, or to the drawing.
+ */
+export function useReturnedFocus(panel: RefObject<HTMLElement>, first?: string[]) {
   useEffect(() => {
     const root = panel.current;
     if (!root) return;
@@ -75,6 +87,11 @@ export function useReturnedFocus(panel: RefObject<HTMLElement>) {
     };
     root.addEventListener('focusin', into);
     root.addEventListener('focusout', out);
+    if (first && byKeys) {
+      const start = pick(root, first) ?? root;
+      start.focus({ preventScroll: true });
+      start.scrollIntoView({ block: 'nearest' });
+    }
     return () => {
       root.removeEventListener('focusin', into);
       root.removeEventListener('focusout', out);
@@ -83,10 +100,26 @@ export function useReturnedFocus(panel: RefObject<HTMLElement>) {
       requestAnimationFrame(() => {
         if (!handed) return;
         handed = false;
-        if (nowhere()) (usable(from) && from !== document.body ? from : document.querySelector<HTMLElement>('[data-testid=sheet-canvas]'))?.focus({ preventScroll: true });
+        if (!nowhere()) return;
+        if (usable(from) && from !== document.body) from.focus({ preventScroll: true });
+        else toSheet();
       });
     };
+    // The drawer opens once, and what it starts on is settled then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panel]);
+}
+
+/** The side panel, opened from its tab at the edge, takes the keyboard that stood on the tab; closed with the keyboard in it, it hands it to the drawing. */
+export function useSideFocus(panel: RefObject<HTMLElement>, open: boolean) {
+  const was = useRef(open);
+  useEffect(() => {
+    if (was.current === open) return;
+    was.current = open;
+    if (!nowhere()) return;
+    if (open) panel.current?.focus({ preventScroll: true });
+    else toSheet();
+  }, [open, panel]);
 }
 
 /**

@@ -95,7 +95,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
   // A question begun from a button goes on in the drawing, so the keys go with it.
   const asking = st.tool === 'probe' && !st.probing?.b;
   useEffect(() => {
-    if (asking && /^(BUTTON|A|BODY)$/.test(document.activeElement?.tagName ?? '')) wrap.current?.focus({ preventScroll: true });
+    if (asking && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '')) wrap.current?.focus({ preventScroll: true });
   }, [asking]);
 
   const zoomed = useRef(0);

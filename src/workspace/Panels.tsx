@@ -21,9 +21,9 @@ import { SET_BY, runName, useSheet, type SheetState, type Table } from './state'
 function Left({ title, children, action, testid }: { title: string; children: ReactNode; action?: ReactNode; testid: string }) {
   const set = useSheet((s) => s.set);
   const panel = useRef<HTMLElement>(null);
-  useReturnedFocus(panel);
+  useReturnedFocus(panel, ['li button:not(:disabled)']);
   return (
-    <aside ref={panel} className="absolute left-0 inset-y-0 w-[340px] max-w-[92vw] bg-surface-1 border-r border-line z-[12] flex flex-col" aria-label={title} data-testid={testid}>
+    <aside ref={panel} tabIndex={-1} className="of-pane absolute left-0 inset-y-0 w-[340px] max-w-[92vw] bg-surface-1 border-r border-line z-[12] flex flex-col" aria-label={title} data-testid={testid}>
       <div className="flex items-center gap-2 px-4 h-[52px] shrink-0 border-b border-line">
         <h2 className="text-[16px] font-semibold flex-1">{title}</h2>
         {action}
@@ -116,7 +116,7 @@ export function RunsDrawer() {
       ]
     : [{ title: null, list: runs }];
   return (
-    <Left title={s.choosing ? 'Compare with…' : 'Runs'} testid="runs-drawer">
+    <Left key={s.choosing ? 'choose' : 'open'} title={s.choosing ? 'Compare with…' : 'Runs'} testid="runs-drawer">
       {s.choosing && s.sheet && (
         <p className="text-[13px] leading-[19px] text-ink-soft mb-2">
           The baseline is {runName(s.sheet.runId)}, {s.sheet.scenarioTitle ?? s.sheet.title}. Choose the alternative.
@@ -200,7 +200,7 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
   const { find, sort, here } = s.table;
   const table = (patch: Partial<Table>) => s.set({ table: { ...useSheet.getState().table, ...patch } });
   const panel = useRef<HTMLElement>(null);
-  useReturnedFocus(panel);
+  useReturnedFocus(panel, ['tr[aria-selected=true] button', 'tbody button']);
   const body = useRef<HTMLDivElement>(null);
   const area = sheet.areas.find((a) => a.id === s.scope.area);
   const cols = COLUMNS.filter((c) => !c.field || sheet.streams.some((x) => streamValue(x, c.field!)));
@@ -253,7 +253,7 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
     URL.revokeObjectURL(a.href);
   };
   return (
-    <section ref={panel} className="absolute bottom-0 right-0 bg-surface-1 border-t border-line z-[11] flex flex-col" style={{ left: 0, height }} aria-label="Stream table" data-testid="streams-drawer">
+    <section ref={panel} tabIndex={-1} className="of-pane absolute bottom-0 right-0 bg-surface-1 border-t border-line z-[11] flex flex-col" style={{ left: 0, height }} aria-label="Stream table" data-testid="streams-drawer">
       <div className="flex items-center gap-3 px-4 h-11 shrink-0">
         <h2 className="text-[15px] font-semibold">Streams</h2>
         <span className="text-[12.5px] text-ink-soft">{rows.length === sheet.streams.length ? rows.length : `${rows.length} of ${sheet.streams.length}`}</span>
@@ -306,7 +306,7 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
                     return (
                       <td key={c.id} className={cx('px-3 py-[5px] whitespace-nowrap border-b border-line/60', c.field && 'text-right')}>
                         {i === 0 ? (
-                          <button type="button" className="font-num hover:underline" onClick={(e) => { e.stopPropagation(); choose(ref); }}>
+                          <button type="button" className="font-num hover:underline scroll-mt-10" onClick={(e) => { e.stopPropagation(); choose(ref); }}>
                             {streamName(r)}
                           </button>
                         ) : c.field ? (

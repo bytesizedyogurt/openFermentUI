@@ -16,6 +16,7 @@
  *   readable      the fitted loop's chosen words are tall enough to read at 1280x800
  *   probe-framed  both ends of a probe and the way between stand whole in the free canvas, and a hand-set view stays
  *   focus         closing a thing gives the keyboard back, to a place a person can see
+ *   keys          a key, a press or a slide does one thing, on the thing it was meant for, and Escape takes one back
  *
  *   pnpm build && pnpm check:flowsheet          a service, a database and a data directory of its own, removed after
  *   pnpm check:flowsheet --origin <url>         a service that is already up; it makes a project of its own there
@@ -2518,6 +2519,91 @@ async function focus(c: Case, g: Ground): Promise<void> {
   c.tell('the value editor, the runs drawer, a probe and the scales each give the keyboard back, and the page shows where it is');
 }
 
+// ── [keys] ───────────────────────────────────────────────────────────
+
+/** Whether what has the keyboard stands inside this. */
+const inside = (v: View, css: string) => v.page.evaluate((q) => !!document.activeElement?.closest(q), css);
+
+/** What the keys, the presses and the wheel do on the sheet, one act each. */
+async function keys(c: Case, g: Ground): Promise<void> {
+  const x = g.exchanger;
+  const press = (v: View, ...names: string[]) => names.reduce((p, k) => p.then(() => v.page.keyboard.press(k)), Promise.resolve());
+  const start = async (look: (size?: { width: number; height: number }) => Promise<View>, size?: { width: number; height: number }) => {
+    const v = await look(size);
+    await openRun(v, g.project, g.base.run);
+    await find(v, x.id);
+    await v.t('sheet-canvas').focus();
+    return v;
+  };
+  /** The keyboard comes to a place and a mark shows it there. */
+  const lands = async (v: View, what: string, css: string) => {
+    await until(() => inside(v, css), 3000);
+    await still(v);
+    const [there, seen] = [await inside(v, css), await shown(v)];
+    c.hold(there && seen, what, `the keyboard is on ${await focusedOn(v)}${seen ? ', with its mark' : ', and nothing on the page shows it there'}`);
+  };
+  const DRAWING = '[data-testid=sheet-canvas]';
+
+  await c.scene('where the keyboard goes', async (look) => {
+    const v = await start(look);
+    await press(v, 'Enter');
+    await lands(v, 'Enter on a unit chosen', '#sheet-panel');
+    await press(v, 'i');
+    await v.t('sheet-side').waitFor({ state: 'detached' });
+    await lands(v, 'the side panel, closed from inside', DRAWING);
+    await v.t('edge-inspector').focus();
+    await press(v, 'Enter');
+    await v.t('unit-panel').waitFor();
+    await lands(v, 'the side panel, opened from its tab', '#sheet-panel');
+
+    await v.t('sheet-canvas').focus();
+    await press(v, 'c');
+    await v.t('runs-drawer').waitFor();
+    await lands(v, 'C, which asks what to compare with', '[data-testid=runs-drawer]');
+    await press(v, 'Escape');
+    await v.t('runs-drawer').waitFor({ state: 'detached' });
+    await lands(v, 'that drawer, closed', DRAWING);
+    await press(v, 's');
+    await v.t('streams-drawer').waitFor();
+    await lands(v, 'S, the stream table', '[data-testid=stream-line]');
+    await press(v, 's');
+    await v.t('streams-drawer').waitFor({ state: 'detached' });
+    await lands(v, 'the stream table, closed by S again', DRAWING);
+
+    await press(v, 'u');
+    await v.t('loop-choice').first().waitFor();
+    await v.t('loop-choice').first().focus();
+    await press(v, 'Enter');
+    await until(() => v.page.evaluate(() => document.querySelector<HTMLElement>('[data-testid=sheet-canvas]')?.dataset.scope?.startsWith('loop:') ?? false), 3000);
+    await lands(v, 'a loop chosen from the keyboard', DRAWING);
+  });
+  await c.scene('a question from its button', async (look) => {
+    const v = await start(look);
+    await press(v, 'Enter');
+    await v.t('unit-panel').getByRole('button', { name: /^Related to/ }).focus();
+    await press(v, 'Enter');
+    await v.t('probe-panel').waitFor();
+    await lands(v, 'Related to…, which waits for a second thing', DRAWING);
+    await press(v, 'ArrowRight', 'Enter');
+    const said = await until(() => v.page.evaluate(() => /comes before|comes after|No path|path/i.test(document.querySelector<HTMLElement>('[data-testid=probe-panel]')?.innerText ?? '')), 8000);
+    c.hold(said, 'an arrow and Enter answer it', said ? 'the panel says how the two are related' : 'the question still waits');
+  });
+  await c.scene('Find over the shortcuts', async (look) => {
+    const v = await start(look);
+    await press(v, '?');
+    await v.page.getByRole('dialog').waitFor();
+    await press(v, 'Control+k');
+    await v.page.keyboard.type(x.id);
+    const typed = await v.page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.value ?? null);
+    c.hold(typed === x.id, 'what is typed lands in Find', `Find holds ${JSON.stringify(typed)}`);
+    await press(v, 'Escape');
+    await lands(v, 'Escape puts Find away and leaves the shortcuts', '[role=dialog][aria-modal=true]');
+    await press(v, 'Escape');
+    await lands(v, 'a second Escape puts the shortcuts away', DRAWING);
+  });
+  c.tell('the keyboard is always somewhere a person can see, and each key, press and slide does one thing');
+}
+
 // ── the service of the check's own, and the run ──────────────────────
 
 /** How many failures a case's own line carries; each stands on a line of its own above it. */
@@ -2532,6 +2618,7 @@ const CASES: Record<string, (c: Case, g: Ground) => Promise<void>> = {
   readable,
   'probe-framed': probeFramed,
   focus,
+  keys,
 };
 
 function freePort(): Promise<number> {

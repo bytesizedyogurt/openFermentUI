@@ -16,7 +16,7 @@ import { follow, neighbours, realRef } from '@/workspace/graph';
 import { useHeld } from '@/workspace/held';
 import { HeldPin, WIDTH } from '@/workspace/HeldPin';
 import { Inspector } from '@/workspace/Inspector';
-import { useStepFocus } from '@/workspace/keepFocus';
+import { useSideFocus, useStepFocus } from '@/workspace/keepFocus';
 import { thingsOf } from '@/workspace/keepPin';
 import { lensView, lensesOf } from '@/workspace/lens';
 import { besideOf, diffsOf, marksOf } from '@/workspace/marks';
@@ -137,6 +137,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   const step = s.side === 'postdoc' ? 'postdoc' : writing ? 'writing' : scaled ? `scale/${scaled}` : s.reviewing ? `review/${sheet?.recordId}` : comparing ? 'compare' : reading;
   const panel = useRef<HTMLDivElement>(null);
   useStepFocus(panel, step, s.value);
+  useSideFocus(panel, s.sideOpen);
 
   // Keys belong to the sheet while nobody is typing and nothing stands over it.
   const canvasRef = useRef(canvas);
@@ -271,7 +272,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
             </button>
           </div>
           {!s.reviewing && <DraftLine panel />}
-          <div className="flex-1 min-h-0 overflow-y-auto !outline-none" key={step} id="sheet-panel" ref={panel} tabIndex={-1}>
+          <div className="of-pane flex-1 min-h-0 overflow-y-auto" key={step} id="sheet-panel" ref={panel} tabIndex={-1}>
             {s.side === 'postdoc' ? (
               <PostdocDock sheet={sheet} />
             ) : writing ? (
