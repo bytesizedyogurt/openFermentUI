@@ -17,7 +17,7 @@ import { HeldPin } from '@/workspace/HeldPin';
 import { Inspector } from '@/workspace/Inspector';
 import { useStepFocus } from '@/workspace/keepFocus';
 import { lensView, lensesOf } from '@/workspace/lens';
-import { diffsOf, marksOf } from '@/workspace/marks';
+import { besideOf, diffsOf, marksOf } from '@/workspace/marks';
 import { PinsDrawer, RunsDrawer, SourcesDrawer, StreamsDrawer, drawerHeight } from '@/workspace/Panels';
 import { planOf } from '@/workspace/plan';
 import { Composer, PostdocDock } from '@/workspace/PostdocDock';
@@ -33,6 +33,8 @@ const NO_CHANGES: never[] = [];
 /** The side panel's width beside the drawing, and the strip its closed tabs keep at the edge. */
 const SIDE = 384;
 const EDGE = 66;
+/** A window that gives the drawing and the panel less than this between them has room for one at a time. */
+const NARROW = 826;
 
 export function SheetScreen({ project, recordId, at }: { project: string; recordId?: string; at?: string }) {
   const s = useSheet();
@@ -85,28 +87,36 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   }, [sheet === null || coming]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Every run of a plant is set out alike, so two of them compare in place.
-  const shape = useShape(size, size.beside, size.w > 0);
-  const plan = useMemo(() => (sheet ? planOf(sheet, s.scope, shape) : null), [sheet, s.scope, shape]);
+  const shape = useShape(size, size.beside, SIDE, size.w > 0);
+  // A loop seats the units of both runs of a comparison, so each keeps its place whichever is shown.
+  const beside = besideOf(s.compare);
+  const plan = useMemo(() => (sheet ? planOf(sheet, s.scope, shape, beside) : null), [sheet, s.scope, shape, beside]);
   const areas = useMemo(() => new Map(sheet?.units.flatMap((u) => (u.area ? [[u.id, u.area] as const] : [])) ?? []), [sheet]);
   const pinned = useMemo(() => new Set(pins.filter((p) => p.flowsheetId === sheet?.recordId).flatMap((p) => p.refs.flatMap((r) => [targetOf(r) ?? r, r]))), [pins, sheet]);
   const diff = useMemo(() => diffsOf(s.compare, s.lens, s.basis, s.units, s.scope.loop), [s.compare, s.lens, s.basis, s.units, s.scope.loop]);
   const set = useMemo(() => changedInputs(s.compare), [s.compare]);
   // A comparison marks what two finished runs set; a draft's own marks come back with its run.
   const changes = (s.compare ? null : draft?.changes) ?? NO_CHANGES;
-  const marks = useMemo(() => (sheet ? marksOf(sheet, changes, diff, pinned, s.pathShown, set, s.units) : null), [sheet, changes, diff, pinned, s.pathShown, set, s.units]);
-  const view = useMemo(() => (sheet ? lensView(sheet, s.lens, s.basis, s.units, s.report, s.scope.loop) : null), [sheet, s.lens, s.basis, s.units, s.report, s.scope.loop]);
+  const marks = useMemo(() => (sheet ? marksOf(sheet, changes, diff, pinned, s.pathShown, set, s.units, s.compare?.showing ?? null) : null), [sheet, changes, diff, pinned, s.pathShown, set, s.units, s.compare?.showing]);
+  const view = useMemo(() => (sheet ? lensView(sheet, s.lens, s.basis, s.units, s.report, plan?.loop?.loop) : null), [sheet, s.lens, s.basis, s.units, s.report, plan?.loop?.loop]);
 
+  // The panel stands beside the stage. In a window too narrow for both it lies over the drawing: what is selected stays
+  // clear of it, and the controls it covers go.
+  const whole = size.w + size.beside;
+  const over = s.sideOpen && whole < NARROW;
+  // The stage is measured a moment after the panel opens, so what stands on it is set out for the width it comes to.
+  const stageW = s.sideOpen && !over ? whole - SIDE : size.w;
   const leftOpen = s.drawer !== null && s.drawer !== 'streams';
-  const left = leftOpen && size.w > 800 ? 340 : 0;
-  // In a narrow window the panel lies over the drawing: what is selected stays clear of it, and the controls it covers go.
-  const over = s.sideOpen && size.beside < SIDE;
-  const right = !s.sideOpen ? EDGE : over ? SIDE : 0;
+  const left = leftOpen && stageW > 800 ? 340 : 0;
+  const right = !s.sideOpen ? EDGE : size.beside < SIDE ? SIDE : 0;
   const under = s.drawer === 'streams' ? drawerHeight(size.h) : 0;
   const bottom = under + 72;
-  const width = size.w - left;
+  const width = stageW - left;
   const tight = width < 760;
-  const folded = width < 940 || under > 0;
-  const top = titleRoom(width, !!sheet && (!sheet.runnable || (!s.compare && !!draft?.changes.length && (!s.sideOpen || s.reviewing))));
+  // A loop's own words say what its lines are, so its legend opens where there is room for both.
+  const folded = width < (s.scope.loop ? 1240 : 940) || under > 0;
+  const title = { room: width, inside: !!(s.scope.area || s.scope.loop), covered: over };
+  const top = titleRoom(title, !!sheet && (!sheet.runnable || (!s.compare && !!draft?.changes.length && (!s.sideOpen || s.reviewing))));
   const free: Insets = useMemo(() => ({ top, right, bottom, left }), [top, right, bottom, left]);
   const handle = useCallback((h: CanvasHandle) => setCanvas(h), []);
 
@@ -194,7 +204,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       <div className="flex-1 min-w-0 flex flex-col">
         <div ref={stage} className="relative flex-1 min-h-0 overflow-hidden">
           <Canvas plan={plan} sheet={sheet} view={view} areas={areas} free={free} marks={marks} handle={handle} onScale={setScale} />
-          <TitleBar sheet={sheet} report={s.report} free={free} width={size.w} covered={over} />
+          <TitleBar sheet={sheet} report={s.report} free={free} on={title} />
           <HeldPin sheet={sheet} free={free} height={size.h} />
           <ScaleDoor sheet={sheet} right={right} />
           <FootBar free={free}>
@@ -233,7 +243,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
         <StatusBar sheet={sheet} plan={plan} />
       </div>
       {s.sideOpen && (
-        <aside style={{ width: SIDE }} className="max-w-full shrink-0 border-l border-line bg-surface-1 flex flex-col min-h-0 max-[900px]:absolute max-[900px]:inset-y-0 max-[900px]:right-0 max-[900px]:z-[20]" aria-label="Inspector and Postdoc" data-testid="sheet-side">
+        <aside style={{ width: SIDE }} className={cx('max-w-full shrink-0 border-l border-line bg-surface-1 flex flex-col min-h-0', over && 'absolute inset-y-0 right-0 z-[20]')} aria-label="Inspector and Postdoc" data-testid="sheet-side">
           <div className="h-[46px] shrink-0 flex items-stretch border-b border-line px-2" role="tablist" aria-label="Side panel">
             {(['inspector', 'postdoc'] as const).map((t) => (
               <button

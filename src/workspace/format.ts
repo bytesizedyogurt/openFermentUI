@@ -45,6 +45,12 @@ export function paired(a: Shown, b: Shown): [Shown, Shown] {
 const fixed = (n: number, places: number) =>
   n.toLocaleString('en-US', { minimumFractionDigits: places, maximumFractionDigits: places }).replace('-', '−');
 
+/** A number at so many figures with its last zeros kept, so figures set against each other line up. */
+export function figured(n: number, figures = 4): string {
+  if (n === 0 || !Number.isFinite(n)) return num(n);
+  return fixed(n, Math.min(9, Math.max(0, figures - 1 - Math.floor(Math.log10(Math.abs(n))))));
+}
+
 /** The unit's exact words on screen. */
 const PRETTY = new Map<string, string>([
   ['kg/hr', 'kg/h'],
@@ -106,6 +112,37 @@ export function show(value: number, unit: string, units: Units = 'plant', figure
     default:
       return { text: num(value, figures), unit: prettyUnit(unit) };
   }
+}
+
+/** An amount in the unit that suits another of its kind, as the branches of a loop stand in the unit of its load. One too
+ *  small to show in it takes the unit of its own size. */
+export function showLike(n: number, of: number, unit: string, units: Units = 'plant', figures = 4): Shown {
+  if (units === 'recorded') return { text: figured(n, 6), unit: prettyUnit(unit) };
+  const as = show(of, unit, units).unit;
+  const own = show(n, unit, units);
+  const by = WORTH[as] && WORTH[own.unit] ? (/^kW$/.test(unit) ? n * HOUR : n) / WORTH[as] : null;
+  if (by === null || (n !== 0 && Math.abs(by) < 0.001)) return own;
+  return { text: figured(by, figures), unit: as };
+}
+
+/** How a column of amounts in one unit is written: every one in the display unit that suits `like`, with the places the
+ *  largest needs, so their points line up. An amount too small for those places keeps its first figure. */
+export function column(list: number[], unit: string, units: Units = 'plant', like?: number): { unit: string; write: (n: number, signed?: boolean) => string } {
+  const most = Math.max(0, ...list.map(Math.abs));
+  const own = prettyUnit(unit);
+  const as = units === 'recorded' || !(own in WORTH || /^kJ\/h$/.test(own)) ? own : show(like ?? most, unit, units).unit;
+  const by = (WORTH[as] ?? 1) / (WORTH[own] ?? 1);
+  const places = most ? Math.min(9, Math.max(0, (units === 'recorded' ? 5 : 3) - Math.floor(Math.log10(most / by)))) : 0;
+  return {
+    unit: as,
+    write: (n, signed) => {
+      const at = n / by;
+      const text = fixed(Math.abs(at), places);
+      const none = Number(text.replace(/,/g, '')) === 0;
+      const size = none && at !== 0 && Math.abs(n) > 1e-6 * most ? num(Math.abs(at), 1) : text;
+      return `${none && size === text ? '' : at < 0 ? '−' : signed ? '+' : ''}${size}`;
+    },
+  };
 }
 
 /**

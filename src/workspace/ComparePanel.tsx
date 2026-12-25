@@ -16,6 +16,8 @@ import { paired, plural, recorded, showValue } from './format';
 import { givenBy, impossible, inputName, inputShown, outsideBounds, writtenIn, type Spec } from './inputs';
 import { useKeptFocus } from './keepFocus';
 import { keepNow } from './keepPin';
+import { LoopChanges } from './LoopChanges';
+import { loopChange } from './loopCompare';
 import { samePlant } from './marks';
 import { changedInputs, runName, useSheet } from './state';
 
@@ -193,20 +195,30 @@ export function ComparePanel() {
   const [keeping, setKeeping] = useState<'name' | 'saving' | { problem: string } | null>(null);
   const inputs = useMemo(() => changedInputs(c), [c]);
   const unmatched = useMemo(() => unmatchedIn(c), [c]);
-  const limits = useMemo(() => limitsOf(c, inputs, unmatched), [c, inputs, unmatched]);
+  const limits = useMemo(() => limitsOf(c, inputs, unmatched, s.units), [c, inputs, unmatched, s.units]);
   const never = useMemo(() => noEvidence(c), [c]);
   const same = samePlant(c);
   const results = useMemo(() => {
     const all = pairsOf(base.results, other.results);
     return same ? all : all.filter((p) => p.a && p.b);
   }, [base, other, same]);
-  const moved = useMemo(() => movedOn(c, s.lens, s.basis), [c, s.lens, s.basis]);
+  const loop = same ? s.scope.loop : null;
+  const onLoop = useMemo(() => loopChange(c, loop), [c, loop]);
+  const moved = useMemo(() => movedOn(c, s.lens, s.basis, loop), [c, s.lens, s.basis, loop]);
+  // The loop's own arithmetic lists the branches by their duty, so the list under it is for the other readings.
+  const listed = same && !(onLoop && ['process', 'duty', 'evidence'].includes(s.lens));
   const lensWords = s.lens === 'cost' ? 'installed cost' : s.lens === 'duty' ? 'heat duty' : s.lens === 'temperature' ? 'temperature' : 'flow';
   const at = moved.findIndex((m) => m.ref === c.step);
   const go = (n: number) => {
     const m = moved[(n + moved.length) % moved.length];
     if (!m) return;
     s.set({ compare: { ...c, step: m.ref } });
+    if (loop) {
+      // A loop's drawing holds every branch at once: what is stepped to is brought into sight, and nothing else moves.
+      if (m.ref.startsWith('loop:')) void s.investigate(m.ref);
+      else s.goTo(m.ref);
+      return;
+    }
     // Framed with its surroundings, so a stream comes with the names and the change written at its ends.
     s.goTo(m.ref, { focus: true });
   };
@@ -339,6 +351,7 @@ export function ComparePanel() {
       )}
 
       <div className="mt-3">
+        {onLoop && <LoopChanges key={onLoop.id} c={c} change={onLoop} />}
         <div ref={spot} className="scroll-mt-2">
           {s.sel && here.length > 0 && (
             <Section title={`At ${refWords(base, s.sel)}`}>
@@ -382,7 +395,7 @@ export function ComparePanel() {
           <Pairs pairs={results} none="No result of one run has the same name in the other." />
           <p className="text-[12px] leading-[17px] text-ink-soft mt-1.5">Each change is the alternative minus the baseline, with its share of the baseline. A heat duty and the heat of a utility are compared by their size. Values within one part in a hundred thousand count as the same.</p>
         </Section>
-        {same && (
+        {listed && (
           <Section title={`Where the ${lensWords} moved`} count={moved.length}>
             {moved.length === 0 ? (
               <p className="text-[13px] text-ink-soft">No recorded {lensWords} differs. Another lens over the drawing may show a difference.</p>

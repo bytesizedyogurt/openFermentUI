@@ -14,8 +14,11 @@ export interface Insets {
 }
 
 export const clampK = (k: number) => Math.min(MAX_K, Math.max(MIN_K, k));
-/** The step the text scale takes at camera scale k: 1 near full size, larger as the drawing shrinks, so words keep a readable size on the glass. */
-export const textScale = (k: number) => (k >= 0.86 ? 1 : Math.pow(1.09, Math.ceil(Math.log(0.86 / k) / Math.log(1.09))));
+/** The step the text scale takes at camera scale k: 1 near full size, larger as the drawing shrinks, so words keep a
+ *  readable size on the glass. `full` is the least part of their own size they keep: 0.86 over a plant, whose layout
+ *  leaves them room for that, and the whole of it over a loop. */
+export const textScale = (k: number, full: number) => (k >= full ? 1 : Math.pow(1.09, Math.ceil(Math.log(full / k) / Math.log(1.09))));
+export const wordsKeep = (plan: Plan) => (plan.loop ? 1 : 0.86);
 
 /** Whether a plant with every unit open is so far off that words would cover it: a tag then shows for what is pointed at, selected or lit, and areas carry the names. */
 export const tooFar = (plan: Plan, scale: number) => plan.frames.length > 0 && Math.min(scale, plan.words) > 2.9;
@@ -46,7 +49,7 @@ export function fitClear(plan: Plan, box: Box, size: { w: number; h: number }, f
   const pad = 14;
   // A stream's name grows as the drawing shrinks, and a lens writes a reading under it.
   const names = (c: Camera): Box[] => {
-    const s = Math.min(textScale(c.k), plan.words);
+    const s = Math.min(textScale(c.k, wordsKeep(plan)), plan.words);
     if (tooFar(plan, s)) return [];
     return plan.nodes.flatMap((n) => {
       if (n.kind !== 'end' || !n.lines) return [];

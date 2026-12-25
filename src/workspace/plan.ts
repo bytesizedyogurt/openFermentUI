@@ -1,12 +1,13 @@
 // What the sheet draws for a record: the plant with its areas closed, the plant with every unit open, or one area
 // with its ties to the rest. A plan depends on the record's connections and on the scope alone. No reading, lens,
 // run or selection enters it, so none of them moves anything on the sheet.
-import { loopOf, type FlowsheetSheet, type SheetArea, type SheetStream, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
+import { type FlowsheetSheet, type SheetArea, type SheetStream, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
 import { EQUIPMENT, type EquipmentSymbol } from './Equipment';
 import { corridors, gridOf, layered, longestRun, tidy, type Box, type LayoutEdge, type LayoutNode, type Pt } from './layout';
-import { loopPlan } from './loopPlan';
+import { loopHere, loopPlan } from './loopPlan';
 import { OVERVIEW_WORDS, overview, type Tie } from './overview';
-import { CHAR, LEADING, MONO, endLines, endWidth, wrap } from './text';
+import type { Shapes } from './shape';
+import { CHAR, LEADING, MONO, TAG_GAP, TAG_H, endLines, endWidth, wrap } from './text';
 
 export interface Scope {
   /** The area shown alone; null for the plant. */
@@ -57,9 +58,12 @@ export interface Art {
 export interface LoopSeat {
   loop: string;
   role: 'supplier' | 'user';
-  /** The words that stand under the name of a unit the supplier's total leaves out, or of a supplier whose parts the file lists. */
+  /** The words that stand under the name of a unit with no line to it, or of a supplier whose parts the file lists. */
   words: string[];
+  /** Whether the loop's lines run to it in the run on the sheet. */
   counted: boolean;
+  /** The run on the sheet has no such unit; the run it is compared with does. */
+  absent?: boolean;
 }
 
 export interface PlanPipe {
@@ -82,16 +86,21 @@ export interface LoopLine {
   side: 'supply' | 'return';
   /** The units whose agent runs through it. */
   users: string[];
+  /** One unit's own branch: where it meets the riser, and where it meets the unit. */
+  branch?: { unit: string; riser: Pt; port: Pt };
 }
 /** The parts of a loop's drawing beside its units and its lines. */
 export interface LoopScene {
   loop: UtilityLoop;
-  /** Where branches leave and join the headers. */
-  joins: { at: Pt; side: 'supply' | 'return' }[];
-  /** Where each header is named, and where the load stands with the point its leader goes to. */
+  /** The run on the sheet has no such loop; the run it is compared with does. */
+  gone: boolean;
+  /** Where the name of each header begins: over the return, under the supply. */
   supply: Pt;
   back: Pt;
-  load: { at: Pt; to: Pt };
+  /** The corner of the loop's load, which stands on the return's way to the supplier, and the width it has there. */
+  load: Pt & { w: number };
+  /** Where the line that says what the lines rest on ends, along the foot. */
+  note: Pt;
   /** Where words stand for a supplier the file does not name. */
   source: Box | null;
 }
@@ -109,9 +118,6 @@ export interface Plan {
   h: number;
 }
 
-/** From a unit's drawing to its tag, clear of the brackets round a selection. */
-export const TAG_GAP = 12;
-export const TAG_H = 20;
 const END_H = 22;
 /** What an arrow along a pipe keeps between itself and a crossing. */
 const ARROW_ROOM = 34;
@@ -156,9 +162,10 @@ const returning = (sheet: FlowsheetSheet) => new Set(sheet.recycles.flatMap((r) 
 
 const byName = <T,>(list: T[], name: (x: T) => string): T[] => [...list].sort((a, b) => name(a).localeCompare(name(b), 'en', { numeric: true }));
 
-/** `aspect` is the shape of the stage the drawing is set out for, its width over its height. */
-export function planOf(sheet: FlowsheetSheet, scope: Scope, aspect: number): Plan {
-  const plan = drawingOf(sheet, scope, aspect);
+/** `shape` is the shape of the stage the drawing is set out for, its width over its height. `beside` is the run this one
+ *  is compared with, of the same plant: a loop keeps a seat for every unit that either of the two draws on it. */
+export function planOf(sheet: FlowsheetSheet, scope: Scope, shape: Shapes, beside: FlowsheetSheet | null = null): Plan {
+  const plan = drawingOf(sheet, scope, shape, beside);
   const lines = plan.pipes.flatMap((p) => p.points.slice(1).map((b, i) => ({ id: p.id, a: p.points[i], b })));
   const level = plan.pipes.flatMap((p) => p.points.slice(1).flatMap((b, i) => (Math.abs(b.y - p.points[i].y) < 0.5 ? [{ y: b.y, x0: Math.min(b.x, p.points[i].x), x1: Math.max(b.x, p.points[i].x) }] : [])));
   const nodes = plan.nodes.map((n) => {
@@ -189,11 +196,11 @@ function clearOf(p: PlanPipe, lines: { id: string; a: Pt; b: Pt }[]): Pt {
   return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
 }
 
-function drawingOf(sheet: FlowsheetSheet, scope: Scope, aspect: number): Plan {
+function drawingOf(sheet: FlowsheetSheet, scope: Scope, shape: Shapes, beside: FlowsheetSheet | null): Plan {
+  if (scope.loop && loopHere(sheet, beside, scope.loop)) return loopPlan(sheet, beside, scope.loop, shape.loop);
+  const aspect = shape.plant;
   // Two records of one plant may list its units and streams in different orders; the drawing takes them by name.
   const s = { ...sheet, units: byName(sheet.units, (u) => u.id), streams: byName(sheet.streams, (x) => x.key) };
-  const loop = loopOf(sheet, scope.loop);
-  if (loop) return loopPlan(s, loop, aspect);
   const area = scope.area === null ? null : (sheet.areas.find((a) => a.id === scope.area) ?? null);
   if (area) return areaPlan(s, area, aspect);
   return scope.grouped ? groupedPlan(s, aspect) : openPlan(s, aspect);

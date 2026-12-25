@@ -9,12 +9,14 @@ import type { FlowsheetSheet, SheetValue, ValueTrace } from '@/lib/sheet';
 import { cx } from '@/components/ui';
 import { Actions, Reading, Section, ShareBar, passageAt, refWords, valueAt } from './bits';
 import { ChangeEditor, Inputless } from './ChangeEditor';
-import { midway, num, prettyUnit, putIn, showValue } from './format';
+import { inOther } from './compare';
+import { midway, num, prettyUnit, putIn, showLike, showValue } from './format';
 import { inSentence } from './held';
 import { outside, wholeFor } from './graph';
 import { PanelHead, TITLE, headOf } from './Head';
 import { inputName, settable } from './inputs';
 import { keepNow } from './keepPin';
+import { besideOf } from './marks';
 import { draftOf, useSheet } from './state';
 import { termsOf, type Term } from './terms';
 
@@ -57,6 +59,7 @@ export function TracePanel({ sheet }: { sheet: FlowsheetSheet }) {
       {v && !told && !(tracing && !trace) && (
         <div className="mt-1 text-[24px] leading-[30px]" data-testid="trace-value">
           <Reading v={v} strong />
+          <InBoth of={v} sheet={sheet} />
         </div>
       )}
       {tracing && !trace && (
@@ -73,6 +76,25 @@ export function TracePanel({ sheet }: { sheet: FlowsheetSheet }) {
         </div>
       )}
       {trace && <Body trace={trace} sheet={sheet} />}
+    </div>
+  );
+}
+
+/** What the run beside the one on the sheet holds for the same value, while the two are compared. */
+function useOther(sheet: FlowsheetSheet) {
+  const c = useSheet((s) => s.compare);
+  const other = besideOf(c);
+  return { other, side: c?.showing === 'base' ? 'alternative' : 'baseline', read: (ref: string | null | undefined, here: unknown) => (other && ref ? inOther(here, valueAt(sheet, ref), valueAt(other, ref)) : null) };
+}
+
+/** Under a value: the other run's, or that the two are the same. */
+function InBoth({ of, sheet }: { of: { ref: string; value?: unknown; unit: string; label: string }; sheet: FlowsheetSheet }) {
+  const { side, read } = useOther(sheet);
+  const theirs = read(of.ref, of.value);
+  if (!theirs) return null;
+  return (
+    <div className={cx('text-[13px] leading-[18px]', theirs.differs ? 'text-violet' : 'text-ink-soft')} data-testid="trace-other">
+      {theirs.differs ? <><Reading v={{ value: theirs.value, unit: of.unit, ref: of.ref, label: of.label }} /> in the {side}</> : 'The same in both runs'}
     </div>
   );
 }
@@ -101,12 +123,30 @@ function Marker({ n, away, small }: { n: number; away?: boolean; small?: boolean
   );
 }
 
-function Contributor({ c, sheet }: { c: ValueTrace['contributors'][number]; sheet: FlowsheetSheet }) {
+type Part = ValueTrace['contributors'][number];
+/** "s16: Enthalpy flow" is a tag and a name. */
+const named = (c: Part): { tag: string | null; name: string } => {
+  const [, tag, said] = /^(\S+): (.+)$/.exec(c.label) ?? [null, null, c.label];
+  return { tag, name: (said.charAt(0).toUpperCase() + said.slice(1)).replace(/_/g, ' ') };
+};
+/** The words that three rows or more say alike, which are said once over them. */
+function alike(words: string[]): string | null {
+  const times = new Map<string, number>();
+  for (const w of words) times.set(w, (times.get(w) ?? 0) + 1);
+  const [most, n] = [...times].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
+  return n >= 3 && most ? most : null;
+}
+
+/** `once`: what stands over the list for every row that says the same. `like`: the largest amount beside it, whose unit it takes. */
+function Contributor({ c, sheet, once, like }: { c: Part; sheet: FlowsheetSheet; once: { name: string | null; source: string | null }; like: number | null }) {
   const s = useSheet();
   const at = outside(sheet, s.scope, c.target);
-  // "s16: Enthalpy flow" is a tag and a name.
-  const [, tag, said] = /^(\S+): (.+)$/.exec(c.label) ?? [null, null, c.label];
-  const name = (said.charAt(0).toUpperCase() + said.slice(1)).replace(/_/g, ' ');
+  const { side, read } = useOther(sheet);
+  const theirs = read(c.ref, c.value);
+  const { tag, name } = named(c);
+  // A row whose name stands over the list already leads with whose it is.
+  const whose = name === once.name && tag ? sheet.units.find((u) => u.id === tag) : undefined;
+  const as = (value: unknown) => (like !== null && typeof value === 'number' ? showLike(value, like, c.unit, s.units) : undefined);
   const target = c.target;
   const point = (on: boolean) => () => target && s.set({ pointed: on ? [target] : [], mark: on ? c.n ?? null : null });
   return (
@@ -127,14 +167,27 @@ function Contributor({ c, sheet }: { c: ValueTrace['contributors'][number]; shee
       >
         {c.n !== null ? <Marker n={c.n} away={at.length > 0} /> : <BookOpen size={16} className="text-ink-soft justify-self-center" aria-hidden />}
         <span className="min-w-0">
-          <span className="block break-words">
-            {name}
-            {tag && <span className="font-num text-[12px] text-ink-soft"> {tag}</span>}
-          </span>
-          <span className="block text-[12px] leading-[16px] text-ink-soft">{c.source}</span>
+          {whose ? (
+            <span className="block break-words">
+              <span className="font-num">{tag}</span> <span className="text-ink-soft">{whose.type}</span>
+            </span>
+          ) : (
+            <span className="block break-words">
+              {name}
+              {tag && <span className="font-num text-[12px] text-ink-soft"> {tag}</span>}
+            </span>
+          )}
+          {c.source !== once.source && <span className="block text-[12px] leading-[16px] text-ink-soft">{c.source}</span>}
           {at.length > 0 && <span className="block text-[12px] leading-[16px]">In {at.map((id) => sheet.areas.find((a) => a.id === id)?.label ?? id).join(' and ')}</span>}
         </span>
-        <Reading v={c} />
+        <span className="text-right">
+          <Reading v={c} as={as(c.value)} />
+          {theirs?.differs && (
+            <span className="block text-[12px] leading-[16px] text-violet" data-testid="trace-row-other">
+              {side} <Reading v={{ ...c, value: theirs.value }} as={as(theirs.value)} />
+            </span>
+          )}
+        </span>
       </button>
       {c.ref && (
         <button type="button" className="absolute right-[-8px] top-1/2 -translate-y-1/2 w-7 h-7 grid place-items-center rounded-md text-ink-soft hover:text-ink hover:bg-ink/[0.07]" aria-label={`Trace ${tag ? `${midway(name)} of ${tag}` : midway(name)}`} title="See where this one comes from" onClick={() => void s.investigate(c.ref)} data-testid="trace-follow">
@@ -148,7 +201,8 @@ function Contributor({ c, sheet }: { c: ValueTrace['contributors'][number]; shee
 /** The contributors as they add up, each with its marker; one unit is written once, at the end. */
 function Sum({ terms }: { terms: Term[] }) {
   const units = useSheet((s) => s.units);
-  const shown = terms.map((t) => ({ ...t, as: showValue({ value: Math.abs(t.adds), unit: t.unit }, units) }));
+  const most = Math.max(...terms.map((t) => Math.abs(t.adds)));
+  const shown = terms.map((t) => ({ ...t, as: showLike(Math.abs(t.adds), most, t.unit, units) }));
   const one = shown.every((t) => t.as.unit === shown[0].as.unit);
   return (
     <div className="font-num text-[13px] leading-[22px] flex flex-wrap items-center gap-x-1.5" data-testid="trace-terms">
@@ -165,7 +219,7 @@ function Sum({ terms }: { terms: Term[] }) {
   );
 }
 
-function Relation({ trace }: { trace: ValueTrace }) {
+function Relation({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet }) {
   const eq = trace.equation!;
   const units = useSheet((s) => s.units);
   const terms = termsOf(trace);
@@ -175,6 +229,7 @@ function Relation({ trace }: { trace: ValueTrace }) {
       <div className="mt-1">{terms ? <Sum terms={terms} /> : <div className="font-num text-[13px] leading-[19px] break-words">{putIn(eq.substituted, units)}</div>}</div>
       <div className="mt-1 text-[27px] leading-[34px] tracking-[-0.01em]" data-testid="trace-value">
         <Reading v={{ value: eq.result, unit: eq.resultUnit, ref: trace.ref, label: trace.label }} strong />
+        <InBoth of={{ value: eq.result, unit: eq.resultUnit, ref: trace.ref, label: trace.label }} sheet={sheet} />
       </div>
       <p className="mt-1.5 text-[12px] leading-[17px] text-ink-soft flex gap-1.5">
         <Check size={13} className="text-accent shrink-0 mt-[2px]" aria-hidden />
@@ -188,6 +243,14 @@ function Body({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet }) {
   const s = useSheet();
   const numbered = trace.contributors.filter((c) => c.n !== null).map((c) => c.target);
   const away = numbered.some((ref) => outside(sheet, s.scope, ref).length > 0);
+  const { read } = useOther(sheet);
+  const both = trace.contributors.map((c) => read(c.ref, c.value));
+  const moved = both.filter((x) => x?.differs).length;
+  // The amounts of a sum stand in one unit, and what every one of them says is said once.
+  const once = { name: alike(trace.contributors.flatMap((c) => (named(c).tag ? [named(c).name] : []))), source: alike(trace.contributors.map((c) => c.source)) };
+  const amounts = trace.contributors.flatMap((c) => (typeof c.value === 'number' ? [Math.abs(c.value)] : []));
+  const like = amounts.length > 1 && new Set(trace.contributors.map((c) => c.unit)).size === 1 ? Math.max(...amounts) : null;
+  const over = [once.name, once.source].filter(Boolean).join(': ');
   return (
     <>
       <p className="mt-2 text-[13.5px] leading-[20px]">
@@ -196,13 +259,17 @@ function Body({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet }) {
       {trace.share && (
         <div className="mt-3">
           <ShareBar share={trace.share.share} part={trace} whole={trace.share.of} of={midway(trace.share.of.label)} />
+          {!trace.equation && <InBoth of={trace} sheet={sheet} />}
         </div>
       )}
 
       {trace.contributors.length > 0 && (
         <div className="mt-3 pt-3 border-t border-line">
           <div className="flex items-center justify-between gap-2 mb-0.5">
-            <div className={cx('of-label', numbered.length > 0 && '!text-violet')}>{numbered.length ? 'On the sheet' : 'What went into it'}</div>
+            <div className={cx('of-label', numbered.length > 0 && '!text-violet')}>
+              {numbered.length ? 'On the sheet' : 'What went into it'}
+              {(moved > 0 || (both.length > 0 && both.every((x) => x))) && <span className="font-normal text-ink-soft">{moved ? `, ${moved} of ${both.length} differ` : ', the same in both runs'}</span>}
+            </div>
             {away ? (
               <button type="button" className="inline-flex items-center gap-1 min-h-[24px] text-[12.5px] text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.goScope(wholeFor(sheet, numbered, s.scope.grouped), { frame: 'fit' })} data-testid="trace-whole">
                 <Maximize size={12} aria-hidden /> Show all on the whole plant
@@ -211,14 +278,15 @@ function Body({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet }) {
               numbered.length > 0 && <span className="text-[12.5px] text-ink-soft">Select to locate</span>
             )}
           </div>
+          {over && <p className="text-[12px] leading-[16px] text-ink-soft">{over.charAt(0).toUpperCase() + over.slice(1)}.</p>}
           <ol data-testid="trace-rows">
             {trace.contributors.map((c, i) => (
-              <Contributor key={`${c.ref}-${i}`} c={c} sheet={sheet} />
+              <Contributor key={`${c.ref}-${i}`} c={c} sheet={sheet} once={once} like={like} />
             ))}
           </ol>
         </div>
       )}
-      {trace.equation && <Relation trace={trace} />}
+      {trace.equation && <Relation trace={trace} sheet={sheet} />}
       <TryChange trace={trace} sheet={sheet} />
 
       <div className="mt-3">

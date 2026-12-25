@@ -3,8 +3,8 @@
 import { ArrowRight, Check, RefreshCw, TriangleAlert } from 'lucide-react';
 import { unitRef, type FlowsheetSheet, type LoopUser, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
 import { cx } from '@/components/ui';
-import { Actions, Reading, Section, ShareBar, Tag, ValueRow, askAbout } from './bits';
-import { inUnits, plural, share as percent } from './format';
+import { Actions, Section, ShareBar, Tag, ValueRow, askAbout } from './bits';
+import { inUnits, plural, recorded, share as percent } from './format';
 import { PanelHead, TITLE } from './Head';
 import { heat } from './loopLens';
 import { piped } from './loopPlan';
@@ -61,7 +61,7 @@ export function LoopPanel({ loop, sheet }: { loop: UtilityLoop; sheet: Flowsheet
         {counted.length > 0 && (
           <Section title="Drawn on by" count={counted.length}>
             {counted.map((u) => (
-              <UserRow key={u.unitId} user={u} sheet={sheet} />
+              <UserRow key={u.unitId} user={u} loop={loop} sheet={sheet} />
             ))}
           </Section>
         )}
@@ -69,7 +69,7 @@ export function LoopPanel({ loop, sheet }: { loop: UtilityLoop; sheet: Flowsheet
           <Section key={title} title={title} count={users.length}>
             {users.map((u) => (
               <div key={u.unitId}>
-                <UserRow user={u} sheet={sheet} />
+                <UserRow user={u} loop={loop} sheet={sheet} />
                 {u.words && <p className="text-[12.5px] leading-[18px] text-ink-soft">{inUnits(u.words, units)}</p>}
               </div>
             ))}
@@ -90,7 +90,7 @@ export function LoopPanel({ loop, sheet }: { loop: UtilityLoop; sheet: Flowsheet
 }
 
 /** One unit on the loop: its duty, its part of the load as a figure and as a line under the row. */
-function UserRow({ user, sheet }: { user: LoopUser; sheet: FlowsheetSheet }) {
+function UserRow({ user, loop, sheet }: { user: LoopUser; loop: UtilityLoop; sheet: FlowsheetSheet }) {
   const goTo = useSheet((s) => s.goTo);
   const set = useSheet((s) => s.set);
   const units = useSheet((s) => s.units);
@@ -112,7 +112,9 @@ function UserRow({ user, sheet }: { user: LoopUser; sheet: FlowsheetSheet }) {
       <span className="min-w-0 break-words">
         <span className="font-num">{user.unitId}</span> <span className="text-ink-soft">{sheet.units.find((u) => u.id === user.unitId)?.type}</span>
       </span>
-      <Reading v={{ ...user.duty, value: typeof user.duty.value === 'number' ? Math.abs(user.duty.value) : user.duty.value }} />
+      <span className="font-num whitespace-nowrap" title={recorded(user.duty)}>
+        {heat(user.duty, loop, units)}
+      </span>
       <span className="font-num text-right text-ink-soft">{user.share === null ? '' : percent(user.share)}</span>
       {user.share !== null && <span className="absolute left-2 bottom-[2px] h-[3px] rounded-sm bg-violet/70" style={{ width: `calc((100% - 16px) * ${Math.min(1, user.share)})` }} aria-hidden />}
     </button>
@@ -135,7 +137,7 @@ export function LoopLines({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet })
           <div className="flex items-baseline justify-between gap-3 text-[13px] leading-[19px]">
             <span>
               <span className="font-semibold">{loop.label}</span>
-              {user?.saves ? `: saves ${heat(user.duty, units)} of its load` : user?.share != null ? `: ${percent(user.share)} of its load` : user?.counted ? ': takes some of its load off' : user ? ': outside its total' : `: ${u.id} supplies it to ${plural(loop.users.length, 'unit')}`}
+              {user?.saves ? `: saves ${heat(user.duty, loop, units)} of its load` : user?.share != null ? `: ${percent(user.share)} of its load` : user?.counted ? ': takes some of its load off' : user ? ': outside its total' : `: ${u.id} supplies it to ${plural(loop.users.length, 'unit')}`}
             </span>
             {here !== loop.id && (
               <button type="button" className="shrink-0 inline-flex items-center gap-1 min-h-[24px] text-[12.5px] text-violet hover:underline underline-offset-2" onClick={() => openLoop(loop, unitRef(u.id))} aria-label={`Open the ${loop.label.toLowerCase()}`} data-testid="open-loop">

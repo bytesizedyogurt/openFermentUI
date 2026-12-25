@@ -2936,17 +2936,138 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
 }
 
 {
-  // A loop's drawing pipes the units that take the agent, and stands the others in a frame with no line to them.
-  const { loopPlan } = await import('../src/workspace/loopPlan');
-  type P = Parameters<typeof loopPlan>;
-  const user = (unitId: string, more: object = {}) => ({ unitId, duty: { ref: `unit:${unitId}:utility.water`, value: -5, unit: 'MW' }, share: 0.5, flow: null, counted: true, saves: false, words: null, ...more });
-  const loop = { id: 'water', kind: 'cooling', supplier: 'W1', supply: null, return: null, users: [user('E1'), user('E2'), user('N1', { saves: true, share: null }), user('B1', { counted: false, share: null })] };
-  const sheet = { units: ['W1', 'E1', 'E2', 'N1', 'B1'].map((id) => ({ id, type: 'Placeholder', symbol: 'package', values: [] })) };
-  const plan = loopPlan(sheet as unknown as P[0], loop as unknown as P[1], 1.5);
-  const seat = (id: string) => plan.nodes.find((n) => n.ref === `unit:${id}`)?.user;
-  const lined = new Set(plan.pipes.flatMap((p) => p.line?.users ?? []));
-  check('what heat integration saves is drawn beside its loop, with no pipe to it',
-    plan.nodes.length === 5 && [...lined].sort().join() === 'E1,E2' && !seat('N1')!.counted && !seat('B1')!.counted && seat('N1')!.words.join() !== seat('B1')!.words.join(), JSON.stringify([[...lined], seat('N1'), seat('B1')]));
+  // A utility loop: the units that take the agent are piped, the others stand in a frame of their own, and every one of
+  // them keeps its place whatever its load, whichever run of a comparison is on the sheet, and when one run lacks it.
+  const { loopHere, loopPlan } = await import('../src/workspace/loopPlan');
+  const { loopChange, exactly } = await import('../src/workspace/loopCompare');
+  const { sayChange } = await import('../src/workspace/LoopChanges');
+  const { differenceOf, inOther, limitsOf, movedOn } = await import('../src/workspace/compare');
+  const { diffsOf, dutySizes, marksOf } = await import('../src/workspace/marks');
+  const { lensView } = await import('../src/workspace/lens');
+  const { sayLoop } = await import('../src/workspace/loopSays');
+  const { textScale, wordsKeep } = await import('../src/workspace/camera');
+  const { column } = await import('../src/workspace/format');
+  type Sheet = Parameters<typeof loopPlan>[0];
+  type Pair = Parameters<typeof diffsOf>[0] & object;
+  const MW = 3_600_000;
+  const AREA: Record<string, string> = { E1: 'one', E2: 'one', E3: 'two', E10: 'two', N1: 'two', B1: 'one', P1: 'three' };
+  const user = (unitId: string, mw: number, more: object = {}) => ({ unitId, duty: { ref: `unit:${unitId}:utility.water`, label: 'Water used', value: mw * MW, unit: 'kJ/hr' }, share: 0.5, flow: null, counted: true, saves: false, words: '', ...more });
+  type User = ReturnType<typeof user>;
+  /** One run: its loops, each user list in the order the service gives it, the largest duty first. */
+  const run = (loops: Record<string, User[]>, supplier: Record<string, string> = { water: 'W1', cold: 'P1' }) => ({
+    plant: 'one', configuration: null, title: 'A plant', findings: [], streams: [], recycles: [], mainRoute: null, areas: ['one', 'two', 'three'].map((id) => ({ id, label: id, unitIds: [], leading: [] })), results: [],
+    units: ['W1', ...Object.keys(AREA)].map((id) => ({ id, type: 'Placeholder unit', symbol: 'package', area: AREA[id] ?? null, values: [], duty: null, costs: { installed: null, purchase: null } })),
+    loops: Object.entries(loops).map(([id, users]) => ({
+      id, label: `${id.charAt(0).toUpperCase()}${id.slice(1)} loop`, kind: 'cooling', supplier: supplier[id] ?? null, supplierWords: '', words: '', limits: [], supply: null, return: null, flow: null, closes: true,
+      load: { ref: `loop:${id}:load`, label: 'Loop heat load', unit: 'kJ/hr', value: Math.abs(exactly(users.filter((u) => u.counted).map((u) => u.duty.value))) },
+      users: [...users].sort((a, b) => Math.abs(b.duty.value) - Math.abs(a.duty.value)),
+    })),
+  }) as unknown as Sheet;
+  const both = (base: Sheet, other: Sheet, showing: 'base' | 'other' = 'other') => ({ base, other, showing, baseReport: null, otherReport: null, before: { view: { value: null } } }) as unknown as Pair;
+  /** Where each unit stands and where its branches begin and end, by its id. */
+  const places = (sheet: Sheet, beside: Sheet | null, id = 'water', aspect = 1.5) => {
+    const plan = loopPlan(sheet, beside, id, aspect);
+    const out: Record<string, string> = {};
+    for (const n of plan.nodes) out[n.ref] = `${n.body.x + n.body.w / 2},${n.body.y + n.body.h / 2}`;
+    for (const p of plan.pipes) if (p.line?.branch) out[`${p.line.side}:${p.line.branch.unit}`] = [p.line.branch.riser, p.line.branch.port].map((q) => `${q.x},${q.y}`).join(' ');
+    return { plan, out };
+  };
+  const alone = run({ water: [user('E1', -5), user('E2', -4), user('N1', -1, { saves: true, share: null }), user('B1', -3, { counted: false, share: null })] });
+  {
+    const { plan } = places(alone, null);
+    const seat = (id: string) => plan.nodes.find((n) => n.ref === `unit:${id}`)?.user;
+    const lined = new Set(plan.pipes.flatMap((p) => p.line?.users ?? []));
+    check('what heat integration saves is drawn beside its loop, with no pipe to it',
+      plan.nodes.length === 5 && [...lined].sort().join() === 'E1,E2' && !seat('N1')!.counted && !seat('B1')!.counted && seat('N1')!.words.join() !== seat('B1')!.words.join(), JSON.stringify([[...lined], seat('N1'), seat('B1')]));
+  }
+
+  // The loads change places in the ranking between the two runs, and offset each other in the total.
+  const list = (e1: number, e3: number, more: User[] = []) => [user('E1', e1), user('E2', -4.25), user('E3', e3), user('E10', -0.31), user('B1', -8.5, { counted: false, share: null }), ...more];
+  const [first, second] = [run({ water: list(-19.87, -20.81), cold: [user('E2', -1)] }), run({ water: list(-21.18, -19.5), cold: [user('E2', -1)] })];
+  const order = (s: Sheet) => s.loops[0].users.map((u) => u.unitId).join();
+  const drift = (a: Record<string, string>, b: Record<string, string>) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]);
+  for (const aspect of [0.8, 1.2, 1.7, 2.4]) {
+    const [shown, swapped] = [places(first, second, 'water', aspect).out, places(second, first, 'water', aspect).out];
+    if (aspect === 1.7) check('the two runs of this check rank their loads in another order', order(first) !== order(second), `${order(first)} | ${order(second)}`);
+    check(`on a loop every unit and both ends of its branch keep one place in both runs, at aspect ${aspect}`, drift(shown, swapped).length === 0 && Object.keys(shown).length === 6 + 8, drift(shown, swapped).join());
+    check(`and one run alone sets them where the comparison does, at aspect ${aspect}`, drift(places(first, null, 'water', aspect).out, shown).length === 0);
+  }
+  {
+    // A branch, and then a whole loop, that one of the runs lacks.
+    const more = run({ water: list(-21.18, -19.5, [user('P1', -2)]), cold: [user('E2', -1)] });
+    const [without, withIt] = [places(first, more), places(more, first)];
+    const seat = (p: typeof without) => p.plan.nodes.find((n) => n.ref === 'unit:P1')!.user!;
+    check('a branch one run lacks keeps its seat there, says so, and has no line; every other unit stands where it stood',
+      !seat(without).counted && seat(without).words.join(' ') === 'No water in this run' && !without.out['supply:P1'] && !!withIt.out['supply:P1'] && seat(withIt).counted
+        && drift(without.out, withIt.out).every((k) => /P1$/.test(k) && k !== 'unit:P1'), JSON.stringify([seat(without), drift(without.out, withIt.out)]));
+    const change = loopChange({ base: first, other: more }, 'water')!;
+    const p1 = change.branches.find((b) => b.unitId === 'P1')!;
+    check('a branch one run lacks counts whole in the change, and its missing side stays missing', p1.a === null && p1.b === 2 * MW && p1.change === 2 * MW && p1.moved);
+    const dry = run({ water: list(-19.87, -20.81) });
+    const gone = places(dry, first, 'cold');
+    check('a loop one run lacks is drawn from the other with nothing piped, and both runs keep its places',
+      loopHere(dry, first, 'cold')!.gone && gone.plan.pipes.length === 0 && gone.plan.nodes.every((n) => n.user!.role === 'supplier' || !n.user!.counted) && drift(gone.out, places(first, dry, 'cold').out).every((k) => /^(supply|return):/.test(k))
+        && loopHere(dry, null, 'cold') === null && loopChange({ base: dry, other: first }, 'cold')!.a === null, JSON.stringify(gone.out));
+  }
+
+  // The arithmetic, at full precision.
+  const c = loopChange({ base: first, other: second }, 'water')!;
+  const by = (id: string) => c.branches.find((b) => b.unitId === id)!;
+  check('the branches’ changes add up to the change of the load at full precision, the furthest moved first',
+    Math.abs(c.sum - c.change) <= 1e-9 * c.a! && !c.moved && c.branches.filter((b) => b.moved).map((b) => b.unitId).sort().join() === 'E1,E3' && Math.abs(by('E1').change - 1.31 * MW) < 1e-3 && Math.abs(by('E3').change + 1.31 * MW) < 1e-3 && !c.branches.some((b) => b.unitId === 'B1'), JSON.stringify(c));
+  const back = loopChange({ base: second, other: first }, 'water')!;
+  check('swapping the runs turns every change round and moves nothing else', back.branches.every((b) => b.change === -by(b.unitId).change && b.a === by(b.unitId).b && b.b === by(b.unitId).a) && back.a === c.b && back.sum === -c.sum);
+  const saving = loopChange({ base: run({ water: [user('E1', -6), user('N1', 1, { saves: true })] }), other: run({ water: [user('E1', -6), user('N1', 2, { saves: true })] }) }, 'water')!;
+  check('what runs against a loop comes off its load', saving.a === 5 * MW && saving.b === 4 * MW && saving.sum === -MW && saving.branches.find((b) => b.unitId === 'N1')!.b === -2 * MW, JSON.stringify(saving));
+  check('a sum keeps what each addition would round away', exactly([1e16, 1, -1e16, 1]) === 2 && exactly([]) === 0);
+  const words = sayChange(c, 'plant');
+  check('a load that stands the same names the branches that moved against each other', words === 'E1 puts 1.310 MW more on the loop and E3 1.310 MW less, so its load is the same in both runs.', words);
+  const rising = sayChange(loopChange({ base: first, other: run({ water: list(-21.18, -20.81), cold: [user('E2', -1)] }) }, 'water')!, 'plant');
+  check('a load that moved says by how much, with the branch it came from', rising === 'E1 puts 1.310 MW more on the loop, so its load rises by 1.310 MW.', rising);
+  const listed = (lens: Parameters<typeof movedOn>[1]) => movedOn(both(first, second), lens, 'massFlow', 'water').map((m) => m.label).sort().join();
+  check('the list beside a loop names the branches its drawing marks, and none where the lens reads no amount', listed('process') === 'E1,E3' && listed('duty') === 'E1,E3' && listed('evidence') === '', [listed('process'), listed('duty'), listed('evidence')].join(' | '));
+  const on = (showing: 'base' | 'other') => [...diffsOf(both(first, second, showing), 'process', 'massFlow', 'plant', 'water')].map(([ref, b]) => `${ref} ${b.pair?.from}→${b.pair?.to} ${b.text}`).sort().join('; ');
+  check('either side of a comparison marks the same two readings and the same change on the same unit', on('base') === on('other') && on('base') === 'unit:E1 19.87→21.18 +1.310 MW; unit:E3 20.81→19.50 −1.310 MW', on('base'));
+  const size = (key: string, a: number, b: number) => dutySizes({ ref: `unit:E1:${key}`, value: a, unit: 'kJ/hr' } as never, { ref: `unit:E1:${key}`, value: b, unit: 'kJ/hr' } as never);
+  check('every duty of a unit moves the same way: more cooling is more, on a net duty and on a batch one', ['derived.duty', 'result.Duty', 'result.Batch duty'].every((k) => size(k, -4, -5)?.to === 5 && size(k, -4, -5)?.way === 'cooling') && size('result.Height', -4, -5) === null);
+  const zero = differenceOf({ a: { ref: 'unit:E1:cost', label: 'Cost', value: 0, unit: 'USD' }, b: { ref: 'unit:E1:cost', label: 'Cost', value: 4, unit: 'USD' } } as never, 'plant');
+  check('a baseline of nothing has no percent', zero.kind === 'moved' && zero.share === null && zero.zero, JSON.stringify(zero));
+  const v = (value: number) => ({ ref: 'unit:E1:utility.water', label: 'Water used', value, unit: 'kJ/hr' }) as never;
+  check('a sum that turns a duty’s sign reads the other run’s the same way round', inOther(5, v(-5), v(-6))?.value === 6 && inOther(-5, v(-5), v(-6))?.value === -6 && inOther(-5, v(-5), v(-5))?.differs === false && inOther(7, v(-5), v(-6)) === null);
+  const col = column([75.75 * MW], 'kJ/hr', 'plant');
+  check('a column of amounts stands in one unit at the same places', col.unit === 'MW' && [19.87, 5.71, 75.748].map((n) => col.write(n * MW)).join() === '19.87,5.71,75.75' && column([1.31 * MW], 'kJ/hr', 'plant', 75 * MW).write(-1.31 * MW, true) === '−1.310' && column([1.31 * MW], 'kJ/hr', 'plant', 75 * MW).write(0, true) === '0.000');
+
+  // The words of a loop keep their size in a small window, and none stands on another.
+  const seven = run({ water: ['E1', 'E2', 'E3', 'E10', 'P1'].map((id, i) => user(id, -3 - i)).concat(user('B1', -8.5, { counted: false, share: null })) });
+  const eight = run({ water: ['E1', 'E2', 'E3', 'E10', 'P1'].map((id, i) => user(id, i ? -3 - i + (i === 2 ? 1.5 : 0) : -4.5)).concat(user('B1', -8.5, { counted: false, share: null })) });
+  const crowd: string[] = [];
+  for (const [w, h] of [[776, 456], [936, 560], [604, 330]]) {
+    const plan = loopPlan(eight, seven, 'water', w / h);
+    const k = Math.min(w / plan.w, h / plan.h, 1);
+    const s = Math.min(textScale(k, wordsKeep(plan)), plan.words);
+    if (12 * s * k < 12 - 1e-6) crowd.push(`${w}×${h}: words stand ${(12 * s * k).toFixed(1)} px tall`);
+    const pair = both(seven, eight);
+    const marks = marksOf(eight, [], diffsOf(pair, 'process', 'massFlow', 'plant', 'water'), new Set(), 0, [], 'plant', 'other');
+    const said = sayLoop(plan, lensView(eight, 'process', 'massFlow', 'plant', null, plan.loop!.loop), marks, s, { sel: 'unit:E1', trace: null, change: loopChange(pair, 'water'), areas: new Map(), units: 'plant' });
+    const boxes = [...said.units].flatMap(([id, u]) => [{ id: `${id} tag`, box: u.tag }, ...(u.card ? [{ id: `${id} card`, box: u.card.box }] : []), ...(u.name ? [{ id: `${id} name`, box: u.name.box }] : [])]).concat(said.words.map((x) => ({ id: x.key, box: x.box })));
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => {
+      const [x, y] = [Math.min(a.box.x + a.box.w, b.box.x + b.box.w) - Math.max(a.box.x, b.box.x), Math.min(a.box.y + a.box.h, b.box.y + b.box.h) - Math.max(a.box.y, b.box.y)];
+      if (x > 0.5 && y > 0.5) crowd.push(`${w}×${h}: ${a.id} on ${b.id}`);
+    }));
+    for (const id of ['E1', 'E3']) if (!said.units.get(`unit:${id}`)?.card?.card.rows.flat().some((r) => /[▲▼]/.test(r.text))) crowd.push(`${w}×${h}: ${id} moved and shows no change`);
+    if (said.units.size !== plan.nodes.length) crowd.push(`${w}×${h}: a unit has no tag`);
+  }
+  check('in a small window a loop’s words stay 12 px tall or more, clear of each other, with a tag on every unit and the change on each branch that moved', crowd.length === 0, crowd.slice(0, 6).join('; '));
+
+  // What a comparison with the package's own run can show.
+  const report = (held: object[]) => ({ run: { engine: 'e', versions: {} }, parameters: { values: held, specs: [], impossible: {} } });
+  const spec = { key: 'unit.E1.T', label: 'E1: T', unit: 'K' };
+  const input = { key: spec.key, target: 'unit:E1', a: 321.15, b: 318.15, unit: 'K', spec, aOrigin: 'library-default', bOrigin: 'assumption' };
+  const compared = (a: string, b: string) => ({ ...both(first, second), baseReport: report([{ key: spec.key, value: 321.15, origin: a }]), otherReport: report([{ key: spec.key, value: 318.15, origin: b }]) }) as never;
+  const own = limitsOf(compared('library-default', 'assumption'), [input] as never, []);
+  check('beside the package’s own run a comparison says what solving again does, and which run leaves it out', own.clear === null && own.list.some((w) => /Solving again moves many readings/.test(w) && /set E1.* back to 48\.0 °C/.test(w)), JSON.stringify(own));
+  const twice = limitsOf(compared('assumption', 'assumption'), [input] as never, []);
+  check('two runs solved with one input apart are read as that input’s effect', twice.list.length === 0 && /One input differs/.test(twice.clear ?? ''), JSON.stringify(twice));
 }
 
 {

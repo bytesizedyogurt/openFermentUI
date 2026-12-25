@@ -12,7 +12,7 @@ export function sayRef(ref: string, sheet: FlowsheetSheet, plan: Plan, view: Len
     if (!u) return '';
     const b = view.unit(u);
     const [i, o] = [sheet.streams.filter((x) => x.to === u.id).length, sheet.streams.filter((x) => x.from === u.id).length];
-    return `${[u.id, u.type, area(u.area)].filter(Boolean).join(', ')}. ${plural(i, 'stream')} in, ${o} out.${b ? ` ${view.loop ? 'Duty' : view.title}: ${b.mark ?? ''} ${b.text}.` : ''}`;
+    return `${[u.id, u.type, area(u.area)].filter(Boolean).join(', ')}. ${plural(i, 'stream')} in, ${o} out.${b ? ` ${view.reads ?? view.title}: ${b.mark ?? ''} ${b.text}.` : ''}`;
   }
   if (p?.kind === 'area') {
     const a = sheet.areas.find((x) => x.id === p.id);

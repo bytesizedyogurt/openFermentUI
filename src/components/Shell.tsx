@@ -32,8 +32,10 @@ import { DESTINATIONS } from '@/data/nav';
 import { JobsPanel } from './JobsTray';
 import { ProjectSwitch } from './ProjectSwitch';
 import { Popover, closePopover, cx } from './ui';
-import { loopOf, parseRef, plantName, streamName } from '@/lib/sheet';
+import { parseRef, plantName, streamName } from '@/lib/sheet';
 import { LoopList } from '@/workspace/Chrome';
+import { loopHere } from '@/workspace/loopPlan';
+import { besideOf } from '@/workspace/marks';
 import { nextStep, runName, stageOf, useSheet, whenOpen, type Drawer, type SheetState, type Stage } from '@/workspace/state';
 import { useScale } from '@/workspace/scale/store';
 
@@ -163,7 +165,7 @@ function stepsOf(s: SheetState): Step[] {
   const { grouped } = scope;
   const plant: Step = { label: plantName(sheet.title), title: `${sheet.title}: the whole plant`, go: () => s.goScope({ area: null, grouped }, { sel: null, frame: 'fit' }) };
   const area = sheet.areas.find((a) => a.id === scope.area);
-  const loop = loopOf(sheet, scope.loop);
+  const loop = loopHere(sheet, besideOf(s.compare), scope.loop)?.loop;
   const inside: Step[] = area
     ? [{ label: area.label, title: area.basisWords, go: () => s.goScope({ area: area.id, grouped }, { sel: null, frame: 'fit' }) }]
     : loop

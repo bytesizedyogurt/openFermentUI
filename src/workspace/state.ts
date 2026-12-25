@@ -26,6 +26,7 @@ import type { Units } from './format';
 import { areasAt, onLoop, realRef, type Walk } from './graph';
 import { inListed, inputWords } from './inputs';
 import { parameterTarget } from './lens';
+import { besideOf } from './marks';
 import { opensGrouped, type Scope } from './plan';
 
 export interface Camera {
@@ -732,6 +733,12 @@ export const useSheet = create<SheetState>((set, get) => {
       const sheet = s.sheet;
       const target = targetOf(ref) ?? ref;
       const p = parseRef(target);
+      // A branch that only the other run of a comparison has is looked at on that run, where the loop holds it.
+      const beside = besideOf(s.compare);
+      if (sheet && beside && s.scope.loop && !onLoop(sheet, s.scope.loop, target) && onLoop(beside, s.scope.loop, target)) {
+        get().showSide(s.compare!.showing === 'base' ? 'other' : 'base');
+        return get().goTo(ref, opts);
+      }
       if (!sheet || !p || !exists(sheet, target)) return;
       const homes = areasAt(sheet, target);
       const { area, grouped, loop } = s.scope;

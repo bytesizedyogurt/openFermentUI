@@ -1,0 +1,2566 @@
+/**
+ * The flowsheet's regression: the five repairs and the two weak frames of the repair brief, each held in a real
+ * Chromium on a real service with a real BioSTEAM worker, a real PostgreSQL and the production build in dist/. It runs
+ * with no model key and asks none of Postdoc.
+ *
+ * Every number it expects is read from the records and their units at run time: the exchanger is the user of the
+ * cooling water loop whose outlet temperature a person may set, the columns are the units with a tray spacing among
+ * their parameters, and the fermentor is found along the streams. The only answers are the service's own. A case may
+ * delay, reorder or drop the delivery of one (`page.route`), and that is all it does to them.
+ *
+ *   spacing       an impossible tray spacing is refused before anything solves, and the real ones add up
+ *   late-zoom     an answer that comes late opens, says and changes nothing over a newer selection
+ *   loop-places   the equipment of a utility loop keeps its place on both sides of a comparison
+ *   reopen        a kept result opens again on its own loop, lens, selection, trace and camera
+ *   lost-reply    a run whose answer was lost is found again, once, for the draft that asked for it
+ *   readable      the fitted loop's chosen words are tall enough to read at 1280x800
+ *   probe-framed  both ends of a probe stand whole in the free canvas
+ *   focus         closing a thing gives the keyboard back to what opened it
+ *
+ *   pnpm build && pnpm check:flowsheet          a service, a database and a data directory of its own, removed after
+ *   pnpm check:flowsheet --origin <url>         a service that is already up; it makes a project of its own there
+ *   pnpm check:flowsheet --project <id>         a project a former run made, so its solves answer from the store
+ *   pnpm check:flowsheet --only spacing,focus   the cases named
+ *   pnpm check:flowsheet --shots <folder>       an image a step, at two device pixels to the CSS pixel
+ */
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { chromium, type Browser, type BrowserContext, type Locator, type Page, type Request } from 'playwright';
+
+const ROOT = resolve(import.meta.dirname, '..');
+const CORE = join(ROOT, 'core');
+const DIST = join(ROOT, 'dist');
+/** The service binds loopback only (CLAUDE.md; guard.py). */
+const HOST = '127.0.0.1';
+/** The server the check makes its database on: the tests' (core/tests/conftest.py). */
+const SERVER = process.env.OPENFERMENT_TEST_DATABASE_URL?.trim() || 'postgresql://openferment:openferment@127.0.0.1:5432/openferment_test';
+/** Chromium's own noise, which says nothing about the app, known by its words or by the address it names. */
+const IGNORE = [/Download the React DevTools/i, /favicon/i];
+
+/** The plant the flowsheet opens on, and the utility loop the brief reads. */
+const PLANT = 'cellulosic_ethanol_v0';
+const LOOP = 'cooling_water';
+/** Who signs what this check makes, and who signs what the service has to refuse, so the two tell themselves apart. */
+const BY = 'Flowsheet Check';
+const REFUSED_BY = 'Flowsheet Check, refusals';
+/** One stamp for every scenario made through the API: the same ask is the same scenario, so a second run finds it solved. */
+const STAMP = '2026-12-25T00:00:00.000Z';
+/** The tray spacing the brief sets beside the package's own, in the unit the column counts it in. */
+const SPACING = 500;
+
+const WIDE = { width: 1440, height: 900 };
+const SMALL = { width: 1280, height: 800 };
+
+/** Units, written out: a kelvin and a degree Celsius share their size, a kilojoule an hour is 1/3,600,000 of a megawatt. */
+const ZERO_C = 273.15;
+const KJ_HR_IN_A_MW = 3_600_000;
+const MM_IN_A_M = 1000;
+/** The foot is 0.3048 m by definition, and the inch 25.4 mm. */
+const M_IN_A_FT = 0.3048;
+const MM_IN_AN_IN = 25.4;
+/** The factor BioSTEAM 2.54.0 writes a column's height with (units/distillation.py: `* 3.28`). */
+const FT_IN_A_M_BIOSTEAM = 3.28;
+
+/**
+ * The wall BioSTEAM 2.54.0 gives a tower at these pressures, in inches: stiff enough for its diameter, 1/32 in a foot and
+ * 1/8 in, then up to a plate that is made, by 1/16 in below 1/2 in and by 1/8 in from there
+ * (units/design_tools/column_design.py: minimum_thickness_from_diameter, compute_tower_wall_thickness).
+ */
+const plateFor = (feet: number) => {
+  const needed = feet / 32 + 1 / 8;
+  const step = needed < 1 / 2 ? 1 / 16 : 1 / 8;
+  return { needed, plate: Math.ceil(needed / step - 1e-9) * step };
+};
+
+/** What each measure is held to. */
+const LEAST_PX = 12;
+const DRIFT_PX = 1;
+const HEIGHT_FT = 0.001;
+const SUM_KJ_HR = 0.001;
+/** How long a draft may take to find its own run, and how long a first solve may take on a cold worker. */
+const FINDS_ITSELF_MS = 20_000;
+const SOLVE_MS = 240_000;
+/** How long [lost-reply] holds a slow answer back. */
+const HELD_MS = 5000;
+
+// ── what the service answers, as far as it is read here ──────────────
+
+interface Value {
+  ref: string;
+  label: string;
+  value: number | string | boolean | null;
+  unit: string;
+  settable?: string | null;
+}
+interface Unit {
+  id: string;
+  symbol: string;
+  area: string | null;
+  values: Value[];
+  duty: Value | null;
+}
+interface Stream {
+  key: string;
+  from: string | null;
+  to: string | null;
+  values: Value[];
+}
+interface Loop {
+  id: string;
+  label: string;
+  supplier: string | null;
+  users: { unitId: string; duty: Value; counted: boolean; saves: boolean }[];
+  load: Value;
+  return: Value | null;
+}
+interface Sheet {
+  recordId: string;
+  runId: string | null;
+  configuration: string | null;
+  units: Unit[];
+  streams: Stream[];
+  loops: Loop[];
+}
+interface Spec {
+  key: string;
+  label: string;
+  unit: string;
+}
+interface Run {
+  id: string;
+  scenarioId: string | null;
+  status: string;
+  by: string;
+  at: string;
+  sff: { recordId: string } | null;
+}
+interface Report {
+  run: Run;
+  parameters: { specs: Spec[]; values: { key: string; value: number }[] } | null;
+}
+interface Length {
+  metres: number;
+  value: number;
+  unit: string;
+}
+interface Shell {
+  key: string;
+  length: Length;
+  wall: Length | null;
+  spacing: Length | null;
+  weir: Length | null;
+  above: Length | null;
+  below: Length | null;
+}
+interface Ladder {
+  stops: { id: string; view: string; data: { bodies?: Shell[] } }[];
+}
+interface Pin {
+  id: string;
+  title: string;
+  refs: string[];
+  flowsheetId: string;
+  trace: string | null;
+  by: string;
+  [more: string]: unknown;
+}
+
+// ── the command line ─────────────────────────────────────────────────
+
+const { values: ASKED } = parseArgs({
+  args: process.argv.slice(2).filter((a) => a !== '--'),
+  options: { origin: { type: 'string' }, project: { type: 'string' }, only: { type: 'string' }, shots: { type: 'string' } },
+});
+const SHOTS = ASKED.shots ? resolve(ASKED.shots) : null;
+let ORIGIN = (ASKED.origin ?? '').replace(/\/+$/, '');
+let browser: Browser;
+
+// ── asking the service ───────────────────────────────────────────────
+
+interface Answer<T> {
+  status: number;
+  body: T;
+  /** A refusal's own words. */
+  words: string;
+}
+
+async function api<T>(project: string | null, path: string, ask: { method?: string; body?: unknown; form?: FormData } = {}): Promise<Answer<T>> {
+  const headers: Record<string, string> = project ? { 'X-OpenFerment-Project': project } : {};
+  if (ask.body !== undefined) headers['Content-Type'] = 'application/json';
+  const r = await fetch(`${ORIGIN}${path}`, { method: ask.method ?? (ask.body === undefined && !ask.form ? 'GET' : 'POST'), headers, body: ask.form ?? (ask.body === undefined ? undefined : JSON.stringify(ask.body)) });
+  const text = await r.text();
+  let body: unknown = text;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    /* an answer in words alone */
+  }
+  const detail = body && typeof body === 'object' ? (body as { detail?: unknown }).detail : undefined;
+  return { status: r.status, body: body as T, words: typeof detail === 'string' ? detail : JSON.stringify(detail ?? text.slice(0, 300)) };
+}
+
+async function got<T>(project: string | null, path: string): Promise<T> {
+  const a = await api<T>(project, path);
+  if (a.status !== 200) throw new Error(`GET ${path} answered ${a.status}: ${a.words}`);
+  return a.body;
+}
+
+interface Said {
+  id: number;
+  type: string;
+  at: number;
+  data: Record<string, unknown>;
+}
+
+/** The project's event stream, kept open for the whole check: the one place that says when the solver was called. */
+class Wire {
+  readonly said: Said[] = [];
+  opened = false;
+  /** How often it ended after it had opened. A silence counts as one while this stays what it was. */
+  breaks = 0;
+  private readonly stop = new AbortController();
+  private last = 0;
+
+  constructor(private readonly project: string) {
+    WIRES.add(this);
+    void this.listen();
+  }
+
+  private async listen(): Promise<void> {
+    while (!this.stop.signal.aborted) {
+      try {
+        const r = await fetch(`${ORIGIN}/api/events?project=${encodeURIComponent(this.project)}${this.last ? `&after=${this.last}` : ''}`, { signal: this.stop.signal });
+        if (!r.ok || !/^text\/event-stream/.test(r.headers.get('content-type') ?? '')) throw new Error(`it answered ${r.status}`);
+        const reader = r.body!.getReader();
+        const text = new TextDecoder();
+        this.opened = true;
+        for (let held = ''; ; ) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          held += text.decode(value, { stream: true });
+          const parts = held.split('\n\n');
+          held = parts.pop()!;
+          for (const part of parts) {
+            const line = part.split('\n').find((l) => l.startsWith('data: '));
+            if (!line) continue;
+            const e = JSON.parse(line.slice(6)) as { id: number; type: string; data: Record<string, unknown> };
+            this.last = e.id;
+            this.said.push({ id: e.id, type: e.type, at: Date.now(), data: e.data });
+          }
+        }
+      } catch {
+        /* opened again below, from the last event heard */
+      }
+      if (this.stop.signal.aborted) return;
+      if (this.opened) this.breaks += 1;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+  }
+
+  of(type: string, field: string, value: string): Said[] {
+    return this.said.filter((e) => e.type === type && e.data[field] === value);
+  }
+
+  close(): void {
+    this.stop.abort();
+  }
+}
+/** Every stream opened, so that the ending closes each: a service told to stop waits for the last one to go. */
+const WIRES = new Set<Wire>();
+
+/** Asks again until the answer is yes, for as long as is given; the last answer either way. */
+async function until(yes: () => boolean | Promise<boolean>, ms: number, every = 25): Promise<boolean> {
+  for (const end = Date.now() + ms; ; ) {
+    if (await yes()) return true;
+    if (Date.now() >= end) return false;
+    await new Promise((r) => setTimeout(r, every));
+  }
+}
+
+// ── one case and what it holds ───────────────────────────────────────
+
+/** An error in one line; Playwright's own names what it was waiting for on the line after its call log's heading. */
+const one = (e: unknown) => (e instanceof Error ? e.message : String(e)).split('\n').filter((l) => l.trim() && !/^Call log:/.test(l)).slice(0, 2).join(' ').replace(/\s+/g, ' ').slice(0, 300);
+const short = (s: string, n = 240) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+const squeeze = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+
+type Kept = Awaited<ReturnType<BrowserContext['storageState']>>;
+
+/** One page in a browser of its own: nothing carries over from another but what is handed to it. */
+interface View {
+  page: Page;
+  ctx: BrowserContext;
+  t: (id: string) => Locator;
+  /** Errors that nobody expected. */
+  trouble: string[];
+  /** The console's own line about an answer this check refused, or cut, on purpose. */
+  allow: (text: RegExp, url: RegExp) => void;
+}
+
+class Case {
+  readonly lines: string[] = [];
+  readonly failed: string[] = [];
+  readonly told: string[] = [];
+  count = 0;
+  private shot = 0;
+
+  constructor(readonly name: string) {}
+
+  /** One thing the case holds, with what was measured. */
+  hold(ok: boolean, what: string, seen: string): boolean {
+    this.count += 1;
+    this.lines.push(`  ${ok ? 'ok  ' : 'FAIL'}  ${what}: ${seen}`);
+    if (!ok) this.failed.push(`${what}: ${seen}`);
+    return ok;
+  }
+  note(words: string): void {
+    this.lines.push(`  note  ${words}`);
+  }
+  /** What a passing case says on its own line. */
+  tell(words: string): void {
+    this.told.push(words);
+  }
+
+  /** A part of the case with browsers of its own, closed when it ends; what stops it is a failure, and so is one that held nothing. The case goes on. */
+  async scene(what: string, run: (look: (size?: { width: number; height: number }, state?: Kept) => Promise<View>) => Promise<void>): Promise<void> {
+    const views: View[] = [];
+    const before = this.count;
+    try {
+      await run(async (size = WIDE, state) => {
+        const v = await openBrowser(size, state);
+        views.push(v);
+        return v;
+      });
+      if (this.count === before) this.hold(false, what, 'it ended with nothing held');
+    } catch (e) {
+      this.hold(false, what, `it stopped: ${one(e)}`);
+      for (const v of views) await this.picture(v, `stopped ${what}`);
+    }
+    const trouble = [...new Set(views.flatMap((v) => v.trouble))];
+    if (trouble.length) this.hold(false, `${what}, the page's own errors`, short(trouble.join(' | '), 400));
+    for (const v of views) {
+      // An answer still held when a scene breaks off ends with its page, and says nothing more.
+      await v.page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => undefined);
+      await v.ctx.close().catch(() => undefined);
+    }
+  }
+
+  async picture(v: View, step: string): Promise<void> {
+    if (!SHOTS) return;
+    this.shot += 1;
+    const name = `${this.name}-${String(this.shot).padStart(2, '0')}-${step.replace(/[^\w]+/g, '-').slice(0, 60)}.png`;
+    await v.page.screenshot({ path: join(SHOTS, name) }).catch(() => undefined);
+  }
+}
+
+/**
+ * Whether this browser's own store holds a reviewer name, read on a page of the service's. The app makes that store when
+ * it first needs it, which on a busy machine is after this has asked; an empty database left here would then keep it from
+ * ever being made, so one that opening makes is undone.
+ */
+function holdsName(name: string): Promise<boolean> {
+  return new Promise((done) => {
+    const open = indexedDB.open('openferment');
+    open.onupgradeneeded = () => open.transaction!.abort();
+    open.onerror = () => done(false);
+    open.onsuccess = () => {
+      const db = open.result;
+      const answer = (yes: boolean) => {
+        db.close();
+        done(yes);
+      };
+      if (!db.objectStoreNames.contains('durable')) return answer(false);
+      const read = db.transaction('durable').objectStore('durable').get('snapshot');
+      read.onerror = () => answer(false);
+      read.onsuccess = () => answer(JSON.stringify(read.result ?? null).includes(name));
+    };
+  });
+}
+
+async function openBrowser(size: { width: number; height: number }, state?: Kept, tries = 5): Promise<View> {
+  // A person who asked their system for less motion sees every camera move land at once, so no measure waits on a glide.
+  const ctx = await browser.newContext({ viewport: size, deviceScaleFactor: SHOTS ? 2 : 1, reducedMotion: 'reduce', storageState: state });
+  // tsx names the functions it compiles; the page has no such helper.
+  await ctx.addInitScript({ content: 'globalThis.__name ??= (f) => f;' });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(12_000);
+  if (state) {
+    // Playwright 1.62.1 closes the page it writes a handed-over database from before the write is committed, so on a busy
+    // machine a browser may come up without it (2 of 330 here). It is read back, and such a browser is made again.
+    await page.goto(`${ORIGIN}/api/health`);
+    if (!(await page.evaluate(holdsName, BY))) {
+      await ctx.close();
+      if (tries > 1) return openBrowser(size, state, tries - 1);
+      throw new Error('the browser did not take over the reviewer name it was handed');
+    }
+  }
+  const trouble: string[] = [];
+  const allowed: { text: RegExp; url: RegExp }[] = [];
+  page.on('pageerror', (e) => trouble.push(`uncaught: ${e.message}`));
+  page.on('console', (m) => {
+    const url = m.location().url;
+    if (m.type() !== 'error' || IGNORE.some((re) => re.test(m.text()) || re.test(url))) return;
+    if (!allowed.some((a) => a.text.test(m.text()) && a.url.test(url))) trouble.push(`console: ${short(m.text(), 160)}${url.startsWith(ORIGIN) ? ` (${url.slice(ORIGIN.length)})` : ''}`);
+  });
+  return { page, ctx, t: (id) => page.getByTestId(id), trouble, allow: (text, url) => void allowed.push({ text, url }) };
+}
+
+const CUT = /net::ERR_(CONNECTION_RESET|FAILED)/;
+const UNPROCESSABLE = /status of 422/;
+
+// ── what the page shows, read in the page ────────────────────────────
+
+/** Where a person stands: what the breadcrumb, the panel, the drawing and the stage over it name. */
+interface Place {
+  crumb: string;
+  panel: string;
+  /** The unit inside the selection's brackets. */
+  drawn: string | null;
+  scope: string | null;
+  lens: string | null;
+  run: string;
+  camera: { x: number; y: number; k: number } | null;
+  value: string;
+  /** The title of the scale stage while it is up. */
+  stage: string | null;
+  /** Anything that says it is loading, and anything that says it went wrong. */
+  loading: string[];
+  problem: string[];
+}
+
+function readPlace(): Place {
+  const text = (e: Element | null | undefined) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  /** As it is seen: a button's words stand apart from the sentence before them. */
+  const read = (e: Element | null | undefined) => ((e as HTMLElement | null | undefined)?.innerText ?? '').replace(/\s+/g, ' ').trim();
+  const q = (s: string) => document.querySelector(s);
+  const middle = (r: DOMRect) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
+  const canvas = q('[data-testid=sheet-canvas]');
+  const chosen = canvas?.querySelector('.of-brackets rect')?.getBoundingClientRect();
+  let drawn: string | null = null;
+  if (chosen)
+    for (const g of canvas!.querySelectorAll<SVGGElement>('[data-testid=sheet-unit]')) {
+      const body = g.querySelector(':scope > rect[fill=transparent]')?.getBoundingClientRect();
+      if (!body) continue;
+      const m = middle(body);
+      if (m.x > chosen.left && m.x < chosen.right && m.y > chosen.top && m.y < chosen.bottom) drawn = g.dataset.unit ?? null;
+    }
+  const names = ['trace-panel', 'probe-panel', 'compare-panel', 'draft-review', 'draft-start', 'unit-panel', 'stream-panel', 'loop-panel', 'area-panel', 'plant-panel'];
+  const panel = names.map((id) => q(`#sheet-panel [data-testid=${id}]`)).find((e) => e) as HTMLElement | undefined;
+  const of = panel ? (panel.dataset.unit ?? panel.dataset.stream ?? panel.dataset.loop ?? '') : '';
+  const camera = /translate\(([-\d.e]+)[ ,]+([-\d.e]+)\) scale\(([-\d.e]+)\)/.exec(canvas?.querySelector('svg > g')?.getAttribute('transform') ?? '');
+  const seen = (e: Element) => (e as HTMLElement).checkVisibility?.() ?? true;
+  return {
+    crumb: text(q('[data-testid=crumbs] [aria-current=location]')),
+    panel: panel ? `${panel.dataset.testid!.replace('-panel', '')}${of ? ` ${of}` : panel.dataset.testid === 'trace-panel' ? ` ${text(panel.querySelector('h2'))}` : ''}` : '',
+    drawn,
+    scope: canvas?.getAttribute('data-scope') ?? null,
+    lens: (q('[data-testid^=lens-][aria-checked=true]') as HTMLElement | null)?.dataset.testid?.slice('lens-'.length) ?? null,
+    run: text(q('[data-testid=run-line]')),
+    camera: camera && { x: +camera[1], y: +camera[2], k: +camera[3] },
+    value: text(q('#sheet-panel [data-testid=trace-value]')),
+    stage: q('[data-testid=scale-stage]') ? text(q('[data-testid=scale-title]')) || 'a stage with no title' : null,
+    loading: [...new Set([...document.querySelectorAll('[data-testid=scale-loading], .animate-spin')].filter(seen).map((e) => read(e) || read(e.parentElement) || 'a turning mark'))],
+    problem: [...new Set([...document.querySelectorAll('[data-testid=scale-notice], [data-testid=sheet-notice], #sheet-panel [role=alert]')].filter(seen).map(read))],
+  };
+}
+
+/** Holds still: the camera, the drawing and what lies over it stand where they stood for a run of animation frames. */
+function holdStill(need: number): Promise<boolean> {
+  const read = () => {
+    const at = (e: Element) => {
+      const r = e.getBoundingClientRect();
+      return `${r.x.toFixed(1)},${r.y.toFixed(1)},${r.width.toFixed(1)}`;
+    };
+    const over = document.querySelectorAll('[data-testid=sheet-unit] .of-tag rect, [data-testid=sheet-area], [data-testid=held], [data-testid=sheet-legend], [data-testid=sheet-map], [data-testid=scale-stage], #sheet-panel');
+    return `${document.querySelector('[data-testid=sheet-canvas] svg > g')?.getAttribute('transform')}|${[...over].map(at).join(' ')}|${document.querySelector('#sheet-panel')?.textContent?.length}`;
+  };
+  return new Promise((done) => {
+    let [same, was, frames] = [0, '', 0];
+    const next = () => {
+      const now = read();
+      same = now === was ? same + 1 : 0;
+      was = now;
+      frames += 1;
+      if (same >= need || frames > 600) done(same >= need);
+      else requestAnimationFrame(next);
+    };
+    requestAnimationFrame(next);
+  });
+}
+
+/**
+ * The middle of every unit's drawing and tag, and both ends of every branch, on the glass. A build that marks no
+ * `loop-branch` is read by its pipes: one that carries a single unit's agent names the unit, and is held where it meets it.
+ */
+interface Spots {
+  at: Record<string, { x: number; y: number }>;
+  camera: string;
+  branches: string[];
+  marked: boolean;
+}
+function readSpots(): Spots {
+  const at: Spots['at'] = {};
+  const branches: string[] = [];
+  for (const g of document.querySelectorAll<SVGGElement>('[data-testid=sheet-unit]')) {
+    const parts: [string, Element | null][] = [['body', g.querySelector(':scope > rect[fill=transparent]')], ['tag', g.querySelector('.of-tag rect')]];
+    for (const [part, e] of parts) {
+      const r = e?.getBoundingClientRect();
+      if (r) at[`${g.dataset.unit} ${part}`] = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    }
+  }
+  const ends = (e: SVGElement) => {
+    const line = e instanceof SVGGeometryElement ? e : e.querySelector<SVGGeometryElement>('path, polyline, line');
+    const m = line?.getScreenCTM();
+    if (!line || !m) return null;
+    return [0, line.getTotalLength()].map((l) => line.getPointAtLength(l).matrixTransform(m)).map((p) => ({ x: p.x, y: p.y }));
+  };
+  const marks = document.querySelectorAll<SVGElement>('[data-testid=loop-branch]');
+  for (const b of marks) {
+    const [name, two] = [`${b.dataset.unit} ${b.dataset.way}`, ends(b)];
+    if (!two) continue;
+    branches.push(name);
+    [at[`${name} start`], at[`${name} end`]] = two;
+  }
+  if (!marks.length)
+    for (const g of document.querySelectorAll<SVGElement>('[data-testid=sheet-pipe]')) {
+      const [way, of] = [/^line:(supply|return):/.exec(g.dataset.pipe ?? '')?.[1], /:flow\.(.+)$|^unit:([^:]+):/.exec(g.dataset.pick ?? '')];
+      const unit = of?.[1] ?? of?.[2];
+      if (!way || !unit) continue;
+      branches.push(`${unit} ${way}`);
+      const [two, body] = [ends(g), at[`${unit} body`]];
+      if (two && body) at[`${unit} ${way} end`] = two.sort((p, q) => Math.hypot(p.x - body.x, p.y - body.y) - Math.hypot(q.x - body.x, q.y - body.y))[0];
+    }
+  return { at, branches, marked: marks.length > 0, camera: document.querySelector('[data-testid=sheet-canvas] svg > g')?.getAttribute('transform') ?? '' };
+}
+
+/** One line of words on the drawing: how tall its type stands on the glass, where, and what it belongs to. */
+interface Word {
+  text: string;
+  px: number;
+  /** The ink of the line: from the top of its capitals to the foot of its descenders. */
+  box: { l: number; t: number; r: number; b: number };
+  of: 'tag' | 'name' | 'callout' | 'number' | 'lead' | 'change' | 'chip' | 'reading' | 'other';
+  /** The unit it stands with, or the value it writes. */
+  owner: string | null;
+  /** Lines of one label share it. */
+  label: number;
+  /** Whole within the canvas, with nothing floating over its middle. */
+  inside: boolean;
+}
+function readWords(): Word[] {
+  const canvas = document.querySelector('[data-testid=sheet-canvas]')!;
+  const edge = canvas.getBoundingClientRect();
+  const out: Word[] = [];
+  [...canvas.querySelectorAll<SVGTextElement>('svg > g text')].forEach((e, label) => {
+    if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
+    const m = e.getScreenCTM();
+    if (!m) return;
+    const spans = [...e.querySelectorAll('tspan')].filter((s) => s.hasAttribute('x') || s.hasAttribute('dy'));
+    const unit = e.closest<SVGGElement>('[data-testid=sheet-unit]');
+    const loop = e.closest<SVGGElement>('[data-testid=sheet-loop-value]');
+    const kind: Word['of'] = e.closest('.of-tag') ? 'tag' : e.classList.contains('of-n') ? 'number' : e.closest('.of-badge-diff') ? 'change' : e.closest('.of-badge-lead, .of-badge-asked') ? 'lead' : e.closest('[data-testid=sheet-callout]') ? 'callout' : e.closest('.of-badge') ? 'chip' : e.classList.contains('of-unit-name') ? 'name' : loop ? 'reading' : 'other';
+    for (const line of spans.length ? spans : [e]) {
+      const text = (line.textContent ?? '').replace(/\s+/g, ' ').trim();
+      const r = line.getBoundingClientRect();
+      if (!text || !r.width) continue;
+      // A line may carry a size of its own, and a unit in it a smaller one: the smallest of them counts. A change is told by
+      // its arrow wherever it is written.
+      const own = [line, ...line.querySelectorAll('tspan')].filter((x) => [...x.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()));
+      const px = Math.min(...own.map((x) => parseFloat(getComputedStyle(x).fontSize))) * Math.hypot(m.a, m.b);
+      const of = kind !== 'tag' && (/[▲▼]/.test(text) || line.closest('.of-differ')) ? 'change' : kind;
+      const box = { l: r.left, t: r.top + px * 0.3, r: r.right, b: r.bottom - px * 0.07 };
+      const inside = box.l >= edge.left && box.r <= edge.right && box.t >= edge.top && box.b <= edge.bottom && canvas.contains(document.elementFromPoint((box.l + box.r) / 2, (box.t + box.b) / 2));
+      out.push({ text, px, box, of, owner: unit?.dataset.unit ?? loop?.dataset.ref ?? null, label, inside });
+    }
+  });
+  return out;
+}
+
+/** Everything of one end of a probe, everything that floats over the canvas, and the canvas. */
+interface Frame {
+  canvas: Rect;
+  ends: { unit: string; letter: string; parts: Record<string, Rect | null> }[];
+  over: Record<string, Rect>;
+}
+interface Rect {
+  l: number;
+  t: number;
+  r: number;
+  b: number;
+}
+function readFrame(ends: [string, string]): Frame {
+  const box = (e: Element | null | undefined): Rect | null => {
+    const r = e?.getBoundingClientRect();
+    return r && r.width ? { l: r.left, t: r.top, r: r.right, b: r.bottom } : null;
+  };
+  const q = (s: string) => document.querySelector(s);
+  const letters = [...document.querySelectorAll('[data-testid=sheet-question] text')];
+  const over: Record<string, Rect> = {};
+  const floats: Record<string, Element | null | undefined> = {
+    title: q('.of-title'),
+    lenses: q('[data-testid=lens-process]')?.closest('.of-float'),
+    legend: q('[data-testid=sheet-legend]'),
+    tools: q('[data-testid=tool-pick]')?.closest('.of-tools') ?? q('[data-testid=tool-pick]')?.closest('.of-float'),
+    camera: q('[data-testid=sheet-fit]')?.closest('.of-float'),
+    'held pin': q('[data-testid=held]'),
+    minimap: q('[data-testid=sheet-map]'),
+  };
+  for (const [name, e] of Object.entries(floats)) {
+    const r = box(e);
+    if (r) over[name] = r;
+    // These four lie over every canvas. One this check cannot find would be cleared by anything.
+    else if (['title', 'lenses', 'tools', 'camera'].includes(name)) throw new Error(`the ${name} over the canvas cannot be found, so nothing can be held clear of it`);
+  }
+  return {
+    canvas: box(q('[data-testid=sheet-canvas]'))!,
+    over,
+    ends: ends.map((unit, i) => {
+      const g = document.querySelector(`[data-testid=sheet-unit][data-unit="${unit}"]`);
+      const letter = i === 0 ? 'A' : 'B';
+      return {
+        unit,
+        letter,
+        parts: {
+          drawing: box(g?.querySelector(':scope > g:not(.of-tag):not(.of-badge)')),
+          tag: box(g?.querySelector('.of-tag')),
+          name: box(g?.querySelector('.of-unit-name')),
+          letter: box(letters.find((t) => t.textContent?.trim() === letter)?.parentElement),
+        },
+      };
+    }),
+  };
+}
+
+// ── what a person does ───────────────────────────────────────────────
+
+const still = async (v: View, frames = 12): Promise<void> => {
+  if (!(await v.page.evaluate(holdStill, frames))) throw new Error('the page never came to rest');
+};
+const place = async (v: View): Promise<Place> => {
+  await still(v);
+  return v.page.evaluate(readPlace);
+};
+const says = async (l: Locator) => squeeze(await l.first().innerText());
+/** Every notice in sight: a line over the sheet, a card that came up, an alert in a panel. */
+const noticesOf = (v: View) =>
+  v.page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('[role=status], [role=alert], [data-testid=toast], [data-testid$=notice]')]
+      .filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getBoundingClientRect().width > 8)
+      .map((e) => (e.innerText ?? '').replace(/\s+/g, ' ').trim())
+      .filter(Boolean),
+  );
+
+/** Open a run on the sheet by its address. */
+async function openRun(v: View, project: string, run: Run): Promise<void> {
+  await v.page.goto(`${ORIGIN}/#/p/${project}/sheet/${run.sff!.recordId}`);
+  await v.t('sheet-canvas').waitFor();
+  await v.t('run-line').filter({ hasText: run.id.slice(0, 6) }).waitFor();
+  await v.page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await still(v);
+}
+
+/** Find a unit by its tag from the keyboard. */
+async function find(v: View, tag: string): Promise<void> {
+  await v.page.keyboard.press('Control+k');
+  await v.page.keyboard.type(tag);
+  await v.page.getByRole('option').filter({ hasText: new RegExp(`^\\s*${tag}\\b`) }).first().waitFor();
+  await v.page.keyboard.press('Enter');
+  await v.page.locator(`[data-testid=unit-panel][data-unit="${tag}"], [data-testid=probe-panel]`).first().waitFor();
+  await still(v);
+}
+
+const valueRow = (v: View, ref: string) => v.page.locator(`[data-testid=value-row][data-ref="${ref}"]`).first();
+
+/** Open one value of the unit in the panel: a folded section is opened first. */
+async function trace(v: View, ref: string, section?: RegExp): Promise<void> {
+  if (section) {
+    const head = v.t('unit-panel').getByRole('button', { name: section }).first();
+    if ((await head.count()) && (await head.getAttribute('aria-expanded')) === 'false') await head.click();
+  }
+  await valueRow(v, ref).click();
+  await v.t('trace-value').first().waitFor();
+  await still(v);
+}
+
+/** Open a utility loop from the sheet's title. */
+async function openLoop(v: View, loop: string): Promise<void> {
+  await v.t('utilities').click();
+  await v.page.locator(`[data-testid=loop-choice][data-loop="${loop}"]`).click();
+  await v.page.locator(`[data-testid=sheet-canvas][data-scope="loop:${loop}"]`).waitFor();
+  await still(v);
+}
+
+/** From the open trace to a proposed value in the draft; what the field says beside it comes back. */
+async function propose(v: View, text: (unit: string) => string): Promise<string> {
+  await v.t('try-change-go').first().click();
+  await v.t('change-editor').waitFor();
+  const unit = await unitBeside(v);
+  await v.t('change-value').fill(text(unit));
+  await v.t('change-keep').click();
+  await v.t('change-editor').waitFor({ state: 'detached' });
+  return unit;
+}
+
+/** A probe from one unit to another: the second is pressed on the drawing where it can be, else found. What the service answered comes back, once the page has it. */
+interface Asked {
+  words: string;
+  /** The units a material path between the two goes through, the ends among them. */
+  path: string[];
+}
+async function askBetween(v: View, from: string, to: string): Promise<Asked> {
+  await find(v, from);
+  await v.page.keyboard.press('p');
+  await v.t('probe-panel').waitFor();
+  const there = v.page.locator(`[data-testid=sheet-unit][data-unit="${to}"]`);
+  const glass = (await v.t('sheet-canvas').boundingBox())!;
+  const r = (await there.count()) ? await there.locator(':scope > rect').first().boundingBox() : null;
+  const at = r && { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  const answer = v.page.waitForResponse((a) => new URL(a.url()).pathname.endsWith('/probe'));
+  if (at && at.x > glass.x && at.x < glass.x + glass.width && at.y > glass.y && at.y < glass.y + glass.height && (await v.page.evaluate(([px, py, id]) => !!document.elementFromPoint(px as number, py as number)?.closest(`[data-unit="${id}"]`), [at.x, at.y, to] as [number, number, string]))) await v.page.mouse.click(at.x, at.y);
+  else await find(v, to);
+  const a = (await (await answer).json()) as { words: string; paths: { unitIds: string[] }[] };
+  const words = squeeze(a.words);
+  if (!(await until(async () => squeeze(await v.t('probe-panel').innerText()).includes(words), 10_000))) throw new Error(`the panel never gave the service's answer, “${short(words, 160)}”`);
+  await still(v);
+  return { words, path: a.paths[0]?.unitIds ?? [] };
+}
+
+/** What stands beside the proposed value's field. */
+const unitBeside = async (v: View) =>
+  squeeze(await v.t('change-value').evaluate((e) => [...(e.parentElement?.children ?? [])].filter((x) => x !== e && !x.hasAttribute('aria-hidden')).map((x) => x.textContent ?? '').join(' ')));
+
+const degrees = (kelvin: number) => (unit: string) => String(+(/K$/.test(unit) && !/°/.test(unit) ? kelvin : kelvin - ZERO_C).toFixed(6));
+
+/** Set the reviewer name the way a person does; the browser as it then stands is handed to the scenes that sign something. */
+async function signedIn(): Promise<Kept> {
+  const v = await openBrowser(WIDE);
+  await v.page.goto(`${ORIGIN}/#/settings/corpus`);
+  await v.page.locator('#reviewer-name').fill(BY);
+  if (!(await until(() => v.page.evaluate(holdsName, BY), 15_000, 60))) throw new Error('the reviewer name did not reach the browser’s own store');
+  const state = await v.ctx.storageState({ indexedDB: true });
+  await v.ctx.close();
+  return state;
+}
+
+/** Holds one real answer after the service has given it, until the case lets it go or drops it. */
+interface Late {
+  /** The address asked, once the service has answered it. */
+  asked: Promise<string>;
+  /** Deliver it, or cut the connection it would have come by; back once the page has taken either. */
+  release: (how?: 'answer' | 'cut') => Promise<void>;
+}
+async function holdAnswer(v: View, wanted: (url: URL, request: Request) => boolean, within = 12_000): Promise<Late> {
+  let heard!: (url: string) => void;
+  let letGo!: (how: 'answer' | 'cut') => void;
+  const asked = new Promise<string>((r) => (heard = r));
+  const free = new Promise<'answer' | 'cut'>((r) => (letGo = r));
+  let mine: Request | null = null;
+  // The page's own word that its request is over: it read the answer, lost the connection, had let go of it before, or
+  // gave way to another document, which another project opens in.
+  let over = false;
+  const ends = (r: Request) => void (over ||= r === mine);
+  v.page.on('requestfinished', ends);
+  v.page.on('requestfailed', ends);
+  v.page.on('domcontentloaded', () => void (over ||= mine !== null));
+  await v.page.route(
+    (url) => url.pathname.startsWith('/api/'),
+    async (route) => {
+      if (mine || !wanted(new URL(route.request().url()), route.request())) return route.fallback();
+      mine = route.request();
+      const answer = await route.fetch({ timeout: within });
+      heard(decodeURIComponent(route.request().url().slice(ORIGIN.length)));
+      if ((await free) === 'answer') await route.fulfill({ response: answer }).catch(() => undefined);
+      else await route.abort('connectionreset').catch(() => undefined);
+    },
+  );
+  v.allow(CUT, /\/api\//);
+  const inTime = Promise.race([asked, new Promise<never>((_, no) => setTimeout(() => no(new Error('the page never asked for what this scene holds back')), within).unref())]);
+  // A scene that stops before it waits for this leaves the timer to nobody.
+  inTime.catch(() => undefined);
+  return {
+    asked: inTime,
+    release: async (how = 'answer') => {
+      letGo(how);
+      if (!(await until(() => over, 5000))) throw new Error('the page took neither the answer let go nor its loss');
+      await still(v, 24);
+    },
+  };
+}
+
+/** Another project, from the top bar. */
+async function openProject(v: View, name: string, id: string): Promise<void> {
+  await v.t('project-switch').click();
+  await v.t('project-chooser').getByRole('button', { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`) }).first().click();
+  await v.page.waitForURL((u) => u.hash.startsWith(`#/p/${id}`));
+  await v.t('sheet-canvas').waitFor();
+  await still(v);
+}
+
+const mw = (kjHr: number) => `${(kjHr / KJ_HR_IN_A_MW).toFixed(6)} MW`;
+const numberOf = (v: Value | null | undefined): number => {
+  if (typeof v?.value !== 'number') throw new Error(`${v?.ref ?? 'a value'} holds no number`);
+  return v.value;
+};
+const apart = (a: Rect, b: Rect) => a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t;
+const near = (a: Place, b: Place) => !!a.camera && !!b.camera && Math.abs(a.camera.x - b.camera.x) <= DRIFT_PX && Math.abs(a.camera.y - b.camera.y) <= DRIFT_PX && Math.abs(a.camera.k / b.camera.k - 1) <= 0.002;
+const cam = (p: Place) => (p.camera ? `${p.camera.x.toFixed(1)}, ${p.camera.y.toFixed(1)} at ${(p.camera.k * 100).toFixed(1)} %` : 'none');
+const stands = (p: Place) => `breadcrumb ${p.crumb || 'none'}, panel ${p.panel || 'none'}, drawing ${p.drawn ?? 'none'}${p.stage === null ? '' : `, the stage “${p.stage}” over it`}`;
+
+// ── what every case stands on ────────────────────────────────────────
+
+const lazily = <T>(make: () => Promise<T>) => {
+  let made: Promise<T> | null = null;
+  return () => (made ??= make());
+};
+
+interface Exchanger {
+  id: string;
+  /** The parameter that sets its outlet temperature, and the value the record holds, in kelvin. */
+  key: string;
+  unit: string;
+  T: number;
+  inlet: string;
+  outlet: string;
+  dutyRef: string;
+  inputRef: string;
+}
+interface Column {
+  id: string;
+  key: string;
+  ref: string;
+  /** The unit its parameter is counted in, as the service states it. */
+  unit: string;
+}
+interface Ground {
+  project: string;
+  name: string;
+  /** A second project, which holds the default run's own file as an imported record. */
+  second: string;
+  secondName: string;
+  signed: Kept;
+  wire: Wire;
+  base: Report;
+  sheet: Sheet;
+  specs: Spec[];
+  exchanger: Exchanger;
+  columns: Column[];
+  fermentor: string;
+  /** Every column at the brief's spacing. */
+  spaced: () => Promise<Report>;
+  /** The exchanger at the record's own temperature, set in so many words, and at one that puts its load past another's. */
+  warm: () => Promise<Report>;
+  cool: () => Promise<Report>;
+  /** The exchanger told to heat its stream, which the cooling water loop has no part in. */
+  hot: () => Promise<Report>;
+}
+
+const sheetOf = (project: string, run: Run) => got<Sheet>(project, `/api/flowsheets/${run.sff!.recordId}/sheet`);
+const runsOf = (project: string) => got<Run[]>(project, '/api/runs');
+const flowOf = (s: Stream) => numberOf(s.values.find((v) => v.ref.endsWith(':massFlow')) ?? s.values[0]);
+
+/** The user of the cooling water loop whose outlet temperature a person may set, with one stream in and one out; where several are, the largest. */
+function exchangerIn(sheet: Sheet, specs: Spec[]): Exchanger {
+  const loop = sheet.loops.find((l) => l.id === LOOP);
+  if (!loop) throw new Error(`the record has no ${LOOP} loop`);
+  const found = loop.users
+    .filter((u) => u.counted)
+    .flatMap((u) => {
+      const unit = sheet.units.find((x) => x.id === u.unitId)!;
+      const [into, out] = [sheet.streams.filter((s) => s.to === u.unitId), sheet.streams.filter((s) => s.from === u.unitId)];
+      const input = unit.values.find((v) => v.ref === `unit:${u.unitId}:input.T`);
+      const spec = specs.find((s) => s.key === input?.settable);
+      if (!input || !spec || !unit.duty || into.length !== 1 || out.length !== 1) return [];
+      return [{ load: Math.abs(numberOf(u.duty)), it: { id: unit.id, key: spec.key, unit: spec.unit, T: numberOf(input), inlet: into[0].key, outlet: out[0].key, dutyRef: unit.duty.ref, inputRef: input.ref } }];
+    })
+    .sort((a, b) => b.load - a.load);
+  if (!found.length) throw new Error('no user of the cooling water loop has an outlet temperature a person may set and one stream each way');
+  return found[0].it;
+}
+
+/** Units two streams on from `from`, along the wider flow at each step. */
+function twoOn(sheet: Sheet, from: string): string {
+  const on = (id: string) => sheet.streams.filter((s) => s.from === id && s.to).sort((a, b) => flowOf(b) - flowOf(a)).map((s) => s.to!);
+  const second = [...new Set(on(from).flatMap(on))].filter((id) => id !== from);
+  const fermentor = second.find((id) => sheet.units.find((u) => u.id === id)?.symbol === 'fermentor') ?? second[0];
+  if (!fermentor) throw new Error(`nothing stands two streams on from ${from}`);
+  return fermentor;
+}
+
+/** The temperature of the exchanger's inlet stream, in kelvin. */
+const inletOf = (sheet: Sheet, x: Exchanger) => numberOf(sheet.streams.find((s) => s.key === x.inlet)!.values.find((v) => v.ref === `stream:${x.inlet}:temperature`));
+
+/**
+ * An outlet temperature, in kelvin, at which the exchanger's load on the loop passes another user's, so the users stand
+ * in another order by load on the two sides of a comparison. The load goes as the fall in temperature across the
+ * exchanger; the answer is a whole degree Celsius with half a degree to spare.
+ */
+function reordering(sheet: Sheet, x: Exchanger): number {
+  const loop = sheet.loops.find((l) => l.id === LOOP)!;
+  const loads = loop.users.filter((u) => u.counted).map((u) => ({ id: u.unitId, load: Math.abs(numberOf(u.duty)) })).sort((a, b) => b.load - a.load);
+  const at = loads.findIndex((u) => u.id === x.id);
+  const inlet = inletOf(sheet, x);
+  const needed = (other: { load: number } | undefined) => (other ? inlet - ((inlet - x.T) * other.load) / loads[at].load - ZERO_C : NaN);
+  const [cooler, warmer] = [Math.floor(needed(loads[at - 1]) - 0.5), Math.ceil(needed(loads[at + 1]) + 0.5)];
+  // The loop takes heat at its own return temperature, so an outlet has to stay above that.
+  const floor = numberOf(loop.return) - ZERO_C;
+  if (cooler > floor) return cooler + ZERO_C;
+  if (warmer < inlet - ZERO_C) return warmer + ZERO_C;
+  throw new Error(`no outlet temperature of ${x.id} changes the order of the loop's users`);
+}
+
+/** Makes a project, or takes the one a former run made; the name it goes by either way. */
+async function make(name: string, id: string): Promise<string> {
+  const made = await api(null, '/api/projects', { body: { id, name, by: BY } });
+  if (made.status !== 201 && made.status !== 409) throw new Error(`making the project ${id} answered ${made.status}: ${made.words}`);
+  return (await got<{ id: string; name: string }[]>(null, '/api/projects')).find((p) => p.id === id)?.name ?? name;
+}
+
+interface Setting {
+  key: string;
+  value: number;
+  unit: string;
+}
+const setBy = (s: Setting, by: string, at = STAMP) => ({ value: s.value, unit: s.unit, origin: { kind: 'person-assumption', by, at, note: 'set by the flowsheet check' } });
+const makeScenario = (g: { project: string; sheet: Sheet }, title: string, values: Setting[], by = BY) =>
+  api<{ id: string }>(g.project, '/api/studies/scenarios', { body: { title, plant: PLANT, configuration: g.sheet.configuration, values: values.map((v) => ({ key: v.key, quantity: setBy(v, by) })), note: null, by } });
+
+const say = (words: string) => console.log(words);
+
+async function layGround(): Promise<Ground> {
+  const project = ASKED.project ?? `flow-${randomBytes(3).toString('hex')}`;
+  const second = `${project}-b`;
+  const [name, secondName] = [await make(`Flowsheet check ${project}`, project), await make(`Second of ${project}`, second)];
+  const wire = new Wire(project);
+  if (!(await until(() => wire.opened, 10_000))) throw new Error('the project’s event stream did not open');
+
+  // The worker takes one solve at a time, so they are asked for in turn.
+  let turn: Promise<unknown> = Promise.resolve();
+  const solve = (what: string, ask: () => Promise<Answer<Report>>) =>
+    lazily(() => {
+      const mine = turn.then(async () => {
+        const from = Date.now();
+        const a = await ask();
+        if (a.status !== 200 || !a.body.run.sff) throw new Error(`${what} answered ${a.status}: ${a.words}`);
+        const called = wire.of('job.running', 'id', a.body.run.id).length;
+        say(`set up  ${what}: run ${a.body.run.id.slice(0, 6)}, ${called ? 'solved' : 'answered from the store'} in ${secs(Date.now() - from)}`);
+        return a.body;
+      });
+      turn = mine.catch(() => undefined);
+      return mine;
+    });
+
+  const base = await solve(`${PLANT} on its package's own inputs`, () => api<Report>(project, `/api/library/${PLANT}/run`, { body: { by: BY } }))();
+  const sheet = await sheetOf(project, base.run);
+  const { specs } = await got<{ specs: Spec[] }>(project, `/api/library/${PLANT}/parameters?configuration=${encodeURIComponent(sheet.configuration ?? '')}`);
+
+  // The second project opens the same plant's own file, so what of the first shows there would have a drawing to lie on.
+  if (!(await got<unknown[]>(second, '/api/flowsheets')).length) {
+    const file = await fetch(`${ORIGIN}/api/flowsheets/${base.run.sff!.recordId}/file`, { headers: { 'X-OpenFerment-Project': project } });
+    const form = new FormData();
+    form.set('file', new Blob([await file.arrayBuffer()], { type: 'application/json' }), 'default.sff.json');
+    form.set('by', BY);
+    const kept = await api(second, '/api/flowsheets/import', { form });
+    if (kept.status !== 200) throw new Error(`the second project did not take the record: ${kept.status} ${kept.words}`);
+  }
+
+  const exchanger = exchangerIn(sheet, specs);
+  const columns = sheet.units.flatMap((u) => {
+    const spec = specs.find((s) => s.key === `unit.${u.id}.tray_spacing`);
+    const value = u.values.find((v) => v.settable === spec?.key);
+    return spec && value ? [{ id: u.id, key: spec.key, ref: value.ref, unit: spec.unit }] : [];
+  });
+  if (!columns.length) throw new Error('no unit has a tray spacing among its parameters');
+  const fermentor = twoOn(sheet, exchanger.id);
+  const g = { project, sheet };
+  const scenario = (title: string, values: Setting[]) =>
+    solve(title, async () => {
+      const made = await makeScenario(g, title, values);
+      if (made.status >= 300) return made as unknown as Answer<Report>;
+      return api<Report>(project, `/api/studies/scenarios/${made.body.id}/run`, { body: { by: BY } });
+    });
+  const cooler = reordering(sheet, exchanger);
+  const hotter = Math.ceil(inletOf(sheet, exchanger) - ZERO_C) + 5 + ZERO_C;
+  const at = (T: number) => `${exchanger.id} at ${+(T - ZERO_C).toFixed(2)} °C`;
+  say(`set up  read from the record: exchanger ${exchanger.id} (${exchanger.inlet} in, ${exchanger.outlet} out), columns ${columns.map((c) => c.id).join(' and ')}, fermentor ${fermentor}`);
+  return {
+    project,
+    name,
+    second,
+    secondName,
+    signed: await signedIn(),
+    wire,
+    base,
+    sheet,
+    specs,
+    exchanger,
+    columns,
+    fermentor,
+    spaced: scenario(`${columns.map((c) => c.id).join(' and ')} at ${SPACING}`, columns.map((c) => ({ key: c.key, value: SPACING, unit: c.unit }))),
+    warm: scenario(at(exchanger.T), [{ key: exchanger.key, value: exchanger.T, unit: exchanger.unit }]),
+    cool: scenario(at(cooler), [{ key: exchanger.key, value: cooler, unit: exchanger.unit }]),
+    hot: scenario(at(hotter), [{ key: exchanger.key, value: hotter, unit: exchanger.unit }]),
+  };
+}
+
+// ── [spacing] ────────────────────────────────────────────────────────
+
+/**
+ * A column's tray spacing is a length in millimetres, and a column cannot be built on none.
+ *
+ * The repaired build: the column's Design inputs, the trace of the value and the editor's field each write mm; 0, a
+ * negative number and an empty field each say what is wrong and cannot join the draft, and 500 can. The service refuses
+ * 0, a negative number and a length in metres at both doors, a scenario and a run, with a 422 that names the input;
+ * nothing is kept and the solver is never called, which the event stream shows by staying silent. A scenario an older
+ * build kept with such a spacing is refused when it is run again, and an input whose own recorded value is 0 still takes
+ * one. The two real solves add up: the height is the spacings and the clear ends the tower is built with, and the wall is
+ * the plate its diameter needs, the same at both spacings unless the narrower tower comes to a thinner one.
+ */
+async function spacing(c: Case, g: Ground): Promise<void> {
+  const [atRest, spaced] = [g.base, await g.spaced()];
+  const [from, breaks] = [g.wire.said.length, g.wire.breaks];
+  const asked = Date.now();
+  const naming = (col: Column) => (words: string) => words.includes(col.key) || (words.includes(col.id) && /tray[ _]spacing/i.test(words));
+
+  for (const col of g.columns) {
+    const names = naming(col);
+    const own = numberOf(g.sheet.units.find((u) => u.id === col.id)!.values.find((v) => v.ref === col.ref));
+    const bad: [string, Setting][] = [
+      ['0', { key: col.key, value: 0, unit: col.unit }],
+      ['a negative number', { key: col.key, value: -own, unit: col.unit }],
+      ['metres', { key: col.key, value: own / MM_IN_A_M, unit: 'm' }],
+    ];
+    for (const [what, value] of bad) {
+      const before = (await runsOf(g.project)).map((r) => r.id).join();
+      const kept = await makeScenario(g, `refuse ${what}`, [value], REFUSED_BY);
+      c.hold(kept.status === 422 && names(kept.words), `${col.id}, a scenario with ${what}`, `${kept.status}, ${kept.status === 422 ? `“${short(kept.words, 150)}”` : `kept as ${kept.body.id}`}`);
+      const calls = () => g.wire.of('job.running', 'by', REFUSED_BY).length;
+      const was = calls();
+      const run = await api<Report>(g.project, `/api/library/${PLANT}/run`, { body: { configuration: g.sheet.configuration, inputs: [{ name: col.key, quantity: setBy(value, REFUSED_BY) }], by: REFUSED_BY } });
+      c.hold(run.status === 422 && names(run.words), `${col.id}, a run with ${what}`, `${run.status}, ${run.status === 200 ? `finished as run ${run.body.run.id.slice(0, 6)}` : `“${short(run.words, 150)}”`}${calls() > was ? ', after calling the solver' : ''}`);
+      const after = (await runsOf(g.project)).map((r) => r.id).join();
+      c.hold(after === before, `${col.id}, the runs kept after ${what}`, after === before ? `${before.split(',').length}, the same as before` : 'a new row was kept');
+    }
+  }
+
+  // A build that took these kept a scenario of each, so a project one has worked in holds some to run again.
+  const kept = await got<{ id: string; title: string; by: string; values: { key: string }[] }[]>(g.project, '/api/studies/scenarios');
+  const older = kept.filter((s) => s.by === REFUSED_BY).flatMap((s) => g.columns.filter((x) => x.key === s.values[0].key).map((col) => ({ ...s, col })));
+  if (!older.length) c.note('no build has kept a scenario with an impossible spacing in this project, so there is none to run again; --project with one that a build before the repair worked in holds this too');
+  for (const s of older) {
+    const run = await api<Report>(g.project, `/api/studies/scenarios/${s.id}/run`, { body: { by: REFUSED_BY } });
+    c.hold(run.status === 422 && naming(s.col)(run.words), `${s.col.id}, the kept scenario “${s.title}” run again`, `${run.status}, ${run.status === 200 ? `finished as run ${run.body.run.id.slice(0, 6)}` : `“${short(run.words, 150)}”`}`);
+  }
+
+  // A zero is refused for what a spacing is. The inputs this run holds at 0 keep theirs.
+  const zeros = (atRest.parameters?.values ?? []).filter((p) => p.value === 0).map((p) => ({ key: p.key, value: 0, unit: g.specs.find((s) => s.key === p.key)?.unit ?? '' }));
+  if (!zeros.length) c.note('no input of this run stands at 0, so whether a legitimate zero passes is left open');
+  else {
+    const zero = await makeScenario(g, 'inputs at the 0 they hold', zeros);
+    c.hold(zero.status === 200, `the ${zeros.length} inputs this run holds at 0, set to 0`, zero.status === 200 ? `taken, ${zeros.slice(0, 3).map((z) => z.key).join(', ')} among them` : `${zero.status}, “${short(zero.words, 150)}”`);
+  }
+
+  await c.scene('the editor', async (look) => {
+    const v = await look(WIDE, g.signed);
+    await openRun(v, g.project, atRest.run);
+    for (const col of g.columns) {
+      const inMm = (words: string) => /(^|[\d\s])mm(\s|$)/.test(words);
+      await find(v, col.id);
+      await trace(v, col.ref, /Design inputs/);
+      const read = await says(v.t('trace-value'));
+      c.hold(inMm(read), `${col.id}, the spacing where it is read`, `“${read}”`);
+      await v.t('try-change-go').first().click();
+      await v.t('change-editor').waitFor();
+      const beside = await unitBeside(v);
+      c.hold(inMm(beside), `${col.id}, the unit beside the field`, beside ? `“${beside}”` : 'none');
+      const own = await v.t('change-value').inputValue();
+      for (const [what, text] of [['0', '0'], ['a negative number', `-${own}`], ['nothing typed', '']]) {
+        await v.t('change-value').fill(text);
+        const wrong = v.t('change-wrong');
+        const held = await until(async () => (await wrong.count()) > 0 && (await v.t('change-keep').isDisabled()), 2000);
+        c.hold(held, `${col.id}, ${what} in the field`, held ? `“${await says(wrong)}”, and it cannot join the draft` : `${(await wrong.count()) ? 'called wrong' : 'nothing is said against it'}, and it ${(await v.t('change-keep').isEnabled()) ? 'can' : 'cannot'} join the draft`);
+        if (what === '0') await c.picture(v, `${col.id} zero`);
+      }
+      await v.t('change-value').fill(String(SPACING));
+      const free = await until(async () => !(await v.t('change-wrong').count()) && (await v.t('change-keep').isEnabled()), 2000);
+      if (free) await v.t('change-keep').click();
+      const joined = free && (await until(async () => (await v.t('review-draft-here').count()) > 0, 3000));
+      c.hold(joined, `${col.id}, ${SPACING} in the field`, joined ? `it joins the draft: “${await says(v.t('review-draft-here'))}”` : 'it cannot join the draft');
+    }
+  });
+
+  // The two solves, worked out here from the counts and the spacing alone.
+  const sheets = [g.sheet, await sheetOf(g.project, spaced.run)];
+  for (const col of g.columns) {
+    const read = await Promise.all(
+      [atRest, spaced].map(async (r, i) => {
+        const unit = sheets[i].units.find((u) => u.id === col.id)!;
+        const result = (name: string) => numberOf(unit.values.find((v) => v.ref === `unit:${col.id}:result.${name}`));
+        const ladder = await got<Ladder>(g.project, `/api/flowsheets/${r.run.sff!.recordId}/scales?ref=unit:${col.id}`);
+        return { result, unit, spacing: numberOf(unit.values.find((v) => v.ref === col.ref)), shells: ladder.stops.find((s) => s.view === 'vessel')?.data.bodies ?? [] };
+      }),
+    );
+    const divided = read[0].unit.values.some((v) => v.ref === `unit:${col.id}:result.Rectifier stages`);
+    // The condenser and the reboiler each stand for a stage of a whole column, and one of them for a stage of each half
+    // of a divided one; what is left holds a tray, and a tray a spacing.
+    const shells = divided ? (['Rectifier', 'Stripper'] as const).map((s) => ({ name: `${col.id} ${s.toLowerCase()}`, stages: `${s} stages`, height: `${s} height`, across: `${s} diameter`, wall: `${s} wall thickness`, ends: 1 })) : [{ name: col.id, stages: 'Actual stages', height: 'Height', across: 'Diameter', wall: 'Wall thickness', ends: 2 }];
+    shells.forEach((s, n) => {
+      const heights = read.map((r) => {
+        const spacings = r.result(s.stages) - s.ends;
+        const shell = r.shells[n];
+        const clear = (shell?.above?.metres ?? NaN) + (shell?.below?.metres ?? NaN);
+        // mm to m, the clear ends added in metres, then to feet by the factor the package writes a height with.
+        return { spacings, metres: (spacings * r.spacing) / MM_IN_A_M + clear, feet: ((spacings * r.spacing) / MM_IN_A_M + clear) * FT_IN_A_M_BIOSTEAM, recorded: r.result(s.height), shell, spacing: r.spacing };
+      });
+      for (const h of heights)
+        c.hold(
+          Math.abs(h.feet - h.recorded) <= HEIGHT_FT && Math.abs((h.shell?.length.metres ?? NaN) - h.recorded * M_IN_A_FT) <= HEIGHT_FT * M_IN_A_FT,
+          `${s.name} at ${h.spacing} mm, its height`,
+          `${h.spacings} spacings of ${h.spacing} mm and ${(h.metres - (h.spacings * h.spacing) / MM_IN_A_M).toFixed(4)} m of clear ends are ${h.metres.toFixed(4)} m, by ${FT_IN_A_M_BIOSTEAM} ft/m ${h.feet.toFixed(6)} ft; recorded ${h.recorded.toFixed(6)} ft, which is ${(h.recorded * M_IN_A_FT).toFixed(4)} m (within ${HEIGHT_FT} ft)`,
+        );
+      // The rise alone, which leaves the clear ends out of it.
+      const [a, b] = heights;
+      const rise = ((b.spacings * b.spacing - a.spacings * a.spacing) / MM_IN_A_M) * FT_IN_A_M_BIOSTEAM;
+      c.hold(Math.abs(b.recorded - a.recorded - rise) <= HEIGHT_FT, `${s.name}, the rise between the two`, `${rise.toFixed(6)} ft from ${b.spacings} spacings, recorded ${(b.recorded - a.recorded).toFixed(6)} ft`);
+      const weirs = heights.map((h) => ({ is: (h.shell?.weir?.metres ?? NaN) * MM_IN_A_M, share: h.shell?.weir?.value ?? NaN, spacing: h.spacing }));
+      c.hold(weirs.every((w) => Math.abs(w.is - w.share * w.spacing) < 1e-6), `${s.name}, its weirs`, weirs.map((w) => `${w.is.toFixed(3)} mm, ${w.share} of ${w.spacing} mm`).join('; '));
+      // The wall follows the diameter, so the two spacings share it for as long as both diameters come to one plate.
+      const walls = read.map((r) => ({ is: r.result(s.wall), across: r.result(s.across), ...plateFor(r.result(s.across)) }));
+      c.hold(walls.every((w) => Math.abs(w.is - w.plate) < 1e-9), `${s.name}, its wall`, `${walls.map((w) => `${w.across.toFixed(3)} ft across needs ${w.needed.toFixed(4)} in, so a plate of ${w.plate} in, recorded ${w.is} in`).join('; ')}${walls[0].is === walls[1].is ? `, ${(walls[0].is * MM_IN_AN_IN).toFixed(4)} mm at both spacings` : ''}`);
+    });
+  }
+
+  // Silence counts on a stream that is known to speak. In a project whose solves all came from the store it has said
+  // nothing yet, so a value nobody has asked for is solved: the brief's spacing again, set at this moment.
+  const speaks = () => g.wire.said.find((e) => e.type === 'job.running' && e.data.by === BY);
+  if (!speaks()) {
+    const col = g.columns[0];
+    const now = await api<Report>(g.project, `/api/library/${PLANT}/run`, { body: { configuration: g.sheet.configuration, inputs: [{ name: col.key, quantity: setBy({ key: col.key, value: SPACING, unit: col.unit }, BY, new Date().toISOString()) }], by: BY } });
+    if (now.status !== 200) throw new Error(`a solve to hear the event stream by answered ${now.status}: ${now.words}`);
+    await until(() => !!speaks(), 2000);
+  }
+  const solved = g.wire.said.slice(from).filter((e) => e.type === 'job.running' && e.data.by === REFUSED_BY);
+  const deaf = !speaks() ? 'the event stream says nothing of a real solve, so its silence proves nothing' : g.wire.breaks > breaks ? 'the event stream broke off meanwhile, so its silence proves nothing' : null;
+  c.hold(!solved.length && !deaf, 'the solver, for every value refused', solved.length ? `called ${solved.length} time${solved.length > 1 ? 's' : ''}: job.running for ${solved.map((e) => String(e.data.id).slice(0, 6)).join(', ')}` : (deaf ?? `the event stream, which told of the solve of run ${String(speaks()!.data.id).slice(0, 6)}, says no job.running of theirs in the ${secs(Date.now() - asked)} since the first was asked`));
+  c.tell(`${g.columns.map((x) => x.id).join(' and ')} say mm, refuse 0, a negative number, nothing and metres, and add up at both spacings`);
+}
+
+// ── [late-zoom] ──────────────────────────────────────────────────────
+
+const ladderFor = (id: string) => (url: URL) => url.pathname.endsWith('/scales') && url.searchParams.get('ref') === `unit:${id}`;
+
+/**
+ * The answer to Closer is held while the person goes on with Find.
+ *
+ * The repaired build: a zoom that was asked for and then left behind opens nothing, whichever way its answer goes, and
+ * leaves no loading mark, no error and no step for Previous view. The breadcrumb, the panel and the drawing name the
+ * newer object. A newer zoom goes through while the older one is held, and keeps its own loading mark when the older one
+ * answers or fails first. Escape calls a loading zoom off, a held trace behaves the same, and another run or project
+ * shows nothing of the first. A zoom nobody hinders opens and returns as before; one that fails where it was asked for
+ * says so, which is what tells a mark and an error that stay away from ones this check cannot read.
+ */
+async function lateZoom(c: Case, g: Ground): Promise<void> {
+  const [a, b] = [g.exchanger.id, g.columns[0].id];
+  const run = g.base.run;
+
+  await c.scene('an unhindered Closer', async (look) => {
+    const v = await look();
+    await openRun(v, g.project, run);
+    await find(v, a);
+    const from = await place(v);
+    await v.page.keyboard.press('d');
+    await v.t('scale-stage').waitFor();
+    const up = await place(v);
+    const home = await says(v.t('scale-return'));
+    c.hold(!!up.stage && home.includes(a), `Closer from ${a}, unhindered`, `the stage “${up.stage}” with the way home “${home}”`);
+    await c.picture(v, 'unhindered');
+    await v.t('scale-return').click();
+    const back = await place(v);
+    c.hold(back.stage === null && back.crumb === a && back.panel === `unit ${a}` && back.drawn === a && back.scope === from.scope && near(back, from), `Return from ${a}`, `${stands(back)}; camera ${cam(back)}, left at ${cam(from)}`);
+  });
+
+  const left = (p: Place) => [...p.loading, ...p.problem].join(' | ') || 'no mark and no error';
+  await c.scene('a Closer that fails', async (look) => {
+    const v = await look();
+    await openRun(v, g.project, run);
+    const late = await holdAnswer(v, ladderFor(a));
+    await find(v, a);
+    await v.page.keyboard.press('d');
+    await late.asked;
+    const on = await place(v);
+    c.hold(on.loading.length > 0 && on.stage === null, `${a}'s zoom on its way`, on.loading.length ? `“${on.loading.join(', ')}”` : 'nothing says that it loads');
+    await late.release('cut');
+    const p = await place(v);
+    c.hold(p.stage === null && !p.loading.length && p.problem.length > 0, `${a}'s zoom failed, with nobody gone on`, p.problem.length ? `it says so: “${short(p.problem.join(' | '), 160)}”` : `${left(p)}, so a person waits for nothing`);
+  });
+
+  for (const order of [[a, b], [b, a], [a, b, a]]) {
+    const [what, last] = [order.join(' then '), order[order.length - 1]];
+    await c.scene(what, async (look) => {
+      // The same walk with no zoom asked for says where one press of Previous view belongs.
+      const plain = await look();
+      await openRun(plain, g.project, run);
+      for (const id of order) await find(plain, id);
+      await plain.page.keyboard.press('b');
+      const home = await place(plain);
+
+      const v = await look();
+      await openRun(v, g.project, run);
+      const late = await holdAnswer(v, ladderFor(order[0]));
+      await find(v, order[0]);
+      await v.page.keyboard.press('d');
+      await late.asked;
+      for (const id of order.slice(1)) await find(v, id);
+      await c.picture(v, `${what} held`);
+      await late.release();
+      const p = await place(v);
+      await c.picture(v, `${what} released`);
+      c.hold(p.stage === null, `${what}, once ${order[0]}'s zoom answers`, p.stage === null ? 'no stage opens' : `its stage “${p.stage}” opens over ${last}, with the way home “${await says(v.t('scale-return'))}”`);
+      c.hold(p.crumb === last && p.panel === `unit ${last}` && p.drawn === last, `${what}, what is named`, stands(p));
+      c.hold(!p.loading.length && !p.problem.length, `${what}, what is left of the old request`, left(p));
+      await v.page.keyboard.press('b');
+      const back = await place(v);
+      c.hold(back.stage === null && back.crumb === home.crumb && back.panel === home.panel && back.drawn === home.drawn && back.scope === home.scope && near(back, home), `${what}, one press of Previous view`, `${stands(back)}, camera ${cam(back)}; with no zoom asked for ${stands(home)}, camera ${cam(home)}`);
+    });
+  }
+
+  for (const how of ['answer', 'cut'] as const)
+    await c.scene(`two zooms on their way, the older one ${how === 'answer' ? 'answered' : 'cut'} first`, async (look) => {
+      const v = await look();
+      await openRun(v, g.project, run);
+      const late = await holdAnswer(v, ladderFor(a));
+      await find(v, a);
+      await v.page.keyboard.press('d');
+      await late.asked;
+      // Held from before its unit is chosen, so a build that asks ahead of the press is held as well.
+      const newer = await holdAnswer(v, ladderFor(b), 6000);
+      await find(v, b);
+      await v.page.keyboard.press('d');
+      const what = `${b}'s zoom on its way when ${a}'s ${how === 'answer' ? 'answers' : 'fails'}`;
+      if (!(await newer.asked.then(() => true, () => false))) {
+        c.hold(false, what, `the second press of Closer asks for nothing while the first is out: ${left(await place(v))}`);
+        return;
+      }
+      await late.release(how);
+      const p = await place(v);
+      c.hold(p.stage === null && p.loading.length > 0 && !p.loading.some((w) => w.includes(a)) && !p.problem.length && p.crumb === b && p.drawn === b, what, `${stands(p)}; ${left(p)}`);
+      await newer.release();
+      const up = await place(v);
+      const home = up.stage === null ? '' : await says(v.t('scale-return'));
+      c.hold(up.stage !== null && home.includes(b) && !up.loading.length && !up.problem.length, `${b}'s zoom after ${a}'s ${how === 'answer' ? 'answer' : 'failure'}`, up.stage === null ? `no stage opens; ${left(up)}` : `its stage “${up.stage}” opens, with the way home “${home}”`);
+    });
+
+  await c.scene('an old failure after a newer success', async (look) => {
+    const v = await look();
+    await openRun(v, g.project, run);
+    const late = await holdAnswer(v, ladderFor(a));
+    await find(v, a);
+    await v.page.keyboard.press('d');
+    await late.asked;
+    await find(v, b);
+    await v.page.keyboard.press('d');
+    const up = await until(async () => (await v.t('scale-stage').count()) > 0, 6000);
+    const newer = await place(v);
+    c.hold(up && newer.crumb === b, `${b}'s own zoom while ${a}'s is held`, up ? `its stage “${newer.stage}” opens` : `the second press of Closer does nothing: ${newer.loading.join(', ') || 'no mark'}`);
+    await late.release('cut');
+    const p = await place(v);
+    await c.picture(v, 'old failure');
+    c.hold(p.stage === newer.stage && !p.loading.length && !p.problem.length, `${a}'s zoom fails after it`, `${stands(p)}; ${[...p.loading, ...p.problem].join(' | ') || 'no mark and no error of it'}`);
+  });
+
+  await c.scene('Escape while it loads', async (look) => {
+    const v = await look();
+    await openRun(v, g.project, run);
+    const late = await holdAnswer(v, ladderFor(a));
+    await find(v, a);
+    await v.page.keyboard.press('d');
+    await late.asked;
+    const on = await place(v);
+    await v.page.keyboard.press('Escape');
+    const off = await place(v);
+    c.hold(on.loading.length > 0 && !off.loading.length, 'Escape while the zoom loads', off.loading.length ? `“${off.loading.join(', ')}” stays up` : on.loading.length ? `“${on.loading.join(', ')}” goes; ${stands(off)}` : 'nothing said that it loaded, so nothing went');
+    await late.release();
+    const p = await place(v);
+    c.hold(p.stage === null && !p.loading.length && !p.problem.length, 'its answer after Escape', p.stage === null ? `no stage opens; ${stands(p)}` : `the stage “${p.stage}” opens all the same`);
+  });
+
+  for (const how of ['answer', 'cut'] as const) {
+    const what = how === 'answer' ? 'a trace answered late' : 'a trace failing late';
+    await c.scene(what, async (look) => {
+      const v = await look();
+      await openRun(v, g.project, run);
+      const late = await holdAnswer(v, (u) => u.pathname.endsWith('/trace') && u.searchParams.get('ref') === g.exchanger.dutyRef);
+      await find(v, a);
+      await valueRow(v, g.exchanger.dutyRef).click();
+      await late.asked;
+      await find(v, b);
+      await v.t('unit-panel').getByTestId('value-row').first().click();
+      await v.t('trace-value').first().waitFor();
+      const newer = await place(v);
+      await late.release(how);
+      const p = await place(v);
+      c.hold(p.crumb === b && p.drawn === b && p.panel === newer.panel && p.value === newer.value && !p.loading.length && !p.problem.length, `${a}'s duty, ${what}, over ${b}`, `${stands(p)}, value ${p.value}; ${left(p)}`);
+    });
+  }
+
+  await c.scene('another run', async (look) => {
+    const other = (await g.warm()).run;
+    const v = await look();
+    await openRun(v, g.project, run);
+    const late = await holdAnswer(v, ladderFor(a));
+    await find(v, a);
+    await v.page.keyboard.press('d');
+    await late.asked;
+    await v.page.evaluate((to) => void (location.hash = to), `#/p/${g.project}/sheet/${other.sff!.recordId}`);
+    await v.t('run-line').filter({ hasText: other.id.slice(0, 6) }).waitFor();
+    const newer = await place(v);
+    await late.release();
+    const p = await place(v);
+    c.hold(p.stage === null && p.run === newer.run && p.crumb === newer.crumb && p.panel === newer.panel && p.drawn === newer.drawn && !p.loading.length && !p.problem.length, 'another run, opened while the zoom is held', `${stands(p)}, run “${p.run}”; ${left(p)}`);
+  });
+
+  await c.scene('another project', async (look) => {
+    const v = await look();
+    await openRun(v, g.project, run);
+    const late = await holdAnswer(v, ladderFor(a));
+    await find(v, a);
+    await v.page.keyboard.press('d');
+    await late.asked;
+    await openProject(v, g.secondName, g.second);
+    await late.release();
+    const p = await place(v);
+    c.hold(p.stage === null && p.crumb !== a && p.drawn === null && !/^(unit|trace)/.test(p.panel) && !p.run.includes(run.id.slice(0, 6)) && !p.loading.length && !p.problem.length, 'another project, opened while the zoom is held', `${stands(p)}, record “${p.run}”; ${left(p)}`);
+  });
+  c.tell(`no late answer opens a stage in ${[a, b].join(' then ')}, ${[b, a].join(' then ')} or ${[a, b, a].join(' then ')}; a newer zoom keeps its mark and opens; Escape, another run and another project call it off`);
+}
+
+// ── [loop-places] ────────────────────────────────────────────────────
+
+/** A user with a branch of the loop. One the total leaves out, and one that lowers the load, stand beside it with no pipe. */
+const branched = (u: Loop['users'][number]) => u.counted && !u.saves;
+/** The counted users of the cooling water loop, by the size of their load. The record writes a duty taken from the process below zero. */
+const loadsOf = (s: Sheet) => s.loops.find((l) => l.id === LOOP)!.users.filter((u) => u.counted).map((u) => ({ id: u.unitId, load: Math.abs(numberOf(u.duty)) }));
+/** The users whose load moved by a thousandth of itself from one run to the other, and the way it went. */
+function movedBetween(from: Sheet, to: Sheet): { id: string; way: '▲' | '▼' }[] {
+  const were = new Map(loadsOf(from).map((u) => [u.id, u.load]));
+  const moved = loadsOf(to).filter((u) => were.has(u.id) && Math.abs(u.load / were.get(u.id)! - 1) > 0.001);
+  if (!moved.length) throw new Error('no load of the loop moved between the two runs');
+  return moved.map((u) => ({ id: u.id, way: u.load > were.get(u.id)! ? '▲' : '▼' }));
+}
+/** What the drawing says changed at one unit: over it, on its branch, or in the loop's own list. */
+const changeAt = (words: Word[], unit: string) => words.filter((w) => w.of === 'change' && (w.owner === unit || w.owner === `unit:${unit}` || !!w.owner?.endsWith(`.${unit}`)));
+
+/** Lay a second run beside the one on the sheet, chosen from the runs drawer. */
+async function compareWith(v: View, run: Run): Promise<void> {
+  await v.page.keyboard.press('c');
+  await v.t('runs-drawer').waitFor();
+  await v.page.locator(`[data-testid=run-row][data-run="${run.id}"]`).getByRole('button').first().click();
+  await v.t('compare-panel').waitFor();
+  await still(v);
+}
+async function showSide(v: View, side: 'Baseline' | 'Alternative'): Promise<void> {
+  const at = v.page.locator('.of-title').getByRole('radio', { name: new RegExp(side) });
+  await at.click();
+  await v.page.locator('.of-title').getByRole('radio', { name: new RegExp(side), checked: true }).waitFor();
+}
+
+/**
+ * Two runs differ in one exchanger's outlet temperature, far enough that its load passes another user's.
+ *
+ * The repaired build: every unit of the loop, and both ends of every branch, stand where they stood through three
+ * turns between the sides, Swap and every lens, on this loop and on another, to within a CSS pixel; the camera is
+ * nobody's to move here, and the selection's brackets stay on the unit that was chosen. The repaired build marks each
+ * branch's supply and return pipe with `loop-branch`, its unit and its way; a build that marks none is read by its pipes.
+ * What the drawing says of a change goes the way the recorded loads went, and the other way after Swap. Where one run
+ * takes the exchanger off the loop, that side draws no pipe for it and the others keep their places. The inspector still
+ * lists the users by their load, which the drawing's places no longer tell. The records add up
+ * on every build: the exchanger's duty is the fall in enthalpy between its two streams, the counted loads add to the
+ * loop's, and the changes of the branches add to the change of the total.
+ */
+async function loopPlaces(c: Case, g: Ground): Promise<void> {
+  const runs = [await g.warm(), await g.cool()];
+  const sheets = await Promise.all(runs.map((r) => sheetOf(g.project, r.run)));
+  const x = g.exchanger;
+  const loops = sheets.map((s) => s.loops.find((l) => l.id === LOOP)!);
+  const loads = sheets.map(loadsOf);
+  sheets.forEach((s, i) => {
+    const enthalpy = (key: string) => numberOf(s.streams.find((t) => t.key === key)!.values.find((v) => v.ref === `stream:${key}:enthalpyFlow`));
+    const [into, out] = [enthalpy(x.inlet), enthalpy(x.outlet)];
+    const duty = numberOf(s.units.find((u) => u.id === x.id)!.duty);
+    c.hold(Math.abs(out - into - duty) <= Math.abs(duty) * 1e-9, `run ${runs[i].run.id.slice(0, 6)}, ${x.id}'s duty`, `${mw(out)} in ${x.outlet} less ${mw(into)} in ${x.inlet} is ${mw(out - into)}; recorded ${mw(duty)}`);
+    const sum = loads[i].reduce((n, u) => n + u.load, 0);
+    c.hold(Math.abs(sum - numberOf(loops[i].load)) <= SUM_KJ_HR, `run ${runs[i].run.id.slice(0, 6)}, the loop's load`, `${loads[i].length} counted users add to ${mw(sum)}; recorded ${mw(numberOf(loops[i].load))} (within ${SUM_KJ_HR} kJ/hr)`);
+  });
+  const changes = loads[0].map((u) => ({ id: u.id, by: loads[1].find((w) => w.id === u.id)!.load - u.load }));
+  const total = numberOf(loops[1].load) - numberOf(loops[0].load);
+  const added = changes.reduce((n, u) => n + u.by, 0);
+  c.hold(Math.abs(added - total) <= SUM_KJ_HR, 'the changes of the branches', `${changes.filter((u) => Math.abs(u.by) > 1).map((u) => `${u.id} ${u.by > 0 ? '+' : ''}${mw(u.by)}`).join(', ')}, the rest under 1 kJ/hr; together ${added.toFixed(4)} kJ/hr, the total's change ${total.toFixed(4)} kJ/hr`);
+  const order = loads.map((l) => l.slice().sort((p, q) => q.load - p.load).map((u) => u.id).join(' '));
+  c.hold(order[0] !== order[1], 'the two sides, by load', `${order[0]} against ${order[1]}`);
+
+  const spots = async (v: View) => {
+    await still(v);
+    return v.page.evaluate(readSpots);
+  };
+  const [own, other] = [g.sheet.loops.find((l) => l.id === LOOP)!, g.sheet.loops.filter((l) => l.id !== LOOP).sort((p, q) => q.users.length - p.users.length)[0]];
+  if (!other) c.note(`this plant has no loop beside ${own.label}, so that one is held alone`);
+  for (const loop of other ? [own, other] : [own])
+    await c.scene(loop.label, async (look) => {
+      const v = await look(WIDE);
+      const chosen = loop === own ? x.id : loop.users.find(branched)!.unitId;
+      await openRun(v, g.project, runs[0].run);
+      await find(v, chosen);
+      await openLoop(v, loop.id);
+      await compareWith(v, runs[1].run);
+      const first = await spots(v);
+      const units = [...new Set(Object.keys(first.at).filter((k) => / body$/.test(k)).map((k) => k.split(' ')[0]))];
+      const without = loop.users.map((u) => u.unitId).filter((u) => !units.includes(u));
+      c.hold(!without.length, `${loop.label}, the units drawn`, without.length ? `none for ${without.join(', ')}` : units.join(', '));
+      const branches = loop.users.filter(branched).map((u) => u.unitId);
+      const lone = branches.filter((u) => new Set(first.branches.filter((b) => b.startsWith(`${u} `))).size < 2);
+      const more = [...new Set(first.branches.map((b) => b.split(' ')[0]))].filter((u) => !branches.includes(u));
+      c.hold(!lone.length && !more.length, `${loop.label}, the branches drawn`, `${lone.length ? `${lone.join(', ')} without a supply and a return` : `a supply and a return for each of ${branches.join(', ')}`}${more.length ? `, and pipes for ${more.join(', ')}, which the record gives none` : ''}${first.marked ? '' : '; this build marks no loop-branch, so its pipes are read where they meet a unit'}`);
+
+      const far = new Map<string, { px: number; step: string }>();
+      const cameras = new Map<string, string>();
+      const brackets = new Map<string, string>();
+      let looks = 0;
+      const seen = async (step: string) => {
+        const [now, p] = [await spots(v), await v.page.evaluate(readPlace)];
+        looks += 1;
+        if (!p.camera) throw new Error(`the drawing has no camera to read at ${step}`);
+        if (!cameras.has(cam(p))) cameras.set(cam(p), step);
+        if (p.drawn !== chosen) brackets.set(p.drawn ?? 'nothing', step);
+        for (const k of new Set([...Object.keys(first.at), ...Object.keys(now.at)])) {
+          const [a, b] = [first.at[k], now.at[k]];
+          // A tag may be given up where a look has no room for it. Equipment and pipes stand in every one.
+          if (!(a && b) && / tag$/.test(k)) continue;
+          const px = a && b ? Math.hypot(a.x - b.x, a.y - b.y) : Infinity;
+          if (px > (far.get(k)?.px ?? 0)) far.set(k, { px, step });
+        }
+      };
+      const said: { step: string; swapped: boolean; words: Word[] }[] = [];
+      const heard = async (step: string, swapped = false) => void said.push({ step, swapped, words: await v.page.evaluate(readWords) });
+      await seen('Alternative, as it opened');
+      await heard('the alternative');
+      await c.picture(v, `${loop.id} alternative`);
+      for (const turn of [1, 2, 3]) {
+        await showSide(v, 'Baseline');
+        await seen(`Baseline, turn ${turn}`);
+        if (turn === 1) {
+          await heard('the baseline');
+          await c.picture(v, `${loop.id} baseline`);
+        }
+        await showSide(v, 'Alternative');
+        await seen(`Alternative, turn ${turn}`);
+      }
+      await v.t('compare-panel').getByRole('button', { name: /^Swap/ }).click();
+      await seen('Swap');
+      await heard('either side after Swap', true);
+      for (const side of ['Baseline', 'Alternative'] as const) {
+        await showSide(v, side);
+        await seen(`${side} after Swap`);
+      }
+      const lenses = await v.page.locator('[data-testid^=lens-]').evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset.testid!));
+      if (lenses.length < 2) throw new Error(`${lenses.length} lenses can be found, so the drawing cannot be looked at through each`);
+      for (const lens of lenses) {
+        await v.t(lens).click();
+        await v.page.locator(`[data-testid=${lens}][aria-checked=true]`).waitFor();
+        await seen(`the ${lens.slice('lens-'.length)} lens`);
+      }
+      const moved = [...far].filter(([, m]) => m.px > DRIFT_PX).sort((p, q) => +/ tag$/.test(p[0]) - +/ tag$/.test(q[0]) || q[1].px - p[1].px);
+      const most = Math.max(0, ...[...far.values()].map((m) => m.px));
+      c.hold(!moved.length, `${loop.label}, over ${looks} looks`, moved.length ? moved.slice(0, 4).map(([k, m]) => `${k.replace(/ body$/, '')} ${m.px === Infinity ? 'comes or goes' : `by ${m.px.toFixed(1)} px`} at ${m.step}`).join(', ') : `the farthest anything moves is ${most.toFixed(2)} px, the camera at ${[...cameras.keys()][0]}`);
+      c.hold(cameras.size === 1, `${loop.label}, the camera`, [...cameras].map(([at, step]) => (cameras.size === 1 ? at : `${at} from ${step}`)).join(', then '));
+      c.hold(!brackets.size, `${loop.label}, the brackets round ${chosen}`, brackets.size ? [...brackets].map(([on, step]) => `on ${on} at ${step}`).join(', ') : `on it at all ${looks} looks, ${lenses.length} lenses among them`);
+      if (loop !== own) return;
+      for (const u of movedBetween(sheets[0], sheets[1])) {
+        const wrong = said.map((x) => ({ ...x, ways: [...new Set(changeAt(x.words, u.id).flatMap((w) => w.text.match(/[▲▼]/g) ?? []))].join(''), due: x.swapped === (u.way === '▼') ? '▲' : '▼' })).filter((x) => x.ways !== x.due);
+        c.hold(!wrong.length, `${u.id}'s change, by the recorded loads`, wrong.length ? wrong.map((x) => `${x.ways || 'no arrow'} on ${x.step}, where it is ${x.due}`).join(', ') : `“${changeAt(said[0].words, u.id).find((w) => /[▲▼]/.test(w.text))!.text}” on both sides, and ${u.way === '▲' ? '▼' : '▲'} after Swap`);
+      }
+    });
+
+  await c.scene('the ranking in the inspector', async (look) => {
+    const v = await look(WIDE);
+    for (const [i, r] of runs.entries()) {
+      await openRun(v, g.project, r.run);
+      await openLoop(v, LOOP);
+      if (!(await v.t('loop-panel').count())) await v.page.keyboard.press('i');
+      await v.t('loop-panel').waitFor();
+      const rows = await v.t('loop-panel').getByTestId('loop-user').evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset.unit ?? ''));
+      const listed = rows.filter((u) => loads[i].some((w) => w.id === u)).join(' ');
+      c.hold(listed === order[i], `run ${r.run.id.slice(0, 6)}, the loop's users in the inspector`, listed === order[i] ? `by load, ${listed}` : `${listed || 'none'}, where by load they are ${order[i]}`);
+    }
+  });
+
+  await c.scene('a branch that one of the two runs has', async (look) => {
+    const hot = await g.hot();
+    const user = (await sheetOf(g.project, hot.run)).loops.find((l) => l.id === LOOP)?.users.find((u) => u.unitId === x.id);
+    if (user && branched(user)) throw new Error(`${x.id} takes cooling water in run ${hot.run.id.slice(0, 6)} as well, so neither side is without its branch`);
+    const v = await look(WIDE);
+    await openRun(v, g.project, g.base.run);
+    await openLoop(v, LOOP);
+    await compareWith(v, hot.run);
+    const off = await spots(v);
+    const words = (await v.page.evaluate(readWords)).filter((w) => w.owner === x.id).map((w) => w.text);
+    await c.picture(v, 'a side without the branch');
+    await showSide(v, 'Baseline');
+    const on = await spots(v);
+    await c.picture(v, 'a side with the branch');
+    const pipes = (s: Spots) => s.branches.filter((b) => b.startsWith(`${x.id} `)).map((b) => b.split(' ')[1]).join(' and ') || 'no pipe';
+    c.hold(new Set(on.branches.filter((b) => b.startsWith(`${x.id} `))).size === 2 && pipes(off) === 'no pipe', `${x.id}'s branch, which run ${hot.run.id.slice(0, 6)} has none of`, `${pipes(on)} on the side that has it, ${pipes(off)} on the other`);
+    c.note(`on the side without its branch ${x.id} ${words.length ? `is drawn, with the words “${short(words.join(', '), 160)}”` : 'has no words on the drawing'}`);
+    const rest = Object.keys(on.at).filter((k) => / (body|start|end)$/.test(k) && k.split(' ')[0] !== x.id);
+    const moved = rest.map((k) => ({ k, px: off.at[k] ? Math.hypot(on.at[k].x - off.at[k].x, on.at[k].y - off.at[k].y) : Infinity })).filter((m) => m.px > DRIFT_PX).sort((p, q) => q.px - p.px);
+    c.hold(rest.length > 0 && !moved.length, `the others, with ${x.id} off the loop`, moved.length ? moved.slice(0, 4).map((m) => `${m.k.replace(/ body$/, '')} ${m.px === Infinity ? 'comes or goes' : `by ${m.px.toFixed(1)} px`}`).join(', ') : `${rest.length} places the same on both sides`);
+  });
+  c.tell(`${[own, other].filter(Boolean).map((l) => l.id).join(' and ')} stand still through three turns, Swap and every lens, and where a branch comes or goes; ${x.id}'s change of ${mw(changes.find((u) => u.id === x.id)!.by)} and the others' add up to the total's`);
+}
+
+// ── [reopen] ─────────────────────────────────────────────────────────
+
+const pinsOf = async (project: string) => (await got<{ pins?: Pin[] }>(project, '/api/state')).pins ?? [];
+const isPinSave = (url: URL, r: Request) => r.method() === 'PUT' && url.pathname.startsWith('/api/state/pins/');
+
+/** Hold what is open in sight and keep it with the project; null when the card says it is kept already. */
+async function keepPin(v: View, hold: Locator = v.t('pin-this').first()): Promise<Pin | null> {
+  await hold.click();
+  await v.t('held').waitFor();
+  await still(v);
+  if (!(await v.t('held-keep').count())) return null;
+  const saved = v.page.waitForResponse((r) => isPinSave(new URL(r.url()), r.request()));
+  await v.t('held-keep').click();
+  const answer = await saved;
+  if (answer.status() !== 200) throw new Error(`keeping the pin answered ${answer.status()}`);
+  await v.t('held-kept').waitFor();
+  return ((await answer.json()) as { value: Pin }).value;
+}
+
+/** Open a kept pin from the project's list, up to the panel it is read in; null where it may open on none. */
+async function openPin(v: View, project: string, id: string, panel: string | null = 'trace-value'): Promise<Place> {
+  if (!(await v.t('sheet-canvas').count())) {
+    await v.page.goto(`${ORIGIN}/#/p/${project}`);
+    await v.t('sheet-canvas').waitFor();
+    await v.page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await still(v);
+  }
+  await v.page.getByRole('button', { name: /^Pins/ }).first().click();
+  await v.page.locator(`[data-testid=pin-row][data-pin="${id}"] [data-testid=pin-open]`).click();
+  await v.t('pins-drawer').waitFor({ state: 'detached' });
+  if (panel) await v.t(panel).first().waitFor();
+  return place(v);
+}
+
+/** The runs a comparison lays side by side, as the title names them, and the one on the sheet. */
+const sides = (v: View) =>
+  v.page
+    .locator('.of-title')
+    .getByRole('radio')
+    .evaluateAll((all) => all.map((e) => `${[...e.childNodes].map((n) => n.textContent?.trim()).join(' ')}${e.getAttribute('aria-checked') === 'true' ? ' on the sheet' : ''}`).join(', '));
+
+/**
+ * A quantity is traced, its loop opened with the trace still up, and the result kept.
+ *
+ * The repaired build: opened again from Pins in a fresh browser, the pin brings back the loop, the lens, the selection,
+ * the trace with its value and run, and at the same viewport the camera; at a smaller one the framing holds the target
+ * clear of what floats over the canvas. The same quantity kept in its area is a pin of its own, and each opens its own
+ * place. A pin on the loop itself opens on it with the camera the person had set. So does a comparison kept on the loop,
+ * with its two runs and the side that was read, and a kept probe opens with both its ends. A pin written before loops
+ * were kept still opens, by the drawing it has, and one that names its loop among its refs, as views always did, opens on
+ * it. Where the run has no such loop the page says so. A pin whose save is on its way when the person opens another
+ * project stays in the project it was made in.
+ */
+async function reopen(c: Case, g: Ground): Promise<void> {
+  const x = g.exchanger;
+  const run = g.base.run;
+  // A project used before still holds this check's own pins, and the same thing kept twice is one pin.
+  for (const p of (await pinsOf(g.project)).filter((q) => q.by === BY)) await api(g.project, `/api/state/pins/${encodeURIComponent(p.id)}?by=${encodeURIComponent(BY)}`, { method: 'DELETE' });
+  /** Keeps a pin as another build, or another plant, would have written it. */
+  const write = async (value: Record<string, unknown> & { id: string }) => {
+    const put = await api(g.project, `/api/state/pins/${encodeURIComponent(value.id)}`, { method: 'PUT', body: { by: BY, value } });
+    if (put.status !== 200) throw new Error(`the pin ${value.id} was answered ${put.status}: ${put.words}`);
+    return value.id;
+  };
+
+  let kept: { pin: Pin; at: Place } | null = null;
+  await c.scene('keeping it', async (look) => {
+    const v = await look(WIDE, g.signed);
+    await openRun(v, g.project, run);
+    await find(v, x.id);
+    await trace(v, x.dutyRef);
+    await openLoop(v, LOOP);
+    // A lens the sheet does not open on, so finding it again says something.
+    await v.t('lens-duty').click();
+    await v.page.locator('[data-testid=lens-duty][aria-checked=true]').waitFor();
+    const pin = await keepPin(v);
+    if (!pin) throw new Error('the card said it was kept before it was');
+    kept = { pin, at: await place(v) };
+    await c.picture(v, 'kept');
+    c.hold(kept.at.scope === `loop:${LOOP}` && kept.at.drawn === x.id && !!kept.at.value, `${x.id}'s duty, kept on the loop`, `“${pin.title}” saved as ${pin.id}: ${stands(kept.at)}, ${kept.at.value}, camera ${cam(kept.at)}`);
+  });
+  if (!kept) return;
+  const { pin, at } = kept as { pin: Pin; at: Place };
+
+  await c.scene('reopening it', async (look) => {
+    const v = await look(WIDE);
+    const p = await openPin(v, g.project, pin.id);
+    await c.picture(v, 'reopened');
+    c.hold(p.scope === at.scope, 'its loop', `kept on ${at.scope}, opens on ${p.scope}${p.scope === at.scope ? '' : `, ${await v.t('sheet-area').count()} areas and ${await v.t('sheet-unit').count()} units drawn`}`);
+    c.hold(p.lens === at.lens, 'its lens', `${at.lens}, then ${p.lens}`);
+    c.hold(p.crumb === at.crumb && p.drawn === at.drawn, 'its selection', `breadcrumb ${p.crumb}, drawing ${p.drawn ?? 'none'}`);
+    c.hold(p.panel === at.panel && p.value === at.value && p.run === at.run, 'its trace, value and run', `${p.panel}, ${p.value}, ${p.run}`);
+    c.hold(near(p, at), 'its camera at the same viewport', `kept at ${cam(at)}, opens at ${cam(p)}`);
+  });
+
+  await c.scene('at a smaller viewport', async (look) => {
+    const v = await look(SMALL);
+    await openPin(v, g.project, pin.id);
+    await c.picture(v, 'reopened small');
+    const f = await v.page.evaluate(readFrame, [x.id, x.id] as [string, string]);
+    const wrong = outOfFrame(f, ['drawing', 'tag', 'name']).filter((w) => w.startsWith(x.id));
+    c.hold(!wrong.length, `${x.id} at ${SMALL.width}x${SMALL.height}`, wrong.length ? [...new Set(wrong)].join('; ') : `whole and clear of ${Object.keys(f.over).join(', ')}`);
+  });
+
+  await c.scene('the same quantity in its area', async (look) => {
+    const v = await look(WIDE, g.signed);
+    await openRun(v, g.project, run);
+    await find(v, x.id);
+    await trace(v, x.dutyRef);
+    const inArea = await keepPin(v);
+    const from = await place(v);
+    const all = (await pinsOf(g.project)).filter((p) => p.trace === x.dutyRef && p.by === BY);
+    c.hold(!!inArea && all.length === 2 && inArea.id !== pin.id, `${x.id}'s duty kept again on ${from.scope}`, inArea ? `${all.length} pins of it` : `the card says it is kept already, and the project holds ${all.length} pin of it, the one made on the loop`);
+    if (!inArea) return;
+    const w = await look(WIDE);
+    const there = await openPin(w, g.project, inArea.id);
+    const again = await openPin(w, g.project, pin.id);
+    c.hold(there.scope === from.scope && near(there, from) && again.scope === at.scope && near(again, at), 'each opens its own place', `${there.scope} at ${cam(there)}, kept at ${cam(from)}; ${again.scope} at ${cam(again)}, kept at ${cam(at)}`);
+  });
+
+  await c.scene('a pin on the loop itself', async (look) => {
+    const load = `[data-testid=sheet-loop-value][data-ref="loop:${LOOP}:load"]`;
+    const v = await look(WIDE, g.signed);
+    await openRun(v, g.project, run);
+    await openLoop(v, LOOP);
+    // The load is pressed where it is written on the drawing.
+    await v.page.locator(load).first().click();
+    await v.t('trace-value').first().waitFor();
+    // A camera the person set, so a fit made anew is told apart from the camera coming back.
+    const fitted = await place(v);
+    await v.page.keyboard.press('+');
+    if (near(fitted, await place(v))) throw new Error('the key + left the camera where it was');
+    const own = await keepPin(v);
+    if (!own) throw new Error('the card said it was kept before it was');
+    const there = await place(v);
+    const w = await look(WIDE);
+    const p = await openPin(w, g.project, own.id);
+    c.hold(p.scope === there.scope && p.value === there.value && p.panel === there.panel && near(p, there), 'the loop’s load, kept and opened again', `kept on ${there.scope} with ${there.value}, camera ${cam(there)}; opens on ${p.scope} with ${p.value}, camera ${cam(p)}`);
+    const small = await look(SMALL);
+    await openPin(small, g.project, own.id);
+    await c.picture(small, 'load reopened small');
+    const f = await small.page.evaluate(readFrame, ['', ''] as [string, string]);
+    const r = await small.page.locator(load).first().boundingBox({ timeout: 2000 }).catch(() => null);
+    const wrong = outOfFrame({ ...f, ends: [{ unit: 'the loop', letter: '', parts: { load: r && { l: r.x, t: r.y, r: r.x + r.width, b: r.y + r.height } } }] }, ['load']);
+    c.hold(!wrong.length, `the loop’s load at ${SMALL.width}x${SMALL.height}`, wrong.length ? wrong.join('; ') : `whole and clear of ${Object.keys(f.over).join(', ')}`);
+  });
+
+  await c.scene('a comparison kept on the loop', async (look) => {
+    const [one, two] = [(await g.warm()).run, (await g.cool()).run];
+    const v = await look(WIDE, g.signed);
+    await openRun(v, g.project, one);
+    await openLoop(v, LOOP);
+    await compareWith(v, two);
+    // A comparison opens on its alternative by itself, so the baseline is the side that says something.
+    await showSide(v, 'Baseline');
+    const saved = v.page.waitForResponse((r) => isPinSave(new URL(r.url()), r.request()));
+    await v.t('compare-panel').getByRole('button', { name: /\bpins?\b/i }).first().click();
+    const own = ((await (await saved).json()) as { value: Pin }).value;
+    const [there, pair] = [await place(v), await sides(v)];
+    if (![one, two].every((r) => pair.includes(r.id.slice(0, 6)))) throw new Error(`the title names the two runs as “${pair}”`);
+    const w = await look(WIDE);
+    await openPin(w, g.project, own.id, 'compare-panel');
+    await until(async () => (await sides(w)) === pair, 5000);
+    const [p, again] = [await place(w), await sides(w)];
+    c.hold(p.scope === there.scope && again === pair && near(p, there), 'a comparison kept on the loop', `kept on ${there.scope} with ${pair}, camera ${cam(there)}; opens on ${p.scope} with ${again || 'no comparison'}, camera ${cam(p)}`);
+  });
+
+  await c.scene('a probe kept', async (look) => {
+    const ends = [x.id, g.fermentor] as [string, string];
+    const v = await look(WIDE, g.signed);
+    await openRun(v, g.project, run);
+    const { words } = await askBetween(v, ...ends);
+    const own = await keepPin(v, v.t('probe-panel').getByRole('button', { name: /\bpin\b/i }).first());
+    if (!own) throw new Error('the card said it was kept before it was');
+    const there = await place(v);
+    const w = await look(WIDE);
+    await openPin(w, g.project, own.id, 'probe-panel');
+    const answered = await until(async () => squeeze(await w.t('probe-panel').innerText()).includes(words), 10_000);
+    const p = await place(w);
+    const f = await w.page.evaluate(readFrame, ends);
+    const lost = f.ends.filter((e) => !e.parts.letter || !e.parts.drawing || apart(e.parts.drawing, f.canvas)).map((e) => `${e.letter} on ${e.unit}`);
+    c.hold(answered && p.scope === there.scope && !lost.length, `${ends.join(' to ')}, kept and opened again`, `kept on ${there.scope}, opens on ${p.scope}, ${answered ? `“${short(words, 120)}”` : 'without its answer'}, ${lost.length ? `${lost.join(' and ')} out of sight` : 'both ends in sight'}`);
+  });
+
+  await c.scene('a pin from before', async (look) => {
+    // The fields every pin has had, and every camera, with no word of a loop.
+    const FIELDS = ['kind', 'title', 'question', 'note', 'flowsheetId', 'runId', 'lens', 'area', 'grouped', 'trace', 'probe', 'compareTo', 'conversationId', 'turnId', 'excerpt', 'by', 'at'];
+    const of = pin.camera as Record<string, unknown> | null;
+    const old = { ...Object.fromEntries(FIELDS.map((k) => [k, pin[k] ?? null])), camera: of && Object.fromEntries(['x', 'y', 'k', 'of', 'whole'].map((k) => [k, of[k] ?? null])) };
+    const things = pin.refs.filter((r) => !r.startsWith('loop:'));
+    const plain = await write({ ...old, id: `${pin.id}-before`, title: `${pin.title}, kept before loops were`, refs: things });
+    const view = await write({ ...old, id: `${pin.id}-view`, kind: 'view', title: 'A view of the loop, from before', trace: null, refs: [`loop:${LOOP}`, ...things] });
+    const v = await look(WIDE);
+    const p = await openPin(v, g.project, plain);
+    c.hold(p.crumb === x.id && p.value === at.value && p.run === at.run, 'a pin with no loop written on it', `opens on ${p.scope}: ${stands(p)}, ${p.value}, ${p.run}${p.problem.length ? `, saying “${p.problem.join(' | ')}”` : ''}`);
+    const w = await look(WIDE);
+    const q = await openPin(w, g.project, view, null);
+    c.hold(q.scope === at.scope && q.lens === at.lens && q.run === at.run && !q.problem.length, 'a view that names its loop among its refs', `opens on ${q.scope} through the ${q.lens} lens, ${q.run}${q.problem.length ? `, saying “${q.problem.join(' | ')}”` : ''}`);
+  });
+
+  await c.scene('a loop the run has none of', async (look) => {
+    const what = 'a pin on a loop this run has none of';
+    if (!JSON.stringify(pin).includes(LOOP)) {
+      c.hold(false, what, 'the pin as it was saved names no loop, so nothing could tell a person that it is missing');
+      return;
+    }
+    const v = await look(WIDE);
+    const p = await openPin(v, g.project, await write({ ...(JSON.parse(JSON.stringify(pin).split(LOOP).join(`${LOOP}_elsewhere`)) as Pin), id: `${pin.id}-elsewhere` }), null);
+    const said = (await noticesOf(v)).find((w) => /\bloop\b/i.test(w));
+    await c.picture(v, 'a loop the run has none of');
+    c.hold(!!said && !p.scope?.startsWith('loop:'), what, `opens on ${p.scope}, ${said ? `saying “${short(said)}”` : 'and says nothing of the loop'}`);
+  });
+
+  await c.scene('a save on its way to another project', async (look) => {
+    const v = await look(WIDE, g.signed);
+    await openRun(v, g.project, run);
+    await find(v, g.columns[0].id);
+    await v.t('unit-panel').getByTestId('value-row').first().click();
+    await v.t('trace-value').first().waitFor();
+    await v.t('pin-this').first().click();
+    await v.t('held').waitFor();
+    const before = (await pinsOf(g.second)).length;
+    const late = await holdAnswer(v, isPinSave);
+    await v.t('held-keep').click();
+    const id = decodeURIComponent((await late.asked).split('/').pop()!.split('?')[0]);
+    await openProject(v, g.secondName, g.second);
+    await late.release();
+    await v.page.getByRole('button', { name: /^Pins/ }).first().click();
+    await v.t('pins-drawer').waitFor();
+    await still(v);
+    const [rows, held] = [await v.page.locator(`[data-testid=pin-row]`).count(), await v.t('held').count()];
+    const [there, here] = [await pinsOf(g.second), await pinsOf(g.project)];
+    c.hold(rows === before && held === 0 && there.length === before, 'the second project, once the save lands', `${rows} pins in its list, ${held} card held, ${there.length} kept with it`);
+    c.hold(here.filter((p) => p.id === id).length === 1, 'the first project', `${here.filter((p) => p.id === id).length} pin saved as ${id}`);
+  });
+  c.tell(`${x.id}'s duty opens again on ${at.scope} with its lens, trace, value, run and camera, and stands clear at ${SMALL.width}x${SMALL.height}`);
+}
+
+/** What of each end is missing, past the canvas's edge or under something that floats over it, each in words. A name may be given up for want of room, since the tag says which unit it is; one that is drawn is held like the rest. */
+function outOfFrame(f: Frame, parts: string[]): string[] {
+  const out: string[] = [];
+  const px = (n: number) => `${Math.ceil(n)} px`;
+  for (const e of f.ends) {
+    if (parts.every((part) => !e.parts[part])) {
+      out.push(`${e.unit} is not on the drawing`);
+      continue;
+    }
+    for (const part of parts) {
+      const r = e.parts[part];
+      if (!r) {
+        if (part !== 'name') out.push(`${e.unit}'s ${part} is off the drawing`);
+        continue;
+      }
+      const past = { left: f.canvas.l - r.l, top: f.canvas.t - r.t, right: r.r - f.canvas.r, bottom: r.b - f.canvas.b };
+      for (const [side, n] of Object.entries(past)) if (n > DRIFT_PX) out.push(`${e.unit}'s ${part} runs ${px(n)} past the canvas's ${side}`);
+      for (const [name, o] of Object.entries(f.over)) if (!apart({ l: r.l + DRIFT_PX, t: r.t + DRIFT_PX, r: r.r - DRIFT_PX, b: r.b - DRIFT_PX }, o)) out.push(`${e.unit}'s ${part} lies under the ${name}`);
+    }
+  }
+  return out;
+}
+
+// ── [lost-reply] ─────────────────────────────────────────────────────
+
+const RUN_ASK = /\/api\/studies\/scenarios\/([^/]+)\/run$/;
+const isRunAsk = (url: URL) => RUN_ASK.test(url.pathname);
+/** What a person reads when the app takes a cut connection for a service that is down. */
+const START_IT = /prototype:up|start it with|\b(re)?start the service\b|\bservice (is|was) (not running|down|stopped)|\bservice (isn[’']t|is no longer) running/i;
+/** A service that cannot be reached, in the words of a build that puts no data-kind on what it says. */
+const NO_SERVICE = /not running|\b(is|was) down\b|unreachable|(not|n[’']t) (answer|be reached|respond)|no answer/i;
+
+/** Notes every state the draft shows from here on, as it changes: running, a problem, done. */
+interface DraftState {
+  at: number;
+  state: 'waiting' | 'running' | 'problem' | 'done' | 'away';
+  words: string;
+}
+type Noting = { flowDraft?: DraftState[] };
+function noteDraft(): void {
+  const notes: DraftState[] = [];
+  (window as unknown as Noting).flowDraft = notes;
+  const text = (id: string) => (document.querySelector<HTMLElement>(`[data-testid=${id}]`)?.innerText ?? '').replace(/\s+/g, ' ').trim();
+  const read = () => {
+    const button = document.querySelector('[data-testid=draft-run]');
+    const stage = document.querySelector('[data-testid=new-scenario-draft]')?.getAttribute('data-stage');
+    const [problem, done] = [text('draft-problem'), text('draft-done')];
+    const state: DraftState['state'] = done ? 'done' : problem ? 'problem' : button?.getAttribute('aria-disabled') === 'true' || stage === 'running' ? 'running' : button ? 'waiting' : 'away';
+    const words = done || problem || (state === 'running' ? 'running' : '');
+    const last = notes[notes.length - 1];
+    if (last?.state !== state || last.words !== words) notes.push({ at: Date.now(), state, words });
+  };
+  read();
+  new MutationObserver(read).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-disabled', 'data-stage'] });
+}
+const draftNotes = (v: View) => v.page.evaluate(() => (window as unknown as Noting).flowDraft ?? []);
+
+/** A draft of the default run that proposes one outlet temperature, up to the press that runs it. */
+async function draftAt(v: View, g: Ground, kelvin: number): Promise<void> {
+  await openRun(v, g.project, g.base.run);
+  await find(v, g.exchanger.id);
+  await trace(v, g.exchanger.inputRef);
+  await propose(v, degrees(kelvin));
+  await v.t('review-draft-here').first().click();
+  await v.t('draft-run').waitFor();
+}
+/** The same draft in a browser that already holds it. */
+async function reviewAgain(v: View, g: Ground): Promise<void> {
+  await openRun(v, g.project, g.base.run);
+  await v.page.locator('[data-testid=new-scenario-draft][data-stage=draft]').click();
+  await v.t('draft-run').waitFor();
+}
+const finished = (v: View, ms: number) => until(async () => (await v.t('draft-done').count()) > 0, ms);
+/** What a person may press to have the run after all. */
+const again = (v: View) => v.page.locator('[data-testid=draft-run]:not([disabled]):not([aria-disabled=true])').first();
+/** Whether the draft still shows the temperature it proposes, in either unit. */
+const proposes = async (v: View, kelvin: number) =>
+  ((await v.t('draft-review').innerText({ timeout: 1000 }).catch(() => '')).match(/\d+(\.\d+)?/g) ?? []).some((n) => [kelvin, kelvin - ZERO_C].some((t) => Math.abs(+n - t) < 0.005));
+/** What the draft says of itself, wherever it says it: its review, or the line over the sheet. */
+const draftSays = (v: View) =>
+  v.page.evaluate(() => ['draft-done', 'draft-problem', 'draft-line', 'draft-chip'].map((id) => (document.querySelector<HTMLElement>(`[data-testid=${id}]`)?.innerText ?? '').replace(/\s+/g, ' ').trim()).find(Boolean) ?? '');
+
+/** One conversion of a set whose reactant others of the set use up too, so that all of it leaves them none. */
+function refusable(specs: Spec[], values: Map<string, number>): { spec: Spec; others: number; reactant: string } {
+  const set = (s: Spec) => s.key.split('.').slice(0, 3).join('.');
+  const left = (s: Spec) => s.label.split(': ').slice(1).join(': ').split('->')[0].split(' + ').map((x) => x.trim());
+  const reactions = specs.filter((s) => s.key.startsWith('rxn.') && s.label.includes('->'));
+  for (const spec of reactions) {
+    const alone = left(spec);
+    if (alone.length !== 1 || (values.get(spec.key) ?? 1) >= 1) continue;
+    const others = reactions.filter((s) => s !== spec && set(s) === set(spec) && left(s).includes(alone[0])).reduce((n, s) => n + (values.get(s.key) ?? 0), 0);
+    if (others > 0) return { spec, others, reactant: alone[0] };
+  }
+  throw new Error('no two conversions of this plant share a reactant');
+}
+
+/**
+ * The service finishes a run and the answer never arrives.
+ *
+ * The repaired build: within 20 seconds the draft has found its own run in the project, names it and offers the
+ * comparison, and says nothing of starting a service that is up. One press is one run and one solve, two presses and
+ * two pages at once still are, and an older run of another scenario is never taken for it. An ask that never reached
+ * the service leaves no run to find: the draft keeps its value, blames neither the value nor the service, and one more
+ * press makes the one run. With everything cut the draft says the service cannot be reached (data-kind "unreachable"),
+ * keeps its value beside the last run, and has its run once the service answers again. What the engine refuses is a
+ * refusal (data-kind "refused") in the engine's own words, and another value can be tried. A slow answer leaves the
+ * draft running, and a reload or a visit to another project on the way ends in the right run on the right draft.
+ */
+async function lostReply(c: Case, g: Ground): Promise<void> {
+  const x = g.exchanger;
+  // An older run of another scenario of the same input stands in every list the draft reads.
+  const older = await g.warm();
+  const [first, second] = [x.T - 1, x.T - 2];
+  let ready: Kept | null = null;
+  let done: { id: string; scenario: string } | null = null;
+
+  await c.scene('a lost reply', async (look) => {
+    const v = await look(WIDE, g.signed);
+    await draftAt(v, g, first);
+    ready = await v.ctx.storageState({ indexedDB: true });
+    const others = (await runsOf(g.project)).filter((r) => r.scenarioId && r.status === 'done');
+    let reply: { status: number; id: string; scenario: string; at: number } | null = null;
+    v.allow(CUT, RUN_ASK);
+    await v.page.route(
+      isRunAsk,
+      async (route) => {
+        const answer = await route.fetch({ timeout: SOLVE_MS });
+        const body = (await answer.json()) as Partial<Report>;
+        reply = { status: answer.status(), id: body.run?.id ?? '', scenario: RUN_ASK.exec(new URL(route.request().url()).pathname)![1], at: Date.now() };
+        await route.abort('connectionreset');
+      },
+      { times: 1 },
+    );
+    await v.page.evaluate(noteDraft);
+    const pressed = Date.now();
+    await v.t('draft-run').click();
+    if (!(await until(() => reply !== null, SOLVE_MS))) throw new Error('the service never answered the run');
+    const { status, id, scenario, at } = reply as unknown as { status: number; id: string; scenario: string; at: number };
+    c.hold(status === 200 && !!id, 'the service answered', `${status} with run ${id.slice(0, 6)} after ${secs(at - pressed)}, and its delivery was cut with a connection reset`);
+    const found = await finished(v, FINDS_ITSELF_MS);
+    const took = Date.now() - at;
+    const said = await draftSays(v);
+    await c.picture(v, 'lost reply');
+    c.hold(found && said.includes(id.slice(0, 6)), 'the draft, after the lost reply', found ? `“${said}” ${secs(took)} after the cut` : `after ${secs(took)} it says “${short(said, 260)}”`);
+    const compare = v.t('draft-compare');
+    const offered = (await compare.count()) > 0;
+    c.hold(offered, 'the comparison', offered ? `offered: “${await says(compare)}”` : 'no comparison is offered');
+    const notes = await draftNotes(v);
+    const told = [...notes.map((n) => n.words), await draftSays(v), ...(await noticesOf(v))].find((w) => START_IT.test(w));
+    c.hold(!told, 'what it says of the service', told ? `it tells a person to start a service that is up: “${/[^.]*(?:not running)[^.]*\.[^.]*\./i.exec(told)?.[0].trim() ?? short(told, 160)}”` : 'nothing about starting it');
+    const waiting = notes.filter((n) => n.at >= pressed && n.at < at);
+    c.hold(waiting.length > 0 && waiting.every((n) => n.state === 'running' || n.state === 'waiting') && waiting[waiting.length - 1].state === 'running', 'the draft while the solve went on', `${[...new Set(waiting.map((n) => n.state))].join(', then ')} for the ${secs(at - pressed)} the service took`);
+    const rows = (await runsOf(g.project)).filter((r) => r.scenarioId === scenario);
+    c.hold(rows.length === 1 && rows[0].id === id, 'the runs kept', `${rows.length} row for ${scenario}: ${rows.map((r) => r.id.slice(0, 6)).join(', ')}`);
+    const calls = g.wire.of('job.running', 'scenarioId', scenario).length;
+    c.hold(calls === 1, 'the solver', `job.running ${calls === 1 ? 'once' : `${calls} times`} for ${scenario}`);
+    const named = notes.filter((n) => n.state === 'done').map((n) => n.words);
+    const wrong = others.find((r) => named.some((w) => w.includes(r.id.slice(0, 6))));
+    c.hold(!wrong, 'older runs of other scenarios', wrong ? `run ${wrong.id.slice(0, 6)} of ${wrong.scenarioId} was taken for it` : `${others.length} stood in the list, ${older.run.id.slice(0, 6)} among them, and none was taken for it`);
+    if (offered) {
+      await compare.click();
+      await v.t('compare-panel').waitFor();
+      const other = await says(v.t('compare-other'));
+      c.hold(other.includes(id.slice(0, 6)), 'the comparison it opens', `“${other}”`);
+    }
+    done = { id, scenario };
+  });
+  if (!ready || !done) return;
+  const { id, scenario } = done as { id: string; scenario: string };
+  const six = id.slice(0, 6);
+
+  // The browser as it stood before that press asks for the same scenario again, which the service answers from its row.
+  await c.scene('a slow answer', async (look) => {
+    const v = await look(WIDE, ready!);
+    await reviewAgain(v, g);
+    const late = await holdAnswer(v, isRunAsk, SOLVE_MS);
+    await v.page.evaluate(noteDraft);
+    await v.t('draft-run').click();
+    await late.asked;
+    await finished(v, HELD_MS);
+    const notes = await draftNotes(v);
+    const trouble = notes.find((n) => n.state === 'problem');
+    const early = notes.find((n) => n.state === 'done');
+    c.hold(!trouble && (early ? early.words.includes(six) : notes[notes.length - 1]?.state === 'running'), `an answer held back for ${secs(HELD_MS)}`, trouble ? `“${short(trouble.words, 160)}”` : early ? `it had found its run already: “${early.words}”` : `the draft is ${notes[notes.length - 1]?.state ?? 'nowhere'}`);
+    await late.release();
+    const found = await finished(v, FINDS_ITSELF_MS);
+    c.hold(found && (await draftSays(v)).includes(six), 'the slow answer, once it comes', `“${short(await draftSays(v), 120)}”`);
+  });
+
+  await c.scene('an ask that never arrived', async (look) => {
+    const v = await look(WIDE, g.signed);
+    await draftAt(v, g, x.T - 4);
+    v.allow(CUT, RUN_ASK);
+    let lost = '';
+    await v.page.route(
+      isRunAsk,
+      (route) => {
+        lost = RUN_ASK.exec(new URL(route.request().url()).pathname)![1];
+        return route.abort('connectionreset');
+      },
+      { times: 1 },
+    );
+    await v.page.evaluate(noteDraft);
+    await v.t('draft-run').click();
+    if (!(await until(() => lost !== '', 10_000))) throw new Error('the page asked for no run');
+    // A build may ask again by itself, which is the same run; any other hands the press back to the person.
+    const settled = await until(async () => (await v.t('draft-done').count()) > 0 || (await again(v).count()) > 0, 2 * FINDS_ITSELF_MS);
+    const kind = await v.t('draft-problem').first().getAttribute('data-kind', { timeout: 1000 }).catch(() => null);
+    const told = [...(await draftNotes(v)).map((n) => n.words), await draftSays(v), ...(await noticesOf(v))].find((w) => START_IT.test(w));
+    await c.picture(v, 'never arrived');
+    const alone = (await v.t('draft-done').count()) > 0;
+    c.hold(settled && !told && kind !== 'refused' && (alone || (await proposes(v, x.T - 4))), 'the draft, with no run to find', told ? `it blames a service that is up: “${short(told, 200)}”` : alone ? 'it asked again by itself' : `${kind ? `data-kind “${kind}”` : 'no data-kind'}: “${short(await draftSays(v), 220)}”`);
+    if (!alone && (await again(v).count())) await again(v).click();
+    const found = await finished(v, FINDS_ITSELF_MS);
+    const rows = (await runsOf(g.project)).filter((r) => r.scenarioId === lost);
+    const calls = g.wire.of('job.running', 'scenarioId', lost).length;
+    c.hold(found && rows.length === 1 && calls === 1 && (await draftSays(v)).includes(rows[0].id.slice(0, 6)), alone ? 'the run it had after all' : 'the run after one more press', `“${short(await draftSays(v), 120)}”, ${rows.length} row and job.running ${calls === 1 ? 'once' : `${calls} times`} for ${lost}`);
+  });
+
+  await c.scene('everything cut', async (look) => {
+    const v = await look(WIDE, ready!);
+    let out = false;
+    v.allow(CUT, /\/api\//);
+    // The page never has the event stream, by which it could tell that the service is up; the rest goes with the press.
+    let stream = true;
+    await v.page.route(
+      (u) => /^\/api\/(health|runs|studies|flowsheets|events)(\/|$)/.test(u.pathname),
+      async (route) => {
+        const ask = route.request();
+        const at = new URL(ask.url());
+        // The scenario itself is made; everything that could say what came of its run is cut.
+        if (at.pathname === '/api/events' ? !stream : !out || (ask.method() === 'POST' && !isRunAsk(at))) return route.fallback();
+        if (at.pathname !== '/api/events') await route.fetch({ timeout: SOLVE_MS }).catch(() => null);
+        await route.abort('connectionreset').catch(() => undefined);
+      },
+    );
+    await reviewAgain(v, g);
+    out = true;
+    await v.page.evaluate(noteDraft);
+    await v.t('draft-run').click();
+    await v.page.locator('[data-testid=draft-problem][data-kind=unreachable]').or(v.page.locator('[data-testid=draft-problem]:not([data-kind])')).first().waitFor({ timeout: 2 * FINDS_ITSELF_MS }).catch(() => undefined);
+    const card = v.t('draft-problem').first();
+    const [kind, words] = [await card.getAttribute('data-kind', { timeout: 1000 }).catch(() => null), await draftSays(v)];
+    await c.picture(v, 'unreachable');
+    c.hold(kind === null ? NO_SERVICE.test(words) : kind === 'unreachable', 'with everything cut', `${kind ? `data-kind “${kind}”` : 'no data-kind on it, so its words are held'}: “${short(words, 220)}”`);
+    const [p, units, value] = [await place(v), await v.t('sheet-unit').count(), await proposes(v, first)];
+    c.hold(value && p.run.includes(g.base.run.id.slice(0, 6)) && units > 0, 'the draft and the last run meanwhile', `${value ? 'the proposed value stands' : 'the proposed value is gone'}; record “${p.run}”, ${units} units drawn`);
+    [out, stream] = [false, false];
+    const back = Date.now();
+    const alone = await finished(v, FINDS_ITSELF_MS);
+    const offered = !alone && (await again(v).count()) > 0;
+    if (offered) await again(v).click();
+    const found = alone || (await finished(v, FINDS_ITSELF_MS));
+    c.hold(found && (await draftSays(v)).includes(six), 'once the service answers again', found ? `“${short(await draftSays(v), 120)}” ${secs(Date.now() - back)} later, ${alone ? 'with no press' : 'after one press of the button that runs it'}` : `${secs(Date.now() - back)} later${offered ? ' and after one more press' : ''} it says “${short(await draftSays(v), 160)}”`);
+    const calls = g.wire.of('job.running', 'scenarioId', scenario).length;
+    c.hold(calls === 1, 'the solver, asked again for a kept run', `job.running ${calls === 1 ? 'once' : `${calls} times`} in all for ${scenario}`);
+  });
+
+  await c.scene('a genuine refusal', async (look) => {
+    const values = new Map((g.base.parameters?.values ?? []).map((p) => [p.key, p.value]));
+    const { spec, others, reactant } = refusable(g.specs, values);
+    const v = await look(WIDE, g.signed);
+    v.allow(UNPROCESSABLE, RUN_ASK);
+    await openRun(v, g.project, g.base.run);
+    await v.t('new-scenario-draft').click();
+    await v.t('draft-start').getByLabel('Find an input').fill(spec.key);
+    await v.page.locator(`[data-testid=input-row][data-key="${spec.key}"]`).click();
+    const written = /%/.test(await unitBeside(v)) ? 100 : 1;
+    await v.t('change-value').fill(String(written));
+    await v.t('change-keep').click();
+    const answer = v.page.waitForResponse((r) => isRunAsk(new URL(r.url())), { timeout: SOLVE_MS });
+    await v.t('draft-run').click();
+    const refused = await answer;
+    const words = String(((await refused.json()) as { detail?: string }).detail ?? '');
+    const card = v.t('draft-problem').first();
+    await card.waitFor();
+    const [kind, said] = [await card.getAttribute('data-kind'), await says(card)];
+    await c.picture(v, 'refused');
+    const own = squeeze(words.split('\n')[0]);
+    c.hold(refused.status() === 422 && said.includes(own) && (kind === null ? /did not go through/i.test(said) : kind === 'refused'), 'a refusal of the engine', `${refused.status()}, all of ${reactant} to one reaction where others take ${others.toFixed(3)}: “${short(own, 170)}”${said.includes(own) ? ', in those words on the draft' : `, while the draft says “${short(said, 160)}”`}${kind === null ? '; this build puts no data-kind on it, so its heading is held' : `, data-kind “${kind}”`}`);
+    const asked = RUN_ASK.exec(new URL(refused.url()).pathname)![1];
+    const told = () => g.wire.of('job.failed', 'scenarioId', asked).find((e) => String(e.data.words).includes(own));
+    await until(() => !!told(), 2000);
+    c.hold(!!told() && g.wire.of('job.running', 'scenarioId', asked).length === 1, 'the refusal on the event stream', told() ? `job.running once, then job.failed, ${String(told()!.data.status)}` : 'no job.failed with those words');
+    // Half of what the others leave is a value the engine takes.
+    const next = String(+(((1 - others) / 2) * written).toPrecision(3));
+    await v.page.locator(`[data-testid=draft-change][data-key="${spec.key}"] [data-again]`).click();
+    await v.t('change-value').fill(next);
+    await v.t('change-keep').click();
+    const free = await until(async () => (await again(v).count()) > 0, 3000);
+    c.hold(free && !(await v.t('draft-problem').count()), 'another value, after the refusal', free ? `${next} joins the draft, and it can run` : `with ${next} in the draft it still cannot run`);
+  });
+
+  await c.scene('two presses and two pages', async (look) => {
+    const v = await look(WIDE, g.signed);
+    // A second draft, of another run, that nobody runs.
+    await openRun(v, g.project, older.run);
+    await find(v, x.id);
+    await trace(v, x.inputRef);
+    await propose(v, degrees(second - 1));
+    await draftAt(v, g, second);
+    const both = await v.ctx.storageState({ indexedDB: true });
+    const [p, q] = [await look(WIDE, both), await look(WIDE, both)];
+    const asks: { page: number; url: string; at: number }[] = [];
+    for (const [i, w] of [p, q].entries()) {
+      await reviewAgain(w, g);
+      w.allow(CUT, /\/api\//);
+      w.page.on('request', (r) => isRunAsk(new URL(r.url())) && asks.push({ page: i + 1, url: r.url(), at: Date.now() }));
+    }
+    const late = await holdAnswer(p, isRunAsk, SOLVE_MS);
+    const from = g.wire.said.length;
+    const at = Date.now() + 500;
+    const press = (w: View, times: number) =>
+      w.page.evaluate(
+        ([when, n]) =>
+          new Promise<void>((over) => {
+            setTimeout(() => {
+              for (let i = 0; i < n; i += 1) document.querySelector<HTMLButtonElement>('[data-testid=draft-run]')?.click();
+              over();
+            }, when - Date.now());
+          }),
+        [at, times] as [number, number],
+      );
+    await Promise.all([press(p, 2), press(q, 1)]);
+    if (!(await until(() => asks.some((a) => a.page === 1) && asks.some((a) => a.page === 2), 10_000))) throw new Error('a page asked for no run');
+    const mine = RUN_ASK.exec(new URL(asks[0].url).pathname)![1];
+    const same = new Set(asks.map((a) => a.url)).size === 1;
+    // Each page leaves while the answer it asked for is still out.
+    await until(() => g.wire.said.slice(from).some((e) => e.type === 'job.running' && e.data.scenarioId === mine), 10_000);
+    await q.page.reload();
+    await openProject(p, g.secondName, g.second);
+    await late.asked;
+    await late.release();
+    const away = await place(p);
+    const abroad = await p.t('new-scenario-draft').first().getAttribute('data-stage', { timeout: 1000 }).catch(() => null);
+    await openProject(p, g.name, g.project);
+    const ends = async (w: View) => {
+      const ok = await until(async () => (await w.page.locator('[data-testid=new-scenario-draft][data-stage=done]').count()) > 0, FINDS_ITSELF_MS + 10_000, 100);
+      return { ok, said: await draftSays(w) };
+    };
+    const [one_, two] = [await ends(p), await ends(q)];
+    const rows = (await runsOf(g.project)).filter((r) => r.scenarioId === mine);
+    const calls = g.wire.of('job.running', 'scenarioId', mine).length;
+    c.hold(same && rows.length === 1, 'two presses on one page and one on another, at one moment', `${asks.length} asks ${Math.abs(asks[0].at - asks[asks.length - 1].at)} ms apart for ${same ? 'one scenario' : 'different scenarios'}, ${rows.length} row`);
+    c.hold(calls === 1, 'the solver, asked twice at once', `job.running ${calls === 1 ? 'once' : `${calls} times`} for ${mine}`);
+    const name = rows[0]?.id.slice(0, 6) ?? 'none';
+    c.hold(one_.ok && one_.said.includes(name), 'the page that went to another project', `${one_.ok ? 'done' : 'unfinished'}: “${short(one_.said, 140)}”, the run is ${name}; the other project showed ${away.run || 'its own sheet'}`);
+    c.hold(!['draft', 'running', 'refused', 'done'].includes(abroad ?? '') && !away.run.includes(name), 'the other project, once the answer landed there', `${abroad ? `its own draft button stands at “${abroad}”` : 'it has no draft button'}, record “${away.run}”`);
+    c.hold(two.ok && two.said.includes(name), 'the page that was loaded again', `${two.ok ? 'done' : 'unfinished'}: “${short(two.said, 140)}”`);
+    await openRun(p, g.project, older.run);
+    const stage = await p.t('new-scenario-draft').getAttribute('data-stage');
+    c.hold(stage === 'draft', `the draft on run ${older.run.id.slice(0, 6)}, which nobody ran`, `it stands at “${stage}”: “${short(await draftSays(p), 120)}”`);
+  });
+  c.tell(`a cut reply ends in run ${six} on its own draft, one row and one solve; a refusal keeps the engine's words`);
+}
+
+// ── [readable] ───────────────────────────────────────────────────────
+
+/** Pairs of labels whose ink lies on each other's. */
+function onEachOther(words: Word[]): string[] {
+  const out: string[] = [];
+  words.forEach((a, i) =>
+    words.slice(i + 1).forEach((b) => {
+      if (a.label === b.label) return;
+      const [w, h] = [Math.min(a.box.r, b.box.r) - Math.max(a.box.l, b.box.l), Math.min(a.box.b, b.box.b) - Math.max(a.box.t, b.box.t)];
+      if (w > DRIFT_PX && h > DRIFT_PX) out.push(`“${a.text}” and “${b.text}” by ${w.toFixed(0)}x${h.toFixed(0)} px`);
+    }),
+  );
+  return out;
+}
+const tall = (w: Word) => w.px >= LEAST_PX - 0.05;
+/** Whether words write a figure the panel gives, each at its own precision: 19.9 writes 19.87, and 20 says too little to tell. */
+const writes = (text: string, figure: string) => {
+  const half = (n: string) => 0.5 * 10 ** -(n.split('.')[1] ?? '').length;
+  const plain = (n: string) => n.replace(/,/g, '');
+  const f = plain(figure);
+  return (text.match(/\d[\d,]*(\.\d+)?/g) ?? []).map(plain).some((n) => n.replace(/^0+|\./g, '').length >= 3 && Math.abs(+n - +f) <= half(n) + half(f));
+};
+const sized = (words: Word[]) => [...new Set(words.map((w) => `“${w.text}” ${w.px.toFixed(1)} px`))].join(', ');
+
+/**
+ * The cooling water loop fitted at 1280x800 with the inspector open.
+ *
+ * The repaired build: the selected unit's tag and the traced quantity with its unit of measure stand at least 12 CSS
+ * pixels tall once every transform is counted; so do the changes, in a comparison, on the branches that changed. The
+ * readings the trace rests on stand as tall where the drawing writes them, and in the panel where it has no room for
+ * them. Every branch still shows its unit's tag, and no two words of the drawing lie on each other.
+ */
+async function readable(c: Case, g: Ground): Promise<void> {
+  const x = g.exchanger;
+  const runs = [await g.warm(), await g.cool()];
+  const on = g.sheet.loops.find((l) => l.id === LOOP)!.users;
+  const [users, beside] = [on.filter(branched).map((u) => u.unitId), on.filter((u) => !branched(u)).map((u) => u.unitId)];
+  const fitted = async (v: View) => {
+    await v.page.keyboard.press('f');
+    await still(v);
+    const open = (await v.t('sheet-side').count()) > 0;
+    const [words, p] = [await v.page.evaluate(readWords), await place(v)];
+    if (!open) throw new Error('the inspector is closed');
+    return { words, p };
+  };
+  const everyBranch = (what: string, words: Word[]) => {
+    const named = (u: string) => words.some((w) => w.of === 'tag' && w.owner === u && w.text === u && w.inside);
+    const [without, bare] = [users.filter((u) => !named(u)), beside.filter((u) => !named(u))];
+    c.hold(!without.length, `${what}, the branches`, without.length ? `no tag in sight for ${without.join(', ')}` : `a tag in sight for each of ${users.join(', ')}, ${sized(words.filter((w) => w.of === 'tag' && w.owner === users[0])).split('” ')[1]}`);
+    if (bare.length) c.note(`${what}: ${bare.join(', ')}, beside the loop with no branch of it, shows no tag in sight`);
+    const over = onEachOther(words);
+    c.hold(!over.length, `${what}, words on words`, over.length ? `${over.length}: ${over.slice(0, 4).join('; ')}` : `none among ${words.length} lines`);
+  };
+
+  await c.scene('a traced duty on the fitted loop', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    await find(v, x.id);
+    await trace(v, x.dutyRef);
+    await openLoop(v, LOOP);
+    const { words, p } = await fitted(v);
+    await c.picture(v, 'traced loop');
+    const figure = /\d[\d,]*(\.\d+)?/.exec(p.value)?.[0];
+    if (!figure) throw new Error(`the trace gives no figure: “${p.value}”`);
+    const sight = words.filter((w) => w.inside);
+    const tag = sight.filter((w) => w.of === 'tag' && w.owner === x.id);
+    c.hold(tag.length > 0 && tag.every(tall), 'the selected unit’s tag', `${sized(tag) || 'none in sight'}, camera at ${((p.camera?.k ?? 0) * 100).toFixed(1)} %`);
+    const quantity = sight.filter((w) => ['lead', 'callout', 'chip', 'reading'].includes(w.of) && writes(w.text, figure));
+    c.hold(quantity.length > 0 && quantity.every(tall), 'the traced quantity', `${sized(quantity) || `${figure} is nowhere in sight on the drawing`}, ${p.value} in the panel`);
+    const inputs = sight.filter((w) => w.of === 'callout' && !writes(w.text, figure));
+    const listed = await v.t('trace-panel').getByTestId('trace-row').count();
+    c.hold(listed > 0 && inputs.every(tall), 'the readings it rests on', `${sized(inputs) || 'none on the drawing'}, ${listed} in the panel`);
+    const numbers = sight.filter((w) => w.of === 'number' && !tall(w));
+    if (numbers.length) c.note(`the numbers in circles that tie the two together are ${numbers[0].px.toFixed(1)} px tall`);
+    everyBranch('a traced duty', words);
+  });
+
+  await c.scene('a comparison on the fitted loop', async (look) => {
+    const [one, two] = await Promise.all(runs.map((r) => sheetOf(g.project, r.run)));
+    const v = await look(SMALL);
+    await openRun(v, g.project, runs[0].run);
+    await openLoop(v, LOOP);
+    await compareWith(v, runs[1].run);
+    const { words, p } = await fitted(v);
+    await c.picture(v, 'compared loop');
+    for (const { id } of movedBetween(one, two)) {
+      const change = changeAt(words, id).filter((w) => w.inside);
+      c.hold(change.length > 0 && change.every(tall), `${id}'s change`, `${sized(change) || 'none in sight on the drawing'}, camera at ${((p.camera?.k ?? 0) * 100).toFixed(1)} %`);
+    }
+    everyBranch('a comparison', words);
+  });
+  c.tell(`${x.id}'s tag, its traced duty and the changes stand at ${LEAST_PX} px or more at ${SMALL.width}x${SMALL.height}, every branch named, no word on another`);
+}
+
+// ── [probe-framed] ───────────────────────────────────────────────────
+
+/**
+ * A probe between the exchanger and the fermentor two streams on, asked both ways round, at two window sizes, with and
+ * without a held pin.
+ *
+ * The repaired build: when the answer is up, each end's drawing, tag, name and letter stand whole inside the canvas,
+ * clear of the title, the lenses, the legend, the tools, the held pin and the minimap, and so do the drawing and the tag
+ * of every unit on the path the service found between them. Where both ends stand clear before the question, the
+ * question moves nothing. A drawing the person has moved by hand while the answer was on its way stays where they put
+ * it, once the answer comes and as the pointer goes over what it names.
+ */
+async function probeFramed(c: Case, g: Ground): Promise<void> {
+  const [a, b] = [g.exchanger.id, g.fermentor];
+  const px = (words: Word[], unit: string) => Math.min(...words.filter((w) => w.of === 'tag' && w.owner === unit).map((w) => w.px));
+  for (const size of [WIDE, SMALL])
+    for (const pinned of [false, true])
+      for (const [from, to] of [[a, b], [b, a]]) {
+        const what = `${from} to ${to} at ${size.width}x${size.height}${pinned ? ' with a held pin' : ''}`;
+        await c.scene(what, async (look) => {
+          const v = await look(size);
+          await openRun(v, g.project, g.base.run);
+          if (pinned) {
+            await find(v, a);
+            await trace(v, g.exchanger.dutyRef);
+            await v.t('pin-this').first().click();
+            await v.t('held').waitFor();
+          }
+          const { path } = await askBetween(v, from, to);
+          const between = path.filter((u) => u !== from && u !== to);
+          if (!between.length) throw new Error(`the service found no path from ${from} to ${to}, so there is none to keep in sight`);
+          const f = await v.page.evaluate(readFrame, [from, to] as [string, string]);
+          if (pinned && !f.over['held pin']) throw new Error('the pin is held no longer, so this scene is the one without it');
+          const words = await v.page.evaluate(readWords);
+          await c.picture(v, what);
+          const wrong = outOfFrame(f, ['drawing', 'tag', 'name', 'letter']);
+          c.hold(!wrong.length, what, wrong.length ? short(wrong.join('; '), 420) : `both whole, clear of ${Object.keys(f.over).join(', ')}, their tags ${[from, to].map((u) => px(words, u).toFixed(1)).join(' and ')} px tall`);
+          const way = { ...f, ends: (await Promise.all(between.map((u) => v.page.evaluate(readFrame, [u, u] as [string, string])))).map((x) => x.ends[0]) };
+          const off = outOfFrame(way, ['drawing', 'tag']);
+          c.hold(!off.length, `${what}, the way between`, off.length ? short(off.join('; '), 300) : `${path.join(' > ')}, with ${between.join(', ')} whole and clear`);
+        });
+      }
+
+  await c.scene('the camera in a person’s hand', async (look) => {
+    const v = await look(WIDE);
+    const frame = () => v.page.evaluate(readFrame, [a, b] as [string, string]);
+    const middle = (r: Rect) => [(r.l + r.r) / 2, (r.t + r.b) / 2] as const;
+    /** Space and a drag move the drawing, whatever tool is in hand. */
+    const drag = async (dx: number, dy: number) => {
+      const [x, y] = middle((await frame()).canvas);
+      await v.t('sheet-canvas').focus();
+      await v.page.mouse.move(x - dx / 2, y - dy / 2);
+      await v.page.keyboard.down('Space');
+      await v.page.mouse.down();
+      await v.page.mouse.move(x + dx / 2, y + dy / 2, { steps: 8 });
+      await v.page.mouse.up();
+      await v.page.keyboard.up('Space');
+      return place(v);
+    };
+    await openRun(v, g.project, g.base.run);
+    await find(v, a);
+    // At its full size, with both ends clear and to be read: a view that leaves nothing to reveal.
+    await v.page.keyboard.press('0');
+    await still(v);
+    const [one, two] = (await frame()).ends.map((e) => middle(e.parts.drawing!));
+    const [x, y] = middle((await frame()).canvas);
+    const put = await drag(x - (one[0] + two[0]) / 2, y - (one[1] + two[1]) / 2);
+    const before = await frame();
+    const [hidden] = outOfFrame(before, ['drawing', 'tag', 'name']);
+    const words = await v.page.evaluate(readWords);
+    const small = [a, b].find((u) => px(words, u) < LEAST_PX - 0.05);
+    if (hidden || small) throw new Error(`moved by hand to ${cam(put)}, and ${hidden ?? `${small}'s tag is under ${LEAST_PX} px`}, so the view leaves something to reveal`);
+    const late = await holdAnswer(v, (url) => url.pathname.endsWith('/probe'));
+    await v.page.keyboard.press('p');
+    await v.t('probe-panel').waitFor();
+    await v.page.mouse.click(...middle(before.ends[1].parts.drawing!));
+    await late.asked;
+    const asked = await place(v);
+    c.hold(near(asked, put), 'a question between two units that stand clear', `the camera put at ${cam(put)}, then at ${cam(asked)}`);
+    const moved = await drag(before.canvas.l - before.ends[0].parts.drawing!.r - 20, 0);
+    if (!outOfFrame(await frame(), ['drawing']).length) throw new Error('the drag left both ends in sight, so nothing would bring them back');
+    await late.release();
+    await v.page.locator('[data-testid=sheet-question] text').filter({ hasText: /^\s*B\s*$/ }).waitFor();
+    const answered = await place(v);
+    c.hold(near(answered, moved), 'an answer that comes after the drawing was moved by hand', `moved to ${cam(moved)} with ${a} out of sight, then at ${cam(answered)}`);
+    await v.page.mouse.move(...middle((await frame()).ends[1].parts.drawing!), { steps: 4 });
+    const hovered = await place(v);
+    c.hold(near(hovered, moved), `the pointer going over ${b}`, `at ${cam(hovered)}`);
+  });
+  c.tell(`${a} and ${b} stand whole both ways round at both sizes, with a held pin and without, the way between them in sight; the camera stays where a person puts it`);
+}
+
+// ── [focus] ──────────────────────────────────────────────────────────
+
+/** What has the keyboard: its test id, else its label, its id or its words. */
+const focusedOn = (v: View) =>
+  v.page.evaluate(() => {
+    const e = document.activeElement;
+    return !e || e === document.body ? 'nothing' : e.getAttribute('data-testid') || e.getAttribute('aria-label') || (e.id && `#${e.id}`) || (e.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  });
+
+/**
+ * Closing gives the keyboard back to what opened the thing that closed.
+ *
+ * The repaired build: the value editor gives it back to the button that opened it, a probe and the scales to the
+ * drawing they were asked from, and the runs drawer to the run's line in the title.
+ */
+async function focus(c: Case, g: Ground): Promise<void> {
+  const x = g.exchanger;
+  const back = async (v: View, what: string, to: string) => {
+    await until(async () => (await focusedOn(v)) === to, 3000);
+    const on = await focusedOn(v);
+    c.hold(on === to, what, on === to ? `the keyboard is back on ${to}` : `opened from ${to}, and the keyboard is on ${on}`);
+  };
+  await c.scene('closing', async (look) => {
+    const v = await look();
+    await openRun(v, g.project, g.base.run);
+
+    await find(v, x.id);
+    await trace(v, x.inputRef);
+    await v.t('try-change-go').first().focus();
+    await v.page.keyboard.press('Enter');
+    await v.t('change-editor').waitFor();
+    c.hold((await focusedOn(v)) === 'change-value', 'the value editor, opened', `the keyboard is on ${await focusedOn(v)}`);
+    await v.page.keyboard.press('Escape');
+    await v.t('change-editor').waitFor({ state: 'detached' });
+    await back(v, 'the value editor, closed', 'try-change-go');
+
+    await v.t('run-line').focus();
+    await v.page.keyboard.press('Enter');
+    await v.t('runs-drawer').waitFor();
+    await v.t('runs-drawer').getByRole('button', { name: 'Close runs' }).focus();
+    await v.page.keyboard.press('Enter');
+    await v.t('runs-drawer').waitFor({ state: 'detached' });
+    await back(v, 'the runs drawer, closed', 'run-line');
+  });
+  await c.scene('closing a probe', async (look) => {
+    const v = await look();
+    await openRun(v, g.project, g.base.run);
+    for (const [how, close] of [
+      ['by Escape', () => v.page.keyboard.press('Escape')],
+      [
+        'by its own button',
+        async () => {
+          await v.t('probe-panel').getByRole('button', { name: /put the question away/i }).first().focus();
+          await v.page.keyboard.press('Enter');
+        },
+      ],
+    ] as const) {
+      await find(v, x.id);
+      await v.t('sheet-canvas').focus();
+      await v.page.keyboard.press('p');
+      await v.t('probe-panel').waitFor();
+      await find(v, g.fermentor);
+      await v.page.locator('[data-testid=sheet-question] text').filter({ hasText: /^\s*B\s*$/ }).waitFor();
+      await close();
+      await v.t('probe-panel').waitFor({ state: 'detached' });
+      await back(v, `a probe, put away ${how}`, 'sheet-canvas');
+    }
+  });
+  await c.scene('closing the scales', async (look) => {
+    const v = await look();
+    await openRun(v, g.project, g.base.run);
+    await find(v, x.id);
+    await v.t('sheet-canvas').focus();
+    await v.page.keyboard.press('d');
+    await v.t('scale-stage').waitFor();
+    await still(v);
+    await v.t('scale-return').focus();
+    await v.page.keyboard.press('Enter');
+    await v.t('scale-stage').waitFor({ state: 'detached' });
+    await back(v, 'the scales, left by Return', 'sheet-canvas');
+  });
+  c.tell('the value editor, the runs drawer, a probe and the scales each give the keyboard back');
+}
+
+// ── the service of the check's own, and the run ──────────────────────
+
+/** How many failures a case's own line carries; each stands on a line of its own above it. */
+const SHOWN = 4;
+
+const CASES: Record<string, (c: Case, g: Ground) => Promise<void>> = {
+  spacing,
+  'late-zoom': lateZoom,
+  'loop-places': loopPlaces,
+  reopen,
+  'lost-reply': lostReply,
+  readable,
+  'probe-framed': probeFramed,
+  focus,
+};
+
+function freePort(): Promise<number> {
+  return new Promise((done, fail) => {
+    const probe = createServer();
+    probe.once('error', fail);
+    probe.listen(0, HOST, () => {
+      const address = probe.address();
+      probe.close(() => (typeof address === 'object' && address ? done(address.port) : fail(new Error('no port'))));
+    });
+  });
+}
+
+/** The project's Python, called directly when its environment exists: `uv run` would sync it first (scripts/smoke.ts). */
+function python(args: string[]): [string, string[]] {
+  const own = join(CORE, '.venv', 'bin', 'python');
+  return existsSync(own) ? [own, args] : ['uv', ['run', '--all-extras', 'python', ...args]];
+}
+/** `address` naming database `name` on the same server. */
+function onServer(address: string, name: string): string {
+  const url = new URL(address);
+  url.pathname = `/${name}`;
+  return url.toString();
+}
+/** Run one database command (`python -m openferment_core.migrations`) against SERVER. */
+function dbCommand(args: string[]): void {
+  const [command, argv] = python(['-m', 'openferment_core.migrations', ...args]);
+  const done = spawnSync(command, argv, { cwd: CORE, env: { ...process.env, OPENFERMENT_DATABASE_URL: SERVER }, encoding: 'utf8' });
+  if (done.status !== 0) throw new Error(`db ${args.join(' ')} failed: ${(done.stderr || done.stdout).trim()}`);
+}
+
+/** Removes what a service of the check's own leaves, from the moment there is anything: its process, its folder, its database. */
+let putAway: () => Promise<void> = async () => undefined;
+
+/** The real service on a free loopback port, with a fresh database, an empty key and dist/ mounted; what it writes comes back. */
+async function ownService(): Promise<string[]> {
+  if (!existsSync(join(DIST, 'index.html'))) throw new Error('no build in dist/. Run `pnpm build` first.');
+  const port = await freePort();
+  ORIGIN = `http://${HOST}:${port}`;
+  const dataDir = mkdtempSync(join(tmpdir(), 'openferment-flowsheet-'));
+  const database = `openferment_flowsheet_${randomBytes(4).toString('hex')}`;
+  let child: ChildProcess | null = null;
+  // One ending, which everyone who asks for it waits out: a signal and the run it stops both do.
+  putAway = lazily(async () => {
+    if (child && child.exitCode === null && child.signalCode === null) {
+      const exited = new Promise((r) => child!.once('exit', r));
+      child.kill('SIGTERM');
+      // It ends its open requests first. One solve longer than this is ended with it.
+      const patience = setTimeout(() => child!.kill('SIGKILL'), 10_000);
+      await exited;
+      clearTimeout(patience);
+    }
+    rmSync(dataDir, { recursive: true, force: true });
+    try {
+      dbCommand(['drop', database]);
+    } catch (e) {
+      say(`  (the check's database ${database} could not be dropped: ${one(e)})`);
+    }
+  });
+  try {
+    dbCommand(['reset', database]);
+  } catch (e) {
+    throw new Error(`${one(e)}\n  Start PostgreSQL (\`pnpm db:up\`), or set OPENFERMENT_TEST_DATABASE_URL.`);
+  }
+  const log: string[] = [];
+  const [command, argv] = python(['-m', 'uvicorn', 'openferment_core.api:app', '--host', HOST, '--port', String(port), '--log-level', 'warning']);
+  const service = spawn(command, argv, {
+    cwd: CORE,
+    env: {
+      ...Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== 'OPENFERMENT_API_KEY' && k !== 'ANTHROPIC_API_KEY')),
+      ANTHROPIC_API_KEY: '',
+      OPENFERMENT_DIST_DIR: DIST,
+      OPENFERMENT_DATA_DIR: dataDir,
+      OPENFERMENT_DATABASE_URL: onServer(SERVER, database),
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  child = service;
+  service.stdout?.on('data', (b: Buffer) => log.push(b.toString()));
+  service.stderr?.on('data', (b: Buffer) => log.push(b.toString()));
+  const up = await until(
+    async () => {
+      if (service.exitCode !== null) return true;
+      return fetch(`${ORIGIN}/api/health`).then((r) => r.status === 200, () => false);
+    },
+    90_000,
+    250,
+  );
+  if (!up || service.exitCode !== null) throw new Error(`the service ${service.exitCode === null ? 'did not answer /api/health within 90 s' : `exited with code ${service.exitCode}`}\n${tailOf(log)}`);
+  say(`the service answers at ${ORIGIN}, serving dist/, on database ${database}`);
+  return log;
+}
+const tailOf = (log: string[]) => log.join('').trim().split('\n').slice(-20).join('\n');
+
+async function main(): Promise<number> {
+  const wanted = ASKED.only === undefined ? Object.keys(CASES) : ASKED.only.split(',').map((s) => s.trim()).filter(Boolean);
+  const unknown = wanted.filter((n) => !Object.keys(CASES).includes(n));
+  if (unknown.length || !wanted.length) {
+    console.error(`${unknown.length ? `no case called ${unknown.join(', ')}` : '--only names no case'}. The cases are ${Object.keys(CASES).join(', ')}.`);
+    return 1;
+  }
+  if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+  const began = Date.now();
+  let log: string[] = [];
+  let ground: Ground | null = null;
+  const tidy = lazily(async () => {
+    for (const w of WIRES) w.close();
+    await browser?.close().catch(() => undefined);
+    await putAway();
+  });
+  // Ctrl-C, a stopped job, a closed terminal and an error nobody caught leave nothing behind either.
+  let leaving = 0;
+  const leave = (words: string, code: number) => {
+    if (leaving) return;
+    leaving = code;
+    say(`\n${words}; removing what this check made`);
+    void tidy().finally(() => process.exit(code));
+  };
+  process.on('SIGINT', () => leave('interrupted', 130));
+  process.on('SIGTERM', () => leave('stopped by a signal', 143));
+  process.on('SIGHUP', () => leave('its terminal closed', 129));
+  process.on('uncaughtException', (e) => leave(`it broke off: ${one(e)}`, 1));
+  const results: Case[] = [];
+  const times = new Map<string, number>();
+  let stopped: string | null = null;
+  try {
+    if (!ORIGIN) log = await ownService();
+    // The environment's installed Chromium, when the repository's Playwright expects a different build of it.
+    const executablePath = process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium';
+    browser = await chromium.launch({ ...(existsSync(executablePath) ? { executablePath } : {}), handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
+    ground = await layGround();
+    say(`set up  project ${ground.project} on ${ORIGIN}, second project ${ground.second}, in ${secs(Date.now() - began)}`);
+    for (const name of wanted) {
+      const c = new Case(name);
+      const from = Date.now();
+      try {
+        await CASES[name](c, ground);
+      } catch (e) {
+        c.hold(false, name, `it stopped: ${one(e)}`);
+      }
+      if (!c.count) c.hold(false, name, 'it ended with nothing held');
+      if (leaving) break;
+      const took = Date.now() - from;
+      times.set(name, took);
+      results.push(c);
+      say(`\n[${name}]\n${c.lines.join('\n')}`);
+      const [first, more] = [c.failed.slice(0, SHOWN), c.failed.length - SHOWN];
+      say(c.failed.length ? `FAIL ${name} (${secs(took)}): ${c.failed.length} of ${c.count} fail. ${first.map((f) => short(f, 200)).join(' | ')}${more > 0 ? ` | and ${more} more above` : ''}` : `PASS ${name} (${secs(took)}): all ${c.count} hold. ${c.told.join('; ')}`);
+    }
+  } catch (e) {
+    stopped = one(e);
+    if (!leaving) say(`\nit stopped: ${e instanceof Error ? e.message : String(e)}`);
+    if (!leaving && tailOf(log)) say(`  the service said:\n${tailOf(log)}`);
+  } finally {
+    await tidy();
+  }
+  if (leaving) return leaving;
+  say(`\n${results.map((c) => `${c.failed.length ? 'FAIL' : 'PASS'}  ${c.name.padEnd(12)} ${secs(times.get(c.name)!).padStart(7)}  ${c.count - c.failed.length} of ${c.count}`).join('\n')}`);
+  const failed = results.filter((c) => c.failed.length).length;
+  say(stopped ? `\nstopped after ${secs(Date.now() - began)}` : failed ? `\n${failed} of ${results.length} cases fail, in ${secs(Date.now() - began)}` : `\nall ${results.length} cases pass, in ${secs(Date.now() - began)}`);
+  return failed || stopped ? 1 : 0;
+}
+
+process.exit(await main());

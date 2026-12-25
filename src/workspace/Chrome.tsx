@@ -31,10 +31,10 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Popover, closePopover, cx } from '@/components/ui';
-import { isImpossible, loopOf, loopRef, plantName, type FlowsheetSheet } from '@/lib/sheet';
+import { isImpossible, loopRef, plantName, type FlowsheetSheet } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
 import { askAbout } from './bits';
-import { textScale, tooFar } from './camera';
+import { textScale, tooFar, wordsKeep } from './camera';
 import type { CanvasHandle, Insets } from './Canvas';
 import { DraftLine } from './DraftLine';
 import { plural, showValue, words } from './format';
@@ -42,8 +42,8 @@ import { realRef } from './graph';
 import { inSentence, named } from './held';
 import { BASIS_WORDS, bases, lensesOf, type Key, type LensView } from './lens';
 import { openLoop } from './LoopPanel';
-import { piped } from './loopPlan';
-import { diffsOf, samePlant, type Marks } from './marks';
+import { loopHere, piped } from './loopPlan';
+import { besideOf, diffsOf, samePlant, type Marks } from './marks';
 import { crowded } from './place';
 import type { Plan } from './plan';
 import { LookButtons } from './scale/Door';
@@ -70,28 +70,39 @@ function walk(e: KeyboardEvent<HTMLDivElement>) {
   next?.click();
 }
 
-/** What is drawn, by its plain name: the plant, one of its areas, or a utility loop. */
-function drawnName(sheet: FlowsheetSheet, scope: { area: string | null; loop?: string | null }): string {
-  return loopOf(sheet, scope.loop)?.label ?? sheet.areas.find((a) => a.id === scope.area)?.label ?? plantName(sheet.title);
+/** What is drawn, by its plain name: the plant, one of its areas, or a utility loop, which one run of a comparison may lack. */
+function drawnName(sheet: FlowsheetSheet, beside: FlowsheetSheet | null, scope: { area: string | null; loop?: string | null }): string {
+  return loopHere(sheet, beside, scope.loop)?.loop.label ?? sheet.areas.find((a) => a.id === scope.area)?.label ?? plantName(sheet.title);
 }
 
 /** Whose numbers these are: the scenario's name, the package's own run, or the kind of file. */
 export const runName = (sheet: FlowsheetSheet): string => sheet.scenarioTitle ?? (sheet.runId ? 'Package’s own run' : sheet.origin === 'library' ? 'Library file' : 'Imported file');
 
-/** The room the title takes at the top of a stage this wide, which the drawing keeps clear; `line`: a line about the record or its draft stands under it. */
-export const titleRoom = (width: number, line: boolean) => (width < STACKED ? 118 : 94) + (line ? 24 : 0) + (width < 740 ? 44 : 0);
-/** Under this width the ways into the drawing take a row of their own under the run. */
+/** What the title is set out for: the width it has, whether it names a part of the plant, and whether the side panel covers the lenses. */
+interface TitleOn {
+  room: number;
+  inside: boolean;
+  covered: boolean;
+}
+/** Under this width the lenses take a row of their own under the title. */
+const WRAPS = 740;
+/** Under this width the ways into the drawing take a row of their own under the run, unless the lenses have left them
+ *  the whole width and they are the few that a part of the plant has. */
 const STACKED = 1130;
+const apart = ({ room, inside, covered }: TitleOn) => room < STACKED && !(inside && !covered && room >= 522 && room < WRAPS);
+/** The room the title takes at the top of the stage, which the drawing keeps clear; `line`: a line about the record or its draft stands under it. */
+export const titleRoom = (on: TitleOn, line: boolean) => (apart(on) ? 118 : 94) + (line ? 24 : 0) + (on.room < WRAPS && !on.covered ? 44 : 0);
 /** Under this width, with a drawer and the panel both open, the foot of the drawing keeps its buttons alone. */
 const SLIM = 540;
 
 const LINK = 'inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-[13px] text-ink-soft hover:text-ink hover:bg-ink/[0.06] whitespace-nowrap';
 
 /** The title and the lenses. The lenses step aside while the panel covers their side of a narrow window. */
-export function TitleBar({ sheet, report, free, width, covered }: { sheet: FlowsheetSheet; report: RunReport | null; free: Insets; width: number; covered: boolean }) {
+export function TitleBar({ sheet, report, free, on }: { sheet: FlowsheetSheet; report: RunReport | null; free: Insets; on: TitleOn }) {
   const s = useSheet();
   const why = lensesOf(sheet, report);
-  const room = width - free.left;
+  const { room, covered } = on;
+  const stacked = apart(on);
   const c = s.compare;
   const run = s.runs?.find((r) => r.id === sheet.runId);
   return (
@@ -99,9 +110,9 @@ export function TitleBar({ sheet, report, free, width, covered }: { sheet: Flows
       <div className="min-w-0 basis-[290px] grow max-w-[680px]">
         <div className="of-title pointer-events-auto w-fit max-w-full">
           <h1 className="text-[24px] leading-[30px] font-semibold tracking-[-0.015em] truncate" title={sheet.title} data-testid="sheet-title">
-            {drawnName(sheet, s.scope)}
+            {drawnName(sheet, besideOf(c), s.scope)}
           </h1>
-          <div className={cx('flex mt-0.5', room < STACKED ? 'flex-col items-start' : 'items-center gap-2')}>
+          <div className={cx('flex mt-0.5', stacked ? 'flex-col items-start' : 'items-center gap-2')}>
             {c ? (
               <div className="inline-flex of-float !shadow-none p-0.5" role="radiogroup" aria-label="Which run the sheet shows" onKeyDown={walk}>
                 {(['base', 'other'] as const).map((k) => (
@@ -120,7 +131,7 @@ export function TitleBar({ sheet, report, free, width, covered }: { sheet: Flows
                 <ChevronDown size={14} className="shrink-0" aria-hidden />
               </button>
             )}
-            <Ways sheet={sheet} ruled={room >= STACKED} />
+            <Ways sheet={sheet} ruled={!stacked} />
           </div>
           {!sheet.runnable && <ReadOnly />}
           {/* The panel says the same at its own head while it stands open. */}
@@ -406,7 +417,7 @@ export function Legend({ view, plan, marks, scale, tight }: { view: LensView; pl
   const { compare, basis, units } = useSheet();
   const moved = useMemo(() => (compare ? [...diffsOf(compare, view.lens, basis, units, view.loop?.id).values()].filter((b) => b.mark).length : null), [compare, view.lens, basis, units, view.loop]);
   // A mark is explained where one is drawn: a recycle inside a closed area shows none, and far off no reading stands.
-  const s = Math.min(textScale(scale), plan.words);
+  const s = Math.min(textScale(scale, wordsKeep(plan)), plan.words);
   const far = tooFar(plan, s);
   const waiting = useMemo(() => !far && crowded(plan, view, s, far, marks, null).size > 0, [plan, view, s, far, marks]);
   const keys: Entry[] = [

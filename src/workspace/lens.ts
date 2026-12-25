@@ -1,7 +1,7 @@
 // What each lens says about the same drawing: a pipe's colour, weight and reading, a unit's reading, and the legend
 // that explains them. A lens changes how a thing is drawn, and its place stays. A value the record leaves out has a look
 // of its own, missing.
-import { loopOf, streamValue, type FlowsheetSheet, type SheetArea, type SheetStream, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
+import { streamValue, type FlowsheetSheet, type SheetArea, type SheetStream, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
 import { brief, num, show, words, type Units } from './format';
 import { onALoop } from './loopLens';
@@ -23,6 +23,8 @@ export interface Badge {
   mark?: string;
   /** Of the largest in the record, for a bar. */
   share?: number;
+  /** Both readings of a difference, the baseline's first, and the change without its unit. */
+  pair?: { from: string; to: string; bare: string };
 }
 export interface Key {
   look: 'line' | 'band' | 'width' | 'mark' | 'dash';
@@ -41,6 +43,8 @@ export interface LensView {
   unit: (u: SheetUnit) => Badge | null;
   area: (a: SheetArea) => Badge | null;
   title: string;
+  /** What a unit's reading is, where the title says something wider. */
+  reads?: string;
   keys: Key[];
   /** The basis and how missing data reads. */
   note: string;
@@ -126,11 +130,10 @@ const plainPipe = (streams: SheetStream[], st: { returns: boolean; main: boolean
 });
 
 /** The lens over the drawing open: over one utility loop it reads the loop's own values. */
-export function lensView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: Units, report: RunReport | null, loop?: string | null): LensView {
+export function lensView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: Units, report: RunReport | null, loop?: UtilityLoop | null): LensView {
   const v = plantView(sheet, lens, basis, units, report);
   const view: LensView = { ...v, look: (p) => v.pipe(p.streams, p) };
-  const l = loopOf(sheet, loop);
-  return l ? onALoop(view, l, units) : view;
+  return loop ? onALoop(view, loop, units) : view;
 }
 
 function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: Units, report: RunReport | null): Omit<LensView, 'look'> {

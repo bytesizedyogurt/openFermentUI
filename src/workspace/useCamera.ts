@@ -4,10 +4,11 @@
 //
 // Nothing moves the drawing but a person, a new drawing, or a window of another size. A panel that opens leaves it
 // where it stands; when that would hide the selection the drawing moves by the least that uncovers it, and goes back
-// when the panel closes. A drawing shown whole with nothing selected stays whole: a panel beside it takes its own room.
+// when the panel closes. A drawing shown whole with nothing on it selected stays whole, and so does one that a
+// comparison opens beside: the panel takes its own room.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useStore } from '@/store';
-import { clampK, fitClear, fitTo, textScale, type Insets } from './camera';
+import { clampK, fitClear, fitTo, textScale, wordsKeep, type Insets } from './camera';
 import type { Box, Pt } from './layout';
 import { boundsOf, type Plan } from './plan';
 import { useScale } from './scale/store';
@@ -38,8 +39,8 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
   /** Where a glide under way will rest. */
   const heading = useRef<Camera | null>(null);
   const settle = useRef<number>();
-  const live = useRef({ size, free });
-  live.current = { size, free };
+  const live = useRef({ size, free, full: wordsKeep(plan) });
+  live.current = { size, free, full: wordsKeep(plan) };
   /** Tells one drawing of a scope from another: the same plant set out for a stage of another shape. */
   const drawing = `${Math.round(plan.w)}x${Math.round(plan.h)}`;
   const drawingRef = useRef(drawing);
@@ -60,7 +61,7 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
       paper.current?.setAttribute('patternTransform', `translate(${c.x % step} ${c.y % step})`);
       paper.current?.setAttribute('width', String(step));
       paper.current?.setAttribute('height', String(step));
-      setS(textScale(c.k));
+      setS(textScale(c.k, live.current.full));
       setDetail(c.k > 0.5 ? 'full' : c.k > 0.2 ? 'plain' : 'mark');
       window.clearTimeout(settle.current);
       settle.current = window.setTimeout(() => {
@@ -251,7 +252,7 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keptCam]);
 
-  const room = useRef({ win: '', w: 0, h: 0, covers: '' });
+  const room = useRef({ win: '', w: 0, h: 0, covers: '', compared: false });
   /** Where a panel pushed the drawing from, while nobody has moved it since. */
   const pushed = useRef<{ from: Camera; to: Camera } | null>(null);
   useEffect(() => {
@@ -262,7 +263,8 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
     const covers = `${free.left}/${free.right}/${free.bottom}/${size.w}`;
     const w = size.w - free.left - free.right;
     const h = size.h - free.bottom;
-    room.current = { win, w, h, covers };
+    const { sel, compare } = useSheet.getState();
+    room.current = { win, w, h, covers, compared: !!compare };
     if (!was.win || was.covers === covers) return;
     const c = heading.current ?? cam.current;
     // A panel at the side closed, or the table under the drawing.
@@ -274,11 +276,12 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
       glide(p.from);
       return;
     }
-    const sel = useSheet.getState().sel;
     if (isWhole(c)) {
       const to = fitCam();
-      // The drawing follows the window, makes room for a panel while nothing is selected, and takes back what one gives.
-      if (was.win !== win || (!sel && w < was.w) || to.k > c.k * 1.0001) {
+      // The drawing follows the window, makes room for a panel while nothing on it is in hand or as a comparison begins,
+      // and takes back what a panel gives.
+      const all = !sel || sel.startsWith('loop:') || (!!compare && !was.compared);
+      if (was.win !== win || (all && w < was.w) || to.k > c.k * 1.0001) {
         fitted.current = to;
         if (!near(to, c)) glide(to);
         return;

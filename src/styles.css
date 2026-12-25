@@ -756,6 +756,9 @@ input[type='range'].touch-range::-moz-range-thumb {
   fill: rgb(var(--ink) / 0.02);
   stroke: rgb(var(--ink) / 0.38);
 }
+.of-absent > g:not(.of-badge) {
+  opacity: 0.45;
+}
 .of-sheet .of-unit-note {
   fill: rgb(var(--ink-soft));
   font-weight: 400;
@@ -781,6 +784,8 @@ input[type='range'].touch-range::-moz-range-thumb {
 }
 .of-loop-word text {
   fill: rgb(var(--ink));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   paint-order: stroke;
   stroke: rgb(var(--sheet));
   stroke-width: 3px;
@@ -788,29 +793,18 @@ input[type='range'].touch-range::-moz-range-thumb {
 .of-loop-word .of-loop-value {
   font-weight: 650;
 }
-.of-sheet .of-loop-word .of-loop-small,
-.of-sheet .of-loop-word .of-loop-line,
-.of-sheet .of-loop-word .of-caps {
-  font-family: 'IBM Plex Mono', ui-monospace, monospace;
-}
-.of-loop-word .of-loop-small,
-.of-loop-word .of-caps {
-  fill: rgb(var(--ink-soft));
-  font-weight: 400;
-}
-.of-loop-word .of-loop-line {
-  font-weight: 500;
-}
-.of-loop-word .of-caps {
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
 .of-loop-word.of-dim {
   opacity: 0.2;
 }
-.of-loop-leader {
-  fill: none;
-  stroke: rgb(var(--ink) / 0.5);
+.of-loop-word .of-quiet,
+.of-sheet .of-badge .of-quiet {
+  fill: rgb(var(--ink-soft));
+  font-weight: 500;
+}
+.of-loop-word .of-violet,
+.of-sheet .of-badge .of-violet {
+  fill: rgb(var(--violet));
+  font-weight: 600;
 }
 .of-frame text {
   fill: rgb(var(--ink));
@@ -867,6 +861,7 @@ input[type='range'].touch-range::-moz-range-thumb {
 .of-sheet .of-badge text {
   fill: rgb(var(--ink));
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .of-badge .of-badge-bar {
   fill: rgb(var(--ink) / 0.72);
@@ -892,12 +887,13 @@ input[type='range'].touch-range::-moz-range-thumb {
   fill: rgb(var(--ink-soft));
   font-weight: 500;
 }
-.of-badge-diff rect:first-child {
+.of-badge-diff rect:first-child,
+.of-badge-asked rect:first-child {
   fill: rgb(var(--violet-wash));
   stroke: rgb(var(--violet));
 }
-.of-sheet .of-badge-diff text {
-  fill: rgb(var(--violet));
+.of-badge-asked rect:first-child {
+  stroke-width: 2;
 }
 .of-badge-lead rect:first-child,
 .of-badge-set rect:first-child {

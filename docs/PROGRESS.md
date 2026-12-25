@@ -8,12 +8,22 @@ session continues from this file and `git log` alone.
 
 ## Resume
 
-**Newest work: the flowsheet workspace, on `claude/flowsheet-workspace`** (December 2026, cut from `d8f85db`, the head of
-`claude/alpha-2-2-fixes`; its merge waits on the owner). A project opens on its flowsheet, a result is traced and pinned, an
-alternative is drafted, run and compared, and the view goes outward to the site and inward to a molecule (ADR-019, ADR-020).
+**Newest work: the flowsheet repairs, on `claude/flowsheet-repairs`** (December 2026, cut from `main` at `5ff5a2a`, the merge of
+#19; its own merge waits on the owner). Five failures of the workspace are repaired at their origin, each held by a browser
+regression on the real service, and a visual pass over the same screens follows.
 
-- Check it out: `git fetch origin claude/flowsheet-workspace && git checkout claude/flowsheet-workspace`; the environment is
-  item 2 below. Migrations 0011 (pins) and 0012 (context records) are new: `pnpm db:migrate`.
+- Done: 1, an impossible design value is refused before it reaches the solver (`workers/design_inputs.py`); 2, a zoom's late
+  answer never opens over a newer selection (`src/workspace/scale/store.ts`); 3, a loop's equipment and branches keep their
+  places in both runs of a comparison, and its words stay 12 px tall in a small window (`src/workspace/loopPlan.ts`,
+  `loopSays.ts`, `loopCompare.ts`, `LoopChanges.tsx`).
+- Next: 4, a kept result reopens its loop, lens, trace and view; 5, a lost reply is settled with the saved run; the visual pass.
+- Check it: `pnpm check:state` holds the client's rules, and `pnpm check:flowsheet` walks the repairs in Chromium.
+
+Before it came the flowsheet workspace (December 2026, merged into `main` as #18 and #19). A project opens on its flowsheet, a
+result is traced and pinned, an alternative is drafted, run and compared, and the view goes outward to the site and inward to a
+molecule (ADR-019, ADR-020).
+
+- Migrations 0011 (pins) and 0012 (context records) came with it: `pnpm db:migrate`. The environment is item 2 below.
 - See it: `pnpm build && pnpm prove --keep`, then `docs/runbooks/flowsheet-workspace.md`, a five-minute walkthrough on the
   proof's own runs.
 - Where it lives: the service in `core/openferment_core/engine/` (`sheet.py`, `sheet_trace.py`, `sheet_loops.py`,
@@ -21,7 +31,7 @@ alternative is drafted, run and compared, and the view goes outward to the site 
   `scripts/walk.ts` and `scripts/walk-view.ts`, the client's rules in `scripts/check-state.ts`.
 - What waits: Known debts, Open, the rows naming ADR-020.
 
-The items below are alpha 2.2's, which this branch stands on.
+The items below are alpha 2.2's, which both stand on.
 
 1. Branch: `claude/alpha-2-2-base`, cut from `main` at `112eb8b` (the merge of #16, alpha 2.1).
    `git fetch origin claude/alpha-2-2-base && git checkout claude/alpha-2-2-base`. The work is the

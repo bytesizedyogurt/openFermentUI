@@ -1,13 +1,15 @@
 // Where words stand on the drawing. Every tag, name, reading and callout takes a place that covers no other word, no
 // equipment and no pipe's end; what cannot find one is left to the pointer and the panel.
-import { loopRef, type SheetValue, type ValueTrace } from '@/lib/sheet';
-import { show, showValue, words, type Units } from './format';
+import type { ValueTrace } from '@/lib/sheet';
+import { cardAt, cardSize, differences, givenHere, reading, type Card, type Placed } from './cards';
+import { showValue, words, type Units } from './format';
 import { longestRun, type Box, type Pt } from './layout';
-import type { Badge, LensView } from './lens';
+import type { LensView } from './lens';
 import { sideInk } from './loopLens';
+import type { UnitSaid } from './loopSays';
 import type { Marks } from './marks';
-import { LINK_H, TAG_GAP, TAG_H, nodeFor, pipeFor, type Plan, type PlanNode, type PlanPipe } from './plan';
-import { CHAR, LEADING, MONO } from './text';
+import { LINK_H, nodeFor, pipeFor, type Plan, type PlanNode, type PlanPipe } from './plan';
+import { CHAR, LEADING, MONO, TAG_GAP, TAG_H } from './text';
 
 export interface Label {
   x: number;
@@ -41,90 +43,19 @@ export function unitWords(n: PlanNode, s: number, full: boolean): { tag: Box; na
   return { tag, name: { x: mid, y, lines, box: { x: mid - wide / 2, y: top + tag.h, w: wide, h: (all.length * LEADING + 5) * s } } };
 }
 
-/** A chip's width at text scale 1. */
-export const chipWidth = (b: Badge) => (b.text.length + (b.mark ? b.mark.length + 1 : 0)) * 6.6 + 14;
-
-/** What stands over a unit, from its top upwards: the value traced alone, or its reading and what differs there between two runs. */
-export function overUnit(n: PlanNode, view: LensView, mark: Marks, lead: string | null, s: number): { badge: Badge; kind?: string; x: number; y: number }[] {
+/** What stands over a unit: the value traced alone, how its reading differs between two runs, or its reading. Far off a
+ *  difference is its change alone. */
+export function overUnit(n: PlanNode, view: LensView, mark: Marks, lead: string | null, s: number): Placed | null {
   const badge = view.unit(n.unit!);
-  const user = n.user && view.loop?.users.find((u) => u.unitId === n.unit!.id);
-  const diff = mark.diff.get(n.ref) ?? (user && mark.diff.get(user.duty.ref));
-  const over: { badge: Badge; kind?: string }[] = lead
-    ? [{ badge: { text: lead, tone: 'plain' }, kind: 'of-badge-lead' }]
-    : [...(badge && (!diff || s < 1.3 || n.user) ? [{ badge }] : []), ...(diff ? [{ badge: diff, kind: 'of-badge-diff' }] : [])];
-  let top = n.body.y - (n.user ? 5 : 0);
-  // The return comes down on the middle of a loop's supplier, so what is said over it stands at its left.
-  const x = n.body.x + n.body.w * (n.user?.role === 'supplier' ? 0.2 : 0.5);
-  const chips = over.map((o) => ({ ...o, x, y: (top -= (o.badge.share !== undefined ? 31 : 27) * s) }));
-  // A reading on a pipe would pass for the pipe's own, so the readings come down onto their unit until they clear it.
-  const lands = (down: number) =>
-    chips.some((c) => {
-      const [half, tall] = [(chipWidth(c.badge) * s) / 2, (c.badge.share !== undefined ? 27 : 21) * s];
-      return n.over!.some((l) => l.x1 > x - half && l.x0 < x + half && l.y > c.y + down - 5 && l.y < c.y + down + tall + 5);
-    });
-  if (!n.over || !chips.length || !lands(0)) return chips;
-  for (let down = 2; down <= 26; down += 2) if (!lands(down * s)) return chips.map((c) => ({ ...c, y: c.y + down * s }));
-  return chips;
-}
-
-/** The words of a loop beside its units: what its headers carry, its load, and the flow each branch takes. */
-export interface LoopWord {
-  /** The value it writes. */
-  ref: string;
-  /** The line it stands beside; null for the load. */
-  pipe: string | null;
-  kind: 'header' | 'load' | 'flow';
-  /** The first line small, the rest its reading. */
-  lines: string[];
-  colour: string;
-  /** Where its first line stands, and how its lines run from there. */
-  at: Pt;
-  anchor: 'start' | 'middle';
-  box: Box;
-  /** From the load to the line its heat goes with. */
-  leader?: Pt[];
-}
-
-const inTwo = (v: SheetValue, units: Units): string[] => {
-  const w = typeof v.value === 'number' ? show(v.value, v.unit, units) : showValue(v, units);
-  return w.unit ? [w.text, w.unit] : [w.text];
-};
-
-export function loopWords(plan: Plan, view: LensView, units: Units, s: number): LoopWord[] {
-  const scene = plan.loop;
-  if (!scene) return [];
-  const { loop } = scene;
-  const out: LoopWord[] = [];
-  const block = (x: number, y: number, w: number, lines: number, anchor: 'start' | 'middle'): Box => ({ x: anchor === 'middle' ? x - w / 2 : x, y: y - 11 * s, w, h: (lines * 16 + 4) * s });
-  for (const side of ['supply', 'return'] as const) {
-    const pipe = plan.pipes.filter((p) => p.line!.side === side).sort((a, b) => b.line!.users.length - a.line!.users.length)[0];
-    if (!pipe) continue;
-    const v = loop[side];
-    const flow = side === 'supply' ? loop.flow : null;
-    const stated = v ? words(showValue(v, units)) : 'no temperature stated';
-    // The return is named in one line along the top; the supply in a block over its header.
-    const lines = side === 'return' ? [v ? `Return  ${stated}` : `Return, ${stated}`] : ['Supply', stated, ...(flow ? [words(showValue(flow, units))] : [])];
-    const anchor = side === 'return' ? 'middle' : 'start';
-    // A header drawn thick by its flow lifts the words over it.
-    const lift = 11 * s + Math.max(0, drawnWidth(view.look(pipe).width, s) / 2 - 3.4 * s);
-    const at = side === 'return' ? { x: scene.back.x, y: scene.back.y - lift } : { x: scene.supply.x, y: scene.supply.y - ((lines.length - 1) * 16 + 1) * s - lift };
-    const w = Math.max(...lines.map((l) => l.length)) * MONO * s;
-    out.push({ ref: v?.ref ?? pipe.line!.ref, pipe: pipe.id, kind: 'header', lines, colour: sideInk(loop, side), at, anchor, box: block(at.x, at.y, w, lines.length, anchor) });
-  }
-  const load = loop.load ? words(showValue(loop.load, units)) : 'not stated';
-  const { at, to } = scene.load;
-  out.push({ ref: loop.load?.ref ?? loopRef(loop.id), pipe: null, kind: 'load', lines: ['Loop heat load', load], colour: 'rgb(var(--ink))', at, anchor: 'start', box: { x: at.x - 4 * s, y: at.y - 12 * s, w: Math.max(118, load.length * 13.4) * s, h: 38 * s }, leader: [to, { x: to.x + 22 * s, y: to.y }, { x: at.x - 8 * s, y: at.y + 4 * s }] });
-  for (const u of loop.users) {
-    const pipe = u.flow && plan.pipes.find((p) => p.line!.side === 'supply' && p.line!.users.length === 1 && p.line!.users[0] === u.unitId);
-    if (!pipe || !u.flow) continue;
-    const [a] = pipe.points.slice(-2);
-    const lines = inTwo(u.flow, units);
-    // Over its branch, clear of the riser at its left and of the arrow at the unit.
-    const x = a.x + 13 * s;
-    const y = a.y - drawnWidth(view.look(pipe).width, s) / 2 - 20 * s;
-    out.push({ ref: u.flow.ref, pipe: pipe.id, kind: 'flow', lines, colour: sideInk(loop, 'supply'), at: { x, y }, anchor: 'start', box: block(x, y, Math.max(...lines.map((l) => l.length)) * MONO * s, lines.length, 'start') });
-  }
-  return out;
+  const diff = mark.diff.get(n.ref);
+  const card: Card | null = lead ? { rows: [[{ text: lead }]], look: 'lead' } : diff ? differences(diff, mark.side)[diff.pair && s >= 1.3 ? 1 : 0] : badge ? reading(badge) : null;
+  if (!card) return null;
+  const at = cardAt(card, n.body.x + n.body.w / 2, n.body.y - (card.share === undefined ? 6 : 4) * s, s);
+  // A reading on a pipe would pass for the pipe's own, so it comes down onto its unit until it clears it.
+  const lands = (down: number) => n.over!.some((l) => l.x1 > at.box.x && l.x0 < at.box.x + at.box.w && l.y > at.box.y + down - 5 && l.y < at.box.y + at.box.h + down + 5);
+  if (!n.over || !lands(0)) return at;
+  for (let down = 2; down <= 26; down += 2) if (!lands(down * s)) return { card, box: { ...at.box, y: at.box.y + down * s } };
+  return at;
 }
 
 /** A pipe's words as a box. */
@@ -147,7 +78,8 @@ export function crowded(plan: Plan, view: LensView, s: number, far: boolean, mar
   const out = new Set<string>();
   if (far || s <= NAMES_TO || plan.loop) return out;
   const route = new Set(plan.pipes.filter((p) => p.main).flatMap((p) => [p.from, p.to]));
-  const rank = (n: PlanNode) => (n.ref === first ? 0 : route.has(n.id) ? 1 : 2);
+  const moved = [...mark.diff.keys()];
+  const rank = (n: PlanNode) => (n.ref === first ? -1 : mark.diff.has(n.ref) ? moved.indexOf(n.ref) : route.has(n.id) ? 1e6 : 1e7);
   const units = plan.nodes.filter((n) => n.kind === 'unit').sort((a, b) => rank(a) - rank(b));
   const taken: { of: string; box: Box }[] = units.map((n) => ({ of: n.id, box: n.body }));
   // Words may touch; what counts is one standing on another.
@@ -158,17 +90,15 @@ export function crowded(plan: Plan, view: LensView, s: number, far: boolean, mar
   };
   for (const n of units) take(n.id, n.id, unitWords(n, s, false).tag);
   for (const n of units) {
-    const chips = out.has(n.id) ? [] : overUnit(n, view, mark, null, s);
-    if (!chips.length) continue;
-    const [w, top] = [Math.max(...chips.map((c) => chipWidth(c.badge))) * s, chips[chips.length - 1].y];
-    take(`over:${n.id}`, n.id, { x: chips[0].x - w / 2, y: top, w, h: n.body.y - top });
+    const at = out.has(n.id) ? null : overUnit(n, view, mark, null, s);
+    if (at) take(`over:${n.id}`, n.id, { ...at.box, h: n.body.y - at.box.y });
   }
   for (const n of plan.nodes) if (n.kind === 'end' && n.lines) take(n.id, n.id, endBox(n, view, s));
   return out;
 }
 
 /** Everything drawn that words may not cover: equipment, tags, names, readings, ends, headers. */
-export function heldBoxes(plan: Plan, view: LensView, s: number, full: boolean, far: boolean, mark: Marks, traced: string | null, scene: LoopWord[], quiet: Set<string>): Held[] {
+export function heldBoxes(plan: Plan, view: LensView, s: number, full: boolean, far: boolean, mark: Marks, traced: string | null, quiet: Set<string>): Held[] {
   const out: Held[] = [];
   for (const n of plan.nodes) {
     if (n.kind === 'unit') {
@@ -177,13 +107,11 @@ export function heldBoxes(plan: Plan, view: LensView, s: number, full: boolean, 
       const said = unitWords(n, s, full);
       out.push({ box: said.tag, w: 10 });
       if (said.name) out.push({ box: said.name.box, w: 9 });
-      // The readings over it, as many as stand there; the value being traced is about as wide as a reading.
-      const chips = quiet.has(`over:${n.id}`) && traced !== n.ref ? [] : overUnit(n, view, mark, traced === n.ref ? '−00.00 MW' : null, s);
-      const over = chips.map((c) => chipWidth(c.badge));
-      if (mark.set.has(n.ref)) over.push(chipWidth({ text: mark.set.get(n.ref)![0], tone: 'plain' }));
-      const top = (chips.length ? chips[chips.length - 1].y : n.body.y) - (mark.set.has(n.ref) ? 30 * s : 0);
-      const w = Math.max(0, ...over) * s;
-      if (over.length) out.push({ box: { x: (chips[0]?.x ?? n.body.x + n.body.w / 2) - w / 2, y: top, w, h: n.body.y - top }, w: 10 });
+      // The value being traced is about as wide as a reading.
+      const at = quiet.has(`over:${n.id}`) && traced !== n.ref ? null : overUnit(n, view, mark, traced === n.ref ? '−00.00 MW' : null, s);
+      if (at) out.push({ box: { ...at.box, h: n.body.y - at.box.y }, w: 10 });
+      const set = setOver(n, mark, at, s);
+      if (set) out.push({ box: set.box, w: 10 });
     } else if (n.kind === 'end' && n.lines) {
       out.push({ box: { x: n.side === 'in' ? n.box.x + n.box.w - 8 : n.box.x - 8, y: n.box.y + n.box.h / 2 - 8, w: 16, h: 16 }, w: 8 });
       if (!far && !quiet.has(n.id)) {
@@ -193,8 +121,13 @@ export function heldBoxes(plan: Plan, view: LensView, s: number, full: boolean, 
     } else if (n.kind === 'link') out.push({ box: { ...n.box, h: Math.max(LINK_H, 18 * s) + 14 * s }, w: 9 });
     else out.push({ box: n.box, w: 8 });
   }
-  for (const w of scene) out.push({ box: w.box, w: 9 });
   return out;
+}
+
+/** What two runs were given differently at a unit, over its reading. */
+export function setOver(n: PlanNode, mark: Marks, over: Placed | null, s: number): Placed | null {
+  const given = mark.set.get(n.ref);
+  return given ? cardAt(givenHere(given), n.body.x + n.body.w / 2, (over?.box.y ?? n.body.y) - 9 * s, s) : null;
 }
 
 /** An end's name with the reading under it. */
@@ -293,12 +226,14 @@ export interface Callout {
   bare: boolean;
   /** The colour of the line it speaks of, on a loop. */
   colour?: string;
+  /** The unit on whose own words it stands. */
+  on?: string;
   /** From the exact point it speaks of to the box, when the box stands apart from it. */
   leader: [Pt, Pt] | null;
 }
 
 /** A trace's numbered inputs beside what they belong to: what comes in at the left of the traced unit, what goes out at its right, each in the nearest free place with a leader to its exact point. */
-export function placeCallouts(plan: Plan, view: LensView, mark: Marks, trace: ValueTrace, areas: Map<string, string>, units: Units, s: number, heldNow: Held[], said: Map<string, Label>): Callout[] {
+export function placeCallouts(plan: Plan, view: LensView, trace: ValueTrace, areas: Map<string, string>, units: Units, s: number, heldNow: Held[], said: Map<string, Label>, onLoop?: Map<string, UnitSaid>): Callout[] {
   const traced = plan.nodes.find((n) => n.ref === trace.target) ?? tracedUser(plan, trace.ref);
   const groups = new Map<string, { node?: PlanNode; pipe?: PlanPipe; own: boolean; said: boolean; rows: Callout['rows'] }>();
   for (const c of trace.contributors) {
@@ -310,8 +245,12 @@ export function placeCallouts(plan: Plan, view: LensView, mark: Marks, trace: Va
     if (!key) continue;
     const g = groups.get(key) ?? { node, pipe, own: true, said: true, rows: [] };
     g.own = g.own && !!node && node === traced;
-    // A unit on a loop wears its duty already, so its number is enough.
-    g.said = g.said && !!node?.user && node !== traced && view.lens !== 'cost' && view.lens !== 'evidence' && !!view.loop?.users.some((u) => u.duty.ref === c.ref);
+    // A unit on a loop that shows its duty already needs its number alone, and so does the supplier while what it gives
+    // stands on the drawing as the loop's load.
+    const load = view.loop?.load?.value;
+    const duty = ['process', 'duty', 'temperature'].includes(view.lens) && !!view.loop?.users.some((u) => u.duty.ref === c.ref);
+    const whole = node?.user?.role === 'supplier' && typeof load === 'number' && typeof c.value === 'number' && Math.abs(Math.abs(c.value) - Math.abs(load)) <= 1e-9 * Math.abs(load);
+    g.said = g.said && !!node && node !== traced && !!onLoop && (whole || (duty && !!onLoop.get(node.id)?.card));
     g.rows.push({ n: c.n, text: words(showValue(c, units)), label: c.label });
     groups.set(key, g);
   }
@@ -323,12 +262,22 @@ export function placeCallouts(plan: Plan, view: LensView, mark: Marks, trace: Va
   for (const g of [...groups.values()].sort((a, b) => reach(a) - reach(b))) {
     // The parts of the traced unit's own arithmetic are read in the panel.
     const bare = g.said || g.rows.length > (g.own ? 2 : 4);
-    const w = bare ? (g.rows.length * 21 + 7) * s : (Math.max(...g.rows.map((r) => r.text.length)) * 7.1 + 36) * s;
-    const h = (bare ? 26 : g.rows.length * 23 + 5) * s;
-    const [badge] = g.said ? overUnit(g.node!, view, mark, null, s) : [];
-    if (badge) {
-      // Its number stands at the end of the reading it numbers.
-      out.push({ box: { x: badge.x + (chipWidth(badge.badge) / 2 + 4) * s, y: badge.y - 2.5 * s, w, h }, rows: g.rows, bare, leader: null });
+    const alone = { w: (g.rows.length * 21 + 7) * s, h: 26 * s };
+    const { w, h } = bare ? alone : { w: (Math.max(...g.rows.map((r) => r.text.length)) * 7.1 + 36) * s, h: (g.rows.length * 23 + 5) * s };
+    const at = g.node && onLoop?.get(g.node.id);
+    if (at && !g.said) {
+      const from = at.set?.box ?? at.tag;
+      const b: Box = { x: at.tag.x + at.tag.w / 2 - w / 2, y: from.y + from.h + 5 * s, w, h };
+      if (!taken.some((t) => t.w >= 6 && overlap(b, t.box) > 0)) {
+        taken.push({ box: b, w: 14 });
+        out.push({ box: b, rows: g.rows, bare, leader: null });
+        continue;
+      }
+    }
+    if (at && !g.own) {
+      // Its number stands at the end of its tag, so the numbers of a sum are found at one place on every unit. Where the
+      // drawing has no room for the amount, the panel beside it writes that.
+      out.push({ box: { x: at.tag.x + at.tag.w - 2 * s, y: at.tag.y + at.tag.h / 2 - alone.h / 2, ...alone }, rows: g.rows, bare: true, leader: null, on: g.node!.id });
       continue;
     }
     const put = settle({ node: g.node, pipe: g.pipe, w, h }, traced, taken, s);
@@ -337,12 +286,9 @@ export function placeCallouts(plan: Plan, view: LensView, mark: Marks, trace: Va
   return out;
 }
 
-export interface PipeChip {
+export interface PipeChip extends Placed {
   id: string;
-  box: Box;
   leader: [Pt, Pt] | null;
-  badge: Badge;
-  kind: string;
 }
 /** What a pipe wears for a comparison: how its reading differs between two runs, and what was set differently on it. */
 export function placeChips(plan: Plan, view: LensView, mark: Marks, s: number, heldNow: Held[], over: Callout[], first: Set<string>): PipeChip[] {
@@ -355,14 +301,10 @@ export function placeChips(plan: Plan, view: LensView, mark: Marks, s: number, h
     // An end writes the difference under its stream's name, and far off only the pipe selected wears it.
     const diff = ends || (s > 1.7 && !first.has(p.id)) ? undefined : mark.diff.get(ref);
     const set = mark.set.get(ref);
-    for (const [badge, kind] of [
-      [diff, 'of-badge-diff'],
-      [set && { text: `${set[0]}${set.length > 1 ? `, ${set.length - 1} more` : ''}`, tone: 'plain' as const }, 'of-badge-set'],
-    ] as [Badge | undefined, string][]) {
-      if (!badge) continue;
-      const w = chipWidth(badge) * s;
-      const put = settle({ pipe: p, w, h: 21 * s }, undefined, taken, s);
-      if (put) out.push({ ...put, id: `${kind}:${p.id}`, badge, kind });
+    for (const card of [diff && differences(diff, mark.side)[0], set && givenHere(set)]) {
+      if (!card) continue;
+      const put = settle({ pipe: p, ...cardSize(card, s) }, undefined, taken, s);
+      if (put) out.push({ ...put, card, id: `${card.look}:${p.id}` });
     }
   }
   return out;
@@ -503,7 +445,7 @@ export function lineFor(plan: Plan, ref: string, traced?: PlanNode): PlanPipe | 
   if (!plan.loop || !ref.startsWith('loop:')) return undefined;
   const side = ref.endsWith(':supply') ? 'supply' : ref.endsWith(':return') ? 'return' : null;
   const unit = traced?.user?.role === 'user' ? traced.unit!.id : null;
-  const own = unit ? plan.pipes.find((p) => p.line!.side === (side ?? 'supply') && p.line!.users.length === 1 && p.line!.users[0] === unit) : undefined;
+  const own = unit ? plan.pipes.find((p) => p.line!.side === (side ?? 'supply') && p.line!.branch?.unit === unit) : undefined;
   if (side && own) return own;
   const mine = plan.pipes.filter((p) => p.line!.ref === ref && (!side || p.line!.side === side));
   const lines = mine.length ? mine : ref.endsWith(':flow') ? plan.pipes.filter((p) => p.line!.side === 'supply' && p.line!.users.length > 1) : [];
