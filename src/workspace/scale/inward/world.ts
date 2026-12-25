@@ -105,8 +105,8 @@ function build(vessel: Vessel | null): World | null {
 }
 
 /** The clear glass of a laptop, near enough, for the pixels labels need beside a picture framed in metres: over the top
- *  the diameter and a stream's name, under the ground the note, at the left the height, at the right the column of sizes. */
-const GLASS = { w: 630, h: 526, over: 82, under: 62, sides: 290 };
+ *  the diameter and a stream's name, under the ground its hatching, at the left the height, at the right the column of sizes. */
+const GLASS = { w: 630, h: 486, over: 82, under: 20, sides: 290 };
 
 export function frameWhole(w: World): ScaleCam {
   const tall = (w.top * GLASS.h) / (GLASS.h - GLASS.over - GLASS.under);

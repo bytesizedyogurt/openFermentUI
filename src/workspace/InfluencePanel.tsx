@@ -98,7 +98,7 @@ function Mark({ kind, standing }: { kind: InfluenceStep['kind']; standing: Influ
   );
 }
 
-const VERDICT: Record<InfluenceStanding, { tag: string; look: string }> = {
+export const VERDICT: Record<InfluenceStanding, { tag: string; look: string }> = {
   demonstrated: { tag: 'Demonstrated', look: 'bg-violet text-surface-1 border-violet' },
   used: { tag: 'Used', look: 'bg-violet-wash text-violet border-violet' },
   connected: { tag: 'Connected', look: 'bg-surface-1 text-ink border-ink/60' },

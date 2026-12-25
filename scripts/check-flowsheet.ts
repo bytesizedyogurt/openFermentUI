@@ -16,6 +16,7 @@
  *   readable      the fitted loop's chosen words are tall enough to read at 1280x800
  *   probe-framed  both ends of a probe and the way between stand whole in the free canvas, and a hand-set view stays
  *   focus         closing a thing gives the keyboard back, to a place a person can see
+ *   scales        a view names its run, says its sizes first, and leaves room for its words; one press goes one step
  *
  *   pnpm build && pnpm check:flowsheet          a service, a database and a data directory of its own, removed after
  *   pnpm check:flowsheet --origin <url>         a service that is already up; it makes a project of its own there
@@ -941,7 +942,8 @@ async function layGround(): Promise<Ground> {
   const second = `${project}-b`;
   const [name, secondName] = [await make(`Flowsheet check ${project}`, project), await make(`Second of ${project}`, second)];
   const wire = new Wire(project);
-  if (!(await until(() => wire.opened, 10_000))) throw new Error('the project’s event stream did not open');
+  // Where nothing has happened yet, the first the stream sends is its heartbeat, every 15 seconds.
+  if (!(await until(() => wire.opened, 25_000))) throw new Error('the project’s event stream did not open');
 
   // The worker takes one solve at a time, so they are asked for in turn.
   let turn: Promise<unknown> = Promise.resolve();
@@ -2518,6 +2520,240 @@ async function focus(c: Case, g: Ground): Promise<void> {
   c.tell('the value editor, the runs drawer, a probe and the scales each give the keyboard back, and the page shows where it is');
 }
 
+// ── [scales] ─────────────────────────────────────────────────────────
+
+/** 1280x800 at 125 % browser zoom, as near as a viewport comes to it. */
+const NARROW = { width: 1024, height: 640 };
+
+/** What the stage says of the view on it, and which of its words lie under something else. */
+interface OnStage {
+  view: string;
+  title: string;
+  run: string;
+  standing: string;
+  /** Whether the title, the crumbs, the paths and the way home each stand whole. */
+  cut: string[];
+  /** Pairs of things that lie on each other: the note at the foot or a notice over the drawing's own words. */
+  laid: string[];
+}
+function readStage(): OnStage {
+  const stage = document.querySelector('[data-testid=scale-stage]')!;
+  const text = (e: Element | null | undefined) => ((e as HTMLElement | null | undefined)?.innerText ?? e?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  const q = (id: string) => stage.querySelector<HTMLElement>(`[data-testid=${id}]`);
+  const edge = stage.getBoundingClientRect();
+  const over = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3;
+  const cut = [...stage.querySelectorAll<HTMLElement>('.sc-plate *, [data-testid=scale-return] *, [data-testid=scale-paths] *')]
+    .filter((e) => e.children.length === 0 && text(e))
+    .filter((e) => {
+      const r = e.getBoundingClientRect();
+      const covered = [0.1, 0.5, 0.9].some((x) => {
+        const top = document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2);
+        return !!top && top !== e && !e.contains(top) && !top.contains(e);
+      });
+      return e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible' || r.right > edge.right + 1 || covered;
+    })
+    .map(text);
+  const glass = q('scale-glass')!;
+  const words = [...glass.querySelectorAll<SVGTextElement>('text')].filter((e) => text(e) && e.checkVisibility({ opacityProperty: true }));
+  const note = q('custom-note');
+  const plates = [...(note ? [{ says: 'the note', box: note.querySelector('rect')!.getBoundingClientRect(), own: note as Element }] : []), ...[...stage.querySelectorAll('.of-float, .sc-plate')].map((e) => ({ says: `“${text(e).slice(0, 40)}”`, box: e.getBoundingClientRect(), own: e }))];
+  const held = document.querySelector('[data-testid=held]');
+  if (held) plates.push({ says: 'the held result', box: held.getBoundingClientRect(), own: held });
+  const laid = plates.flatMap((p) => words.filter((e) => !p.own.contains(e) && over(p.box, e.getBoundingClientRect())).map((e) => `${p.says} over “${text(e)}”`));
+  return { view: (stage as HTMLElement).dataset.view ?? '', title: text(q('scale-title')), run: text(q('scale-run')), standing: text(q('scale-standing')), cut, laid };
+}
+const onStage = async (v: View): Promise<OnStage> => {
+  await v.t('scale-stage').waitFor();
+  await still(v);
+  return v.page.evaluate(readStage);
+};
+/** Go one view on by its key, and read it. */
+async function toView(v: View, key: string): Promise<OnStage> {
+  const was = await v.t('scale-stage').getAttribute('data-stop').catch(() => null);
+  await v.page.keyboard.press(key);
+  await v.page.waitForFunction((s) => document.querySelector<HTMLElement>('[data-testid=scale-stage]')?.dataset.stop !== s, was);
+  return onStage(v);
+}
+/** Open or close the inspector. */
+async function inspector(v: View, open: boolean): Promise<void> {
+  if (((await v.t('sheet-side').count()) > 0) === open) return;
+  await v.page.keyboard.press('i');
+  await v.t('sheet-side').waitFor({ state: open ? 'visible' : 'detached' });
+  await still(v);
+}
+
+/**
+ * A person on the scale stage can say which run a view is of, read what it states, and get home.
+ *
+ * The repaired build: the run stands by the title with the inspector open and shut, so a column of one run cannot pass
+ * for another's. The panel starts with what the view states and its source, the sizes written as the drawing writes
+ * them, and answers whether it mattered in one line that opens. A general reference says once that it is one, and that
+ * it cannot establish a cause. The line on how a drawing is made stands clear of the drawing's words, and moving the
+ * drawing by hand selects none of them. A held key goes one step, the capitals work as the small letters do, a key of
+ * the sheet says that it is one, and Escape puts away what is picked before it goes home. Return gives the keyboard back
+ * to the button that opened the stage.
+ */
+async function scales(c: Case, g: Ground): Promise<void> {
+  const column = g.columns[0];
+  const mine = (run: Run) => `run ${run.id.slice(0, 6)}`;
+  const recorded = (what: string) => g.sheet.units.find((u) => u.id === column.id)!.values.find((v) => v.ref === `unit:${column.id}:result.${what}`)!;
+
+  await c.scene('a view and its run', async (look) => {
+    const v = await look(SMALL);
+    for (const run of [g.base.run, (await g.spaced()).run]) {
+      await openRun(v, g.project, run);
+      await find(v, column.id);
+      for (const [key, open] of [['d', true], ['d', false], ['d', true]] as const) {
+        const seen = await toView(v, key);
+        await inspector(v, open);
+        const now = await onStage(v);
+        c.hold(now.run === mine(run), `${seen.title} of ${mine(run)}, the inspector ${open ? 'open' : 'shut'}`, `its title says “${now.title}”, “${now.run}”`);
+      }
+      await v.page.keyboard.press('Escape');
+      await v.t('scale-stage').waitFor({ state: 'detached' });
+    }
+  });
+
+  await c.scene('what a view states', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    await find(v, column.id);
+    await toView(v, 'd');
+    const panel = (await v.page.locator('#sheet-panel').boundingBox())!;
+    const drawn = (await v.page.evaluate(() => [...document.querySelectorAll('[data-testid=scale-glass] [data-dim] text')].map((e) => e.textContent ?? ''))).join(' ');
+    for (const what of ['Height', 'Diameter', 'Wall thickness']) {
+      const row = v.page.locator(`[data-testid=stop-fact][data-ref="unit:${column.id}:result.${what}"]`);
+      const box = (await row.count()) ? await row.boundingBox() : null;
+      const said = box ? await says(row) : 'no row';
+      const [first] = figuresIn(said);
+      c.hold(!!box && box.y >= panel.y && box.y + box.height <= panel.y + panel.height, `${what} at rest in the panel`, box ? `“${said}”, ${Math.round(box.y + box.height - panel.y)} of ${Math.round(panel.height)} px down` : said);
+      c.hold(first !== undefined && Math.abs(first / numberOf(recorded(what)) - 1) < 1e-3 && (what === 'Wall thickness' || drawn.includes(String(first))), `${what} in the figures of the drawing`, `“${said}”; the record holds ${numberOf(recorded(what))}`);
+    }
+    const sizes = await v.t('stop-size').locator('> span:nth-child(2)').allInnerTexts();
+    c.hold(sizes.length > 0 && !sizes.some((s) => /\.\s*$/.test(s) || /\d\.\d{4,} (ft|m)\b|\d{2}\.\d{3,}/.test(s)), 'the sizes', squeeze(sizes.join(' | ')));
+    const verdict = v.t('influence').first();
+    await verdict.filter({ hasNot: v.page.locator('.animate-spin') }).waitFor();
+    c.hold((await verdict.getAttribute('data-folded')) !== null && !(await v.t('influence-connected').count()), 'whether it mattered', `one line, “${await says(verdict)}”`);
+    await v.t('influence-fold').first().focus();
+    await v.page.keyboard.press('Enter');
+    await v.t('influence-connected').waitFor();
+    c.hold(['connected', 'used', 'demonstrated'].length === (await v.page.locator('[data-testid^=influence-][data-standing]').count()), 'the steps to it, opened by key', `${await v.page.locator('[data-testid^=influence-][data-standing]').count()} steps, and the keyboard is on ${await focusedOn(v)}`);
+    await v.page.keyboard.press('Escape');
+    await v.t('scale-stage').waitFor({ state: 'detached' });
+
+    let at = await toView(v, 'w');
+    while (at.view !== 'sun') {
+      at = await toView(v, 'w');
+      if (!/general reference/i.test(at.standing)) continue;
+      const all = squeeze(await v.page.locator('[data-testid=scale-stage], #sheet-panel').evaluateAll((es) => es.flatMap((e) => [...e.querySelectorAll('*')].filter((x) => !x.closest('.sr-only')).flatMap((x) => [...x.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent))).join(' ')));
+      const times = (re: RegExp) => (all.match(re) ?? []).length;
+      c.hold(times(/independent of this project/gi) === 1 && times(/cannot establish what caused/gi) === 1, `${at.title}, a general reference`, `says so ${times(/independent of this project/gi)} time, and that it cannot establish a cause ${times(/cannot establish what caused/gi)} time`);
+    }
+  });
+
+  await c.scene('the drawing and its words', async (look) => {
+    for (const size of [WIDE, SMALL]) {
+      const v = await look(size);
+      await openRun(v, g.project, g.base.run);
+      await find(v, column.id);
+      const at = await toView(v, 'd');
+      c.hold(!at.laid.length, `${at.title} at ${size.width}`, at.laid.length ? short(at.laid.join('; '), 160) : 'nothing lies over a word of the drawing');
+      const glass = (await v.t('scale-glass').boundingBox())!;
+      const mid = { x: glass.x + glass.width * 0.7, y: glass.y + glass.height * 0.5 };
+      await v.page.mouse.move(mid.x, mid.y);
+      await v.page.mouse.down();
+      await v.page.mouse.move(mid.x - 90, mid.y - 40, { steps: 6 });
+      await v.page.mouse.up();
+      const picked = await v.page.evaluate(() => getSelection()?.toString().trim() ?? '');
+      c.hold(!picked, `${at.title} at ${size.width}, moved by hand`, picked ? `it selects “${short(squeeze(picked), 80)}”` : 'no word of it is selected');
+      const moved = await onStage(v);
+      c.hold(!moved.laid.some((l) => l.startsWith('the note')), `${at.title} at ${size.width}, once moved`, moved.laid.length ? short(moved.laid.join('; '), 160) : 'nothing lies over a word of the drawing');
+    }
+  });
+
+  await c.scene('a narrow window, with a result held', async (look) => {
+    const v = await look(NARROW);
+    await openRun(v, g.project, g.base.run);
+    await inspector(v, true);
+    await find(v, column.id);
+    await trace(v, `unit:${column.id}:derived.duty`);
+    await v.t('pin-this').first().click();
+    await v.t('held').waitFor();
+    const whole = (at: OnStage) => c.hold(!at.cut.length && !!at.run, `${at.title} at ${NARROW.width}x${NARROW.height}`, at.cut.length ? `cut or covered: ${short(at.cut.map((x) => `“${x}”`).join(', '), 160)}` : 'its title, its crumbs, the paths and the way home stand whole');
+    for (const key of ['d', 'd', 'Escape', 'w', 'w', 'w']) {
+      if (key === 'Escape') {
+        await v.page.keyboard.press(key);
+        await v.t('scale-stage').waitFor({ state: 'detached' });
+        await still(v);
+      } else whole(await toView(v, key));
+    }
+  });
+
+  await c.scene('keys of the stage', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    await find(v, column.id);
+    // A key held down: the browser sends it again and again.
+    await v.t('sheet-canvas').focus();
+    await v.page.keyboard.down('d');
+    await v.t('scale-stage').waitFor();
+    for (let i = 0; i < 12; i++) await v.page.keyboard.down('d');
+    await v.page.keyboard.up('d');
+    const held = await onStage(v);
+    c.hold(held.view === 'vessel', 'D held down', `it stands at “${held.title}”`);
+    const on = await toView(v, 'D');
+    c.hold(on.view === 'internals', 'a capital D', `it goes to “${on.title}”`);
+    for (const key of ['n', 'v', 'p', 'u', '3']) {
+      await v.page.keyboard.press(key);
+      const said = v.t('scale-stage').getByRole('status').filter({ hasText: `(${key.toUpperCase()})` });
+      await said.waitFor({ timeout: 2000 }).catch(() => undefined);
+      c.hold((await said.count()) > 0, `${key.toUpperCase()}, a key of the sheet`, (await said.count()) ? `“${await says(said)}”` : 'nothing is said');
+    }
+    await v.page.keyboard.press('s');
+    await v.t('scale-stage').waitFor({ state: 'detached', timeout: 2000 }).catch(() => undefined);
+    c.hold(!(await v.t('scale-stage').count()) && (await v.page.getByRole('button', { name: /close the stream table/i }).count()) > 0, 'S on the stage', (await v.t('scale-stage').count()) ? 'nothing happens' : 'the stream table is open on the sheet');
+  });
+
+  await c.scene('one step back at a time', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    await find(v, g.exchanger.id);
+    await toView(v, 'w');
+    const crossing = v.t('scale-glass').getByRole('button', { name: /^Feed: / }).first();
+    await crossing.focus();
+    await v.page.keyboard.press('Enter');
+    await v.t('crossing').waitFor();
+    await v.page.keyboard.press('Escape');
+    await still(v);
+    c.hold((await v.t('scale-stage').count()) === 1 && !(await v.t('crossing').count()), 'Escape with a crossing picked', (await v.t('scale-stage').count()) ? 'the card goes and the view stays' : 'the view is gone');
+    if (await v.t('scale-stage').count()) {
+      await v.t('context-add').focus();
+      await v.page.keyboard.press('Enter');
+      await v.t('context-add').waitFor({ state: 'detached' });
+      await v.t('scale-glass').focus();
+      await v.page.keyboard.press('Escape');
+      await still(v);
+      c.hold((await v.t('scale-stage').count()) === 1 && (await v.t('context-add').count()) === 1, 'Escape with the form open', (await v.t('scale-stage').count()) ? 'the form goes and the view stays' : 'the view is gone');
+      await v.page.keyboard.press('Escape');
+      await v.t('scale-stage').waitFor({ state: 'detached' });
+    }
+    for (const [name, inPanel] of [['Look inside', true], ['Look wider', false]] as const) {
+      const button = (inPanel ? v.page.locator('#sheet-panel') : v.page.locator('body')).getByRole('button', { name, exact: true }).first();
+      await button.focus();
+      await v.page.keyboard.press('Enter');
+      await v.t('scale-stage').waitFor();
+      await still(v);
+      await v.t('scale-return').focus();
+      await v.page.keyboard.press('Enter');
+      await v.t('scale-stage').waitFor({ state: 'detached' });
+      await still(v);
+      const back = await button.evaluate((e) => e === document.activeElement).catch(() => false);
+      c.hold(back && (await shown(v)), `Return from a view opened with “${name}”`, `the keyboard is on ${back ? `“${name}”, with its mark` : await focusedOn(v)}`);
+    }
+  });
+  c.tell('each view names its run, says its sizes first and keeps its words clear, one press goes one step, and Return gives the keyboard back to the button that opened the stage');
+}
+
 // ── the service of the check's own, and the run ──────────────────────
 
 /** How many failures a case's own line carries; each stands on a line of its own above it. */
@@ -2532,6 +2768,7 @@ const CASES: Record<string, (c: Case, g: Ground) => Promise<void>> = {
   readable,
   'probe-framed': probeFramed,
   focus,
+  scales,
 };
 
 function freePort(): Promise<number> {

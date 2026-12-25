@@ -1,6 +1,6 @@
 // The way from the sheet onto the scale stage, for the parts of the sheet that offer it: the stage itself where it is up,
 // what the service is being asked while it is on its way, and the two buttons beside the sheet's own zoom.
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { ChevronsLeftRight, ChevronsRightLeft } from 'lucide-react';
 import type { FlowsheetSheet } from '@/lib/sheet';
 import { useSheet } from '../state';
@@ -8,6 +8,25 @@ import { useEdge } from './edge';
 import { OnItsWay } from './OnItsWay';
 import { homeWords, useScale } from './store';
 import { ScaleStage } from './ScaleStage';
+
+/** What had the keyboard as the stage came up, and where the sheet stood. A panel is built anew on the way home, so a
+ *  control in it is known again by its words. */
+interface Opener {
+  el: Element | null;
+  words: string;
+  at: string;
+}
+const wordsOf = (e: Element | null) => e?.getAttribute('aria-label') ?? e?.textContent ?? '';
+const standing = () => {
+  const s = useSheet.getState();
+  return `${s.sheet?.recordId}|${s.sel}|${s.value}`;
+};
+function giveBack({ el, words, at }: Opener) {
+  if (document.activeElement && document.activeElement !== document.body) return;
+  const own = el?.isConnected && el !== document.body ? el : el?.tagName === 'BUTTON' ? [...document.querySelectorAll('#sheet-panel button')].find((b) => wordsOf(b) === words) : null;
+  const home = at === standing() ? own : null;
+  ((home ?? document.querySelector('[data-testid=sheet-canvas]')) as HTMLElement | null)?.focus({ preventScroll: true });
+}
 
 export function ScaleDoor({ sheet, right }: { sheet: FlowsheetSheet; /** What stands over the drawing at its right edge, in pixels. */ right: number }) {
   const { stop, loading, problem } = useScale();
@@ -18,6 +37,14 @@ export function ScaleDoor({ sheet, right }: { sheet: FlowsheetSheet; /** What st
     if (problem && said.current.problem === problem && said.current.at !== at) useScale.setState({ problem: null });
     said.current = { problem, at };
   }, [problem, at]);
+  // The stage takes the keyboard while it is up, and gives it back to what opened it.
+  const opener = useRef<Opener | null>(null);
+  if (stop && !opener.current) opener.current = { el: document.activeElement, words: wordsOf(document.activeElement), at: standing() };
+  useLayoutEffect(() => {
+    if (stop || !opener.current) return;
+    giveBack(opener.current);
+    opener.current = null;
+  }, [stop]);
   if (stop) return <ScaleStage sheet={sheet} right={right} />;
   if (loading) return <OnItsWay className="absolute z-[14] top-[58px] left-1/2 -translate-x-1/2" />;
   if (!problem) return <Edge />;

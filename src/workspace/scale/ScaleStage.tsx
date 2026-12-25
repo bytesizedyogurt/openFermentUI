@@ -11,10 +11,11 @@ import { plantName, targetOf, type FlowsheetSheet } from '@/lib/sheet';
 import type { ScaleStop } from '@/lib/scales';
 import { named, runWords, useHeld } from '../held';
 import { askHere } from '../asking';
+import { LENSES } from '../Chrome';
 import { useSheet } from '../state';
 import { beside, emptyBetween, lengthWords, nearness, niceLength, routeOf } from './ladder';
-import { glassOf } from './inward/glass';
-import { Tiny } from './inward/ink';
+import { glassOf, STRIP } from './inward/glass';
+import { Tiny, wide } from './inward/ink';
 import { OnItsWay } from './OnItsWay';
 import { Paths } from './Paths';
 import { RULER, Ruler } from './Ruler';
@@ -28,18 +29,19 @@ import './scale.css';
 const TOP = 116;
 /** The held result's line stands under the title. */
 const HELD = 44;
-/** Under this width the ways to the next views stand over the glass's own buttons. */
+/** Under this width the paths take a line of their own under the title, and the ways to the next views stand over the
+ *  glass's own buttons. */
 const SLIM = 620;
-/** Under this width the paths stand under the title, and an open side panel has to go before a drawing fits. */
+/** Under this width an open side panel has to go before a drawing fits. */
 const THIN = 340;
-/** The least width that holds the fence's two columns of names. */
-const FENCE = 500;
 /** From this width a short line fits to the right of the pinned value. */
 const ROW = 660;
 const FOOT = 78;
 const SIDE = 22;
 /** How far the hatched border of a general reference comes in. */
 const BAND = 9;
+/** The sheet's own keys, which have nothing to act on here. */
+const ON_SHEET: Record<string, string> = { v: 'Pick', p: 'Probe', r: 'Circle', u: 'The utility list', n: 'Neighbours', '[': 'Upstream', ']': 'Downstream', '0': 'Full size' };
 /** How near a mark a pointer counts as on it. */
 const NEAR_MARK = 34;
 
@@ -158,7 +160,6 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
     const parent = root.current?.parentElement;
     return () => {
       [...(parent?.children ?? [])].forEach((x) => x.removeAttribute('inert'));
-      parent?.querySelector<HTMLElement>('[data-testid=sheet-canvas]')?.focus({ preventScroll: true });
     };
   }, []);
   // The keyboard comes to the glass as soon as the glass is there.
@@ -175,11 +176,13 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
   const slim = w < SLIM;
   const thin = w < THIN;
   const sideOpen = useSheet((x) => x.sideOpen);
-  const crowded = sideOpen && w < (stop.view === 'fence' ? FENCE : THIN);
+  const crowded = sideOpen && w < THIN;
   const foot = thin ? FOOT + 104 : slim ? FOOT + 52 : FOOT;
-  // On a narrow glass the title takes one line more, and sooner when it names its source itself.
-  const top = TOP + (thin ? 96 : 0) + (held ? HELD + (w < 540 || (tight && !sideOpen) ? 18 : 0) : 0);
-  const clear = useMemo(() => ({ x: SIDE, y: top, w: Math.max(120, w - SIDE - Math.max(SIDE, covered ? 0 : right)), h: Math.max(120, h - top - foot) }), [w, h, top, foot, right, covered]);
+  // On a narrow glass the title takes a line more for the paths, and on any but a wide one when it names its source itself.
+  const top = TOP + (thin ? 96 : slim ? 30 : 0) + (held ? HELD + (tight && !slim && !sideOpen ? 18 : 0) : 0);
+  // The line on how a drawing to scale is drawn stands under the drawing, beside the scale bar.
+  const under = foot + (isMetric(stop) ? STRIP : 0);
+  const clear = useMemo(() => ({ x: SIDE, y: top, w: Math.max(120, w - SIDE - Math.max(SIDE, covered ? 0 : right)), h: Math.max(120, h - top - under) }), [w, h, top, under, right, covered]);
   const short = Math.min(clear.w, clear.h);
   const target: Shown = { stop, cam: s.cam, flat: s.flat, fade: 1, span: isMetric(stop) ? s.cam.span : null };
   const { shown, halt } = useShown(target, s.move, still);
@@ -370,8 +373,16 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
       const st = useScale.getState();
       const onGlass = !el || el === document.body || !!el.closest('.sc-glass');
       const arrow = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      const sheet = useSheet.getState();
       const does: Record<string, () => void> = {
-        Escape: () => st.callOff() || goHome(),
+        // One step a press: a view on its way, an open form, what is picked on the glass, and then the way home.
+        Escape: () => {
+          if (st.callOff()) return;
+          if (st.form?.open) st.setForm({ ...st.form, open: false });
+          else if (st.picked) st.pick(st.picked);
+          else goHome();
+        },
         Backspace: st.back,
         b: st.back,
         w: st.wider,
@@ -383,13 +394,21 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
         a: () => askHere(),
         h: () => st.setAuto(!st.auto),
         t: () => st.setFine(!st.fine),
-        i: () => useSheet.getState().set({ sideOpen: !useSheet.getState().sideOpen }),
+        i: () => sheet.set({ sideOpen: !sheet.sideOpen }),
+        // The stream table and a comparison open on the sheet, as their buttons beside the stage do.
+        s: () => sheet.set({ drawer: 'streams' }),
+        c: () => (sheet.compare ? void sheet.exitCompare() : sheet.set({ drawer: 'runs', choosing: true })),
       };
+      const lens = LENSES[Number(key) - 1]?.label;
+      const other = lens ? `The ${lens} lens` : ON_SHEET[key];
+      if (other && !does[key]) does[key] = () => useScale.setState({ landed: `${other} (${key.toUpperCase()}) is for the sheet. Esc goes back to it.` });
       if (arrow) {
         if (!onGlass) return;
         slide((arrow[0] * c.w) / 10, (arrow[1] * c.h) / 10);
-      } else if (does[e.key]) does[e.key]();
-      else return;
+      } else if (does[key]) {
+        // A held key goes one step. What magnifies goes on while the key is down.
+        if (!e.repeat || '+=-'.includes(key)) does[key]();
+      } else return;
       glass.current?.removeAttribute('data-by');
       e.preventDefault();
     };
@@ -498,19 +517,19 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
           </div>
 
           {metric && s.auto && near && <Out f={nearOf(stop, { x: shown.cam.cx, y: shown.cam.cy }) ?? focusOf(stop)} at={place} clear={clear} next={near} small={s.cam.span < homeOf(stop).span * 0.7} go={s.closer} />}
-          <Title stop={stop} span={metric && shown.span ? broad(shown.span) : null} zoom={shown.flat.zoom} plant={plantName(sheet.title)} of={of} width={w - (thin ? 30 : tight ? 236 : 424)} foot={w - (thin ? 30 : 190)}>
-            {thin && <div className="mt-1.5 -mx-1 flex flex-col items-start gap-1.5">{ways}</div>}
+          <Title stop={stop} span={metric && shown.span ? broad(shown.span) : null} zoom={shown.flat.zoom} plant={plantName(sheet.title)} of={of} slim={slim} width={w - (slim ? 30 : tight ? 236 : 424)} foot={w - (slim ? 30 : 190)}>
+            {slim && <div className={cx('mt-1.5 -mx-1 flex gap-1.5', thin ? 'flex-col items-start' : 'items-center')}>{ways}</div>}
           </Title>
-          {!thin && <div className="absolute top-3.5 right-4 z-[3] flex flex-col items-end gap-1.5">{ways}</div>}
+          {!slim && <div className="absolute top-3.5 right-4 z-[3] flex flex-col items-end gap-1.5">{ways}</div>}
           {s.loading && <OnItsWay className="absolute z-[4] top-[58px] left-1/2 -translate-x-1/2" />}
-          {(s.landed || s.problem) && (
+          {((s.landed && !slim) || s.problem) && (
             <p
               className="absolute z-[3] of-float px-3 py-1.5 text-[13px] leading-[18px]"
               // Beside the detail switch where that row has the room, else a row lower, to the right of the pinned value.
               style={
                 w - 484 >= 240
                   ? { right: 172, top: 58, maxWidth: Math.min(360, w - 484) }
-                  : { right: 16, maxWidth: held && w >= ROW ? w - 430 : 360, top: thin || (held && w < ROW) ? top - 4 : 104 }
+                  : { right: 16, maxWidth: held && w >= ROW ? w - 430 : 360, top: slim || (held && w < ROW) ? top - 4 : 104 }
               }
               role="status"
             >
@@ -556,7 +575,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
             </div>
             <button type="button" className="sc-home shrink-0 pointer-events-auto" onClick={home} title={`${answer ? `Back to ${answer} on the sheet` : 'Back to the sheet'}, exactly as you left it (Esc)`} data-testid="scale-return">
               <ArrowLeftToLine size={17} aria-hidden className="shrink-0" />
-              <span className={cx('min-w-0', slim ? 'max-w-[84px]' : w < 670 ? 'max-w-[104px]' : 'max-w-[190px]')}>
+              <span className={cx('min-w-0', !slim && w < 670 ? 'max-w-[104px]' : 'max-w-[190px]')}>
                 {answer ? (
                   <>
                     <span className="block text-[12px] font-medium opacity-90">Return to</span>
@@ -597,10 +616,19 @@ function Out({ f, at, clear, next, small, go }: { f: { x: number; y: number } | 
 }
 
 /** Where this view comes from, what it is, whose record it is, and how much of it is in sight. */
-function Title({ stop, of, span, zoom, plant, width, foot, children }: { stop: ScaleStop; of: string | null; span: number | null; zoom: number; plant: string; width: number; foot: number; children?: ReactNode }) {
+function Title({ stop, of, span, zoom, plant, slim, width, foot, children }: { stop: ScaleStop; of: string | null; span: number | null; zoom: number; plant: string; slim: boolean; width: number; foot: number; children?: ReactNode }) {
   const ladder = useScale((s) => s.ladder)!;
   const go = useScale((s) => s.to);
   const close = useScale((s) => s.close);
+  const landed = useScale((s) => s.landed);
+  // The run stands by the name of what it is a record of: the thing drawn, or the plant a general view was opened from.
+  const runId = useSheet((s) => s.sheet?.runId);
+  const run = runId && (
+    <span className="font-num text-[12px] leading-[16px] font-normal tracking-normal text-ink-soft whitespace-nowrap shrink-0" data-testid="scale-run">
+      {runWords(runId)}
+    </span>
+  );
+  const ours = stop.standing === 'record';
   // The panel beside the glass names the source whole.
   const told = useSheet((s) => s.sideOpen && s.side === 'inspector');
   const chain: ScaleStop[] = [];
@@ -610,6 +638,12 @@ function Title({ stop, of, span, zoom, plant, width, foot, children }: { stop: S
     chain.unshift(up);
     p = up.parent;
   }
+  // The ruler has every view on the way; the line keeps to those nearest this one that it has the room for.
+  const far = (names: string[]) => names.reduce((n, x) => n + Math.min(170, wide(x, 12.5)) + 20, 12);
+  const first = [plant, ...(run && !ours ? [runWords(runId)] : []), ...(of && !chain.some((x) => x.label === of) ? [of] : [])];
+  let kept = Math.min(chain.length, chain.length > 2 ? 1 : 2);
+  while (kept > 0 && far([...first, ...(kept < chain.length ? ['…'] : []), ...chain.slice(chain.length - kept).map((x) => x.label)]) > width - 20) kept -= 1;
+  const passed = chain.slice(0, chain.length - kept);
   const crumb = 'inline-flex items-center min-h-[24px] min-w-0 max-w-[170px] text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2';
   return (
     <div className="absolute z-[3] top-2 pointer-events-none" style={{ left: RULER + 14, maxWidth: Math.max(200, foot) }}>
@@ -618,22 +652,22 @@ function Title({ stop, of, span, zoom, plant, width, foot, children }: { stop: S
           <button type="button" className={crumb} onClick={close} title={`${plant}: back to the sheet as you left it`}>
             <span className="truncate">{plant || 'The sheet'}</span>
           </button>
+          {!ours && run}
           {of && !chain.some((c) => c.label === of) && (
             <>
               <ChevronRight size={12} className="opacity-50 shrink-0" aria-hidden />
               <span className="truncate max-w-[170px]">{of}</span>
             </>
           )}
-          {/* The ruler has every view on the way; the line keeps to the one this view stands in. */}
-          {chain.length > 2 && (
+          {passed.length > 0 && (
             <>
               <ChevronRight size={12} className="opacity-50 shrink-0" aria-hidden />
-              <span className="text-ink-soft" title={chain.slice(0, -1).map((c) => c.label).join(', ')}>
+              <span className="text-ink-soft" title={passed.map((c) => c.label).join(', ')}>
                 …
               </span>
             </>
           )}
-          {(chain.length > 2 ? chain.slice(-1) : chain).map((c) => (
+          {chain.slice(passed.length).map((c) => (
             <span key={c.id} className="contents">
               <ChevronRight size={12} className="opacity-50 shrink-0" aria-hidden />
               <button type="button" className={crumb} onClick={() => go(c.id)}>
@@ -643,15 +677,25 @@ function Title({ stop, of, span, zoom, plant, width, foot, children }: { stop: S
           ))}
           <ChevronRight size={12} className="opacity-50 shrink-0" aria-hidden />
         </nav>
-        <h1 className="text-[21px] leading-[27px] font-semibold tracking-[-0.01em] truncate" style={{ maxWidth: Math.max(150, width - 20) }} title={stop.label} data-testid="scale-title">
-          {stop.label}
-        </h1>
+        <div className="flex items-baseline gap-2" style={{ maxWidth: Math.max(150, width - 20) }}>
+          <h1 className="min-w-0 text-[21px] leading-[27px] font-semibold tracking-[-0.01em] truncate" title={stop.label} data-testid="scale-title">
+            {stop.label}
+          </h1>
+          {ours && run}
+        </div>
         <div className="flex flex-wrap items-center gap-x-2 text-[12.5px] leading-[18px] mt-0.5 whitespace-nowrap">
           <span className="sc-chip" data-standing={stop.standing} data-testid="scale-standing">
             {standingOf(stop)}
           </span>
-          <span className="font-num text-[12px] shrink-0">{span !== null ? across(span) : `Schematic, no length${zoom < 0.995 || zoom > 1.005 ? `, magnified ${zoom.toFixed(1)} times` : ''}`}</span>
-          {!told && <Source stop={stop} />}
+          {/* The width stands by the glass's own buttons too, which is enough where a line is short. */}
+          {slim && landed ? (
+            <span className="whitespace-normal" role="status">{landed}</span>
+          ) : span === null ? (
+            <span className="font-num text-[12px] shrink-0">{`Schematic, no length${zoom < 0.995 || zoom > 1.005 ? `, magnified ${zoom.toFixed(1)} times` : ''}`}</span>
+          ) : (
+            !slim && <span className="font-num text-[12px] shrink-0">{across(span)}</span>
+          )}
+          {!told && !(ours && runId) && <Source stop={stop} />}
         </div>
         {children}
       </div>
@@ -659,10 +703,8 @@ function Title({ stop, of, span, zoom, plant, width, foot, children }: { stop: S
   );
 }
 
-/** A run is named short, as the rest of the sheet names it: its whole id would be cut off here. */
 function Source({ stop }: { stop: ScaleStop }) {
-  const runId = useSheet((s) => s.sheet?.runId);
-  const words = <span className="truncate">{stop.standing === 'record' && runId ? runWords(runId) : stop.source}</span>;
+  const words = <span className="truncate">{stop.source}</span>;
   return stop.sourceUrl ? (
     <a className="inline-flex items-center gap-1 min-w-0 max-w-[260px] text-ink-soft underline decoration-dotted underline-offset-2 hover:text-ink" href={stop.sourceUrl} target="_blank" rel="noreferrer" title={stop.source}>
       {words}

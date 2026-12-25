@@ -54,7 +54,7 @@ export function MoleculeWorld(p: Metric) {
       ) : (
         <Words x={(l + r) / 2} y={(t + b) / 2} anchor="middle">No structure is known</Words>
       )}
-      <Dim g={g} dir="h" a={l} b={r} at={Math.min(b + 40, g.b - 78)} edge={b < g.b - 90 ? [b, b] : null} first={metric(edge)} second="edge of its cube" name={feature?.label ?? 'Edge of the cube'} on={p.picked === key} pick={() => p.pick(key)} />
+      <Dim g={g} dir="h" a={l} b={r} at={Math.min(b + 40, g.b - 38)} edge={b < g.b - 50 ? [b, b] : null} first={metric(edge)} second="edge of its cube" name={feature?.label ?? 'Edge of the cube'} on={p.picked === key} pick={() => p.pick(key)} />
       <FootNote g={g} lines={captions(c)} />
     </g>
   );

@@ -9,6 +9,9 @@ import type { Metric } from '../types';
 /** Pixels drawn past the glass on every side, so a clipped edge and its line stay out of sight. */
 const OVER = 48;
 
+/** The strip under the clear glass where a drawing to scale says how it is drawn, as tall as two lines, in pixels. */
+export const STRIP = 40;
+
 export interface Glass {
   w: number;
   h: number;

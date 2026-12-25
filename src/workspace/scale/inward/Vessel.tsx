@@ -362,7 +362,7 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
   /** A height on the shell for a leader: its own when that is on the glass, else a place on the clear glass. */
   const hold = (share: number, glass: number): number | null => {
     const y = yb + (yt - yb) * share;
-    if (y > g.t + 14 && y < g.b - 40) return y;
+    if (y > g.t + 14 && y < g.b - 4) return y;
     const held = g.t + (g.b - g.t) * glass;
     return yt < held && yb > held ? held : null;
   };
@@ -392,7 +392,7 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
             {material && <MetalName g={g} x={g.l + (g.r - g.l) * 0.6} y={(cutAt.a + cutAt.b) / 2} name={material} t={t} />}
           </>
         )}
-        {named && <Words x={(xl + xr) / 2} y={Math.min(g.Y(0) + 24, g.b - 50)} anchor="middle" strong>{b.label}</Words>}
+        {named && <Words x={(xl + xr) / 2} y={Math.min(g.Y(0) + 24, g.b - 10)} anchor="middle" strong>{b.label}</Words>}
       </g>
     );
   }
@@ -418,15 +418,15 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
   const highest = s.trays[s.trays.length - 1];
 
   // What stands in the column of words beside the shell, each at the height it speaks of until two would touch.
-  const seen = (y: number) => y > g.t && y < g.b - 30;
-  const middleOf = (a: number, b2: number) => (Math.max(Math.min(a, b2), g.t) + Math.min(Math.max(a, b2), g.b - 30)) / 2;
+  const seen = (y: number) => y > g.t && y < g.b;
+  const middleOf = (a: number, b2: number) => (Math.max(Math.min(a, b2), g.t) + Math.min(Math.max(a, b2), g.b)) / 2;
   const top = ends && stacked && b.above ? middleOf(yt, g.Y(s.up + highest)) : null;
   const foot = ends && stacked && b.below ? middleOf(yb, g.Y(s.up + lowest)) : null;
   const mid = stacked && b.spacing && pair > 0 ? between(pair) : null;
   const wallAt = wall && !cut.solid && !small ? hold(0.27, 0.72) : null;
   const stageAt = !cut.hatched && !small && b.stages && roomRight ? hold(0.73, 0.2) : null;
   const rows = ([['top', top], ['stage', stageAt], ['mid', mid], ['wall', wallAt], ['foot', foot]] as [string, number | null][]).filter((r): r is [string, number] => r[1] !== null && seen(r[1]));
-  const at = new Map(spread(rows.map((r) => r[1] - (r[0] === 'stage' || r[0] === 'wall' ? 16 : 0)), 42, g.t + 20, g.b - 58).map((y, i) => [rows[i][0], y]));
+  const at = new Map(spread(rows.map((r) => r[1] - (r[0] === 'stage' || r[0] === 'wall' ? 16 : 0)), 42, g.t + 20, g.b - 18).map((y, i) => [rows[i][0], y]));
   const col = (id: string) => (roomRight ? { x: xr + ELBOW + 12, y: at.get(id)! } : undefined);
   return (
     <g>
@@ -476,7 +476,7 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
           {material && cutAt.a < g.r - 40 && cutAt.b > g.l + 40 && <MetalName g={g} x={(Math.max(cutAt.a, g.l) + Math.min(cutAt.b, g.r)) / 2} y={g.t + (g.b - g.t) * 0.76} name={material} t={Math.min(cutAt.b, g.r) - Math.max(cutAt.a, g.l)} upright />}
         </>
       )}
-      {named && !small && <Words x={(xl + xr) / 2} y={Math.min(g.Y(0) + 24, g.b - 50)} anchor="middle" strong size={13}>{b.label}</Words>}
+      {named && !small && <Words x={(xl + xr) / 2} y={Math.min(g.Y(0) + 24, g.b - 10)} anchor="middle" strong size={13}>{b.label}</Words>}
     </g>
   );
 }
