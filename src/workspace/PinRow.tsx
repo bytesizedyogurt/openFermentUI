@@ -9,6 +9,7 @@ import type { Pin } from '@/lib/projectState';
 import type { FlowsheetSheet } from '@/lib/sheet';
 import { newerRun, runWords } from './held';
 import { readingOf, reopen, scopeOf, whereWords } from './keepPin';
+import { titleOfId } from './runNames';
 import { useSheet } from './state';
 
 const KIND = (p: Pin) => (p.kind === 'view' ? 'View' : p.turnId ? 'Answer' : p.compareTo ? 'Comparison' : p.probe ? 'Relation' : p.trace ? 'Value' : p.excerpt ? 'Passage' : 'Place');
@@ -31,7 +32,10 @@ export function PinRow({ p, sheet, title, gone, day, source, onRemove }: {
   const away = gone || lost;
   const newer = away ? null : newerRun(runs, p.runId);
   const reading = readingOf(p, sheet, units);
-  const of = p.runId ? runWords(p.runId) : (title ?? 'an imported record');
+  // The two runs of a comparison are named in its title, so their ids are enough here.
+  const pair = p.compareTo ? [p.flowsheetId, p.compareTo].map((id) => runs?.find((r) => r.sff?.recordId === id)?.id.slice(0, 6)) : [];
+  const named = useSheet((s) => titleOfId(p.runId, s));
+  const of = pair[0] && pair[1] ? `runs ${pair[0]} and ${pair[1]}` : p.runId ? `${runWords(p.runId)}${named ? `, ${named}` : ''}` : (title ?? 'an imported record');
   const what = (
     <>
       <span className="block text-[13.5px] leading-[18px] font-medium break-words">

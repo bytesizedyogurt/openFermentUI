@@ -660,7 +660,7 @@ def _upstream(read: Read, asked: Asked, at: Resolved, tie: Tie, walk: Walk, on: 
     if asked.params and not asked.whole:
         first = _input_words(read, asked.params[0]) + " "
     elif asked.whole and asked.params:
-        first = f"The run read {len(asked.params)} input{'s' if len(asked.params) != 1 else ''} of {asked.said}. "
+        first = f"The run's parameter list holds {len(asked.params)} input{'s' if len(asked.params) != 1 else ''} of {asked.said}. "
     if tie.way:
         what = f"{on} rests on {_listed(solved)}, which the simulator solved with the whole plant." if solved else f"the simulator solved {on} with the whole plant."
         words = f"{first}It stands upstream, and {what} So it went into that solution. No relation in the record carries it through to this value, and the size of its part is open."
@@ -930,7 +930,7 @@ def _listing(groups: list[Group], told: Beside) -> list[InfluenceRun]:
 def _row(read: Read, key: str, r: Sibling, gave: tuple[Any, str]) -> InfluenceRun:
     value, unit = _held_at(read, r, key)
     plain = f"{read.run.plant}{f', {read.run.configuration}' if read.run and read.run.configuration else ''}"  # type: ignore[union-attr]
-    return InfluenceRun(runId=r.id, recordId=r.record, title=r.title or (f"{plain}, as the package sets it" if r.as_built else f"{plain}, run {r.id[:8]}"),
+    return InfluenceRun(runId=r.id, recordId=r.record, title=r.title or (f"{plain}, as the package sets it" if r.as_built else f"{plain}, run {r.id[:6]}"),
                         setTo=InfluenceQuantity(value=value, unit=unit), gave=InfluenceQuantity(value=gave[0], unit=gave[1]))
 
 
@@ -943,9 +943,9 @@ def _left_out(read: Read, runs: list[Sibling], keys: list[str], mine: str) -> st
     if not bad:
         return out
     if len(bad) == 1:
-        return f"{out} Run {bad[0].id[:8]} is left out: {bad[0].impossible}"
+        return f"{out} Run {bad[0].id[:6]} is left out: {bad[0].impossible}"
     held = list(dict.fromkeys(str(r.impossible) for r in bad))
-    return f"{out} {len(bad)} runs are left out ({_listed([r.id[:8] for r in bad[:4]])}{', and more' if len(bad) > 4 else ''}): {' '.join(held[:3])}"
+    return f"{out} {len(bad)} runs are left out ({_listed([r.id[:6] for r in bad[:4]])}{', and more' if len(bad) > 4 else ''}): {' '.join(held[:3])}"
 
 
 def _demonstrated(read: Read, asked: Asked, at: Resolved, on: str, every_run: list[Sibling], project_id: str) -> Shown:
@@ -1077,14 +1077,14 @@ def _shown(read: Read, got: Together, at: Resolved, on: str, mine: str, apart_wo
         words += " That is less than one part in a hundred thousand, which the input or the solver's own tolerance could leave, so the effect is open."
     if beside.mixed:
         first = pair.anchor if pair.anchor.as_built else beside.run
-        words += f" One of the two ({first.id[:8]}) set nothing, so it was read as the package built the plant, and the other was solved again."
+        words += f" One of the two ({first.id[:6]}) set nothing, so it was read as the package built the plant, and the other was solved again."
         if not held_still:
             words += f" Solving again can move a value by itself, by any amount, so the pair does not show what {name} did."
     elif built is not None or pair.instead is not None:
-        who = "This run" if pair.instead is not None or built is not None and built.id == mine else f"Run {built.id[:8]}"  # type: ignore[union-attr]
+        who = "This run" if pair.instead is not None or built is not None and built.id == mine else f"Run {built.id[:6]}"  # type: ignore[union-attr]
         words += f" {who} set nothing, so it was read as the package built the plant. Solving again can move a value by itself, so {'it' if who != 'This run' else 'this run'} stands in no pair here."
         if pair.instead is not None:
-            words += f" Run {pair.instead.id[:8]} holds the same inputs and was solved again."
+            words += f" Run {pair.instead.id[:6]} holds the same inputs and was solved again."
     if n > MAX_PAIRS:
         words += f" {MAX_PAIRS} of them are listed."
     if got.unread:
@@ -1141,7 +1141,7 @@ def _held(read: Read, at: Resolved, runs: list[Sibling], project_id: str) -> tup
         if got is None:
             continue
         if _apart(got[0], at.value) > STILL:
-            return "unknown", f"{first} {works}: run {r.id[:8]} left it alone and has {tell(*got)}. What stands behind it is open."
+            return "unknown", f"{first} {works}: run {r.id[:6]} left it alone and has {tell(*got)}. What stands behind it is open."
         same += 1
     if same:
         return "no", f"{first} It is an input that holds: {same} run{'s' if same != 1 else ''} of this project left it alone, solved the plant again and read the same value."
@@ -1182,7 +1182,7 @@ def _missing(read: Read, asked: Asked, on: str, tie: Tie, shown: Shown, built: b
     keys = [k for k in asked.params if read.settable(k)]
     if shown.alone is not None and shown.key:
         tried = tell(shown.alone.setTo.value, shown.alone.setTo.unit)
-        return f"One more run that sets {_param_named(read, shown.key)}, and nothing else, to a value other than {tried}, to stand beside run {shown.alone.runId[:8]}. {ALONE}"
+        return f"One more run that sets {_param_named(read, shown.key)}, and nothing else, to a value other than {tried}, to stand beside run {shown.alone.runId[:6]}. {ALONE}"
     if shown.open and shown.key:
         return f"Two runs with {_param_named(read, shown.key)} further apart, each with this run's other inputs."
     if keys and not asked.whole:

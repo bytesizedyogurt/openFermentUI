@@ -11,6 +11,7 @@ import { valueAt } from './bits';
 import { differenceOf } from './compare';
 import { inUnits, sentences, showChange, showValue, unsaid, words } from './format';
 import { owned } from './held';
+import { titleOfId } from './runNames';
 import { exists, useSheet } from './state';
 
 /** Answers by record and pair. A record never changes, and a later run can add a comparison, so an answer is read again after a while. */
@@ -214,8 +215,8 @@ function Runs({ list, held, recordId, on }: { list: InfluenceRun[]; held: boolea
           const row = (
             <>
               <span className="min-w-0">
-                <span className="block truncate" title={r.title}>
-                  <span className="font-num">{r.runId.slice(0, 6)}</span> <span className="text-ink-soft">{r.recordId === recordId ? 'the run on this sheet' : r.title}</span>
+                <span className="block truncate" title={titleOfId(r.runId) ?? r.title}>
+                  <span className="font-num">{r.runId.slice(0, 6)}</span> <span className="text-ink-soft">{r.recordId === recordId ? 'the run on this sheet' : (titleOfId(r.runId) ?? r.title)}</span>
                 </span>
                 <span className="block text-ink-soft">
                   set to <span className="font-num text-ink">{say(r.setTo)}</span>, gave <span className="font-num text-ink">{say(r.gave, on.ref)}</span>

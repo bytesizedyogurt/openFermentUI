@@ -12,11 +12,12 @@ import { day } from './Chrome';
 import { phaseWords, plural } from './format';
 import { runWords, useHeld } from './held';
 import { keepHeld, keepNow, whereWords } from './keepPin';
-import { inputName, inputWords } from './inputs';
+import { inputName } from './inputs';
 import { useReturnedFocus } from './keepFocus';
 import { parameterTarget, toneOf } from './lens';
 import { PinRow } from './PinRow';
-import { SET_BY, runName, useSheet, type SheetState, type Table } from './state';
+import { givenTo, holding, plantOf, setWords, titleOfRun, titleOnSheet } from './runNames';
+import { runName, useSheet, type Table } from './state';
 
 function Left({ title, children, action, testid }: { title: string; children: ReactNode; action?: ReactNode; testid: string }) {
   const set = useSheet((s) => s.set);
@@ -38,22 +39,16 @@ function Left({ title, children, action, testid }: { title: string; children: Re
 
 // ── Runs and records ─────────────────────────────────────────────────
 
-/** What somebody set for a run, each input by its name on the open sheet when that is the same plant; null for a run on the package's own. */
-function setIn(run: EngineRun, { sheet, report, units }: SheetState): string | null {
-  const set = run.inputs.filter((i) => i.quantity.origin && SET_BY.has(i.quantity.origin.kind));
-  const name = (key: string) => {
-    const spec = sheet && sheet.plant === run.plant ? report?.parameters?.specs.find((p) => p.key === key) : undefined;
-    return spec ? inputName(key, spec.label, sheet!) : key.replace(/^(unit|stream|rxn)\./, '').replace(/[._]/g, ' ');
-  };
-  const of = ({ name: key, quantity: q }: (typeof set)[number]) => `${name(key)} ${inputWords(q.value, { key, unit: q.unit ?? '' }, units).replace(/ /g, '\u00a0')}`;
-  return set.length ? `${set.slice(0, 2).map(of).join(', ')}${set.length > 2 ? ` and ${set.length - 2} more` : ''}` : null;
-}
-
 function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
   const s = useSheet();
   const id = run.sff?.recordId;
   const draft = s.drafts[run.id];
-  const set = setIn(run, s);
+  const title = titleOfRun(run, s);
+  const set = setWords(run, s);
+  // The same values solved twice are two runs of one name: the later says which holds them already.
+  const twin = set ? holding(givenTo(run), s.runs, { but: run.id }) : null;
+  const plant = plantOf(run, s);
+  const more = [plant, set && set.replace(/\u00a0/g, ' ') !== title.replace(/\u00a0/g, ' ') && `Set: ${set}`, twin && twin.at < run.at && `The same values as run ${twin.id.slice(0, 6)}`].filter(Boolean);
   // The pair this run was last set beside, when that baseline is still here to go back to.
   const against = id ? s.compared[id] : undefined;
   const base = against && s.runs?.find((r) => r.sff?.recordId === against);
@@ -62,12 +57,17 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
   return (
     <li className={cx('rounded-lg border px-3 py-2', on ? 'border-ink/60 bg-surface-0' : 'border-line')} data-testid="run-row" data-run={run.id}>
       <button type="button" className="block w-full text-left disabled:cursor-default" disabled={!id || (s.choosing && on)} onClick={() => id && (s.choosing && s.recordId ? void s.startCompare(s.recordId, id) : void s.open(id))}>
-        <span className="block text-[13.5px] leading-[18px] font-medium break-words">{titleOf(s, run)}</span>
+        <span className="block text-[13.5px] leading-[18px] font-medium break-words">{title}</span>
         <span className="block text-[12px] leading-[17px] text-ink-soft">
           <span className="font-num">{run.id.slice(0, 6)}</span>, {day(run.at)}
           {run.by && `, ${run.by}`}
         </span>
-        {!run.refused && run.engine === 'biosteam' && <span className="block text-[12px] leading-[17px] text-ink-soft break-words">{set ? `Set: ${set}` : 'Nothing set: the package’s own inputs'}</span>}
+        {!run.refused &&
+          more.map((w) => (
+            <span key={String(w)} className="block text-[12px] leading-[17px] text-ink-soft break-words">
+              {w}
+            </span>
+          ))}
         {run.refused && <span className="block text-[12px] leading-[17px] text-signal-warn mt-0.5 break-words">Did not finish: {run.refused}</span>}
         {!run.refused && !id && <span className="block text-[12px] text-ink-soft mt-0.5">Wrote no drawing.</span>}
       </button>
@@ -79,7 +79,7 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
           </button>
         )}
         {again && (
-          <button type="button" className={link} onClick={() => void s.startCompare(against!, id!)} title={`Beside ${titleOf(s, base)}`} data-testid="compare-again">
+          <button type="button" className={link} onClick={() => void s.startCompare(against!, id!)} title={`Beside ${titleOfRun(base, s)}`} data-testid="compare-again">
             <ArrowLeftRight size={11} aria-hidden /> Compare with {base.id.slice(0, 6)} again
           </button>
         )}
@@ -98,13 +98,11 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
   );
 }
 
-const titleOf = (s: SheetState, r: EngineRun) => s.scenarios?.find((x) => x.id === r.scenarioId)?.title ?? s.records?.find((x) => x.id === r.sff?.recordId)?.title ?? r.plant;
-
 export function RunsDrawer() {
   const s = useSheet();
   const [find, setFind] = useState('');
   const q = find.trim().toLowerCase();
-  const runs = (s.runs ?? []).filter((r) => !q || `${titleOf(s, r)} ${r.plant} ${r.configuration ?? ''} ${r.by} ${r.id}`.toLowerCase().includes(q));
+  const runs = (s.runs ?? []).filter((r) => !q || `${titleOfRun(r, s)} ${r.plant} ${r.configuration ?? ''} ${r.by} ${r.id}`.toLowerCase().includes(q));
   const others = (s.records ?? []).filter((r) => r.origin !== 'run' && (!q || `${r.title} ${r.source}`.toLowerCase().includes(q)));
   const here = s.compare ? [s.compare.base.recordId, s.compare.other.recordId] : [s.recordId];
   // A comparison reads best inside one plant, so its runs come first; a run with no drawing has nothing to lay beside.
@@ -119,7 +117,7 @@ export function RunsDrawer() {
     <Left key={s.choosing ? 'choose' : 'open'} title={s.choosing ? 'Compare with…' : 'Runs'} testid="runs-drawer">
       {s.choosing && s.sheet && (
         <p className="text-[13px] leading-[19px] text-ink-soft mb-2">
-          The baseline is {runName(s.sheet.runId)}, {s.sheet.scenarioTitle ?? s.sheet.title}. Choose the alternative.
+          The baseline is {runName(s.sheet.runId)}, {titleOnSheet(s.sheet, s)}. Choose the alternative.
         </p>
       )}
       <input className="input w-full mb-2" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find by name, plant or person" aria-label="Find a run" />

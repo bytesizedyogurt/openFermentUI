@@ -3926,6 +3926,31 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 }
 
 {
+  // One name for a run, wherever it is named: the scenario's, or what stands behind it where no scenario made it.
+  const { givenTo, holding, plantOf, setWords, titleOfId, titleOfRun, titleOnSheet } = await import('../src/workspace/runNames');
+  type Known = Parameters<typeof titleOfRun>[1] & object;
+  type Run = Parameters<typeof titleOfRun>[0];
+  const given = (name: string, value: number, kind = 'person-assumption', unit = 'K') => ({ name, quantity: { value, unit, origin: { kind } } });
+  const run = (id: string, inputs: object[] = [], more: object = {}) =>
+    ({ id, engine: 'biosteam', plant: 'one', configuration: null, status: 'done', at: `2026-01-0${id}T00:00:00Z`, by: 'A person', scenarioId: null, inputs: [given('basis', 1, 'convention'), ...inputs], sff: { recordId: `run-${id}` }, ...more }) as unknown as Run;
+  const [own, named, again, unnamed, other] = [run('1'), run('2', [given('unit.E1.T', 320)], { scenarioId: 's' }), run('3', [given('unit.E1.T', 320)], { scenarioId: 's' }), run('4', [given('unit.E1.T', 300)]), run('5', [], { plant: 'two' })];
+  const known = (runs: Run[]) => ({ runs, scenarios: [{ id: 's', title: 'A warmer outlet' }], records: [{ id: 'run-5', title: 'Another plant (made for a test): with words' }], sheet: null, report: null, units: 'plant' }) as unknown as Known;
+  const all = known([own, named, again, unnamed]);
+  const sheet = (runId: string | null, more: object = {}) => ({ runId, scenarioTitle: null, origin: runId ? 'run' : 'imported', title: 'A plant (with a long title)', ...more }) as unknown as Parameters<typeof titleOnSheet>[0];
+  check(
+    'a run has one name on its sheet, in a list and by its id alone',
+    titleOfRun(own, all) === 'Package’s own run' && titleOnSheet(sheet('1'), all) === titleOfRun(own, all) && titleOfId('1', all) === titleOfRun(own, all) && titleOfRun(named, all) === 'A warmer outlet' && titleOnSheet(sheet('2', { scenarioTitle: 'A warmer outlet' }), all) === titleOfId('2', all) && titleOnSheet(sheet(null), all) === 'Imported file' && titleOfId('9', all) === null,
+  );
+  check('a run somebody set values for outside a scenario is named by them, on its sheet too', titleOfRun(unnamed, all) === setWords(unnamed, all) && /^E1 T 26/.test(titleOfRun(unnamed, all)) && titleOnSheet(sheet('4'), all) === titleOfRun(unnamed, all), titleOfRun(unnamed, all));
+  check('the plant is said beside a run where the project has run more than one', plantOf(own, all) === null && plantOf(other, known([own, other])) === 'Another plant' && plantOf(own, known([own, other])) === 'one');
+  const draft = (value: number, unit = 'K') => ({ plant: 'one', configuration: null, set: [{ key: 'unit.E1.T', value, unit }] });
+  check(
+    'values solved already are known by the first run that holds them, in one unit, and a value of the package’s own leaves an input as it was',
+    holding(givenTo(again), all.runs, { but: '3' })?.id === '2' && holding(draft(300), all.runs)?.id === '4' && holding(draft(300, 'degC'), all.runs) === null && holding(draft(301), all.runs) === null && holding(draft(280), all.runs, { own: () => 280 })?.id === '1' && holding({ ...draft(300), plant: 'two' }, all.runs) === null,
+  );
+}
+
+{
   // From far off, tags and readings take turns: none stands on another, and the unit in hand keeps its own.
   const { crowded } = await import('../src/workspace/place');
   type Q = Parameters<typeof crowded>;

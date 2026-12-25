@@ -384,7 +384,7 @@ def test_an_impossible_run_is_no_evidence_of_an_effect_and_the_words_name_it(wor
         return next(s for s in got.steps if s.kind == "demonstrated")
 
     step = shown(base)
-    assert step.standing == "yes" and f"Run {bad.id[:8]} is left out: D1 tray spacing is 0 mm" in step.words
+    assert step.standing == "yes" and f"Run {bad.id[:6]} is left out: D1 tray spacing is 0 mm" in step.words
     assert {r.runId for r in step.runs} == {base.id, tall.id}
     step = shown(bad)
     assert "This run is no evidence of an effect: D1 tray spacing is 0 mm" in step.words
@@ -394,7 +394,7 @@ def test_with_one_sound_run_and_an_impossible_one_nothing_is_demonstrated(worker
     base, bad = solve(gap=450), before(monkeypatch, gap=0)
     got = sheet.influence(base.sff.recordId, "unit:D1:input.tray_spacing", "unit:D1:result.Height", project_id=TEST_PROJECT)
     step = next(s for s in got.steps if s.kind == "demonstrated")
-    assert step.standing == "unknown" and f"Run {bad.id[:8]} is left out" in step.words
+    assert step.standing == "unknown" and f"Run {bad.id[:6]} is left out" in step.words
 
 
 # ── a comparison ────────────────────────────────────────────────────────

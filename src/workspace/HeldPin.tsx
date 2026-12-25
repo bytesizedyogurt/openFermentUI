@@ -11,6 +11,7 @@ import { inSight, type Insets } from './camera';
 import { goPlace, inSentence, movedOn, named, newerRun, otherEnd, relationOf, resultOn, runWords, toSheet, useHeld, type Held } from './held';
 import { Influence } from './InfluencePanel';
 import { keepHeld } from './keepPin';
+import { titleOfId } from './runNames';
 import { RULER } from './scale/Ruler';
 import { useScale } from './scale/store';
 import { scopeKey, useSheet, type SheetState } from './state';
@@ -84,6 +85,7 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
   const [problem, setProblem] = useState<string | null>(null);
   const moved = movedOn(s, held);
   const newer = newerRun(s.runs, held.runId);
+  const title = titleOfId(held.runId, s) ?? held.runTitle;
   const box = useRef<HTMLElement>(null);
   // On another run the card says whose result it is, and what the person is reading there stays in sight as well.
   const reading = other ?? (mine ? null : (s.value ?? s.sel));
@@ -110,8 +112,8 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
             </p>
           )}
         </div>
-        <p className="text-[12px] leading-[17px] text-ink-soft truncate" title={`${held.runTitle}, ${runWords(held.runId)}`} data-testid="held-run">
-          <span className="font-num text-ink">{runWords(held.runId)}</span>, {held.runTitle}
+        <p className="text-[12px] leading-[17px] text-ink-soft truncate" title={`${title}, ${runWords(held.runId)}`} data-testid="held-run">
+          <span className="font-num text-ink">{runWords(held.runId)}</span>, {title}
         </p>
         <div className="flex items-center gap-0.5 mt-0.5 -ml-2">
           <Do icon={<CornerUpLeft size={13} aria-hidden />} run={() => void giveBack()} off={moved ? null : 'You are where it was read'} says="Back to where it was read: the same view, lens and selection" id="held-return">
@@ -151,6 +153,7 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
 function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: string | null }) {
   const h = useHeld();
   const kept = useKept(held);
+  const title = useSheet((s) => titleOfId(held.runId, s)) ?? held.runTitle;
   const quiet = (words: string) => <span className="sr-only">{words}</span>;
   return (
     <section className="of-float !rounded-[8px] pointer-events-auto max-w-full !border-violet/50 overflow-hidden" aria-label={`Held: ${held.label}`} data-testid="held" data-record={held.recordId} data-here={mine}>
@@ -164,7 +167,7 @@ function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: 
             {held.reading}
           </span>
         )}
-        <span className="font-num text-[12px] text-ink-soft whitespace-nowrap max-[900px]:hidden" title={held.runTitle} data-testid="held-run">
+        <span className="font-num text-[12px] text-ink-soft whitespace-nowrap max-[900px]:hidden" title={title} data-testid="held-run">
           {runWords(held.runId)}
         </span>
         <span className="flex items-center shrink-0">

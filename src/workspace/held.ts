@@ -12,6 +12,7 @@ import { inSight } from './camera';
 import { midway, showValue, words } from './format';
 import { realRef } from './graph';
 import type { Box } from './layout';
+import { titleOnSheet } from './runNames';
 import { scopeKey, useSheet, type Comparison, type Drawer, type FlowBasis, type SheetState, type Side, type View } from './state';
 
 // ── a place, and going back to one ───────────────────────────────────
@@ -218,7 +219,7 @@ export const useHeld = create<HeldState>((set, get) => {
         project,
         recordId: sheet.recordId,
         runId: sheet.runId,
-        runTitle: sheet.scenarioTitle ?? sheet.title,
+        runTitle: titleOnSheet(sheet),
         ref: at,
         target: targetOf(at),
         label: pair ? `${named(sheet, pair.a)} and ${named(sheet, pair.b)}` : named(sheet, at),

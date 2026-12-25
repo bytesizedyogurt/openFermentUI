@@ -230,7 +230,7 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
           </Section>
         )}
         {sheet.runnable && free.length > 0 && (
-          <Section title="Try a change" id="try-a-change" count={free.length} open={!!s.editing && free.some((f) => f.key === s.editing)}>
+          <Section title="Inputs you can change" id="try-a-change" count={free.length} open={!!s.editing && free.some((f) => f.key === s.editing)}>
             <SettableList keys={free.map((f) => f.key)} />
           </Section>
         )}
@@ -408,7 +408,7 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
           })}
         </Section>
         {sheet.runnable && free.length > 0 && (
-          <Section title="Try a change" id="try-a-change" count={free.length} open={!!s.editing}>
+          <Section title="Inputs you can change" id="try-a-change" count={free.length} open={!!s.editing}>
             <SettableList keys={free.map((f) => f.key)} />
           </Section>
         )}

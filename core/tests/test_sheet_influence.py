@@ -257,7 +257,7 @@ def test_an_input_the_model_works_out_is_no_input_held(worker, monkeypatch):
     for one in (rid, moved):
         got = ask(one, "unit:X1", "unit:E2:input.T")
         assert got.verdict.standing == "connected" and got.steps[1].standing == "unknown" and "works it out as the plant is solved" in got.steps[1].words, one
-    assert other.id[:8] in ask(rid, "unit:X1", "unit:E2:input.T").steps[1].words
+    assert other.id[:6] in ask(rid, "unit:X1", "unit:E2:input.T").steps[1].words
     # and the run that has it so says where the number came from
     assert "the package starts from" in ask(moved, "unit:E2:input.T").steps[1].words
 
@@ -337,10 +337,10 @@ def test_a_run_read_as_built_beside_one_solved_again_shows_no_effect_however_far
     got = ask(rid, of)
     step = got.steps[2]
     assert step.standing == "unknown" and got.verdict.standing not in ("demonstrated", "excluded")
-    assert built.id[:8] in step.words and "as the package built the plant" in step.words
+    assert built.id[:6] in step.words and "as the package built the plant" in step.words
     assert [r.runId for r in step.runs] == [built.id, changed.id] and step.runs[1].change.value
     # the run that was solved again needs one more beside it, and its own value is no other one
-    assert got.missing.startswith("One more run") and changed.id[:8] in got.missing and "both solved again" in got.missing
+    assert got.missing.startswith("One more run") and changed.id[:6] in got.missing and "both solved again" in got.missing
 
 
 def test_two_runs_solved_again_settle_what_a_run_read_as_built_seems_to_show(worker, monkeypatch):
@@ -361,9 +361,9 @@ def test_a_run_solved_again_with_the_same_inputs_stands_for_the_one_read_as_buil
     for one in (rid, two, three):
         step = ask(one, "unit:E2:input.T").steps[2]
         assert step.standing == "yes" and {r.runId for r in step.runs} == {again.id, far.id}, one
-        assert "One pair of runs differs" in step.words and built.id[:8] not in step.words
+        assert "One pair of runs differs" in step.words and built.id[:6] not in step.words
     mine = ask(rid, "unit:E2:input.T").steps[2].words
-    assert "This run set nothing" in mine and f"Run {again.id[:8]} holds the same inputs and was solved again" in mine
+    assert "This run set nothing" in mine and f"Run {again.id[:6]} holds the same inputs and was solved again" in mine
 
 
 def handed_on(given: dict) -> dict:

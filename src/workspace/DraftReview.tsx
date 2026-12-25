@@ -77,7 +77,7 @@ function InputFinder() {
   );
   return (
     <div data-testid="input-finder">
-      <input className="input w-full" placeholder={`Find among ${all.length} inputs`} aria-label="Find an input" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="input w-full" placeholder={`Find among ${all.length} you can change`} aria-label="Find an input" value={q} onChange={(e) => setQ(e.target.value)} />
       {lead.length > 0 && (
         <div className="mt-3">
           <div className="of-label">{s.value && behind.size ? `${trace!.label} rests on` : `Inputs of ${lead[0].at!.split(':')[1]}`}</div>

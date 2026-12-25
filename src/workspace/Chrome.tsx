@@ -38,6 +38,7 @@ import { textScale, tooFar } from './camera';
 import type { CanvasHandle, Insets } from './Canvas';
 import { DraftLine } from './DraftLine';
 import { plural, showValue, words } from './format';
+import { titleOnSheet } from './runNames';
 import { realRef } from './graph';
 import { inSentence, named, toSheet } from './held';
 import { BASIS_WORDS, bases, lensesOf, type Key, type LensView } from './lens';
@@ -75,7 +76,7 @@ function drawnName(sheet: FlowsheetSheet, beside: FlowsheetSheet | null, scope: 
 }
 
 /** Whose numbers these are: the scenario's name, the package's own run, or the kind of file. */
-export const runName = (sheet: FlowsheetSheet): string => sheet.scenarioTitle ?? (sheet.runId ? 'Package’s own run' : sheet.origin === 'library' ? 'Library file' : 'Imported file');
+export const runName = (sheet: FlowsheetSheet): string => titleOnSheet(sheet);
 
 /** What the title is set out for: the width it has, whether it names a part of the plant, and whether the side panel covers the lenses. */
 interface TitleOn {

@@ -44,6 +44,7 @@ import { useAsking } from '@/workspace/asking';
 import { askAbout } from '@/workspace/bits';
 import { LENSES, day } from '@/workspace/Chrome';
 import { openLoop } from '@/workspace/LoopPanel';
+import { titleOfRun } from '@/workspace/runNames';
 import { useScale } from '@/workspace/scale/store';
 import { useSheet } from '@/workspace/state';
 import { goSheet, useOnSheet } from './Shell';
@@ -122,7 +123,6 @@ export function CommandPalette() {
   const sheet = useSheet((s) => s.sheet);
   const report = useSheet((s) => s.report);
   const runs = useSheet((s) => s.runs);
-  const sheetRecords = useSheet((s) => s.records);
   const sheetScenarios = useSheet((s) => s.scenarios);
   const sheetProject = useSheet((s) => s.project);
   const beside = useOnSheet() && !!sheet;
@@ -157,7 +157,7 @@ export function CommandPalette() {
       ...sheet.streams.map((x): Item => ({ id: `st-${x.key}`, group: 'Sheet', label: `Stream ${streamName(x)}`, hint: `${x.from ?? 'outside'} → ${x.to ?? 'outside'}`, aliases: [x.id ?? '', x.name ?? ''].filter(Boolean), icon: GitBranch, run: go(streamRef(x.key)) })),
       ...sheet.areas.map((a): Item => ({ id: `ar-${a.id}`, group: 'Sheet', label: a.label, hint: `${a.unitIds.length} units: ${a.leading.join(', ')}`, icon: SheetIcon, run: () => goSheet(() => s().goScope({ area: a.id, grouped: s().scope.grouped }, { sel: null, frame: 'fit' })) })),
       ...sheet.loops.map((l): Item => ({ id: `lo-${l.id}`, group: 'Sheet', label: l.label, hint: `${l.kind} utility, ${l.users.length} units`, aliases: ['utility', 'utilities'], icon: Droplets, run: () => goSheet(() => openLoop(l)) })),
-      ...(runs ?? []).flatMap((r): Item[] => (r.sff ? [{ id: `run-${r.id}`, group: 'Sheet', label: sheetScenarios?.find((x) => x.id === r.scenarioId)?.title ?? sheetRecords?.find((x) => x.id === r.sff!.recordId)?.title ?? r.plant, hint: `run ${r.id.slice(0, 6)}, ${day(r.at)}`, aliases: [r.id], icon: LineChart, run: () => goSheet(() => void s().open(r.sff!.recordId)) }] : [])),
+      ...(runs ?? []).flatMap((r): Item[] => (r.sff ? [{ id: `run-${r.id}`, group: 'Sheet', label: titleOfRun(r), hint: `run ${r.id.slice(0, 6)}, ${day(r.at)}`, aliases: [r.id], icon: LineChart, run: () => goSheet(() => void s().open(r.sff!.recordId)) }] : [])),
       command('probe', Spline, 'Probe: how are two things related?', 'P', () => s().setTool('probe'), ['related', 'relationship', 'between']),
       command('compare', GitCompareArrows, 'Compare with another run', 'C', () => s().set({ drawer: 'runs', choosing: true })),
       ...(sheet.runnable ? [command('draft', Plus, 'New scenario from this run', 'propose changes, then run', () => s().set({ reviewing: true, sideOpen: true, side: 'inspector' }), ['change', 'draft', 'what if'])] : []),
@@ -171,7 +171,7 @@ export function CommandPalette() {
       command('whole', Maximize, 'Whole plant', 'fit the drawing', () => s().goScope({ area: null, grouped: s().scope.grouped }, { sel: null, frame: 'fit' }), ['overview', 'zoom out']),
       ...LENSES.filter((l) => !away[l.id]).map((l) => command(`lens-${l.id}`, l.icon, `Show ${l.label.toLowerCase()}`, `lens, ${LENSES.indexOf(l) + 1}`, () => s().set({ lens: l.id }))),
     ];
-  }, [sheet, report, runs, sheetRecords, sheetScenarios, project, sheetProject]);
+  }, [sheet, report, runs, sheetScenarios, project, sheetProject]);
 
   const { items } = useMemo<{ items: Item[] }>(() => {
     // Built from the vocabulary module, so a name
