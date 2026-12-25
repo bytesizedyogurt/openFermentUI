@@ -1,21 +1,28 @@
 // One call to the service, with its two failures named.
 //
-// `ServiceDown`: nothing answered, or it answered with an error a person
-// cannot act on here; the remedy names the command that starts the service.
-// `ServiceRefused`: the service answered and said no, in words (a 404 with a
-// reason, a 409, a 422, a 503). Nothing stands in for a result. Moved out of
-// the retired passage-search client (lib/rag.ts) when Sci RAG Kit became the
-// literature layer (alpha 2.0, ADR-002); every service client shares it.
+// `ServiceDown`: no answer came that a person can read here. A fetch that
+// failed says one thing, that its answer did not arrive; whether the service
+// is up is a second question, which its health answers (`noAnswer`). Its
+// `kind` says what the two came to, and the remedy names the command that
+// starts the service only where health was silent too. `ServiceRefused`: the
+// service answered and said no, in words (a 404 with a reason, a 409, a 422,
+// a 503). Nothing stands in for a result. Moved out of the retired
+// passage-search client (lib/rag.ts) when Sci RAG Kit became the literature
+// layer (alpha 2.0, ADR-002); every service client shares it.
 import { START_COMMAND, postdocHealth } from './postdoc';
 import { apiFetch } from './project';
 
-/** What a ServiceDown says when nothing answered: the service is not running, and a write waits in this browser's outbox. */
+/** What a ServiceDown says when nothing answered, its health among it: the service is not running, and a write waits in this browser's outbox. */
 export const NOT_RUNNING = 'The service is not running.';
+/** What it says when one answer was lost on the way and the service's health still answers. */
+const NO_ANSWER = 'The service’s answer did not arrive.';
 
 export class ServiceDown extends Error {
   constructor(
     message: string,
     readonly remedy: string = `Start it with ${START_COMMAND} from the repository root.`,
+    /** `silent`: the call and the service's health both went unanswered. `lost`: the call did, and health answers. `error`: the service answered an error with no words of its own. */
+    readonly kind: 'silent' | 'lost' | 'error' = 'silent',
   ) {
     super(message);
     this.name = 'ServiceDown';
@@ -60,14 +67,38 @@ export function detailWords(detail: unknown): string {
   return typeof detail === 'object' ? JSON.stringify(detail) : String(detail);
 }
 
+/** How long the service has to say that it is up. */
+const HEALTH_MS = 4000;
+
+/**
+ * The failure of a call whose answer did not come. The connection may have been cut with the service up and the work
+ * done, so its health is asked before anything is said of it. A call its own page gave up asks nothing more; one that
+ * ran out of the time it was given is an answer that did not come.
+ */
+export async function noAnswer(init?: RequestInit): Promise<ServiceDown> {
+  const given = init?.signal;
+  const gaveUp = !!given?.aborted && (given.reason as { name?: string } | undefined)?.name !== 'TimeoutError';
+  if (!gaveUp) {
+    try {
+      await postdocHealth(AbortSignal.timeout(HEALTH_MS));
+    } catch {
+      return new ServiceDown(NOT_RUNNING);
+    }
+  }
+  const reads = !init?.method || init.method === 'GET';
+  return new ServiceDown(NO_ANSWER, `The service is running${reads ? ', so ask it again.' : ' and may have done what was asked: look for that before asking again.'}`, 'lost');
+}
+
 export async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
     response = await apiFetch(path, init);
-  } catch {
-    throw new ServiceDown(NOT_RUNNING);
+    if (response.ok) return (await response.json()) as T;
+  } catch (e) {
+    // An answer that is no JSON came whole; any other failure cut it off, before it began or part of the way through.
+    if (e instanceof SyntaxError) throw e;
+    throw await noAnswer(init);
   }
-  if (response.ok) return (await response.json()) as T;
   // 413 is an upload past the size an import takes, 502 a source the service
   // could not fetch (an SFF reference file, or a file named by its address);
   // like 404, a 502 is the service's only when it says why, since a proxy in
@@ -87,5 +118,5 @@ export async function call<T>(path: string, init?: RequestInit): Promise<T> {
   } catch {
     throw new ServiceDown(NOT_RUNNING);
   }
-  throw new ServiceDown(`The service answered ${response.status}.`, 'The service is running, so check its log — it will name what went wrong.');
+  throw new ServiceDown(`The service answered ${response.status}.`, 'The service is running, so check its log — it will name what went wrong.', 'error');
 }

@@ -285,7 +285,7 @@ const NEXT: Record<Stage, { label: string; title: string; icon: LucideIcon }> = 
   none: { label: 'New scenario', title: 'Propose changes to the run on the sheet, then run them', icon: Plus },
   fixed: { label: 'New scenario', title: 'This record has no model behind it: see where a scenario can start', icon: Plus },
   draft: { label: 'Review draft', title: 'Every proposed value beside the baseline, then the run', icon: ListChecks },
-  running: { label: 'See the run', title: 'The draft is running', icon: Loader2 },
+  running: { label: 'See the run', title: 'The draft waits for its run: see where it stands', icon: Loader2 },
   refused: { label: 'Review draft', title: 'The run did not go through. The draft is kept, with what stopped it.', icon: TriangleAlert },
   done: { label: 'Compare result', title: 'The draft ran: set its result beside the baseline', icon: GitCompareArrows },
   compare: { label: 'Back', title: 'Put the comparison away and return to where it started, as you left it', icon: Undo2 },

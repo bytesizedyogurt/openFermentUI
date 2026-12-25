@@ -34,8 +34,10 @@ of the `runs` table in the shape every engine's run has (docs/api/runs.md):
 
 A run's id is its computation's (the artifact id of its basis), so the same
 run asked twice is one row, and a refused one is answered from its receipt.
-A request refused before anything computes (an unknown key, a range, a scope
-the plant does not have) keeps nothing. `keep_run` keeps the row of any
+Asked twice at one moment it is one computation too: the second ask waits for
+the first and is given its outcome (`_once`). A request refused before
+anything computes (an unknown key, a range, a scope the plant does not have)
+keeps nothing. `keep_run` keeps the row of any
 engine's computation: BioSTEAM's library run (`run`), the run of every
 engine built on `contract.WorkerEngine` (`run_engine`), the kinetics
 engine's computations in the service's own process, the train engine's
@@ -62,8 +64,10 @@ from __future__ import annotations
 
 import difflib
 import re
+import threading
+from concurrent.futures import Future
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, TypeVar
 
 import json
 from collections.abc import Callable, Mapping, Sequence
@@ -325,6 +329,23 @@ def listed(engine: str | None = None) -> list[EngineRun]:
     return db.run(_listed(projects.current(), engine))
 
 
+async def _newest_of(project_id: str, scenario_id: str, run_ids: Sequence[str]) -> EngineRun | None:
+    async with db.session() as s:
+        found = await rows.bodies(s, t.runs, project_id,
+                                  (t.runs.c.scenario_id == scenario_id) | t.runs.c.id.in_(list(run_ids)),
+                                  order=(t.runs.c.created_at.desc(), t.runs.c.id))
+    return EngineRun.model_validate(found[0]) if found else None
+
+
+def newest_of(scenario_id: str, run_ids: Sequence[str]) -> EngineRun | None:
+    """The newest run the project keeps of one study scenario, a receipt
+    among them: a run the scenario names (`run_ids`, which holds one another
+    scenario of the same values asked for first), or a row that names the
+    scenario, kept by an ask that ended before the scenario was told. None
+    where it keeps none; a run of any other scenario stays out."""
+    return db.run(_newest_of(projects.current(), scenario_id, run_ids))
+
+
 async def _made(project_id: str) -> list[tuple[Any, ...]]:
     async with db.session() as s:
         return await rows.columns(s, t.runs, project_id, "engine", "id", order=(t.runs.c.created_at.desc(), t.runs.c.id))
@@ -405,6 +426,41 @@ def _job(run_id: str, engine: str, thing: str, configuration: str | None, scenar
 def _failed(job: dict[str, Any], e: BaseException, project_id: str) -> None:
     """The job said failed on the event stream, in the error's type and words; no row is kept."""
     events.publish("job.failed", {**job, "status": "failed", "words": f"{type(e).__name__}: {e}"}, project=project_id)
+
+
+Outcome = TypeVar("Outcome")
+
+# The runs this process is answering now, by project and run id, each with the
+# outcome every ask of it is given (`_once`).
+_UNDER_WAY: dict[tuple[str, str], Future] = {}
+_TURN = threading.Lock()
+
+
+def _once(project_id: str, run_id: str, answer: Callable[[], Outcome]) -> Outcome:
+    """One run answered once, however many ask for it at one moment.
+    `answer` reads the run's row or computes it. The first ask calls it; an
+    ask of the same run that comes before it ends waits, and is given that
+    outcome: the report, the engine's refusal or the failure, with nothing
+    computed, said or kept a second time. The run leaves `_UNDER_WAY` before
+    its outcome is handed on, however it ended, so an ask that comes after
+    reads the row, and one that comes after a failure computes afresh."""
+    key = (project_id, run_id)
+    with _TURN:
+        first = key not in _UNDER_WAY
+        outcome = _UNDER_WAY.setdefault(key, Future())
+    if not first:
+        return outcome.result()
+    try:
+        given = answer()
+    except BaseException as e:
+        with _TURN:
+            del _UNDER_WAY[key]
+        outcome.set_exception(e)
+        raise
+    with _TURN:
+        del _UNDER_WAY[key]
+    outcome.set_result(given)
+    return given
 
 
 def keep_run(engine: Any, thing: str, configuration: str | None, *, tool: str, version: str,
@@ -536,7 +592,8 @@ def compute_kept(engine: Any, thing: str, configuration: str | None, *, tool: st
     words for why it writes none. The row keeps `versions` (the
     distributions this thing ran on; `keep_run`). `by` is who asked;
     `records_by_id` the provenance of the basis's record inputs, as
-    `artifacts.compute` takes it."""
+    `artifacts.compute` takes it. An ask that comes while the same run
+    computes is given its outcome (`_once`)."""
     if (sff_refused is None) == (write_sff is None):
         raise ValueError("a computation is kept with the function that writes its SFF file, or with the words for "
                          "why its engine writes none: one of the two")
@@ -544,34 +601,38 @@ def compute_kept(engine: Any, thing: str, configuration: str | None, *, tool: st
     version = artifacts.registered(tool).version_for(basis)
     run_id = artifacts.artifact_id(tool, version, basis, seed)
     project_id = projects.current()
-    held = db.run(_get(project_id, run_id))
-    if held is not None and held.status == "refused":
-        e = refusal(held.refused or f"the {_engine_name(engine)} engine refused these values")
-        e.run_id = held.id  # type: ignore[attr-defined]
-        raise e
-    if held is not None and (held.sff is not None or held.sffRefused is not None):
-        art = artifacts.compute(tool, basis, records_by_id=records_by_id, seed=seed)
-        if held.status == "done" and art.provenance != held.provenance:
-            db.run(_put(project_id, held.model_copy(update={"provenance": art.provenance}), held.by))
+
+    def answer() -> Artifact:
+        held = db.run(_get(project_id, run_id))
+        if held is not None and held.status == "refused":
+            e = refusal(held.refused or f"the {_engine_name(engine)} engine refused these values")
+            e.run_id = held.id  # type: ignore[attr-defined]
+            raise e
+        if held is not None and (held.sff is not None or held.sffRefused is not None):
+            art = artifacts.compute(tool, basis, records_by_id=records_by_id, seed=seed)
+            if held.status == "done" and art.provenance != held.provenance:
+                db.run(_put(project_id, held.model_copy(update={"provenance": art.provenance}), held.by))
+            return art
+        who = (by or "").strip() or "this browser"
+        job = _job(run_id, _engine_name(engine), thing, configuration, scenario_id, who)
+        events.publish("job.queued", job, project=project_id)
+        events.publish("job.running", job, project=project_id)
+        try:
+            art = artifacts.compute(tool, basis, records_by_id=records_by_id, seed=seed)
+        except refusal as e:
+            receipt = keep_run(engine, thing, configuration, tool=tool, version=version, basis=basis, by=who,
+                               refused=str(e), scenario_id=scenario_id, seed=seed, versions=versions).run
+            e.run_id = receipt.id  # type: ignore[attr-defined]
+            raise
+        except Exception as e:
+            _failed(job, e, project_id)
+            raise
+        flowsheet, words = (None, sff_refused) if write_sff is None else _sff_file(job, art, write_sff, project_id, who)
+        keep_run(engine, thing, configuration, tool=tool, version=version, basis=basis, by=who, art=art,
+                 flowsheet=flowsheet, sff_refused=words, scenario_id=scenario_id, seed=seed, versions=versions)
         return art
-    who = (by or "").strip() or "this browser"
-    job = _job(run_id, _engine_name(engine), thing, configuration, scenario_id, who)
-    events.publish("job.queued", job, project=project_id)
-    events.publish("job.running", job, project=project_id)
-    try:
-        art = artifacts.compute(tool, basis, records_by_id=records_by_id, seed=seed)
-    except refusal as e:
-        receipt = keep_run(engine, thing, configuration, tool=tool, version=version, basis=basis, by=who,
-                           refused=str(e), scenario_id=scenario_id, seed=seed, versions=versions).run
-        e.run_id = receipt.id  # type: ignore[attr-defined]
-        raise
-    except Exception as e:
-        _failed(job, e, project_id)
-        raise
-    flowsheet, words = (None, sff_refused) if write_sff is None else _sff_file(job, art, write_sff, project_id, who)
-    keep_run(engine, thing, configuration, tool=tool, version=version, basis=basis, by=who, art=art,
-             flowsheet=flowsheet, sff_refused=words, scenario_id=scenario_id, seed=seed, versions=versions)
-    return art
+
+    return _once(project_id, run_id, answer)
 
 
 def run(plant_id: str, configuration: str | None = None, overrides: list[Override] | None = None, *,
@@ -580,7 +641,8 @@ def run(plant_id: str, configuration: str | None = None, overrides: list[Overrid
     and keep the run (`keep_run`); a run of the same basis kept already is
     answered from its row. A plant that refuses the values is kept as a
     receipt and refused (`RunRefused`, the plant's words and the receipt's
-    id). A run a study's scenario asks for names it (`scenario_id`), and the
+    id). An ask that comes while the same run computes is given its outcome
+    (`_once`). A run a study's scenario asks for names it (`scenario_id`), and the
     units it was kept in where its plant's list named them otherwise
     (`library.run_inputs`, `as_kept`)."""
     who = (by or "").strip() or "this browser"
@@ -588,31 +650,35 @@ def run(plant_id: str, configuration: str | None = None, overrides: list[Overrid
     project_id = projects.current()
     version = artifacts.registered(library.LIBRARY_RUN).version_for(inputs)
     run_id = artifacts.artifact_id(library.LIBRARY_RUN, version, inputs)
-    held = db.run(_get(project_id, run_id))
-    if held is not None and held.status == "refused":
-        raise RunRefused(held.refused or "the plant refused these values", held.id)
-    if held is not None and (held.sff is not None or held.sffRefused is not None):
-        return report(run_id)
-    named = _named(inputs, "configuration")
-    cfg = str(named) if named is not None else None
-    job = _job(run_id, LIBRARY_ENGINE, plant_id, cfg, scenario_id, who)
-    events.publish("job.queued", job, project=project_id)
-    events.publish("job.running", job, project=project_id)
-    try:
-        art = artifacts.compute(library.LIBRARY_RUN, inputs)
-    except library.LibraryRefused as e:
-        receipt = keep_run(LIBRARY_ENGINE, plant_id, cfg, tool=library.LIBRARY_RUN, version=version, basis=inputs,
-                           by=who, refused=str(e), scenario_id=scenario_id).run
-        raise RunRefused(str(e), receipt.id) from None
-    except Exception as e:
-        _failed(job, e, project_id)
-        raise
-    # The worker's words for the file are kept with the run; any other
-    # failure is said on the event stream and raised, with no row kept.
-    flowsheet, refused = _sff_file(job, art, lambda a, project, by_: sff.export(
-        library.plant_of(a), project_id=project, run_artifact_id=a.id, by=by_), project_id, who)
-    return keep_run(LIBRARY_ENGINE, plant_id, cfg, tool=library.LIBRARY_RUN, version=version, basis=inputs, by=who,
-                    art=art, flowsheet=flowsheet, sff_refused=refused, scenario_id=scenario_id)
+
+    def answer() -> RunReport:
+        held = db.run(_get(project_id, run_id))
+        if held is not None and held.status == "refused":
+            raise RunRefused(held.refused or "the plant refused these values", held.id)
+        if held is not None and (held.sff is not None or held.sffRefused is not None):
+            return report(run_id)
+        named = _named(inputs, "configuration")
+        cfg = str(named) if named is not None else None
+        job = _job(run_id, LIBRARY_ENGINE, plant_id, cfg, scenario_id, who)
+        events.publish("job.queued", job, project=project_id)
+        events.publish("job.running", job, project=project_id)
+        try:
+            art = artifacts.compute(library.LIBRARY_RUN, inputs)
+        except library.LibraryRefused as e:
+            receipt = keep_run(LIBRARY_ENGINE, plant_id, cfg, tool=library.LIBRARY_RUN, version=version, basis=inputs,
+                               by=who, refused=str(e), scenario_id=scenario_id).run
+            raise RunRefused(str(e), receipt.id) from None
+        except Exception as e:
+            _failed(job, e, project_id)
+            raise
+        # The worker's words for the file are kept with the run; any other
+        # failure is said on the event stream and raised, with no row kept.
+        flowsheet, refused = _sff_file(job, art, lambda a, project, by_: sff.export(
+            library.plant_of(a), project_id=project, run_artifact_id=a.id, by=by_), project_id, who)
+        return keep_run(LIBRARY_ENGINE, plant_id, cfg, tool=library.LIBRARY_RUN, version=version, basis=inputs, by=who,
+                        art=art, flowsheet=flowsheet, sff_refused=refused, scenario_id=scenario_id)
+
+    return _once(project_id, run_id, answer)
 
 
 # ── a contract engine's run (docs/api/engines.md; ADR-015) ──────────────
@@ -845,7 +911,8 @@ def run_engine(engine: Any, thing: str, configuration: str | None, inputs: Seque
     for the file again. The diagnostics the worker's `run` op answers beside
     its outputs (contract.diagnosed) are kept on the row and nowhere in the
     artifact; a row kept from an artifact an earlier ask computed (its SFF
-    step failed then) holds none, since nothing computed for it."""
+    step failed then) holds none, since nothing computed for it. An ask that
+    comes while the same run computes is given its outcome (`_once`)."""
     who = (by or "").strip() or "this browser"
     found, cfg = thing_of(engine, thing, configuration)
     thing_id = found.id
@@ -872,47 +939,52 @@ def run_engine(engine: Any, thing: str, configuration: str | None, inputs: Seque
     version = registered.version_for(basis)
     run_id = artifacts.artifact_id(tool, version, basis)
     project_id = projects.current()
-    held = db.run(_get(project_id, run_id))
-    if held is not None and held.status == "refused":
-        raise RunRefused(held.refused or f"the {engine.name} engine refused these values", held.id)
-    if held is not None and (held.sff is not None or held.sffRefused is not None):
-        return report(run_id)
-    job = _job(run_id, engine.name, thing_id, cfg, scenario_id, who)
-    events.publish("job.queued", job, project=project_id)
-    events.publish("job.running", job, project=project_id)
-    reported: list[dict[str, Any]] = []
-    try:
-        # What the worker's run op reports about its computation beside its
-        # outputs: kept on the row, outside the artifact (contract.diagnosed).
-        with contract.diagnosed() as reported:
-            art = artifacts.compute(tool, basis)
-    except EngineRefused as e:
-        receipt = keep_run(engine, thing_id, cfg, tool=tool, version=version, basis=basis, by=who, refused=str(e),
-                           scenario_id=scenario_id).run
-        raise RunRefused(str(e), receipt.id) from None
-    except Exception as e:
-        _failed(job, e, project_id)
-        raise
-    flowsheet, refused = None, None
-    try:
-        doc = engine.sff_document(thing_id, cfg, _engine_values(basis))
-        flowsheet = sff.keep_run_file(json.dumps(doc).encode("utf-8"), project_id=project_id, run_artifact_id=art.id,
-                                      source=f"written by the {engine.name} engine for run {art.id} of {thing_id}",
-                                      title=found.title, by=who)
-    except (EngineRefused, sff.SFFRefused) as e:
-        refused = str(e)
-    except Exception as e:
-        # The Proforma worker refused the file in words; any other failure (a
-        # worker that crashed or timed out, an engine that broke the protocol)
-        # is said on the event stream and raised, as a library run's is, with
-        # no row kept, and the next ask tries again.
-        if isinstance(e, WorkerError) and str(e).startswith("Refused: "):
-            refused = str(e).removeprefix("Refused: ")
-        else:
+
+    def answer() -> RunReport:
+        held = db.run(_get(project_id, run_id))
+        if held is not None and held.status == "refused":
+            raise RunRefused(held.refused or f"the {engine.name} engine refused these values", held.id)
+        if held is not None and (held.sff is not None or held.sffRefused is not None):
+            return report(run_id)
+        job = _job(run_id, engine.name, thing_id, cfg, scenario_id, who)
+        events.publish("job.queued", job, project=project_id)
+        events.publish("job.running", job, project=project_id)
+        reported: list[dict[str, Any]] = []
+        try:
+            # What the worker's run op reports about its computation beside its
+            # outputs: kept on the row, outside the artifact (contract.diagnosed).
+            with contract.diagnosed() as reported:
+                art = artifacts.compute(tool, basis)
+        except EngineRefused as e:
+            receipt = keep_run(engine, thing_id, cfg, tool=tool, version=version, basis=basis, by=who, refused=str(e),
+                               scenario_id=scenario_id).run
+            raise RunRefused(str(e), receipt.id) from None
+        except Exception as e:
             _failed(job, e, project_id)
             raise
-    return keep_run(engine, thing_id, cfg, tool=tool, version=version, basis=basis, by=who, art=art,
-                    flowsheet=flowsheet, sff_refused=refused, scenario_id=scenario_id, diagnostics=reported)
+        flowsheet, refused = None, None
+        try:
+            doc = engine.sff_document(thing_id, cfg, _engine_values(basis))
+            flowsheet = sff.keep_run_file(json.dumps(doc).encode("utf-8"), project_id=project_id,
+                                          run_artifact_id=art.id,
+                                          source=f"written by the {engine.name} engine for run {art.id} of {thing_id}",
+                                          title=found.title, by=who)
+        except (EngineRefused, sff.SFFRefused) as e:
+            refused = str(e)
+        except Exception as e:
+            # The Proforma worker refused the file in words; any other failure (a
+            # worker that crashed or timed out, an engine that broke the protocol)
+            # is said on the event stream and raised, as a library run's is, with
+            # no row kept, and the next ask tries again.
+            if isinstance(e, WorkerError) and str(e).startswith("Refused: "):
+                refused = str(e).removeprefix("Refused: ")
+            else:
+                _failed(job, e, project_id)
+                raise
+        return keep_run(engine, thing_id, cfg, tool=tool, version=version, basis=basis, by=who, art=art,
+                        flowsheet=flowsheet, sff_refused=refused, scenario_id=scenario_id, diagnostics=reported)
+
+    return _once(project_id, run_id, answer)
 
 
 def run_with(engine: Any, thing: str, configuration: str | None, inputs: Sequence[EngineInput] = (), *,

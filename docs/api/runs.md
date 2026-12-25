@@ -190,6 +190,13 @@ failure (a worker that crashed or timed out) said as the job failed and raised w
 the next ask answers the computation from its artifact and writes the file again. A refusal it
 raises carries the receipt's id as `run_id`. It answers the artifact.
 
+Two asks of one run at one moment are one computation. `run`, `run_engine` and `compute_kept` answer
+a run one ask at a time in the service's process, by the project and the run's id (`_once`): the first
+ask reads the row or computes, and an ask that comes before it ends waits and is given the same
+outcome, the report, the refusal or the failure, with nothing computed, said or kept a second time. An
+ask that comes after reads the row, and one that comes after a failure, which keeps no row, computes
+afresh.
+
 A call outside these rules is refused (`ValueError`) and keeps nothing. The same run kept twice
 is one row, answered as it was first kept: when the project holds the row already, done with its
 SFF record or its words, or as a receipt, keep_run answers it from the store, writes nothing and

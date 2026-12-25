@@ -6,6 +6,7 @@
 //                                               record, its parameters as the panel reads them)
 //   GET  /api/studies/scenarios                 the study scenarios, newest first
 //   POST /api/studies/scenarios/{id}/run        a scenario run as an engine run
+//   GET  /api/studies/scenarios/{id}/run-state  what became of the scenario's run, for a page whose answer was lost
 //   GET  /api/studies/comparisons[/{id}]        the comparisons, or one with its artifact
 //   POST /api/studies/comparisons               runs set side by side, kept
 //   GET  /api/studies/runbooks                  the runbooks studies made
@@ -175,8 +176,8 @@ export function offeredConfigurations(thing: EngineThing | null): OfferedConfigu
  */
 export type DepositionReading = components['schemas']['DepositionReading'];
 import { downloadBlob } from './csv';
-import { ServiceDown, ServiceRefused, call, detailWords } from './http';
-import { apiFetch } from './project';
+import { ServiceDown, ServiceRefused, call, detailWords, noAnswer } from './http';
+import { PROJECT_HEADER, apiFetch } from './project';
 
 export { ServiceDown as StudiesDown, ServiceRefused as StudiesRefused };
 
@@ -189,13 +190,26 @@ const post = (body: unknown, signal?: AbortSignal): RequestInit => ({
 
 const id = (s: string) => encodeURIComponent(s);
 
-/** The project's runs, newest first; those of one engine when `engine` names it (`GET /api/runs?engine=`). */
-export const listRuns = (signal?: AbortSignal, engine?: string) =>
-  call<EngineRun[]>(engine ? `/api/runs?engine=${id(engine)}` : '/api/runs', { signal });
-export const runReport = (runId: string, signal?: AbortSignal) => call<RunReport>(`/api/runs/${id(runId)}`, { signal });
+/** A call in a project it names itself, for work that goes on after a person opens another; with none it acts in the open one. */
+function within(project: string | null | undefined, init: RequestInit): RequestInit {
+  if (!project) return init;
+  const headers = new Headers(init.headers);
+  headers.set(PROJECT_HEADER, project);
+  return { ...init, headers };
+}
 
-export const listScenarios = (signal?: AbortSignal) => call<StudyScenario[]>('/api/studies/scenarios', { signal });
-export const runScenario = (scenarioId: string, by: string) => call<RunReport>(`/api/studies/scenarios/${id(scenarioId)}/run`, post({ by }));
+/** The project's runs, newest first; those of one engine when `engine` names it (`GET /api/runs?engine=`). */
+export const listRuns = (signal?: AbortSignal, engine?: string, project?: string | null) =>
+  call<EngineRun[]>(engine ? `/api/runs?engine=${id(engine)}` : '/api/runs', within(project, { signal }));
+export const runReport = (runId: string, signal?: AbortSignal, project?: string) => call<RunReport>(`/api/runs/${id(runId)}`, within(project, { signal }));
+
+export const listScenarios = (signal?: AbortSignal, project?: string | null) => call<StudyScenario[]>('/api/studies/scenarios', within(project, { signal }));
+export const runScenario = (scenarioId: string, by: string, project?: string) =>
+  call<RunReport>(`/api/studies/scenarios/${id(scenarioId)}/run`, within(project, post({ by })));
+/** What became of a scenario's run: under way, done, refused, failed, or none kept and none under way, when asking for it again is safe. */
+export type ScenarioRunRead = S['ScenarioRunRead'];
+export const scenarioRunState = (scenarioId: string, signal?: AbortSignal, project?: string) =>
+  call<ScenarioRunRead>(`/api/studies/scenarios/${id(scenarioId)}/run-state`, within(project, { signal }));
 
 export const listComparisons = (signal?: AbortSignal) => call<StudyComparison[]>('/api/studies/comparisons', { signal });
 export const comparisonReport = (comparisonId: string, signal?: AbortSignal) =>
@@ -220,7 +234,7 @@ export const runEngine = (engine: string, thing: string, configuration: string |
  */
 export const runPlant = (plant: string, configuration: string | null, by: string) =>
   call<RunReport>(`/api/library/${id(plant)}/run`, post({ configuration, inputs: [], by }));
-export const makeScenario = (asked: ScenarioCreate) => call<StudyScenario>('/api/studies/scenarios', post(asked));
+export const makeScenario = (asked: ScenarioCreate, project?: string) => call<StudyScenario>('/api/studies/scenarios', within(project, post(asked)));
 /**
  * The project's readings a run may take as measurements, the latest taken first; with `unit`, those whose unit is
  * `unit` or converts into it, each with its value in `unit`. The service's lookup decides, so a reading listed is one
@@ -229,7 +243,7 @@ export const makeScenario = (asked: ScenarioCreate) => call<StudyScenario>('/api
 export const depositionReadings = (unit: string | null, signal?: AbortSignal) =>
   call<DepositionReading[]>(unit === null ? '/api/depositions/readings' : `/api/depositions/readings?unit=${id(unit)}`, { signal });
 
-export const listFlowsheets = (signal?: AbortSignal) => call<SFFFlowsheet[]>('/api/flowsheets', { signal });
+export const listFlowsheets = (signal?: AbortSignal, project?: string | null) => call<SFFFlowsheet[]>('/api/flowsheets', within(project, { signal }));
 export const flowsheetLibrary = (signal?: AbortSignal) => call<SFFLibraryEntry[]>('/api/flowsheets/library', { signal });
 export const importLibraryFlowsheet = (fileId: string, by: string) =>
   call<SFFFlowsheet>(`/api/flowsheets/library/${id(fileId)}`, post({ by }));
@@ -255,7 +269,7 @@ async function fetchFile(path: string, fallback: string): Promise<string> {
   try {
     response = await apiFetch(path);
   } catch {
-    throw new ServiceDown('The service is not running.');
+    throw await noAnswer();
   }
   if (!response.ok) {
     let detail = '';

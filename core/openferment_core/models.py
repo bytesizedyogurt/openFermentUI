@@ -5907,6 +5907,29 @@ class StudyScenario(BaseModel):
     at: str
 
 
+# What became of a study scenario's run (studies/scenarios.py `run_state`).
+ScenarioRunState = Literal["running", "done", "refused", "failed", "none"]
+
+
+class ScenarioRunRead(BaseModel):
+    """GET /api/studies/scenarios/{id}/run-state: what became of the
+    scenario's run, as the service can say it now, for a page that asked for
+    the run and lost the answer. It is this scenario's alone: a run of any
+    other scenario stays out."""
+
+    scenarioId: str
+    # `running`: an ask for the run is under way in the service's process.
+    # `done`: the project keeps the run. `refused`: the values were refused,
+    # by the plant as it solved or before anything ran. `failed`: the last ask
+    # this process saw failed and kept no run. `none`: the project keeps no
+    # run of the scenario and none is under way.
+    state: ScenarioRunState
+    # The run the project keeps, done or the receipt of a refusal.
+    runId: str | None = None
+    # Why, for a refusal or a failure: the plant's words, or the error's type and words.
+    words: str | None = None
+
+
 class StudyRequest(BaseModel):
     """Who asks: a run of a scenario, a lock."""
 

@@ -61,7 +61,9 @@ cd core && uv run --frozen --all-extras uvicorn openferment_core.api:app --host 
 9. **Run it once and compare.** **Run this scenario**, then **Compare**. The drawing carries the input that changed (48 to 45 °C)
    and the duty you came from (−19.87 to −21.18 MW). A closed area names the largest change inside it, and **Where heat and
    flow moved** steps through them, the largest first: H301 gives 1.307 MW more, R303 and the chilled water plant 1.307 MW
-   less each. The panel gives each difference with its share, and says what limits the comparison.
+   less each. The panel gives each difference with its share, and says what limits the comparison. If the run's answer is lost
+   on the way, the draft asks the service what became of it and finds its run by itself, after a reload too. Your values and
+   the first run stay as they are meanwhile, and **Run it again** is offered where the project keeps no run of the draft.
 10. **One press back.** **Back to run** (with the first run's id) returns to the same trace, the same view and the same numbers.
 
 Two questions worth asking:

@@ -256,7 +256,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
           </button>
         )}
         <span className="text-[12px] text-ink-soft ml-auto" aria-live="polite">
-          {running ? 'The draft is running.' : now && clean ? 'In the draft.' : 'Nothing runs yet.'}
+          {running ? 'The draft waits for its run.' : now && clean ? 'In the draft.' : 'Nothing runs yet.'}
         </span>
       </div>
     </form>

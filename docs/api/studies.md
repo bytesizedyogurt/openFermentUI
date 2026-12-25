@@ -42,6 +42,28 @@ then: it runs as the run it had, under that run's id.
 | `POST /api/studies/scenarios` | `{title, plant, configuration?, values, note?, by}`: checked and kept |
 | `GET /api/studies/scenarios/{id}` | One scenario; 404 for one the project does not hold |
 | `POST /api/studies/scenarios/{id}/run` | `{by}`: the engine run's report (`{run, artifact, flowsheet}`); a plant's refusal 422 in its words, the receipt kept with the scenario; a kept value the plant's parameters refuse 422 in words, nothing kept |
+| `GET /api/studies/scenarios/{id}/run-state` | What became of the scenario's run (`ScenarioRunRead`, below); 404 for a scenario the project does not hold |
+
+### What became of a run
+
+A page whose answer was lost on the way asks what became of the run before it says anything of it
+(`scenarios.run_state`): `{scenarioId, state, runId, words}`, the `state` one of five:
+
+| `state` | When | Beside it |
+|---|---|---|
+| `running` | An ask for the run is under way in the service's process, from the moment it came until its run is kept with the scenario | |
+| `done` | The project keeps the run | `runId` |
+| `refused` | The plant refused the values as it solved, or they were refused before anything ran | `words`; `runId` the receipt, for the plant's refusal |
+| `failed` | The last ask this process saw failed and kept no run | `words`, the error's type and words |
+| `none` | The project keeps no run of the scenario and none is under way: asking for the run again is safe | |
+
+The first that holds is answered: an ask under way; then how the last ask ended where it kept no run;
+then the newest run the project keeps of the scenario, one its `runIds` hold or a row that names it
+(`scenarioId`), kept as the service stopped before the scenario was told. A run of the plant or of
+another scenario stays out, and the same scenario in another project has a state of its own there. What
+an ask ended in without a row is held by the service's process, so after a restart the state is read
+from the rows alone. The page keeps the scenario's id with the draft as soon as it is known, and making the
+scenario again from the same values gives the same id, so the run is found after a reload too.
 
 ### Measurements
 

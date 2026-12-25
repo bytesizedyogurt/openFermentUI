@@ -2850,6 +2850,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/studies/scenarios/{scenario_id}/run-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Study Scenario Run State
+         * @description What became of the scenario's run, for a page that asked for it and
+         *     lost the answer: under way in this process, done with its run's id,
+         *     refused or failed in words, or none kept and none under way, when asking
+         *     for the run again is safe. A run of another scenario stays out.
+         */
+        get: operations["study_scenario_run_state_api_studies_scenarios__scenario_id__run_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/thermo/props": {
         parameters: {
             query?: never;
@@ -9079,6 +9102,26 @@ export interface components {
             unit: string;
             /** Value */
             value: number | null;
+        };
+        /**
+         * ScenarioRunRead
+         * @description GET /api/studies/scenarios/{id}/run-state: what became of the
+         *     scenario's run, as the service can say it now, for a page that asked for
+         *     the run and lost the answer. It is this scenario's alone: a run of any
+         *     other scenario stays out.
+         */
+        ScenarioRunRead: {
+            /** Runid */
+            runId: string | null;
+            /** Scenarioid */
+            scenarioId: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "done" | "refused" | "failed" | "none";
+            /** Words */
+            words: string | null;
         };
         /**
          * ScenarioRunsResponse
@@ -17475,6 +17518,52 @@ export interface operations {
                 };
             };
             /** @description The project the request names is one the database does not hold, in words. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_scenario_run_state_api_studies_scenarios__scenario_id__run_state_get: {
+        parameters: {
+            query?: {
+                /** @description The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place. */
+                project?: string;
+            };
+            header?: {
+                /** @description The project the request acts in; ?project= in its place. */
+                "X-OpenFerment-Project"?: string;
+            };
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioRunRead"];
+                };
+            };
+            /** @description The project holds no scenario of that id, in words. A project the request names that the database does not hold is a 404 too, in words. */
             404: {
                 headers: {
                     [name: string]: unknown;

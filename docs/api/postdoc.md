@@ -287,7 +287,8 @@ answer to, is refused with a 403 in words; an empty header with a 422.
 | `turn.delta` | A step of the loop completes | `{conversationId, turnId, step}` (a `TraceStep`) |
 | `turn.plan`, `turn.decline` | The validated plan, or the plan that declines | `{conversationId, turnId, plan}` |
 
-A run answered from its row is no job and says nothing. Each event's `id` counts up in the
+A run answered from its row is no job and says nothing, and an ask that waits for the same run under
+way says nothing of its own: one computation is said running once. Each event's `id` counts up in the
 service's process. A page that names no event is sent what happens from when it opens the stream,
 so a page opens the stream and then reads the record. `Last-Event-ID` (an EventSource sends it
 when it reconnects) or `?after=` resumes after the event a page read last, from the newest 2000

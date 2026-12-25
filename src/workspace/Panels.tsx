@@ -75,7 +75,7 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
         {on && !s.choosing && <span className="text-ink-soft">On the sheet</span>}
         {!s.choosing && draft && draft.changes.length > 0 && (
           <button type="button" className="min-h-6 text-violet hover:underline" onClick={() => void s.open(id!).then(() => s.set({ reviewing: true, sideOpen: true, side: 'inspector' }))}>
-            {draft.status === 'running' ? 'Its draft is running' : `Draft with ${plural(draft.changes.length, 'change')}`}
+            {draft.status === 'running' ? 'Its draft waits for its run' : `Draft with ${plural(draft.changes.length, 'change')}`}
           </button>
         )}
         {again && (

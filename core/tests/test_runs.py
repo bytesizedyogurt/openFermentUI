@@ -18,20 +18,25 @@ name nothing registers; a run's parameters are a library run's alone. The
 kinetics engine's outputs.values are the end state, the hours, the finals and
 the design rows its artifacts state a unit for; `compute_kept` keeps an
 in-process computation as one run, answers a receipt without computing, and
-keeps nothing for a failure. The real worker is test_runs_sim.py.
+keeps nothing for a failure. Two asks of one run at one moment are one
+computation, one job and one row, or one refusal, or one failure after which
+the next ask computes afresh. The real worker is test_runs_sim.py.
 """
 from __future__ import annotations
 
+import threading
+from concurrent.futures import Future
 from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 
 from conftest import TEST_PROJECT
-from openferment_core import artifacts, events, llm
+from openferment_core import artifacts, events, llm, projects
 from openferment_core.api import app
 from openferment_core.engine import library, runs, sff, simulator
-from openferment_core.models import Artifact, BasisInput, BasisSource, ReplayTolerance
+from openferment_core.models import Artifact, BasisInput, BasisSource, ProjectCreate, ReplayTolerance
+from openferment_core.workers import WorkerCrashed
 
 from standins import inputs_json
 from test_library import SUGARCANE_PARAMETERS, StandInWorker, over
@@ -563,3 +568,135 @@ def test_a_tool_that_registers_its_reader_has_its_outputs_read_by_it(monkeypatch
         {"name": "a-word", "quantity": {"value": "placeholder", "unit": "", "origin": origin}}]
     assert runs.values_of(_art("test.no-such-tool", {})) == [], "a tool nothing registers reads as none"
     assert runs.TRAIN_TOOL == "pureos.train_run"
+
+
+# ── two asks of one run at one moment (`runs._once`) ────────────────────
+
+
+class AtOnce:
+    """Two asks at one moment: the computation of the first is held until the second has asked too, which waits for
+    the first's outcome or, were each to compute, begins a computation of its own. `computed` names the tool of each
+    computation begun, in order."""
+
+    def __init__(self, monkeypatch):
+        self.computed: list[str] = []
+        self.began, self.both = began, both = threading.Event(), threading.Event()
+        compute = artifacts.compute
+
+        class Waited(Future):
+            def result(self, timeout=None):
+                both.set()
+                return super().result(timeout)
+
+        def held(tool, *args, **kw):
+            self.computed.append(tool)
+            began.set()
+            if len(self.computed) > 1:
+                both.set()
+            assert both.wait(20), "the second ask never came"
+            return compute(tool, *args, **kw)
+
+        monkeypatch.setattr(runs, "Future", Waited)
+        monkeypatch.setattr(artifacts, "compute", held)
+
+    def __call__(self, ask, other=None) -> list:
+        """What each ask was given, in order: its answer, or the error raised to it."""
+        given = [None, None]
+
+        def go(n, asks):
+            try:
+                given[n] = asks()
+            except Exception as e:
+                given[n] = e
+
+        first = threading.Thread(target=go, args=(0, ask))
+        second = threading.Thread(target=go, args=(1, other or ask))
+        first.start()
+        assert self.began.wait(20), "the first ask never computed"
+        second.start()
+        for t in (first, second):
+            t.join(30)
+            assert not t.is_alive(), "an ask waits for ever"
+        return given
+
+
+@pytest.fixture
+def at_once(monkeypatch):
+    return AtOnce(monkeypatch)
+
+
+def said_since(start: int) -> list[str]:
+    return [e.type for e in events.recent(TEST_PROJECT, start)]
+
+
+def test_two_asks_of_one_run_at_one_moment_are_one_computation_one_job_and_one_row(worker, at_once):
+    start = events.newest()
+    first, second = at_once(lambda: runs.run("sugarcane", by="Ada Moreno"))
+    assert first.run == second.run and first.artifact == second.artifact and first.flowsheet == second.flowsheet
+    assert worker.calls == ["library_run", "sff_export"] and runs.listed() == [first.run]
+    assert said_since(start) == ["job.queued", "job.running", "artifact.kept", "job.done"]
+    start = events.newest()
+    assert runs.run("sugarcane", by="Grace Hopper").run == first.run, "an ask that comes after reads the row"
+    assert at_once.computed == [library.LIBRARY_RUN] and said_since(start) == []
+
+
+def test_two_asks_of_a_run_its_plant_refuses_are_given_the_one_refusal_and_one_receipt(monkeypatch, at_once):
+    said = "infeasible here (BioSTEAM's InfeasibleRegion): M207 NH3 over 100 %"
+    stand_in = StandIn(refuse=said)
+    monkeypatch.setattr(simulator, "call", stand_in)
+    start = events.newest()
+    given = at_once(lambda: runs.run("sugarcane", by="Ada Moreno"))
+    (receipt,) = runs.listed()
+    assert [(type(e), str(e), e.run_id) for e in given] == [(runs.RunRefused, said, receipt.id)] * 2
+    assert stand_in.calls == ["library_run"] and said_since(start) == ["job.queued", "job.running", "job.failed"]
+    with pytest.raises(runs.RunRefused, match="M207"):
+        runs.run("sugarcane", by="Ada Moreno")
+    assert at_once.computed == [library.LIBRARY_RUN], "the receipt answers the next ask"
+
+
+def test_two_asks_of_a_run_that_fails_are_given_the_one_failure_and_the_next_ask_computes_afresh(worker, monkeypatch,
+                                                                                                at_once):
+    def crashing(op, args):
+        if op == "library_run":
+            raise WorkerCrashed("the stand-in worker ended as it solved")
+        return worker(op, args)
+
+    monkeypatch.setattr(simulator, "call", crashing)
+    start = events.newest()
+    given = at_once(lambda: runs.run("sugarcane", by="Ada Moreno"))
+    assert [(type(e), str(e)) for e in given] == [(WorkerCrashed, "the stand-in worker ended as it solved")] * 2
+    assert at_once.computed == [library.LIBRARY_RUN] and runs.listed() == []
+    assert said_since(start) == ["job.queued", "job.running", "job.failed"]
+    monkeypatch.setattr(simulator, "call", worker)
+    again = runs.run("sugarcane", by="Ada Moreno")
+    assert again.run.status == "done" and runs.listed() == [again.run]
+    assert at_once.computed == [library.LIBRARY_RUN] * 2, "a failure answers the asks that waited for it and no other"
+
+
+@pytest.mark.parametrize("value, given, said", [
+    (1.0, Artifact, ["job.queued", "job.running", "artifact.kept", "job.done"]),
+    (2.0, Refused, ["job.queued", "job.running", "job.failed"]),
+    (3.0, RuntimeError, ["job.queued", "job.running", "job.failed"]),
+])
+def test_two_asks_of_one_in_process_computation_are_one_whatever_its_outcome(in_process, at_once, value, given, said):
+    engine, calls = in_process
+    start = events.newest()
+    first, second = at_once(lambda: runs.compute_kept(engine, "a-thing", None, tool="test.in-process",
+                                                      basis=_kept_basis(value), refusal=Refused, sff_refused="no plant"))
+    assert isinstance(first, given) and type(first) is type(second) and str(first) == str(second)
+    assert calls == [value] and said_since(start) == said
+    assert len(runs.listed()) == (0 if given is RuntimeError else 1)
+
+
+def test_one_basis_asked_in_two_projects_at_one_moment_is_a_run_of_each(worker, at_once):
+    other = projects.create(ProjectCreate(name="Another project", by="Ada Moreno")).id
+
+    def there():
+        with projects.using(other):
+            return runs.run("sugarcane", by="Ada Moreno")
+
+    first, second = at_once(lambda: runs.run("sugarcane", by="Ada Moreno"), there)
+    assert first.run.id == second.run.id and at_once.computed == [library.LIBRARY_RUN] * 2
+    assert [r.id for r in runs.listed()] == [first.run.id]
+    with projects.using(other):
+        assert [r.id for r in runs.listed()] == [first.run.id]

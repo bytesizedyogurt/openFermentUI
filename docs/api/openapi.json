@@ -16540,6 +16540,56 @@
         "title": "ScenarioInput",
         "type": "object"
       },
+      "ScenarioRunRead": {
+        "description": "GET /api/studies/scenarios/{id}/run-state: what became of the\nscenario's run, as the service can say it now, for a page that asked for\nthe run and lost the answer. It is this scenario's alone: a run of any\nother scenario stays out.",
+        "properties": {
+          "runId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runid"
+          },
+          "scenarioId": {
+            "title": "Scenarioid",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "running",
+              "done",
+              "refused",
+              "failed",
+              "none"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "words": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Words"
+          }
+        },
+        "required": [
+          "scenarioId",
+          "state",
+          "runId",
+          "words"
+        ],
+        "title": "ScenarioRunRead",
+        "type": "object"
+      },
       "ScenarioRunsResponse": {
         "description": "GET /api/proforma/runs: a scenario's newest run on this service, or\nNone when it has none.",
         "properties": {
@@ -33281,6 +33331,75 @@
           }
         },
         "summary": "Study Scenario Run",
+        "x-openferment-scope": "project"
+      }
+    },
+    "/api/studies/scenarios/{scenario_id}/run-state": {
+      "get": {
+        "description": "What became of the scenario's run, for a page that asked for it and\nlost the answer: under way in this process, done with its run's id,\nrefused or failed in words, or none kept and none under way, when asking\nfor the run again is safe. A run of another scenario stays out.",
+        "operationId": "study_scenario_run_state_api_studies_scenarios__scenario_id__run_state_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The project the request acts in; ?project= in its place.",
+            "in": "header",
+            "name": "X-OpenFerment-Project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place.",
+            "in": "query",
+            "name": "project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioRunRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The project holds no scenario of that id, in words. A project the request names that the database does not hold is a 404 too, in words."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Study Scenario Run State",
         "x-openferment-scope": "project"
       }
     },

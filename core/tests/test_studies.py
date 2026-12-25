@@ -6,20 +6,26 @@ small SFF file). A scenario is checked against its plant's parameters and
 kept, one per plant, configuration and values; it refuses what the plant
 cannot take; running it is an engine run whose basis names each value's
 author and which is `assumed`; a refused run is kept with the scenario as a
-receipt; the Proforma screens' scenarios in the same table stay theirs.
+receipt; the Proforma screens' scenarios in the same table stay theirs. What
+became of a scenario's run is said at every moment (`run_state`): none kept,
+under way, done, refused or failed in words, from that scenario's own runs in
+that project alone; a scenario made again as its run ends keeps the run.
 """
 from __future__ import annotations
+
+import threading
 
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from openferment_core import llm, project_state
+from conftest import TEST_PROJECT
+from openferment_core import db, llm, project_state, projects
 from openferment_core.api import app
 from openferment_core.engine import library, runs, simulator
-from openferment_core.models import Origin, Quantity, ScenarioCreate, ScenarioValue
+from openferment_core.models import Origin, ProjectCreate, Quantity, ScenarioCreate, ScenarioValue
 from openferment_core.studies import scenarios
-from openferment_core.workers import WorkerError
+from openferment_core.workers import WorkerCrashed, WorkerError
 
 from test_runs import StandIn
 
@@ -202,3 +208,164 @@ def test_a_scenario_on_a_plant_that_takes_configurations_runs_in_its_default(wor
     assert asked_for == [default], "the parameters read are the default's"
     ran = client.post(f"/api/studies/scenarios/{made.json()['id']}/run", json={"by": "Ada Moreno"})
     assert ran.status_code == 200 and ran.json()["run"]["configuration"] == default
+
+
+# ── what became of a scenario's run (`scenarios.run_state`) ─────────────
+
+
+@pytest.fixture
+def state():
+    """`GET /api/studies/scenarios/{id}/run-state` as a page reads it: the state, the run and the words. How another
+    test's asks ended is forgotten, as its rows are."""
+    scenarios._KEPT_NONE.clear()
+    client = TestClient(app)
+
+    def read(sid: str, project: str = TEST_PROJECT) -> tuple[str, str | None, str | None]:
+        answer = client.get(f"/api/studies/scenarios/{sid}/run-state", headers={projects.HEADER: project})
+        assert answer.status_code == 200, answer.text
+        got = answer.json()
+        assert set(got) == {"scenarioId", "state", "runId", "words"} and got["scenarioId"] == sid
+        return got["state"], got["runId"], got["words"]
+
+    return read
+
+
+class Held:
+    """The stand-in worker, one op of it held from when it is asked (`came`) until the test lets it go."""
+
+    def __init__(self, worker, op: str):
+        self.worker, self.op, self.came, self.go = worker, op, threading.Event(), threading.Event()
+
+    def __call__(self, op: str, args: dict):
+        if op == self.op:
+            self.came.set()
+            assert self.go.wait(20), "the test never let the worker go"
+        return self.worker(op, args)
+
+
+def failing(worker, said: str):
+    def call(op: str, args: dict):
+        if op == "library_run":
+            raise WorkerCrashed(said)
+        return worker(op, args)
+
+    return call
+
+
+@pytest.mark.parametrize("op", ["library_parameters", "library_run", "sff_export"])
+def test_a_scenarios_run_is_under_way_from_the_ask_until_it_is_kept(worker, state, monkeypatch, op):
+    made = scenarios.make(asked())
+    assert state(made.id) == ("none", None, None)
+    held = Held(worker, op)
+    monkeypatch.setattr(simulator, "call", held)
+    monkeypatch.setattr(library, "_PARAMETERS", {})
+    ask = threading.Thread(target=scenarios.run, args=(made.id,), kwargs={"by": "Ada Moreno"})
+    ask.start()
+    assert held.came.wait(20) and state(made.id) == ("running", None, None)
+    held.go.set()
+    ask.join(30)
+    (run,) = runs.listed()
+    assert state(made.id) == ("done", run.id, None) and scenarios.get(made.id).runIds == [run.id]
+
+
+def test_a_refusal_says_the_plants_words_and_its_receipt(worker, state, monkeypatch):
+    made = scenarios.make(asked())
+    said = "infeasible here (BioSTEAM's InfeasibleRegion): M1 over 100 %"
+
+    def refusing(op, args):
+        if op == "library_run":
+            raise WorkerError(f"Refused: {said}")
+        return worker(op, args)
+
+    monkeypatch.setattr(simulator, "call", refusing)
+    with pytest.raises(runs.RunRefused) as refused:
+        scenarios.run(made.id, by="Ada Moreno")
+    assert state(made.id) == ("refused", refused.value.run_id, said)
+
+
+def test_a_refusal_before_anything_runs_and_a_failure_say_their_words_until_the_next_ask(worker, state, monkeypatch):
+    made = scenarios.make(asked())
+    monkeypatch.setattr(simulator, "call", failing(worker, "the stand-in worker ended as it solved"))
+    with pytest.raises(WorkerCrashed):
+        scenarios.run(made.id, by="Ada Moreno")
+    assert state(made.id) == ("failed", None, "WorkerCrashed: the stand-in worker ended as it solved")
+
+    from test_library import SUGARCANE_PARAMETERS
+
+    fewer = [p for p in SUGARCANE_PARAMETERS if p["key"] != "stream.sugarcane.price"]
+    monkeypatch.setattr(simulator, "call", lambda op, args: {**worker(op, args), "parameters": fewer})
+    monkeypatch.setattr(library, "_PARAMETERS", {})
+    with pytest.raises(scenarios.ScenarioRefused) as refused:
+        scenarios.run(made.id, by="Ada Moreno")
+    assert state(made.id) == ("refused", None, str(refused.value)) and runs.listed() == []
+
+    monkeypatch.setattr(simulator, "call", worker)
+    monkeypatch.setattr(library, "_PARAMETERS", {})
+    report = scenarios.run(made.id, by="Ada Moreno")
+    assert state(made.id) == ("done", report.run.id, None), "the next ask's outcome stands in their place"
+
+
+def test_a_run_of_the_plant_or_of_another_scenario_never_stands_for_a_scenarios_own(worker, state):
+    runs.run("sugarcane", by="Ada Moreno")
+    older = scenarios.make(asked(values=[person("stream.sugarcane.price", 0.04, "USD/kg")]))
+    scenarios.run(older.id, by="Ada Moreno")
+    made = scenarios.make(asked())
+    assert len(runs.listed()) == 2 and state(made.id) == ("none", None, None)
+    report = scenarios.run(made.id, by="Ada Moreno")
+    assert state(made.id) == ("done", report.run.id, None)
+    assert state(older.id) == ("done", scenarios.get(older.id).runIds[0], None)
+
+
+def test_a_run_kept_before_its_scenario_was_told_is_found_by_the_scenario_its_row_names(worker, state):
+    made = scenarios.make(asked())
+    report = scenarios.run(made.id, by="Ada Moreno")
+    db.run(scenarios._put(TEST_PROJECT, made, "Ada Moreno"))
+    assert scenarios.get(made.id).runIds == [] and state(made.id) == ("done", report.run.id, None)
+
+
+def test_a_run_another_scenario_of_the_same_values_asked_for_first_is_this_scenarios_too(worker, state):
+    from openferment_core.engine import biosteam
+
+    price = [person("stream.sugarcane.price", 0.05, "USD/kg")]
+    unnamed = scenarios.make(asked(plant="cane", values=price))
+    named = scenarios.make(asked(plant="cane", configuration=biosteam.default_configuration("cane", None), values=price))
+    first = scenarios.run(unnamed.id, by="Ada Moreno")
+    assert named.id != unnamed.id and state(named.id) == ("none", None, None)
+    second = scenarios.run(named.id, by="Ada Moreno")
+    assert second.run.id == first.run.id and second.run.scenarioId == unnamed.id
+    assert state(named.id) == state(unnamed.id) == ("done", first.run.id, None)
+
+
+def test_one_scenario_in_two_projects_has_a_run_state_in_each(worker, state, monkeypatch):
+    other = projects.create(ProjectCreate(name="Another project", by="Ada Moreno")).id
+    made = scenarios.make(asked())
+    with projects.using(other):
+        assert scenarios.make(asked()).id == made.id
+    held = Held(worker, "library_run")
+    monkeypatch.setattr(simulator, "call", held)
+    ask = threading.Thread(target=scenarios.run, args=(made.id,), kwargs={"by": "Ada Moreno"})
+    ask.start()
+    assert held.came.wait(20)
+    assert state(made.id)[0] == "running" and state(made.id, other) == ("none", None, None)
+    held.go.set()
+    ask.join(30)
+    assert state(made.id)[0] == "done" and state(made.id, other) == ("none", None, None)
+
+
+def test_a_scenario_the_project_does_not_hold_has_no_run_state(worker, state):
+    answer = TestClient(app).get("/api/studies/scenarios/ssc-000000000000/run-state")
+    assert answer.status_code == 404 and answer.json()["detail"] == "the project holds no scenario ssc-000000000000"
+
+
+def test_a_scenario_made_again_while_its_run_is_under_way_keeps_its_new_title_and_the_run(worker, state, monkeypatch):
+    made = scenarios.make(asked())
+    held = Held(worker, "library_run")
+    monkeypatch.setattr(simulator, "call", held)
+    ask = threading.Thread(target=scenarios.run, args=(made.id,), kwargs={"by": "Ada Moreno"})
+    ask.start()
+    assert held.came.wait(20)
+    assert scenarios.make(asked(title="Dearer cane, renamed")).id == made.id
+    held.go.set()
+    ask.join(30)
+    now = scenarios.get(made.id)
+    assert now.title == "Dearer cane, renamed" and now.runIds == [state(made.id)[1]]

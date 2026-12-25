@@ -134,6 +134,7 @@ from .models import (
     EngineRunRequest,
     Refusal,
     ScenarioCreate,
+    ScenarioRunRead,
     StudyRequest,
     StudyScenario,
     DepositionReading,
@@ -1631,6 +1632,19 @@ def study_scenario_run(scenario_id: str, asked: StudyRequest) -> RunReport:
         raise HTTPException(status_code=422, detail=str(e)) from e
     except (WorkerError, WorkerCrashed, WorkerTimeout) as e:
         raise HTTPException(status_code=503, detail=f"the Proforma simulator could not run {scenario_id}: {e}") from e
+
+
+@app.get("/api/studies/scenarios/{scenario_id}/run-state", responses={404: {
+    "model": Refusal, "description": "The project holds no scenario of that id, in words."}})
+def study_scenario_run_state(scenario_id: str) -> ScenarioRunRead:
+    """What became of the scenario's run, for a page that asked for it and
+    lost the answer: under way in this process, done with its run's id,
+    refused or failed in words, or none kept and none under way, when asking
+    for the run again is safe. A run of another scenario stays out."""
+    try:
+        return _scenarios.run_state(scenario_id)
+    except _scenarios.ScenarioNotFound as e:
+        raise HTTPException(status_code=404, detail=str(e).strip("'\"")) from e
 
 
 @app.get("/api/studies/comparisons")
