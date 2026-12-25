@@ -8,7 +8,7 @@ import { cx } from '@/components/ui';
 import { parseRef, targetOf, type FlowsheetSheet, type ProbeResult } from '@/lib/sheet';
 import { askHere, useAsking } from './asking';
 import { inSight, type Insets } from './camera';
-import { goPlace, inSentence, movedOn, named, newerRun, otherEnd, relationOf, resultOn, runWords, toSheet, useHeld, type Held } from './held';
+import { goPlace, inSentence, movedOn, named, newerRun, otherEnd, owned, relationOf, resultOn, runWords, toSheet, useHeld, type Held } from './held';
 import { Influence } from './InfluencePanel';
 import { keepHeld } from './keepPin';
 import { titleOfId } from './runNames';
@@ -341,16 +341,17 @@ function Other({ held, sheet, other, asking }: { held: Held; sheet: FlowsheetShe
   }, [key, held.project, held.recordId, held.ref, other]);
   const r = got.key === key ? got.r : undefined;
   const name = named(sheet, other);
+  const read = asking && s.sideOpen && s.side === 'inspector' && !s.reviewing;
   return (
     <div className="border-t border-line min-h-0 flex flex-col" data-testid="held-other">
       <div className="px-3 pt-2 pb-2.5">
         <p className="text-[13px] leading-[19px]" aria-live="polite">
           and <span className="font-semibold">{name}</span>
-          {r ? `: ${relationWords(r, held)}` : r === null ? ': the service did not answer how they are tied' : <span className="text-ink-soft">: reading how they are tied</span>}
+          {r ? `: ${relationWords(r, held, sheet)}` : r === null ? ': the service did not answer how they are tied' : <span className="text-ink-soft">: reading how they are tied</span>}
         </p>
         <div className="flex flex-wrap gap-1.5 mt-1.5">
-          <button type="button" className="btn btn-sm" aria-expanded={asking} onClick={() => set({ asking: !asking })} data-testid="held-matter">
-            {asking ? 'Close the answer' : 'Did it matter to this run?'}
+          <button type="button" className="btn btn-sm" aria-expanded={read} onClick={() => (read ? set({ asking: false }) : askMatter())} data-testid="held-matter">
+            {read ? 'Close the answer' : 'Did it matter to this run?'}
           </button>
           <button
             type="button"
@@ -368,18 +369,50 @@ function Other({ held, sheet, other, asking }: { held: Held; sheet: FlowsheetShe
           </button>
         </div>
       </div>
-      {asking && (
-        <div className="border-t border-line px-3 py-3 overflow-y-auto overscroll-contain min-h-0" tabIndex={0} role="region" style={{ outlineOffset: -3 }} aria-label={`Did ${name} matter to ${held.label}?`}>
-          <Influence of={other} on={resultOn(sheet, held.ref) ?? held.ref} recordId={held.recordId} dense />
-        </div>
-      )}
     </div>
   );
 }
 
+/** The answer is asked for: it opens at the head of the side panel, and the keyboard goes to it. */
+function askMatter() {
+  useHeld.getState().set({ asking: true });
+  useSheet.getState().set({ side: 'inspector', sideOpen: true, reviewing: false });
+  requestAnimationFrame(() => {
+    document.getElementById('sheet-panel')?.scrollTo({ top: 0 });
+    document.querySelector<HTMLElement>('[data-testid=held-answer] h2')?.focus({ preventScroll: true });
+  });
+}
+
+/** Whether what is chosen now mattered to the held result, read in the side panel, so the two stay in sight on the drawing. */
+export function HeldAnswer({ sheet }: { sheet: FlowsheetSheet }) {
+  const s = useSheet();
+  const { held, asking, set } = useHeld();
+  const other = otherEnd(s, held);
+  if (!held || !asking || !other || sheet.recordId !== held.recordId) return null;
+  const close = () => {
+    set({ asking: false });
+    toButton('held-matter');
+  };
+  return (
+    <section className="p-4 border-b border-line" data-testid="held-answer">
+      <div className="flex items-start gap-2 mb-2">
+        <h2 className="flex-1 min-w-0 text-[13px] leading-[19px] font-semibold break-words" tabIndex={-1}>
+          Did {owned(sheet, other)} matter to {owned(sheet, held.ref)}?
+        </h2>
+        <button type="button" className="shrink-0 w-7 h-7 -mt-1 -mr-1.5 grid place-items-center rounded text-ink-soft hover:text-ink hover:bg-ink/[0.07]" aria-label="Close the answer" title="Close the answer" onClick={close}>
+          <X size={15} aria-hidden />
+        </button>
+      </div>
+      <Influence of={other} on={resultOn(sheet, held.ref) ?? held.ref} recordId={held.recordId} dense />
+    </section>
+  );
+}
+
 /** How the two are tied, short enough for one line: the loop they share first, then the way the material runs. */
-function relationWords(r: ProbeResult, held: Held): string {
-  const a = held.target ? (parseRef(held.target)?.id ?? held.label) : `the ${inSentence(held.label)}`;
+function relationWords(r: ProbeResult, held: Held, sheet: FlowsheetSheet): string {
+  // A tag stands by itself; a loop and a result of the plant are called by their names.
+  const thing = held.target ? named(sheet, held.target) : held.label;
+  const a = held.target && !held.target.startsWith('loop:') ? thing : `the ${inSentence(thing)}`;
   const runs = r.paths[0]?.direction;
   const way = r.relation === 'series' ? (runs === 'b-to-a' ? `upstream of ${a}` : `downstream of ${a}`) : r.relation === 'recycle' ? `in a recycle with ${a}` : r.relation === 'parallel' ? `on a branch beside ${a}` : null;
   if (r.loop) return `on the same ${r.loop.label.toLowerCase()}${way ? `, and ${way}` : ''}`;

@@ -162,7 +162,7 @@ interface HeldState {
   tall: number;
   project: string | null;
   held: Held | null;
-  /** The card shows whether what is selected now mattered to the held value. */
+  /** The side panel shows whether what is selected now mattered to the held value. */
   asking: boolean;
   /** Keeping waits for a person's name. */
   naming: boolean;

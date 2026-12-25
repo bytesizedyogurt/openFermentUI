@@ -15,7 +15,7 @@ import { DraftReview } from '@/workspace/DraftReview';
 import { follow, neighbours, realRef } from '@/workspace/graph';
 import { goesOn, keyOf, takesText, useWholePress } from '@/workspace/hands';
 import { toSheet, useHeld } from '@/workspace/held';
-import { HeldPin, WIDTH } from '@/workspace/HeldPin';
+import { HeldAnswer, HeldPin, WIDTH } from '@/workspace/HeldPin';
 import { Inspector } from '@/workspace/Inspector';
 import { useSideFocus, useStepFocus } from '@/workspace/keepFocus';
 import { thingsOf } from '@/workspace/keepPin';
@@ -305,6 +305,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
           </div>
           {!s.reviewing && <DraftLine panel />}
           <div className="of-pane flex-1 min-h-0 overflow-y-auto" key={step} id="sheet-panel" ref={panel} tabIndex={-1}>
+            {s.side === 'inspector' && !writing && !scaled && !s.reviewing && <HeldAnswer sheet={sheet} />}
             {s.side === 'postdoc' ? (
               <PostdocDock sheet={sheet} />
             ) : writing ? (

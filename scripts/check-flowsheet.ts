@@ -2822,7 +2822,9 @@ async function keys(c: Case, g: Ground): Promise<void> {
  * The repaired build: the package's own run goes by the title's name for it in the Runs drawer and on the held card,
  * whole. One press keeps a comparison as a pin and on a page; the page names the input that was changed in the sheet's
  * own words, says what limits a conclusion, and opens the sheet on the loop, the lens and the selection it was kept
- * with. Opened again from Pins in another browser, the comparison says that it is kept.
+ * with. Opened again from Pins in another browser, the comparison says that it is kept. Whether one thing mattered to
+ * the held result is read in the side panel, whole, while the held card keeps its size and both things stay in sight.
+ * The faint words of an empty field have the contrast of the text round them.
  */
 async function lists(c: Case, g: Ground): Promise<void> {
   const x = g.exchanger;
@@ -2847,6 +2849,8 @@ async function lists(c: Case, g: Ground): Promise<void> {
   });
   await c.scene('keeping a comparison', async (look) => {
     const [warm, cool] = [await g.warm(), await g.cool()];
+    // A project used before holds the comparison already.
+    for (const p of (await pinsOf(g.project)).filter((q) => q.by === BY)) await api(g.project, `/api/state/pins/${encodeURIComponent(p.id)}?by=${encodeURIComponent(BY)}`, { method: 'DELETE' });
     const v = await look(WIDE, g.signed);
     await openRun(v, g.project, warm.run);
     await find(v, x.id);
@@ -2879,6 +2883,55 @@ async function lists(c: Case, g: Ground): Promise<void> {
     await w.t('pin-open').filter({ hasText: title[0] }).filter({ hasText: 'Comparison' }).first().click();
     await w.t('compare-panel').waitFor();
     c.hold(await until(async () => (await w.t('compare-page').count()) === 1, 10_000) && (await w.t('compare-keep').count()) === 0, 'opened from Pins in another browser', (await w.t('compare-kept').count()) ? 'it says that it is kept, and leads to its page' : 'it offers to keep it again');
+  });
+  await c.scene('whether it mattered', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    await find(v, x.id);
+    await trace(v, x.dutyRef);
+    await v.t('pin-this').first().click();
+    await v.t('held').waitFor();
+    await find(v, g.fermentor);
+    await v.t('held-matter').waitFor();
+    await still(v);
+    const card = async () => (await v.t('held').boundingBox())!;
+    const was = await card();
+    await v.t('held-matter').focus();
+    await v.page.keyboard.press('Enter');
+    await v.page.locator('[data-testid=influence]:not([data-loading])').waitFor();
+    await still(v);
+    const now = await card();
+    /** The two units' tags in sight: on the glass, under neither the card nor anything else that floats. */
+    const seen = await v.page.evaluate(
+      (ids) =>
+        ids.filter((id) => {
+          const tag = document.querySelector(`[data-testid=sheet-unit][data-unit="${id}"] .of-tag rect`)?.getBoundingClientRect();
+          const at = tag && document.elementFromPoint(tag.x + tag.width / 2, tag.y + tag.height / 2);
+          return !!at?.closest('[data-testid=sheet-canvas]');
+        }),
+      [x.id, g.fermentor],
+    );
+    const home = await v.page.locator('[data-testid=influence]').evaluate((e) => {
+      const box = e.closest('#sheet-panel');
+      return box ? `in the side panel, ${Math.max(0, Math.round(e.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom))} px below its edge` : 'on the drawing';
+    });
+    c.hold(home.startsWith('in the side panel') && Math.abs(now.height - was.height) <= 2 && seen.length === 2, 'the answer', `${home}; the card is ${Math.round(now.height)} px tall and was ${Math.round(was.height)}; in sight ${seen.join(' and ') || 'neither unit'}`);
+    await c.picture(v, 'whether it mattered');
+    await v.page.getByRole('button', { name: 'Close the answer' }).last().click();
+    await v.t('influence').waitFor({ state: 'detached' });
+    c.hold(await until(async () => (await focusedOn(v)) === 'held-matter', 3000), 'the answer, closed', `the keyboard is on ${await focusedOn(v)}`);
+    const faint = await v.page.locator('#sheet-panel ~ * textarea, [data-testid=sheet-side] textarea').first().evaluate((e) => {
+      let paper: Element | null = e;
+      while (paper && /, 0\)$|transparent/.test(getComputedStyle(paper).backgroundColor)) paper = paper.parentElement;
+      const [on, under] = [getComputedStyle(e, '::placeholder').color, getComputedStyle(paper ?? document.body).backgroundColor];
+      const light = (color: string) => {
+        const [r, gr, b] = (color.match(/[\d.]+/g) ?? []).slice(0, 3).map((n) => (+n / 255 <= 0.04045 ? +n / 255 / 12.92 : ((+n / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * gr + 0.0722 * b;
+      };
+      const [a, z] = [light(on), light(under)].sort((p, q) => q - p);
+      return { on, under, ratio: (a + 0.05) / (z + 0.05) };
+    });
+    c.hold(faint.ratio >= 4.5, 'the faint words of an empty field', `${faint.ratio.toFixed(2)}:1, ${faint.on} on ${faint.under}`);
   });
   c.tell('a run goes by one name, and one press keeps a comparison that opens again from its page and from Pins');
 }

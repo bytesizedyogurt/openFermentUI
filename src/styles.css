@@ -538,7 +538,9 @@ input[type='range'].touch-range::-moz-range-thumb {
 }
 
 /* ── The workspace (ADR-019) ─────────────────────────────────────────── */
-::placeholder {
+/* Named with their fields, as the reset names them, so this colour is the one that stands. */
+input::placeholder,
+textarea::placeholder {
   color: rgb(var(--ink-soft));
   opacity: 1;
 }
