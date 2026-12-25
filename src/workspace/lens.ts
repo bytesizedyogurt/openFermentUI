@@ -107,19 +107,37 @@ export function parameterTarget(key: string, sheet: FlowsheetSheet): string | nu
   return null;
 }
 
-/** A run's inputs by the object they stand on: how many, and those a person or a reading or a model set. */
+/** Where the inputs are counted that stand on no unit and no stream, such as a rate of return: on the plant itself. */
+export const WHOLE = 'plant';
+interface Origins {
+  total: number;
+  tones: OriginTone[];
+  /** The inputs that were set, in the order of the tones. */
+  set: string[];
+}
+/** A run's inputs by the object they stand on, or the plant itself: how many, and those a person or a reading or a model
+ *  set. Every input of the run is counted once. */
 export function originsOn(sheet: FlowsheetSheet, report: RunReport | null) {
-  const on = new Map<string, { total: number; tones: OriginTone[] }>();
+  const on = new Map<string, Origins>();
   for (const v of report?.parameters?.values ?? []) {
-    const at = parameterTarget(v.key, sheet);
-    if (!at) continue;
-    const e = on.get(at) ?? { total: 0, tones: [] };
+    const at = parameterTarget(v.key, sheet) ?? WHOLE;
+    const e = on.get(at) ?? { total: 0, tones: [], set: [] };
     e.total += 1;
     const t = toneOf(v.origin);
-    if (t) e.tones.push(t);
+    if (t) {
+      e.tones.push(t);
+      e.set.push(v.key);
+    }
     on.set(at, e);
   }
   return on;
+}
+
+/** What is said of the inputs the drawing has no place for. */
+function wholeWords(e: Origins | undefined): string {
+  if (!e) return '';
+  const set = e.set.length ? `${[...new Set(e.tones)].map((t) => MARKS[t].mark).join('')} ${e.set.length} set` : 'all the package’s own';
+  return ` The whole plant’s own ${e.total}, finance and utilities, ${e.total === 1 ? 'stands' : 'stand'} on no unit: ${set}.`;
 }
 
 /** The legend's line for the pipes that close a recycle, which the drawing gives two arrowheads. */
@@ -241,7 +259,7 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
   }
   if (lens === 'evidence') {
     const on = originsOn(sheet, report);
-    const say = (e: { total: number; tones: OriginTone[] } | undefined): Badge | null => {
+    const say = (e: Pick<Origins, 'total' | 'tones'> | undefined): Badge | null => {
       if (!e) return null;
       const t = (['measured', 'person', 'estimate'] as const).find((x) => e.tones.includes(x));
       if (!t) return { text: `${e.total}`, tone: 'package', mark: '○' };
@@ -267,7 +285,7 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
         { look: 'mark', colour: 'rgb(var(--ink))', mark: MARKS.estimate.mark, text: 'Set on a model’s estimate' },
         { look: 'mark', colour: 'rgb(var(--ink-soft))', mark: '○', text: 'Inputs left at the package’s own values' },
       ],
-      note: 'Counts inputs, by where each came from. Review decisions are kept with the records, apart from this.',
+      note: `Counts inputs, by where each came from.${wholeWords(on.get(WHOLE))}`,
     };
   }
   return {

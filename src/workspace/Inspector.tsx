@@ -9,11 +9,11 @@ import { isImpossible, loopOf, parseRef, streamName, streamRef, unitRef, type Fl
 import { Actions, Reading, Section, Tag, ValueRow, ValueRows, askAbout, type Act } from './bits';
 import { ChangeEditor } from './ChangeEditor';
 import { EquipmentMark, EQUIPMENT } from './Equipment';
-import { columnsOf, midway, num, phaseWords, plural, show, words } from './format';
+import { columnsOf, midway, num, phaseWords, plural, show, showValue, words } from './format';
 import { constituentWalk, follow, inletsOf, neighbours, outletsOf, recycleWalk, routeWalk } from './graph';
 import { PanelHead, TITLE } from './Head';
 import { inputName, settable } from './inputs';
-import { originsOn } from './lens';
+import { WHOLE, originsOn } from './lens';
 import { LoopLines, LoopPanel } from './LoopPanel';
 import type { Plan } from './plan';
 import { useScale } from './scale/store';
@@ -607,6 +607,12 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
   const results = sheet.results.filter((v) => !v.again);
   const top = results.slice(0, 6);
   const rest = results.slice(6);
+  // What the run was told of the plant as a whole, which no unit's panel can say.
+  const whole = originsOn(sheet, s.report).get(WHOLE);
+  const setAt = (key: string) => {
+    const h = settable(s.report, key);
+    return h && `${inputName(key, h.spec.label, sheet)} ${words(showValue({ value: h.value, unit: h.spec.unit, key, label: h.spec.label }, s.units))}`;
+  };
   const costly = [...sheet.units].filter((u) => installedOf(u) > 0).sort((a, b) => installedOf(b) - installedOf(a)).slice(0, 5);
   return (
     <div className="p-4" data-testid="plant-panel">
@@ -653,6 +659,16 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
           </Section>
         )}
         <Findings sheet={sheet} />
+        {whole && (
+          <p className="text-[12px] leading-[17px] text-ink-soft border-t border-line pt-2" data-testid="plant-inputs">
+            {whole.set.length > 0 && (
+              <>
+                Set for the plant as a whole: <span className="text-ink">{whole.set.map(setAt).filter(Boolean).join(', ')}</span>.{' '}
+              </>
+            )}
+            {whole.set.length < whole.total && `${whole.set.length ? 'The other' : 'The'} ${plural(whole.total - whole.set.length, 'input')} that ${whole.total - whole.set.length === 1 ? 'stands' : 'stand'} on no unit, finance and utilities, ${whole.total - whole.set.length === 1 ? 'is' : 'are'} the package’s own.`}
+          </p>
+        )}
       </div>
     </div>
   );

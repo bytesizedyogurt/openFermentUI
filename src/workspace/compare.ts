@@ -51,7 +51,7 @@ export function differenceOf({ a, b, net }: Pick<Pair, 'a' | 'b' | 'net'>, units
   return {
     kind: 'moved',
     up: by > 0,
-    by: words(showChange(by, a.unit, kelvins ? 'recorded' : units)),
+    by: words(showChange(by, a.unit, kelvins ? 'recorded' : units, a.value)),
     share: share === null ? null : percent(share),
     zero: a.value === 0,
     exact,

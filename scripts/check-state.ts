@@ -3653,7 +3653,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const { sayChange } = await import('../src/workspace/LoopChanges');
   const { differenceOf, inOther, limitsOf, movedOn } = await import('../src/workspace/compare');
   const { diffsOf, dutySizes, marksOf } = await import('../src/workspace/marks');
-  const { lensView } = await import('../src/workspace/lens');
+  const { WHOLE, lensView, originsOn } = await import('../src/workspace/lens');
   const { sayLoop } = await import('../src/workspace/loopSays');
   const { textScale } = await import('../src/workspace/camera');
   const { column, columnsOf, inUnits, num, putIn, show, showChange, showValue, words: write } = await import('../src/workspace/format');
@@ -3764,6 +3764,10 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const v = (value: number) => ({ ref: 'unit:E1:utility.water', label: 'Water used', value, unit: 'kJ/hr' }) as never;
   check('a sum that turns a duty’s sign reads the other run’s the same way round', inOther(5, v(-5), v(-6))?.value === 6 && inOther(-5, v(-5), v(-6))?.value === -6 && inOther(-5, v(-5), v(-5))?.differs === false && inOther(7, v(-5), v(-6)) === null);
   const col = column([75.75 * MW], 'kJ/hr', 'plant');
+  const told = { parameters: { values: [['unit.E1.T', 'library-default'], ['unit.gone.T', 'library-default'], ['tea.IRR', 'assumption'], ['utility.price', 'library-default']].map(([key, origin]) => ({ key, origin, value: 1 })), specs: [] } } as never;
+  const origins = originsOn(first, told);
+  const evidence = lensView(first, 'evidence', 'massFlow', 'plant', told);
+  check('every input of a run is counted once, and one that stands on no unit is counted on the plant and said in the legend', [...origins.values()].reduce((n, e) => n + e.total, 0) === 4 && origins.get(WHOLE)?.set.join() === 'tea.IRR' && origins.get(WHOLE)?.total === 3 && /The whole plant’s own 3,.*◆ 1 set/.test(evidence.note), evidence.note);
   const flows = columnsOf([430232.8, 1076, 133.7].map((value) => ({ value, unit: 'kg/hr' })), 'plant');
   const said = (value: number, unit = 'kg/hr') => write(flows({ value, unit })!);
   check('a list of flows stands in one unit at the same places, with one place more for its smallest', [430232.8, 1076, 133.7].map((n) => said(n)).join() === '430.23 t/h,1.08 t/h,0.13 t/h' && flows({ value: 1, unit: 'm3' }) === undefined, said(133.7));

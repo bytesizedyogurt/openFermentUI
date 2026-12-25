@@ -52,7 +52,7 @@ export function TracePanel({ sheet }: { sheet: FlowsheetSheet }) {
       <button type="button" className="inline-flex items-center gap-1.5 min-h-[24px] text-[12.5px] leading-[17px] text-left text-ink-soft hover:text-ink mb-1.5" onClick={() => (from ? s.traceBack() : void s.investigate(null))} data-testid="trace-back">
         <ArrowLeft size={13} className="shrink-0" aria-hidden /> Back to {back}
       </button>
-      <PanelHead tag={head.tag} kind={head.kind} pin={midway(refWords(sheet, value))} />
+      <PanelHead tag={head.tag} kind={midway(head.kind) === back ? 'A result of the run' : head.kind} pin={midway(refWords(sheet, value))} />
       <h2 className={TITLE}>{questionOf((v?.label ?? refWords(sheet, value)).replace(/_/g, ' '), v, trace?.standing === 'given' || v?.group === 'input')}</h2>
       {v && (
         <div className="mt-1 text-[27px] leading-[34px] tracking-[-0.01em]" data-testid="trace-value">
