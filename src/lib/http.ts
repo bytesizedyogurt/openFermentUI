@@ -104,12 +104,12 @@ export async function call<T>(path: string, init?: RequestInit): Promise<T> {
   // like 404, a 502 is the service's only when it says why, since a proxy in
   // front of it answers 502 too.
   if ([404, 409, 413, 422, 502, 503].includes(response.status)) {
-    let detail = '';
-    try {
-      detail = detailWords(((await response.json()) as { detail?: unknown }).detail);
-    } catch {
-      /* the status is the message */
-    }
+    // With no JSON in it the status is the message. A body cut off on the way may have held the reason.
+    const body = (await response.json().catch(async (e: unknown) => {
+      if (e instanceof SyntaxError) return null;
+      throw await noAnswer(init);
+    })) as { detail?: unknown } | null;
+    const detail = detailWords(body?.detail);
     if ((response.status !== 404 && response.status !== 502) || detail)
       throw new ServiceRefused(response.status, detail || `The service answered ${response.status}.`);
   }

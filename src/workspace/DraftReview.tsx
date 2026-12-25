@@ -16,7 +16,7 @@ import { num, plural } from './format';
 import { entryOf, givenBy, impossible, inputName, inputWords, outsideBounds, setValues, settable, writtenIn, type Spec } from './inputs';
 import { useKeptFocus } from './keepFocus';
 import { parameterTarget } from './lens';
-import { draftOf, draftTitle, runName, useSheet, type Change, type Draft } from './state';
+import { draftOf, draftTitle, isFinal, runName, useSheet, type Change, type Draft } from './state';
 
 interface Input {
   spec: Spec;
@@ -307,7 +307,7 @@ function Diagnostic({ draft, sheet }: { draft: Draft; sheet: FlowsheetSheet }) {
       {kept}
       <div className="mt-2 flex flex-wrap gap-1.5">
         {suspects.slice(0, 3).map((c, i) => (
-          <button key={c.key} type="button" className={cx('btn btn-sm !whitespace-normal text-left', i === 0 && !failed && !s.editing && 'of-lime')} onClick={() => s.set({ editing: c.key })} data-testid={i === 0 ? 'draft-correct' : undefined}>
+          <button key={c.key} type="button" className={cx('btn btn-sm !whitespace-normal text-left', i === 0 && isFinal(draft) && !s.editing && 'of-lime')} onClick={() => s.set({ editing: c.key })} data-testid={i === 0 ? 'draft-correct' : undefined}>
             <Pencil size={12} className="shrink-0" aria-hidden /> Correct {c.label}
           </button>
         ))}
@@ -543,8 +543,7 @@ export function DraftReview() {
 
   const running = draft.status === 'running';
   const done = draft.status === 'done';
-  // Refused values are refused again. A failure and a run nobody kept are worth asking for once more.
-  const refused = draft.status === 'refused' && draft.kind !== 'failed';
+  const final = isFinal(draft);
   const issues = done || running ? [] : issuesOf(draft, report, sheet, s, reviewer);
   const stops = issues.filter((i) => i.stops).length;
   const result = done ? runs?.find((r) => r.id === draft.resultRunId) : null;
@@ -652,7 +651,7 @@ export function DraftReview() {
             </div>
           ) : (
             <>
-              <button type="button" className={cx('btn w-full justify-center !py-2 !text-[14px]', !refused && 'of-lime', running && 'opacity-60 cursor-default')} disabled={stops > 0 || !draft.changes.length || refused} aria-disabled={running} onClick={() => !running && void s.runDraft()} data-testid="draft-run">
+              <button type="button" className={cx('btn w-full justify-center !py-2 !text-[14px]', !final && 'of-lime', running && 'opacity-60 cursor-default')} disabled={stops > 0 || !draft.changes.length || final} aria-disabled={running} onClick={() => !running && void s.runDraft()} data-testid="draft-run">
                 {running ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Play size={15} aria-hidden />}
                 {running ? (
                   <span className="tabular-nums">
@@ -671,7 +670,7 @@ export function DraftReview() {
                     : `${runName(sheet.runId).replace(/^r/, 'R')} stays open to read, and you can go anywhere while this runs. The first run after the service starts takes about half a minute.`
                   : stops
                     ? `${plural(stops, 'thing')} above ${stops === 1 ? 'has' : 'have'} to be settled first.`
-                    : refused
+                    : final
                       ? 'The same values get the same answer. Change one of them first.'
                       : `One run: ${engine} solves the whole plant with ${draft.changes.length === 1 ? 'this value' : `these ${draft.changes.length} values`}. Pressing twice, or reloading the page, still makes one run.`}
                 {running && (

@@ -99,7 +99,7 @@ export interface Draft {
   changes: Change[];
   past: Change[][];
   future: Change[][];
-  /** `running` from the press until it is known what became of the run, whatever happens to the answer on the way. */
+  /** `running` from the press until it is known what became of the run, whatever happens to the answer on the way, or the person stops waiting. */
   status: 'editing' | 'running' | 'refused' | 'done';
   problem: string | null;
   kind?: ProblemKind | null;
@@ -384,8 +384,8 @@ const waitOf = (project: string, d: Draft) => `${project}/${d.baseRunId}/${d.sta
 const LOOK_MS = 2000;
 const ANSWER_MS = 10_000;
 const PAUSE_MS = 8000;
-/** A press has its scenario named within moments. A draft that has waited this long for one, asked for in another window, was left. */
-const NAMED_MS = 60_000;
+/** Making a scenario waits for the worker, which may have to start first and to finish another run. A draft that has waited this long for its scenario, asked for in another window, was left. */
+const NAMED_MS = 300_000;
 /** How often the service has to say that it has no run of the draft before it is believed: with the run's own answer lost, and with it out still. */
 const HEARD = { lost: 2, out: 5 };
 const after = (ms: number) => new Promise<undefined>((go) => setTimeout(go, ms));
@@ -484,7 +484,8 @@ export const useSheet = create<SheetState>((set, get) => {
     });
   /**
    * The one way from a draft whose run was asked for to what became of it, in the draft's own project whichever one is
-   * open, for as long as the draft waits for that ask.
+   * open, for as long as the draft waits for that ask. The run's own answer counts after that too, while the draft
+   * names the scenario that ran.
    *
    * A press makes the scenario and asks for its run, once. The answer can be lost with the run under way or kept, so
    * whatever comes of it the service is asked what became of this scenario before anything is said (`scenarioRunState`,
@@ -497,12 +498,14 @@ export const useSheet = create<SheetState>((set, get) => {
     const read = () => (open() ? get().drafts : stored<Record<string, Draft>>(draftsKey(project)))[runId];
     const asked = read();
     if (asked?.status !== 'running' || waits.has(waitOf(project, asked))) return;
-    const mine = () => {
+    /** The draft while it waits for this ask; `late`, after the wait as well, for as long as it names the scenario that ran. */
+    const mine = (late = false) => {
       const d = read();
-      return d?.status === 'running' && d.startedAt === asked.startedAt ? d : null;
+      if (!d || d.startedAt !== asked.startedAt) return null;
+      return d.status === 'running' || (late && !!d.scenarioId && d.status !== 'done') ? d : null;
     };
-    const put = (patch: Partial<Draft>) => {
-      const d = mine();
+    const put = (patch: Partial<Draft>, late = false) => {
+      const d = mine(late);
       if (d && open()) putDraft(runId, { ...d, ...patch });
       else if (d) keepDrafts(project, { [runId]: { ...d, ...patch } }, {});
       return d;
@@ -537,23 +540,24 @@ export const useSheet = create<SheetState>((set, get) => {
       if (!leaving && (down === 'silent' || !reply)) put(down === 'silent' ? { problem: words, kind: 'unreachable' } : { problem: down === 'lost' ? LOST : words, kind: 'unknown' });
       return null;
     };
+    /** What the wait came to. How a run ended is the draft's after the wait too, and the list of runs has it either way. */
     const end = async ({ state, runId: kept = null, words }: Ending) => {
       if (state === 'done') {
         // The list comes first, so the result has its name and its drawing when the draft says it is done. Its answer may be lost too.
-        for (let n = 0; n < 3 && open() && mine(); n += 1) {
+        for (let n = 0; n < 3 && open(); n += 1) {
           if (n) await after(LOOK_MS);
           await Promise.race([get().refreshLists(), after(ANSWER_MS)]);
           if (!get().listProblem) break;
         }
-        const d = put({ ...NO_PROBLEM, status: 'done', resultRunId: kept });
+        const d = put({ ...NO_PROBLEM, status: 'done', resultRunId: kept }, true);
         if (d) tell(project, d.baseRecordId, { kind: 'success', text: `The alternative finished: ${d.title.trim() || draftTitle(d.changes)}.` });
         return;
       }
       const ran = state === 'refused' || state === 'failed';
       const said = words || (ran ? 'The service gave no reason.' : NONE);
-      const d = put(ran ? { status: 'refused', problem: said, kind: state } : { status: 'editing', problem: said, kind: state === 'none' ? 'unknown' : 'note' });
+      const d = put(ran ? { status: 'refused', problem: said, kind: state } : { status: 'editing', problem: said, kind: state === 'none' ? 'unknown' : 'note' }, ran);
       if (d) tell(project, d.baseRecordId, { kind: 'warn', text: state === 'refused' ? 'The draft’s values were refused. They are kept, with the reason.' : state === 'failed' ? 'The draft’s run failed. Your proposed values are kept, with the reason.' : said });
-      if (d && ran && open()) void get().refreshLists();
+      if (ran && open()) void get().refreshLists();
     };
 
     const wait = waitOf(project, asked);
@@ -566,7 +570,9 @@ export const useSheet = create<SheetState>((set, get) => {
         try {
           ending = await look(d);
           pause = LOOK_MS;
-          if (d.problem) put(NO_PROBLEM);
+          // With the answer lost and no run heard of, the draft is still looking for one; anything else the service says settles what was said before.
+          if (ending?.state === 'none' && !reply) put({ problem: LOST, kind: 'unknown' });
+          else if (d.problem) put(NO_PROBLEM);
         } catch (e) {
           ending = unheard(e, d.scenarioId);
           pause = Math.min(pause * 1.5, PAUSE_MS);
@@ -574,16 +580,20 @@ export const useSheet = create<SheetState>((set, get) => {
         // A kept run is believed at once, and an ending with none kept once the run's own answer is lost: until then it may
         // be an earlier ask's. That there is no run at all is heard more than once, since the ask may still be on its way.
         none = ending?.state === 'none' ? none + 1 : 0;
-        if (ending && (ending.runId || (none ? none >= (reply ? HEARD.out : HEARD.lost) : !reply))) return await end(ending);
-        const answer = await Promise.race([...(reply ? [reply] : []), after(pause)]);
-        if (answer) return await end(answer);
-        if (answer === null) {
-          reply = null;
-          none = 0;
+        if (ending && (ending.runId || (none ? none >= (reply ? HEARD.out : HEARD.lost) : !reply))) {
+          if (ending.runId) reply = null;
+          return await end(ending);
         }
+        const answer = await Promise.race([...(reply ? [reply] : []), after(pause)]);
+        if (answer === undefined) continue;
+        reply = null;
+        if (answer) return await end(answer);
+        none = 0;
       }
     } finally {
       waits.delete(wait);
+      // The run's own answer can be out when the wait is over: the person stopped it, or the service had no run yet. It counts when it comes.
+      void reply?.then((answer) => answer && end(answer));
     }
   };
   const changeDraft = (next: (c: Change[]) => Change[], visit?: string) => {
@@ -1190,6 +1200,9 @@ export function stageOf(s: SheetState): Stage {
   const d = draftOf(s);
   return !d || (d.status === 'editing' && !d.changes.length) ? 'none' : d.status === 'editing' ? 'draft' : d.status;
 }
+
+/** Values the engine refused are refused again. A run that failed, and a scenario the service would not make, may go through at the next press. */
+export const isFinal = (d: Draft) => d.status === 'refused' && d.kind !== 'failed' && !!d.scenarioId;
 
 /** A run by the first six of its id, as every place on the sheet writes it. */
 export const runName = (runId: string | null | undefined) => (runId ? `run ${runId.slice(0, 6)}` : 'the record');

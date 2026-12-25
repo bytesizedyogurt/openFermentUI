@@ -963,14 +963,14 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
   check('a 502 with no words and no health is the service down', proxy instanceof ServiceDown, String(proxy));
 }
 
-/** A call whose answer is lost, before it begins or part of the way through, with what is said of it and how often the service's health was asked. */
-async function loseAnswer(healthy: boolean, init?: RequestInit, partway = false): Promise<{ e: unknown; asked: number }> {
+/** A call whose answer is lost, before it begins or part of the way through one of status `partway`, with what is said of it and how often the service's health was asked. */
+async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Promise<{ e: unknown; asked: number }> {
   const real = globalThis.fetch;
   let asked = 0;
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     if (String(input).startsWith('/api/health') && ++asked && healthy) return new Response(JSON.stringify({ ok: true }), { status: 200 });
     if (!partway || asked) throw new TypeError('fetch failed');
-    return new Response(new ReadableStream({ start: (c) => c.error(new TypeError('network error')) }), { status: 200 });
+    return new Response(new ReadableStream({ start: (c) => c.error(new TypeError('network error')) }), { status: partway });
   }) as typeof fetch;
   try {
     await call('/api/runs', init);
@@ -984,12 +984,15 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = false)
 {
   const kind = (r: { e: unknown }) => (r.e instanceof ServiceDown ? r.e.kind : null);
   const says = (r: { e: unknown }) => (r.e instanceof ServiceDown ? `${r.e.message} ${r.e.remedy}` : String(r.e));
-  const [lost, partway, write] = [await loseAnswer(true), await loseAnswer(true, {}, true), await loseAnswer(true, { method: 'POST' })];
+  const [lost, partway, write] = [await loseAnswer(true), await loseAnswer(true, {}, 200), await loseAnswer(true, { method: 'POST' })];
   check(
     'an answer lost before it begins or part of the way through is said as lost, with the service running and nothing about starting it',
     [lost, partway, write].every((r) => kind(r) === 'lost' && r.asked === 1 && !says(r).includes(START_COMMAND) && !says(r).includes(NOT_RUNNING)),
     [lost, partway].map(says).join(' | '),
   );
+  const [unread, wordless] = [await loseAnswer(true, { method: 'POST' }, 422), await callAgainst({ status: 422 })];
+  check('a refusal whose reason was cut off on the way is a lost answer, and one that came whole with no reason stands by its status',
+    kind(unread) === 'lost' && unread.asked === 1 && wordless instanceof ServiceRefused && wordless.message === 'The service answered 422.', `${says(unread)} | ${wordless}`);
   check('a write whose answer was lost may be done, and the words say to look first', /may have done what was asked/.test(says(write)) && !/may have done/.test(says(lost)), says(write));
   const down = await loseAnswer(false);
   check('a service whose health goes unanswered too is said to be down, with the command that starts it', kind(down) === 'silent' && says(down).startsWith(NOT_RUNNING) && says(down).includes(START_COMMAND), says(down));
@@ -2749,7 +2752,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = false)
 // A draft holds proposed values over a run that stays as it is. Its history takes one step an edit, a run is asked for
 // once, a refusal keeps every value, and two runs are compared by numbers their records state.
 {
-  const { useSheet, draftOf, stageOf } = await import('../src/workspace/state');
+  const { useSheet, draftOf, isFinal, stageOf } = await import('../src/workspace/state');
   const { differenceOf, limitsOf, noEvidence, pairsAt } = await import('../src/workspace/compare');
   type Sheet = import('../src/lib/sheet').FlowsheetSheet;
   type Value = import('../src/lib/sheet').SheetValue;
@@ -2862,6 +2865,19 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = false)
   // cut as each check needs, and the pauses between looks pass a hundred times as fast.
   {
     const { setOpenProjectId, openProjectId, PROJECT_HEADER } = await import('../src/lib/project');
+    const { DraftLine } = await import('../src/workspace/DraftLine');
+    const { createElement } = await import('react');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    /** A part of the sheet as it is drawn now. A render in Node reads a store's first state, so the present one is laid over it meanwhile. */
+    const drawn = (part: Parameters<typeof renderToStaticMarkup>[0]) => {
+      const now = [useSheet, useStore].map((store) => ({ first: store.getInitialState(), was: { ...store.getInitialState() }, is: store.getState() }));
+      for (const { first, is } of now) Object.assign(first, is);
+      try {
+        return renderToStaticMarkup(part);
+      } finally {
+        for (const { first, was: before } of now) Object.assign(first, before);
+      }
+    };
     type Became = Pick<import('../src/lib/studies').ScenarioRunRead, 'state'> & { runId?: string; words?: string };
     const pause = globalThis.setTimeout;
     const until = async (ok: () => boolean) => {
@@ -2878,7 +2894,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = false)
     const never = () => new Promise<Response>(() => {});
     let up = true;
     let run: () => Promise<Response> = cut;
-    let became: Became = { state: 'none' };
+    let make: (() => Promise<Response>) | null = null;
+    let became: Became | typeof cut = { state: 'none' };
     // An older run of the same plant, made from another scenario, stands first in every list.
     const older = { id: 'r9', scenarioId: 'ssc-other', status: 'done', plant: 'placeholder', at: AT };
     let listed = [older];
@@ -2888,8 +2905,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = false)
       asks.push({ what, project: new Headers(init?.headers).get(PROJECT_HEADER) });
       if (!up) return cut();
       if (what === 'run') return run();
-      if (what === 'look') return reply({ scenarioId: 'ssc-new', runId: null, words: null, ...became });
-      if (what === 'make') return reply({ id: 'ssc-new', title: 'The alternative' });
+      if (what === 'look') return typeof became === 'function' ? became() : reply({ scenarioId: 'ssc-new', runId: null, words: null, ...became });
+      if (what === 'make') return make ? make() : reply({ id: 'ssc-new', title: 'The alternative' });
       if (/\/runs\/r1$/.test(to)) return reply({ run: { id: 'r1', inputs: [] }, parameters: { specs: [], values: [] } });
       return reply(what === 'health' ? { ok: true } : /\/runs$/.test(to) ? listed : /scenarios$/.test(to) ? [{ id: 'ssc-base', values: [], runIds: [] }, { id: 'ssc-other', values: [], runIds: ['r9'] }] : []);
     }) as typeof fetch;
@@ -2926,8 +2943,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = false)
 
       became = { state: 'none' };
       await press();
-      check('with no run kept and none under way the draft says so once it has heard it twice, and that running it again is safe; an older run of another scenario is never taken for it',
-        D()?.status === 'editing' && D()?.kind === 'unknown' && D()?.resultRunId === null && /keeps no run .* running it again is safe/.test(D()?.problem ?? '') && count('look') === 2 && values() === '301', `${seen.join(', ')} ${D()?.problem}`);
+      check('with no run kept and none under way the draft looks on until it has heard so twice, then says it, and that running it again is safe; an older run of another scenario is never taken for it',
+        seen.join(', ') === 'running, running (unknown), editing (unknown)' && D()?.status === 'editing' && D()?.kind === 'unknown' && D()?.resultRunId === null && /keeps no run .* running it again is safe/.test(D()?.problem ?? '') && count('look') === 2 && values() === '301', `${seen.join(', ')} ${D()?.problem}`);
       run = async () => reply({ run: { id: 'r3' } });
       await W().runDraft();
       check('and asked for once more it ends in its run, with the last remark gone', D()?.status === 'done' && D()?.resultRunId === 'r3' && D()?.problem === null && count('run') === 2);
@@ -2939,15 +2956,20 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = false)
       await press();
       const found = JSON.stringify([D()?.status, D()?.kind, D()?.problem, count('look') - 1]);
       check('a refusal is said in the service’s words, whether its own answer came or was lost', heard === '["refused","refused","V1 was refused\\nand why",0]' && found === heard && values() === '301', `${heard} ${found}`);
+      const engines = isFinal(D()!);
+      make = async () => reply({ detail: 'This page was loaded before the service changed: reload the page.' }, 422);
+      await press();
+      make = null;
+      check('values the engine refused wait for a change, and a scenario the service would not make can be asked for again', engines && D()?.status === 'refused' && D()?.kind === 'refused' && !isFinal(D()!), `${engines} ${D()?.status} ${D()?.scenarioId}`);
       became = { state: 'failed', words: 'PlaceholderError: the solver stopped' };
       await press();
-      check('a run that failed is told apart from values that were refused, since asking again may end otherwise', D()?.status === 'refused' && D()?.kind === 'failed' && D()?.problem === 'PlaceholderError: the solver stopped', `${D()?.status} ${D()?.kind} ${D()?.problem}`);
+      check('a run that failed is told apart from values that were refused, since asking again may end otherwise', D()?.status === 'refused' && D()?.kind === 'failed' && !isFinal(D()!) && D()?.problem === 'PlaceholderError: the solver stopped', `${D()?.status} ${D()?.kind} ${D()?.problem}`);
 
       became = { state: 'done', runId: 'r2' };
       run = () => ((up = false), cut());
       const wait = press();
       const silent = (await until(() => D()?.kind === 'unreachable')) ? { ...D()! } : null;
-      await W().runDraft();
+      void W().runDraft();
       await until(() => count('health') > 3);
       const still = values() === '301' && W().sheet?.runId === 'r1' && D()?.status === 'running';
       up = true;
@@ -2968,14 +2990,19 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = false)
 
       let come = () => {};
       const held = () => new Promise<Response>((go) => (come = () => go(reply({ run: { id: 'r2' } }))));
-      for (const meanwhile of [{ state: 'running' }, { state: 'failed', words: 'an earlier ask that failed' }] as Became[]) {
-        [run, became] = [held, meanwhile];
+      const slowly: [string, Became | typeof cut][] = [
+        ['the service says it is under way', { state: 'running' }],
+        ['the service says it is at the end of an earlier ask', { state: 'failed', words: 'an earlier ask that failed' }],
+        ['each look at it is lost', cut],
+      ];
+      for (const [meanwhile, answers] of slowly) {
+        [run, became] = [held, answers];
         const slow = press();
         await until(() => count('look') >= 3);
         const quiet = seen.join(', ');
         come();
         await slow;
-        check(`a slow run stays running, with nothing said of it, until its answer comes: the service says it is ${meanwhile.state === 'running' ? 'under way' : 'at the end of an earlier ask'}`, quiet === 'running' && D()?.status === 'done' && D()?.resultRunId === 'r2' && words.length === 0, `${quiet}, then ${seen.join(', ')}`);
+        check(`a slow run stays running, with nothing said of it, until its answer comes: ${meanwhile}`, quiet === 'running' && D()?.status === 'done' && D()?.resultRunId === 'r2' && words.length === 0, `${quiet}, then ${seen.join(', ')}`);
       }
       [run, became] = [never, { state: 'done', runId: 'r2' }];
       await press();
@@ -2983,6 +3010,54 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = false)
       became = { state: 'none' };
       await press();
       check('and an answer that never comes, for a run the service has none of, ends in words too', D()?.status === 'editing' && D()?.kind === 'unknown' && count('look') === 5, `${count('look')} ${D()?.problem}`);
+      {
+        [run, became] = [cut, async () => reply({ detail: 'the project holds no scenario ssc-new' }, 404)];
+        void press();
+        await until(() => D()?.status !== 'running');
+        const gone = `${D()?.status} ${count('look')}`;
+        became = async () => reply({ detail: 'Not Found' }, 404);
+        void press();
+        await until(() => count('look') >= 4);
+        const looking = `${D()?.status} ${D()?.kind}`;
+        W().stopWaiting();
+        check('a project that holds no such scenario keeps no run of it, and a 404 that names no scenario says nothing of the run', gone === 'editing 2' && looking === 'running unknown', `${gone}, ${looking}`);
+      }
+
+      // The wait can be over with the run's own answer out still: the person stopped it, or the service had no run yet.
+      const inList = () => !!W().runs?.some((r) => r.id === 'r2');
+      const stopped = async () => {
+        [run, became, listed] = [held, { state: 'running' }, [older]];
+        const given = press();
+        await until(() => count('look') >= 1);
+        W().stopWaiting();
+        await given;
+        listed = [{ ...older, id: 'r2', scenarioId: 'ssc-new' }, older];
+      };
+      await stopped();
+      const [asIs, line] = [`${D()?.status} ${D()?.kind}`, drawn(createElement(DraftLine))];
+      come();
+      await until(() => D()?.status === 'done');
+      check('a draft whose wait was stopped says that its run is waited for no longer, and has the run once its answer comes, with the list of runs read again',
+        asIs === 'editing note' && /no longer waited for/.test(line) && !/has not run/.test(line) && D()?.status === 'done' && D()?.resultRunId === 'r2' && D()?.problem === null && inList(), `${asIs} | ${line} | ${D()?.status} ${inList()}`);
+      await stopped();
+      put(302);
+      come();
+      await until(inList);
+      check('one changed meanwhile keeps its new value, and the run is in the list', D()?.status === 'editing' && values() === '302' && D()?.resultRunId === null && inList(), `${D()?.status} ${values()} ${inList()}`);
+      await stopped();
+      run = async () => reply({ detail: 'V1 was refused' }, 422);
+      const first = come;
+      await W().runDraft();
+      first();
+      await until(inList);
+      check('and one asked for again answers to its last ask alone', D()?.status === 'refused' && D()?.problem === 'V1 was refused' && inList(), `${D()?.status} ${D()?.problem}`);
+      [run, became] = [held, { state: 'none' }];
+      await press();
+      const none = `${D()?.status} ${D()?.kind}`;
+      come();
+      await until(() => D()?.status === 'done');
+      check('an answer that comes after the service said it had no run reaches the draft', none === 'editing unknown' && D()?.status === 'done' && D()?.resultRunId === 'r2' && D()?.problem === null, `${none}, then ${D()?.status}`);
+      listed = [older];
 
       // Another project opened while the run is out. The draft waits on in its own, and every ask of the wait names it.
       [run, became] = [never, { state: 'running' }];
@@ -3001,6 +3076,38 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = false)
       const back = W().drafts.r1;
       check('a draft whose run is out waits on in its own project while another is open, asks in its own name, and is done on the way back; the other project shows nothing of it',
         named === 'lost' && abroad === '0 none' && there === 0 && back?.status === 'done' && back.resultRunId === 'r2' && back.changes.length === 1, `${named} | ${abroad} | ${back?.status} ${back?.resultRunId}`);
+      {
+        // The same while the scenario is made, with the first answer to that lost.
+        [run, became, make] = [cut, { state: 'done', runId: 'r2' }, () => ((make = null), cut())];
+        const made = press();
+        await until(() => D()?.kind === 'unknown');
+        setOpenProjectId('elsewhere');
+        await W().enter('elsewhere');
+        await made;
+        setOpenProjectId('lost');
+        await W().enter('lost');
+        const wrote = asks.filter((a) => /make|run|look/.test(a.what)).map((a) => `${a.what} ${a.project}`).join(', ');
+        check('a scenario whose making went unanswered is asked for again, and then its run, in the draft’s own project whichever is open by then', wrote === 'make lost, make lost, run lost, look lost' && W().drafts.r1?.resultRunId === 'r2', `${wrote} | ${W().drafts.r1?.status}`);
+      }
+      {
+        // The project read again on the same page, as its "Try again" does, with the scenario still being made and with a look out.
+        const reread = async () => (useSheet.setState({ project: null }), W().enter('lost'));
+        let answer = () => {};
+        const waits = (body: unknown) => () => new Promise<Response>((go) => (answer = () => go(reply(body))));
+        [run, make, became] = [never, waits({ id: 'ssc-new', title: 'The alternative' }), waits({ scenarioId: 'ssc-new', state: 'done', runId: 'r2', words: null })];
+        void press();
+        await until(() => count('make') === 1);
+        await reread();
+        const making = W().drafts.r1?.status;
+        make = null;
+        answer();
+        await until(() => count('look') === 1);
+        await reread();
+        const looks = count('look');
+        answer();
+        await until(() => W().drafts.r1?.status === 'done');
+        check('a project read again on the same page leaves its one wait as it is', making === 'running' && looks === 1 && W().drafts.r1?.status === 'done' && count('run') === 1, `${making} ${looks} ${W().drafts.r1?.status}`);
+      }
 
       // The page loaded again while the run is out: a module of its own, with what the browser kept and no wait under way.
       const page = async (name: string) => ((await import(`../src/workspace/state.ts?${name}`)) as typeof import('../src/workspace/state')).useSheet;
@@ -3040,6 +3147,15 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = false)
       Object.defineProperty(globalThis, 'window', { configurable: true, value: { location: { hash: '' }, addEventListener: (type: string, to: (e: { key: string }) => void) => void (hears[type] = to) } });
       const second = await page('second-window').finally(() => delete (globalThis as { window?: unknown }).window);
       await second.getState().enter('lost');
+      asks.length = 0;
+      up = false;
+      hears.pagehide({ key: '' });
+      await until(() => count('health') >= 2);
+      const parting = second.getState().drafts.r1;
+      hears.pageshow({ key: '' });
+      await until(() => second.getState().drafts.r1?.kind === 'unreachable');
+      check('a page on its way out says nothing of the calls that were cut off with it, and one that stayed says what it finds', parting?.status === 'running' && !parting.problem && second.getState().drafts.r1?.kind === 'unreachable', `${parting?.status} ${parting?.problem}`);
+      up = true;
       const before = second.getState().runs?.some((r) => r.id === 'r2');
       listed = [{ ...older, id: 'r2', scenarioId: 'ssc-new' }, older];
       browser.set(drafts, JSON.stringify({ r1: { ...kept, status: 'done', problem: null, resultRunId: 'r2' } }));
@@ -3047,6 +3163,14 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = false)
       await until(() => !!second.getState().runs?.some((r) => r.id === 'r2'));
       check('a run that another window found is in this window’s list as its draft is done here too', before === false && second.getState().drafts.r1?.status === 'done' && !!second.getState().runs?.some((r) => r.id === 'r2'));
       listed = [older];
+      const elsewhere = (seconds: number) => {
+        browser.set(drafts, JSON.stringify({ r1: { ...kept, scenarioId: null, startedAt: new Date(Date.now() - seconds * 1000).toISOString() } }));
+        hears.storage({ key: drafts });
+        return new Promise((go) => pause(go, 120)).then(() => second.getState().drafts.r1);
+      };
+      const [cold, old] = [await elsewhere(90), await elsewhere(900)];
+      check('a draft whose scenario another window is still having made waits as long as a cold service may take, and one nobody named in a quarter of an hour was left',
+        cold?.status === 'running' && old?.status === 'editing' && /was left/.test(old.problem ?? ''), `${cold?.status} ${cold?.problem} | ${old?.status}`);
 
       // A person on another screen is told how it ended, in words that are true of that ending.
       const told: string[] = [];
@@ -3059,11 +3183,20 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = false)
           became = end;
           await press();
         }
+        // A look can find the run while its own answer is out, and that answer comes after.
+        for (const end of [{ state: 'done', runId: 'r2' }, { state: 'refused', runId: 'r4', words: 'V1' }] as Became[]) {
+          let late = () => {};
+          run = () => new Promise<Response>((go) => (late = () => go(end.state === 'done' ? reply({ run: { id: 'r2' } }) : reply({ detail: 'V1' }, 422))));
+          became = end;
+          await press();
+          late();
+          await new Promise((go) => pause(go, 30));
+        }
       } finally {
         delete (globalThis as { window?: unknown }).window;
         useStore.setState({ toast, projectId });
       }
-      check('a person on another screen is told each ending for what it is', told.length === 4 && /^success: The alternative finished/.test(told[0]) && /^warn: .*refused/.test(told[1]) && /^warn: .*failed/.test(told[2]) && /^warn: .*keeps no run/.test(told[3]), told.join(' | '));
+      check('a person on another screen is told each ending for what it is, and once', told.length === 6 && /^success: The alternative finished/.test(told[0]) && /^warn: .*refused/.test(told[1]) && /^warn: .*failed/.test(told[2]) && /^warn: .*keeps no run/.test(told[3]), told.join(' | '));
     } finally {
       stop();
       globalThis.fetch = real;

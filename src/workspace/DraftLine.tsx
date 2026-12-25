@@ -18,7 +18,7 @@ const Elapsed = ({ since }: { since: string | null | undefined }) => <span class
 
 /** What the draft waits for, or how its last run ended, by what is known of it. */
 const WAITS = { unreachable: 'The service does not answer, and the draft waits for it', unknown: 'The draft’s run is being looked for' };
-const STANDS = { draft: 'The draft has not run.', none: 'No run of the draft is kept.', refused: 'The draft’s values were refused.', failed: 'The draft’s run failed.' };
+const STANDS = { draft: 'The draft has not run.', none: 'No run of the draft is kept.', stopped: 'The draft’s run is no longer waited for.', refused: 'The draft’s values were refused.', failed: 'The draft’s run failed.' };
 
 export function DraftLine({ panel }: { panel?: boolean }) {
   const stage = useSheet(stageOf);
@@ -26,6 +26,8 @@ export function DraftLine({ panel }: { panel?: boolean }) {
   const set = useSheet((s) => s.set);
   if (!draft || (stage !== 'draft' && stage !== 'running' && stage !== 'refused' && stage !== 'done')) return null;
   const kind = draft.kind;
+  // A draft given back with its scenario had its run asked for.
+  const stands = stage === 'refused' ? (kind === 'failed' ? kind : stage) : kind === 'unknown' ? 'none' : draft.scenarioId ? 'stopped' : 'draft';
   return (
     <button
       type="button"
@@ -46,7 +48,7 @@ export function DraftLine({ panel }: { panel?: boolean }) {
         ) : stage === 'done' ? (
           `The draft ran as ${runName(draft.resultRunId)}.`
         ) : (
-          STANDS[kind === 'failed' ? kind : stage === 'draft' && kind === 'unknown' ? 'none' : stage]
+          STANDS[stands]
         )}
       </span>
     </button>
