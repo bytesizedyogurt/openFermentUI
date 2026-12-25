@@ -7,8 +7,9 @@ and `docs/api/studies.md` (pins and context records).
 
 ## Start it on the proof's records
 
-The proof makes a project of its own, runs its plants and leaves the service up. Its runs are named by their content, so the
-numbers below come out the same on another machine with the same pins.
+The proof makes a project of its own, runs its plants and leaves the service up. The numbers below come out the same on another
+machine with the same pins. A run is named by what went into it, and the one below holds a reading taken during the proof, so
+its short id is new each time.
 
 ```bash
 pnpm install --frozen-lockfile && (cd core && uv sync --frozen --all-extras)
@@ -59,7 +60,7 @@ cd core && uv run --frozen --all-extras uvicorn openferment_core.api:app --host 
 9. **Run it once and compare.** **Run this scenario**, then **Compare**. The drawing carries the input that changed (48 to 45 °C)
    and the duty you came from (−19.87 to −21.18 MW). The panel gives each difference with its share, and says what limits
    the comparison.
-10. **One press back.** **Back to run 2a3e08** returns to the same trace, the same view and the same numbers.
+10. **One press back.** **Back to run** (with the first run's id) returns to the same trace, the same view and the same numbers.
 
 Two questions worth asking:
 
