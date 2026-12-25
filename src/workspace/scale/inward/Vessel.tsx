@@ -40,7 +40,7 @@ export function VesselWorld(p: Metric) {
       {w.shells.map((s, i) => (
         <Nozzles key={s.b.key} g={g} s={s} list={nozzlesOf(w.vessel.nozzles, i, w.shells.length)} named />
       ))}
-      <FootNote g={g} {...footnotes(w.shells, cut, g, w.vessel.material !== null)} />
+      <FootNote g={g} {...footnotes(w.shells, cut, g, w.vessel.material !== null, w.vessel.nozzles.find((n) => n.down !== null)?.words ?? null, w.vessel.orientation === null)} />
     </g>
   );
 }
@@ -53,7 +53,7 @@ interface Cut {
   hatched: boolean;
 }
 
-function footnotes(shells: Shell[], cut: Cut, g: Glass, metal: boolean): { lines: string[]; dash?: boolean } {
+function footnotes(shells: Shell[], cut: Cut, g: Glass, metal: boolean, feed: string | null, wayOpen: boolean): { lines: string[]; dash?: boolean } {
   // Close in, the note speaks of a wall that is on the glass, and past it of nothing.
   if (cut.hatched && !shells.some((x) => x.wall && wallOnGlass(g, x))) return { lines: [] };
   if (cut.hatched) {
@@ -76,7 +76,10 @@ function footnotes(shells: Shell[], cut: Cut, g: Glass, metal: boolean): { lines
     };
   }
   const open = [shells.some((x) => x.openLength) && (s.lying ? 'length' : 'height'), shells.some((x) => x.openDiameter) && 'diameter'].filter(Boolean);
-  const lines = [`Dashed: heads, ${s.lying ? 'saddles' : 'skirt'} and nozzles, drawn by custom. The record states no shape or place for them.`];
+  const lines = [`Dashed: heads, ${s.lying ? 'saddles' : 'skirt'} and nozzles, drawn by custom. The record states no shape or height for them.`];
+  if (feed && bore(shells[0]) * g.k >= 3) lines.push(feed);
+  if (wayOpen) lines.push('Nor does it say whether this stands or lies.');
+  if (cut.trays && cut.detail.downcomers) lines.push('Downcomers and liquid follow a typical pattern. The record states no downcomer width.');
   if (s.radius * g.k > 6) {
     if (open.length) lines.push(`The record states no ${open.join(' and no ')}, so the outline is one that fits what it does state.`);
     else if (cut.trays && s.trays.length && !s.traysPlaced) lines.push('The record counts the stages and gives their spacing. The stack is drawn in the middle of the shell.');
@@ -282,7 +285,7 @@ const bore = (s: Shell) => Math.min(0.5, s.radius * 0.24);
 const REACH = 0.34;
 
 /** A flanged stub where each stream joins, or, `named`, the stream's name beside it: names stand over the dimension lines.
- *  The record names the streams and places no nozzle. */
+ *  The record names the streams and gives no nozzle a height; a column's feed stands by its recorded stage. */
 function Nozzles({ g, s, list, named }: { g: Glass; s: Shell; list: Nozzle[]; named?: boolean }) {
   const w = bore(s);
   if (w * g.k < 3 || s.radius * g.k > 40000) return null;
@@ -296,7 +299,13 @@ function Nozzles({ g, s, list, named }: { g: Glass; s: Shell; list: Nozzle[]; na
       const side = outs.filter((o) => o.gas === n.gas).indexOf(n);
       return { x: s.x + half * (n.gas ? 0.72 : -0.14) + side * w * 3.4, up: n.gas ? s.up + s.radius : s.up - s.radius, dir: n.gas ? 'up' : 'down' };
     }
-    if (n.into) return { x: s.x - s.radius, up: s.up + s.length * (0.6 - feeds.indexOf(n) * 0.14), dir: 'left' };
+    if (n.into) {
+      if (n.down === null) return { x: s.x - s.radius, up: s.up + s.length * (0.6 - feeds.indexOf(n) * 0.14), dir: 'left' };
+      // On its recorded stage, among the trays where they are drawn. More than one stand apart, away from the nearer end.
+      const [hi, lo] = s.trays.length ? [s.trays[s.trays.length - 1], s.trays[0]] : [s.length, 0];
+      const apart = feeds.indexOf(n) * Math.max(w * 2.4, 18 / g.k) * (n.down > 0.5 ? 1 : -1);
+      return { x: s.x - s.radius, up: s.up + hi - n.down * (hi - lo) + apart, dir: 'left' };
+    }
     if (n.end === 'top' || (n.gas && !outs.some((o) => o.end === 'top'))) return { x: s.x, up: s.up + s.length + s.head - 0.03, dir: 'up' };
     // What leaves at the bottom comes out through the skirt.
     if (n.end === 'bottom') return { x: s.x + s.radius * 1.05, up: s.up * 0.42, dir: 'right' };
@@ -368,7 +377,7 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
     return (
       <g>
         {b.length && <Dim g={g} dir="h" a={g.X(s.x - half)} b={g.X(s.x + half)} at={above} edge={yt > g.t ? [yt, yt] : null} {...size(b.length, 'length', 'Length')} />}
-        {b.diameter && <Dim g={g} dir="v" a={yt + t} b={yb - t} at={side} edge={xl > g.l ? [xl, xl] : null} {...size(b.diameter, 'diameter', 'Diameter')} first={`Ø ${lengthWords(b.diameter).first}`} />}
+        {b.diameter && <Dim g={g} dir="v" a={yt + t} b={yb - t} at={side} edge={xl > g.l ? [xl, xl] : null} aside={-1} {...size(b.diameter, 'diameter', 'Diameter')} first={`Ø ${lengthWords(b.diameter).first}`} />}
         {wall && cut.solid && <Dim g={g} dir="v" a={cutAt.a} b={cutAt.b} at={g.l + (g.r - g.l) * 0.36} aside={-1} {...wall} />}
         {wall && !cut.solid && yt > g.t && (
           <Leader from={[x, yt]} to={[x + 30, yt + 34]} on={wall.on}>

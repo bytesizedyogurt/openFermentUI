@@ -67,7 +67,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
   const n = kept ?? entry.from(read);
   const running = draft?.status === 'running';
   const wrong = Number.isFinite(read) ? impossible(spec, n) : text.includes(',') ? 'Write the decimal with a point, such as 4.5.' : 'Write a plain number, such as the one the run holds.';
-  const outside = wrong ? null : outsideBounds(spec, n, units);
+  const outside = wrong ? null : outsideBounds(spec, n, units, base);
   const origin = report?.parameters?.values.find((v) => v.key === paramKey)?.origin ?? '';
   // A reason goes with a proposed value, so with none proposed it waits in its field.
   const clean = !wrong && n === (now?.value ?? base) && (!now || note.trim() === now.note);
@@ -94,12 +94,12 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
     const way = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0;
     if (!way || wrong || e.altKey || e.ctrlKey || e.metaKey) return;
     e.preventDefault();
-    put(entry.from(stepped(read, way * stepOf(entry.to(base)) * (e.shiftKey ? 10 : 1))), burst(paramKey));
+    put(entry.from(stepped(read, way * stepOf(entry.to(base), paramKey) * (e.shiftKey ? 10 : 1))), burst(paramKey));
   };
   const grab = (e: PointerEvent<HTMLButtonElement>) => {
     if (wrong || running || e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { x: e.clientX, from: read, step: stepOf(entry.to(base)), to: read };
+    drag.current = { x: e.clientX, from: read, step: stepOf(entry.to(base), paramKey), to: read };
   };
   const pull = (e: PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
@@ -114,7 +114,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
     if (keep && d && d.to !== d.from) put(entry.from(d.to));
   };
 
-  const step = stepOf(entry.to(base));
+  const step = stepOf(entry.to(base), paramKey);
   return (
     <form
       className="rounded-lg border border-violet/50 bg-violet-wash/60 p-3"

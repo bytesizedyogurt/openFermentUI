@@ -83,13 +83,16 @@ export function entryOf({ key, unit }: Pick<Spec, 'key' | 'unit'>, base: number,
 }
 
 /** One step of a drag or an arrow key: about a fiftieth of the value, as a 1, a 2 or a 5. A zero has no size of its own, so it steps by a tenth. */
-export function stepOf(n: number): number {
+export function stepOf(n: number, key = ''): number {
+  if (isCount(key, n)) return 1;
   if (n === 0 || !Number.isFinite(n)) return 0.1;
   const raw = Math.abs(n) / 50;
   const ten = 10 ** Math.floor(Math.log10(raw));
   const m = raw / ten;
   return trim((m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * ten);
 }
+/** An input that counts things, shells or vessels, by the name the package gives it and the whole number the run holds. */
+const isCount = (key: string, held: unknown) => /\.N(_\w+|min|max)?$/.test(key) && typeof held === 'number' && Number.isInteger(held);
 export const stepped = (n: number, by: number) => trim(n + by);
 
 const sentence = (s: string) => {
@@ -105,9 +108,10 @@ export function boundsOf(spec: Spec, entry: Entry): string {
   return `${min !== null && max !== null ? `${at(min)} to ${at(max)}` : min !== null ? `At least ${at(min)}` : `At most ${at(max!)}`}. ${sentence(spec.boundsReason)}`.trim();
 }
 
-/** Which stated bound a value lies past, in words; null when it lies inside them. */
-export function outsideBounds(spec: Spec, value: unknown, units: Units = 'plant'): string | null {
+/** Which stated bound a value lies past, in words, or that a count is no whole number; null when neither holds. */
+export function outsideBounds(spec: Spec, value: unknown, units: Units = 'plant', held?: unknown): string | null {
   if (typeof value !== 'number') return null;
+  if (isCount(spec.key, held) && !Number.isInteger(value)) return `This input counts whole things, and ${num(value, 6)} is no whole number.`;
   const past = spec.min !== null && value < spec.min ? (['Below', 'lower', spec.min] as const) : spec.max !== null && value > spec.max ? (['Above', 'upper', spec.max] as const) : null;
   if (!past) return null;
   const e = entryOf(spec, value, units);

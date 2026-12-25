@@ -34,6 +34,7 @@ import { Popover, closePopover, cx } from '@/components/ui';
 import { loopOf, loopRef, plantName, type FlowsheetSheet } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
 import { askAbout } from './bits';
+import { textScale, tooFar } from './camera';
 import type { CanvasHandle, Insets } from './Canvas';
 import { DraftLine } from './DraftLine';
 import { plural, showValue, words } from './format';
@@ -43,6 +44,7 @@ import { BASIS_WORDS, bases, lensesOf, type Key, type LensView } from './lens';
 import { openLoop } from './LoopPanel';
 import { piped } from './loopPlan';
 import { diffsOf, samePlant, type Marks } from './marks';
+import { crowded } from './place';
 import type { Plan } from './plan';
 import { LookButtons } from './scale/Door';
 import { useScale } from './scale/store';
@@ -351,13 +353,13 @@ export function AskEntry({ sheet, tight }: { sheet: FlowsheetSheet; tight: boole
 }
 
 /** The closed side panel's own tabs, at the edge it opens from. */
-export function EdgeTabs() {
+export function EdgeTabs({ under }: { under: number }) {
   const set = useSheet((s) => s.set);
   // A view of another scale stands over the sheet, and the panel opens from there too.
   const staged = useScale((s) => s.stop !== null);
   const tab = 'w-full flex flex-col items-center gap-1 py-2.5 text-[11.5px] leading-[14px] font-medium text-ink-soft hover:text-ink hover:bg-ink/[0.05]';
   return (
-    <div className={cx('absolute right-0 top-1/2 -translate-y-1/2 w-[62px] of-float !rounded-r-none !border-r-0 overflow-hidden divide-y divide-line', staged ? 'z-[17]' : 'z-[10]')} role="group" aria-label="Side panel" data-over-scale data-testid="edge-tabs">
+    <div className={cx('absolute right-0 -translate-y-1/2 w-[62px] of-float !rounded-r-none !border-r-0 overflow-hidden divide-y divide-line', staged ? 'z-[17]' : 'z-[10]')} style={{ top: `calc(50% - ${under / 2}px)` }} role="group" aria-label="Side panel" data-over-scale data-testid="edge-tabs">
       <button type="button" className={tab} title="Open the inspector (I)" onClick={() => set({ sideOpen: true, side: 'inspector' })} data-testid="edge-inspector">
         <SlidersHorizontal size={17} aria-hidden /> Inspector
       </button>
@@ -384,10 +386,10 @@ function Swatch({ k }: { k: Entry }) {
         <path className="of-finding" d="M0 -7L7 5H-7ZM0 -2.4V1M0 3V3.1" strokeWidth={1.4} />
       </svg>
     );
-  if (k.look === 'band') return <span className="w-4 h-3 rounded-[2px] shrink-0" style={{ background: k.colour }} aria-hidden />;
+  if (k.look === 'band') return <span className="w-[26px] h-3 rounded-[2px] shrink-0" style={{ background: k.colour }} aria-hidden />;
   if (k.look === 'mark')
     return (
-      <span className="w-4 text-center text-[12px] leading-none shrink-0" style={{ color: k.colour }} aria-hidden>
+      <span className="w-[26px] text-center text-[12px] leading-none shrink-0" style={{ color: k.colour }} aria-hidden>
         {k.mark ?? '●'}
       </span>
     );
@@ -399,15 +401,18 @@ function Swatch({ k }: { k: Entry }) {
   );
 }
 
-export function Legend({ view, plan, marks, tight }: { view: LensView; plan: Plan; marks: Marks; tight: boolean }) {
+export function Legend({ view, plan, marks, scale, tight }: { view: LensView; plan: Plan; marks: Marks; scale: number; tight: boolean }) {
   const [open, setOpen] = useState(!tight);
   const { compare, basis, units } = useSheet();
   const moved = useMemo(() => (compare ? [...diffsOf(compare, view.lens, basis, units, view.loop?.id).values()].filter((b) => b.mark).length : null), [compare, view.lens, basis, units, view.loop]);
+  // A mark is explained where one is drawn: a recycle inside a closed area shows none, and far off no reading stands.
+  const s = Math.min(textScale(scale), plan.words);
+  const far = tooFar(plan, s);
+  const waiting = useMemo(() => !far && crowded(plan, view, s, far, marks, null).size > 0, [plan, view, s, far, marks]);
   const keys: Entry[] = [
-    // A mark is explained where one is drawn: a recycle inside a closed area shows none.
-    ...view.keys.filter((k) => !k.returns || plan.pipes.some((p) => p.returns)),
+    ...view.keys.filter((k) => (!k.returns || plan.pipes.some((p) => p.returns)) && !(far && k.look === 'mark')),
     ...(!view.loop && plan.pipes.some((p) => p.streams.length > 1) ? [{ look: 'several' as const, text: 'Several streams drawn as one' }] : []),
-    ...(plan.nodes.some((n) => marks.finding.has(n.ref)) ? [{ look: 'finding' as const, text: 'The format check has a finding' }] : []),
+    ...(plan.nodes.some((n) => n.kind === 'unit' && marks.finding.has(n.ref)) ? [{ look: 'finding' as const, text: 'The format check has a finding' }] : []),
   ];
   const subject = { process: view.loop ? 'duties, flows and temperatures' : 'mass flow', temperature: 'temperature', flow: 'flow', duty: 'heat duty', cost: 'installed cost', evidence: null }[view.lens];
   return (
@@ -431,7 +436,11 @@ export function Legend({ view, plan, marks, tight }: { view: LensView; plan: Pla
               {!samePlant(compare!) ? 'Two different plants: the drawing marks no difference' : moved ? `▲ ▼ The alternative’s ${subject} against the baseline’s` : `The same ${subject} in both runs`}
             </p>
           )}
-          {view.note && <p className="text-[11.5px] leading-[15px] text-ink-soft mt-1.5">{view.note}</p>}
+          {(view.note || far) && (
+            <p className="text-[11.5px] leading-[15px] text-ink-soft mt-1.5">
+              {far ? 'Tags and readings appear as you zoom in. Point at a unit or a pipe to read it from here.' : `${view.note}${waiting ? ' Words with no room here wait for a closer view.' : ''}`}
+            </p>
+          )}
         </div>
       )}
     </div>

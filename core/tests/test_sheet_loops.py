@@ -287,3 +287,66 @@ def test_a_positive_amount_of_cooling_another_simulator_writes_is_an_amount_used
     unit["utility_production_results"] = unit.pop("utility_consumption_results")
     loop = loops(kept(doc))["cooling_water"]
     assert (loop.supplier, loop.closes, {u.unitId for u in loop.users}) == ("W1", True, {"E2", "K1"})
+
+
+def shared_id() -> dict:
+    """tower() with a second unit the file calls E2, which takes 25 kJ/hr of the cooling water W1 supplies."""
+    doc = tower()
+    unit = {u["id"]: u for u in doc["units"]}
+    unit["W1"]["utility_consumption_results"]["cooling_water"] = TOWER + 25.0
+    unit["W1"]["design_results"]["Flow rate"] = 7.25
+    doc["units"].append({"id": "E2", "unit_type": "Heat exchanger", "design_simulation_method": "HXutility on x",
+                         "utility_consumption_results": {"cooling_water": -25.0}})
+    return doc
+
+
+def test_two_units_with_one_id_both_stand_on_the_sheet_and_on_their_loop(toolkit):  # noqa: F811
+    rid = kept(shared_id())
+    s = sheet.sheet(rid, project_id=PROJECT)
+    first, second = (next(u for u in s.units if u.id == uid) for uid in ("E2", "E2#2"))
+    loop = loops(rid)["cooling_water"]
+    assert loop.closes and loop.load.value == TOWER + 25.0
+    assert {u.unitId: u.duty.value for u in loop.users if u.counted} == {"K1": -70.0, "E2": -50.0, "E2#2": -25.0}
+    # the streams say the id alone, so they stand on the first and confirm the heat of neither
+    assert (first.connected, second.connected) == (True, False) and "E2#2" in first.note and "unknown here" in second.note
+    assert (first.duty.value, second.duty.value) == (-50.0, -25.0)
+    assert all("gives the id E2 to 2 units" in u.duty.note for u in (first, second))
+
+
+def test_a_probe_settles_nothing_about_a_unit_whose_id_another_unit_has(toolkit):  # noqa: F811
+    rid = kept(shared_id())
+    got = sheet.probe(rid, "unit:E2#2", "unit:X1", project_id=PROJECT)
+    assert (got.relation, got.noPath) != ("none", "disconnected")
+    apart = sheet.probe(rid, "unit:E2#2", "unit:E1", project_id=PROJECT)
+    assert apart.noPath == "missing-data" and "gives the id E2 to more than one unit" in apart.words
+
+
+def test_a_second_unit_with_one_id_stands_in_the_area_its_tag_names(toolkit):  # noqa: F811
+    doc = shared_id()
+    for u in doc["units"]:
+        u["id"] = "E201" if u["id"] == "E2" else u["id"]
+    for s in doc["streams"]:
+        for end in ("source_unit_id", "sink_unit_id"):
+            s[end] = "E201" if s[end] == "E2" else s[end]
+    assert {u.id: u.area for u in sheet.sheet(kept(doc), project_id=PROJECT).units if u.id.startswith("E201")} == {"E201": "200", "E201#2": "200"}
+
+
+def test_one_unit_alone_on_a_loop_is_said_in_the_singular(toolkit):  # noqa: F811
+    said = sheet.trace(kept(tower()), "unit:K3:utility.chilled_water", project_id=PROJECT).share.words
+    assert "that 1 unit gives to the chilled water" in said
+    assert "that 2 units give to the cooling water" in sheet.trace(kept(tower()), "unit:K1:utility.cooling_water", project_id=PROJECT).share.words
+
+
+def test_a_unit_that_runs_against_its_loop_is_taken_off_the_load(toolkit):  # noqa: F811
+    doc = plant()
+    doc["utilities"]["heat_utilities"].append({"id": "fluid", "heat_transfer_efficiency": 1.0, "quantity_units_for_utility_results": "kJ/hr"})
+    doc["units"] += [{"id": uid, "unit_type": "Package", "utility_consumption_results": {"fluid": q}} for uid, q in (("T1", 36.0), ("T2", -9.0))]
+    rid = kept(doc)
+    loop = loops(rid)["fluid"]
+    assert (loop.load.value, {u.unitId: u.share for u in loop.users}) == (27.0, {"T1": pytest.approx(36 / 27), "T2": None})
+    assert "1 unit takes" in loop.words and "T2 gives" in loop.words and "the other way round" in next(u.words for u in loop.users if u.unitId == "T2")
+    load = sheet.trace(rid, "loop:fluid:load", project_id=PROJECT).equation
+    assert (load.substituted, load.result) == ("36 − 9 kJ/hr", 27.0)
+    assert "T2 gives" in sheet.trace(rid, "unit:T1:utility.fluid", project_id=PROJECT).share.words
+    assert sheet.trace(rid, "unit:T2:utility.fluid", project_id=PROJECT).share is None
+

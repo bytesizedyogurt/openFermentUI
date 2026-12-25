@@ -162,7 +162,8 @@ export function useCamera({ plan, areas, free, wrap, world, paper, onScale }: {
   /** The least move that uncovers a box, or null when it is in sight. */
   const uncover = useCallback((b: Box | null): Camera | null => {
     if (!b) return null;
-    const c = cam.current;
+    // From where the drawing is on its way to, so a panel that opens meanwhile adjusts the end and the way there goes on.
+    const c = heading.current ?? cam.current;
     const { free: f, size: z } = live.current;
     const pad = 24;
     const slide = (lo: number, hi: number, min: number, max: number) => (hi - lo > max - min ? (lo > max || hi < min ? (min + max) / 2 - (lo + hi) / 2 : 0) : lo < min ? min - lo : hi > max ? max - hi : 0);

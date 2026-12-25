@@ -135,7 +135,7 @@ export function LoopLines({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet })
           <div className="flex items-baseline justify-between gap-3 text-[13px] leading-[19px]">
             <span>
               <span className="font-semibold">{loop.label}</span>
-              {user?.saves ? `: saves ${heat(user.duty, units)} of its load` : user?.share != null ? `: ${percent(user.share)} of its load` : user ? ': outside its total' : `: ${u.id} supplies it to ${plural(loop.users.length, 'unit')}`}
+              {user?.saves ? `: saves ${heat(user.duty, units)} of its load` : user?.share != null ? `: ${percent(user.share)} of its load` : user?.counted ? ': takes some of its load off' : user ? ': outside its total' : `: ${u.id} supplies it to ${plural(loop.users.length, 'unit')}`}
             </span>
             {here !== loop.id && (
               <button type="button" className="shrink-0 inline-flex items-center gap-1 min-h-[24px] text-[12.5px] text-violet hover:underline underline-offset-2" onClick={() => openLoop(loop, unitRef(u.id))} aria-label={`Open the ${loop.label.toLowerCase()}`} data-testid="open-loop">

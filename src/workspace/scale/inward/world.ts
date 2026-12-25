@@ -61,13 +61,14 @@ export function worldOf(stop: ScaleStop): World | null {
 
 function build(vessel: Vessel | null): World | null {
   if (!vessel) return null;
-  const lying = vessel.orientation === 'horizontal';
   // With one of the two sizes unrecorded the other is drawn two and a half times it, open.
   const sized = vessel.bodies.flatMap((b) => {
     const [length, across] = [b.length?.metres, b.diameter?.metres];
     return length || across ? [{ b, length: length ?? across! * 2.5, across: across ?? length! / 2.5 }] : [];
   });
   if (!sized.length) return null;
+  // Where the record names no way up, a body far longer than it is wide lies down, as a drum does, and the note says it is open.
+  const lying = vessel.orientation === 'horizontal' || (vessel.orientation === null && sized.some((s) => s.b.length && s.b.diameter && s.length > 6 * s.across));
   const widest = Math.max(...sized.map((s) => s.across));
   const longest = Math.max(...sized.map((s) => s.length));
   const skirt = widest / 4 + Math.max(0.9, widest / 2);

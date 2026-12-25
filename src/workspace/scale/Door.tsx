@@ -1,5 +1,6 @@
 // The way from the sheet onto the scale stage, for the parts of the sheet that offer it: the stage itself where it is up,
 // what the service is being asked while it is on its way, and the two buttons beside the sheet's own zoom.
+import { useEffect, useRef } from 'react';
 import { ChevronsLeftRight, ChevronsRightLeft, Loader2 } from 'lucide-react';
 import type { FlowsheetSheet } from '@/lib/sheet';
 import { useSheet } from '../state';
@@ -9,6 +10,13 @@ import { ScaleStage } from './ScaleStage';
 
 export function ScaleDoor({ sheet, right }: { sheet: FlowsheetSheet; /** What stands over the drawing at its right edge, in pixels. */ right: number }) {
   const { stop, loading, problem } = useScale();
+  // What it says is about what was open or selected then; going on puts it away.
+  const at = useSheet((s) => `${s.sel}|${s.value}|${s.scope.area}|${s.scope.loop}|${s.sheet?.recordId}`);
+  const said = useRef({ problem, at });
+  useEffect(() => {
+    if (problem && said.current.problem === problem && said.current.at !== at) useScale.setState({ problem: null });
+    said.current = { problem, at };
+  }, [problem, at]);
   if (stop) return <ScaleStage sheet={sheet} right={right} />;
   if (loading)
     return (

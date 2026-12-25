@@ -36,6 +36,7 @@ from . import constituent as chemicals
 from .scale_references import INDEPENDENT, REFERENCES, Reference, crystal_of
 from .scale_sizes import Sizes, sizes_of
 from .sheet import Read, Resolved, Stream, find, number, read as read_record, same_unit
+from .sheet_loops import less as off_the_duties
 from .sheet_trace import CLOSES, draft, off, said, share as percent, traced
 
 # The share of a stream above which a component is drawn by name; the rest are counted.
@@ -254,25 +255,34 @@ def _bought(out: _Ladder) -> list[FenceUtility]:
 
 
 def _heat(out: _Ladder) -> list[FenceUtility]:
-    """Heating and cooling agents: supplied by a unit of the site, or from outside where none does."""
+    """Heating and cooling agents: supplied by a unit of the site, or from outside where none does. A loop's amounts are the
+    loop's own, added up in kJ/hr whatever unit each duty is written in."""
     read, rows_ = out.read, []
     for agent in read.agents:
+        loop, got = read.loops.get(agent), _values_of(read, agent)
         makers = [u.id for u in read.units.values() if agent in u.supplies]
-        savers = [u.id for u in read.units.values() if agent in u.saves]
-        got = _values_of(read, agent)
-        mine = [(r, n) for r, n, _ in got if r.split(":")[1] in makers]
-        others = [(r, n) for r, n, _ in got if r.split(":")[1] not in makers and n]
-        if not mine and not others:
+        if loop is not None:
+            unit = next((x for _, _, x in got if same_unit(x) == "kJ/hr"), "kJ/hr")
+            name, made, drawn = loop.shown.label, abs(loop.total or 0.0), loop.load  # type: ignore[union-attr]
+            users, less = {u.id for u, _ in loop.counted}, off_the_duties(loop)
+            apart = [(u.id, abs(q)) for u, q in loop.users if u.id in loop.left_out]
+            if apart:
+                less += f". The total on {', '.join(makers)} leaves out {', '.join(x for x, _ in apart)}, on which the file writes {said(math.fsum(q for _, q in apart), unit)}"
+        else:
+            got = [x for x in got if x[1]]
+            if not got or len({x[2] for x in got}) > 1:
+                continue
+            unit, name, made = got[0][2], agent.replace("_", " ").capitalize(), math.fsum(abs(n) for r, n, _ in got if r.split(":")[1] in makers)
+            savers = [u.id for u in read.units.values() if agent in u.saves]
+            users = {r.split(":")[1] for r, _, _ in got} - set(makers)
+            drawn = math.fsum(-abs(n) if r.split(":")[1] in savers else abs(n) for r, n, _ in got if r.split(":")[1] in users)
+            less = f", less what heat integration in {', '.join(savers)} saves" if savers else ""
+        if not makers and not users:
             continue
-        loop = read.loops.get(agent)
-        name = loop.shown.label if loop is not None else agent.replace("_", " ").capitalize()
-        made = math.fsum(abs(n) for _, n in mine)
-        drawn = math.fsum(-abs(n) if r.split(":")[1] in savers else abs(n) for r, n in others)
-        less = f", less what heat integration in {', '.join(savers)} saves" if savers else ""
         rows_.append(FenceUtility(
-            key=agent, label=name, direction="within" if makers else "in", value=made if makers else drawn, unit=got[0][2],
-            refs=[r for r, _ in (mine if makers else others)][:12],
-            words=(f"Supplied on site by {', '.join(makers)}; the units that draw on it write {said(drawn, got[0][2])}{less}." if makers
+            key=agent, label=name, direction="within" if makers else "in", value=made if makers else drawn, unit=unit,
+            refs=[r for r, _, _ in got if r.split(":")[1] in (makers or users)][:12],
+            words=(f"Supplied on site by {', '.join(makers)}; the units that draw on it write {said(drawn, unit)}{less}." if makers
                    else f"No unit of the record supplies it, so it comes from outside. The value is what the units draw{less}.")))
     return sorted(rows_, key=lambda r: (r.direction != "in", -r.value))
 
@@ -441,7 +451,8 @@ def _construction(out: _Ladder, uid: str) -> None:
     for label, why in sizes.missing:
         out.skip("construction", label, why)
     if data.nozzles:
-        out.skip("construction", "Nozzles", f"The record names the {len(data.nozzles)} streams at {uid} and gives no nozzle a height or a bore.")
+        out.skip("construction", "Nozzles", " ".join([f"The record names the {len(data.nozzles)} streams at {uid} and gives no nozzle a height or a bore.",
+                                                     *dict.fromkeys(n.words for n in data.nozzles if n.down is not None and n.words)]))
 
 
 def _vessel_stops(out: _Ladder, uid: str, kind: str, sizes: Sizes) -> str:

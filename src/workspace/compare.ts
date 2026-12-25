@@ -1,6 +1,6 @@
 // What two runs say against each other: how one reading moved, what can be set side by side, and what limits a
 // conclusion. Every difference is the alternative minus the baseline, worked out from the two records for reading.
-import { plantName, streamName, streamRef, unitRef, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
+import { plantName, streamName, streamRef, unitRef, type FlowsheetSheet, type SheetUnit, type SheetValue } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
 import { isDifference, num, plural, prettyUnit, show, showChange, words, type Units } from './format';
 import { setValues } from './inputs';
@@ -13,6 +13,8 @@ export interface Pair {
   ref: string;
   a: SheetValue | null;
   b: SheetValue | null;
+  /** A duty left over once a unit's heating and its cooling are set against each other. */
+  net?: boolean;
 }
 
 export type Difference =
@@ -27,7 +29,7 @@ const states = (v: SheetValue | null | undefined): v is SheetValue => v?.value !
 const percent = (share: number) => `${share > 0 ? '+' : '−'}${num(Math.abs(share), 3)} %`;
 
 /** How a reading moved, or why no difference can be worked out. */
-export function differenceOf({ a, b }: Pick<Pair, 'a' | 'b'>, units: Units): Difference {
+export function differenceOf({ a, b, net }: Pick<Pair, 'a' | 'b' | 'net'>, units: Units): Difference {
   if (!states(a) || !states(b)) return states(a) || states(b) ? { kind: 'one', in: states(a) ? 'baseline' : 'alternative' } : { kind: 'same' };
   if (a.unit !== b.unit) return { kind: 'units', words: `${prettyUnit(a.unit) || 'no unit'} in one and ${prettyUnit(b.unit) || 'no unit'} in the other, so no difference is worked out` };
   if (typeof a.value !== 'number' || typeof b.value !== 'number') return { kind: a.value === b.value ? 'same' : 'words' };
@@ -36,7 +38,7 @@ export function differenceOf({ a, b }: Pick<Pair, 'a' | 'b'>, units: Units): Dif
   const size = dutySizes(a, b);
   if (size) {
     const more = size.to - size.from;
-    return { kind: 'moved', up: more > 0, by: `${words(show(Math.abs(more), a.unit, units))} ${more > 0 ? 'more' : 'less'} ${size.way}`, share: percent((more / size.from) * 100), zero: false, exact };
+    return { kind: 'moved', up: more > 0, by: `${words(show(Math.abs(more), a.unit, units))} ${more > 0 ? 'more' : 'less'}${size.way ? ` ${net ? 'net ' : ''}${size.way}` : ''}`, share: percent((more / size.from) * 100), zero: false, exact };
   }
   const by = b.value - a.value;
   const kelvins = a.unit === 'K' && isDifference(a.ref, a.label);
@@ -62,16 +64,29 @@ export function pairsOf(base: SheetValue[], other: SheetValue[]): Pair[] {
 /** The readings of one unit or stream in both runs. A figure the record repeats under another name is told once. */
 export function pairsAt({ base, other }: Pick<Comparison, 'base' | 'other'>, ref: string): Pair[] {
   const told = new Set<string>();
-  return pairsOf(readingsAt(base, ref), readingsAt(other, ref)).filter(({ a, b }) => {
-    const says = a?.value && b?.value ? `${a.value}/${b.value}/${a.unit}` : null;
-    return says === null || !(typeof a!.value === 'number' && told.has(says)) && !!told.add(says);
-  });
+  const u = base.units.find((x) => unitRef(x.id) === ref);
+  const duty = u && netOf(u) ? u.duty?.ref : undefined;
+  return pairsOf(readingsAt(base, ref), readingsAt(other, ref))
+    .filter(({ a, b }) => {
+      const says = a?.value && b?.value ? `${a.value}/${b.value}/${a.unit}` : null;
+      return says === null || !(typeof a!.value === 'number' && told.has(says)) && !!told.add(says);
+    })
+    .map((p) => (p.ref === duty ? { ...p, net: true } : p));
 }
+/** The heat a unit takes from or gives to each utility. */
+const heats = (u: SheetUnit) => u.values.filter((v) => v.ref.startsWith(`${unitRef(u.id)}:utility.`) && /J\//.test(v.unit) && typeof v.value === 'number' && v.value !== 0);
+/** Whether a unit heats and cools at once, as a column does, so its one duty is what the two leave over. */
+export const netOf = (u: SheetUnit): boolean => new Set(heats(u).map((v) => Math.sign(v.value as number))).size > 1;
+
 function readingsAt(sheet: FlowsheetSheet, ref: string): SheetValue[] {
   const u = ref.startsWith('unit:') ? sheet.units.find((x) => unitRef(x.id) === ref) : undefined;
   // An exchanger's design states the heat duty again, in units of its own.
   const again = [u?.duty?.ref, u?.duty && `${ref}:result.Duty`];
-  if (u) return [u.duty, u.costs.installed, ...u.values.filter((v) => !again.includes(v.ref))].filter((v): v is SheetValue => !!v);
+  if (u) {
+    // Beside a net duty stand the heating and the cooling it is made of.
+    const parts = netOf(u) ? heats(u) : [];
+    return [u.duty, ...parts, u.costs.installed, ...u.values.filter((v) => !again.includes(v.ref) && !parts.includes(v))].filter((v): v is SheetValue => !!v);
+  }
   return (ref.startsWith('stream:') ? sheet.streams.find((x) => streamRef(x.key) === ref)?.values.filter((v) => !v.ref.includes(':component.')) : undefined) ?? [];
 }
 
@@ -82,15 +97,15 @@ export interface Moved extends Pair {
 export function movedOn({ base, other }: Comparison, lens: Lens, basis: FlowBasis): Moved[] {
   if (!samePlant({ base, other })) return [];
   const out: Moved[] = [];
-  const add = (ref: string, label: string, a: SheetValue | null | undefined, b: SheetValue | null | undefined) => {
-    if (typeof a?.value === 'number' && typeof b?.value === 'number' && a.unit === b.unit && changed(a.value, b.value)) out.push({ ref, label, a, b, size: Math.abs(b.value - a.value) });
+  const add = (ref: string, label: string, a: SheetValue | null | undefined, b: SheetValue | null | undefined, net = false) => {
+    if (typeof a?.value === 'number' && typeof b?.value === 'number' && a.unit === b.unit && changed(a.value, b.value)) out.push({ ref, label, a, b, size: Math.abs(b.value - a.value), ...(net ? { net } : {}) });
   };
   if (lens === 'cost' || lens === 'duty') {
     const theirs = new Map(other.units.map((u) => [u.id, u]));
     for (const u of base.units) {
       const w = theirs.get(u.id);
       if (lens === 'cost') add(unitRef(u.id), u.id, u.costs.installed, w?.costs.installed);
-      else add(unitRef(u.id), u.id, u.duty, w?.duty);
+      else add(unitRef(u.id), u.id, u.duty, w?.duty, netOf(u));
     }
   } else {
     const field = lens === 'temperature' ? 'temperature' : lens === 'flow' ? basis : 'massFlow';

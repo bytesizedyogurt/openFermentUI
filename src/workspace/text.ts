@@ -4,6 +4,8 @@ import type { SheetStream } from '@/lib/sheet';
 /** The width of a character at size 1, in the drawing's sans at 12 px and in its mono at 12 px. */
 export const CHAR = 6.5;
 export const MONO = 7.3;
+/** The characters a reading under a name may take, its unit with it. */
+export const READING = 11;
 /** From one line of a name to the next. */
 export const LEADING = 13.5;
 

@@ -186,7 +186,7 @@ def test_a_length_with_no_unit_stays_out_when_nothing_proves_one(toolkit):  # no
     unit(doc, "D1")["design_results"]["Weight"] *= 1.5
     got = ask(kept(doc), "unit:D1")
     assert stops(got)["vessel"].span is None and "wall" not in stops(got)
-    assert "no check on the record's numbers proves one" in why(got, "construction", "Height")
+    assert "no check made here on the record's numbers proves one" in why(got, "construction", "Height")
     assert "drawn to its recorded" not in stops(got)["vessel"].words and "schematic" in stops(got)["vessel"].words
 
 
@@ -201,7 +201,34 @@ def test_a_lying_vessels_unit_is_proved_by_its_volume_and_its_walls_by_its_weigh
     assert vessel.data.volume.metres3 == design["Reactor volume"]
     design["Reactor volume"] *= 2
     got = ask(kept(doc), "unit:T1")
-    assert stops(got)["vessel"].span is None and "no check on the record's numbers proves one" in why(got, "construction", "Units")
+    assert stops(got)["vessel"].span is None and "no check made here on the record's numbers proves one" in why(got, "construction", "Units")
+
+
+def test_a_length_with_no_unit_is_proved_by_its_ratio_to_a_diameter_that_has_one(toolkit):  # noqa: F811
+    doc = built()
+    vessel = unit(doc, "T1")
+    vessel["design_results"] = {"Length": 24.0, "Diameter": 8.0}
+    vessel["quantity_units_for_design_results"] = {"Length": "", "Diameter": "m"}
+    vessel["design_input_specs"]["length_to_diameter"] = 3.0
+    [body] = stops(ask(kept(doc), "unit:T1"))["vessel"].data.bodies
+    assert body.length.metres == 24.0 and "ratio of length to diameter, 3" in body.length.words
+    vessel["design_input_specs"]["length_to_diameter"] = 4.0
+    [body] = stops(ask(kept(doc), "unit:T1"))["vessel"].data.bodies
+    assert body.length is None
+
+
+def test_a_columns_feed_stands_on_the_stage_the_record_puts_it_on(toolkit):  # noqa: F811
+    doc = built()
+    for uid, at in (("D1", 2.0), ("D2", 4.0)):
+        unit(doc, uid)["design_results"] |= {"Theoretical feed stage": at, "Theoretical stages": 10.0}
+    doc["streams"].append({**next(s for s in doc["streams"] if s["id"] == "D1-in"), "id": "D2-in", "sink_unit_id": "D2"})
+    rid = kept(doc)
+    whole, divided = (next(n for n in stops(ask(rid, f"unit:{u}"))["vessel"].data.nozzles if n.direction == "in") for u in ("D1", "D2"))
+    assert whole.down == pytest.approx(0.15) and "stage 2 of 10, counted from the top" in whole.words
+    assert divided.down == 1.0 and "where the column is divided" in divided.words
+    assert "stage 2 of 10" in why(ask(rid, "unit:D1"), "construction", "Nozzles")
+    unit(doc, "D1")["design_results"]["Theoretical feed stage"] = "?"
+    assert next(n for n in stops(ask(kept(doc), "unit:D1"))["vessel"].data.nozzles if n.direction == "in").down is None
 
 
 def test_a_divided_column_is_two_bodies_each_with_its_own_sizes(record):
@@ -332,6 +359,23 @@ def test_a_fence_that_does_not_close_names_the_unit_the_difference_stands_at(too
     next(s for s in doc["streams"] if s["id"] == "T1-out")["stream_properties"]["total_mass_flow"] = 510.0
     closure = stops(ask(kept(doc)))["fence"].data.closure
     assert not closure.closes and closure.unitId == "T1" and "500" in closure.words and "more out than in" in closure.words
+
+
+def test_the_fence_adds_heat_written_in_different_units_as_the_loop_does(toolkit):  # noqa: F811
+    doc = plant()
+    unit(doc, "K1")["utility_consumption_results"]["cooling_water"] = {"value": -70.0 / 3600.0, "units": "kW"}
+    fence = stops(ask(kept(doc)))["fence"]
+    water = next(u for u in fence.data.utilities if u.key == "cooling_water")
+    assert (water.value, water.unit) == (120.0, "kJ/hr") and "write 120 kJ/hr" in water.words
+
+
+def test_the_fence_names_the_use_the_suppliers_total_leaves_out(toolkit):  # noqa: F811
+    doc = plant()
+    doc["units"] += [{"id": "K2", "unit_type": "Package", "utility_consumption_results": {"chilled_water": 30.0, "cooling_water": -30.0}},
+                     {"id": "K3", "unit_type": "Package", "utility_consumption_results": {"chilled_water": -30.0}}]
+    doc["utilities"]["heat_utilities"].append({"id": "chilled_water", "heat_transfer_efficiency": 1.0, "quantity_units_for_utility_results": "kJ/hr"})
+    water = next(u for u in stops(ask(kept(doc)))["fence"].data.utilities if u.key == "cooling_water")
+    assert water.value == 120.0 and "write 120 kJ/hr" in water.words and "leaves out K2, on which the file writes 30 kJ/hr" in water.words
 
 
 def test_the_fence_tells_a_zero_flow_from_one_the_file_leaves_out(toolkit):  # noqa: F811

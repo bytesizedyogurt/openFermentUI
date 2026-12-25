@@ -132,7 +132,7 @@ function ChangeRow({ c, sheet, report, locked }: { c: Change; sheet: FlowsheetSh
   const s = useSheet();
   const at = parameterTarget(c.key, sheet);
   const spec = settable(report, c.key)?.spec;
-  const outside = spec ? (impossible(spec, c.value) ?? outsideBounds(spec, c.value, s.units)) : null;
+  const outside = spec ? (impossible(spec, c.value) ?? outsideBounds(spec, c.value, s.units, c.base)) : null;
   const origin = report?.parameters?.values.find((v) => v.key === c.key)?.origin ?? '';
   const look = 'block w-full text-left min-w-0';
   const body = (
@@ -377,7 +377,7 @@ function issuesOf(draft: Draft, report: RunReport | null, sheet: FlowsheetSheet,
   for (const { c, why } of never) out.push({ key: `never/${c.key}`, stops: true, words: `${c.label} is ${inputWords(c.value, c, s.units)}. ${why}`, fix: edit(c.key, 'Correct it') });
   const past = draft.changes.filter((c) => {
     const spec = settable(report, c.key)?.spec;
-    return spec && !impossible(spec, c.value) && outsideBounds(spec, c.value);
+    return spec && !impossible(spec, c.value) && outsideBounds(spec, c.value, undefined, c.base);
   });
   if (past.length)
     out.push({

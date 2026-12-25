@@ -196,6 +196,7 @@ READ_TOOL = register(Tool(
 # ── the sheet, a value's trace, and how two things relate ───────────────
 
 MAX_VALUES = 40  # values the whole sheet, or two or three things together, carry as evidence; one alone carries what ROOM holds
+MAX_WORDS = 160  # characters of one value the file writes in words
 MAX_REFS = 60  # refs named in place of the values one thing has no room for
 ROOM = 8_800  # characters a summary takes, under the registry's own limit
 
@@ -301,6 +302,9 @@ def _sheet(inp: FlowsheetSheetInput, ctx: ToolContext) -> ToolResult:
                     for s in streams] if words else [],
         "values": [{"evidenceId": e.id, "label": e.label.removeprefix(f"{record.title}: "), "value": e.value, "unit": e.unit} for e in evidence],
     }
+    said = [{"ref": ref, "label": label, "value": str(value)[:MAX_WORDS]} for ref, label, value, _ in rows if value is not None and not _number(value)]
+    if said:
+        summary["stated"] = said  # what the file says in words: a material, a tray type
     if len(every) > len(evidence):
         summary["leftOut"] = {"values": len(every) - len(evidence)}  # `_cut` adds what it drops itself, and the note
     if any(":utility." in e.id or e.id.endswith(":derived.duty") for e in evidence):

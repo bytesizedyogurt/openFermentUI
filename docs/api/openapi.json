@@ -8731,7 +8731,7 @@
         "type": "object"
       },
       "LoopUser": {
-        "description": "A unit that draws on a loop. `duty` is the utility value the file\nwrites on it, under its own ref; `share` its part of the loop's counted\nload, null for a unit the supplier's total leaves out (`counted` false,\n`words` saying so); `flow` the agent it circulates, where the record\ngives the loop's flow back. A unit that `saves` passes heat between the\nplant's own streams: its duty is taken off the load, and it has no\nshare and no flow.",
+        "description": "A unit that draws on a loop. `duty` is the utility value the file\nwrites on it, under its own ref; `share` its part of the loop's counted\nload, null for a unit the supplier's total leaves out (`counted` false,\n`words` saying so); `flow` the agent it circulates, where the record\ngives the loop's flow back. A unit that `saves` passes heat between the\nplant's own streams: its duty is taken off the load, and it has no\nshare and no flow. So does one whose duty runs the other way from the\nloop's other users, its `words` saying so.",
         "properties": {
           "counted": {
             "default": true,
@@ -15740,7 +15740,7 @@
         "type": "object"
       },
       "ScaleNozzle": {
-        "description": "A stream that enters or leaves a vessel. `end` is `top` or `bottom`\nwhere the record's numbers say which product it is; the record gives no\nnozzle an elevation or a bore.",
+        "description": "A stream that enters or leaves a vessel. `end` is `top` or `bottom`\nwhere the record's numbers say which product it is, and `down` how far\ndown the column a feed comes in, its feed stage over the theoretical\nstages, counted from the top. The record gives no nozzle an elevation or a\nbore.",
         "properties": {
           "direction": {
             "enum": [
@@ -15749,6 +15749,17 @@
             ],
             "title": "Direction",
             "type": "string"
+          },
+          "down": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Down"
           },
           "end": {
             "anyOf": [
@@ -15798,6 +15809,7 @@
           "direction",
           "phases",
           "end",
+          "down",
           "words"
         ],
         "title": "ScaleNozzle",
@@ -17203,7 +17215,7 @@
         "type": "object"
       },
       "SheetUnit": {
-        "description": "A unit operation with every value the file states for it. `findings`\nare indexes into the sheet's findings; `connected` is false for a unit\nno stream touches. `duty` is the heat added to the process, positive\nwhen heat goes in; its note says how it was read.",
+        "description": "A unit operation with every value the file states for it. `findings`\nare indexes into the sheet's findings; `connected` is false for a unit\nno stream touches. `duty` is the heat added to the process, positive\nwhen heat goes in; its note says how it was read. `note` says what an id\nthe file gives to two units leaves unknown of this one.",
         "properties": {
           "area": {
             "title": "Area",
@@ -17248,6 +17260,17 @@
               }
             ],
             "title": "Method"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
           },
           "reactions": {
             "items": {
@@ -17330,6 +17353,7 @@
           "costs",
           "duty",
           "connected",
+          "note",
           "findings"
         ],
         "title": "SheetUnit",

@@ -100,7 +100,7 @@ export const Pipe = memo(function Pipe({ pipe, view, label, s, dim, lit, selecte
       {mid && <Arrow at={mid} dx={run.b.x - run.a.x} dy={run.b.y - run.a.y} size={size} colour={colour} twice={twice} />}
       {label && !raised && (
         <text className={cx('of-pipe-label', selected && 'of-strong')} data-label="" x={label.x} y={label.y} fontSize={12 * s} textAnchor={label.anchor}>
-          {label.text}
+          {label.lines ? label.lines.map((l, i) => <tspan key={i} x={label.x} dy={i ? LEADING * s : 0}>{l}</tspan>) : label.text}
         </text>
       )}
       {proposed && <circle cx={at.x} cy={at.y} r={6 * s} fill="rgb(var(--violet))" stroke="rgb(var(--sheet))" strokeWidth={2 * s} />}
@@ -123,8 +123,10 @@ interface UnitProps {
   dim: boolean;
   violet: boolean;
   mark: Marks;
-  /** The plant with every unit open, too far off for words. */
+  /** Too far off for words, or its own would stand on another's. */
   far: boolean;
+  /** Its reading alone would. */
+  mute: boolean;
   /** Named whatever the distance: selected, pointed at or lit. */
   named: boolean;
   /** The value being traced, over the unit it belongs to. */
@@ -132,7 +134,7 @@ interface UnitProps {
   ports?: Ports;
 }
 
-export const UnitNode = memo(function UnitNode({ node, view, s, detail, dim, violet, mark, far, named, lead, ports }: UnitProps) {
+export const UnitNode = memo(function UnitNode({ node, view, s, detail, dim, violet, mark, far, mute, named, lead, ports }: UnitProps) {
   const u = node.unit!;
   const { body } = node;
   const k = node.scale ?? 1;
@@ -140,7 +142,7 @@ export const UnitNode = memo(function UnitNode({ node, view, s, detail, dim, vio
   const { tag, name } = unitWords(node, s, detail === 'full');
   const set = mark.set.get(node.ref);
   const said = !far || named || violet;
-  const chips = overUnit(node, view, mark, lead, s);
+  const chips = mute && !named && !violet && !lead ? [] : overUnit(node, view, mark, lead, s);
   const top = chips.length ? chips[chips.length - 1].y : body.y;
   // Marks flank the tag, and stay small beside the equipment from far off.
   const near = Math.min(s, 1.8);

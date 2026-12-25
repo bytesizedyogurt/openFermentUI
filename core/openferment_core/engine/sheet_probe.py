@@ -251,12 +251,14 @@ def _branches(read: Read, graph: _Graph, ends: list[tuple[Resolved, set[str]]], 
 def _limits(read: Read) -> list[str]:
     streams = read.sheet.streams
     lost = [s.id or s.key for s in streams if s.role == "unresolved"]
-    alone = [u.id for u in read.sheet.units if not u.connected]
+    alone = [u.id for u in read.sheet.units if not u.connected and not read.units[u.id].twins]
     out = [f"The search follows the {len(streams)} streams the file lists between {len(read.units)} units."]
     if lost:
         out.append(f"{len(lost)} stream{'s' if len(lost) != 1 else ''} ({_listed(lost)}) name{'s' if len(lost) == 1 else ''} a unit the file does not list, so what lies beyond is unknown.")
     if alone:
         out.append(f"{_listed(alone)} touch{'es' if len(alone) == 1 else ''} no stream in the file.")
+    for name in sorted({x.raw["id"] for x in read.units.values() if x.twins}):
+        out.append(f"The file gives the id {name} to more than one unit, and its streams do not say which of them they touch.")
     makers = sorted({u for u, x in read.units.items() if x.supplies})
     if makers:
         out.append(f"Heating and cooling utilities are written as duties on units, with no pipes: what ties {_listed(makers)} to the units they serve is not drawn.")
@@ -427,12 +429,15 @@ def probed(read: Read, a: str, b: str) -> ProbeResult:
     # nothing joins them along the streams
     lost = _open_ended(read)
     around = [graph.reach(set(n) | set(u) | set(d), graph.next) | graph.reach(set(n) | set(u) | set(d), graph.back) for n, u, d in zip((na, nb), ups, downs)]
-    alone = [_name(read, n) for t in (na, nb) for n in t if n.startswith("unit:") and not graph.next[n] and not graph.back[n]]
+    met = {read.units[n[5:]].raw["id"] for x in around for n in x if n.startswith("unit:") and read.units[n[5:]].twins}
+    alone = [_name(read, n) for t in (na, nb) for n in t if n.startswith("unit:") and not graph.next[n] and not graph.back[n]
+             and not read.units[n[5:]].twins]
     makers = [n[5:] for t in (na, nb) if len(t) == 1 for n in t if n.startswith("unit:") and read.units[n[5:]].supplies]
     heat = [s for s in utilities if s.label != "Electricity"]
-    missing = bool(alone or makers or any(lost & set(x) for x in around))
+    missing = bool(alone or met or makers or any(lost & set(x) for x in around))
     why = ("missing-data" if missing else "disconnected")
     reason = (f"{_listed(alone)} touch{'es' if len(alone) == 1 else ''} no stream in the file" if alone else
+              f"the file gives the id {_listed(sorted(met))} to more than one unit, and its streams do not say which of them they touch" if met else
               f"the file draws no pipes for the utilities {_listed(makers)} suppl{'ies' if len(makers) == 1 else 'y'}" if makers else
               "a stream near one of them names a unit the file does not list" if missing else "")
     follow.append(("why-no-path", "Why is there no path?"))

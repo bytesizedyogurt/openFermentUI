@@ -37,7 +37,7 @@ from typing import Any, ParamSpec, TypeVar
 
 from ..models import Constituent, ConstituentProperty, MolecularSize, MolecularVolume
 from . import molecule
-from .sheet import Read, RefRefused, Stream, find, number
+from .sheet import Read, RefRefused, Stream, find, number, same_unit
 from .sheet_trace import MODELS, model_words, off, said
 
 P = ParamSpec("P")
@@ -353,6 +353,16 @@ def _in_each_phase(s: Stream, component: str) -> str:
             "The file states no phase's flow, so how much of it the stream carries is open.")
 
 
+def _largest(carry: dict[str, tuple[float, str]], molar_mass: float | None) -> str | None:
+    """The stream that carries the most of a constituent. Flows by mass and by moles meet through its molar mass, and none
+    is named where the file states no molar mass to compare them with."""
+    if len({same_unit(u) for _, u in carry.values()}) < 2:
+        return max(carry, key=lambda k: carry[k][0], default=None)
+    kg = {"kg/hr": 1.0, "kmol/hr": molar_mass}
+    mass = {k: q * per for k, (q, u) in carry.items() if (per := kg.get(same_unit(u))) is not None}
+    return max(mass, key=lambda k: mass[k]) if len(mass) == len(carry) else None
+
+
 def used_by(read: Read, component: str, s: Stream | None) -> str:
     """How the run used a constituent, from the file: its share of a stream and the energy balance it is counted in."""
     if s is None:
@@ -362,8 +372,8 @@ def used_by(read: Read, component: str, s: Stream | None) -> str:
             return f"The file lists {component}, and none of its streams holds any."
         out = f"It is in {len(held)} of the file's {len(read.streams)} streams"
         apart = sum(not read.streams[k].fractions for k in held)
-        if carry:
-            most = max(carry, key=lambda k: carry[k][0])
+        most = _largest(carry, read.molar_mass.get(component))
+        if most is not None:
             out += f"{'. The largest flow that can be worked out is' if apart else ', the largest flow'} in {read.streams[most].id or most}: {said(*carry[most])}"
         return f"{out}." + (f" {'One stream states' if apart == 1 else f'{apart} streams state'} its share of each phase and no phase's flow, so how much {'that one carries' if apart == 1 else 'they carry'} is open." if apart else "")
     name = s.id or s.key

@@ -204,9 +204,12 @@ async function main(): Promise<void> {
   });
 
   await step('The sheet', async () => {
-    // The run's record opens by its address, and the sheet then stands at the project's own.
+    // The run's record opens by its address, and the sheet then stands at the project's own. The first drawing is that run's,
+    // whichever record was open before.
     await at(page, `/sheet/run-${RUN}`);
     await page.getByTestId('sheet-canvas').waitFor();
+    const named = await page.getByTestId('run-line').innerText();
+    if (!named.includes(RUN.slice(0, 6))) throw new Error(`the link names run ${RUN.slice(0, 6)}, and the first drawing says ${named}`);
     const areas = page.getByTestId('sheet-area');
     const closed = await areas.count();
     if (closed) await areas.nth(1).dblclick();

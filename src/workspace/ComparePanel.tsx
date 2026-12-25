@@ -346,7 +346,7 @@ export function ComparePanel() {
                   <div className="flex items-start gap-2 mt-0.5">
                     <Given value={i.a} of={{ ...i.spec, written: writtenIn(i.spec, base) }} origin={i.aOrigin} outside={outsideBounds(i.spec, i.a, s.units)} />
                     <ArrowRight size={12} className="text-ink-soft shrink-0 mt-1" aria-label="to" />
-                    <Given value={i.b} of={{ ...i.spec, written: writtenIn(i.spec, base) }} origin={i.bOrigin} outside={outsideBounds(i.spec, i.b, s.units)} />
+                    <Given value={i.b} of={{ ...i.spec, written: writtenIn(i.spec, base) }} origin={i.bOrigin} outside={outsideBounds(i.spec, i.b, s.units, i.a)} />
                   </div>
                 </div>
               ))
@@ -367,7 +367,7 @@ export function ComparePanel() {
         )}
         <Section title="Results" count={results.length}>
           <Pairs pairs={results} none="No result of one run has the same name in the other." />
-          <p className="text-[12px] leading-[17px] text-ink-soft mt-1.5">Each change is the alternative minus the baseline, with its share of the baseline. A heat duty is compared by its size. Values within one part in a hundred thousand count as the same.</p>
+          <p className="text-[12px] leading-[17px] text-ink-soft mt-1.5">Each change is the alternative minus the baseline, with its share of the baseline. A heat duty and the heat of a utility are compared by their size. Values within one part in a hundred thousand count as the same.</p>
         </Section>
         {same && (
           <Section title={`Where the ${lensWords} moved`} count={moved.length}>

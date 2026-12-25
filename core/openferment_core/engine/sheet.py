@@ -22,6 +22,7 @@ in this process, keyed by the project, the record, the file's hash and the run.
 """
 from __future__ import annotations
 
+import itertools
 import json
 import math
 import re
@@ -199,9 +200,13 @@ class Stream:
 
 @dataclass
 class Unit:
+    """One unit the file lists. `id` is its place on the sheet: the file's own id, and `<id>#2` onward for a unit whose id
+    an earlier one holds. `twins` are the other units the file gives that id."""
+
     id: str
     raw: dict[str, Any]
     cls: str
+    twins: list[str] = field(default_factory=list)
     ins: list[str] = field(default_factory=list)
     outs: list[str] = field(default_factory=list)
     reactions: int = 0
@@ -349,7 +354,7 @@ def _tag_area(unit_id: str) -> str | None:
 def _areas(units: dict[str, Unit], streams: dict[str, Stream], docs: dict[str, SheetUnit]) -> list[SheetArea]:
     """The units grouped for drawing: by the hundreds in their tags, a unit
     with no such tag joining the area every one of its connections leads to."""
-    area = {u: a for u in units if (a := _tag_area(u))}
+    area = {u: a for u, x in units.items() if (a := _tag_area(x.raw["id"]))}
     tagged = set(area)
     near: dict[str, set[str]] = {u: set() for u in units}
     for s in streams.values():
@@ -616,9 +621,17 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
             if mass is not None:
                 read.molar_mass[c["id"]] = mass
 
-    raw_units = [u for u in _list(doc.get("units")) if isinstance(u, dict) and isinstance(u.get("id"), str)]
-    for u in raw_units:
-        read.units.setdefault(u["id"], Unit(id=u["id"], raw=u, cls=sff._method(u) or ""))
+    # Two units may share an id. Each has its own place here, and the streams, which say the id alone, stand on the first.
+    raw_units = {i: u for i, u in enumerate(_list(doc.get("units"))) if isinstance(u, dict) and isinstance(u.get("id"), str)}
+    taken, places = {u["id"] for u in raw_units.values()}, {}
+    for i, u in raw_units.items():
+        uid = u["id"]
+        if uid in read.units:
+            uid = next(x for n in itertools.count(2) if (x := f"{u['id']}#{n}") not in taken and x not in read.units)
+        read.units[uid] = Unit(id=uid, raw=u, cls=sff._method(u) or "")
+        places[i] = uid
+    for uid, u in read.units.items():
+        u.twins = [x for x, o in read.units.items() if o.raw["id"] == u.raw["id"] and x != uid]
 
     # streams
     raw_streams = [(i, s) for i, s in enumerate(_list(doc.get("streams"))) if isinstance(s, dict)]
@@ -681,7 +694,7 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
     for uid, u in read.units.items():
         raw, ref = u.raw, f"unit:{uid}"
         listed = []
-        mine = by_unit.get(uid, {})
+        mine = by_unit.get(uid, {}) if not u.twins else {}  # the run's parameters say the id alone, too
         specs = _dict(raw.get("design_input_specs"))
         for k, held in specs.items():
             v, unit = _stated(held)
@@ -770,7 +783,7 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
                   for k, v in _dict(raw.get("thermo_property_package")).items() if isinstance(v, (str, int, float))]
         docs[uid] = SheetUnit(id=uid, type=str(raw.get("unit_type") or u.cls or "Unit"), method=u.cls or None, symbol="unknown", area=SITE,
                               values=listed, reactions=reactions, thermo=thermo, costs=costs,
-                              connected=bool(u.ins or u.outs))
+                              connected=bool(u.ins or u.outs), note=_shared_id(u))
 
     from .sheet_trace import duty_of
 
@@ -798,11 +811,11 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
     findings = []
     for n, f in enumerate(record.validation.findings):
         named = {a or b for a, b in _QUOTED.findall(f.message)}
-        at_units = [u for u in read.units if u in named]
+        at_units = [u for u, x in read.units.items() if x.raw["id"] in named]
         at_streams = [k for k, s in read.streams.items() if s.id and s.id in named and s.id not in read.units]
         for kind, index in re.findall(r"\b(units|streams)\[(\d+)\]", f.path):
-            if kind == "units" and int(index) < len(raw_units) and raw_units[int(index)]["id"] not in at_units:
-                at_units.append(raw_units[int(index)]["id"])
+            if kind == "units" and int(index) in places and places[int(index)] not in at_units:
+                at_units.append(places[int(index)])
             elif kind == "streams" and int(index) in keys and keys[int(index)] not in at_streams:
                 at_streams.append(keys[int(index)])
         findings.append(SheetFinding(severity=f.severity, status=f.status, checkId=f.checkId, message=f.message,
@@ -848,6 +861,17 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
         notRunnable=not_runnable, units=list(docs.values()), streams=out_streams, areas=areas, recycles=recycles, loops=loops,
         mainRoute=_main_route(read), components=components, findings=findings, results=results)
     return read
+
+
+def _shared_id(u: Unit) -> str | None:
+    """What an id two units share leaves unknown of one of them."""
+    if not u.twins:
+        return None
+    name, n = u.raw["id"], len(u.twins) + 1
+    said_so = f"The file gives the id {name} to {n} units, and its streams say {name} alone."
+    if u.id != name:
+        return f"{said_so} They are drawn on the first, so what flows through this one is unknown here."
+    return f"{said_so} They are all drawn on this one, and some may belong to {' or '.join(u.twins)}."
 
 
 def _near(a: float | None, b: float | None, rel: float = 1e-8) -> bool:

@@ -323,3 +323,18 @@ def test_every_chemical_of_a_file_has_an_answer(toolkit):  # noqa: F811
     for c in held.sheet.components:
         got = constituent.constituent(held, c.id, held.streams["mix"])
         assert got.id == c.id and got.drawnFrom and got.usedBy and bool(got.atoms) == constituent.structured(held, c.id)
+
+
+@pytest.mark.parametrize("molar_mass,largest", [(10.0, "by_moles: 20 kmol/hr"), (None, None)])
+def test_the_largest_flow_compares_mass_and_moles_through_the_molar_mass(toolkit, molar_mass, largest):  # noqa: F811
+    doc = plant()
+    doc["quantity_units_global"]["molar_flow"] = {"aliases": ["total_molar_flow"], "quantity_units": "kmol/hr"}
+    doc["chemicals"] = [{"id": "Third", **({"molar_mass": {"value": molar_mass, "units": "g/mol"}} if molar_mass else {})}]
+    doc["streams"] += [
+        {"id": "by_mass", "source_unit_id": "None", "sink_unit_id": "B1", "stream_properties": {
+            "total_mass_flow": 80.0, "phases": {"l": {"composition": [{"component_name": "Third", "mass_fraction": 1.0}]}}}},
+        {"id": "by_moles", "source_unit_id": "B1", "sink_unit_id": "None", "stream_properties": {
+            "total_molar_flow": 20.0, "phases": {"l": {"composition": [{"component_name": "Third", "mol_fraction": 1.0}]}}}}]
+    words = constituent.used_by(sheet.read(kept(doc), project_id=PROJECT)[0], "Third", None)
+    assert "in 2 of the file's" in words
+    assert largest in words if largest else "largest flow" not in words

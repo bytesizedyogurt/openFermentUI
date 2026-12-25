@@ -164,7 +164,7 @@ export function StreamCut(p: Schematic) {
       {tiles.length === 0 && (
         <g>
           <rect x={box.x} y={box.y} width={box.w} height={box.h} rx={2} fill={GROUND} />
-          <text x={w / 2} y={(y0 + y1) / 2 + 5} textAnchor="middle" fontSize={14} fill={INK}>The record states no composition for this stream.</text>
+          <text x={w / 2} y={(y0 + y1) / 2 + 5} textAnchor="middle" fontSize={14} fill={INK}>The record states no shares of the whole stream.</text>
         </g>
       )}
       <Key y={h - 14} parts={parts} moles={moles} within={level > 0} lit={parts.find((x) => x.component === over) ?? null} />

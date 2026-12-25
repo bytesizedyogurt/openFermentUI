@@ -48,6 +48,8 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   const [astray, setAstray] = useState<string | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const { sheet, enter, leave } = s;
+  // A link names its record: the one left open earlier stays off the screen while the one asked for comes.
+  const coming = !!recordId && sheet?.recordId !== recordId;
 
   useEffect(() => {
     let live = true;
@@ -81,7 +83,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
     const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight, beside: el.closest('[data-testid=sheet-screen]')!.clientWidth - el.clientWidth }));
     ro.observe(el);
     return () => ro.disconnect();
-  }, [sheet === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sheet === null || coming]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Every run of a plant is set out alike, so two of them compare in place.
   const shape = useShape(size, size.beside, size.w > 0);
@@ -139,7 +141,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       if (!st.sheet || useScale.getState().stop) return;
       const target = realRef(st.sel);
       const does: Record<string, () => void> = {
-        Escape: () => void st.escape(),
+        Escape: () => (useScale.getState().problem ? useScale.setState({ problem: null }) : void st.escape()),
         v: () => st.setTool('pick'),
         h: () => st.setTool('pan'),
         p: () => st.setTool('probe'),
@@ -173,7 +175,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  if (s.project !== project || (s.loading && !sheet))
+  if (s.project !== project || coming || (s.loading && !sheet))
     return (
       <Middle>
         <p className="flex items-center gap-2 text-ink-soft" aria-live="polite">
@@ -197,7 +199,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
               <>
                 <ToolStrip tight={tight} width={width} />
                 <div className={cx('justify-self-end max-w-full flex flex-col items-end gap-2', width < 660 && 'absolute right-0 bottom-[calc(100%+8px)]')}>
-                  <Legend key={folded ? 't' : 'w'} view={view} plan={plan} marks={marks} tight={folded} />
+                  <Legend key={folded ? 't' : 'w'} view={view} plan={plan} marks={marks} scale={scale} tight={folded} />
                   {!s.sideOpen && <AskEntry sheet={sheet} tight={tight} />}
                 </div>
               </>
@@ -222,7 +224,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
           {s.drawer === 'runs' && <RunsDrawer />}
           {s.drawer === 'sources' && <SourcesDrawer sheet={sheet} />}
           {s.drawer === 'pins' && <PinsDrawer sheet={sheet} />}
-          {!s.sideOpen && <EdgeTabs />}
+          {!s.sideOpen && <EdgeTabs under={s.drawer === 'streams' ? under : 0} />}
         </div>
         <StatusBar sheet={sheet} plan={plan} />
       </div>

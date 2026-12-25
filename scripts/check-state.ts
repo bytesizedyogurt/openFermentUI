@@ -2592,7 +2592,7 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
 // once, a refusal keeps every value, and two runs are compared by numbers their records state.
 {
   const { useSheet, draftOf } = await import('../src/workspace/state');
-  const { differenceOf, limitsOf } = await import('../src/workspace/compare');
+  const { differenceOf, limitsOf, pairsAt } = await import('../src/workspace/compare');
   type Sheet = import('../src/lib/sheet').FlowsheetSheet;
   type Value = import('../src/lib/sheet').SheetValue;
   const W = () => useSheet.getState();
@@ -2662,7 +2662,21 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
   check('a duty that takes out more heat reads as more cooling', cooled.kind === 'moved' && cooled.up && cooled.share === '+25 %' && cooled.by === '5 kW more cooling', JSON.stringify(cooled));
   const turned = differenceOf({ a: duty(-20), b: duty(5) }, 'recorded');
   check('and one that turns from cooling to heating keeps its signed amount', turned.kind === 'moved' && turned.up && turned.by.startsWith('+25'), JSON.stringify(turned));
-  const { impossible, inputWords } = await import('../src/workspace/inputs');
+  const used = (v: number, unit = 'kJ/hr', agent = 'cold'): Value => ({ ref: `unit:V1:utility.${agent}`, label: `${agent} used`, value: v, unit }) as Value;
+  const colder = differenceOf({ a: used(-20), b: used(-25) }, 'recorded');
+  check('so does the heat a unit gives to one utility, by its size and with no word for the way it goes', colder.kind === 'moved' && colder.up && colder.share === '+25 %' && colder.by === '5 kJ/h more', JSON.stringify(colder));
+  {
+    const column = (steam: number, water: number) => ({ ...sheetOf('r1'), units: [{ id: 'V1', duty: duty(steam + water), costs: { installed: null }, values: [value(3), used(steam, 'kJ/hr', 'steam'), used(water)] }] }) as unknown as Sheet;
+    const at = pairsAt({ base: column(30, -20), other: column(34, -25) }, 'unit:V1');
+    const net = differenceOf(at[0], 'recorded');
+    check('a unit that heats and cools has a net duty, with the two it is made of right under it', net.kind === 'moved' && net.by === '1 kW less net heating' && at.map((x) => x.label).join() === 'Heat duty,steam used,cold used,x', `${JSON.stringify(net)} ${at.map((x) => x.label).join()}`);
+    const plain = pairsAt({ base: column(0, -20), other: column(0, -25) }, 'unit:V1');
+    check('one that only cools has a duty of its own', !plain[0].net, JSON.stringify(plain[0]));
+  }
+  const { impossible, inputWords, outsideBounds, stepOf } = await import('../src/workspace/inputs');
+  check('a count goes up by one, and a number that counts nothing by about a fiftieth', stepOf(2, 'unit.X1.N_shells') === 1 && stepOf(4, 'unit.R1.N') === 1 && stepOf(500, 'unit.X1.furnace_pressure') === 10 && stepOf(1.4, 'unit.D1.Nu') !== 1);
+  const shells = { key: 'unit.X1.N_shells', unit: '', label: 'X1: N_shells', min: null, max: null, boundsReason: '' } as unknown as Parameters<typeof outsideBounds>[0];
+  check('and a part of one is told', /2\.5 is no whole number/.test(outsideBounds(shells, 2.5, 'plant', 2) ?? '') && outsideBounds(shells, 3, 'plant', 2) === null);
   const kelvin = { key: 'unit.V1.T', unit: 'K', label: 'V1 temperature' };
   check('a temperature at or under absolute zero is refused before a run', !!impossible(kelvin, 0) && !!impossible(kelvin, -5) && !impossible(kelvin, 268));
   const hours = { key: 'unit.X1.tau', unit: 'hr', label: 'X1: residence time' };
@@ -2762,6 +2776,64 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
   check('no crossing falls on the bend of a pipe', hidden.length === 0, hidden.join(', '));
   const steps = [...at.routes.values()].filter((r) => r.points.some((p, i) => i > 0 && i + 2 < r.points.length && p.x === r.points[i + 1].x && Math.abs(p.y - r.points[i + 1].y) < 8)).map((r) => r.id);
   check('no pipe takes a step too small to read as a bend', steps.length === 0, steps.join(', '));
+}
+
+{
+  // Whole-plant views of dense plants: every pipe on a line of its own, square, and clear of every name and its reading.
+  const { overview } = await import('../src/workspace/overview');
+  const { endWidth, LEADING } = await import('../src/workspace/text');
+  type O = Parameters<typeof overview>;
+  const wrong: string[] = [];
+  for (let seed = 1; seed <= 12; seed++) {
+    let x = seed * 7919;
+    const upTo = (n: number) => (x = (x * 48271) % 2147483647) % n;
+    const ids = Array.from({ length: 5 + (seed % 6) }, (_, i) => `A${i}`);
+    const stream = (key: string, name: string) => ({ key, id: key, name });
+    const ties: { id: string; from: string | null; to: string | null; streams: ReturnType<typeof stream>[]; main: boolean; returns: boolean }[] = [];
+    const main = ids.slice(0, 4);
+    main.slice(1).forEach((to, i) => ties.push({ id: `m${i}`, from: main[i], to, streams: [stream(`m${i}`, 'm')], main: true, returns: false }));
+    for (let i = 0; i < ids.length + 3; i++) {
+      const [from, to] = [ids[upTo(ids.length)], ids[upTo(ids.length)]];
+      if (from !== to && !ties.some((t) => t.from === from && t.to === to)) ties.push({ id: `t${i}`, from, to, streams: [stream(`t${i}`, 't')], main: false, returns: false });
+    }
+    for (const id of ids) for (let i = 0; i < 4; i++) if (upTo(3)) ties.push({ id: `e${id}${i}`, from: i % 2 ? id : null, to: i % 2 ? null : id, streams: [stream(`e${id}${i}`, upTo(2) ? 'a name in two lines' : 'short')], main: false, returns: false });
+    const sheet = { areas: ids.map((id) => ({ id, label: id, unitIds: [`U${id}`], leading: [] })), units: ids.map((id) => ({ id: `U${id}`, area: id, type: 'Placeholder', symbol: 'package' })), streams: [], mainRoute: { unitIds: main.map((id) => `U${id}`), streamKeys: [] } };
+    for (const aspect of [1.25, 1.75]) {
+      const plan = overview(sheet as unknown as O[0], ties as unknown as O[1], aspect);
+      const said = `${seed} at ${aspect}`;
+      const runs = plan.pipes.flatMap((p) => p.points.slice(1).map((b, i) => ({ id: p.id, a: p.points[i], b })));
+      const span = (g: (typeof runs)[number], k: 'x' | 'y') => [Math.min(g.a[k], g.b[k]), Math.max(g.a[k], g.b[k])];
+      for (const g of runs) if (Math.abs(g.a.x - g.b.x) > 0.5 && Math.abs(g.a.y - g.b.y) > 0.5) wrong.push(`${said}: ${g.id} slants`);
+      runs.forEach((g, i) => runs.slice(i + 1).forEach((o) => {
+        for (const [k, n] of [['x', 'y'], ['y', 'x']] as const) {
+          if (g.id === o.id || span(g, k)[1] - span(g, k)[0] > 0.5 || span(o, k)[1] - span(o, k)[0] > 0.5 || Math.abs(g.a[k] - o.a[k]) > 4) continue;
+          if (Math.min(span(g, n)[1], span(o, n)[1]) - Math.max(span(g, n)[0], span(o, n)[0]) > 4) wrong.push(`${said}: ${g.id} on the line of ${o.id}`);
+        }
+      }));
+      const ends = plan.nodes.filter((n) => n.kind === 'end').map((n) => {
+        const w = endWidth(n.lines!, 1.75) - 18;
+        const top = n.at! - (n.lines!.length * LEADING * 1.75) / 2;
+        const left = n.side === 'in' ? n.box.x + n.box.w - 12 - w : n.box.x + 14;
+        return { id: n.id, x0: left, x1: left + w, y0: top, y1: top + (n.lines!.length + 1) * LEADING * 1.75 };
+      });
+      ends.forEach((e, i) => {
+        for (const o of ends.slice(i + 1)) if (Math.min(e.x1, o.x1) > Math.max(e.x0, o.x0) && Math.min(e.y1, o.y1) > Math.max(e.y0, o.y0)) wrong.push(`${said}: ${e.id} over ${o.id}`);
+        for (const g of runs) if (span(g, 'x')[1] > e.x0 && span(g, 'x')[0] < e.x1 && span(g, 'y')[1] > e.y0 && span(g, 'y')[0] < e.y1) wrong.push(`${said}: ${g.id} through ${e.id}`);
+      });
+    }
+  }
+  check('in a whole-plant view every pipe keeps a line of its own, square, and clear of the names and their readings', wrong.length === 0, `${wrong.length}: ${wrong.slice(0, 6).join('; ')}`);
+}
+
+{
+  // From far off, tags and readings take turns: none stands on another, and the unit in hand keeps its own.
+  const { crowded } = await import('../src/workspace/place');
+  type Q = Parameters<typeof crowded>;
+  const unit = (id: string, x: number) => ({ id, ref: `unit:${id}`, kind: 'unit', label: id, unit: { id }, box: { x, y: 0, w: 40, h: 40 }, body: { x, y: 0, w: 40, h: 40 } });
+  const plan = { nodes: [unit('LONG-ONE', 0), unit('LONG-TWO', 60), unit('L3', 400)], pipes: [], frames: [{}], loop: undefined } as unknown as Q[0];
+  const [view, marks] = [{ lens: 'process', unit: () => null, pipe: () => ({}) } as unknown as Q[1], { diff: new Map(), set: new Map() } as unknown as Q[4]];
+  const left = (s: number, first: string | null) => [...crowded(plan, view, s, false, marks, first)].join();
+  check('a tag with no room waits for a closer view, and the unit in hand keeps its tag', left(1, null) === '' && left(2.4, null) === 'LONG-TWO' && left(2.4, 'unit:LONG-TWO') === 'LONG-ONE', [left(1, null), left(2.4, null), left(2.4, 'unit:LONG-TWO')].join(' | '));
 }
 
 console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ The project rows are sent as the page changes them, and kept until the service answers; a refusal is never an outage.');

@@ -212,7 +212,7 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
         { look: 'mark', colour: RETURN, mark: '+', text: 'Heat added to the process' },
         { look: 'mark', colour: PIPE, mark: '−', text: 'Heat removed from it' },
       ],
-      note: 'From this run. A closed area adds what its units take and give, apart. A unit without a mark states no duty.',
+      note: 'From this run. A closed area adds what its units take and give, apart. A unit that states no duty has no mark.',
     };
   }
   if (lens === 'cost') {

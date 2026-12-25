@@ -21,10 +21,12 @@ const STILL = 1e-5;
 
 export const changed = (a: number, b: number) => Math.abs(b - a) > STILL * Math.max(Math.abs(a), Math.abs(b), 1e-12);
 
-/** A unit's heat duty, whose sign says which way the heat goes. Going the same way in both runs, it is compared by its size, so more cooling reads as more. */
-export function dutySizes(a: SheetValue, b: SheetValue): { from: number; to: number; way: 'heating' | 'cooling' } | null {
-  if (!/:(derived\.duty|result\.Duty)$/.test(a.ref) || typeof a.value !== 'number' || typeof b.value !== 'number' || a.value * b.value <= 0) return null;
-  return { from: Math.abs(a.value), to: Math.abs(b.value), way: a.value > 0 ? 'heating' : 'cooling' };
+const HEAT = /^[kMG]?J\/(h|hr|s)$/;
+/** A unit's heat duty or the heat it takes from one utility, whose sign says which way the heat goes. Going the same way in both runs, it is compared by its size, so more cooling reads as more. A utility's own name says what it does, and `way` is left out. */
+export function dutySizes(a: SheetValue, b: SheetValue): { from: number; to: number; way: 'heating' | 'cooling' | null } | null {
+  const duty = /:(derived\.duty|result\.Duty)$/.test(a.ref);
+  if (!(duty || (/^unit:.*:utility\./.test(a.ref) && HEAT.test(a.unit))) || typeof a.value !== 'number' || typeof b.value !== 'number' || a.value * b.value <= 0) return null;
+  return { from: Math.abs(a.value), to: Math.abs(b.value), way: !duty ? null : a.value > 0 ? 'heating' : 'cooling' };
 }
 
 function badge(from: number, to: number, unit: string, units: Units): Badge | null {

@@ -4144,5 +4144,19 @@ On `claude/alpha-2-2-fixes`, cut from `claude/alpha-2-2-bughunt` at `fa8db4a`, i
   - The client: a pin keeps the drawing its camera was taken over, so it opens on its unit in a window of another shape; markers and rows
     light each other; Circle follows the hand; Back restores the panel with the camera; an equation's numbers read in the sheet's units; two
     readings set side by side keep the same places; and the keyboard returns to what opened a drawer.
+  - A last independent check on `b0c72c1`: four readers (the service's new code, the client's, and the brief walked in the running app in two
+    halves), 28 findings, each held against the app by a second reader, each fixed.
+    - The service: two units that share one id both stand on the sheet, the second as `<id>#2`, so its duty stays in its loop; heat written
+      in several units is added in one; a unit whose duty runs against its loop is taken off the load and said to; the plant fence names
+      what the supplier's total leaves out; a length with no unit is proved by its recorded ratio to a diameter that has one; and a column's
+      feed stands on the stage the record puts it on.
+    - The drawing: in a whole-plant view every pipe has a line of its own, square and clear of the names and their readings, where most of
+      the toolkit's reference files had pipes sharing a line; a tag, a reading or a name with no room waits for a closer view, and the
+      legend says so; the main route shows its figure in the Flow lens at 1280 by 800; and words clear a marker's leader and the legend.
+    - The hands: a question begun from a button goes on under the arrow keys and Enter; a probe drawn by hand selects its own first end, with
+      the earlier view one step back; a link to a run waits for that run before it draws; a count is stepped by one; and words typed in the
+      question box stay when a suggestion is added.
+    - New checks: twelve made-up plants at two stage shapes hold the whole-plant view's rules (`check:state`), and the walk holds the sheet to
+      the run its link names.
   - Left undone: Postdoc proposes no change in its own words and has no influence tool (Known debts), and no live answer was read, since the
     API rejects this container's key.

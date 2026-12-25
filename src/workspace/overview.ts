@@ -6,7 +6,7 @@ import type { FlowsheetSheet, SheetArea, SheetStream, SheetUnit } from '@/lib/sh
 import { EQUIPMENT, type EquipmentSymbol } from './Equipment';
 import { tidy, type Box, type Pt } from './layout';
 import type { Art, PlanNode, PlanPipe } from './plan';
-import { CHAR, LEADING, endLines, endWidth, wrap } from './text';
+import { CHAR, LEADING, MONO, READING, endLines, endWidth, wrap } from './text';
 
 /** The text scale the drawing leaves room for. */
 export const OVERVIEW_WORDS = 1.75;
@@ -15,8 +15,25 @@ const CARD = { w: 280, h: 290 };
 /** From a card's edge to the end of a feed or a product. */
 const LEAD = 46;
 const LANE = 19;
-/** The height one feed or product takes beside a card. */
+/** The least height one feed or product takes beside a card. */
 const SLOT = Math.round(33 * T);
+/** How far a feed's or product's words reach over its pipe and under it, where a reading may stand. */
+const over = (t: Tie) => (linesOf(t).length * LEADING * T) / 2;
+const under = (t: Tie) => over(t) + LEADING * T;
+/** How far the last reading may stand past its card's edge: the first lane runs further off. */
+const EAVE = 22;
+/** The heights the ends beside a card stand at, from the card's middle: `own` level with it, the others down on the way in and up on the way out, each clear of the one before. */
+function slots(list: Tie[], side: 'in' | 'out', own: number): number[] {
+  const out = new Array<number>(list.length).fill(0);
+  let [y, last] = [0, own < 0 ? null : list[own]];
+  list.forEach((t, i) => {
+    if (i === own) return;
+    y += Math.max(SLOT, last ? (side === 'in' ? under(last) + over(t) : over(last) + under(t)) + 6 : 0);
+    out[i] = side === 'in' ? y : -y;
+    last = t;
+  });
+  return out;
+}
 /** Room at a card's top for its name, its count and a reading. */
 const HEAD = Math.round(43 * T);
 /** Room at its foot for the name of the equipment it shows. */
@@ -109,9 +126,10 @@ interface Run {
   tie: Tie;
   out: Side;
   in: Side;
-  /** The lanes it runs in, by the row under each, and the gutter it changes rows in. */
+  /** The lanes it runs in, by the row under each, and the gutter it changes rows in, at a place of its own there. */
   lanes: number[];
   gutter: number | null;
+  track: number;
   xa: number;
   xb: number;
   level: number[];
@@ -130,10 +148,16 @@ export function overview(sheet: FlowsheetSheet, ties: Tie[], aspect: number): { 
 
   // ── the gutters are as wide as the words in them ──
   const gutter = Array.from({ length: cols + 1 }, (_, g): number => (g === 0 || g === cols ? 24 : 96));
+  /** The width words take at each side of a gutter in one row: products from the left, feeds from the right. */
+  const said = Array.from({ length: cols + 1 }, () => Array.from({ length: rows }, () => ({ left: 0, right: 0 })));
   for (const id of ids) {
-    const { c } = at(id);
-    for (const [g, list] of [[c, feeds(id)], [c + 1, products(id)]] as const)
-      for (const t of list) gutter[g] = Math.max(gutter[g], LEAD + endWidth(linesOf(t), T) + (g === 0 || g === cols ? 0 : 26));
+    const { r, c } = at(id);
+    for (const [g, list, side] of [[c, feeds(id), 'right'], [c + 1, products(id), 'left']] as const)
+      for (const t of list) {
+        const w = LEAD + endWidth(linesOf(t), T);
+        said[g][r][side] = Math.max(said[g][r][side], w, LEAD + 14 + READING * MONO * T);
+        gutter[g] = Math.max(gutter[g], w + (g === 0 || g === cols ? 0 : 26));
+      }
   }
 
   // ── which pipes run level, and which take the lanes ──
@@ -152,8 +176,30 @@ export function overview(sheet: FlowsheetSheet, ties: Tie[], aspect: number): { 
     const [out, into]: [Side, Side] = a.r === b.r ? (over ? ['top', 'top'] : ['bottom', 'bottom']) : down ? ['bottom', 'top'] : ['top', 'bottom'];
     const first = out === 'top' ? a.r : a.r + 1;
     const last = into === 'top' ? b.r : b.r + 1;
-    runs.push({ tie: t, out, in: into, lanes: first === last ? [first] : [first, last], gutter: first === last ? null : b.c, xa: 0, xb: 0, level: [] });
+    runs.push({ tie: t, out, in: into, lanes: first === last ? [first] : [first, last], gutter: null, track: 0, xa: 0, xb: 0, level: [] });
   }
+  // A pipe that changes rows does it in the gutter near either end where the fewest words are in its way, on a line that
+  // no other pipe and no name shares; the gutter widens by what that takes.
+  const rowsOf = (r: Run) => Array.from({ length: Math.abs(r.lanes[1] - r.lanes[0]) }, (_, i) => Math.min(...r.lanes) + i);
+  const wordsAt = (g: number, crossed: number[], side: 'left' | 'right') => Math.max(0, ...crossed.map((r) => said[g][r][side]));
+  const turning: Run[][] = gutter.map(() => []);
+  for (const r of runs.filter((x) => x.lanes.length === 2)) {
+    const [a, b] = [at(r.tie.from!).c, at(r.tie.to!).c];
+    const crossed = rowsOf(r);
+    const cost = (g: number) => wordsAt(g, crossed, 'left') + wordsAt(g, crossed, 'right') + turning[g].length * LANE + 0.6 * (CARD.w + 96) * (Math.abs(g - 0.5 - a) + Math.abs(g - 0.5 - b)) + (g === 0 || g === cols ? 40 : 0);
+    r.gutter = [...new Set([b, b + 1, a, a + 1])].reduce((x, y) => (cost(y) < cost(x) - 1e-9 ? y : x));
+    turning[r.gutter].push(r);
+  }
+  /** From a gutter's left edge to the first line that turns in it. */
+  const inset = turning.map((list, g) => {
+    if (!list.length) return 0;
+    const crossed = [...new Set(list.flatMap(rowsOf))];
+    const [left, right] = [Math.max(16, wordsAt(g, crossed, 'left') + 14), Math.max(16, wordsAt(g, crossed, 'right') + 14)];
+    const wide = left + (list.length - 1) * LANE + right;
+    const more = Math.max(0, gutter[g] - wide);
+    gutter[g] = Math.max(gutter[g], wide);
+    return left + (wordsAt(g, crossed, 'left') ? (wordsAt(g, crossed, 'right') ? more / 2 : more * 0.7) : wordsAt(g, crossed, 'right') ? more * 0.3 : more / 2);
+  });
 
   // ── heights: the lanes hold what runs in them, and the cards take what is left of the stage ──
   const straight = (r: Run) => at(r.tie.from!).c === at(r.tie.to!).c && r.lanes.length === 1 && at(r.tie.from!).r !== at(r.tie.to!).r;
@@ -161,9 +207,10 @@ export function overview(sheet: FlowsheetSheet, ties: Tie[], aspect: number): { 
   const laneH = laneOf.map((l, i) => (l.length ? (l.length - 1) * LANE + 74 : i === 0 || i === rows ? 8 : 64));
   const words = gutter.reduce((a, b) => a + b, 0);
   const lanes = laneH.reduce((a, b) => a + b, 0);
-  const reach = Math.max(...ids.map((id) => Math.max(...[feeds(id), products(id)].map((l) => l.length))), 0);
+  const extent = (list: Tie[], side: 'in' | 'out') => slots(list, side, -1).map((h, i) => Math.abs(h) + (side === 'in' ? under(list[i]) : over(list[i])));
+  const reach = Math.max(0, ...ids.flatMap((id) => [...extent(feeds(id), 'in'), ...extent(products(id), 'out')]));
   let cardW = CARD.w;
-  let cardH = Math.max(CARD.h, 2 * reach * SLOT + 30);
+  let cardH = Math.max(CARD.h, 2 * (reach - EAVE));
   const across = () => (cols * cardW + words) / aspect;
   const down = () => rows * cardH + lanes;
   if (across() > down()) cardH = Math.min(cardW * 1.3, cardH + (across() - down()) / rows);
@@ -191,20 +238,34 @@ export function overview(sheet: FlowsheetSheet, ties: Tie[], aspect: number): { 
   const box = (id: string): Box => ({ x: colX[at(id).c], y: rowY[at(id).r], w: cardW, h: cardH });
 
   // ── where each pipe meets the top or the foot of a card ──
+  // The foot of one card and the top of the card under it share their places, so no pipe comes down on the line another
+  // goes up, and one that runs straight between them meets both at the same place.
   const ports = new Map<string, Port[]>();
-  const port = (id: string, side: Side, p: Port) => ports.set(`${side}:${id}`, [...(ports.get(`${side}:${id}`) ?? []), p]);
+  const facing = (id: string, side: Side): string => {
+    const { r, c } = at(id);
+    return `${side === 'top' ? r : r + 1}:${c}`;
+  };
+  const port = (key: string, p: Port) => ports.set(key, [...(ports.get(key) ?? []), p]);
   for (const r of runs) {
     const [a, b] = [at(r.tie.from!), at(r.tie.to!)];
-    port(r.tie.from!, r.out, { tie: r.tie, toward: b.c - a.c, straight: straight(r), set: (v) => (r.xa = v) });
-    port(r.tie.to!, r.in, { tie: r.tie, toward: a.c - b.c, straight: straight(r), set: (v) => (r.xb = v) });
+    if (straight(r)) port(facing(r.tie.from!, r.out), { tie: r.tie, toward: 0, straight: true, set: (v) => (r.xa = r.xb = v) });
+    else {
+      port(facing(r.tie.from!, r.out), { tie: r.tie, toward: b.c - a.c, straight: false, set: (v) => (r.xa = v) });
+      port(facing(r.tie.to!, r.in), { tie: r.tie, toward: a.c - b.c, straight: false, set: (v) => (r.xb = v) });
+    }
   }
   for (const [key, list] of ports) {
-    const b = box(key.slice(key.indexOf(':') + 1));
-    const sorted = [...list].sort((p, q) => p.toward - q.toward || p.tie.id.localeCompare(q.tie.id));
-    const step = Math.min(46, (b.w * 0.76) / Math.max(1, sorted.length));
-    // A straight pipe keeps to the middle of both cards; the others stand on the side they go to.
-    const mid = sorted.findIndex((p) => p.straight);
-    sorted.forEach((p, i) => p.set(b.x + b.w / 2 + (i - (mid < 0 ? (sorted.length - 1) / 2 : mid)) * step));
+    const c = Number(key.slice(key.indexOf(':') + 1));
+    const sorted = [...list].sort((p, q) => p.toward - q.toward || Number(q.straight) - Number(p.straight) || p.tie.id.localeCompare(q.tie.id));
+    const step = Math.min(46, (cardW * 0.8) / Math.max(1, sorted.length));
+    // What runs straight keeps to the middle of both cards; the others stand on the side they go to.
+    const mids = sorted.flatMap((p, i) => (p.straight ? [i] : []));
+    const middle = mids.length ? (mids[0] + mids[mids.length - 1]) / 2 : (sorted.length - 1) / 2;
+    // Many on one side would pass the card's corner, so all of them move over by what that takes.
+    const room = cardW * 0.45;
+    const [first, last] = [-middle * step, (sorted.length - 1 - middle) * step];
+    const by = Math.max(0, -room - first) - Math.max(0, last - room);
+    sorted.forEach((p, i) => p.set(colX[c] + cardW / 2 + (i - middle) * step + by));
   }
 
   // ── the order of the lanes that crosses least ──
@@ -214,7 +275,8 @@ export function overview(sheet: FlowsheetSheet, ties: Tie[], aspect: number): { 
     lane += h + (i < rows ? cardH : 0);
     return top;
   });
-  const gutterX = (g: number) => (g === 0 ? 12 : colX[g] - gutter[g] / 2);
+  /** Where a run turns. The one that comes from furthest left turns furthest left when it goes up, and the other way down. */
+  turning.forEach((list, g) => [...list].sort((p, q) => p.xa - q.xa || p.tie.id.localeCompare(q.tie.id)).forEach((r, i) => (r.track = (g === 0 ? 0 : colX[g - 1] + cardW) + inset[g] + i * LANE)));
   const place = (order: Run[][]) =>
     order.forEach((list, l) =>
       list.forEach((r, i) => {
@@ -226,7 +288,7 @@ export function overview(sheet: FlowsheetSheet, ties: Tie[], aspect: number): { 
     const ya = r.out === 'top' ? a.y : a.y + a.h;
     const yb = r.in === 'top' ? b.y : b.y + b.h;
     if (straight(r)) return [{ x: r.xa, y: ya }, { x: r.xb, y: yb }];
-    const mid = r.gutter === null ? [] : [{ x: gutterX(r.gutter), y: r.level[0] }, { x: gutterX(r.gutter), y: r.level[1] }];
+    const mid = r.gutter === null ? [] : [{ x: r.track, y: r.level[0] }, { x: r.track, y: r.level[1] }];
     return tidy([{ x: r.xa, y: ya }, { x: r.xa, y: r.level[0] }, ...mid, { x: r.xb, y: r.level[r.level.length - 1] }, { x: r.xb, y: yb }]);
   };
   const order = laneOf.map((l) => [...l]);
@@ -275,10 +337,9 @@ export function overview(sheet: FlowsheetSheet, ties: Tie[], aspect: number): { 
       // The route's own feed or product runs level with it; the others stand below on the way in, above on the way out.
       const taken = level.some((t) => (side === 'in' ? (t.to === id && box(t.from!).x < b.x) || (t.from === id && box(t.to!).x < b.x) : (t.from === id && box(t.to!).x > b.x) || (t.to === id && box(t.from!).x > b.x)));
       const own = taken ? -1 : list.findIndex((t) => t.main);
-      let n = 0;
+      const stands = slots(list, side, own);
       list.forEach((t, i) => {
-        const slot = i === own ? 0 : ++n;
-        const h = mid + (side === 'in' ? 1 : -1) * slot * SLOT;
+        const h = mid + stands[i];
         const lines = linesOf(t);
         const w = endWidth(lines, T);
         const x0 = side === 'in' ? b.x - LEAD : b.x + b.w + LEAD;

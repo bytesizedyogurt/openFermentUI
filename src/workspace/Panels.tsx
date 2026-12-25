@@ -272,7 +272,7 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
         </button>
       </div>
       <div ref={body} className="flex-1 overflow-auto" onScroll={(e) => (top.current = e.currentTarget.scrollTop)}>
-        <table className="w-full text-[12.5px] border-collapse">
+        <table className="w-full text-[12.5px] border-separate border-spacing-0">
           <thead className="sticky top-0 bg-surface-1 z-[1]">
             <tr>
               {cols.map((c) => (
@@ -296,7 +296,7 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
                   data-ref={ref}
                   data-testid="stream-line"
                   aria-selected={on}
-                  className={cx('border-b border-line/60 cursor-pointer', on ? 'bg-ink/10' : beside ? 'bg-ink/[0.045]' : 'hover:bg-ink/[0.03]')}
+                  className={cx('cursor-pointer', on ? 'bg-ink/10' : beside ? 'bg-ink/[0.045]' : 'hover:bg-ink/[0.03]')}
                   onClick={() => choose(ref)}
                   onMouseEnter={() => s.set({ pointed: [ref] })}
                   onMouseLeave={() => s.set({ pointed: [] })}
@@ -304,7 +304,7 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
                   {cols.map((c, i) => {
                     const v = c.field ? streamValue(r, c.field) : undefined;
                     return (
-                      <td key={c.id} className={cx('px-3 py-[5px] whitespace-nowrap', c.field && 'text-right')}>
+                      <td key={c.id} className={cx('px-3 py-[5px] whitespace-nowrap border-b border-line/60', c.field && 'text-right')}>
                         {i === 0 ? (
                           <button type="button" className="font-num hover:underline" onClick={(e) => { e.stopPropagation(); choose(ref); }}>
                             {streamName(r)}

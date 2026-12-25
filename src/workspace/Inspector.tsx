@@ -1,5 +1,6 @@
 // What the selection is, what the record says of it, and what can be done from here. Every value is a row that asks
 // where it comes from; every tag goes to its object.
+import { Fragment } from 'react';
 import { ArrowRight, ChevronsLeftRight, ChevronsRightLeft, Crosshair, LogIn, Spline, X } from 'lucide-react';
 import { useStore } from '@/store';
 import { href } from '@/router';
@@ -173,7 +174,9 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
         </div>
       )}
       <LoopLines u={u} sheet={sheet} />
-      {!u.connected && <p className="mt-3 text-[12.5px] text-ink-soft">The record gives this unit no streams, so nothing on the sheet connects to it.</p>}
+      {(u.note || !u.connected) && (
+        <p className="mt-3 text-[12.5px] text-ink-soft">{u.note ?? 'The record gives this unit no streams, so nothing on the sheet connects to it.'}</p>
+      )}
 
       <div className="mt-3">
         <Connections u={u} sheet={sheet} />
@@ -332,8 +335,12 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
   const ref = streamRef(st.key);
   const acts = shared(sheet, ref);
   const plain = st.values.filter((v) => !v.ref.includes(':component.'));
-  const parts = [...st.composition].sort((a, b) => (b.massFraction ?? b.molFraction ?? 0) - (a.massFraction ?? a.molFraction ?? 0));
-  const basis = st.compositionBasis === 'mol' ? 'molFraction' : 'massFraction';
+  const basis = st.compositionBasis === 'mol' || !st.composition.some((c) => c.massFraction !== null) ? 'molFraction' : 'massFraction';
+  // The file may give each phase's shares by themselves and no phase's flow; then each phase adds up to one, and is listed alone.
+  const sum = (phase: string) => st.composition.reduce((n, c) => n + (c.phase === phase ? (c[basis] ?? 0) : 0), 0);
+  const apart = st.compositionBasis === null && st.phases.length > 1 && st.phases.every((p) => Math.abs(sum(p) - 1) < 0.02);
+  const turn = (c: (typeof st.composition)[number]) => (apart ? st.phases.indexOf(c.phase ?? '') : 0);
+  const parts = [...st.composition].sort((a, b) => turn(a) - turn(b) || (b[basis] ?? 0) - (a[basis] ?? 0));
   const free = (s.report?.parameters?.specs ?? []).filter((p) => (p.key.startsWith(`stream.${st.id}.`) || (p.key.startsWith('feed.') && sheet.mainRoute?.streamKeys[0] === st.key)) && settable(s.report, p.key));
   return (
     <div className="p-4" data-testid="stream-panel" data-stream={st.key}>
@@ -363,25 +370,33 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
       <div className="mt-3">
         <Section title={`Composition, ${basis === 'molFraction' ? 'by amount' : 'by mass'}`} count={parts.length}>
           {parts.length === 0 && <p className="text-[12.5px] text-ink-soft">The record states none.</p>}
-          {parts.map((c) => {
-            const f = c[basis] ?? c.massFraction ?? c.molFraction;
+          {apart && parts.length > 0 && (
+            <p className="text-[12.5px] leading-[18px] text-ink-soft" data-testid="phases-apart">
+              The file states the shares of each phase by itself and no phase’s flow, so each phase adds up to 100 % and the split between them is open.
+            </p>
+          )}
+          {parts.map((c, i) => {
+            const f = c[basis];
+            const head = apart && c.phase && c.phase !== parts[i - 1]?.phase ? phaseWords([c.phase]) : null;
             return (
-              <button
-                key={`${c.component}${c.phase}`}
-                type="button"
-                className="of-row relative"
-                title={`Light every stream that reports ${c.component}`}
-                onClick={() => s.set({ walk: constituentWalk(sheet, c.component, ref) })}
-                data-testid="component-row"
-              >
-                <span className="truncate">
-                  {c.component}
-                  {/* One phase is said once, under the stream's name. */}
-                  {c.phase && st.phases.length > 1 && <span className="text-ink-soft"> {phaseWords([c.phase])}</span>}
-                </span>
-                <span className="font-num">{f === null ? '—' : `${num(f * 100, 3)} %`}</span>
-                {f !== null && <span className="absolute left-2 bottom-[1px] h-[2px] bg-ink/45 rounded" style={{ width: `calc((100% - 16px) * ${Math.min(1, f)})` }} aria-hidden />}
-              </button>
+              <Fragment key={`${c.component}${c.phase}`}>
+                {head && <h4 className="text-[12.5px] font-semibold pt-2 pb-0.5">In the {head}</h4>}
+                <button
+                  type="button"
+                  className="of-row relative"
+                  title={`Light every stream that reports ${c.component}`}
+                  onClick={() => s.set({ walk: constituentWalk(sheet, c.component, ref) })}
+                  data-testid="component-row"
+                >
+                  <span className="truncate">
+                    {c.component}
+                    {/* One phase is said once, under the stream's name. */}
+                    {c.phase && st.phases.length > 1 && !apart && <span className="text-ink-soft"> {phaseWords([c.phase])}</span>}
+                  </span>
+                  <span className="font-num">{f === null ? '—' : `${num(f * 100, 3)} %`}</span>
+                  {f !== null && <span className="absolute left-2 bottom-[1px] h-[2px] bg-ink/45 rounded" style={{ width: `calc((100% - 16px) * ${Math.min(1, f)})` }} aria-hidden />}
+                </button>
+              </Fragment>
             );
           })}
         </Section>

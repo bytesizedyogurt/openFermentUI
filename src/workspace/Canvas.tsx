@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { parseRef, type FlowsheetSheet } from '@/lib/sheet';
 import { cx } from '@/components/ui';
 import { useStore } from '@/store';
-import { clampK, MAX_K, type Insets } from './camera';
+import { clampK, MAX_K, tooFar, type Insets } from './camera';
 import { AreaNode, Brackets, CalloutMark, Chip, EndNode, Pipe, UnitNode, type Ports } from './Drawing';
 import { EquipmentDefs } from './Equipment';
 import { showValue, words } from './format';
@@ -18,7 +18,7 @@ import type { LensView } from './lens';
 import { Joins, LoopWords, NoSupplier } from './LoopLayer';
 import type { Marks } from './marks';
 import { OverviewMap } from './OverviewMap';
-import { heldBoxes, labelBox, lineFor, loopWords, nearestPipe, overlap, pickOf, placeCallouts, placeChips, placeLabels } from './place';
+import { alongLeader, crowded, heldBoxes, labelBox, lineFor, loopWords, nearestPipe, overlap, pickOf, placeCallouts, placeChips, placeLabels } from './place';
 import { FRAME_PAD, boundsOf, nodeFor, pipeFor, type Plan, type PlanNode, type PlanPipe } from './plan';
 import { useSheet, type Camera } from './state';
 import { pastTheEnd } from './scale/edge';
@@ -28,8 +28,6 @@ import { useCamera } from './useCamera';
 
 export type { Insets } from './camera';
 
-/** Past this text scale words would cover the drawing: a tag then shows for what is pointed at, selected or lit, and areas carry the names. */
-const FAR = 2.9;
 /** How near a pipe the pointer has to come, on the glass. */
 const REACH = 13;
 /** The overview map stands only where the drawing keeps this much height; over a strip it would hide what is drawn. */
@@ -90,6 +88,11 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
   const [loop, setLoop] = useState<Pt[] | null>(null);
   const [loose, setLoose] = useState<Pt | null>(null);
   const [space, setSpace] = useState(false);
+  // A question begun from a button goes on in the drawing, so the keys go with it.
+  const asking = st.tool === 'probe' && !st.probing?.b;
+  useEffect(() => {
+    if (asking && /^(BUTTON|A|BODY)$/.test(document.activeElement?.tagName ?? '')) wrap.current?.focus({ preventScroll: true });
+  }, [asking]);
 
   const zoomed = useRef(0);
   useEffect(() => {
@@ -176,19 +179,20 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
   };
 
   // ── where words stand ──────────────────────────────────────────────
-  const far = s > FAR && plan.frames.length > 0;
+  const far = tooFar(plan, s);
   const loopSays = useMemo(() => loopWords(plan, view, st.units, s), [plan, view, st.units, s]);
   const laid = useMemo(() => {
     const first = new Set(plan.pipes.filter((p) => pipeIs(p, st.sel) || near.has(p.id)).map((p) => p.id));
-    const held = heldBoxes(plan, view, s, detail === 'full', far, marks, st.trace?.target ?? null, loopSays);
+    const quiet = crowded(plan, view, s, far, marks, st.sel);
+    const held = heldBoxes(plan, view, s, detail === 'full', far, marks, st.trace?.target ?? null, loopSays, quiet);
     const said = placeLabels(plan, view, s, far, held, first);
     const callouts = st.trace ? placeCallouts(plan, view, marks, st.trace, areas, st.units, s, held, said) : [];
     const chips = marks.diff.size + marks.set.size && !far ? placeChips(plan, view, marks, s, held, callouts, first) : [];
-    const over = [...callouts.map((c) => c.box), ...chips.map((c) => c.box)];
-    if (!over.length) return { labels: said, callouts, chips };
-    // Words that a callout covers move out of its way; the others stay.
+    const over = [...callouts.map((c) => c.box), ...chips.map((c) => c.box), ...[...callouts, ...chips].flatMap((c) => (c.leader ? alongLeader(c.leader, s) : []))];
+    if (!over.length) return { labels: said, callouts, chips, quiet };
+    // Words that a callout or its leader covers move out of the way; the others stay.
     const kept = new Map([...said].filter(([, l]) => !over.some((b) => overlap(b, labelBox(l, s)) > 0)));
-    return { labels: placeLabels(plan, view, s, far, [...held, ...over.map((box) => ({ box, w: 14 }))], first, kept), callouts, chips };
+    return { labels: placeLabels(plan, view, s, far, [...held, ...over.map((box) => ({ box, w: 14 }))], first, kept), callouts, chips, quiet };
   }, [plan, view, s, detail, far, marks, st.trace, st.units, st.sel, near, areas, loopSays, pipeIs]);
 
   // Once the drawing rests, a stream's name the title cuts through goes out of sight whole.
@@ -341,6 +345,9 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
           useStore.getState().toast({ kind: 'info', text: 'Nothing stood inside that loop. Draw round the units you want to read together.' });
           return;
         }
+        // The circle is what the panel reads now; what was open there is a step back away.
+        if (st.value || st.probing?.b) st.remember();
+        st.clearProbe();
         st.set({ region: refs, sel: null, value: null, trace: null, walk: null, tool: 'pick', side: 'inspector', sideOpen: true });
       }
       return;
@@ -473,11 +480,12 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
       const el = stepped || (st.hover && !st.sel) ? st.hover : st.sel;
       const aim = probable(st.hover) ? st.hover : probable(st.sel) ? st.sel : null;
       setTip(null);
-      if (st.tool === 'probe' && aim && (!st.probing || (!st.probing.b && aim !== st.probing.a))) {
+      if (st.tool === 'probe' && !st.probing?.b && (aim || st.probing)) {
+        // The question waits here for its second end; the first again answers nothing.
         e.preventDefault();
         setStepped(null);
-        if (st.probing) void st.probeTo(aim);
-        else st.probeFrom(aim);
+        if (!st.probing) st.probeFrom(aim!);
+        else if (aim && aim !== headOf(st.probing.a)) void st.probeTo(aim);
       } else if (el?.startsWith('area:')) {
         e.preventDefault();
         st.goScope({ area: el.slice(5), grouped: st.scope.grouped }, { sel: null });
@@ -519,7 +527,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
     if (probing) {
       const { ref, body } = best;
       st.set({ hover: ref });
-      setLoose({ x: body.x + body.w / 2, y: body.y + body.h / 2 });
+      setLoose(ref === headOf(st.probing!.a) ? null : { x: body.x + body.w / 2, y: body.y + body.h / 2 });
       useSheet.setState((x) => ({ ask: { n: x.ask.n + 1, frame: 'reveal', refs: [ref] } }));
     } else st.select(best.ref, { reveal: true });
   };
@@ -651,9 +659,9 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
           {plan.loop && <NoSupplier scene={plan.loop} s={s} />}
           {plan.nodes.map((n) => {
             const dim = !nodeLit(n);
-            if (n.kind === 'unit') return <UnitNode key={n.id} node={n} view={view} s={s} detail={detail} dim={dim} violet={violet.nodes.has(n.ref) || (violetSel && st.sel === n.ref)} mark={marks} far={far} lead={st.trace && st.trace.target === n.ref ? words(showValue(st.trace, st.units)) : null} ports={ports.get(n.id)} named={st.sel === n.ref || st.hover === n.ref || ends.includes(n) || (lit.on && !dim)} />;
+            if (n.kind === 'unit') return <UnitNode key={n.id} node={n} view={view} s={s} detail={detail} dim={dim} violet={violet.nodes.has(n.ref) || (violetSel && st.sel === n.ref)} mark={marks} far={far || laid.quiet.has(n.id)} mute={laid.quiet.has(`over:${n.id}`)} lead={st.trace && st.trace.target === n.ref ? words(showValue(st.trace, st.units)) : null} ports={ports.get(n.id)} named={st.sel === n.ref || st.hover === n.ref || ends.includes(n) || (lit.on && !dim)} />;
             if (n.kind === 'area') return <AreaNode key={n.id} node={n} view={view} s={s} dim={dim} violet={n.area!.unitIds.some((u) => violet.nodes.has(`unit:${u}`))} mark={marks} onOpen={st.tool === 'pick'} />;
-            return <EndNode key={n.id} node={n} s={s} dim={dim} far={far} reading={n.kind === 'end' && view.lens !== 'process' ? view.pipe(n.streams!, { returns: false, main: false }).label : null} diff={n.kind === 'end' && n.streams!.length === 1 ? marks.diff.get(`stream:${n.streams![0].key}`) : undefined} />;
+            return <EndNode key={n.id} node={n} s={s} dim={dim} far={far || (laid.quiet.has(n.id) && st.hover !== n.ref && st.sel !== n.ref)} reading={n.kind === 'end' && view.lens !== 'process' ? view.pipe(n.streams!, { returns: false, main: false }).label : null} diff={n.kind === 'end' && n.streams!.length === 1 ? marks.diff.get(`stream:${n.streams![0].key}`) : undefined} />;
           })}
           {loopSays.map((w) => {
             const line = w.pipe ? plan.pipes.find((p) => p.id === w.pipe) : undefined;

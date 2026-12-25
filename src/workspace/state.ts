@@ -767,7 +767,7 @@ export const useSheet = create<SheetState>((set, get) => {
       set({ tool, ...(s.probing && s.probing.b === null ? { probing: null } : {}) });
     },
 
-    probeFrom: (ref) => set({ tool: 'probe', walk: null, side: 'inspector', sideOpen: true, probing: { a: ref, b: null, result: null, problem: null } }),
+    probeFrom: (ref) => set({ tool: 'probe', hover: null, walk: null, side: 'inspector', sideOpen: true, probing: { a: ref, b: null, result: null, problem: null } }),
 
     probeTo: async (ref) => {
       const s = get();
@@ -775,7 +775,13 @@ export const useSheet = create<SheetState>((set, get) => {
       probeCall?.abort();
       const mine = (probeCall = new AbortController());
       const a = s.probing.a;
-      set({ pathShown: 0, probing: { a, b: ref, result: null, problem: null }, tool: 'pick', sideOpen: true, side: 'inspector' });
+      // What was open elsewhere is a step back away: the drawing holds the question's own two ends.
+      const ends = [targetOf(a), targetOf(ref)];
+      if (s.sel && !ends.includes(s.sel)) {
+        s.remember();
+        set({ sel: ends[0], ...NO_VALUE });
+      }
+      set({ pathShown: 0, hover: null, probing: { a, b: ref, result: null, problem: null }, tool: 'pick', sideOpen: true, side: 'inspector' });
       const recordId = s.sheet.recordId;
       const put = (answer: Pick<Probing, 'result' | 'problem'>) => {
         const now = get();

@@ -74,7 +74,10 @@ interface Item {
  * "review" that record would come first, which is right.
  */
 function scoreItem(query: string, it: Item): number {
-  const direct = score(query, it.label) + (it.hint ? score(query, it.hint) * 0.3 : 0);
+  const own = score(query, it.label);
+  const named = own + (it.hint ? score(query, it.hint) * 0.3 : 0);
+  // A thing whose whole name was typed, its tag among its names, comes before one that holds the word in part.
+  const direct = own === 100 ? named : Math.min(named, 89);
   const viaAlias = Math.max(0, ...(it.aliases ?? []).map((a) => score(query, a) * 0.9));
   return Math.max(direct, viaAlias);
 }

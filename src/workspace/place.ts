@@ -14,6 +14,8 @@ export interface Label {
   y: number;
   text: string;
   anchor: 'middle' | 'start';
+  /** The words in two lines, a figure over its unit, where one line has no room. */
+  lines?: string[];
 }
 
 /** How wide a pipe is drawn at text scale s, and how large its arrows are. */
@@ -53,7 +55,16 @@ export function overUnit(n: PlanNode, view: LensView, mark: Marks, lead: string 
   let top = n.body.y - (n.user ? 5 : 0);
   // The return comes down on the middle of a loop's supplier, so what is said over it stands at its left.
   const x = n.body.x + n.body.w * (n.user?.role === 'supplier' ? 0.2 : 0.5);
-  return over.map((o) => ({ ...o, x, y: (top -= (o.badge.share !== undefined ? 31 : 27) * s) }));
+  const chips = over.map((o) => ({ ...o, x, y: (top -= (o.badge.share !== undefined ? 31 : 27) * s) }));
+  // A reading on a pipe would pass for the pipe's own, so the readings come down onto their unit until they clear it.
+  const lands = (down: number) =>
+    chips.some((c) => {
+      const [half, tall] = [(chipWidth(c.badge) * s) / 2, (c.badge.share !== undefined ? 27 : 21) * s];
+      return n.over!.some((l) => l.x1 > x - half && l.x0 < x + half && l.y > c.y + down - 5 && l.y < c.y + down + tall + 5);
+    });
+  if (!n.over || !chips.length || !lands(0)) return chips;
+  for (let down = 2; down <= 26; down += 2) if (!lands(down * s)) return chips.map((c) => ({ ...c, y: c.y + down * s }));
+  return chips;
 }
 
 /** The words of a loop beside its units: what its headers carry, its load, and the flow each branch takes. */
@@ -117,27 +128,57 @@ export function loopWords(plan: Plan, view: LensView, units: Units, s: number): 
 }
 
 /** A pipe's words as a box. */
-export const labelBox = (l: Label, s: number): Box => ({ x: l.x - (l.anchor === 'middle' ? (l.text.length * MONO * s) / 2 : 0), y: l.y - 11 * s, w: l.text.length * MONO * s, h: 14 * s });
+export const labelBox = (l: Label, s: number): Box => {
+  const w = Math.max(...(l.lines ?? [l.text]).map((t) => t.length)) * MONO * s;
+  return { x: l.x - (l.anchor === 'middle' ? w / 2 : 0), y: l.y - 11 * s, w, h: (14 + ((l.lines?.length ?? 1) - 1) * LEADING) * s };
+};
 
 export interface Held {
   box: Box;
   /** How bad it is to cover it. */
   w: number;
+  /** A pipe's reading, which finds itself another place when it has to. */
+  said?: boolean;
 }
 const box = (a: Pt, b: Pt, pad: number): Box => ({ x: Math.min(a.x, b.x) - pad, y: Math.min(a.y, b.y) - pad, w: Math.abs(a.x - b.x) + 2 * pad, h: Math.abs(a.y - b.y) + 2 * pad });
 
+/** Which tags, readings and names a crowded drawing leaves to the pointer: a tag takes its place before a reading does and a reading before a stream's name, the unit in hand and the main route first. A unit or an end left out is here by its id, a reading alone as `over:<id>`. */
+export function crowded(plan: Plan, view: LensView, s: number, far: boolean, mark: Marks, first: string | null): Set<string> {
+  const out = new Set<string>();
+  if (far || s <= NAMES_TO || plan.loop) return out;
+  const route = new Set(plan.pipes.filter((p) => p.main).flatMap((p) => [p.from, p.to]));
+  const rank = (n: PlanNode) => (n.ref === first ? 0 : route.has(n.id) ? 1 : 2);
+  const units = plan.nodes.filter((n) => n.kind === 'unit').sort((a, b) => rank(a) - rank(b));
+  const taken: { of: string; box: Box }[] = units.map((n) => ({ of: n.id, box: n.body }));
+  // Words may touch; what counts is one standing on another.
+  const take = (key: string, of: string, b: Box) => {
+    const inner = { x: b.x + 2 * s, y: b.y + 2 * s, w: b.w - 4 * s, h: b.h - 4 * s };
+    if (taken.some((t) => t.of !== of && overlap(inner, t.box) > 0)) out.add(key);
+    else taken.push({ of, box: b });
+  };
+  for (const n of units) take(n.id, n.id, unitWords(n, s, false).tag);
+  for (const n of units) {
+    const chips = out.has(n.id) ? [] : overUnit(n, view, mark, null, s);
+    if (!chips.length) continue;
+    const [w, top] = [Math.max(...chips.map((c) => chipWidth(c.badge))) * s, chips[chips.length - 1].y];
+    take(`over:${n.id}`, n.id, { x: chips[0].x - w / 2, y: top, w, h: n.body.y - top });
+  }
+  for (const n of plan.nodes) if (n.kind === 'end' && n.lines) take(n.id, n.id, endBox(n, view, s));
+  return out;
+}
+
 /** Everything drawn that words may not cover: equipment, tags, names, readings, ends, headers. */
-export function heldBoxes(plan: Plan, view: LensView, s: number, full: boolean, far: boolean, mark: Marks, traced: string | null, scene: LoopWord[]): Held[] {
+export function heldBoxes(plan: Plan, view: LensView, s: number, full: boolean, far: boolean, mark: Marks, traced: string | null, scene: LoopWord[], quiet: Set<string>): Held[] {
   const out: Held[] = [];
   for (const n of plan.nodes) {
     if (n.kind === 'unit') {
       out.push({ box: n.body, w: 6 });
-      if (far) continue;
+      if (far || (quiet.has(n.id) && traced !== n.ref)) continue;
       const said = unitWords(n, s, full);
       out.push({ box: said.tag, w: 10 });
       if (said.name) out.push({ box: said.name.box, w: 9 });
       // The readings over it, as many as stand there; the value being traced is about as wide as a reading.
-      const chips = overUnit(n, view, mark, traced === n.ref ? '−00.00 MW' : null, s);
+      const chips = quiet.has(`over:${n.id}`) && traced !== n.ref ? [] : overUnit(n, view, mark, traced === n.ref ? '−00.00 MW' : null, s);
       const over = chips.map((c) => chipWidth(c.badge));
       if (mark.set.has(n.ref)) over.push(chipWidth({ text: mark.set.get(n.ref)![0], tone: 'plain' }));
       const top = (chips.length ? chips[chips.length - 1].y : n.body.y) - (mark.set.has(n.ref) ? 30 * s : 0);
@@ -145,7 +186,10 @@ export function heldBoxes(plan: Plan, view: LensView, s: number, full: boolean, 
       if (over.length) out.push({ box: { x: (chips[0]?.x ?? n.body.x + n.body.w / 2) - w / 2, y: top, w, h: n.body.y - top }, w: 10 });
     } else if (n.kind === 'end' && n.lines) {
       out.push({ box: { x: n.side === 'in' ? n.box.x + n.box.w - 8 : n.box.x - 8, y: n.box.y + n.box.h / 2 - 8, w: 16, h: 16 }, w: 8 });
-      if (!far) out.push({ box: endBox(n, view, s), w: 9 });
+      if (!far && !quiet.has(n.id)) {
+        const b = endBox(n, view, s);
+        out.push({ box: { ...b, h: b.h + 3 * s }, w: 9 });
+      }
     } else if (n.kind === 'link') out.push({ box: { ...n.box, h: Math.max(LINK_H, 18 * s) + 14 * s }, w: 9 });
     else out.push({ box: n.box, w: 8 });
   }
@@ -214,8 +258,25 @@ export function placeLabels(plan: Plan, view: LensView, s: number, far: boolean,
         }
       }
     }
+    // The main route's own figure stands at either end of its pipe, else in two lines, where the usual places have no room.
+    const lines = look.label.split(' ');
+    if (p.main)
+      for (const r of runs)
+        if (Math.abs(r.a.y - r.b.y) < 0.5 && r.len > w + 10 * s) {
+          const [from, to] = [Math.min(r.a.x, r.b.x) + w / 2 + 5 * s, Math.max(r.a.x, r.b.x) - w / 2 - 5 * s];
+          for (const x of [to, from]) spots.push({ x, y: r.a.y - Math.max(off, tall), text: look.label, anchor: 'middle' }, { x, y: r.a.y + Math.max(off, tall) + h * 0.78, text: look.label, anchor: 'middle' });
+        }
+    if (p.main && lines.length === 2) {
+      const [two, more] = [Math.max(...lines.map((l) => l.length)) * MONO * s + 4 * s, LEADING * s];
+      for (const r of runs) {
+        const at = { x: (r.a.x + r.b.x) / 2, y: (r.a.y + r.b.y) / 2 };
+        if (Math.abs(r.a.y - r.b.y) < 0.5) spots.push({ x: at.x, y: r.a.y - Math.max(off, tall) - more, text: look.label, anchor: 'middle', lines }, { x: at.x, y: r.a.y + Math.max(off, tall) + h * 0.78, text: look.label, anchor: 'middle', lines });
+        else spots.push({ x: at.x + off, y: at.y, text: look.label, anchor: 'start', lines }, { x: at.x - off - two, y: at.y, text: look.label, anchor: 'start', lines });
+      }
+    }
     for (const c of spots) {
-      const b: Box = { x: c.anchor === 'middle' ? c.x - w / 2 : c.x, y: c.y - h * 0.82, w, h };
+      const wide = c.lines ? Math.max(...c.lines.map((l) => l.length)) * MONO * s + 4 * s : w;
+      const b: Box = { x: c.anchor === 'middle' ? c.x - wide / 2 : c.x, y: c.y - h * 0.82, w: wide, h: h + ((c.lines?.length ?? 1) - 1) * LEADING * s };
       if (!free(b) || clear.some((m) => overlap(b, m) > 0)) continue;
       taken.push(b);
       out.set(p.id, c);
@@ -254,7 +315,7 @@ export function placeCallouts(plan: Plan, view: LensView, mark: Marks, trace: Va
     g.rows.push({ n: c.n, text: words(showValue(c, units)), label: c.label });
     groups.set(key, g);
   }
-  const taken: Held[] = [...heldNow, ...[...said.values()].map((l) => ({ box: labelBox(l, s), w: 3 }))];
+  const taken: Held[] = [...heldNow, ...[...said.values()].map((l) => ({ box: labelBox(l, s), w: 3, said: true }))];
   taken.push(...pipesHeld(plan, view, s));
   const out: Callout[] = [];
   // What has the least choice goes first: the shorter pipes', then the longer ones', then a unit's.
@@ -332,7 +393,7 @@ function settle(of: { node?: PlanNode; pipe?: PlanPipe; w: number; h: number }, 
       if (cost >= least) return;
     }
     // A leader over somebody's words would strike them out.
-    if (away > 6 * s) for (const t of taken) if (t.w >= 8 && t.box !== of.node?.body && cuts(at, near, t.box)) cost += 1.4;
+    if (away > 6 * s) for (const t of taken) if ((t.w >= 8 || t.said) && t.box !== of.node?.body && cuts(at, near, t.box)) cost += t.said ? 0.7 : 1.4;
     if (cost < least) [least, best] = [cost, { box: b, from: at }];
   };
   if (of.node) around(of.node, w, h, s, consider);
@@ -397,6 +458,12 @@ function along(p: PlanPipe, traced: PlanNode | undefined, w: number, h: number, 
     gone += len;
   }
 }
+
+/** A leader as the boxes it passes through, for words to keep clear of. */
+export const alongLeader = ([a, b]: [Pt, Pt], s: number): Box[] => {
+  const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (8 * s)));
+  return Array.from({ length: n }, (_, i) => box({ x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n }, { x: a.x + ((b.x - a.x) * (i + 1)) / n, y: a.y + ((b.y - a.y) * (i + 1)) / n }, 1.5 * s));
+};
 
 /** Whether a straight leader passes through a box. */
 function cuts(a: Pt, b: Pt, r: Box): boolean {

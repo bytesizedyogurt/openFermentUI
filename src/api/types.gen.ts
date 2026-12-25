@@ -6239,7 +6239,8 @@ export interface components {
          *     `words` saying so); `flow` the agent it circulates, where the record
          *     gives the loop's flow back. A unit that `saves` passes heat between the
          *     plant's own streams: its duty is taken off the load, and it has no
-         *     share and no flow.
+         *     share and no flow. So does one whose duty runs the other way from the
+         *     loop's other users, its `words` saying so.
          */
         LoopUser: {
             /**
@@ -8815,8 +8816,10 @@ export interface components {
         /**
          * ScaleNozzle
          * @description A stream that enters or leaves a vessel. `end` is `top` or `bottom`
-         *     where the record's numbers say which product it is; the record gives no
-         *     nozzle an elevation or a bore.
+         *     where the record's numbers say which product it is, and `down` how far
+         *     down the column a feed comes in, its feed stage over the theoretical
+         *     stages, counted from the top. The record gives no nozzle an elevation or a
+         *     bore.
          */
         ScaleNozzle: {
             /**
@@ -8824,6 +8827,8 @@ export interface components {
              * @enum {string}
              */
             direction: "in" | "out";
+            /** Down */
+            down: number | null;
             /** End */
             end: ("top" | "bottom") | null;
             /** Label */
@@ -9347,7 +9352,8 @@ export interface components {
          * @description A unit operation with every value the file states for it. `findings`
          *     are indexes into the sheet's findings; `connected` is false for a unit
          *     no stream touches. `duty` is the heat added to the process, positive
-         *     when heat goes in; its note says how it was read.
+         *     when heat goes in; its note says how it was read. `note` says what an id
+         *     the file gives to two units leaves unknown of this one.
          */
         SheetUnit: {
             /** Area */
@@ -9365,6 +9371,8 @@ export interface components {
             id: string;
             /** Method */
             method: string | null;
+            /** Note */
+            note: string | null;
             /** Reactions */
             reactions: components["schemas"]["SheetReaction"][];
             /**

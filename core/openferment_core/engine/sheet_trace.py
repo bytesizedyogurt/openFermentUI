@@ -137,7 +137,9 @@ def _h(s: Stream) -> float | None:
 
 
 def heat_change(read: Read, u: Unit) -> float | None:
-    """What the unit's streams gain in enthalpy, when the file states each."""
+    """What the unit's streams gain in enthalpy, when the file states each and says whose they are."""
+    if u.twins:
+        return None
     ins, outs = [_h(read.streams[k]) for k in u.ins], [_h(read.streams[k]) for k in u.outs]
     if not ins or not outs or None in ins or None in outs:
         return None
@@ -168,7 +170,7 @@ def utility_heat(read: Read, u: Unit) -> float | None:
 def pairs(read: Read, u: Unit) -> tuple[tuple[Stream, Stream], tuple[Stream, Stream]] | None:
     """An exchanger's two sides, each inlet with the outlet of the same mass
     and composition; None when the file leaves the pairing open."""
-    if len(u.ins) != 2 or len(u.outs) != 2 or u.reactions:
+    if len(u.ins) != 2 or len(u.outs) != 2 or u.reactions or u.twins:
         return None
     ins, outs = [read.streams[k] for k in u.ins], [read.streams[k] for k in u.outs]
 
@@ -246,6 +248,8 @@ def _net(u: Unit) -> str:
 
 
 def _unconfirmed(u: Unit, change: float | None) -> str:
+    if u.twins:
+        return f"The file gives the id {u.raw['id']} to {len(u.twins) + 1} units, so no stream can be held to one of them to confirm it."
     if u.reactions:
         return "The unit reacts, so its streams cannot confirm it."
     return "The file states no enthalpies to confirm it." if change is None else "Its streams change by a different amount."
@@ -262,7 +266,7 @@ def duty_of(read: Read, unit: str) -> Duty | None:
         two = exchanged(read, u)
         if two is not None:
             return Duty(two[2], f"The heat {two[0][0].key} takes from {two[1][0].key}, from the enthalpies the file states.", "pair")
-        if pairs(read, u) is not None or (len(u.ins) == 2 and len(u.outs) == 2 and u.cls.startswith("HX")):
+        if pairs(read, u) is not None or (len(u.ins) == 2 and len(u.outs) == 2 and not u.twins and u.cls.startswith("HX")):
             got = by_area(read, u)
             if got is not None and (got[1] or _unstated_units_hold(read)):
                 return Duty(got[0], "The heat passed between the two streams, from the exchanger's area; the file states no enthalpies.", "area")
@@ -431,7 +435,7 @@ def _balance(read: Read, key: str, name: str, at: str, symbol: str, extra: float
 def _balances(read: Read, key: str, name: str, symbol: str) -> list[Relation]:
     s, out = read.streams[key], []
     for at in (s.source, s.sink):
-        if at in read.units and not (name.startswith("component.") and read.units[at].reactions):
+        if at in read.units and not (name.startswith("component.") and any(read.units[x].reactions for x in (at, *read.units[at].twins))):
             got = _balance(read, key, name, at, symbol)
             if got is not None:
                 out.append(got)

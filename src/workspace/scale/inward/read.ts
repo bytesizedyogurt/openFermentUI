@@ -37,12 +37,14 @@ export interface Body {
   openArea: Said | null;
 }
 
-/** A stream that enters or leaves; `end` where the record's numbers say which product it is. */
+/** A stream that enters or leaves; `end` where the record's numbers say which product it is, `down` how far down a column its feed stage stands. */
 export interface Nozzle {
   label: string;
   into: boolean;
   gas: boolean;
   end: 'top' | 'bottom' | null;
+  down: number | null;
+  words: string | null;
 }
 
 export interface Vessel {
@@ -102,7 +104,7 @@ export function vesselOf(stop: ScaleStop): Vessel | null {
     shape: kind === 'column' || kind === 'exchanger' || kind === 'vessel' ? kind : 'other',
     orientation: o === 'vertical' || o === 'horizontal' ? o : null,
     bodies: list(d.bodies).map(body),
-    nozzles: list(d.nozzles).map((n) => ({ label: str(n.label) ?? '', into: n.direction === 'in', gas: Array.isArray(n.phases) && n.phases.length > 0 && n.phases.every((q) => q === 'g'), end: n.end === 'top' || n.end === 'bottom' ? n.end : null })),
+    nozzles: list(d.nozzles).map((n) => ({ label: str(n.label) ?? '', into: n.direction === 'in', gas: Array.isArray(n.phases) && n.phases.length > 0 && n.phases.every((q) => q === 'g'), end: n.end === 'top' || n.end === 'bottom' ? n.end : null, down: nr(n.down), words: str(n.words) })),
     shells: Math.max(1, Math.round(Number(said(d.shells)?.value ?? 1)) || 1),
     material: said(d.material),
     volume: v && nr(v.value) !== null ? { value: nr(v.value)!, unit: str(v.unit) ?? '', ref: str(v.ref), metres3: nr(v.metres3) } : null,

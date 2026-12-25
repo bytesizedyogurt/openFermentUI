@@ -133,7 +133,9 @@ numbers under `quantity_units_global`, and the inline `{value, units}` of 0.0.6 
 - **Units.** Each has its symbol, its area, its values with their units, its reactions, its cost
   totals and, where the record says it, its `duty`: the heat added to the process, positive when
   heat goes in, with a note saying how it was read. A unit whose own streams deny that its
-  utilities' heat reaches the process is given no duty.
+  utilities' heat reaches the process is given no duty. Where the file gives one id to two units, the
+  second is `<id>#2`, both have a `note`, and the streams, which say the id alone, stand on the first:
+  each unit's utilities, costs and values are its own, no parameter sets either, and no stream confirms them.
 - **Areas** come from the hundreds of the unit ids (`Area 400`), a unit with no such number
   joins the area all its connections lead to, and the rest stand in `Site and shared`. The labels are openFerment's; the file states no areas.
 - **Recycles** are the groups of units that each feed the others, with the streams that close them.

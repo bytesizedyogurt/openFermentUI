@@ -406,12 +406,15 @@ def test_a_recorded_zero_is_confirmed_by_a_balance_that_gives_zero_alone(toolkit
 
 def test_one_units_values_are_all_given_and_what_a_summary_leaves_out_is_counted(toolkit, monkeypatch):  # noqa: F811
     doc = plant()
-    next(u for u in doc["units"] if u["id"] == "X1")["purchase_costs"] = {f"Placeholder part {n}": float(n) for n in range(1, 61)}
+    next(u for u in doc["units"] if u["id"] == "X1").update(
+        purchase_costs={f"Placeholder part {n}": float(n) for n in range(1, 61)}, design_input_specs={"vessel_material": "placeholder steel"})
     rid, ctx = kept(doc), tools.ToolContext(project=PROJECT)
     one = tools.run("flowsheet_sheet", {"record": rid, "words": "X1"}, ctx)
     held = sum(1 for u in sheet.sheet(rid, project_id=PROJECT).units if u.id == "X1" for v in u.values)
     assert held > 40 and len(one.summary["values"]) + one.summary.get("leftOut", {}).get("values", 0) >= held
     assert {v["evidenceId"] for v in one.summary["values"]} == {e.id for e in one.evidence}
+    # a value the file writes in words is given in words, and is no evidence for a number
+    assert one.summary["stated"] == [{"ref": "unit:X1:input.vessel_material", "label": "X1, Vessel material", "value": "placeholder steel"}]
     from openferment_core.tools import flowsheets
     monkeypatch.setattr(flowsheets, "ROOM", 3000)
     cut = tools.run("flowsheet_sheet", {"record": rid, "words": "X1"}, ctx).summary

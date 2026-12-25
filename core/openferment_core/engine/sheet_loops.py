@@ -75,6 +75,8 @@ class Loop:
     users: list[tuple[Unit, float]]
     left_out: set[str]
     total: float | None
+    # units whose duty runs against the loop: they take heat from a cooling agent, or give it to a heating one
+    against: set[str] = field(default_factory=set)
     load: float = 0.0
     water: Water | None = None
     shown: UtilityLoop | None = None
@@ -92,7 +94,12 @@ class Loop:
     @property
     def drawing(self) -> list[tuple[Unit, float]]:
         """The counted units whose own duty the loop carries."""
-        return [(u, q) for u, q in self.counted if self.agent not in u.saves]
+        return [(u, q) for u, q in self.counted if self.agent not in u.saves and u.id not in self.against]
+
+    @property
+    def returning(self) -> list[tuple[Unit, float]]:
+        """The counted units whose duty takes some of the load off."""
+        return [(u, q) for u, q in self.counted if u.id in self.against]
 
     @property
     def saving(self) -> list[tuple[Unit, float]]:
@@ -106,6 +113,10 @@ class Loop:
     @property
     def saved(self) -> float:
         return math.fsum(abs(q) for _, q in self.saving)
+
+    @property
+    def returned(self) -> float:
+        return math.fsum(abs(q) for _, q in self.returning)
 
     @property
     def members(self) -> set[str]:
@@ -134,6 +145,19 @@ def _many(n: int, one: str) -> str:
 
 def _savers(loop: Loop) -> str:
     return _names([u.id for u, _ in loop.saving])
+
+
+def _back(loop: Loop) -> str:
+    """What the units that run against the loop do, by name."""
+    ids = [u.id for u, _ in loop.returning]
+    return f"{_names(ids)} {'take' if loop.cooling else 'give'}{'s' if len(ids) == 1 else ''}"
+
+
+def less(loop: Loop) -> str:
+    """What is taken off the units' duties to give the load, as the rest of a sentence; nothing where they give it as they stand."""
+    parts = [*([f"what heat integration in {_savers(loop)} saves"] if loop.saving else []),
+             *([f"what {_back(loop)} {'from it' if loop.cooling else 'back'}"] if loop.returning else [])]
+    return f", less {' and '.join(parts)}" if parts else ""
 
 
 # ── who is on a loop ────────────────────────────────────────────────────
@@ -177,6 +201,9 @@ def _read_loop(read: Read, agent: str) -> Loop | None:
     loop = Loop(agent=agent, name=humanised(agent).lower(), cooling=not hot, makers=makers,
                 users=sorted(users, key=lambda x: -abs(x[1])), left_out=ids, total=total)
     loop.load = abs(math.fsum(q for _, q in loop.counted))
+    against = {u.id for u, q in loop.users if agent not in u.saves and (q > 0) == loop.cooling}
+    if any(agent not in u.saves and u.id not in against for u, _ in loop.counted):
+        loop.against = against
     return loop
 
 
@@ -263,7 +290,7 @@ def _shown(read: Read, loop: Loop, put: Callable[..., SheetValue]) -> UtilityLoo
     supply = put(f"{ref}:supply", "Supply temperature", at[0], at[1], "utility", "As the file states it with its utilities.") if at else None
     load = put(f"{ref}:load", "Load", loop.load, unit, "utility",
                f"The heat {'given to' if loop.cooling else 'taken from'} the {loop.name} by the units counted, added up here."
-               + (f" What heat integration in {_savers(loop)} saves is taken off." if loop.saving else "")) if loop.counted else None
+               + (f" {off_it[0].upper()}{off_it[1:]} is taken off." if (off_it := less(loop).removeprefix(", less ")) else "")) if loop.counted else None
     returned = flow = None
     if water is not None and (water.closes or water.flow is None):
         t = read.streams[water.drain].q["temperature"]
@@ -276,7 +303,7 @@ def _shown(read: Read, loop: Loop, put: Callable[..., SheetValue]) -> UtilityLoo
     for u, q in loop.users:
         counted = u.id not in loop.left_out
         users.append(LoopUser(
-            unitId=u.id, duty=duties[u.id], share=abs(q) / loop.load if counted and loop.load and loop.agent not in u.saves else None, counted=counted, saves=loop.agent in u.saves,
+            unitId=u.id, duty=duties[u.id], share=abs(q) / loop.load if counted and loop.load and loop.agent not in u.saves and u.id not in loop.against else None, counted=counted, saves=loop.agent in u.saves,
             words=_user_words(read, loop, u),
             flow=put(f"{ref}:flow.{u.id}", f"Flow through {u.id}", loop.flows[u.id], flow.unit, "utility",
                      _by_mass(read, loop, loop.flows[u.id], flow.unit)) if flow is not None and u.id in loop.flows else None))
@@ -311,10 +338,9 @@ def _supplier_words(loop: Loop, closes: bool) -> str:
     if closes:
         n = len(loop.drawing)
         added = f"the sum of the duties of the {n} units counted here" if n > 1 else f"the duty of {loop.drawing[0][0].id}"
-        less = f", less what heat integration in {_savers(loop)} saves" if loop.saving else ""
-        return f"{ids[0]} supplies it: the file writes {total} on {ids[0]}, which is {added}{less}."
-    less = f", less what heat integration in {_savers(loop)} saves," if loop.saving else ""
-    return (f"{ids[0]} supplies it: the file writes {total} on {ids[0]}. The units that use it{less} add up to {said(loop.load, 'kJ/hr')}, "
+        return f"{ids[0]} supplies it: the file writes {total} on {ids[0]}, which is {added}{less(loop)}."
+    rest = f"{less(loop)}," if less(loop) else ""
+    return (f"{ids[0]} supplies it: the file writes {total} on {ids[0]}. The units that use it{rest} add up to {said(loop.load, 'kJ/hr')}, "
             "and the file does not say where the difference goes.")
 
 
@@ -325,6 +351,8 @@ def _user_words(read: Read, loop: Loop, u: Unit) -> str | None:
                 f"what supplies it.")
     if loop.agent in u.saves:
         return f"Heat integration in {u.id} saves this much {loop.name}: its exchangers pass heat between the plant's own streams. It is taken off the load."
+    if u.id in loop.against:
+        return f"{u.id} {'takes heat from' if loop.cooling else 'gives heat to'} the {loop.name}, the other way round from the units that use it. This is taken off the load."
     passed = [a for a in u.supplies if len(u.heat) == 2 and a in u.heat and off(-u.heat[a], u.heat[loop.agent]) <= CLOSES]
     if passed:
         return f"{u.id} passes on the heat of the {humanised(passed[0]).lower()} it supplies."
@@ -338,8 +366,8 @@ def _words(read: Read, loop: Loop, at: tuple[float, str] | None) -> str:
     takes = f"{_many(n, 'unit')} give{'s' if n == 1 else ''} it {whole}" if loop.cooling else f"{_many(n, 'unit')} take{'s' if n == 1 else ''} {whole} from it"
     out = f"{who} sends {loop.name} out" if who else f"The file supplies {loop.name}"
     out += (f" at {degrees(*at)}" if at else "") + (f", and {takes}." if loop.users else ".")
-    if loop.saving:
-        out += f" Heat integration in {_savers(loop)} saves {heat(loop.saved)} of that, so the load is {heat(loop.load)}."
+    if apart := _apart(loop):
+        out += f" {apart}, so the load is {heat(loop.load)}."
     pressure, unit = _stated(_dict(read.agents.get(loop.agent)).get("pressure"), read.unit_of("pressure"))
     if not loop.cooling and number(pressure) is not None and unit == "Pa":
         out += f" The file states {number(pressure) / 1e5:g} bar for it."  # type: ignore[operator]
@@ -356,6 +384,12 @@ def _words(read: Read, loop: Loop, at: tuple[float, str] | None) -> str:
     return out
 
 
+def _apart(loop: Loop) -> str:
+    """How much is taken off the units' duties, and by whom."""
+    return ", and ".join([*([f"Heat integration in {_savers(loop)} saves {heat(loop.saved)} of that"] if loop.saving else []),
+                          *([f"{_back(loop)} {heat(loop.returned)} {'from it' if loop.cooling else 'back'}"] if loop.returning else [])])
+
+
 def _limits(read: Read, loop: Loop) -> list[str]:
     out, water = [PIPES], loop.water
     who = loop.makers[0].id if len(loop.makers) == 1 else None
@@ -366,6 +400,8 @@ def _limits(read: Read, loop: Loop) -> list[str]:
     if loop.saving:
         out.append(f"The units' own duties are written as they were before heat integration in {_savers(loop)}, so their shares of the load add up to {percent(loop.drawn / loop.load)}."
                    if loop.load else f"Heat integration in {_savers(loop)} saves all of it, so no unit has a share of the load.")
+    elif loop.returning and loop.load:
+        out.append(f"The load is what is left once {_back(loop)} {'its heat' if loop.cooling else 'some back'}, so the other units' shares of it add up to {percent(loop.drawn / loop.load)}.")
     if water is not None and water.closes:
         out.append("Each unit's flow is its duty over the loop's one change in enthalpy. The file states no return temperature for a unit alone.")
         return out
@@ -435,16 +471,16 @@ def _load(read: Read, loop: Loop, ref: str) -> Draft:
     unit = read.values[ref].unit
     refs = [f"unit:{u.id}:utility.{loop.agent}" for u, _ in loop.counted]
     drawn, n = [f"unit:{u.id}:utility.{loop.agent}" for u, _ in loop.drawing], len(loop.drawing)
-    rel = Relation(f"Q = Σ |Q({loop.name})| over {'the unit' if n == 1 else f'the {n} units'} counted" + (f" − |Q({loop.name})| saved by {_savers(loop)}" if loop.saving else ""),
-                   _sum_text([("+", abs(q)) for _, q in loop.drawing] + [("−", abs(q)) for _, q in loop.saving], unit), loop.load, unit, 0.0,
+    rel = Relation(f"Q = Σ |Q({loop.name})| over {'the unit' if n == 1 else f'the {n} units'} counted" + (f" − |Q({loop.name})| saved by {_savers(loop)}" if loop.saving else "")
+                   + (f" − |Q({loop.name})| that {_back(loop)} {'from it' if loop.cooling else 'back'}" if loop.returning else ""),
+                   _sum_text([("+", abs(q)) for _, q in loop.drawing] + [("−", abs(q)) for _, q in [*loop.saving, *loop.returning]], unit), loop.load, unit, 0.0,
                    _largest([_heat_op(read, u, loop.agent, "the duty the file writes on the unit" if loop.agent not in u.saves else "what its heat integration saves") for u, _ in loop.counted], "units"), OWN)
     others = []
     if loop.total is not None:
         ops = [_heat_op(read, u, loop.agent, "what the supplier's own total says") for u in loop.makers]
         others.append(Relation(f"Q = Q written on {_names([u.id for u in loop.makers])}", said(abs(loop.total), unit), abs(loop.total), unit, off(abs(loop.total), loop.load), ops,
                                "The file's own total."))
-    less = f", less what heat integration in {_savers(loop)} saves" if loop.saving else ""
-    return Draft("derived", f"The heat the {loop.name} {'takes up' if loop.cooling else 'gives'} each hour: the duties of the units counted, added up{less}.", rel, others=others,
+    return Draft("derived", f"The heat the {loop.name} {'takes up' if loop.cooling else 'gives'} each hour: the duties of the units counted, added up{less(loop)}.", rel, others=others,
                  basis=[("Sign", "each unit's duty is negative when it gives heat up; the load is their size" if loop.cooling and all((number(read.values[r].value) or 0) <= 0 for r in drawn) else
                                  f"positive, the heat the units {'give' if loop.cooling else 'take'}"),
                         ("Time", "per hour, at steady state")], ends=_ends(loop), deps=set(refs))
@@ -516,10 +552,10 @@ def _loop_share(read: Read, u: Unit, loop: Loop, first: str) -> TraceShare | Non
     if row is None or row.share is None or loop.shown is None or loop.shown.load is None:
         return None
     load = loop.shown.load
-    does, all_do = ("gives", "give to") if loop.cooling else ("takes", "take from")
-    many = _many(len(loop.drawing), "unit")
-    words = (f"{u.id} {does} {percent(row.share)} of the {heat(loop.load)} that {many} {all_do} the {loop.name}." if not loop.saving else
-             f"{u.id} {does} {percent(row.share)} of the loop's load, {heat(loop.load)}: {many} {all_do} the {loop.name} {heat(loop.drawn)}, and heat integration in {_savers(loop)} saves {heat(loop.saved)} of it.")
+    does, way = ("gives", "to") if loop.cooling else ("takes", "from")
+    many, all_do = _many(len(loop.drawing), "unit"), f"{does if len(loop.drawing) == 1 else does[:-1]} {way}"
+    words = (f"{u.id} {does} {percent(row.share)} of the {heat(loop.load)} that {many} {all_do} the {loop.name}." if not less(loop) else
+             f"{u.id} {does} {percent(row.share)} of the loop's load, {heat(loop.load)}: {many} {all_do} the {loop.name} {heat(loop.drawn)}. {_apart(loop)}.")
     return TraceShare(of=ShareOf(ref=load.ref, label=find(read, load.ref).label, value=float(load.value), unit=load.unit), share=row.share,  # type: ignore[arg-type]
                       words=f"{first}{words}")
 
@@ -548,7 +584,8 @@ def role_of(loop: Loop, unit: str) -> str:
     q = next(x for u, x in loop.users if u.id == unit)
     if unit in {u.id for u, _ in loop.saving}:
         return f"Heat integration in {unit} saves {heat(q)} of the {loop.name}"
-    part = (f", {percent(abs(q) / loop.load)} of its load" if unit not in loop.left_out and loop.load else
+    part = (", which is taken off its load" if unit in loop.against else
+            f", {percent(abs(q) / loop.load)} of its load" if unit not in loop.left_out and loop.load else
             f", which the total on {_names([u.id for u in loop.makers])} leaves out")
     return f"{unit} {'gives' if q < 0 else 'takes'} {heat(q)} {'to' if q < 0 else 'from'} the {loop.name}{part}"
 

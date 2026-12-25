@@ -182,7 +182,7 @@ def _column(of: _Of, out: Sizes) -> None:
         for what, held in ((height, body.length), (diameter, body.diameter), (wall, body.wall)):
             if held is None:
                 n = of.number(what)
-                out.missing.append((humanised(what), f"The file writes {n:g} with no unit, and no check on the record's numbers proves one."
+                out.missing.append((humanised(what), f"The file writes {n:g} with no unit, and no check made here on the record's numbers proves one."
                                     if n is not None else f"The record states no {what.lower()} for {of.unit.id}."))
     out.data.shape, out.data.orientation = "column", "vertical"
     if out.data.bodies[0].openArea:
@@ -268,6 +268,9 @@ def _vessel(of: _Of, out: Sizes) -> None:
             metres3 = math.pi / 4 * diameter**2 * length * LENGTH_METRES[name] ** 3
             if off(metres3, volume.metres3) <= CLOSES:
                 unit, words = name, f"The file writes no unit. In {spelled}, the {long.lower()} and the diameter give back the recorded volume of {said(volume.value, volume.unit)}."
+    ratio, across = of.number("length_to_diameter", "input"), of.length("Diameter")
+    if unit is None and of.bare(long) and length and ratio and across and off(ratio * across.value, length) <= CLOSES:
+        unit, words = across.unit, f"The file writes no unit. It is the recorded ratio of length to diameter, {ratio:g}, times the diameter, which is in {across.unit}."
     if of.package and of.bare("Wall thickness") and (unit == "ft" or same_unit(getattr(of.value(long), "unit", "")) == "ft"):
         steel = _vessel_weighs(diameter, length, of.number("Wall thickness"), of.number("Weight"))
         if steel:
@@ -278,7 +281,7 @@ def _vessel(of: _Of, out: Sizes) -> None:
     uid = of.unit.id
     unread = [humanised(n) for n in (long, "Diameter", "Wall thickness") if of.bare(n) and of.length(n, unit if n != "Wall thickness" else inches) is None]
     if unread:
-        out.missing.append(("Units", f"The file writes {', '.join(unread).lower()} for {uid} with no unit, and no check on the record's numbers proves one."))
+        out.missing.append(("Units", f"The file writes {', '.join(unread).lower()} for {uid} with no unit, and no check made here on the record's numbers proves one."))
     if body.length is None and body.diameter is None and not unread:
         holds = [_held_words(held, what) for what in ("volume", "area") if (held := _results(of, what))] + (["a material"] if out.materials else [])
         out.missing.append(("Shape", f"The record gives {uid} {', '.join(holds[:-1]) + ' and ' if holds[1:] else ''}{holds[-1]}, and states no height, length or diameter." if holds
@@ -302,7 +305,7 @@ def _exchanger(of: _Of, out: Sizes) -> None:
         f"The record gives {uid} {has}, and states no shell diameter, tube diameter, wall or count of tubes." if has
         else f"The record states no heat transfer area, tube length or shell size for {uid}.")))
     if of.bare("Total tube length"):
-        out.missing.append(("Tube length", f"The file writes {of.number('Total tube length'):g} with no unit, and no check on the record's numbers proves one."))
+        out.missing.append(("Tube length", f"The file writes {of.number('Total tube length'):g} with no unit, and no check made here on the record's numbers proves one."))
 
 
 # ── materials and streams ───────────────────────────────────────────────
@@ -346,16 +349,29 @@ def _cut(of: _Of, stream: str) -> tuple[str, str] | None:
     return None
 
 
+def feed_place(of: _Of) -> tuple[float, str] | None:
+    """How far down a column its feed comes in, by the stage the package puts it on: it counts them from the top."""
+    at, of_all = of.number("Theoretical feed stage"), of.number("Theoretical stages")
+    if not of.package or not at or not of_all or not 0 < at <= of_all:
+        return None
+    words = f"The record puts the feed on theoretical stage {at:g} of {of_all:g}, counted from the top"
+    if of.value("Rectifier height") is not None:
+        return 1.0, f"{words}, where the column is divided."
+    return (at - 0.5) / of_all, f"{words}."
+
+
 def nozzles(read: Read, unit: Unit) -> list[ScaleNozzle]:
     """The streams at a unit. The file gives none a height or a bore."""
     of = _Of(read, unit)
     out = []
+    place = feed_place(of)
     for direction, keys in (("in", unit.ins), ("out", unit.outs)):
         for k in keys:
             s = read.streams[k]
             got = _cut(of, k) if direction == "out" else None
             out.append(ScaleNozzle(ref=f"stream:{k}", label=s.id or k, direction=direction, phases=s.phases,  # type: ignore[arg-type]
-                                   end=got[0] if got else None, words=got[1] if got else None))  # type: ignore[arg-type]
+                                   end=got[0] if got else None, down=place[0] if place and direction == "in" else None,  # type: ignore[arg-type]
+                                   words=got[1] if got else place[1] if place and direction == "in" else None))
     return out
 
 

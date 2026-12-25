@@ -43,6 +43,8 @@ export interface PlanNode {
   scale?: number;
   /** A loop's own words for a unit on it. */
   user?: LoopSeat;
+  /** The pipes that run level over a unit, near enough for a reading to land on. */
+  over?: { y: number; x0: number; x1: number }[];
 }
 /** A piece of equipment on a closed area's card: its place in the card and its scale. */
 export interface Art {
@@ -158,7 +160,13 @@ const byName = <T,>(list: T[], name: (x: T) => string): T[] => [...list].sort((a
 export function planOf(sheet: FlowsheetSheet, scope: Scope, aspect: number): Plan {
   const plan = drawingOf(sheet, scope, aspect);
   const lines = plan.pipes.flatMap((p) => p.points.slice(1).map((b, i) => ({ id: p.id, a: p.points[i], b })));
-  return { ...plan, pipes: plan.pipes.map((p) => ({ ...p, mid: clearOf(p, lines) })) };
+  const level = plan.pipes.flatMap((p) => p.points.slice(1).flatMap((b, i) => (Math.abs(b.y - p.points[i].y) < 0.5 ? [{ y: b.y, x0: Math.min(b.x, p.points[i].x), x1: Math.max(b.x, p.points[i].x) }] : [])));
+  const nodes = plan.nodes.map((n) => {
+    if (n.kind !== 'unit') return n;
+    const over = level.filter((l) => l.y < n.body.y && l.y > n.body.y - 160 && l.x1 > n.body.x - 60 && l.x0 < n.body.x + n.body.w + 60);
+    return over.length ? { ...n, over } : n;
+  });
+  return { ...plan, nodes, pipes: plan.pipes.map((p) => ({ ...p, mid: clearOf(p, lines) })) };
 }
 
 /** The place nearest the middle of a pipe's longest run with no other pipe crossing it, or running close beside it, there. */
