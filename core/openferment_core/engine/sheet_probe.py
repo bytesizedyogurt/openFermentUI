@@ -3,7 +3,9 @@ streams, in a loop, on parallel branches, through a utility or an input both
 rest on, or by nothing the record shows. The streams the file lists are the
 only pipes read; a utility is a duty written on a unit, and what the record
 leaves out is said in `limits`. Two units on one heating or cooling loop have
-it named in `loop`, whatever else joins them. Two equal numbers are never a relation.
+it named in `loop`, whatever else joins them, and so do two whose heat meets
+there because a supplier hands its own loop's heat on. Two equal numbers are
+never a relation.
 """
 from __future__ import annotations
 
@@ -12,8 +14,8 @@ from collections import deque
 
 from ..models import (ProbeBranch, ProbeEnd, ProbeFollowUp, ProbeLoop, ProbePath, ProbeQuantity, ProbeResult, ProbeShared)
 from .sheet import Read, Resolved, find, humanised, number
-from .sheet_loops import PIPES, Loop, common_loop, role_of
-from .sheet_trace import draft, inputs_of, rests_on, said, _param_ref
+from .sheet_loops import PIPES, Loop, common_loop, handed_words, loops_reached, role_of
+from .sheet_trace import follows, inputs_of, rests_on, said, _param_ref
 
 MAX_PATHS = 4
 MAX_NAMED = 6
@@ -132,14 +134,14 @@ def _is_value(at: Resolved) -> bool:
 def _behind(read: Read, ref: str) -> set[str]:
     """Every value a value's trace leads to by steps that close."""
     seen: set[str] = set()
-    todo = [ref]
+    todo: list[tuple[str, str | None]] = [(ref, None)]
     while todo:
-        at = todo.pop()
-        if draft(read, at).follow or at == ref:
+        at, parent = todo.pop()
+        if at == ref or follows(read, at, parent):
             for r in rests_on(read, at):
                 if r not in seen:
                     seen.add(r)
-                    todo.append(r)
+                    todo.append((r, at))
     return seen - {ref}
 
 
@@ -302,6 +304,10 @@ def _beside_loop(read: Read, graph: _Graph, loop: Loop, other: Resolved, nodes: 
     if on:
         return {"relation": "shared", "title": f"{_listed(on)} in {_short(read, other)} stand{'s' if len(on) == 1 else ''} on the {said_so}",
                 "words": f"{'. '.join(role_of(loop, u) for u in on)}. {PIPES}"}
+    if len(units) == 1 and len(nodes) == 1 and (steps := loops_reached(read, one := next(iter(units))).get(loop.agent)):
+        shown, words = loop.shown, f"{handed_words(one, steps)} {PIPES}"
+        return {"relation": "shared", "title": f"{one}'s heat reaches the {said_so} through {_listed([maker.id for _, maker, _ in steps])}", "words": words,
+                "loop": ProbeLoop(id=shown.id, label=shown.label, words=f"{shown.supplierWords} {shown.words}")}  # type: ignore[union-attr]
     members, name = {f"unit:{u}" for u in loop.members}, _short(read, other)
     ways = [(w, d) for w, d in ((graph.shortest(sorted(members), nodes, set(), set()), "out"), (graph.shortest(sorted(nodes), members, set(), set()), "in")) if w]
     first_words = f"The file writes no {loop.name} on {name}." if units else f"{name} is a stream of the plant's material."
@@ -443,9 +449,14 @@ def probed(read: Read, a: str, b: str) -> ProbeResult:
     follow.append(("why-no-path", "Why is there no path?"))
     if heat or inputs:
         what = _listed([s.label.lower() if s.kind == "utility" else s.label for s in (heat or inputs)])
-        words = f"No stream of the file joins {ta} and {tb}. " + (f"Both are tied to the site's {what}. {heat[0].words}" if heat else f"The traces of both lead back to {what}.")
+        tied = on_loop.words if heat and on_loop is not None else f"Both are tied to the site's {what}. {heat[0].words}" if heat else f"The traces of both lead back to {what}."
         follow.insert(0, ("shared-assumption", "What do they share?"))
-        return result("shared", f"{ta} and {tb} share {what}", words, noPath=why)
+        given = read.loops[on_loop.id] if on_loop is not None and len(heat) == 1 else None
+        maker, user = next(((x, y) for x, y in (units, units[::-1]) if x in {m.id for m in given.makers} and y in given.members - given.left_out), (None, None)) if given else (None, None)
+        return result("shared", f"{maker} supplies {user} with {what}" if maker else f"{ta} and {tb} share {what}", f"No stream of the file joins {ta} and {tb}. {tied}", noPath=why)
+    if on_loop is not None:
+        follow.insert(0, ("shared-assumption", "What do they share?"))
+        return result("shared", f"The heat of {ta} and {tb} meets in the {on_loop.label[:1].lower()}{on_loop.label[1:]}", f"No stream of the file joins {ta} and {tb}. {on_loop.words}", noPath=why)
     words = f"No stream of the file joins {ta} and {tb}, and none reaches or leaves both. "
     words += f"The record cannot settle whether they are connected: {reason}." if missing else "Every stream near them is resolved, so the file draws them as separate."
     if utilities:

@@ -4,7 +4,7 @@ import { ArrowRight, Check, RefreshCw, TriangleAlert } from 'lucide-react';
 import { unitRef, type FlowsheetSheet, type LoopUser, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
 import { cx } from '@/components/ui';
 import { Actions, Section, ShareBar, Tag, ValueRow, askAbout } from './bits';
-import { inUnits, plural, recorded, share as percent } from './format';
+import { inUnits, plural, recorded, sentences, share as percent } from './format';
 import { PanelHead, TITLE } from './Head';
 import { heat } from './loopLens';
 import { piped } from './loopPlan';
@@ -27,7 +27,7 @@ export function LoopPanel({ loop, sheet }: { loop: UtilityLoop; sheet: Flowsheet
   ].filter((x) => x.users.length);
   // The first two sentences say what the loop does; what the file shows for its temperatures and flow waits below.
   const units = useSheet((x) => x.units);
-  const said = inUnits(loop.words, units).split(/(?<=\.)\s+(?=\S)/);
+  const said = sentences(inUnits(loop.words, units));
   const facts = [loop.load, loop.flow, loop.supply, loop.return].filter((v) => v !== null);
   return (
     <div className="p-4" data-testid="loop-panel" data-loop={loop.id}>

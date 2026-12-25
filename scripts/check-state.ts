@@ -2951,7 +2951,7 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
   type Pair = Parameters<typeof diffsOf>[0] & object;
   const MW = 3_600_000;
   const AREA: Record<string, string> = { E1: 'one', E2: 'one', E3: 'two', E10: 'two', N1: 'two', B1: 'one', P1: 'three' };
-  const user = (unitId: string, mw: number, more: object = {}) => ({ unitId, duty: { ref: `unit:${unitId}:utility.water`, label: 'Water used', value: mw * MW, unit: 'kJ/hr' }, share: 0.5, flow: null, counted: true, saves: false, words: '', ...more });
+  const user = (unitId: string, mw: number, more: object = {}) => ({ unitId, duty: { ref: `unit:${unitId}:utility.water`, label: 'Water used', value: mw * MW, unit: 'kJ/hr' }, share: 0.5, flow: null, counted: true, saves: false, returns: true, words: '', ...more });
   type User = ReturnType<typeof user>;
   /** One run: its loops, each user list in the order the service gives it, the largest duty first. */
   const run = (loops: Record<string, User[]>, supplier: Record<string, string> = { water: 'W1', cold: 'P1' }) => ({
@@ -2979,6 +2979,24 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
     const lined = new Set(plan.pipes.flatMap((p) => p.line?.users ?? []));
     check('what heat integration saves is drawn beside its loop, with no pipe to it',
       plan.nodes.length === 5 && [...lined].sort().join() === 'E1,E2' && !seat('N1')!.counted && !seat('B1')!.counted && seat('N1')!.words.join() !== seat('B1')!.words.join(), JSON.stringify([[...lined], seat('N1'), seat('B1')]));
+  }
+
+  for (const [who, users] of [['the lowest of its column', ['E1', 'E2', 'E3', 'E10', 'P1']], ['the only one', ['E1']]] as const) {
+    // Steam that goes into the process: every unit draws, and nothing comes back from the one that mixes it in.
+    const all = (mixes: string | null) => places(run({ water: users.map((id) => user(id, -2, id === mixes ? { returns: false } : {})) }), null);
+    const plain = all(null);
+    for (const mixes of users) {
+      const { plan, out } = all(mixes);
+      const back = new Set(plan.pipes.filter((p) => p.line!.side === 'return').flatMap((p) => p.line!.users));
+      const rest = users.filter((u) => u !== mixes);
+      const ends = plan.pipes.filter((p) => p.line!.side === 'return').map((p) => p.points[p.points.length - 1]);
+      const starts = new Set(plan.pipes.filter((p) => p.line!.side === 'return').map((p) => `${p.points[0].x},${p.points[0].y}`));
+      const loose = ends.filter((q) => !starts.has(`${q.x},${q.y}`)).length;
+      check(`a unit that mixes the agent into the process has a branch in and none back, and the others keep theirs (${mixes} of ${users.length}, ${who})`,
+        !!out[`supply:${mixes}`] && !out[`return:${mixes}`] && [...back].sort().join() === [...rest].sort().join() && loose === (rest.length ? 1 : 0)
+          && rest.every((u) => out[`return:${u}`] && out[`supply:${u}`]) && plan.nodes.find((n) => n.ref === `unit:${mixes}`)!.user!.counted, JSON.stringify({ back: [...back], loose, out }));
+    }
+    check(`and with every unit sending it back, each has both (${users.length})`, users.every((u) => plain.out[`return:${u}`]));
   }
 
   // The loads change places in the ranking between the two runs, and offset each other in the total.

@@ -202,7 +202,7 @@ export function limitsOf(c: Comparison, set: ReturnType<typeof changedInputs>, u
     const [asBuilt, solved] = own(a) ? ['baseline', 'alternative'] : ['alternative', 'baseline'];
     const one = set.length === 1 ? set[0] : null;
     const back = one && ` To leave that out, open the ${solved}, set ${inputName(one.key, one.spec.label, base)} back to ${inputWords(own(a) ? one.a : one.b, one.spec, units)}, run it, and compare with that run.`;
-    list.push(`The ${asBuilt} is the package’s own run, read as the package built the plant, and the ${solved} was solved again with its inputs. Solving again moves many readings a little by itself, so a small difference here can come from that alone.${back ?? ''}`);
+    list.push(`The ${asBuilt} is the package’s own run, read as the package built the plant, and the ${solved} was solved again with its inputs. Solving again moves many readings by itself, so part or all of a difference here can come from that.${back ?? ''}`);
   }
   if (unmatched.length) list.push(`${plural(unmatched.length, 'unit or stream', 'units and streams')} on one drawing alone. They are listed below.`);
   const failing = (s: FlowsheetSheet) => new Set(s.findings.filter((f) => f.status === 'fail' && !isImpossible(f)).map((f) => f.checkId));

@@ -1,5 +1,6 @@
-// The plant's fence: what comes in, what leaves, and the power, fuel and steam it makes and uses. The record holds no plot
-// plan, so this is a schematic, and the one thing drawn to a scale is the width of each flow, by mass.
+// The plant's fence: what comes in, what leaves, and the power, fuel and steam it makes and uses, with the water that goes
+// round inside. The record holds no plot plan, so this is a schematic, and the one thing drawn to a scale is the width of
+// each flow, by mass.
 import { useMemo } from 'react';
 import type { FenceData, FenceStream, FenceUtility } from '@/lib/scales';
 import { INK, LINE, MID, SOFT, VIOLET, wide } from '../inward/ink';
@@ -70,7 +71,8 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
   const pitch = 24 * u;
   const head = 26 * u;
   const { w } = size;
-  const power = d.utilities.length ? 34 * u + Math.ceil(d.utilities.length / (w > 760 ? 4 : 3)) * 44 * u : 0;
+  const strip: Kept[] = [...d.utilities, ...d.within.map((x) => ({ key: x.ref, label: x.label.replace(/_/g, ' '), direction: 'within' as const, value: x.mass ?? 0, unit: x.unit, words: x.words ?? '' }))];
+  const power = strip.length ? 34 * u + Math.ceil(strip.length / (w > 760 ? 4 : 3)) * 44 * u : 0;
   const room = size.h - power - (d.closure ? 40 * u : 0);
   const sides = useMemo(() => {
     const total = (list: FenceStream[]) => list.reduce((n, x) => n + (x.mass ?? 0), 0);
@@ -176,7 +178,7 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
           ))}
       </Pickable>
 
-      {d.utilities.length > 0 && <Power list={d.utilities} y={room + 10 * u} w={w} u={u} fs={fs} picked={picked} pick={pick} say={(x) => words(showValue({ value: x.value, unit: x.unit }, units))} />}
+      {strip.length > 0 && <Power title={d.within.length ? 'Power, fuel, steam and the water that goes round inside' : 'Power, fuel and steam'} list={strip} y={room + 10 * u} w={w} u={u} fs={fs} picked={picked} pick={pick} say={(x) => words(showValue({ value: x.value, unit: x.unit }, units))} />}
       {d.closure && (
         <text x={0} y={size.h - 6 * u} fontSize={fs * 0.96} fill={SOFT}>
           {closes.length * fs * 0.5 > w ? closes.split(/(?<=\.)\s/)[0] : closes}
@@ -187,15 +189,17 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
   );
 }
 
-/** Power, fuel and steam in a row under the fence: an arrow in, an arrow out, or a ring for what stays inside. */
-function Power({ list, y, w, u, fs, picked, pick, say }: { list: FenceUtility[]; y: number; w: number; u: number; fs: number; picked: string | null; pick: (k: string) => void; say: (x: FenceUtility) => string }) {
+type Kept = Pick<FenceUtility, 'key' | 'label' | 'direction' | 'value' | 'unit' | 'words'>;
+
+/** Power, fuel, steam and the site's own water in a row under the fence: an arrow in, an arrow out, or a ring for what stays inside. */
+function Power({ title, list, y, w, u, fs, picked, pick, say }: { title: string; list: Kept[]; y: number; w: number; u: number; fs: number; picked: string | null; pick: (k: string) => void; say: (x: Kept) => string }) {
   const per = w > 760 ? 4 : 3;
   const each = w / per;
   return (
     <g>
       <path d={`M0 ${y}H${w}`} stroke="rgb(var(--ink) / 0.18)" strokeWidth={u} />
       <text x={0} y={y + 19 * u} fontSize={fs} fontWeight={600} fill={INK}>
-        Power, fuel and steam
+        {title}
       </text>
       {list.map((x, i) => {
         const [cx, cy] = [(i % per) * each, y + 28 * u + Math.floor(i / per) * 44 * u];

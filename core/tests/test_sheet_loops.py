@@ -149,7 +149,7 @@ def test_the_route_writes_a_loop_as_the_contract_names_it(held, client):  # noqa
     loop = next(x for x in client.get(f"/api/flowsheets/{held}/sheet").json()["loops"] if x["id"] == "cooling_water")
     assert set(loop) == {"id", "label", "kind", "supplier", "supplierWords", "users", "load", "supply", "return", "flow", "closes", "words", "limits"}
     assert loop["return"]["ref"] == f"{LOOP}:return"
-    assert set(loop["users"][0]) == {"unitId", "duty", "share", "flow", "counted", "saves", "words"}
+    assert set(loop["users"][0]) == {"unitId", "duty", "share", "flow", "counted", "saves", "returns", "words"}
 
 
 def test_a_duty_and_the_utility_behind_it_say_their_part_of_the_loops_load(held):
@@ -216,6 +216,89 @@ def test_a_loop_is_an_end_of_the_probe(held):
     # S1 sends a stream to a unit the file does not list, so R1's part of the plant is open at that end
     apart = ask("unit:R1", LOOP)
     assert (apart.relation, apart.noPath) == ("none", "missing-data") and "is open" in apart.words
+
+
+# ── heat that reaches a loop through a supplier of another ──────────────
+
+
+RELAY = 30.0  # kJ/hr, what K3 gives the chilled water, and K2 gives on to the cooling water
+
+
+def relayed() -> dict:
+    """tower() with K2's cooling water in the total on W1, as BioSTEAM's chilled water package stands in its tower's."""
+    doc = tower()
+    w1 = next(u for u in doc["units"] if u["id"] == "W1")
+    w1["utility_consumption_results"]["cooling_water"] = TOWER + RELAY
+    w1["design_results"]["Flow rate"] = (TOWER + RELAY) / 20.0
+    return doc
+
+
+def test_a_units_heat_reaches_a_second_loop_where_a_supplier_gives_its_own_on(toolkit):  # noqa: F811
+    rid = kept(relayed())
+    got = sheet.probe(rid, "unit:K3", LOOP, project_id=PROJECT)
+    assert (got.relation, got.title, got.loop.id) == ("shared", "K3's heat reaches the cooling water loop through K2", "cooling_water")
+    assert "K2 supplies the chilled water and gives all the heat it takes up" in got.words and "20 % of that loop's load" in got.words
+    pair = sheet.probe(rid, "unit:K3", "unit:E2", project_id=PROJECT)
+    assert pair.relation == "shared" and pair.loop.id == "cooling_water" and "meets in the cooling water loop" in pair.title
+    met = sheet.influence(rid, "unit:K3", f"{LOOP}:load", project_id=PROJECT)
+    assert [s.standing for s in met.steps[:2]] == ["yes", "yes"] and "by way of" in met.steps[0].words
+    # K1 stands on the cooling water alone, and gives the chilled water nothing
+    assert sheet.probe(rid, "unit:K1", "loop:chilled_water", project_id=PROJECT).relation != "shared"
+
+
+def test_a_supplier_whose_two_duties_differ_gives_nothing_on(toolkit):  # noqa: F811
+    doc = relayed()
+    unit = {u["id"]: u for u in doc["units"]}
+    unit["K2"]["utility_consumption_results"]["cooling_water"] = -40.0
+    unit["W1"]["utility_consumption_results"]["cooling_water"] = TOWER + 40.0
+    rid = kept(doc)
+    assert sheet.probe(rid, "unit:K3", LOOP, project_id=PROJECT).loop is None or "gives all" not in sheet.probe(rid, "unit:K3", LOOP, project_id=PROJECT).words
+    assert sheet.influence(rid, "unit:K3", f"{LOOP}:load", project_id=PROJECT).steps[1].standing == "unknown"
+
+
+# ── steam that goes into the process ────────────────────────────────────
+
+
+ETA = 0.5
+
+
+def mixing(cls: str = "SteamMixer") -> dict:
+    """tower() with a steam loop: BT8 supplies it to E1 and to SM1, which mixes its steam and a hot stream of the same
+    chemical into a third, and writes both as steam used, over the share of the agent's heat that reaches the process."""
+    doc = tower()
+
+    def stream(sid, source, sink, phase, heat, of):
+        return {"id": sid, "source_unit_id": source, "sink_unit_id": sink,
+                "stream_properties": {"total_mass_flow": 10.0, "temperature": 400.0, "pressure": 100000.0, "enthalpy_flow": heat,
+                                      "phases": {phase: {"composition": [{"component_name": n, "mass_fraction": x} for n, x in of]}}}}
+
+    doc["streams"] += [stream("solids", "None", "SM1", "l", 40.0, [("One", 1.0)]), stream("live", "None", "SM1", "g", 300.0, [("Coolant", 1.0)]),
+                       stream("hot-in", "None", "SM1", "l", 200.0, [("Coolant", 1.0)]), stream("mixed", "SM1", "None", "l", 540.0, [("One", 0.5), ("Coolant", 0.5)])]
+    used = (300.0 + 200.0) / ETA
+    doc["units"] += [{"id": "SM1", "unit_type": "Mixer", "design_simulation_method": f"{cls} on x", "utility_consumption_results": {"steam": used}},
+                     {"id": "BT8", "unit_type": "Boiler", "utility_consumption_results": {"steam": -(used + 1000.0)}}]
+    for agent in doc["utilities"]["heat_utilities"]:
+        if agent["id"] == "steam":
+            agent |= {"heat_transfer_efficiency": ETA, "temperature": 420.0, "phase": "g", "composition": [{"phase": "g", "component_name": "Coolant", "mass_fraction": 1.0}]}
+    return doc
+
+
+def test_steam_mixed_into_the_process_comes_back_to_no_supplier(toolkit):  # noqa: F811
+    rid = kept(mixing())
+    users = {u.unitId: u for u in loops(rid)["steam"].users}
+    assert {k: u.returns for k, u in users.items()} == {"E1": True, "SM1": False}
+    assert "mixes this steam into the process by live, 10 kg/hr" in users["SM1"].words and "none comes back" in users["SM1"].words
+    t = sheet.trace(rid, "unit:SM1:utility.steam", project_id=PROJECT)
+    assert t.standing == "derived" and abs(t.equation.residual) <= CLOSES and {c.ref for c in t.contributors if c.ref} == {"stream:live:enthalpyFlow", "stream:hot-in:enthalpyFlow"}
+    # another class that takes the same streams keeps the return its loop draws
+    other = {u.unitId: u.returns for u in loops(kept(mixing("Mixer")))["steam"].users}
+    assert other == {"E1": True, "SM1": True}
+
+
+def test_a_steam_mixer_whose_number_its_streams_do_not_give_back_is_recorded(toolkit):  # noqa: F811
+    doc = mixing()
+    next(s for s in doc["streams"] if s["id"] == "live")["stream_properties"]["enthalpy_flow"] = 400.0
+    assert sheet.trace(kept(doc), "unit:SM1:utility.steam", project_id=PROJECT).standing == "recorded"
 
 
 # ── heat integration, and utilities another simulator writes ────────────

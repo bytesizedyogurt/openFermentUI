@@ -4975,6 +4975,8 @@ export interface components {
             view: "fence";
             /** Wastes */
             wastes: components["schemas"]["FenceStream"][];
+            /** Within */
+            within: components["schemas"]["FenceStream"][];
         };
         /**
          * FenceStream
@@ -6242,7 +6244,8 @@ export interface components {
          *     gives the loop's flow back. A unit that `saves` passes heat between the
          *     plant's own streams: its duty is taken off the load, and it has no
          *     share and no flow. So does one whose duty runs the other way from the
-         *     loop's other users, its `words` saying so.
+         *     loop's other users, its `words` saying so. A unit that puts the agent
+         *     itself into the process sends none back (`returns` false).
          */
         LoopUser: {
             /**
@@ -6252,6 +6255,11 @@ export interface components {
             counted: boolean;
             duty: components["schemas"]["SheetValue"];
             flow: components["schemas"]["SheetValue"] | null;
+            /**
+             * Returns
+             * @default true
+             */
+            returns: boolean;
             /**
              * Saves
              * @default false

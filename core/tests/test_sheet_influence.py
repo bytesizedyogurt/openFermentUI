@@ -339,7 +339,8 @@ def test_a_run_read_as_built_beside_one_solved_again_shows_no_effect_however_far
     assert step.standing == "unknown" and got.verdict.standing not in ("demonstrated", "excluded")
     assert built.id[:8] in step.words and "as the package built the plant" in step.words
     assert [r.runId for r in step.runs] == [built.id, changed.id] and step.runs[1].change.value
-    assert "Two runs" in got.missing and "both solved again" in got.missing
+    # the run that was solved again needs one more beside it, and its own value is no other one
+    assert got.missing.startswith("One more run") and changed.id[:8] in got.missing and "both solved again" in got.missing
 
 
 def test_two_runs_solved_again_settle_what_a_run_read_as_built_seems_to_show(worker, monkeypatch):
@@ -350,7 +351,72 @@ def test_two_runs_solved_again_settle_what_a_run_read_as_built_seems_to_show(wor
     for one in (rid, two):
         got = ask(one, f"run-input:{CANE}")
         assert got.verdict.standing == "excluded" and got.steps[2].standing == "no", one
-        assert "solving again can move a value by itself" in got.steps[2].words
+        assert "olving again can move a value by itself" in got.steps[2].words
+
+
+def test_a_run_solved_again_with_the_same_inputs_stands_for_the_one_read_as_built(worker):
+    built, rid = made()
+    again, two = made(E2_T=DEFAULTS["unit.E2.T"])
+    far, three = made(E2_T=310.0)
+    for one in (rid, two, three):
+        step = ask(one, "unit:E2:input.T").steps[2]
+        assert step.standing == "yes" and {r.runId for r in step.runs} == {again.id, far.id}, one
+        assert "One pair of runs differs" in step.words and built.id[:8] not in step.words
+    mine = ask(rid, "unit:E2:input.T").steps[2].words
+    assert "This run set nothing" in mine and f"Run {again.id[:8]} holds the same inputs and was solved again" in mine
+
+
+def handed_on(given: dict) -> dict:
+    """The plant with K2's cooling water in the tower's total, and K3 giving the chilled water as much less heat as E2 gives
+    the cooling water more, so the total on W1 stays where it is."""
+    doc = PLANT_FOR(given)
+    unit = {u["id"]: u for u in doc["units"]}
+    chilled = 80.0 + unit["E2"]["utility_consumption_results"]["cooling_water"]
+    unit["K2"]["utility_consumption_results"] = {"chilled_water": chilled, "cooling_water": -chilled}
+    unit["K3"]["utility_consumption_results"] = {"chilled_water": -chilled}
+    unit["W1"]["utility_consumption_results"]["cooling_water"] = 150.0
+    unit["W1"]["design_results"]["Flow rate"] = 7.5
+    return doc
+
+
+def test_a_total_that_held_while_its_parts_moved_says_which_parts_and_asks_for_no_run(worker, monkeypatch):
+    monkeypatch.setitem(globals(), "plant_for", handed_on)
+    _, one = made(E2_T=302.0)
+    made(E2_T=304.0)
+    for of in ("unit:E2:input.T", "unit:E2"):
+        got = ask(one, of, "loop:cooling_water:load")
+        assert got.verdict.standing == "used" and got.verdict.title == "It moved the parts of the cooling water loop's load, and the total held", of
+        assert got.steps[2].standing == ("no" if of != "unit:E2" else got.steps[2].standing) and got.missing is None
+        assert "E2 gives" in got.lastVerified and "less and K2" in got.lastVerified and "K2 passes on the heat of the chilled water, where K3 gives" in got.lastVerified
+    # the same two runs still show the duty itself move
+    assert ask(one, "unit:E2:input.T").verdict.standing == "demonstrated"
+
+
+def test_a_total_that_held_with_every_part_in_place_is_a_value_that_held(worker):
+    _, one = made(price=0.06)
+    made(price=0.08)
+    got = ask(one, f"run-input:{CANE}", "loop:cooling_water:load")
+    assert got.verdict.standing == "excluded" and "its parts" not in got.steps[2].words
+
+
+def sized(given: dict) -> dict:
+    doc = PLANT_FOR(given)
+    e2 = next(u for u in doc["units"] if u["id"] == "E2")
+    e2 |= {"design_results": {"Area": 12.0}, "quantity_units_for_design_results": {"Area": "m^2"}}
+    return doc
+
+
+def test_a_size_of_a_units_design_stands_apart_from_its_heat_and_leaves_its_cost_open(worker, monkeypatch):
+    monkeypatch.setitem(globals(), "plant_for", sized)
+    _, rid = made(E2_T=302.0)
+    made(E2_T=304.0)
+    got = ask(rid, "unit:E2:result.Area")
+    assert got.steps[0].standing == "no" and "a result of E2's design" in got.steps[0].words and "once the streams are solved" in got.steps[0].words
+    assert got.verdict.standing == "unknown" and got.missing.startswith("The effect of E2's temperature")
+    priced = ask(rid, "unit:E2:result.Area", PRICE)
+    assert priced.steps[0].standing == "unknown" and "which of them each cost rests on" in priced.steps[0].words
+    # what a unit gives off is no size of it
+    assert ask(rid, "unit:W1:result.Flow rate").steps[0].words.count("design") == 0
 
 
 def held_until(hold: float):

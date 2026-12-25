@@ -53,6 +53,19 @@ Option 3.
   when an answer carries one, and today none does; the influence ladder works on the sheet with Postdoc
   offline, since code computes it (`docs/PROGRESS.md`, Known debts).
 
+## Notes after the review of PR #19
+
+- **One run a value, and one kind of run.** The ladder first listed every pair, so a run read as built
+  could stand beside runs solved again and blur a clean pair. A value of the input now has one run, and a
+  pair of runs solved alike is the evidence wherever the project holds one.
+- **A total that holds while its parts move is an answer.** On the corn stover plant H301's temperature
+  moves its duty and the chilled water package's by the same amount in opposite directions, and the
+  cooling water load comes back the same. The step reads `no` for the load and names the parts.
+- **Heat that passes through a second loop.** A supplier that gives all of its loop's heat to another ties
+  the units of the first to the second, in the trace, the probe and the ladder.
+- **What crosses the fence.** BioSTEAM's water centre writes one water as leaving and as entering. The
+  fence sets it inside when the file's own flows single out which feeds it is, and says so.
+
 ## Consequences
 
 - A share of a loop's load is now the record's to give, so the share bar ADR-019 left out stands under a

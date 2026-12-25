@@ -14,12 +14,16 @@ Three rungs, climbed as far as the record allows:
 A simulator solves a whole plant together, so an input of a unit upstream went
 into the streams a value rests on. The record states no relation that carries
 it through, so that is a connection until a trace or a pair of runs shows more.
-Streams and loops carry material and heat, so a price or a cost is tied to a
-flow or a duty by a trace or a pair of runs alone.
+Streams and loops carry material and heat, so a price, a cost or a size of a
+unit's design is tied to a flow or a duty by a trace or a pair of runs alone.
 
 A run that set nothing is read as the package built the plant. Any other is
 solved again, which moves recycles and duties by itself, so a pair that mixes
-the two shows no effect of the input.
+the two shows no effect of the input, and stands in no list beside a pair that
+shows one. One run stands for each value of the input tried.
+
+A loop's load may hold while its parts move against each other. The answer then
+gives the parts, for the total alone would read as no effect.
 
 A run that was given a value its input cannot have (`params.limits_check`) is
 evidence of nothing: the simulator answered it, and no plant stands behind the
@@ -52,10 +56,11 @@ from ..models import (Influence, InfluenceEnd, InfluenceQuantity, InfluenceRun, 
                       InfluenceVerdict, ProbeLoop)
 from ..params import limits_check
 from . import library
-from .sheet import FIELDS, Read, RefRefused, Resolved, find, number, read as read_record
-from .sheet_loops import KJ_PER_HR_IN_MW, common_loop, degrees, role_of
+from .sheet import FIELDS, Read, RefRefused, Resolved, find, number, read as read_record, same_unit
+from .sheet_loops import KJ_PER_HR_IN_MW, PIPES, common_loop, degrees, handed_words, heat, loops_reached, role_of
 from .sheet_probe import _Graph, _listed, _path
-from .sheet_trace import BALANCE, CLOSES, _param_origin, _param_ref, _property_basis, _who, draft, rests_on, said, share
+from .sheet_trace import (BALANCE, CLOSES, _param_origin, _param_ref, _property_basis, _who, draft, duty_of, follows, hands_on, rests_on,
+                          said, share)
 
 # A value moved when it changed by more than MOVED, the size the workspace marks a
 # difference between two runs from, and held still when it changed by no more than
@@ -79,6 +84,8 @@ _KIND_WORDS = {
     "water": r"watershed|river|basin|aquifer|withdrawal|groundwater",
 }
 _KIND_OF = {"weather": "weather", "watershed": "water", "site": "place", "district": "place", "city": "place", "region": "place"}
+# The unit of a rate: heat, power or a flow. Every other result of a unit's design is a size of the unit itself.
+_RATE = re.compile(r"/(hr|h|s|min)$|^[kM]?W$|^(hp|gpm)$")
 
 
 # ── words ───────────────────────────────────────────────────────────────
@@ -109,9 +116,17 @@ def tell(value: Any, unit: str) -> str:
     return f"{n / KJ_PER_HR_IN_MW:.4g} MW" if unit in ("kJ/hr", "kJ/h") else said(n, unit)
 
 
-def _tell_change(delta: float, unit: str) -> str:
-    sign, size = "+" if delta > 0 else "−", abs(delta)
-    return sign + (f"{size:.3g} K" if unit == "K" else tell(size, unit))
+def _tell_change(read: Read, ref: str, a: float, b: float, unit: str) -> str:
+    """How far a value moved from `a` to `b`. Heat that goes the same way in both is told by its size, in the words the
+    workspace's comparison uses, for the sign of a duty says which way the heat goes."""
+    size = abs(b - a)
+    node, _, rest = ref.rpartition(":")
+    duty = node.startswith("unit:") and rest == "derived.duty"
+    if same_unit(unit) == "kJ/hr" and a * b > 0 and (duty or rest.startswith("utility.") or rest == "load"):
+        passed = duty and (held := duty_of(read, node[len("unit:"):])) is not None and held.how in ("pair", "area")
+        way = "" if not duty else " passed" if passed else " cooling" if a < 0 else " heating"
+        return f"{tell(size, unit)} {'more' if abs(b) > abs(a) else 'less'}{way}"
+    return f"a change of {'+' if b > a else '−'}{f'{size:.3g} K' if unit == 'K' else tell(size, unit)}"
 
 
 def named(read: Read, ref: str) -> str:
@@ -169,7 +184,7 @@ def _walk(read: Read, on: str) -> Walk:
         d, held = draft(read, at), read.values.get(at)
         for key in (*sorted(d.params), *([held.settable] if held is not None and held.settable else [])):
             out.params.setdefault(key, at)
-        if d.follow or at == on:
+        if at == on or follows(read, at, out.came[at]):
             for ref in sorted(rests_on(read, at)):
                 if ref not in out.came:
                     out.came[ref] = at
@@ -199,6 +214,8 @@ class Asked:
     state: str | None = None
     # a price, a cost or a term of the cash flow: money, which no stream or loop carries
     money: bool = False
+    # the unit whose design it is a size of, which no stream or loop carries either
+    sized: str | None = None
     # the unit's utility that is the same heat as the duty asked about, or its duty when the utility was asked
     same: str | None = None
     # what it is of, outside the plant: weather, place, water or general
@@ -248,7 +265,7 @@ def _asked(read: Read, of: str, project_id: str) -> Asked:
     params = [k for k in read.params if _param_ref(read, k) == of]
     same = _same_heat(read, of)
     return Asked(InfluenceEnd(ref=of, label=at.label, value=at.value, unit=at.unit), named(read, of), refs={of} | ({same} if same else set()), params=params, state=_state(at.target, of),
-                 money=_is_money(read, of), same=same,
+                 money=_is_money(read, of), sized=_sized(at), same=same,
                  nodes={at.target} if at.target and not at.target.startswith("loop:") else set(),
                  loops={at.target[5:]} if at.target and at.target.startswith("loop:") else set())
 
@@ -259,6 +276,14 @@ def _state(target: str | None, ref: str | None) -> str | None:
         return None
     held = ref[len(target) + 1:]
     return target[len("stream:"):] if held in ("temperature", "massFlow", "molarFlow") or held.startswith("component.") else None
+
+
+def _sized(at: Resolved) -> str | None:
+    """The unit whose design a value is a size of: a result of the design that is no rate of heat, power or flow."""
+    if at.target is None or not at.ref.startswith("unit:"):
+        return None
+    result = at.ref.removeprefix(f"{at.target}:result.")
+    return at.target[len("unit:"):] if result != at.ref and "duty" not in result.lower() and not _RATE.search(same_unit(at.unit)) else None
 
 
 def _is_money(read: Read, ref: str) -> bool:
@@ -361,6 +386,7 @@ class Tie:
     way: list[str] | None = None  # the streams from it to the value
     away: list[str] | None = None  # the streams from the value to it
     loop: ProbeLoop | None = None
+    handed: bool = False  # its heat reaches that loop because a supplier hands its own loop's heat on
     check: str | None = None  # the value of it that the trace holds the number against, as a second way
     apart: str | None = None  # why a loop both are written on ties nothing: the supplier's total leaves one out
     left: tuple[str, ...] = ()  # the units that total leaves out
@@ -386,7 +412,7 @@ def _tie(read: Read, asked: Asked, at: Resolved, walk: Walk) -> Tie:
         out.joined = not d.follow and (d.ends == BALANCE or d.relation is None)
     if out.hit is None:
         out.check = next((o.ref for rel in draft(read, walk.on).others if rel.closes for o in rel.ops if o.ref in asked.refs), None)
-    if asked.money:
+    if asked.money or asked.sized:
         return out  # streams and loops carry material and heat
     mine = {n[5:] for n in asked.nodes if n.startswith("unit:")}
     if at.target is None:
@@ -399,6 +425,9 @@ def _tie(read: Read, asked: Asked, at: Resolved, walk: Walk) -> Tie:
         elif on_it:
             out.apart, out.left = ". ".join(role_of(x, u) for u in on_it[:3]) + ".", tuple(on_it)
             out.unsummed = at.ref.endswith((":load", ":flow")) or ":flow." in at.ref
+        elif ways := [(len(steps), u, steps) for u in sorted(mine) if (steps := loops_reached(read, u).get(x.agent))]:
+            _, one, steps = min(ways, key=lambda w: w[:2])
+            out.loop, out.handed = ProbeLoop(id=x.agent, label=x.shown.label, words=handed_words(one, steps)), True
         return out
     if at.target not in asked.nodes and asked.nodes:
         graph = _Graph(read)
@@ -419,6 +448,8 @@ def _tie(read: Read, asked: Asked, at: Resolved, walk: Walk) -> Tie:
                 out.loop = common_loop(read, one, here)
             elif both:
                 out.apart, out.left = f"{role_of(both[0], one)}. {role_of(both[0], here)}.", tuple(sorted({one, here} & both[0].left_out))
+            elif beyond := common_loop(read, one, here):
+                out.loop, out.handed = beyond, True
     return out
 
 
@@ -495,7 +526,8 @@ def _connected(read: Read, asked: Asked, at: Resolved, tie: Tie, on: str) -> Inf
     if tie.loop is not None:
         refs = refs or [f"loop:{tie.loop.id}"]
         if not tie.traced:
-            words.append(f"Both stand on the {_low(tie.loop.label)}. {tie.loop.words}")
+            told = tie.loop.words.removesuffix(PIPES).rstrip()
+            words.append(told if tie.handed else f"Both stand on the {_low(tie.loop.label)}. {told}")
     if tie.check is not None:
         refs = refs or [tie.check]
         words.append(f"{_same_words(read, asked, tie.check)}The trace of {on} holds the number against {named(read, tie.check)}, a second way to it.")
@@ -503,6 +535,8 @@ def _connected(read: Read, asked: Asked, at: Resolved, tie: Tie, on: str) -> Inf
         return InfluenceStep(kind="connected", standing="yes", words=" ".join(words), refs=refs)
     if asked.money and at.target is not None:
         return InfluenceStep(kind="connected", standing="no", words=f"It is a term of the plant's costs or cash flow, and the file's streams and loops carry material and heat. The trace of {on} does not name it.")
+    if asked.sized:
+        return _size_apart(read, asked, at, on)
     if tie.apart is not None:
         end = f"The sum behind {on} leaves {_listed(list(tie.left))} out." if tie.unsummed else f"The file does not say what supplies {_listed(list(tie.left))}, so whether the two share it is open."
         return InfluenceStep(kind="connected", standing="no" if tie.unsummed else "unknown", words=f"{tie.apart} {end}")
@@ -519,6 +553,19 @@ def _connected(read: Read, asked: Asked, at: Resolved, tie: Tie, on: str) -> Inf
     if lost := _open_streams(read, asked, at.target):
         return InfluenceStep(kind="connected", standing="unknown", words=f"{out} {_listed(lost)} name{'s' if len(lost) == 1 else ''} a unit the file does not list, so a tie beyond is open.")
     return InfluenceStep(kind="connected", standing="no", words=out)
+
+
+def _size_apart(read: Read, asked: Asked, at: Resolved, on: str) -> InfluenceStep:
+    """A size of a unit's design beside a value whose trace does not name it."""
+    of, standing = f"{_up(asked.said)} is a result of {asked.sized}'s design", "unknown"
+    first = f"{of}, which BioSTEAM works out once the streams are solved, so no stream carries it on." if read.biosteam else f"{of}, and no stream of the file carries it on."
+    if _is_money(read, at.ref):
+        first += " A cost is worked out from the sizes of a design, and the file does not say which of them each cost rests on."
+    elif _sized(at) == asked.sized:
+        first += f" {_up(on)} is another, and the file does not say whether one rests on the other."
+    elif read.biosteam:
+        standing = "no"
+    return InfluenceStep(kind="connected", standing=standing, words=f"{first} The trace of {on} does not name it.")  # type: ignore[arg-type]
 
 
 # ── used ────────────────────────────────────────────────────────────────
@@ -617,6 +664,8 @@ def _upstream(read: Read, asked: Asked, at: Resolved, tie: Tie, walk: Walk, on: 
     if tie.way:
         what = f"{on} rests on {_listed(solved)}, which the simulator solved with the whole plant." if solved else f"the simulator solved {on} with the whole plant."
         words = f"{first}It stands upstream, and {what} So it went into that solution. No relation in the record carries it through to this value, and the size of its part is open."
+    elif asked.sized:
+        words = "The record shows no place where the model read it for this value."
     else:
         words = f"{first}The trace of {on} does not reach it, and the record shows no other place where the model read it for this value."
     return step("unknown", words, [f"stream:{k}" for k, s in read.streams.items() if (s.id or k) in solved][:MAX_REFS] if tie.way else [])
@@ -696,11 +745,13 @@ def _mark(value: Any) -> str:
 
 @dataclass
 class Pairs:
-    """The runs that differ in one input alone, set beside one of them."""
+    """The runs that differ in one input alone, one for each value of it, set beside one of them."""
 
     key: str
     anchor: Sibling
     others: list[Sibling]
+    # the run that stands for this one: it holds the same inputs and was solved again, as the run beside it was
+    instead: Sibling | None = None
 
 
 def _held_at(read: Read, run: Sibling, key: str) -> tuple[Any, str]:
@@ -723,22 +774,27 @@ def _paired(read: Read, runs: list[Sibling], key: str, mine: str) -> tuple[list[
     groups: dict[frozenset, list[Sibling]] = {}
     for r in runs:
         groups.setdefault(_others_same(read, r, key), []).append(r)
-    found = []
+    found, held = [], set()
     for members in groups.values():
-        by_value = {_mark(_held_at(read, r, key)[0]) for r in members}
-        if len(by_value) < 2:
+        at: dict[str, list[Sibling]] = {}
+        for r in members:
+            at.setdefault(_mark(_held_at(read, r, key)[0]), []).append(r)
+        if len(at) < 2:
             continue
+        held |= {r.id for r in members}
+        # One run stands for each value: solved again before one read as built, and then the one that set this input and the fewest others.
+        told = {v: min(rs, key=lambda r: (r.as_built, key not in r.given, len(r.given))) for v, rs in at.items()}
+        solved = [v for v, r in told.items() if not r.as_built]
         own = next((r for r in members if r.id == mine), None)
-        solved = [r for r in members if not r.as_built]
-        again = len({_mark(_held_at(read, r, key)[0]) for r in solved}) > 1
+        first = next((v for v, rs in at.items() if own in rs), None)
         # Two runs solved again compare cleanly, so one of them is set first when this run was read as built.
-        anchor = own if own is not None and not (own.as_built and again) else (solved or members)[0]
-        at = _mark(_held_at(read, anchor, key)[0])
-        others = [r for r in members if _mark(_held_at(read, r, key)[0]) != at]
-        firsts = list({_mark(_held_at(read, r, key)[0]): r for r in reversed(others)}.values())[::-1]
-        found.append(Pairs(key, anchor, firsts + [r for r in others if r not in firsts]))
-    found.sort(key=lambda p: (mine not in {p.anchor.id, *(r.id for r in p.others)}, p.anchor.as_built or all(r.as_built for r in p.others), -len(p.others)))
-    held = {p.anchor.id for p in found} | {r.id for p in found for r in p.others}
+        if own is not None and not (own.as_built and len(solved) > 1):
+            told[first] = own  # type: ignore[index]
+        elif first not in solved:
+            first = (solved or list(told))[0]
+        anchor = told[first]  # type: ignore[index]
+        found.append(Pairs(key, anchor, [r for v, r in told.items() if v != first], anchor if own is not None and own not in told.values() else None))
+    found.sort(key=lambda p: (p.instead is None and mine not in {p.anchor.id, *(r.id for r in p.others)}, p.anchor.as_built or all(r.as_built for r in p.others), -len(p.others)))
     here = next((r for r in runs if r.id == mine), None)
     apart = sum(1 for r in runs if r.id not in held and here is not None and _mark(_held_at(read, r, key)[0]) != _mark(_held_at(read, here, key)[0]))
     return found, apart
@@ -771,6 +827,10 @@ class Shown:
     settled: bool = False
     # the pairs are there and leave it open: a change less than reads as a move, or one under other settings alone
     open: bool = False
+    # the value is a loop's load that held while its parts moved against each other
+    traded: bool = False
+    # the one run of a pair that was solved again, where the other was read as the package built the plant
+    alone: InfluenceRun | None = None
 
 
 @dataclass
@@ -921,17 +981,75 @@ def _demonstrated(read: Read, asked: Asked, at: Resolved, on: str, every_run: li
         if silent:
             return none(f"The runs of this project that differ in {what} alone include one that states no value for {on}, so none can be set side by side.{apart_words}")
         return none(f"No two runs of this project differ in {what} alone.{apart_words}")
-    out = _shown(read, best[1], at, on, mine, apart_words, every_run)
-    if len(keys) > 1 and out.step.standing == "no":
+    out = _shown(read, best[1], at, on, mine, apart_words, every_run, project_id)
+    if len(keys) > 1 and out.step.standing == "no" and not out.traded:
         # One input of a unit that moved nothing says nothing of its others.
         out.settled, out.step.standing = False, "unknown"
         out.step.words += f" {asked.said} has {len(keys) - 1} other input{'s' if len(keys) > 2 else ''}, and no pair here shows any of them move the value."
     return out
 
 
-def _shown(read: Read, got: Together, at: Resolved, on: str, mine: str, apart_words: str, runs: list[Sibling]) -> Shown:
+@dataclass
+class Part:
+    """One unit's part in a loop's load, and how much more heat it gives (a cooling loop) or takes (a heating one) in the second of two runs."""
+
+    unit: str
+    more: float
+
+
+def _parts_moved(one: Read, other: Read, agent: str) -> list[Part]:
+    """The parts of a loop's load that differ between two runs while the load is the same, largest first."""
+    a, b = one.loops.get(agent), other.loops.get(agent)
+    if a is None or b is None or a.cooling != b.cooling:
+        return []
+    was, now = ({u.id: -q if x.cooling else q for u, q in x.counted} for x in (a, b))
+    all_ = [Part(u, now.get(u, 0.0) - was.get(u, 0.0)) for u in was | now]
+    moved = sorted((p for p in all_ if abs(p.more) > MOVED * a.load), key=lambda p: -abs(p.more))
+    return moved if abs(b.load - a.load) <= MOVED * a.load else []
+
+
+def _traded(read: Read, one: Sibling, other: Sibling, ref: str, project_id: str) -> str:
+    """What moved behind a loop's load that held between two runs, in words: each part that moved, and for a supplier that
+    hands its own loop's heat on, what moved on that loop. Empty for any other value, and where no part moved."""
+    from .sff import FlowsheetNotFound
+
+    agent = next((a for a, x in read.loops.items() if ref == f"loop:{a}:load" or ref in {f"unit:{m.id}:utility.{a}" for m in x.makers}), None)
+    if agent is None or one.record is None or other.record is None:
+        return ""
+    try:
+        a, b = (read_record(r.record, project_id=project_id)[0] for r in (one, other))
+    except FlowsheetNotFound:
+        return ""
+    parts = _parts_moved(a, b, agent)
+    if len(parts) < 2:
+        return ""
+
+    def told(of: Any, some: list[Part]) -> str:
+        verb = "gives" if of.cooling else "takes"
+        return _listed([f"{p.unit} {verb if i == 0 else ''}{' ' if i == 0 else ''}{heat(p.more)} {'more' if p.more > 0 else 'less'}" for i, p in enumerate(some[:4])]
+                       + ([f"{len(some) - 4} more units"] if len(some) > 4 else []))
+
+    out = f"{told(read.loops[agent], parts)}."
+    for p in parts:
+        first = hands_on(a.units[p.unit], agent) if p.unit in a.units else None
+        if first is not None and first in a.loops and first in b.loops:
+            was, now = ({u.id: abs(q) for u, q in x.loops[first].drawing} for x in (a, b))
+            behind = sorted((Part(u, now.get(u, 0.0) - was.get(u, 0.0)) for u in was | now), key=lambda x: -abs(x.more))
+            if behind := [x for x in behind if abs(x.more) > MOVED * a.loops[first].load]:
+                out += f" {p.unit} passes on the heat of the {a.loops[first].name}, where {told(a.loops[first], behind)}."
+    return out
+
+
+def _shown(read: Read, got: Together, at: Resolved, on: str, mine: str, apart_words: str, runs: list[Sibling], project_id: str) -> Shown:
     """The step the pairs support, the pair that shows most said in numbers."""
     key, groups = got.key, got.groups
+    # Where two runs solved alike differ in the input, a pair that mixes the two kinds of run is no evidence beside them.
+    built = next((r for p, _, bs in groups for b in bs if b.mixed for r in (p.anchor, b.run) if r.as_built), None)
+    if any(not b.mixed for _, _, bs in groups for b in bs):
+        kept = [(p, [(b, row) for b, row in zip(bs, rows_[1:]) if not b.mixed], rows_[0]) for p, rows_, bs in groups]
+        groups = [(p, [first, *(row for _, row in some)], [b for b, _ in some]) for p, some, first in kept if some]
+    else:
+        built = None
     every = [(p, rows_, b, row) for p, rows_, bs in groups for b, row in zip(bs, rows_[1:])]
     shows, small, still = [x for x in every if x[2].shows], [x for x in every if x[2].small], [x for x in every if x[2].still]
     held_still = bool(still) and not shows and not small
@@ -943,30 +1061,37 @@ def _shown(read: Read, got: Together, at: Resolved, on: str, mine: str, apart_wo
     pair, rows_, beside, row = min(shows or small or still or every, key=lambda x: (mine not in {x[0].anchor.id, x[2].run.id}, x[2].mixed, _apart(x[1][0].setTo.value, x[3].setTo.value)))
     name, n = _param_named(read, key), len(every)
     a, b = rows_[0], row
-    if held_still:
+    traded = "" if shows or beside.mixed else _traded(read, pair.anchor, beside.run, at.ref, project_id)
+    if traded:
+        standing = "no"
+        fact = f"from {tell(a.setTo.value, a.setTo.unit)} to {tell(b.setTo.value, b.setTo.unit)} {on} stays at {tell(a.gave.value, a.gave.unit)}, and its parts move: {traded.rstrip('.')}"
+    elif held_still:
         held = sorted([a, *(r for p, _, _, r in still if p is pair)], key=lambda r: number(r.setTo.value) or 0.0)
         fact = f"at each value tried from {tell(held[0].setTo.value, held[0].setTo.unit)} to {tell(held[-1].setTo.value, held[-1].setTo.unit)}, {on} stays at {tell(a.gave.value, a.gave.unit)} to the solver's last figures"
     else:
         fact = f"at {tell(a.setTo.value, a.setTo.unit)} {on} is {tell(a.gave.value, a.gave.unit)}, and at {tell(b.setTo.value, b.setTo.unit)} it is {tell(b.gave.value, b.gave.unit)}"
-    if (shows or small) and b.change is not None:
-        fact += f", a change of {_tell_change(float(b.change.value), b.change.unit)}"  # type: ignore[arg-type]
+    if (shows or small) and not traded and b.change is not None:
+        fact += f", {_tell_change(read, at.ref, float(a.gave.value), float(b.gave.value), b.change.unit)}"  # type: ignore[arg-type]
     words = f"{'One pair' if n == 1 else f'{n} pairs'} of runs differ{'s' if n == 1 else ''} in {name} alone: {fact}."
-    if small and not shows:
+    if small and not shows and not traded:
         words += " That is less than one part in a hundred thousand, which the input or the solver's own tolerance could leave, so the effect is open."
     if beside.mixed:
-        built = pair.anchor if pair.anchor.as_built else beside.run
-        words += f" One of the two ({built.id[:8]}) set nothing, so it was read as the package built the plant, and the other was solved again."
+        first = pair.anchor if pair.anchor.as_built else beside.run
+        words += f" One of the two ({first.id[:8]}) set nothing, so it was read as the package built the plant, and the other was solved again."
         if not held_still:
             words += f" Solving again can move a value by itself, by any amount, so the pair does not show what {name} did."
-    elif any(x[2].mixed and x[2].moved > MOVED for x in every):
-        words += " A run that set nothing is read as the package built the plant, and solving again can move a value by itself, so its change is no evidence here."
+    elif built is not None or pair.instead is not None:
+        who = "This run" if pair.instead is not None or built is not None and built.id == mine else f"Run {built.id[:8]}"  # type: ignore[union-attr]
+        words += f" {who} set nothing, so it was read as the package built the plant. Solving again can move a value by itself, so {'it' if who != 'This run' else 'this run'} stands in no pair here."
+        if pair.instead is not None:
+            words += f" Run {pair.instead.id[:8]} holds the same inputs and was solved again."
     if n > MAX_PAIRS:
         words += f" {MAX_PAIRS} of them are listed."
     if got.unread:
         words += f" {got.unread} more pair{'s were' if got.unread != 1 else ' was'} not read" + (", so a move among those is open." if not shows else ".")
     if got.silent:
         words += f" {got.silent} more run{'s' if got.silent != 1 else ''} state{'s' if got.silent == 1 else ''} no value for {on}."
-    own = mine in {pair.anchor.id, *(r.id for r in pair.others)}
+    own = pair.instead is not None or mine in {pair.anchor.id, *(r.id for r in pair.others)}
     if not own:
         here = next((r for r in runs if r.id == mine), None)
         unlike = [k for k in read.params if here is not None and k != key and _mark(_held_at(read, here, k)[0]) != _mark(_held_at(read, pair.anchor, k)[0])]
@@ -976,7 +1101,8 @@ def _shown(read: Read, got: Together, at: Resolved, on: str, mine: str, apart_wo
         words += f" In the {'pair' if len(here_too) == 1 else f'{len(here_too)} pairs'} set beside this run, {on} held still, so the effect at this run's own settings is open."
     step = InfluenceStep(kind="demonstrated", standing=standing, words=f"{words.strip()}{apart_words}", runs=_listing(groups, beside),  # type: ignore[arg-type]
                          refs=[x for x in (_param_ref(read, key), at.ref) if x])
-    return Shown(step, key, _up(fact) + "." if standing != "unknown" else None, own, open=split or bool(small) and not shows)
+    return Shown(step, key, _up(fact) + "." if standing != "unknown" else None, own, open=split or bool(small) and not shows and not traded, traded=bool(traded),
+                 alone=(b if pair.anchor.as_built else a) if beside.mixed else None)
 
 
 # ── a value that is an input itself ─────────────────────────────────────
@@ -1025,15 +1151,13 @@ def _held(read: Read, at: Resolved, runs: list[Sibling], project_id: str) -> tup
 # ── the answer ──────────────────────────────────────────────────────────
 
 
-def _nearest_input(read: Read, nodes: set[str]) -> str | None:
-    """The input of the run nearest behind a result: one on its unit, else one on the units upstream."""
-    if not read.params:
-        return None
-    by_unit: dict[str, str] = {}
+def _nearest_inputs(read: Read, nodes: set[str]) -> list[str]:
+    """The inputs of the run nearest behind a result: those on its unit, else those on the nearest unit upstream."""
+    by_unit: dict[str, list[str]] = {}
     for k in read.params:
         node = _param_node(read, k)
         if node and read.settable(k) and not k.endswith(".price"):  # a price stands behind no flow and no state
-            by_unit.setdefault(node, k)
+            by_unit.setdefault(node, []).append(k)
     graph, seen, todo = _Graph(read), set(nodes), deque(sorted(nodes))
     while todo:
         at = todo.popleft()
@@ -1043,7 +1167,7 @@ def _nearest_input(read: Read, nodes: set[str]) -> str | None:
             if n not in seen:
                 seen.add(n)
                 todo.append(n)
-    return None
+    return []
 
 
 ALONE = "A run that sets nothing is read as the package built the plant, and two runs that each set a value are both solved again, so those compare cleanly."
@@ -1056,6 +1180,9 @@ def _missing(read: Read, asked: Asked, on: str, tie: Tie, shown: Shown, built: b
     if not read.sheet.runnable:
         return f"A second run of this plant with {asked.said} changed alone. {read.sheet.notRunnable or ''}".strip()
     keys = [k for k in asked.params if read.settable(k)]
+    if shown.alone is not None and shown.key:
+        tried = tell(shown.alone.setTo.value, shown.alone.setTo.unit)
+        return f"One more run that sets {_param_named(read, shown.key)}, and nothing else, to a value other than {tried}, to stand beside run {shown.alone.runId[:8]}. {ALONE}"
     if shown.open and shown.key:
         return f"Two runs with {_param_named(read, shown.key)} further apart, each with this run's other inputs."
     if keys and not asked.whole:
@@ -1067,11 +1194,13 @@ def _missing(read: Read, asked: Asked, on: str, tie: Tie, shown: Shown, built: b
                 f"A run with one input of {asked.said} changed alone, set beside this one: {first}, for one.")
     # A chemical may stand in many streams, and the one the trace names is the one that counts.
     met = find(read, tie.hit).target if asked.component and tie.hit else None
-    near = _nearest_input(read, {met} if met else asked.nodes) if asked.nodes else None
-    if near is not None:
-        name = _param_named(read, near)
-        if _paired(read, runs, near, read.run.id)[0]:
-            return f"The effect of {name}, the nearest input behind it, on {on}. Runs of this project already change that input alone: ask whether it mattered to see what they show."
+    near = _nearest_inputs(read, {met} if met else asked.nodes) if asked.nodes else []
+    if near:
+        name = _param_named(read, near[0])
+        if tried := [k for k in near if _paired(read, runs, k, read.run.id)[0]]:
+            many = len(tried) > 1
+            return (f"The effect of {_listed([_param_named(read, k) for k in tried])}, {'inputs' if many else 'the nearest input' if tried == near[:1] else 'an input'} behind it, on {on}. "
+                    f"Runs of this project already change {'each of those inputs' if many else 'that input'} alone: ask whether {'one' if many else 'it'} mattered to see what they show.")
         return (f"Two runs that set an input behind it to two values, and nothing else: {name}, the nearest, for one. {ALONE}" if built else
                 f"A run with an input behind it changed alone, set beside this one: {name}, the nearest, for one.")
     return f"A relation in the record that carries {asked.said} to {on}, or a run that changes it alone."
@@ -1082,6 +1211,9 @@ def _verdict(steps: list[InfluenceStep], pairs: Shown, tie: Tie, on: str) -> Inf
     standing: InfluenceStanding
     if tie.itself:
         standing, title, words = "used" if used.standing == "yes" else "connected", "This is the value itself", used.words
+    elif pairs.traded:
+        standing = "used" if used.standing == "yes" else "connected" if linked.standing == "yes" else "unknown"
+        title, words = f"It moved the parts of {on}, and the total held", shown.words
     elif shown.standing == "yes":
         standing, title, words = "demonstrated", f"Yes: {on} moved with it", shown.words
     elif shown.standing == "no" and used.standing != "yes" and pairs.settled:
@@ -1099,7 +1231,7 @@ def _verdict(steps: list[InfluenceStep], pairs: Shown, tie: Tie, on: str) -> Inf
 
 def _last(steps: list[InfluenceStep], shown: Shown, on: str, at: Resolved) -> str:
     linked, used, _ = steps
-    if shown.fact and (used.standing != "yes" or shown.step.standing == "yes"):
+    if shown.fact and (used.standing != "yes" or shown.step.standing == "yes" or shown.traded):
         return shown.fact
     if used.standing != "unknown":
         return used.words
@@ -1147,7 +1279,7 @@ def influenced(record_id: str, of: str, on: str, *, project_id: str) -> Influenc
     steps = [linked, used, shown.step]
     verdict = _verdict(steps, shown, tie, said_on)
     return Influence(of=asked.end, on=value, verdict=verdict, steps=steps, lastVerified=_last(steps, shown, said_on, at),
-                     missing=None if verdict.standing in ("demonstrated", "excluded") else _missing(held, asked, said_on, tie, shown, built, runs))
+                     missing=None if verdict.standing in ("demonstrated", "excluded") or shown.traded else _missing(held, asked, said_on, tie, shown, built, runs))
 
 
 def _absent(read: Read, asked: Asked, on: str, value: InfluenceEnd) -> Influence:

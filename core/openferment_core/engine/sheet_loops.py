@@ -22,16 +22,23 @@ exchanger network saves stands in the list too, its duty taken off the load and
 with no share, for the units' own duties are written as they were before it. Each number
 has a ref (`loop:<agent>:load`, `flow`, `supply`, `return`, `flow.<unit>`) and
 a trace like any other value of the sheet.
+
+A supplier may take up the heat of its own loop and give all of it to another,
+as a chilled water package gives its loop's heat to the cooling water. A unit
+on the first loop then has its heat on the second as well (`loops_reached`).
+A steam mixer puts its steam into the process, so no steam comes back from it
+(`LoopUser.returns`).
 """
 from __future__ import annotations
 
 import math
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from ..models import LoopUser, ProbeLoop, ShareOf, SheetValue, TraceGap, TraceShare, UtilityLoop
 from .sheet import Read, Stream, Unit, _dict, _list, _near, _split, _stated, find, humanised, number, same_unit
-from .sheet_trace import CLOSES, OWN, Draft, Op, Relation, _heat_op, _largest, _op, _sum_text, fmt, off, said, share as percent
+from .sheet_trace import CLOSES, OWN, Draft, Op, Relation, _heat_op, _largest, _op, _sum_text, fmt, hands_on, off, said, share as percent
 
 KJ_PER_HR_IN_MW = 3.6e6
 PIPES = "The file writes utilities as duties on units and draws no pipes for them."
@@ -161,6 +168,47 @@ def less(loop: Loop) -> str:
 
 
 # ── who is on a loop ────────────────────────────────────────────────────
+
+
+# One step from a loop to the next: the loop a unit stands on, the supplier that gives all its heat on, and the loop it gives it to.
+Step = tuple["Loop", Unit, "Loop"]
+
+
+def loops_reached(read: Read, unit: str) -> dict[str, list[Step]]:
+    """Every loop the heat of a unit is part of, with the steps that lead there: none for a loop it stands on, and one for
+    each supplier that gives its own loop's heat on to another."""
+    out: dict[str, list[Step]] = {x.agent: [] for x in read.loops.values() if unit in x.members - x.left_out}
+    todo = deque(x for x in read.loops.values() if unit in {u.id for u, _ in x.drawing})
+    while todo:
+        first = todo.popleft()
+        if len(first.makers) != 1:
+            continue
+        maker = first.makers[0]
+        for second in read.loops.values():
+            if second.agent not in out and hands_on(maker, second.agent) == first.agent and maker.id in {u.id for u, _ in second.drawing}:
+                out[second.agent] = [*out[first.agent], (first, maker, second)]
+                todo.append(second)
+    return out
+
+
+def handed_words(unit: str, steps: list[Step]) -> str:
+    """How a unit's heat reaches a loop it does not stand on, step by step."""
+    out = f"{role_of(steps[0][0], unit)}."
+    for first, maker, second in steps:
+        q = abs(maker.heat[second.agent])
+        part = f", {percent(q / second.load)} of that loop's load" if second.load else ""
+        out += (f" {maker.id} supplies the {first.name} and gives all the heat it takes up, {heat(q)}, to the {second.name}{part}." if second.cooling else
+                f" {maker.id} supplies the {first.name} and takes all the heat it gives, {heat(q)}, from the {second.name}{part}.")
+    return out
+
+
+def takes_in(read: Read, agent: str, u: Unit) -> str | None:
+    """The stream by which a unit puts the agent itself into the process: the steam port of BioSTEAM's SteamMixer
+    (units/mixing.py), the one inlet the file writes as the agent alone, in its phase, from no unit."""
+    if not read.biosteam or u.cls != "SteamMixer":
+        return None
+    found = [k for k in u.ins if read.streams[k].source is None and _of_agent(read, agent, read.streams[k])]
+    return found[0] if len(found) == 1 else None
 
 
 def left_out_of(users: list[Unit]) -> list[list[Unit]]:
@@ -304,7 +352,7 @@ def _shown(read: Read, loop: Loop, put: Callable[..., SheetValue]) -> UtilityLoo
         counted = u.id not in loop.left_out
         users.append(LoopUser(
             unitId=u.id, duty=duties[u.id], share=abs(q) / loop.load if counted and loop.load and loop.agent not in u.saves and u.id not in loop.against else None, counted=counted, saves=loop.agent in u.saves,
-            words=_user_words(read, loop, u),
+            returns=takes_in(read, loop.agent, u) is None, words=_user_words(read, loop, u),
             flow=put(f"{ref}:flow.{u.id}", f"Flow through {u.id}", loop.flows[u.id], flow.unit, "utility",
                      _by_mass(read, loop, loop.flows[u.id], flow.unit)) if flow is not None and u.id in loop.flows else None))
     closes = loop.total is not None and bool(loop.counted) and off(loop.load, abs(loop.total)) <= CLOSES
@@ -353,9 +401,11 @@ def _user_words(read: Read, loop: Loop, u: Unit) -> str | None:
         return f"Heat integration in {u.id} saves this much {loop.name}: its exchangers pass heat between the plant's own streams. It is taken off the load."
     if u.id in loop.against:
         return f"{u.id} {'takes heat from' if loop.cooling else 'gives heat to'} the {loop.name}, the other way round from the units that use it. This is taken off the load."
-    passed = [a for a in u.supplies if len(u.heat) == 2 and a in u.heat and off(-u.heat[a], u.heat[loop.agent]) <= CLOSES]
-    if passed:
-        return f"{u.id} passes on the heat of the {humanised(passed[0]).lower()} it supplies."
+    if passed := hands_on(u, loop.agent):
+        return f"{u.id} passes on the heat of the {humanised(passed).lower()} it supplies."
+    if key := takes_in(read, loop.agent, u):
+        flow = read.streams[key].q.get("massFlow")
+        return (f"{u.id} mixes this {loop.name} into the process by {_name(read, key)}{f', {said(*flow)}' if flow else ''}. It leaves with the process stream, and none comes back to the supplier.")
     return None
 
 
@@ -590,12 +640,24 @@ def role_of(loop: Loop, unit: str) -> str:
     return f"{unit} {'gives' if q < 0 else 'takes'} {heat(q)} {'to' if q < 0 else 'from'} the {loop.name}{part}"
 
 
+def _loop_beyond(read: Read, a: str, b: str) -> ProbeLoop | None:
+    """The loop the heat of two units meets in, where a supplier hands the heat of its own loop on to it."""
+    ways = [(u, loops_reached(read, u)) for u in (a, b)]
+    met = [x for x in read.loops.values() if all(x.agent in way for _, way in ways)]
+    if not met:
+        return None
+    loop = min(met, key=lambda x: sum(len(way[x.agent]) for _, way in ways))
+    said_so = " ".join(handed_words(u, way[loop.agent]) if way[loop.agent] else f"{role_of(loop, u)}." for u, way in ways)
+    return ProbeLoop(id=loop.agent, label=loop.shown.label if loop.shown else loop.name, words=f"{said_so} {PIPES}")
+
+
 def common_loop(read: Read, a: str, b: str) -> ProbeLoop | None:
     """The loop two units both stand on; when they share two, one whose total
-    counts both, and then the one that carries most of their heat."""
+    counts both, and then the one that carries most of their heat. Where they
+    share none, the one their heat meets in."""
     both = [x for x in read.loops.values() if a in x.members and b in x.members]
     if not both:
-        return None
+        return _loop_beyond(read, a, b)
 
     def carried(loop: Loop) -> float:
         return math.fsum(abs(q) for u, q in loop.users if u.id in (a, b))

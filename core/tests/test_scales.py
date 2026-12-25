@@ -353,6 +353,46 @@ def test_the_fence_adds_up_what_the_file_lets_in_and_out(record):
     assert closure.closes is (abs(closure.massIn - closure.massOut) <= 1e-3 * closure.massIn)
 
 
+def watered(*fed: float) -> dict:
+    """built() with BioSTEAM's water centre: `fed` are three feeds of water alone, and the centre's loose outlet is written
+    as the sum of the first two, beside one more water feed of its own and what it gives off."""
+    doc = built()
+
+    def water(sid, source, sink, mass, of="Water"):
+        return {"id": sid, "source_unit_id": source, "sink_unit_id": sink, "stream_properties": {
+            "total_mass_flow": mass, "phases": {"l": {"composition": [{"component_name": of, "mass_fraction": 1.0}]}}}}
+
+    doc["units"].append({"id": "PW", "unit_type": "Water centre", "design_simulation_method": "ProcessWaterCenter on x"})
+    doc["streams"] += [*(water(f"water-{i}", "None", sink, q) for i, (sink, q) in enumerate(zip(("D1", "D2", "T1"), fed))),
+                       water("centre-in", "None", "PW", 9.0), water("centre-out", "PW", "None", fed[0] + fed[1]), water("excess", "PW", "None", 9.0)]
+    return doc
+
+
+def test_water_the_centre_sends_to_the_plants_own_feeds_crosses_no_fence(toolkit):  # noqa: F811
+    bare = stops(ask(kept(built())))["fence"].data
+    fence = stops(ask(kept(watered(20.0, 12.5, 4.0))))["fence"]
+    held = fence.data
+    assert [(r.label, r.mass) for r in held.within] == [("centre-out", 32.5)]
+    assert "water-0 and water-1, whose flows add up to it" in held.within[0].words and "once as leaving and once as entering" in held.within[0].words
+    assert {r.label for r in held.feeds} - {r.label for r in bare.feeds} == {"water-2", "centre-in"}
+    assert {r.label for r in held.wastes} - {r.label for r in bare.wastes} == {"excess"}
+    assert held.closure.massIn == pytest.approx(bare.closure.massIn + 4.0 + 9.0) and held.closure.massOut == pytest.approx(bare.closure.massOut + 9.0)
+    assert next(f.value for f in fence.facts if f.label == "Water that goes round inside") == "32.5 kg/hr"
+    assert sum(r.share for r in held.feeds) == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("fed", [(20.0, 12.5, 12.5), (20.0, 12.5, 32.5)], ids=["one feed as large as another", "one feed as large as two"])
+def test_water_that_two_sets_of_feeds_could_be_stands_on_the_fence_as_the_file_writes_it(toolkit, fed):  # noqa: F811
+    held = stops(ask(kept(watered(*fed))))["fence"].data
+    assert not held.within and {"water-0", "water-1", "water-2"} <= {r.label for r in held.feeds} and "centre-out" in {r.label for r in held.wastes}
+
+
+def test_water_from_another_simulators_unit_is_no_centre(toolkit):  # noqa: F811
+    doc = watered(20.0, 12.5, 4.0)
+    doc["metadata"]["process_simulator"] = {"name": "Another simulator", "version": "1"}
+    assert not stops(ask(kept(doc)))["fence"].data.within
+
+
 def test_a_fence_that_does_not_close_names_the_unit_the_difference_stands_at(toolkit):  # noqa: F811
     doc = built()
     doc["streams"] = [s for s in doc["streams"] if s["id"] != "lost"]

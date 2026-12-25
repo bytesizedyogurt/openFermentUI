@@ -137,7 +137,7 @@ export const contextOf = (stop: ScaleStop): ContextRecord | null => (stop.data a
 export function crossingOf(stop: ScaleStop, picked: string | null): { ref: string; words: string; crossing: FenceStream | FenceUtility } | null {
   if (stop.view !== 'fence' || !picked) return null;
   const d = stop.data as FenceData;
-  const st = [...d.feeds, ...d.products, ...d.wastes].find((x) => x.ref === picked);
+  const st = [...d.feeds, ...d.products, ...d.wastes, ...d.within].find((x) => x.ref === picked);
   if (st) return { ref: st.ref, words: st.label, crossing: st };
   const u = d.utilities.find((x) => x.key === picked);
   return u ? { ref: u.refs[0] ?? '', words: u.label, crossing: u } : null;

@@ -6,7 +6,7 @@ import { cx } from '@/components/ui';
 import { loopOf, streamName, streamRef, targetOf, unitRef, type FlowsheetSheet, type ProbeResult } from '@/lib/sheet';
 import { askHere } from './asking';
 import { Actions, Reading, Section, Tag } from './bits';
-import { inUnits } from './format';
+import { inUnits, unsaid } from './format';
 import { outside, streamByKey, wholeFor } from './graph';
 import { TITLE } from './Head';
 import { named, owned, resultOn } from './held';
@@ -142,11 +142,15 @@ function Answer({ r, sheet, swap }: { r: ProbeResult; sheet: FlowsheetSheet; swa
   const next = r.followUps.filter((f) => f.id !== 'reverse');
   const [a, b] = [named(sheet, r.a.ref), named(sheet, r.b.ref)];
   const loop = loopOf(sheet, r.loop?.id);
+  const lead = inUnits(r.words, s.units);
+  // What the paragraph above says is read once, there.
+  const more = r.loop ? unsaid(inUnits(r.loop.words, s.units), lead) : '';
+  const supply = loop?.supplier ? `${unitRef(loop.supplier)}:utility.${loop.id}` : null;
   return (
     <>
       <h2 className={cx(TITLE, 'mt-3')}>{r.title}</h2>
       <p className="mt-1.5 text-[13.5px] leading-[20px]" aria-live="polite">
-        {r.words}
+        {lead}
       </p>
       <div className="mt-3">
         <Actions
@@ -165,7 +169,7 @@ function Answer({ r, sheet, swap }: { r: ProbeResult; sheet: FlowsheetSheet; swa
       {r.loop && loop && (
         <div className="mt-4 rounded-lg border border-line p-3" data-testid="probe-loop">
           <div className="of-label">{r.loop.label}</div>
-          <p className="mt-0.5 text-[13px] leading-[19px]">{r.loop.words}</p>
+          {more && <p className="mt-0.5 text-[13px] leading-[19px]">{more}</p>}
           <button type="button" className="btn btn-sm mt-2" onClick={() => openLoop(loop, targetOf(r.a.ref))} data-testid="probe-open-loop">
             Open the {r.loop.label.charAt(0).toLowerCase() + r.loop.label.slice(1)}
           </button>
@@ -242,7 +246,7 @@ function Answer({ r, sheet, swap }: { r: ProbeResult; sheet: FlowsheetSheet; swa
                     <span className="font-medium">{x.label}</span>
                     {x.value !== null && <Reading v={x} />}
                   </div>
-                  <div className="text-ink-soft">{inUnits(x.words, s.units)}</div>
+                  {x.ref !== supply && <div className="text-ink-soft">{inUnits(x.words, s.units)}</div>}
                 </li>
               ))}
             </ul>

@@ -205,6 +205,11 @@ export function inUnits(text: string, units: Units, alone = false): string {
   return (only ? amount(only[1], 'K') : said).replace(/(^|[\s(])-(?=\d)/g, '$1−').replace(/(\d) %/g, '$1\u00a0%').replace(/kJ\/kg\/K/g, 'kJ/(kg·K)');
 }
 
+/** The sentences of a text of the service's. */
+export const sentences = (text: string): string[] => text.split(/(?<=[.!?])\s+(?=\S)/);
+/** What a text adds to what stands beside it: its sentences that none of the others says already. */
+export const unsaid = (text: string, ...said: string[]): string => sentences(text).filter((x) => !said.some((t) => t.toLowerCase().includes(x.toLowerCase()))).join(' ');
+
 /** What one of a heat or mass flow's display units is worth in the record's own, kJ/h and kg/h. */
 const WORTH: Record<string, number> = { MW: 1000 * HOUR, kW: HOUR, 't/h': 1000, 'kg/h': 1 };
 

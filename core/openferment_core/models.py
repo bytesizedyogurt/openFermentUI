@@ -4535,7 +4535,8 @@ class LoopUser(BaseModel):
     gives the loop's flow back. A unit that `saves` passes heat between the
     plant's own streams: its duty is taken off the load, and it has no
     share and no flow. So does one whose duty runs the other way from the
-    loop's other users, its `words` saying so."""
+    loop's other users, its `words` saying so. A unit that puts the agent
+    itself into the process sends none back (`returns` false)."""
 
     unitId: str
     duty: SheetValue
@@ -4543,6 +4544,7 @@ class LoopUser(BaseModel):
     flow: SheetValue | None = None
     counted: bool = True
     saves: bool = False
+    returns: bool = True
     words: str | None = None
 
 
@@ -5084,6 +5086,8 @@ class FenceData(BaseModel):
     feeds: list[FenceStream] = Field(default_factory=list)
     products: list[FenceStream] = Field(default_factory=list)
     wastes: list[FenceStream] = Field(default_factory=list)
+    # What the site's water centre sends out to feeds of the plant with no stream drawn between them; it crosses no fence.
+    within: list[FenceStream] = Field(default_factory=list)
     utilities: list[FenceUtility] = Field(default_factory=list)
     closure: FenceClosure | None = None
     # The streams the file draws across the fence with no flow.

@@ -160,7 +160,7 @@ draws no pipe, so each number is read from those duties and from the supplier's 
 |---|---|
 | `id`, `label`, `kind` | the agent, its name, `cooling` or `heating` |
 | `supplier`, `supplierWords` | the one unit that supplies it (null when the file names none, or several), and what the file writes on it |
-| `users` | largest first, each with its `duty`, its `share` of the counted load, its `flow`, `counted`, `saves` and `words` |
+| `users` | largest first, each with its `duty`, its `share` of the counted load, its `flow`, `counted`, `saves`, `returns` and `words` |
 | `load` | the duties of the counted users in kJ/hr, added up, less what a heat exchanger network saves; `closes` says whether that gives back the total written on the supplier to one part in a thousand |
 | `supply` | the temperature the file states for the agent |
 | `return` | the temperature of the stream the supplier drains from the returned agent (a tower's blowdown) |
@@ -172,6 +172,15 @@ flow the file states on the supplier to one part in a thousand; else `limits` sa
 misses or which statement is lacking. With no enthalpies to check it, a `return` is given alone and
 its trace is `recorded`. A user the supplier's total leaves out stays in the list with `counted`
 false, no share and no flow. Each value of a loop has a trace like any other.
+
+A supplier may use a second agent to give away the heat of the one it supplies, as a chilled water
+package gives its loop's heat to the cooling water. Where its two duties cancel to one part in a
+thousand and it writes no third, the heat of a unit on the first loop is on the second as well: the
+probe says by which supplier, and a trace of the second loop's load reads through to that unit.
+
+BioSTEAM's `SteamMixer` puts its steam into the process. Such a user has `returns` false, and its
+duty's trace gives back what the package writes there: the enthalpy of the steam and of the process
+water it takes in, over the share of the agent's heat that reaches the process.
 
 A `HeatExchangerNetwork` passes heat between the plant's own streams. BioSTEAM writes on it the new
 demand less the units' own, so what it saves stands under a turned sign: that user `saves`, its duty
@@ -224,8 +233,10 @@ relate. A value stands on its unit or stream.
 | `same` | both stand on one thing |
 
 `loop` names the heating or cooling loop two units both stand on, `{id, label, words}`, whatever else
-relates them. A loop is an end too: beside a unit on it the answer is `shared`, beside another loop
-the units that stand on both, and beside anything else the streams to the nearest unit on it.
+relates them; where they stand on none together, the one their heat meets in because a supplier hands
+its own loop's heat on. A loop is an end too: beside a unit on it, or one whose heat reaches it that
+way, the answer is `shared`, beside another loop the units that stand on both, and beside anything else
+the streams to the nearest unit on it.
 
 Utilities are duties on units in an SFF file, and `limits` says that their pipes are not drawn. Nearly
 every unit of a plant draws electricity, so it is listed in `shared` and is no relation by itself. Two
@@ -264,7 +275,8 @@ answered alike.
 
 Streams and loops carry material and heat. A price, a cost or a term of the cash flow is tied to a flow
 or a duty by a trace or a pair of runs alone. A unit the supplier's total leaves out of a loop is tied to
-nothing by it: the file does not say what supplies that unit.
+nothing by it: the file does not say what supplies that unit. One whose heat reaches the loop through a
+supplier of another loop is tied to it, and the words give each step.
 
 A value that is an input itself is held, and `used` is `no` for what stands upstream, when the run set
 it, or when a run solved again left it alone and reads the package's own value. A unit may work such a
@@ -285,8 +297,19 @@ change the input together with others are left out and counted in the words.
 
 A run that set nothing is read as the package built the plant, and any other is solved again. Solving
 again moves recycles and the duties on them by itself, by any amount, so a pair that mixes the two shows
-no effect however far the value moved. Its rows are listed, and `missing` asks for two runs that each set
-the input.
+no effect however far the value moved. Where two runs solved again differ in the input, they are the
+evidence, and the words say that the run read as built stands in no pair. Where none do, the mixed pair is
+listed, and `missing` asks for one more run beside the one that was solved again. One run stands for each
+value of the input: one solved again before one read as built, then the one that set it and the fewest
+others.
+
+A loop's load can hold while its parts move against each other. The step is then `no`, for the load came
+back the same, and the words give each part that moved, with what moved behind a supplier that hands its
+own loop's heat on; the verdict stays `used`, and nothing is missing.
+
+A size of a unit's design (a height, a wall, an area) is worked out by BioSTEAM once the streams are
+solved, so no stream carries it on: `connected` is `no` beside a duty or a flow. Beside a cost it is
+`unknown`, since the file does not say which sizes each cost rests on.
 
 `verdict.standing` is one of five:
 
@@ -373,6 +396,13 @@ bought, sold, made and used, a use of zero included; the streams drawn with no f
 `closure`, the mass in against the mass out, added up by code. Where the two differ by more than one part
 in a thousand, `closure` names the unit most of the difference stands at. A product is a stream the file
 lists as one or gives a price above zero.
+
+`within` holds water that goes round inside. BioSTEAM's `ProcessWaterCenter` writes each water it sends
+out as the sum of the plant's own water feeds and draws no stream from the one to the others, so a file
+shows that water once as leaving and once as entering. An outlet of the centre stands in `within` when one
+set of the plant's feeds of water alone, and one only, adds up to it to one part in a thousand million; it
+and those feeds then cross no fence and stand in neither total. Where two sets could be it, the file's own
+picture stays.
 
 ### General references
 

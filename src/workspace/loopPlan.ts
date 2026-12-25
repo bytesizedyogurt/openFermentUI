@@ -1,7 +1,8 @@
 // One utility loop as a drawing: its supplier at the left, a supply header along the foot, a riser at the left of every
 // column of users, a riser at their right that takes the agent back, and a return header over the top. Set out so, no
 // line crosses another. The file writes a duty on each unit and holds no pipe, so every line here stands for a value:
-// the headers for the loop's supply and return, a branch for what one unit draws.
+// the headers for the loop's supply and return, a branch for what one unit draws. A unit that puts the agent into the
+// process, as a steam mixer does, has a branch in and none back.
 //
 // A seat comes from what a unit is: the units the lines run to first, then the ones outside the total, each group in
 // the order of area and tag. No load enters it, and a comparison seats the units of both its runs. So a unit and both
@@ -64,8 +65,12 @@ interface Seen {
   unit: SheetUnit;
   symbol: { w: number; h: number; mid: number; k: number };
   lines: string[];
-  /** Why no line runs to it, under its name; empty where one does. */
+  /** Under its name: why no line runs to it, or that none runs back. */
   words: string[];
+  /** No line runs to it. */
+  apart: boolean;
+  /** The agent comes back from it. */
+  returns: boolean;
 }
 interface Seat {
   id: string;
@@ -87,14 +92,16 @@ function seatsOf(sheet: FlowsheetSheet, beside: FlowsheetSheet | null, id: strin
       const unit = r.units.get(uid) ?? any;
       const user = r.loop?.users.find((u) => u.unitId === uid);
       const why = user ? (piped(user) ? null : user.saves ? 'Its exchangers lower the load' : `Outside ${r.loop!.supplier ?? 'the supplier'}’s total`) : r.units.has(uid) ? `No ${agent} in this run` : 'Not in this run';
+      const returns = !user || user.returns;
+      const words = why ?? (returns ? null : `No ${agent} returns`);
       const { w, h } = EQUIPMENT[unit.symbol];
-      return { unit, symbol: { w, h, mid: mid(unit.symbol), k: Math.min(SEAT.w / w, SEAT.h / h, 1.35) }, lines: wrap(unit.type, LINE, 3), words: why ? wrap(why, LINE) : [] };
+      return { unit, symbol: { w, h, mid: mid(unit.symbol), k: Math.min(SEAT.w / w, SEAT.h / h, 1.35) }, lines: wrap(unit.type, LINE, 3), words: words ? wrap(words, LINE) : [], apart: !!why, returns };
     });
     return [{ id: uid, user: runs[0].loop?.users.find((u) => u.unitId === uid) ?? null, here: seen[0], absent: !runs[0].units.has(uid), runs: seen }];
   };
   const by = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
   const area = (s: Seat) => s.runs.map((r) => r.unit.area ?? '~').sort(by)[0];
-  const last = (s: Seat) => Number(s.runs.every((r) => r.words.length > 0));
+  const last = (s: Seat) => Number(s.runs.every((r) => r.apart));
   return [...new Set(runs.flatMap((r) => r.loop?.users.map((u) => u.unitId) ?? []))].flatMap(seat).sort((a, b) => last(a) - last(b) || by(area(a), area(b)) || by(a.id, b.id));
 }
 
@@ -124,7 +131,7 @@ function setOut(sheet: FlowsheetSheet, beside: FlowsheetSheet | null, id: string
   const over = 42 * t + 4;
   const top = 20 * t + 6;
   const above = (s: Seat) => Math.max(...s.runs.map((r) => r.symbol.mid * r.symbol.k)) + over;
-  const below = (s: Seat) => Math.max(...s.runs.map((r) => (r.symbol.h - r.symbol.mid) * r.symbol.k + foots(r.lines.length + r.words.length) + (r.words.length ? 10 : 0)));
+  const below = (s: Seat) => Math.max(...s.runs.map((r) => (r.symbol.h - r.symbol.mid) * r.symbol.k + foots(r.lines.length + r.words.length) + (r.apart ? 10 : 0)));
   const max = (row: Seat[], of: (s: Seat) => number) => Math.max(0, ...row.map(of));
 
   // ── the grid that shows largest ──
@@ -175,12 +182,12 @@ function setOut(sheet: FlowsheetSheet, beside: FlowsheetSheet | null, id: string
   const place = new Map<Seat, { c: number; r: number; body: Box }>();
   rows.forEach((row, r) =>
     row.forEach((s, c) => {
-      const { unit, symbol, lines, words } = s.here;
+      const { unit, symbol, lines, words, apart } = s.here;
       const [bw, bh] = [symbol.w * symbol.k, symbol.h * symbol.k];
       const body: Box = { x: up(c) + IN + (SEAT.w - bw) / 2, y: level[r] - symbol.mid * symbol.k, w: bw, h: bh };
       place.set(s, { c, r, body });
       const [head, tail] = [above(s) - 2, below(s) - 2];
-      stand(unit, { x: up(c) + 10, y: level[r] - head, w: down(c) - up(c) - 20, h: head + tail }, body, symbol.k, lines, { loop: id, role: 'user', words, counted: !words.length, ...(s.absent ? { absent: true } : {}) });
+      stand(unit, { x: up(c) + 10, y: level[r] - head, w: down(c) - up(c) - 20, h: head + tail }, body, symbol.k, lines, { loop: id, role: 'user', words, counted: !apart, ...(s.absent ? { absent: true } : {}) });
     }),
   );
 
@@ -188,7 +195,8 @@ function setOut(sheet: FlowsheetSheet, beside: FlowsheetSheet | null, id: string
   // A header is cut where a branch leaves or joins it, and a branch bends out of it there. So a branch runs between two
   // points of its own seat, and nothing another unit does moves either.
   const pipes: PlanPipe[] = [];
-  const on = seats.filter((s) => !s.here.words.length);
+  const on = seats.filter((s) => !s.here.apart);
+  const back = (users: Seat[]) => users.filter((s) => s.here.returns);
   const lay = (name: string, side: LoopLine['side'], users: Seat[], points: Pt[], to: { from?: string; to?: string } = {}, branch?: LoopLine['branch']) => {
     // A run that carries one unit's agent is that unit's own; one that carries more is the header's.
     const one = users.length === 1 && (branch || on.length > 1) ? users[0].user : null;
@@ -216,11 +224,12 @@ function setOut(sheet: FlowsheetSheet, beside: FlowsheetSheet | null, id: string
       lay(`branch:supply:${s.id}`, 'supply', [s], [riser, { x: up(c), y }, { x: left, y }], { to: node }, { unit: s.id, riser, port: { x: left, y } });
       from = [riser];
       const join = { x: down(c), y: y - TAP };
-      lay(`branch:return:${s.id}`, 'return', [s], [{ x: right, y }, { x: down(c), y }, join], { from: node }, { unit: s.id, riser: join, port: { x: right, y } });
-      const next = mine[n + 1];
-      lay(`line:return:${c}:${r}`, 'return', mine.slice(0, n + 1), next ? [join, { x: down(c), y: at(next).y - TAP }] : [join, { x: down(c), y: top }, { x: down(c) - TAP, y: top }]);
+      if (s.here.returns) lay(`branch:return:${s.id}`, 'return', [s], [{ x: right, y }, { x: down(c), y }, join], { from: node }, { unit: s.id, riser: join, port: { x: right, y } });
+      const [so, next] = [back(mine.slice(0, n + 1)), mine[n + 1]];
+      if (so.length) lay(`line:return:${c}:${r}`, 'return', so, next ? [join, { x: down(c), y: at(next).y - TAP }] : [join, { x: down(c), y: top }, { x: down(c) - TAP, y: top }]);
     });
-    lay(`line:return:${c}`, 'return', after(c), [{ x: down(c) - TAP, y: top }, ...(i === 0 ? [{ x: drop.x, y: top }, drop] : [{ x: down(used[i - 1]) - TAP, y: top }])], { to: i === 0 ? home : '' });
+    const rest = back(after(c));
+    if (rest.length) lay(`line:return:${c}`, 'return', rest, [{ x: down(c) - TAP, y: top }, ...(i === 0 ? [{ x: drop.x, y: top }, drop] : [{ x: down(used[i - 1]) - TAP, y: top }])], { to: i === 0 ? home : '' });
   });
 
   const scene: LoopScene = {

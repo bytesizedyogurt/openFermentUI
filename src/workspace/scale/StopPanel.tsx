@@ -142,6 +142,7 @@ function Crossing({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
     { title: 'Feeds', rows: d.feeds.map(stream) },
     { title: 'Products', rows: d.products.map(stream) },
     { title: 'Wastes and vents', rows: d.wastes.map(stream) },
+    { title: 'Water that goes round inside', rows: d.within.map(stream) },
   ].filter((g) => g.rows.length);
   return (
     <>

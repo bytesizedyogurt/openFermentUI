@@ -5327,6 +5327,13 @@
             },
             "title": "Wastes",
             "type": "array"
+          },
+          "within": {
+            "items": {
+              "$ref": "#/components/schemas/FenceStream"
+            },
+            "title": "Within",
+            "type": "array"
           }
         },
         "required": [
@@ -5334,6 +5341,7 @@
           "feeds",
           "products",
           "wastes",
+          "within",
           "utilities",
           "closure",
           "still"
@@ -8753,7 +8761,7 @@
         "type": "object"
       },
       "LoopUser": {
-        "description": "A unit that draws on a loop. `duty` is the utility value the file\nwrites on it, under its own ref; `share` its part of the loop's counted\nload, null for a unit the supplier's total leaves out (`counted` false,\n`words` saying so); `flow` the agent it circulates, where the record\ngives the loop's flow back. A unit that `saves` passes heat between the\nplant's own streams: its duty is taken off the load, and it has no\nshare and no flow. So does one whose duty runs the other way from the\nloop's other users, its `words` saying so.",
+        "description": "A unit that draws on a loop. `duty` is the utility value the file\nwrites on it, under its own ref; `share` its part of the loop's counted\nload, null for a unit the supplier's total leaves out (`counted` false,\n`words` saying so); `flow` the agent it circulates, where the record\ngives the loop's flow back. A unit that `saves` passes heat between the\nplant's own streams: its duty is taken off the load, and it has no\nshare and no flow. So does one whose duty runs the other way from the\nloop's other users, its `words` saying so. A unit that puts the agent\nitself into the process sends none back (`returns` false).",
         "properties": {
           "counted": {
             "default": true,
@@ -8772,6 +8780,11 @@
                 "type": "null"
               }
             ]
+          },
+          "returns": {
+            "default": true,
+            "title": "Returns",
+            "type": "boolean"
           },
           "saves": {
             "default": false,
@@ -8812,6 +8825,7 @@
           "flow",
           "counted",
           "saves",
+          "returns",
           "words"
         ],
         "title": "LoopUser",
