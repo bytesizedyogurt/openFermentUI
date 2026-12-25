@@ -470,7 +470,7 @@ export default function App() {
       } else if (e.key === '?') {
         e.preventDefault();
         setUI({ helpOpen: true });
-      } else if (e.key === 'g') {
+      } else if (e.key.toLowerCase() === 'g' && !e.shiftKey) {
         setGPressed(true);
         // The sheet has keys of its own, and leaves the second key of a chord alone.
         document.documentElement.dataset.chord = 'g';
@@ -478,9 +478,9 @@ export default function App() {
           setGPressed(false);
           delete document.documentElement.dataset.chord;
         }, 1200);
-      } else if (e.key === 'D' && e.shiftKey) {
+      } else if (e.key.toLowerCase() === 'd' && e.shiftKey) {
         setUI({ density: ui.density === 'dense' ? 'comfortable' : 'dense' });
-      } else if (e.key === 'T' && e.shiftKey) {
+      } else if (e.key.toLowerCase() === 't' && e.shiftKey) {
         setUI({ theme: ui.theme === 'bench' ? 'night' : 'bench' });
       }
     };

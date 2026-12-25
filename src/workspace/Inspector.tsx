@@ -23,7 +23,13 @@ import { ProbePanel } from './ProbePanel';
 export function Inspector({ sheet, plan }: { sheet: FlowsheetSheet; plan: Plan }) {
   const s = useSheet();
   if (s.probing || s.tool === 'probe') return <ProbePanel sheet={sheet} />;
-  if (s.value) return <TracePanel sheet={sheet} />;
+  if (s.value)
+    return (
+      <>
+        <WalkStrip />
+        <TracePanel sheet={sheet} />
+      </>
+    );
   const p = s.sel ? parseRef(s.sel) : null;
   const unit = p?.kind === 'unit' ? sheet.units.find((u) => u.id === p.id) : undefined;
   const stream = p?.kind === 'stream' ? sheet.streams.find((x) => x.key === p.id) : undefined;

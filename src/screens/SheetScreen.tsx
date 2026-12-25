@@ -13,7 +13,8 @@ import { ComparePanel } from '@/workspace/ComparePanel';
 import { DraftLine } from '@/workspace/DraftLine';
 import { DraftReview } from '@/workspace/DraftReview';
 import { follow, neighbours, realRef } from '@/workspace/graph';
-import { useHeld } from '@/workspace/held';
+import { goesOn, keyOf, takesText, useWholePress } from '@/workspace/hands';
+import { toSheet, useHeld } from '@/workspace/held';
 import { HeldPin, WIDTH } from '@/workspace/HeldPin';
 import { Inspector } from '@/workspace/Inspector';
 import { useSideFocus, useStepFocus } from '@/workspace/keepFocus';
@@ -31,6 +32,12 @@ import { useShape } from '@/workspace/shape';
 import { changedInputs, draftOf, exists, useSheet } from '@/workspace/state';
 
 const NO_CHANGES: never[] = [];
+
+/** Why a key did nothing, said once for as long as the words stand. */
+const tell = (text: string) => {
+  const { toasts, toast } = useStore.getState();
+  if (!toasts.some((t) => t.text === text)) toast({ kind: 'info', text });
+};
 
 /** The side panel's width beside the drawing, and the strip its closed tabs keep at the edge. */
 const SIDE = 384;
@@ -139,19 +146,21 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   useStepFocus(panel, step, s.value);
   useSideFocus(panel, s.sideOpen);
 
+  const pressed = useWholePress();
+
   // Keys belong to the sheet while nobody is typing and nothing stands over it.
   const canvasRef = useRef(canvas);
   canvasRef.current = canvas;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null;
+      const el = e.target;
       if (e.defaultPrevented || e.altKey) return;
-      if (el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)) return;
-      if (e.metaKey || e.ctrlKey) {
-        // Undo and redo belong to the draft of the run on the sheet, and a comparison shows none.
-        const st = useSheet.getState();
-        if (e.key.toLowerCase() !== 'z' || st.compare || !draftOf(st)) return;
-        (e.shiftKey ? st.redo : st.undo)();
+      if (takesText(el)) {
+        // Escape leaves the field first, for the panel or the drawer it stands in. The next one is theirs.
+        if (e.key !== 'Escape' || !el.closest('[data-testid=sheet-screen]')) return;
+        const holds = el.closest<HTMLElement>('[tabindex="-1"]');
+        if (holds) holds.focus({ preventScroll: true });
+        else toSheet();
         e.preventDefault();
         return;
       }
@@ -160,7 +169,15 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       const st = useSheet.getState();
       // The scale stage has keys of its own while it is up.
       if (!st.sheet || useScale.getState().stop) return;
+      if (e.metaKey || e.ctrlKey) {
+        // Undo and redo belong to the draft of the run on the sheet, and a comparison shows none.
+        if (e.key.toLowerCase() !== 'z' || st.compare || !draftOf(st)) return;
+        (e.shiftKey ? st.redo : st.undo)();
+        e.preventDefault();
+        return;
+      }
       const target = realRef(st.sel);
+      const way = (dir: 'upstream' | 'downstream') => () => (target && !target.startsWith('area:') ? st.set({ walk: follow(st.sheet!, target, dir) }) : tell(`Choose a unit or a stream first, to follow ${dir} from it.`));
       const does: Record<string, () => void> = {
         // A view on its way is the newest thing asked for, so it is the first put away.
         Escape: () => {
@@ -177,7 +194,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
         '=': () => canvasRef.current?.zoom(1.25),
         '-': () => canvasRef.current?.zoom(0.8),
         '0': () => canvasRef.current?.to(1),
-        b: () => st.back(),
+        b: () => (st.past.length ? st.back() : tell('This is the first view, so there is none to go back to.')),
         s: () => st.set({ drawer: st.drawer === 'streams' ? null : 'streams' }),
         c: () => (st.compare ? void st.exitCompare() : st.set({ drawer: 'runs', choosing: true })),
         i: () => st.set(st.sideOpen ? { sideOpen: false } : { sideOpen: true, side: 'inspector' }),
@@ -185,16 +202,21 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
         w: () => void useScale.getState().open({ way: 'out' }),
         d: () => void useScale.getState().open({ way: 'in' }),
         u: () => document.querySelector<HTMLButtonElement>('[data-testid=utilities]')?.click(),
-        n: () => target?.startsWith('unit:') && st.set({ walk: neighbours(st.sheet!, [target.slice(5)], target) }),
-        '[': () => target && !target.startsWith('area:') && st.set({ walk: follow(st.sheet!, target, 'upstream') }),
-        ']': () => target && !target.startsWith('area:') && st.set({ walk: follow(st.sheet!, target, 'downstream') }),
+        n: () => {
+          const units = target?.startsWith('unit:') ? [target.slice(5)] : st.sheet!.areas.find((a) => `area:${a.id}` === target)?.unitIds;
+          if (units) st.set({ walk: neighbours(st.sheet!, units, target!) });
+          else tell('Choose a unit or an area first, to light its neighbours.');
+        },
+        '[': way('upstream'),
+        ']': way('downstream'),
       };
-      const lens = LENSES[Number(e.key) - 1];
-      if (e.key !== '0' && lens) {
+      const key = keyOf(e);
+      const lens = LENSES[Number(key) - 1];
+      if (key !== '0' && lens) {
         if (!lensesOf(st.sheet, st.report)[lens.id]) st.set({ lens: lens.id });
-      } else if (e.shiftKey && e.key.length === 1 && e.key !== '+') return;
-      else if (does[e.key]) does[e.key]();
-      else return;
+      } else if (e.shiftKey && key.length === 1 && key !== '+') return;
+      else if (!does[key]) return;
+      else if (!e.repeat || goesOn(key)) does[key]();
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
@@ -212,9 +234,19 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   if (!sheet || !plan || !marks || !view) return <Start project={project} />;
 
   return (
-    <div className="h-full flex min-h-0 relative" data-testid="sheet-screen">
+    <div className="h-full flex min-h-0 relative" data-testid="sheet-screen" {...pressed}>
       <div className="flex-1 min-w-0 flex flex-col">
-        <div ref={stage} className="relative flex-1 min-h-0 overflow-hidden">
+        <div
+          ref={stage}
+          className="relative flex-1 min-h-0 overflow-hidden"
+          onFocus={(e) => {
+            // In a narrow window a drawer lies over some of the drawing's own controls. It goes when the keyboard comes to one.
+            if (!leftOpen || left) return;
+            const r = e.target.getBoundingClientRect();
+            const over = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('[data-testid$=-drawer]');
+            if (over && !over.contains(e.target)) s.set({ drawer: null, choosing: false });
+          }}
+        >
           <Canvas plan={plan} sheet={sheet} view={view} areas={areas} free={bare} marks={marks} handle={handle} onScale={setScale} onUnsaid={setUnsaid} />
           <TitleBar sheet={sheet} report={s.report} free={free} on={title} />
           <HeldPin sheet={sheet} free={free} height={size.h} />

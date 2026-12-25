@@ -3016,6 +3016,54 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('the subscriber that sends the project’s rows compares its context records', readFileSync(join(import.meta.dirname, '../src/store.ts'), 'utf8').includes('s.contexts === prev.contexts'));
 }
 
+// ── keys, presses and slides on the sheet ───────────────────────────────
+// What a hand means by what it does (src/workspace/hands.ts), and what Escape takes back (src/workspace/state.ts).
+{
+  const { goesOn, isDouble, keyOf, slideOn } = await import('../src/workspace/hands');
+  const { useSheet } = await import('../src/workspace/state');
+  const key = (k: string, shiftKey = false) => keyOf({ key: k, shiftKey });
+  check('Caps Lock leaves every letter its own key, and Shift goes on making another', key('S') === 's' && key('s') === 's' && key('S', true) === 'S' && key('+', true) === '+' && key('Escape') === 'Escape' && key('ArrowUp', true) === 'ArrowUp');
+  check('a key held down goes on zooming and moving, and does anything else once', ['+', '=', '-', 'ArrowLeft', 'ArrowDown'].every(goesOn) && !['s', 'i', 'd', 'b', '0', 'Escape', '['].some(goesOn));
+
+  type Turn = [number, number, number];
+  const ways = (turns: Turn[]) => {
+    let s: ReturnType<typeof slideOn> | null = null;
+    return turns.map(([dx, dy, at]) => (s = slideOn(s, dx, dy, at)).way);
+  };
+  const slant: Turn[] = Array.from({ length: 24 }, (_, i) => [i % 2 ? 9 : 7, i % 2 ? 7 : 8, i * 16]);
+  const settled = ways(slant).slice(4);
+  check('a slide at a slant does one thing from where its way is settled', new Set(settled).size === 1, settled.join(' '));
+  check('a slide that is all but sideways pans, though its first turns lean the other way', ways([[-1, 2, 0], [-6, 5, 16], [-9, 4, 32], [-9, 10, 48], [-9, 12, 64]]).slice(2).every((w) => w === 'pan'));
+  check('a turn of the wheel after a rest sets out anew', ways([[30, 0, 0], [0, 30, 100], [0, 30, 600]]).join(' ') === 'pan pan zoom');
+  check('two presses close in time and place are one double press', isDouble({ t: 0, x: 10, y: 10 }, { t: 350, x: 13, y: 12 }) && !isDouble({ t: 0, x: 10, y: 10 }, { t: 700, x: 10, y: 10 }) && !isDouble({ t: 0, x: 10, y: 10 }, { t: 90, x: 40, y: 10 }));
+
+  const was = useSheet.getState();
+  const S = () => useSheet.getState();
+  try {
+    const walk = { kind: 'upstream', from: 'unit:U1', title: '', words: '', unitIds: ['U1'], streamKeys: [], open: [] } as unknown as typeof was.walk;
+    const asked = { a: 'unit:U1', b: null, result: null, problem: null };
+    // What stands open, in the order Escape puts it away, one press each.
+    const open = { reviewing: false, editing: null, tool: 'region' as const, probing: null, drawer: 'streams' as const, choosing: false, walk, value: 'unit:U1:duty', sel: 'unit:U1', sideOpen: true, sheet: null };
+    const stands = () => [S().tool === 'pick' ? '' : 'tool', S().drawer, S().walk && 'walk', S().value && 'value', S().sel && 'sel', S().sideOpen && 'panel'].filter(Boolean).join(' ');
+    useSheet.setState(open);
+    const steps = [stands()];
+    while (steps.length < 9 && S().escape()) steps.push(stands());
+    check('Escape puts away one thing at a time, and a drawer before the value under it',
+      steps.join(' / ') === 'tool streams walk value sel panel / streams walk value sel panel / walk value sel panel / value sel panel / sel panel / panel / ', steps.join(' / '));
+    useSheet.setState({ ...open, walk: null, tool: 'pan', drawer: 'runs', choosing: true });
+    S().escape();
+    check('choosing what to compare with is the first thing Escape calls off', S().drawer === null && !S().choosing && S().tool === 'pan');
+    useSheet.setState({ ...open, walk: null, tool: 'probe', probing: asked, hover: 'unit:U2' });
+    S().escape();
+    const lit = S().hover;
+    useSheet.setState({ hover: 'unit:U2' });
+    S().setTool('probe');
+    check('a probe called off, or begun, has no second end lit from the one before', lit === null && S().hover === null && S().drawer === 'streams', JSON.stringify({ lit, now: S().hover, drawer: S().drawer }));
+  } finally {
+    useSheet.setState(was, true);
+  }
+}
+
 // ── a draft, its run and the comparison ─────────────────────────────────
 //
 // A draft holds proposed values over a run that stays as it is. Its history takes one step an edit, a run is asked for

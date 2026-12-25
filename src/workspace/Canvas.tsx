@@ -2,7 +2,7 @@
 // over them for a moment. The plan says where things stand (plan.ts), the lens what they say (lens.ts), place.ts where
 // their words go, and useCamera.ts what part is seen.
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
-import { parseRef, type FlowsheetSheet } from '@/lib/sheet';
+import { parseRef, targetOf, type FlowsheetSheet } from '@/lib/sheet';
 import { cx } from '@/components/ui';
 import { useStore } from '@/store';
 import { clampK, MAX_K, tooFar, type Insets } from './camera';
@@ -10,6 +10,7 @@ import { AreaNode, Brackets, CalloutMark, CardMark, EndNode, Pipe, UnitNode, typ
 import { EquipmentDefs } from './Equipment';
 import { showValue, words } from './format';
 import { realRef } from './graph';
+import { slideOn, type Slide } from './hands';
 import { sayRef } from './heard';
 import { HoverCard, sayLine, type Pointed } from './HoverCard';
 import { caught, loopFrom } from './lasso';
@@ -98,7 +99,13 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     if (asking && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '')) wrap.current?.focus({ preventScroll: true });
   }, [asking]);
 
-  const zoomed = useRef(0);
+  /** Moves of one kind that follow on from each other are one gesture, and one step back. */
+  const gesture = useRef({ kind: '', t: -Infinity });
+  const setOut = useCallback((kind: string) => {
+    const now = performance.now();
+    if (gesture.current.kind !== kind || now - gesture.current.t > 500) useSheet.getState().remember();
+    gesture.current = { kind, t: now };
+  }, []);
   useEffect(() => {
     handle({
       fit: () => {
@@ -106,13 +113,15 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
         glide(fitNow());
       },
       zoom: (by) => {
-        if (performance.now() - zoomed.current > 500) useSheet.getState().remember();
-        zoomed.current = performance.now();
+        setOut('zoom');
         zoomAt(zoomPoint(), pastTheEnd(by, { k: cam.current.k, whole: wholeK, most: MAX_K, under: realRef(useSheet.getState().sel) }), true);
       },
-      to: (k) => zoomAt(zoomPoint(), k / cam.current.k, true),
+      to: (k) => {
+        setOut('size');
+        zoomAt(zoomPoint(), k / cam.current.k, true);
+      },
     });
-  }, [handle, glide, fitNow, zoomAt, zoomPoint, cam, wholeK]);
+  }, [handle, glide, fitNow, zoomAt, zoomPoint, cam, wholeK, setOut]);
 
   // ── what is lit ────────────────────────────────────────────────────
   const lit = useMemo(() => {
@@ -137,6 +146,12 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
       on = true;
       st.walk.unitIds.forEach((u) => units.add(`unit:${u}`));
       st.walk.streamKeys.forEach((k) => streams.add(k));
+      // What an open value rests on stays lit beside the way followed from it.
+      for (const c of st.trace?.contributors ?? []) {
+        const on = targetOf(c.target ?? c.ref ?? '');
+        if (on?.startsWith('unit:')) units.add(on);
+        else if (on?.startsWith('stream:')) streams.add(on.slice(7));
+      }
     } else if (st.region.length) {
       on = true;
       st.region.forEach((u) => units.add(u));
@@ -145,7 +160,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     // One end that is the loop itself, or its supplier, takes the whole of it.
     const ends = r ? [r.a.target, r.b.target].filter((t) => t && plan.loop?.loop.users.some((u) => `unit:${u.unitId}` === t)) : [];
     return { on, units, streams, loop, all: loop && ends.length === 0 };
-  }, [st.probing, st.walk, st.region, sheet, plan, marks.pathShown]);
+  }, [st.probing, st.walk, st.trace, st.region, sheet, plan, marks.pathShown]);
 
   const selUnit = st.sel?.startsWith('unit:') ? st.sel.slice(5) : null;
   /** The pipes that meet the unit selected. */
@@ -290,7 +305,13 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     presses.current = [...presses.current.slice(-1), { aim, p, t: performance.now() }];
     const pick = aim?.ref ?? null;
     const tool = st.tool;
-    const mode = e.button === 1 || space || tool === 'pan' ? 'pan' : tool === 'region' || (e.shiftKey && !pick) ? 'region' : tool === 'probe' && probable(pick) ? 'probe' : 'maybe';
+    // A second finger makes a pinch of it, and what the first was drawing goes.
+    const pinch = pointers.current.size > 1;
+    if (pinch) {
+      setLoop(null);
+      setLoose(null);
+    }
+    const mode = pinch ? 'maybe' : e.button === 1 || space || tool === 'pan' ? 'pan' : tool === 'region' || (e.shiftKey && !pick) ? 'region' : tool === 'probe' && probable(pick) ? 'probe' : 'maybe';
     drag.current = { from: p, cam: cam.current, aim, mode, moved: false, path: [inWorld(p)] };
     if (mode === 'probe' && !st.probing) st.probeFrom(pick!);
   };
@@ -307,6 +328,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
       const [a, b] = [mid(was), mid(now)];
       const k = clampK(cam.current.k * (dist(now) / dist(was)));
       const w = inWorld(a);
+      if (d && !d.moved) useSheet.getState().remember();
       apply({ k, x: b.x - w.x * k, y: b.y - w.y * k });
       if (d) d.moved = true;
       return;
@@ -325,8 +347,8 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
       else if (!tip || tip.ref !== pick || tip.pipe !== pipe || Math.hypot(tip.x - p.x, tip.y - p.y) > 56) setTip({ ...p, ref: pick, pipe });
       return;
     }
-    // A hand shakes a little over a click; a probe's press gives it more room than a pan's.
-    if (!d.moved && Math.hypot(p.x - d.from.x, p.y - d.from.y) < (d.mode === 'probe' ? 8 : 4)) return;
+    // A hand shakes a little over a click; a probe's press gives it more room than a pan's, and a finger slips the most.
+    if (!d.moved && Math.hypot(p.x - d.from.x, p.y - d.from.y) < (e.pointerType === 'touch' ? 12 : d.mode === 'probe' ? 8 : 4)) return;
     if (!d.moved) {
       d.moved = true;
       if (d.mode === 'maybe') d.mode = 'pan';
@@ -422,31 +444,42 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
 
   const aimRef = useRef<(e: WheelEvent) => string | null>(() => null);
   aimRef.current = (e) => aimAt(e)?.ref ?? realRef(st.sel);
+  const slide = useRef<Slide | null>(null);
   useEffect(() => {
     const el = wrap.current;
-    if (!el) return;
-    let last = 0;
+    const screen = el?.closest<HTMLElement>('[data-testid=sheet-screen]');
+    if (!el || !screen) return;
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
       // The rest of a turn that has just come home from the scale stage.
       if (stillTurning()) return;
-      const now = performance.now();
-      if (now - last > 500) useSheet.getState().remember();
-      last = now;
+      setOut('wheel');
       setTip(null);
       stop();
       const unit = e.deltaMode === 1 ? 16 : 1;
-      if (!e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-        apply({ ...cam.current, x: cam.current.x - e.deltaX * unit });
+      slide.current = e.ctrlKey ? null : slideOn(slide.current, e.deltaX * unit, e.deltaY * unit, performance.now());
+      if (slide.current?.way === 'pan') {
+        apply({ ...cam.current, x: cam.current.x - e.deltaX * unit, y: cam.current.y - e.deltaY * unit });
         return;
       }
       const r = el.getBoundingClientRect();
       const by = Math.exp(-Math.max(-120, Math.min(120, e.deltaY * unit)) * (e.ctrlKey ? 0.01 : 0.0022));
       zoomAt({ x: e.clientX - r.left, y: e.clientY - r.top }, pastTheEnd(by, { k: cam.current.k, whole: wholeK, most: MAX_K, under: aimRef.current(e) }));
     };
+    // A pinch belongs to the drawing, over the bars that float on it too. Over a panel it does nothing, and the page keeps its size.
+    const pinch = (e: WheelEvent) => {
+      if (!e.ctrlKey || e.defaultPrevented) return;
+      e.preventDefault();
+      const on = e.target as Element;
+      if (el.parentElement!.contains(on) && !on.closest('aside, section, [data-testid=scale-stage]')) wheel(e);
+    };
     el.addEventListener('wheel', wheel, { passive: false });
-    return () => el.removeEventListener('wheel', wheel);
-  }, [apply, zoomAt, stop, cam, wholeK]);
+    screen.addEventListener('wheel', pinch, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', wheel);
+      screen.removeEventListener('wheel', pinch);
+    };
+  }, [apply, zoomAt, stop, cam, wholeK, setOut]);
 
   useEffect(() => {
     const typing = (e: KeyboardEvent) => /^(INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY)$/.test((e.target as HTMLElement)?.tagName ?? '') || (e.target as HTMLElement)?.isContentEditable;
@@ -480,7 +513,9 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     setStepped(next.id);
     st.set({ hover: pickOf(next) });
     const mid = middle(next);
+    const stood = cam.current;
     const c = uncover(() => [{ x: mid.x - 20, y: mid.y - 20, w: 40, h: 40 }]);
+    if (Math.abs(c.x - stood.x) + Math.abs(c.y - stood.y) > 1) setOut('step');
     setTip({ x: mid.x * c.k + c.x, y: mid.y * c.k + c.y, ref: pickOf(next), pipe: next.id });
   };
 
@@ -492,6 +527,18 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
       step(e.key === '.' ? 1 : -1);
       return;
     }
+    const d = drag.current;
+    if (e.key === 'Escape' && d && d.mode !== 'probe') {
+      // The one act called off is the one the pointer is in the middle of: a circle goes, a pan goes back to where it set out.
+      e.preventDefault();
+      drag.current = null;
+      setLoop(null);
+      if (d.mode === 'pan' && d.moved) {
+        apply(d.cam);
+        useSheet.setState((x) => ({ past: x.past.slice(0, -1) }));
+      }
+      return;
+    }
     if (e.key === 'Escape' && stepped) {
       e.preventDefault();
       setStepped(null);
@@ -500,6 +547,8 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
       return;
     }
     if (e.key === 'Enter') {
+      // Held down on what it just closed or opened, Enter does no more.
+      if (e.repeat) return;
       const el = stepped || (st.hover && !st.sel) ? st.hover : st.sel;
       const aim = probable(st.hover) ? st.hover : probable(st.sel) ? st.sel : null;
       setTip(null);
@@ -529,11 +578,13 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     setTip(null);
     setStepped(null);
     if (e.shiftKey) {
+      setOut('slide');
       apply({ ...cam.current, x: cam.current.x - dir[0] * 80, y: cam.current.y - dir[1] * 80 });
       return;
     }
     const probing = st.tool === 'probe' && st.probing && !st.probing.b;
-    const here = probing ? (st.hover ?? st.probing!.a) : st.sel;
+    // A question asked of a value sets out from the thing the value is of.
+    const here = probing ? (st.hover ?? headOf(st.probing!.a)) : st.sel;
     const b = here ? boundsOf(plan, [here], areas) : null;
     const from = b ? { x: b.x + b.w / 2, y: b.y + b.h / 2 } : null;
     let best: PlanNode | null = null;

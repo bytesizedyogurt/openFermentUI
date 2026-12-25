@@ -9,6 +9,7 @@ import { cx } from '@/components/ui';
 import { useStore } from '@/store';
 import { plantName, targetOf, type FlowsheetSheet } from '@/lib/sheet';
 import type { ScaleStop } from '@/lib/scales';
+import { goesOn, keyOf } from '../hands';
 import { named, runWords, useHeld } from '../held';
 import { askHere } from '../asking';
 import { useSheet } from '../state';
@@ -369,6 +370,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
       const { step: zoom, pan: slide, clear: c, home: goHome } = keysRef.current;
       const st = useScale.getState();
       const onGlass = !el || el === document.body || !!el.closest('.sc-glass');
+      const key = keyOf(e);
       const arrow = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
       const does: Record<string, () => void> = {
         Escape: () => st.callOff() || goHome(),
@@ -388,8 +390,8 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
       if (arrow) {
         if (!onGlass) return;
         slide((arrow[0] * c.w) / 10, (arrow[1] * c.h) / 10);
-      } else if (does[e.key]) does[e.key]();
-      else return;
+      } else if (!does[key]) return;
+      else if (!e.repeat || goesOn(key)) does[key]();
       glass.current?.removeAttribute('data-by');
       e.preventDefault();
     };

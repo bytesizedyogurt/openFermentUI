@@ -924,7 +924,7 @@ export const useSheet = create<SheetState>((set, get) => {
       const s = get();
       if (tool === 'probe') {
         const from = s.value ?? realRef(s.sel);
-        set({ tool, region: [], walk: null, side: 'inspector', sideOpen: true, probing: from ? { a: from, b: null, result: null, problem: null } : null });
+        set({ tool, hover: null, region: [], walk: null, side: 'inspector', sideOpen: true, probing: from ? { a: from, b: null, result: null, problem: null } : null });
         return;
       }
       set({ tool, ...(s.probing && s.probing.b === null ? { probing: null } : {}) });
@@ -965,7 +965,7 @@ export const useSheet = create<SheetState>((set, get) => {
       set((s) => {
         // An answered question goes back to what it was asked of.
         const from = s.probing?.b && !s.value ? targetOf(s.probing.a) : null;
-        return { probing: null, tool: s.tool === 'probe' ? 'pick' : s.tool, ...(from ? { sel: from } : {}) };
+        return { probing: null, hover: null, tool: s.tool === 'probe' ? 'pick' : s.tool, ...(from ? { sel: from } : {}) };
       });
     },
 
@@ -973,12 +973,15 @@ export const useSheet = create<SheetState>((set, get) => {
       const s = get();
       if (s.reviewing) set({ reviewing: false });
       else if (s.editing) set({ editing: null });
-      else if (s.probing || s.tool === 'probe') get().clearProbe();
+      // What waits for an answer is the newest thing asked for; a drawer stands over what the panel reads.
+      else if (s.choosing && s.drawer === 'runs') set({ drawer: null, choosing: false });
+      else if (s.tool === 'probe' || (s.probing && !s.probing.b)) get().clearProbe();
       else if (s.tool !== 'pick') set({ tool: 'pick' });
+      else if (s.drawer) set({ drawer: null, choosing: false });
+      else if (s.probing) get().clearProbe();
       else if (s.walk) set({ walk: null });
       else if (s.region.length) set({ region: [] });
       else if (s.value) void get().investigate(null);
-      else if (s.drawer) set({ drawer: null, choosing: false });
       else if (s.sel) set({ sel: null });
       else if (s.sideOpen) set({ sideOpen: false });
       else return false;

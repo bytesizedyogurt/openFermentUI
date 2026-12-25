@@ -2601,6 +2601,207 @@ async function keys(c: Case, g: Ground): Promise<void> {
     await press(v, 'Escape');
     await lands(v, 'a second Escape puts the shortcuts away', DRAWING);
   });
+
+  // ── one act at a time ──
+  const view = async (v: View) => (await v.page.evaluate(readPlace)).camera;
+  const same = (a: Place['camera'], b: Place['camera']) => !!a && !!b && Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.k - b.k) < 0.001;
+  const said = (k: Place['camera']) => (k ? `${k.x.toFixed(0)}, ${k.y.toFixed(0)} at ${k.k.toFixed(3)}` : 'no camera');
+  const open = (v: View, id: string) => v.t(id).count().then((n) => n > 0);
+  /** A bare spot of the drawing: nothing is chosen by a press there. */
+  const paper = (v: View) =>
+    v.page.evaluate(() => {
+      const el = document.querySelector('[data-testid=sheet-canvas]')!;
+      const r = el.getBoundingClientRect();
+      for (let y = r.bottom - 150; y > r.top + 200; y -= 20)
+        for (let x = r.left + 40; x < r.right - 340; x += 20) {
+          const free = [-24, 0, 24].every((dx) => [-24, 0, 24].every((dy) => {
+            const hit = document.elementFromPoint(x + dx, y + dy);
+            return hit?.closest('svg')?.parentElement === el && !hit.closest('[data-pick]');
+          }));
+          if (free) return { x, y };
+        }
+      return { x: r.left + 60, y: r.top + r.height * 0.6 };
+    });
+  await c.scene('Escape', async (look) => {
+    const v = await start(look);
+    await trace(v, x.inputRef);
+    await v.t('sheet-canvas').focus();
+    await press(v, 's');
+    await v.t('streams-drawer').waitFor();
+    await v.page.getByLabel('Find a stream').click();
+    await v.page.keyboard.type(x.inlet);
+    await press(v, 'Escape');
+    c.hold((await inside(v, '[data-testid=streams-drawer]')) && (await focusedOn(v)) !== 'Find a stream', 'with the caret in the stream table’s field, the first leaves the field', `the keyboard is on ${await focusedOn(v)}`);
+    await press(v, 'Escape');
+    await until(async () => !(await open(v, 'streams-drawer')), 2000);
+    const [table, value] = [await open(v, 'streams-drawer'), await open(v, 'trace-panel')];
+    c.hold(!table && value, 'the next closes the table over the open value', `the table is ${table ? 'open' : 'closed'}, the value ${value ? 'open' : 'closed'}`);
+
+    const at = await paper(v);
+    await v.t('sheet-canvas').focus();
+    await press(v, 'r');
+    await v.page.mouse.move(at.x, at.y);
+    await v.page.mouse.down();
+    await v.page.mouse.move(at.x + 260, at.y, { steps: 5 });
+    await v.page.mouse.move(at.x + 260, at.y - 260, { steps: 5 });
+    const drawn = await v.page.locator('.of-band').count();
+    await press(v, 'Escape');
+    await v.page.mouse.move(at.x, at.y - 260, { steps: 5 });
+    const left = await v.page.locator('.of-band').count();
+    await v.page.mouse.up();
+    await still(v);
+    const circled = await open(v, 'region-panel');
+    c.hold(drawn === 1 && left === 0 && !circled && (await open(v, 'trace-panel')), 'a circle half drawn goes, and the value stays', `${drawn} shape was drawn, ${left} follow the pointer after it, ${circled ? 'units were' : 'nothing was'} circled, and the panel holds ${(await v.page.evaluate(readPlace)).panel || 'nothing'}`);
+    await press(v, 'Escape');
+
+    const from = await view(v);
+    await v.page.mouse.move(at.x, at.y);
+    await v.page.mouse.down();
+    await v.page.mouse.move(at.x + 120, at.y - 40, { steps: 5 });
+    const away = await view(v);
+    await press(v, 'Escape');
+    await v.page.mouse.move(at.x + 200, at.y - 40, { steps: 5 });
+    await v.page.mouse.up();
+    await still(v);
+    const now = await view(v);
+    c.hold(!same(from, away) && same(from, now) && (await open(v, 'trace-panel')), 'a drawing half dragged goes back to where it was, and the value stays', `it stood at ${said(from)} and stands at ${said(now)}`);
+  });
+  await c.scene('a probe begun again, and one begun on a value', async (look) => {
+    const v = await start(look);
+    await press(v, 'p', 'ArrowRight', 'ArrowRight', 'Escape', 'p', 'Enter');
+    await still(v);
+    const second = await v.page.evaluate(() => /choose the second one/i.test(document.querySelector<HTMLElement>('[data-testid=probe-panel]')?.innerText ?? ''));
+    c.hold(second, 'Enter after a probe called off answers nothing', second ? 'the question waits for its second thing' : 'the thing lit before answered it');
+    await press(v, 'Escape', 'ArrowRight');
+    const beside = await v.page.evaluate(() => document.querySelector<HTMLElement>('[data-testid=unit-panel]')?.dataset.unit ?? null);
+    await find(v, x.id);
+    await trace(v, x.inputRef);
+    await v.t('sheet-canvas').focus();
+    await press(v, 'p', 'ArrowRight');
+    const lit = async () => /Second: (\S+?),/.exec((await v.t('sheet-heard').textContent()) ?? '')?.[1] ?? null;
+    await until(async () => (await lit()) === beside, 2000);
+    c.hold((await lit()) === beside, 'an arrow sets out from the unit the value stands on', `from ${x.id} it comes to ${await lit()}; with ${x.id} alone chosen it comes to ${beside}`);
+  });
+  await c.scene('keys with nothing to act on, and what a key says over an open value', async (look) => {
+    const v = await look();
+    await openRun(v, g.project, g.base.run);
+    await v.t('sheet-canvas').focus();
+    const toasts = () => v.page.evaluate(() => [...document.querySelectorAll('.fixed[aria-live=polite] > div')].map((e) => (e as HTMLElement).innerText.trim()));
+    for (const [k, words] of [['n', /unit or an area first/], [']', /unit or a stream first/], ['b', /first view/]] as const) {
+      await press(v, k);
+      await until(async () => (await toasts()).some((t) => words.test(t)), 2000);
+      const told = (await toasts()).pop() ?? 'nothing';
+      c.hold(words.test(told), `${k} with nothing to act on says why`, told);
+    }
+    await find(v, x.id);
+    await trace(v, x.inputRef);
+    await v.t('sheet-canvas').focus();
+    await press(v, ']');
+    const strip = await until(() => open(v, 'walk-strip'), 2000);
+    c.hold(strip && (await open(v, 'trace-panel')), '] over an open value says what is lit', strip ? short((await v.t('walk-strip').innerText()).replace(/\s+/g, ' '), 60) : 'nothing in the panel says so');
+  });
+  await c.scene('Previous view', async (look) => {
+    const v = await start(look);
+    const at = await paper(v);
+    /** The camera as a hand left it, then a move, then B. */
+    const comes = async (what: string, move: () => Promise<void>) => {
+      await v.page.mouse.move(at.x, at.y);
+      await v.page.mouse.down();
+      await v.page.mouse.move(at.x - 60, at.y + 20, { steps: 4 });
+      await v.page.mouse.up();
+      await still(v);
+      const from = await view(v);
+      await v.t('sheet-canvas').focus();
+      await move();
+      await still(v);
+      const there = await view(v);
+      await press(v, 'b');
+      await until(async () => same(from, await view(v)), 2000);
+      const back = await view(v);
+      c.hold(!same(from, there) && same(from, back), `B after ${what}`, `from ${said(from)} to ${said(there)}, and back to ${said(back)}`);
+    };
+    await comes('the key 0', () => press(v, '0'));
+    await comes('three presses of Shift and an arrow', () => press(v, 'Shift+ArrowRight', 'Shift+ArrowRight', 'Shift+ArrowDown'));
+    await comes('a pinch by two fingers', async () => {
+      const wire = await v.ctx.newCDPSession(v.page);
+      const fingers = (apart: number) => [-apart, apart].map((dx, id) => ({ x: at.x + 150 + dx, y: at.y - 60, id }));
+      await wire.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(40) });
+      for (const apart of [50, 60, 70]) await wire.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(apart) });
+      await wire.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await wire.detach();
+    });
+  });
+  await c.scene('a key held, and Caps Lock', async (look) => {
+    const v = await start(look);
+    for (let i = 0; i < 6; i++) await v.page.keyboard.down('s');
+    await v.page.keyboard.up('s');
+    await still(v);
+    c.hold(await open(v, 'streams-drawer'), 'S held down opens the stream table once', (await open(v, 'streams-drawer')) ? 'it stands open' : 'it was opened and closed again');
+    if (!(await open(v, 'streams-drawer'))) await press(v, 's');
+    await v.t('streams-drawer').waitFor();
+    // With Caps Lock on, the key writes a capital with no Shift held.
+    await v.t('sheet-canvas').focus();
+    await press(v, 'S');
+    await until(async () => !(await open(v, 'streams-drawer')), 2000);
+    c.hold(!(await open(v, 'streams-drawer')), 'S under Caps Lock closes it', (await open(v, 'streams-drawer')) ? 'it stands open' : 'it is closed');
+  });
+  await c.scene('Find over the Utilities menu', async (look) => {
+    const v = await start(look);
+    await press(v, 'u');
+    await v.t('loop-list').waitFor();
+    await press(v, 'Control+k');
+    const gone = await until(async () => !(await open(v, 'loop-list')), 2000);
+    c.hold(gone, 'the menu goes as Find comes', gone ? 'Find stands alone' : 'the menu stands under Find');
+  });
+  await c.scene('a press, a pinch and a finger', async (look) => {
+    const v = await start(look);
+    const middle = async (l: Locator) => {
+      const b = (await l.boundingBox())!;
+      return { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2) };
+    };
+    const lens = async () => (await v.page.evaluate(readPlace)).lens;
+    const before = await lens();
+    const close = await middle(v.page.getByRole('button', { name: 'Close the side panel' }));
+    await v.page.mouse.dblclick(close.x, close.y);
+    await v.t('sheet-side').waitFor({ state: 'detached' });
+    await still(v);
+    c.hold((await lens()) === before && !(await open(v, 'sheet-side')), 'the side panel’s Close, pressed twice, closes it and presses nothing else', `the lens was ${before} and is ${await lens()}`);
+
+    const wire = await v.ctx.newCDPSession(v.page);
+    for (const [what, l] of [['the lenses', v.t('lens-process')], ['the tools', v.t('tool-pan')]] as const) {
+      const [on, from] = [await middle(l), await view(v)];
+      await wire.send('Input.synthesizePinchGesture', { ...on, scaleFactor: 1.4, gestureSourceType: 'mouse' });
+      await still(v);
+      const [page, now] = [await v.page.evaluate(() => window.visualViewport!.scale), await view(v)];
+      c.hold(page === 1 && now!.k > from!.k, `a pinch over ${what} magnifies the drawing`, `the page stands at ${Math.round(page * 100)} %, the drawing went from ${from!.k.toFixed(2)} to ${now!.k.toFixed(2)}`);
+    }
+
+    await find(v, g.fermentor);
+    const unit = await middle(v.page.locator(`[data-testid=sheet-unit][data-unit="${g.fermentor}"] > rect[fill=transparent]`).first());
+    await v.t('sheet-canvas').focus();
+    await press(v, 'Escape');
+    await until(async () => !(await open(v, 'unit-panel')), 2000);
+    await wire.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...unit, id: 1 }] });
+    for (const dx of [4, 9]) await wire.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: unit.x + dx, y: unit.y, id: 1 }] });
+    await wire.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const picked = await until(() => open(v, 'unit-panel'), 2000);
+    c.hold(picked, 'a tap whose finger slips 9 px chooses the unit under it', picked ? `${g.fermentor} is open` : 'nothing was chosen');
+    await wire.detach();
+  });
+  await c.scene('a drawer in a narrow window', async (look) => {
+    const v = await start(look, { width: 1024, height: 640 });
+    await press(v, 'c');
+    await v.t('runs-drawer').waitFor();
+    await v.t('run-line').focus();
+    const covered = () => v.page.evaluate(() => {
+      const e = document.activeElement!;
+      const r = e.getBoundingClientRect();
+      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return !!top && !e.contains(top) && !top.contains(e);
+    });
+    await until(async () => !(await covered()), 2000);
+    c.hold(!(await covered()), 'it goes when the keyboard comes to a control it lies on', `the keyboard is on ${await focusedOn(v)}, ${(await covered()) ? 'under the drawer' : 'in sight'}`);
+  });
   c.tell('the keyboard is always somewhere a person can see, and each key, press and slide does one thing');
 }
 

@@ -344,7 +344,7 @@ export function CameraCluster({ canvas, scale, tight, width }: { canvas: CanvasH
       <Rule />
       <LookButtons tight={width < STACKED} />
       <Rule />
-      <button type="button" className="of-tool !px-0" aria-label="Back to the view before" title="Back to the view before (B)" aria-keyshortcuts="B" disabled={!s.past.length} onClick={s.back} data-testid="sheet-back">
+      <button type="button" className="of-tool !px-0" aria-label="Back to the view before" title={s.past.length ? 'Back to the view before (B)' : 'This is the first view, so there is none to go back to'} aria-keyshortcuts="B" disabled={!s.past.length} onClick={s.back} data-testid="sheet-back">
         <Undo2 size={16} aria-hidden />
       </button>
     </div>

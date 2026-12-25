@@ -200,14 +200,20 @@ export function Popover({
         setOpen(false);
     };
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && leave();
+    // The keyboard has gone on to something else, such as Find.
+    const gone = (e: FocusEvent) => {
+      if (!ref.current?.contains(e.target as Node) && !panelRef.current?.contains(e.target as Node)) setOpen(false);
+    };
     // A panel a press opened takes the keyboard with it, since it stands at the end of the page.
     if (!openOnHover) panelRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true });
     window.addEventListener('mousedown', close);
     window.addEventListener('keydown', esc);
+    window.addEventListener('focusin', gone);
     window.addEventListener('scroll', place, true);
     return () => {
       window.removeEventListener('mousedown', close);
       window.removeEventListener('keydown', esc);
+      window.removeEventListener('focusin', gone);
       window.removeEventListener('scroll', place, true);
     };
   }, [open]);
