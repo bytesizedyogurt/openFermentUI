@@ -42,6 +42,8 @@ export interface LoopSaid {
   units: Map<string, UnitSaid>;
   words: LoopWord[];
   callouts: Callout[];
+  /** How many names and readings found no room. */
+  unsaid: number;
 }
 interface Now {
   sel: string | null;
@@ -56,7 +58,8 @@ const sameSize = (a: unknown, b: unknown) => typeof a === 'number' && typeof b =
 
 /** Close enough for a third line under every unit's name. */
 const CLOSE = 1.3;
-const NOTE = 'Lines drawn from recorded duties; the file lists no pipes.';
+/** What the lines rest on, the fullest first. */
+const NOTES = ['Lines drawn from recorded duties; the file lists no pipes.', 'Lines drawn from duties, no pipes in the file.', 'Lines inferred from duties.'];
 
 export function sayLoop(plan: Plan, view: LensView, marks: Marks, s: number, now: Now): LoopSaid {
   const first = take(plan, view, marks, s, now, []);
@@ -253,8 +256,10 @@ function take(plan: Plan, view: LensView, marks: Marks, s: number, now: Now, ove
     if (flows.length === loop.users.filter((u) => u.flow).length && flows.every((w) => put([w]))) said.push(...flows);
     else taken.length = was;
   }
-  if (plan.pipes.length) add({ key: 'note', ref: null, kind: 'note', side: null, x: scene.note.x, anchor: 'end', lines: [{ y: scene.note.y + half('supply') + 13 * s, size: 12, spans: [{ text: NOTE, as: 'quiet' }] }] });
-  return { units: out, words: said };
+  if (plan.pipes.length) add(...NOTES.map((text) => ({ key: 'note', ref: null, kind: 'note' as const, side: null, x: scene.note.x, anchor: 'end' as const, lines: [{ y: scene.note.y + half('supply') + 13 * s, size: 12, spans: [{ text, as: 'quiet' as const }] }] })));
+  // A callout under the asked unit's tag stands for its name.
+  const unsaid = nodes.reduce((k, n) => k + (n !== asked && n.lines?.length && !out.get(n.id)!.name?.lines.length ? 1 : 0) + (cardsOf(n, view, marks, now).length && !out.get(n.id)!.card ? 1 : 0), 0);
+  return { units: out, words: said, unsaid };
 }
 
 /** A trace's numbered inputs. The traced unit's own stand under its tag, where its name was: the panel beside them says

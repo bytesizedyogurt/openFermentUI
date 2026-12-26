@@ -44,13 +44,14 @@ export const reading = (b: Badge): Card => ({ rows: [[{ text: inWords(b) }]], lo
  *  change without its unit. `side` is the run on the sheet, whose own reading stands out; the direction is always from
  *  the baseline to the alternative. A change of heat says which way the heat goes while there is room for it. */
 export function differences(d: Badge, side: 'base' | 'other' | null): Card[] {
-  const alone: Card = { rows: [[{ text: inWords(d) }]], look: 'diff' };
+  const one = (text: string): Card => ({ rows: [[{ text, as: 'violet' }]], look: 'diff' });
+  const alone = one(inWords(d));
   if (!d.pair) return [alone];
   const { from, to, bare, of } = d.pair;
   const as = (mine: 'base' | 'other'): Span['as'] => (side && side !== mine ? 'quiet' : undefined);
   const both: Span[] = from === to ? [{ text: to }] : [{ text: from, as: as('base') }, { text: ' → ', as: 'quiet' }, { text: to, as: as('other') }];
   const whole = `${inWords(d)}${of ? ` ${of}` : ''}`;
-  return [{ rows: [both, [{ text: whole, as: 'violet' }]], look: 'diff' }, ...(of ? [{ rows: [[{ text: whole }]], look: 'diff' as const }] : []), alone, ...(of ? [] : [{ rows: [[{ text: bare }]], look: 'diff' as const }])];
+  return [{ rows: [both, [{ text: whole, as: 'violet' }]], look: 'diff' }, ...(of ? [one(whole)] : []), alone, ...(of ? [] : [one(bare)])];
 }
 
 /** What two runs were given differently at one place, the first of them written out. */

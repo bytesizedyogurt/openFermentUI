@@ -662,6 +662,17 @@ textarea::placeholder {
   border-radius: 0;
 }
 /* A panel that scrolls clips a ring drawn round it, so its own stands inside its edge. */
+/* The same mark once more over the title's plate, which would otherwise wipe out its corner. */
+.of-stage:has(> .of-sheet:focus-visible:not([data-by='pointer']))::after,
+.of-stage:has(> * > .of-sheet:focus-visible:not([data-by='pointer']))::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: -3px;
+}
 .of-pane:focus-visible {
   outline-offset: -3px;
 }

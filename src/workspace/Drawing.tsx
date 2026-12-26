@@ -171,10 +171,12 @@ export const UnitNode = memo(function UnitNode({ node, view, s, detail, names, d
   // Marks flank the tag, and stay small beside the equipment from far off.
   const near = Math.min(s, 1.8);
   const level = tag.y + tag.h / 2;
+  // A frame of its own gives way a little to the words inside it, and keeps off the line beside it.
+  const apart = Math.min(5, Math.max(0, ((onLoop?.name?.box.w ?? 0) + 10 * s - node.box.w) / 2));
   return (
     <g className={cx('of-unit', dim && 'of-dim', violet && 'of-violet', node.user?.absent && 'of-absent')} data-pick={node.ref} data-testid="sheet-unit" data-unit={u.id}>
       {node.user && !node.user.counted && node.user.role === 'user' && (
-        <rect className="of-apart" x={node.box.x} y={node.box.y} width={node.box.w} height={Math.max(node.box.h, onLoop?.name ? onLoop.name.box.y + onLoop.name.box.h + 5 * s - node.box.y : 0)} rx={9} strokeWidth={1.3 * s} strokeDasharray={`${5 * s} ${5 * s}`} />
+        <rect className="of-apart" x={node.box.x - apart} y={node.box.y} width={node.box.w + 2 * apart} height={Math.max(node.box.h, onLoop?.name ? onLoop.name.box.y + onLoop.name.box.h + 5 * s - node.box.y : 0)} rx={9} strokeWidth={1.3 * s} strokeDasharray={`${5 * s} ${5 * s}`} />
       )}
       <rect x={body.x - 4} y={body.y - 4} width={body.w + 8} height={body.h + TAG_GAP + 4} fill="transparent" />
       <g transform={`translate(${body.x} ${body.y})${k === 1 ? '' : ` scale(${k})`}`}>

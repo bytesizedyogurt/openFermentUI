@@ -211,7 +211,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     if (plan.loop) {
       // A loop's words share its room, so they are placed together.
       const loop = sayLoop(plan, view, marks, s, { sel: st.sel, trace: st.trace, change, areas, units: st.units });
-      return { labels: new Map(), chips: [], seats: { quiet: new Set(), size: new Map() }, callouts: loop.callouts, loop };
+      return { labels: new Map(), chips: [], seats: { quiet: new Set(), size: new Map() }, callouts: loop.callouts, loop, unsaid: loop.unsaid };
     }
     const held = new Set(inHand);
     const first = new Set(plan.pipes.filter((p) => pipeIs(p, st.sel) || near.has(p.id) || p.streams.some((x) => held.has(`stream:${x.key}`))).map((p) => p.id));

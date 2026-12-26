@@ -238,7 +238,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       <div className="flex-1 min-w-0 flex flex-col">
         <div
           ref={stage}
-          className="relative flex-1 min-h-0 overflow-hidden"
+          className="of-stage relative flex-1 min-h-0 overflow-hidden"
           onFocus={(e) => {
             // In a narrow window a drawer lies over some of the drawing's own controls. It goes when the keyboard comes to one.
             if (!leftOpen || left) return;
