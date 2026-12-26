@@ -610,7 +610,7 @@ function EndHere({ end, stop, at, go }: { end: End; stop: ScaleStop; at: { x: nu
   const { next, why, way } = end;
   const general = !!next && isGeneral(next.standing);
   const words =
-    why === 'away' ? `Nothing is drawn closer here. ${next?.label ?? 'It'} lies that way.`
+    why === 'away' ? `Nothing is drawn closer here.${next ? ` The next view is ${next.label}.` : ''}`
     : stop.view === 'stream' && way > 0 ? 'Choose a component to look closer.'
     : way < 0 ? (next ? 'This view ends here.' : 'Nothing wider is held.')
     : stop.standing === 'record' ? 'No finer detail in this record.'

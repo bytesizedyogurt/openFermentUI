@@ -22,6 +22,7 @@
  *   trace-first   a panel says its answer first, and the figures of a list stand in one unit with their points in line
  *   first-run     a person with no name and an empty project reaches the plant's sheet, each step named where it is missing
  *   scales        a view names its run, says its sizes first, and leaves room for its words; one press goes one step
+ *   zoom          the point under a hand stays there, one gesture opens one view, and in and out come back to the same place
  *   evidence-said a finding beside a drawing names the input its runs tried, their values, and where the open run stands
  *
  *   pnpm build && pnpm check:flowsheet          a service, a database and a data directory of its own, removed after
@@ -3319,6 +3320,12 @@ async function toView(v: View, key: string): Promise<OnStage> {
   await v.page.waitForFunction((s) => document.querySelector<HTMLElement>('[data-testid=scale-stage]')?.dataset.stop !== s, was);
   return onStage(v);
 }
+/** Open a view from the scale, where every one of them stands by its name. */
+async function toStop(v: View, id: string): Promise<OnStage> {
+  await v.page.locator(`[data-testid=ruler-stop][data-stop="${id}"]`).click();
+  await v.page.waitForFunction((s) => document.querySelector<HTMLElement>('[data-testid=scale-stage]')?.dataset.stop === s, id);
+  return onStage(v);
+}
 /** Open or close the inspector. */
 async function inspector(v: View, open: boolean): Promise<void> {
   if (((await v.t('sheet-side').count()) > 0) === open) return;
@@ -3386,9 +3393,10 @@ async function scales(c: Case, g: Ground): Promise<void> {
     await v.page.keyboard.press('Escape');
     await v.t('scale-stage').waitFor({ state: 'detached' });
 
+    // Past the fence a press goes to the map; the general references open from the scale.
     let at = await toView(v, 'w');
     while (at.view !== 'sun') {
-      at = await toView(v, 'w');
+      at = at.view === 'fence' ? await toStop(v, 'atmosphere') : await toView(v, 'w');
       if (!/general reference/i.test(at.standing)) continue;
       const all = squeeze(await v.page.locator('[data-testid=scale-stage], #sheet-panel').evaluateAll((es) => es.flatMap((e) => [...e.querySelectorAll('*')].filter((x) => !x.closest('.sr-only')).flatMap((x) => [...x.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent))).join(' ')));
       const times = (re: RegExp) => (all.match(re) ?? []).length;
@@ -3426,13 +3434,13 @@ async function scales(c: Case, g: Ground): Promise<void> {
     await v.t('held').waitFor();
     const whole = (at: OnStage) => c.hold(!at.cut.length && !!at.run, `${at.title} at ${NARROW.width}x${NARROW.height}`, at.cut.length ? `cut or covered: ${short(at.cut.map((x) => `“${x}”`).join(', '), 160)}` : 'its title, its crumbs, the paths and the way home stand whole');
     const clear = (at: OnStage) => c.hold(!at.laid.length, `${at.title} at ${NARROW.width}x${NARROW.height}`, at.laid.length ? short(at.laid.join(', '), 160) : 'nothing lies over a word of the drawing');
-    for (const key of ['d', 'd', 'Escape', 'w', 'w', 'w']) {
+    for (const key of ['d', 'd', 'Escape', 'w', 'atmosphere', 'w']) {
       if (key === 'Escape') {
         await v.page.keyboard.press(key);
         await v.t('scale-stage').waitFor({ state: 'detached' });
         await still(v);
       } else {
-        const at = await toView(v, key);
+        const at = key.length > 1 ? await toStop(v, key) : await toView(v, key);
         whole(at);
         clear(at);
       }
@@ -3551,6 +3559,150 @@ async function scales(c: Case, g: Ground): Promise<void> {
 // ── [evidence-said] ──────────────────────────────────────────────────
 
 /** What the runs behind an answer tried, as the service gives it. */
+interface Turned {
+  /** Milliseconds after the first event was due. */
+  t: number;
+  /** The view on the glass: the sheet, the map, or a stop of the scale. */
+  where: string;
+  /** Its camera: x, y and scale of the sheet, or the middle and the span of a view with lengths. */
+  cam: number[];
+}
+interface Pushed {
+  t: number;
+  dy: number;
+  ctrl?: boolean;
+}
+/** Play a stream of wheel events in the page at their own times, and read the glass on every frame. */
+function playWheel([at, events, tail]: [{ x: number; y: number }, Pushed[], number]): Promise<{ frames: Turned[]; sent: number[] }> {
+  const numbers = (s: string | null | undefined) => (s?.match(/-?[\d.]+(?:e-?\d+)?/g) ?? []).map(Number);
+  const read = (): Omit<Turned, 't'> => {
+    const stage = document.querySelector<HTMLElement>('[data-testid=scale-stage]');
+    if (stage) return { where: stage.dataset.stop ?? '', cam: numbers(stage.querySelector<HTMLElement>('[data-testid=scale-glass]')?.dataset.cam) };
+    return { where: /\/map$/.test(location.hash) ? 'the map' : 'sheet', cam: numbers(document.querySelector('[data-testid=sheet-canvas] svg > g')?.getAttribute('transform')) };
+  };
+  return (async () => {
+    const frames: Turned[] = [];
+    const sent: number[] = [];
+    const from = performance.now();
+    let on = true;
+    const loop = () => {
+      frames.push({ t: performance.now() - from, ...read() });
+      if (on) requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+    for (const e of events) {
+      const wait = e.t - (performance.now() - from);
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      const el = document.elementFromPoint(at.x, at.y) ?? document.body;
+      el.dispatchEvent(new WheelEvent('wheel', { deltaY: e.dy, ctrlKey: !!e.ctrl, clientX: at.x, clientY: at.y, bubbles: true, cancelable: true }));
+      sent.push(performance.now() - from);
+    }
+    await new Promise((r) => setTimeout(r, tail));
+    on = false;
+    return { frames, sent };
+  })();
+}
+/** A trackpad's swipe: events a frame apart that build up, then momentum that dies away. */
+function swipe(dy: number, n = 30, momentum = 25): Pushed[] {
+  const out: Pushed[] = Array.from({ length: n }, (_, i) => ({ t: i * 16, dy: dy * Math.min(1, (i + 1) / 4) }));
+  for (let i = 0, d = dy; i < momentum; i++) out.push({ t: (n + i) * 16, dy: (d *= 0.88) });
+  return out;
+}
+
+/**
+ * A hand on the drawing keeps what it points at, and goes one view at a time.
+ *
+ * The repaired build: whatever the stream of events, the point under the pointer stands still on the glass; ten times in
+ * and out end where they began; a turn of the hand turns the drawing with it; one swipe with its momentum crosses one
+ * view at most, and over bare paper it stops and names where the next view lies; and a list that scrolls moves no camera.
+ */
+async function zoom(c: Case, g: Ground): Promise<void> {
+  const column = g.columns[0];
+  /** Two pixels, the brief's own allowance. */
+  const NEAR = 2;
+  const steps = (frames: Turned[]) => frames.filter((f, i) => !i || f.where !== frames[i - 1].where).map((f) => f.where);
+  const mixed = (n: number, seed: number): Pushed[] => {
+    let r = seed;
+    const next = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    return Array.from({ length: n }, (_, i) => ({ t: i * 25, dy: (next() - 0.5) * 90, ctrl: next() > 0.7 }));
+  };
+  const there = (n: number, dy: number): Pushed[] => Array.from({ length: 10 * 2 * n }, (_, i) => ({ t: i * 16, dy: (Math.floor(i / n) % 2 ? 1 : -1) * dy }));
+
+  await c.scene('the sheet under a hand', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    await find(v, g.exchanger.id);
+    await still(v);
+    const box = (await v.t('sheet-canvas').boundingBox())!;
+    const at = { x: Math.round(box.x + box.width * 0.4), y: Math.round(box.y + box.height * 0.5) };
+    const [px, py] = [at.x - box.x, at.y - box.y];
+    const off = (a: number[], b: number[], x = px, y = py) => Math.hypot(((x - a[0]) / a[2]) * b[2] + b[0] - x, ((y - a[1]) / a[2]) * b[2] + b[1] - y);
+    for (const seed of [7, 23]) {
+      const { frames } = await v.page.evaluate(playWheel, [at, mixed(40, seed), 200] as [typeof at, Pushed[], number]);
+      const worst = Math.max(...frames.map((f) => off(frames[0].cam, f.cam)));
+      const sizes = frames.map((f) => f.cam[2]);
+      c.hold(worst <= NEAR && Math.max(...sizes) / Math.min(...sizes) > 1.5, `the point under the pointer, a mixed stream (${seed})`, `at most ${worst.toFixed(2)} px off in ${frames.length} frames, from ${Math.min(...sizes).toFixed(2)} to ${Math.max(...sizes).toFixed(2)} of its size`);
+    }
+    await v.page.keyboard.press('f');
+    await still(v);
+    const round = await v.page.evaluate(playWheel, [at, there(6, 38), 300] as [typeof at, Pushed[], number]);
+    const [a, b] = [round.frames[0].cam, round.frames[round.frames.length - 1].cam];
+    const drift = Math.max(off(a, b, 0, 0), off(a, b, box.width, box.height));
+    c.hold(drift <= NEAR && steps(round.frames).length === 1, 'ten times in and out', `the corners of the sheet come back within ${drift.toFixed(2)} px`);
+
+    const turn = await v.page.evaluate(playWheel, [at, [...swipe(-30, 14, 0), ...swipe(30, 14, 0).map((e) => ({ ...e, t: e.t + 14 * 16 }))], 200] as [typeof at, Pushed[], number]);
+    const turned = turn.sent[14];
+    const after = turn.frames.filter((f) => f.t > turned);
+    const first = after.findIndex((f, i) => i > 0 && f.cam[2] < after[i - 1].cam[2]);
+    const grew = after.slice(1, Math.max(1, first)).filter((f, i) => f.cam[2] > after[i].cam[2] * 1.0001).length;
+    c.hold(first > 0 && grew <= 2, 'a hand that turns back', first > 0 ? `the drawing turns ${Math.round(after[first].t - turned)} ms after the hand` : 'the drawing goes on');
+
+    const list = v.page.locator('#sheet-panel');
+    const panel = (await list.boundingBox())!;
+    const over = { x: Math.round(panel.x + panel.width / 2), y: Math.round(panel.y + panel.height / 2) };
+    const quiet = await v.page.evaluate(playWheel, [over, swipe(40, 12, 10), 150] as [typeof at, Pushed[], number]);
+    c.hold(off(quiet.frames[0].cam, quiet.frames[quiet.frames.length - 1].cam) === 0, 'a swipe over the side panel', 'the camera of the sheet stands where it stood');
+  });
+
+  await c.scene('one swipe, one view', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    await find(v, column.id);
+    await still(v);
+    const box = (await v.t('sheet-canvas').boundingBox())!;
+    const mid = { x: Math.round(box.x + box.width * 0.55), y: Math.round(box.y + box.height * 0.5) };
+    const out: string[][] = [];
+    for (let i = 0; i < 6 && out[out.length - 1]?.slice(-1)[0] !== 'fence'; i++) out.push(steps((await v.page.evaluate(playWheel, [mid, swipe(60), 300] as [typeof mid, Pushed[], number])).frames));
+    c.hold(out.every((s) => s.length <= 2) && out[out.length - 1].slice(-1)[0] === 'fence', 'outward from the sheet', out.map((s) => s.join(' to ')).join('; '));
+    await v.page.keyboard.press('Escape');
+    await v.t('scale-stage').waitFor({ state: 'detached' });
+
+    await find(v, column.id);
+    await toView(v, 'd');
+    const glass = (await v.t('scale-glass').boundingBox())!;
+    const middle = { x: Math.round(glass.x + glass.width / 2 + 20), y: Math.round(glass.y + glass.height / 2) };
+    const round = await v.page.evaluate(playWheel, [middle, there(10, 60), 400] as [typeof mid, Pushed[], number]);
+    const [a, b] = [round.frames[0].cam, round.frames[round.frames.length - 1].cam];
+    const drift = Math.hypot(a[0] - b[0], a[1] - b[1]) * (glass.height / a[2]);
+    c.hold(drift <= NEAR && Math.abs(a[2] / b[2] - 1) < 0.002, `${column.id}, ten times in and out`, `its middle comes back within ${drift.toFixed(2)} px, its span within ${(Math.abs(a[2] / b[2] - 1) * 100).toFixed(3)} per cent`);
+
+    // Bare paper, well beside the shell: nothing finer is there, and the notice names what is.
+    const paper = { x: Math.round(glass.x + glass.width * 0.86), y: Math.round(glass.y + glass.height * 0.45) };
+    const bare: string[][] = [];
+    for (let i = 0; i < 3; i++) bare.push(steps((await v.page.evaluate(playWheel, [paper, swipe(-60), 200] as [typeof mid, Pushed[], number])).frames));
+    const end = v.t('scale-end');
+    const notice = (await end.count()) ? await says(end) : '';
+    c.hold(bare.every((s) => s.length === 1) && /nothing is drawn closer here/i.test(notice), `inward over bare paper beside ${column.id}`, `it stays on ${bare.flat().join(', ')} and says “${notice}”`);
+    await v.page.keyboard.press('f');
+    await still(v);
+
+    const shell: string[][] = [];
+    for (let i = 0; i < 2; i++) shell.push(steps((await v.page.evaluate(playWheel, [middle, swipe(-60), 300] as [typeof mid, Pushed[], number])).frames));
+    c.hold(shell.every((s) => s.length <= 2) && shell.flat().includes('internals'), `inward over the shell of ${column.id}`, shell.map((s) => s.join(' to ')).join('; '));
+  });
+  c.tell('the point under a hand stays within two pixels, ten times in and out come back, and one swipe crosses one view');
+}
+
 interface Tried {
   verdict: { title: string };
   tested?: { input: { ref: string; label: string }; moved: string; leftOpen: string | null; here: string; why: string | null; runs: { runId: string; recordId: string; setTo: Value; gave: Value }[] } | null;
@@ -3981,6 +4133,7 @@ const CASES: Record<string, (c: Case, g: Ground) => Promise<void>> = {
   'trace-first': traceFirst,
   'first-run': firstRun,
   scales,
+  zoom,
   'evidence-said': evidenceSaid,
 };
 
