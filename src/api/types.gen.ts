@@ -5826,7 +5826,7 @@ export interface components {
          *     in, whatever was asked about, and `runs`, the pair told in words, each with
          *     its value of that input and what it gave. `moved` is `yes` when the value
          *     asked of moved, `no` when it held still and `unknown` when the runs leave
-         *     it open. `here` is where the open run stands: in that `pair`, in `another`
+         *     it open, with `leftOpen` for what leaves it so. `here` is where the open run stands: in that `pair`, in `another`
          *     pair of the same input, or `outside` them all, with `why`.
          */
         InfluenceTested: {
@@ -5836,6 +5836,8 @@ export interface components {
              */
             here: "pair" | "another" | "outside";
             input: components["schemas"]["InfluenceEnd"];
+            /** Leftopen */
+            leftOpen: string | null;
             /**
              * Moved
              * @enum {string}

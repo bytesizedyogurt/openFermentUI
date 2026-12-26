@@ -7661,7 +7661,7 @@
         "type": "object"
       },
       "InfluenceTested": {
-        "description": "What the runs of the last rung tried: `input`, the one input they differ\nin, whatever was asked about, and `runs`, the pair told in words, each with\nits value of that input and what it gave. `moved` is `yes` when the value\nasked of moved, `no` when it held still and `unknown` when the runs leave\nit open. `here` is where the open run stands: in that `pair`, in `another`\npair of the same input, or `outside` them all, with `why`.",
+        "description": "What the runs of the last rung tried: `input`, the one input they differ\nin, whatever was asked about, and `runs`, the pair told in words, each with\nits value of that input and what it gave. `moved` is `yes` when the value\nasked of moved, `no` when it held still and `unknown` when the runs leave\nit open, with `leftOpen` for what leaves it so. `here` is where the open run stands: in that `pair`, in `another`\npair of the same input, or `outside` them all, with `why`.",
         "properties": {
           "here": {
             "enum": [
@@ -7674,6 +7674,17 @@
           },
           "input": {
             "$ref": "#/components/schemas/InfluenceEnd"
+          },
+          "leftOpen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leftopen"
           },
           "moved": {
             "enum": [
@@ -7706,6 +7717,7 @@
         "required": [
           "input",
           "moved",
+          "leftOpen",
           "runs",
           "here",
           "why"

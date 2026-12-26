@@ -273,10 +273,10 @@ for the last, the runs:
 | `demonstrated` | two runs of this project, both solved again, differ in it alone and the value moved |
 
 `tested` is what those runs tried, as fields: `input`, the one input they differ in, with its ref and its
-name; `moved`, whether the value asked of moved, held still (`no`) or is left open (`unknown`); `runs`,
-the pair told in words, each with its value of the input and what it gave; and `here`, whether the open
-run is one of that `pair`, stands in `another` pair of the same input, or is `outside` them all, with
-`why`. A question about a whole unit is answered by the input of it the runs changed, and the verdict's
+name; `moved`, whether the value asked of moved, held still (`no`) or is left open (`unknown`), with
+`leftOpen` for what leaves it so; `runs`, the pair told in words, each with its value of the input and
+what it gave; and `here`, whether the open run is one of that `pair`, stands in `another` pair of the
+same input, or is `outside` them all, with `why`. A question about a whole unit is answered by the input of it the runs changed, and the verdict's
 title names that input. `tested` is null where no two runs can be set side by side.
 
 What stands upstream went into the solution of the whole plant, so it is `connected` and `used` stays

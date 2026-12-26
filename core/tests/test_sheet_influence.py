@@ -339,6 +339,8 @@ def test_a_run_read_as_built_beside_one_solved_again_shows_no_effect_however_far
     assert step.standing == "unknown" and got.verdict.standing not in ("demonstrated", "excluded")
     assert built.id[:6] in step.words and "as the package built the plant" in step.words
     assert [r.runId for r in step.runs] == [built.id, changed.id] and step.runs[1].change.value
+    # the pair as fields says which of the two leaves it open
+    assert got.tested.moved == "unknown" and got.tested.leftOpen.startswith(f"Run {built.id[:6]} set nothing")
     # the run that was solved again needs one more beside it, and its own value is no other one
     assert got.missing.startswith("One more run") and changed.id[:6] in got.missing and "both solved again" in got.missing
 
@@ -375,7 +377,7 @@ def test_the_pair_that_answers_for_a_unit_names_the_input_it_tried_and_where_the
     for rid in (one, two):
         got = ask(rid, "unit:E2")
         tried = got.tested
-        assert (tried.input.ref, tried.moved, tried.here, tried.why) == ("unit:E2:input.T", "yes", "pair", None)
+        assert (tried.input.ref, tried.moved, tried.leftOpen, tried.here, tried.why) == ("unit:E2:input.T", "yes", None, "pair", None)
         assert got.verdict.title == f"Yes: E2's heat duty moved with {tried.input.label}"
         # the pair holds the values the two runs read and gave, and the same rows stand under the last rung
         assert {(r.runId, r.setTo.value, r.gave.value) for r in tried.runs} == {(first.id, 302.0, value_of(one, DUTY)), (second.id, 304.0, value_of(two, DUTY))}
@@ -482,6 +484,7 @@ def test_a_change_the_solver_could_have_left_is_neither_shown_nor_ruled_out(work
     got = ask(one, "run-input:unit.J1.hold")
     assert got.steps[2].standing == "unknown" and got.verdict.standing not in ("demonstrated", "excluded")
     assert got.steps[2].runs[1].change.value == pytest.approx(moved) and "less than one part in a hundred thousand" in got.steps[2].words
+    assert got.tested.moved == "unknown" and "less than one part in a hundred thousand" in got.tested.leftOpen
     assert "further apart" in got.missing
 
 
@@ -498,6 +501,7 @@ def test_a_move_under_other_settings_is_no_answer_for_a_run_whose_own_pairs_held
     got = ask(own, "run-input:unit.J1.hold")
     assert got.steps[2].standing == "unknown" and got.verdict.standing not in ("demonstrated", "excluded")
     assert "Both differ from this run in E2's temperature" in got.steps[2].words and "held still, so the effect at this run's own settings is open" in got.steps[2].words
+    assert (got.tested.moved, got.tested.leftOpen) == ("unknown", "In the pair set beside this run, E2's heat duty held still.")
 
 
 def test_two_numbers_the_arithmetic_leaves_near_nothing_show_no_effect():
@@ -518,6 +522,7 @@ def test_pairs_left_unread_leave_a_value_that_held_still_open(worker, monkeypatc
     runs_ = [made(J1_hold=float(h)) for h in range(3, 7)]
     got = ask(runs_[0][1], "run-input:unit.J1.hold")
     assert got.steps[2].standing == "unknown" and "1 more pair" in got.steps[2].words and got.verdict.standing != "excluded"
+    assert (got.tested.moved, got.tested.leftOpen) == ("unknown", "1 more pair was not read.")
 
 
 def test_runs_that_differ_in_the_input_and_state_no_such_value_are_said_so(worker, monkeypatch):

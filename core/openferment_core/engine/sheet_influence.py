@@ -1128,9 +1128,19 @@ def _shown(read: Read, got: Together, at: Resolved, on: str, mine: str, apart_wo
         words += f" In the {'pair' if len(here_too) == 1 else f'{len(here_too)} pairs'} set beside this run, {on} held still, so the effect at this run's own settings is open."
     step = InfluenceStep(kind="demonstrated", standing=standing, words=f"{words.strip()}{apart_words}", runs=_listing(groups, beside),  # type: ignore[arg-type]
                          refs=[x for x in (_param_ref(read, key), at.ref) if x])
+    left_open = None
+    if split:
+        left_open = f"In the {'pair' if len(here_too) == 1 else f'{len(here_too)} pairs'} set beside this run, {on} held still."
+    elif standing == "unknown" and beside.mixed:
+        first = pair.anchor if pair.anchor.as_built else beside.run
+        left_open = f"Run {first.id[:6]} set nothing, so it was read as the package built the plant, and solving again can move a value by itself."
+    elif standing == "unknown" and small:
+        left_open = "The change is less than one part in a hundred thousand, which the solver's own tolerance could leave."
+    elif standing == "unknown" and got.unread:
+        left_open = f"{got.unread} more pair{'s were' if got.unread != 1 else ' was'} not read."
     inside = [{p.anchor.id, b.run.id} for p, _, b, _ in every]
     here = "pair" if mine in {pair.anchor.id, beside.run.id} else "another" if any(mine in x for x in inside) else "outside"
-    tested = InfluenceTested(input=InfluenceEnd(ref=_param_ref(read, key) or f"run-input:{key}", label=_tested_named(read, key)), moved=standing, runs=[a, b],  # type: ignore[arg-type]
+    tested = InfluenceTested(input=InfluenceEnd(ref=_param_ref(read, key) or f"run-input:{key}", label=_tested_named(read, key)), moved=standing, leftOpen=left_open, runs=[a, b],  # type: ignore[arg-type]
                              here=here, why=_why_outside(read, key, pair, runs, mine) if here == "outside" else None)  # type: ignore[arg-type]
     return Shown(step, key, _up(fact) + "." if standing != "unknown" else None, own, tested=tested, open=split or bool(small) and not shows and not traded, traded=bool(traded),
                  alone=(b if pair.anchor.as_built else a) if beside.mixed else None)
@@ -1309,7 +1319,7 @@ def influenced(record_id: str, of: str, on: str, *, project_id: str) -> Influenc
         shown.step.standing, shown.fact = "unknown", None
         shown.step.words += f" This run was given {said_on}, so what those runs show does not reach it."
         if shown.tested is not None:
-            shown.tested.moved, shown.tested.here, shown.tested.why = "unknown", "outside", f"It was given {said_on}."
+            shown.tested.moved, shown.tested.leftOpen, shown.tested.here, shown.tested.why = "unknown", None, "outside", f"It was given {said_on}."
     built = next((r.as_built for r in every_run if held.run is not None and r.id == held.run.id), False)
     steps = [linked, used, shown.step]
     verdict = _verdict(steps, shown, tie, said_on, asked.whole)

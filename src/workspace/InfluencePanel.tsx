@@ -153,7 +153,7 @@ function Tested({ a, recordId }: { a: Answer; recordId: string }) {
   const [from, to] = t.runs;
   const on = sheet ? owned(sheet, a.on.ref) : a.on.label;
   const say = (of: (r: InfluenceRun) => InfluenceRun['gave'], ref: string) => paired(showValue({ ...of(from), ref }, units), showValue({ ...of(to), ref }, units)).map(words);
-  const change = t.moved === 'no' ? 'It held still.' : t.moved === 'unknown' ? 'The effect is open.' : typeof to.change?.value === 'number' ? `Difference: ${movedBy(to, from, to.change.value, a.on, units)}.` : null;
+  const change = t.moved === 'no' ? 'It held still.' : t.moved === 'unknown' ? ['The effect is open.', t.leftOpen && inUnits(t.leftOpen, units)].filter(Boolean).join(' ') : typeof to.change?.value === 'number' ? `Difference: ${movedBy(to, from, to.change.value, a.on, units)}.` : null;
   const told = new Set(t.runs.map((r) => r.runId));
   const more = [...new Set((a.steps.find((s) => s.kind === 'demonstrated')?.runs ?? []).map((r) => r.runId))].filter((id) => !told.has(id));
   const rows = [

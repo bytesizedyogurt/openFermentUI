@@ -3521,7 +3521,7 @@ async function scales(c: Case, g: Ground): Promise<void> {
 /** What the runs behind an answer tried, as the service gives it. */
 interface Tried {
   verdict: { title: string };
-  tested?: { input: { ref: string; label: string }; moved: string; here: string; why: string | null; runs: { runId: string; recordId: string; setTo: Value; gave: Value }[] } | null;
+  tested?: { input: { ref: string; label: string }; moved: string; leftOpen: string | null; here: string; why: string | null; runs: { runId: string; recordId: string; setTo: Value; gave: Value }[] } | null;
 }
 
 /**
@@ -3594,6 +3594,23 @@ async function evidenceSaid(c: Case, g: Ground): Promise<void> {
   await c.scene('a size of the unit itself', async (look) => {
     const seen = await read(look, alone[0].run, column.id, height, /^Results/);
     await holds('a size of the unit itself', alone[0].run, `unit:${column.id}`, height, seen, column.ref, 'pair');
+  });
+  await c.scene('the first change after the package’s own run', async (look) => {
+    // A project where the plant ran as it came and then once with one input set: the two differ in it, and one was never solved again.
+    const first = `${g.project}-c`;
+    await make(`First change of ${g.project}`, first);
+    const own = (await api<Report>(first, `/api/library/${PLANT}/run`, { body: { by: BY } })).body.run;
+    const kept = await makeScenario({ project: first, sheet: g.sheet }, `${x.id} five degrees cooler`, [{ key: x.key, value: x.T - 5, unit: x.unit }]);
+    const { run } = (await api<Report>(first, `/api/studies/scenarios/${kept.body.id}/run`, { body: { by: BY } })).body;
+    const v = await look(SMALL);
+    await openRun(v, first, run);
+    await find(v, x.id);
+    await trace(v, x.dutyRef);
+    await v.t('sheet-canvas').focus();
+    await toView(v, 'd');
+    await v.t('influence-tested').waitFor();
+    const said = await says(v.t('influence-tested'));
+    c.hold(new RegExp(`effect is open\\. Run ${own.id.slice(0, 6)} set nothing`).test(said), 'the first change after the package’s own run', `“${short(said, 360)}”`);
   });
   await c.scene('a file with no runs', async (look) => {
     const [file] = await got<{ id: string }[]>(g.second, '/api/flowsheets');
