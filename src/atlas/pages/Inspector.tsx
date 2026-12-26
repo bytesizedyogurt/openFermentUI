@@ -1,5 +1,5 @@
 // What stands beside the map: the place chosen, a person's own place, or the choice of a second plant to compare.
-import { ArrowLeft, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
 import type { MapPoint } from '../contract';
 import { SITES, familyWord, howExact, type ReferenceSite } from '../sites';
@@ -106,16 +106,12 @@ export function OwnPanel({ point, project, onClose, box }: { point: MapPoint; pr
       onClose={onClose}
       closes={`Close ${point.name}`}
       foot={
-        <div className="grid gap-2">
-          <button type="button" className="btn of-lime at-act" onClick={project.back}>
-            <ArrowLeft size={15} aria-hidden /> {project.backLabel}
+        // The bar has the way back, so the panel offers what leads elsewhere.
+        project.enter?.id === point.id && project.enter.label !== project.backLabel ? (
+          <button type="button" className="btn at-act w-full" onClick={project.enter.go}>
+            {project.enter.label}
           </button>
-          {project.enter?.id === point.id && (
-            <button type="button" className="btn at-act" onClick={project.enter.go}>
-              {project.enter.label}
-            </button>
-          )}
-        </div>
+        ) : null
       }
     >
       <div className="px-2.5 pb-2 text-[13.5px] leading-[20px]">

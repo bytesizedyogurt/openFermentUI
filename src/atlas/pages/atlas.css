@@ -585,7 +585,7 @@
     gap: 8px;
     padding: 8px 12px;
   }
-  .at-bar:has(.at-resume) .at-brand span {
+  .at-bar:has(.at-resume, .at-return-to) .at-brand span {
     display: none;
   }
   .at-brand {
@@ -606,8 +606,9 @@
   .at-bar .of-frame-btn {
     height: 44px;
   }
-  .at-resume {
-    max-width: 170px;
+  .at-resume,
+  .at-return-to {
+    max-width: calc(100vw - 186px);
   }
   .at-results {
     max-height: 50dvh;
@@ -678,7 +679,9 @@
     right: 12px;
     bottom: 68px;
     width: auto;
+    height: auto;
     max-width: none;
+    padding: 8px 6px 8px 14px;
   }
   .at-case,
   .at-compare {
