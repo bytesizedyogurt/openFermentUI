@@ -1,14 +1,250 @@
-// The map. A stand-in until the drawn one lands: the points as buttons.
+// The map: the whole Earth down to a few hundred metres, drawn from files this application carries, with the points the
+// pages give it. Two fingers up and down, a wheel or a pinch magnify round the pointer; a drag and two fingers sideways
+// move. It knows no point by name, and no drawing of a plant ever stands on it.
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as Press } from 'react';
+import { begins, Fingers, listen } from '@/lib/gesture';
 import type { AtlasMapProps } from './contract';
+import { FAMILY, Mark } from './map/Mark';
+import { accuracy, type Pt } from './map/project';
+import { MapView, SILENT, type Said } from './map/view';
+import './map/map.css';
 
-export function AtlasMap({ points, onSelect }: AtlasMapProps) {
+/** One press of a key, or one double click. */
+const STEP = 2;
+/** How far a press goes before it is a drag, in px. */
+const DRAG = { mouse: 4, touch: 8 };
+/** A press on open ground waits this long for its second half, in ms. */
+const TWICE = 240;
+
+export function AtlasMap(props: AtlasMapProps) {
+  const { points, regions, selected, other, room, onSelect, onRest, onMoved, next, onEnter, handle } = props;
+  const root = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const words = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLElement>(null);
+  const barWords = useRef<HTMLElement>(null);
+  const push = useRef<HTMLButtonElement>(null);
+  const marks = useRef(new Map<string, HTMLButtonElement>());
+  const view = useRef<MapView | null>(null);
+  const live = useRef(props);
+  live.current = props;
+  const [said, setSaid] = useState<Said>(SILENT);
+
+  useLayoutEffect(() => {
+    const el = root.current!;
+    const v = new MapView({ root: el, canvas: canvas.current!, words: words.current!, bar: bar.current!, barWords: barWords.current!, push: () => push.current, mark: (id) => marks.current.get(id) ?? null }, live.current, live.current.opens, setSaid);
+    view.current = v;
+    const off = listen(el, { zoom: (at, by, turn) => v.zoomAt(at, by, turn), pan: (dx, dy) => v.pan(dx, dy), begin: () => v.begin() }, { name: 'map' });
+    const sized = new ResizeObserver(() => v.size());
+    sized.observe(el);
+    // Another screen may hold more pixels in the same window.
+    const again = () => v.size();
+    window.addEventListener('resize', again);
+    const theme = new MutationObserver(() => {
+      v.readInks();
+      v.draw();
+    });
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => {
+      off();
+      sized.disconnect();
+      theme.disconnect();
+      window.removeEventListener('resize', again);
+      v.stop();
+      words.current?.replaceChildren();
+      view.current = null;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    view.current?.update({ points, regions, selected, other, room, next, onRest, onMoved, onEnter });
+  }, [points, regions, selected, other, room, next, onRest, onMoved, onEnter]);
+
+  // How much room each point's words take, as they are set.
+  useLayoutEffect(() => {
+    const measure = () => marks.current.forEach((el, id) => {
+      const w = el.querySelector<HTMLElement>('.of-point-words');
+      if (w) view.current?.measure(id, w.offsetWidth, w.offsetHeight);
+    });
+    measure();
+    let on = true;
+    void document.fonts?.ready.then(() => on && measure());
+    return () => {
+      on = false;
+    };
+  }, [points, said.near, selected, other]);
+
+  useImperativeHandle(
+    handle,
+    () => ({
+      zoom: (by) => view.current?.step(by),
+      showAll: () => view.current?.showAll(),
+      frame: (id) => view.current?.frame(id),
+      go: (cam, opts) => view.current?.go(cam, opts?.glide !== false),
+      camera: () => view.current!.cam,
+      focus: () => root.current?.focus({ preventScroll: true }),
+    }),
+    [],
+  );
+
+  // ── fingers and the pointer ────────────────────────────────────────
+  const down = useRef(new Fingers());
+  const press = useRef<{ at: Pt; dragging: boolean } | null>(null);
+  const dragged = useRef(false);
+  const waits = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(waits.current), []);
+  const placeOf = (e: { clientX: number; clientY: number }): Pt => {
+    const r = root.current!.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const onDown = (e: Press) => {
+    if (e.button !== 0 || (e.target as Element).closest('.of-atlas-closer')) return;
+    if (e.isPrimary) {
+      down.current.clear();
+      dragged.current = false;
+    }
+    down.current.press(e.pointerId, placeOf(e));
+    view.current?.begin();
+    view.current?.hold(down.current.count);
+    if (down.current.count === 1) {
+      begins();
+      press.current = { at: placeOf(e), dragging: false };
+    } else {
+      // A second finger: no press is meant any more, and both are followed wherever they go.
+      dragged.current = true;
+      if (press.current) press.current.dragging = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+  };
+  const onMove = (e: Press) => {
+    const p = press.current;
+    if (!p || !down.current.has(e.pointerId)) return;
+    const to = placeOf(e);
+    if (!p.dragging) {
+      if (Math.hypot(to.x - p.at.x, to.y - p.at.y) < (e.pointerType === 'touch' ? DRAG.touch : DRAG.mouse)) return;
+      p.dragging = true;
+      dragged.current = true;
+      root.current!.dataset.dragging = '';
+    }
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.setPointerCapture(e.pointerId);
+    const move = down.current.move(e.pointerId, to);
+    if (move) view.current?.pinch(move.from, move.to, move.by);
+  };
+  const onUp = (e: Press) => {
+    if (!down.current.has(e.pointerId)) return;
+    down.current.lift(e.pointerId);
+    view.current?.hold(down.current.count);
+    if (down.current.count) return;
+    press.current = null;
+    delete root.current!.dataset.dragging;
+  };
+  const onClick = (e: React.MouseEvent) => {
+    if (dragged.current) {
+      // The end of a drag that began on a point presses nothing.
+      dragged.current = false;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    const at = e.target as Element;
+    if (at.closest('button')) return;
+    clearTimeout(waits.current);
+    if (e.detail < 2) waits.current = setTimeout(() => live.current.onSelect(null), TWICE);
+  };
+  const onDouble = (e: React.MouseEvent) => {
+    if ((e.target as Element).closest('button')) return;
+    clearTimeout(waits.current);
+    view.current?.step(STEP, placeOf(e));
+  };
+
+  const onKey = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    const v = view.current;
+    if (!v) return;
+    const far = e.shiftKey ? 240 : 80;
+    const does: Record<string, () => void> = {
+      '+': () => v.step(STEP),
+      '=': () => v.step(STEP),
+      '-': () => v.step(1 / STEP),
+      _: () => v.step(1 / STEP),
+      '0': () => v.showAll(),
+      ArrowLeft: () => v.nudge(far, 0),
+      ArrowRight: () => v.nudge(-far, 0),
+      ArrowUp: () => v.nudge(0, far),
+      ArrowDown: () => v.nudge(0, -far),
+    };
+    if (!does[e.key]) return;
+    e.preventDefault();
+    does[e.key]();
+  };
+
+  const free = { top: room.top, right: room.right, bottom: room.bottom, left: room.left };
   return (
-    <div className="absolute inset-0" data-testid="atlas-map">
+    <div
+      ref={root}
+      className="of-atlas"
+      data-testid="atlas-map"
+      role="application"
+      aria-roledescription="map"
+      aria-label="Map. Plus and minus zoom, the arrows move, 0 shows every place."
+      tabIndex={0}
+      onKeyDown={onKey}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+      onLostPointerCapture={onUp}
+      onClickCapture={onClick}
+      onDoubleClick={onDouble}
+      onDragStart={(e) => e.preventDefault()}
+    >
+      <canvas ref={canvas} className="of-atlas-ground" aria-hidden="true" />
+      <div ref={words} className="of-atlas-words" aria-hidden="true" />
+      <div className="of-atlas-foot" style={{ left: free.left, bottom: free.bottom }}>
+        {said.cover && <span data-testid="map-cover">{said.cover}</span>}
+        <span className="of-atlas-bar" data-testid="map-scale">
+          <i ref={bar} aria-hidden="true" />
+          <b ref={barWords} className="font-num" />
+          <span data-testid="map-credit">{said.credit}</span>
+        </span>
+      </div>
       {points.map((p) => (
-        <button key={p.id} type="button" onClick={() => onSelect(p.id)}>
-          {p.name}
+        <button
+          key={p.id}
+          ref={(el) => {
+            if (el) marks.current.set(p.id, el);
+            else marks.current.delete(p.id);
+          }}
+          type="button"
+          className="of-point"
+          data-testid="map-point"
+          data-id={p.id}
+          data-side="none"
+          data-family={p.family}
+          data-held={p.id === selected ? 'selected' : p.id === other ? 'other' : undefined}
+          data-dim={p.dim ? '' : undefined}
+          disabled={p.dim}
+          aria-pressed={p.id === selected}
+          aria-label={`${p.name}, ${p.tag}, ${FAMILY[p.family]}. ${accuracy(p)}`}
+          onClick={() => onSelect(p.id)}
+          onFocus={(e) => e.currentTarget.matches(':focus-visible') && view.current?.focusPoint(p.id)}
+        >
+          <Mark family={p.family} />
+          <span className="of-point-words" aria-hidden="true">
+            <span className="of-point-name">{p.name}</span>
+            <span className="of-point-tag">{p.tag}</span>
+            {said.near[p.id] && <span className="of-point-near">{said.near[p.id]}</span>}
+          </span>
         </button>
       ))}
+      <div className="of-atlas-over" style={free}>
+        <span role="status">{said.end && <span className="of-float of-atlas-end block" data-testid="map-end">{said.end}</span>}</span>
+        {said.closer && (
+          <button ref={push} type="button" className="of-float of-atlas-closer" data-testid="map-closer" onClick={() => view.current?.enter(said.closer!.id)}>
+            <span>Closer: {said.closer.label}</span>
+          </button>
+        )}
+      </div>
     </div>
   );
 }

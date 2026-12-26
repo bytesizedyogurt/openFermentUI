@@ -1,0 +1,384 @@
+/* The map (src/atlas/AtlasMap.tsx). Its ground is drawn on a canvas in the inks named here; its points and words stand over
+   it, placed once a frame by map/view.ts. */
+.of-atlas {
+  --map-sea: #dce5e9;
+  --map-land: #f5f6f3;
+  --map-coast: #9fb0b8;
+  --map-lake: #d3dfe5;
+  --map-river: #a9c2ce;
+  --map-border: #8b989f;
+  --map-unsettled: #8b989f;
+  --map-state: #c0c8c9;
+  --map-urban: #e6e4dc;
+  --map-main: #b3a78f;
+  --map-road: #cdc6b6;
+  --map-rail: #8c969b;
+  --map-edge: #a5b0b4;
+  --map-casing: #ffffff;
+  --map-around: #3c4a52;
+  --map-violet: rgb(var(--violet));
+  --map-halo: #f5f6f3;
+  --map-word: #55626a;
+  --map-water-word: #55798a;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
+  background: var(--map-sea);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: grab;
+}
+[data-theme='night'] .of-atlas {
+  --map-sea: #10171b;
+  --map-land: #1e272c;
+  --map-coast: #46565f;
+  --map-lake: #131c21;
+  --map-river: #33505e;
+  --map-border: #6c7b83;
+  --map-unsettled: #6c7b83;
+  --map-state: #3b474d;
+  --map-urban: #2a3338;
+  --map-main: #7d7461;
+  --map-road: #4d4a42;
+  --map-rail: #6d7a80;
+  --map-edge: #54636b;
+  --map-casing: #1e272c;
+  --map-around: #aebdc6;
+  --map-halo: #1a2227;
+  --map-word: #a3b0b7;
+  --map-water-word: #7ba3b6;
+}
+.of-atlas[data-dragging] {
+  cursor: grabbing;
+}
+.of-atlas:focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: -3px;
+}
+.of-atlas-ground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.of-atlas-words {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* ── the ground's names ─────────────────────────────────────────────── */
+.of-ground {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: 500;
+  color: var(--map-word);
+  text-shadow: 0 0 2px var(--map-halo), 1px 1px 1px var(--map-halo), -1px -1px 1px var(--map-halo), 1px -1px 1px var(--map-halo), -1px 1px 1px var(--map-halo);
+}
+.of-ground[data-kind='country'] {
+  font-weight: 600;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+.of-ground[data-kind='state'] {
+  font-size: 11.5px;
+  letter-spacing: 0.7px;
+  opacity: 0.86;
+}
+.of-ground[data-kind='river'] {
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--map-water-word);
+}
+.of-ground[data-kind='road'] {
+  font-size: 11px;
+}
+.of-ground[data-kind='town'],
+.of-ground[data-kind='capital'] {
+  justify-content: flex-start;
+}
+.of-ground[data-kind='capital'] {
+  font-weight: 600;
+}
+.of-ground[data-kind='town']::before,
+.of-ground[data-kind='capital']::before {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin: 0 4px 0 -2.5px;
+  border-radius: 50%;
+  background: var(--map-word);
+}
+.of-ground[data-kind='capital']::before {
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  background: var(--map-halo);
+  border: 2px solid var(--map-word);
+}
+
+/* ── the points ─────────────────────────────────────────────────────── */
+.of-point {
+  position: absolute;
+  left: -18px;
+  top: -18px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  text-align: left;
+  color: rgb(var(--ink));
+  cursor: pointer;
+}
+.of-mark {
+  overflow: visible;
+}
+.of-mark-body {
+  fill: rgb(var(--frame));
+  stroke: var(--map-halo);
+  stroke-width: 2;
+  paint-order: stroke;
+}
+.of-mark-line {
+  fill: none;
+  stroke: rgb(var(--frame-ink));
+  stroke-width: 1.7;
+}
+[data-theme='night'] .of-mark-body {
+  fill: rgb(var(--frame-ink));
+}
+[data-theme='night'] .of-mark-line {
+  stroke: rgb(13 18 21);
+}
+.of-point-words {
+  position: absolute;
+  display: grid;
+  gap: 1px;
+  width: max-content;
+  max-width: 230px;
+}
+.of-point[data-side='right'] .of-point-words {
+  left: 37px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.of-point[data-side='left'] .of-point-words {
+  right: 37px;
+  top: 50%;
+  transform: translateY(-50%);
+  justify-items: end;
+  text-align: right;
+}
+.of-point[data-side='below'] .of-point-words,
+.of-point[data-side='above'] .of-point-words {
+  left: 50%;
+  transform: translateX(-50%);
+  justify-items: center;
+  text-align: center;
+}
+.of-point[data-side='below'] .of-point-words {
+  top: 36px;
+}
+.of-point[data-side='above'] .of-point-words {
+  bottom: 36px;
+}
+.of-point[data-side='none'] .of-point-words {
+  visibility: hidden;
+  pointer-events: none;
+  left: 37px;
+}
+.of-point-name {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgb(var(--frame));
+  color: rgb(var(--frame-ink));
+  font-size: 12.5px;
+  line-height: 17px;
+  font-weight: 600;
+}
+[data-theme='night'] .of-point-name {
+  background: rgb(var(--frame-ink));
+  color: rgb(13 18 21);
+}
+.of-point-tag,
+.of-point-near {
+  padding: 0 7px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--map-halo) 88%, transparent);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.of-point-near {
+  font-weight: 400;
+}
+.of-point:hover .of-point-name,
+.of-point:hover .of-mark-body {
+  filter: brightness(1.35);
+}
+[data-theme='night'] .of-point:hover .of-point-name,
+[data-theme='night'] .of-point:hover .of-mark-body {
+  filter: brightness(0.86);
+}
+.of-point[data-held] {
+  z-index: 2;
+}
+.of-point[data-held] .of-mark-body {
+  fill: rgb(var(--violet));
+}
+.of-point[data-held] .of-point-name {
+  background: rgb(var(--violet));
+  color: #fff;
+}
+.of-point[data-held] .of-mark-line {
+  stroke: #fff;
+}
+[data-theme='night'] .of-point[data-held] .of-point-name {
+  color: rgb(13 18 21);
+}
+[data-theme='night'] .of-point[data-held] .of-mark-line {
+  stroke: rgb(13 18 21);
+}
+/* The second place of a comparison is told from the first by its outline. */
+.of-point[data-held='other'] .of-mark-body {
+  fill: var(--map-halo);
+  stroke: rgb(var(--violet));
+  stroke-width: 2.4;
+  paint-order: normal;
+}
+.of-point[data-held='other'] .of-mark-line {
+  stroke: rgb(var(--violet));
+}
+.of-point[data-held='other'] .of-point-name {
+  background: var(--map-halo);
+  color: rgb(var(--violet));
+  box-shadow: inset 0 0 0 1.5px rgb(var(--violet));
+}
+.of-point:focus-visible {
+  outline: 3px solid rgb(var(--violet));
+  outline-offset: 1px;
+  z-index: 3;
+}
+.of-point[data-dim] {
+  opacity: 0.32;
+  pointer-events: none;
+}
+@media (pointer: coarse) {
+  .of-point {
+    left: -22px;
+    top: -22px;
+    width: 44px;
+    height: 44px;
+  }
+  .of-point[data-side='right'] .of-point-words,
+  .of-point[data-side='none'] .of-point-words {
+    left: 41px;
+  }
+  .of-point[data-side='left'] .of-point-words {
+    right: 41px;
+  }
+  .of-point[data-side='below'] .of-point-words {
+    top: 40px;
+  }
+  .of-point[data-side='above'] .of-point-words {
+    bottom: 40px;
+  }
+}
+
+/* ── what the map says of itself ────────────────────────────────────── */
+.of-atlas-foot {
+  position: absolute;
+  display: grid;
+  gap: 3px;
+  max-width: min(420px, 100%);
+  padding: 0 0 8px 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--map-word);
+  pointer-events: none;
+}
+.of-atlas-foot > * {
+  width: max-content;
+  max-width: 100%;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--map-halo) 82%, transparent);
+}
+.of-atlas-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.of-atlas-bar i {
+  display: block;
+  height: 6px;
+  margin-bottom: 4px;
+  border: 1.5px solid var(--map-around);
+  border-top: 0;
+}
+.of-atlas-bar b {
+  font-weight: 500;
+  color: rgb(var(--ink));
+}
+.of-atlas-over {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-bottom: 72px;
+  pointer-events: none;
+}
+.of-atlas-end {
+  padding: 6px 12px;
+  font-size: 13px;
+  color: rgb(var(--ink));
+}
+.of-atlas-closer {
+  position: relative;
+  overflow: hidden;
+  max-width: calc(100% - 24px);
+  min-height: 36px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--ink));
+  pointer-events: auto;
+}
+.of-atlas-closer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--violet) / 0.24);
+  transform: scaleX(var(--push, 0));
+  transform-origin: left;
+}
+.of-atlas-closer span {
+  position: relative;
+}
+.of-atlas-closer:focus-visible {
+  outline: 2px solid rgb(var(--violet));
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .of-atlas-closer {
+    min-height: 44px;
+  }
+}

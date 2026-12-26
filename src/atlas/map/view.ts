@@ -1,0 +1,600 @@
+// The map as it stands: one camera, whoever moves it. A hand moves it at once and exactly; a flight, a key and a button move
+// it along one path that any hand may stop at the frame on the glass. Nothing else moves it. React draws the words and the
+// points; this places them, and paints the ground, once a frame.
+import type { AtlasMapProps, MapCam, MapPoint, Room } from '../contract';
+import { HELD, world, type Held } from '../base';
+import { begins, inHand, opened, Pressure, type Turn } from '@/lib/gesture';
+import { traced } from '@/lib/gestureTrace';
+import { draw, INKS, read, TAKES, wanted, type Ground, type Inks, type Sheet, type Word } from './ground';
+import { apart, meets, placeTags, placeWords, sideBox, wordBox, type Box, type GroundWord, type Side } from './place';
+import { allShown, boxHolds, closest, flight, framed, freeOf, held, leastMove, metresPer, middleOf, onGlass, panBy, placeOf, scaleBar, showing, stepOf, toEarth, underGlass, widest, within, zoomTo, type Flight, type Pt, type Size } from './project';
+
+/** What React shows beside the drawing; it changes seldom. */
+export interface Said {
+  /** What the ground under the glass was drawn from. */
+  cover: string;
+  credit: string;
+  /** Said at an end of the map, for a moment. */
+  end: string | null;
+  /** The next view, while the map is as close as it goes to its point. */
+  closer: { id: string; label: string } | null;
+  /** The third line of a point's words. */
+  near: Record<string, string>;
+}
+export const SILENT: Said = { cover: '', credit: 'Made with Natural Earth', end: null, closer: null, near: {} };
+
+interface Parts {
+  root: HTMLElement;
+  canvas: HTMLCanvasElement;
+  words: HTMLElement;
+  bar: HTMLElement;
+  barWords: HTMLElement;
+  push: () => HTMLElement | null;
+  mark: (id: string) => HTMLElement | null;
+}
+type Props = Pick<AtlasMapProps, 'points' | 'regions' | 'selected' | 'other' | 'room' | 'next' | 'onRest' | 'onMoved' | 'onEnter'>;
+
+/** How near its edge a point may stand and still be in the free map, in px. */
+const EDGE = 44;
+const RESTS = 160;
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FONT: Record<string, string> = { country: '600 12px', state: '500 11.5px', capital: '600 12px', town: '500 12px', river: 'italic 500 11.5px', road: '500 11px', around: '600 12px' };
+
+export class MapView {
+  cam: MapCam = { x: 0.5, y: 0.45, k: 1024 };
+  glass: Size = { w: 0, h: 0 };
+  private props: Props;
+  private room: Room;
+  private ctx: CanvasRenderingContext2D;
+  private dpr = 1;
+  private inks = {} as Inks;
+  private sheets: Sheet[] = [];
+  private words: Word[] = [];
+  private asked = new Set<Held>();
+  /** Every point is shown, and no hand has moved the map since. */
+  private all = true;
+  private move: { path: Flight; from: number; frame?: string; anchor?: { ground: Pt; at: Pt; k0: number; k1: number }; by: string } | null = null;
+  private raf = 0;
+  private soon = false;
+  private rest: ReturnType<typeof setTimeout> | undefined;
+  private rested: MapCam | null = null;
+  private fingers = 0;
+  private moved = false;
+  private gone = false;
+  private pressure = new Pressure();
+  private endTimer: ReturnType<typeof setTimeout> | undefined;
+  private said: Said = SILENT;
+  private tagSizes = new Map<string, { w: number; h: number }>();
+  private sides = new Map<string, Side | null>();
+  private shown = new Map<string, { word: Word; el: HTMLElement; g: GroundWord }>();
+  private laidAt: { cam: MapCam; tags: string; words: number } | null = null;
+  private widths = new Map<string, number>();
+  private pen = document.createElement('canvas').getContext('2d')!;
+
+  constructor(
+    private parts: Parts,
+    props: Props,
+    opens: MapCam | null | undefined,
+    private tell: (s: Said) => void,
+  ) {
+    this.props = props;
+    this.room = props.room;
+    this.ctx = parts.canvas.getContext('2d', { alpha: false })!;
+    this.readInks();
+    this.size();
+    if (opens) {
+      this.cam = held(opens, this.glass);
+      this.all = false;
+    } else this.cam = this.whole();
+    this.rested = this.cam;
+    world()
+      .then((m) => this.add('world', m.default as Ground))
+      .catch(() => this.say({ cover: 'The drawing of the land did not load. The points stand where they belong.' }));
+    this.ask();
+    this.paint();
+  }
+  stop() {
+    this.gone = true;
+    cancelAnimationFrame(this.raf);
+    clearTimeout(this.rest);
+    clearTimeout(this.endTimer);
+  }
+
+  // ── what it is given ───────────────────────────────────────────────
+  update(props: Props) {
+    const was = this.props;
+    this.props = props;
+    const r = props.room;
+    const other = r.top !== this.room.top || r.right !== this.room.right || r.bottom !== this.room.bottom || r.left !== this.room.left;
+    if (other) {
+      this.room = { ...r };
+      this.reroom();
+    }
+    if (was.next?.id !== props.next?.id) this.release();
+    this.laidAt = null;
+    this.draw();
+  }
+  /** The free map has another shape: a view of every point stays one, and a selected point that lost its place comes back by
+   *  the least move. Nothing else goes anywhere. */
+  private reroom() {
+    if (this.move?.frame) return this.frame(this.move.frame, Math.max(120, this.move.path.ms - (performance.now() - this.move.from)));
+    if (this.all) this.stand(this.whole(), 'room');
+    const p = this.point(this.props.selected);
+    if (p) this.reveal(p);
+  }
+  size() {
+    const r = this.parts.root.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const [w, h] = [Math.max(1, this.parts.root.clientWidth || r.width), Math.max(1, this.parts.root.clientHeight || r.height)];
+    if (w === this.glass.w && h === this.glass.h && dpr === this.dpr) return;
+    const first = !this.glass.w;
+    this.glass = { w, h };
+    this.dpr = dpr;
+    this.parts.canvas.width = Math.round(w * dpr);
+    this.parts.canvas.height = Math.round(h * dpr);
+    if (first) return;
+    this.laidAt = null;
+    this.stand(held(this.cam, this.glass), 'window');
+    this.reroom();
+    this.paint();
+  }
+  readInks() {
+    const css = getComputedStyle(this.parts.root);
+    for (const name of INKS) this.inks[name] = css.getPropertyValue(`--map-${name}`).trim() || '#888';
+    for (const name of ['around', 'violet'] as const) this.lines[name] = css.getPropertyValue(`--map-${name}`).trim() || '#666';
+  }
+  private lines = { around: '#666', violet: '#6848c4' };
+  measure(id: string, w: number, h: number) {
+    const was = this.tagSizes.get(id);
+    if (was && Math.abs(was.w - w) < 0.5 && Math.abs(was.h - h) < 0.5) return;
+    this.tagSizes.set(id, { w, h });
+    this.laidAt = null;
+    this.draw();
+  }
+  private add(kind: Sheet['kind'], g: Ground) {
+    if (this.gone) return;
+    const { sheet, words } = read(kind, g);
+    this.sheets = [...this.sheets, sheet].sort((a, b) => ORDER[a.kind] - ORDER[b.kind]);
+    this.words = [...this.words, ...words].sort((a, b) => a.from - b.from);
+    this.laidAt = null;
+    this.draw();
+  }
+  private ask(at = this.cam) {
+    for (const b of wanted(HELD, at, this.glass)) {
+      if (this.asked.has(b)) continue;
+      this.asked.add(b);
+      b.load()
+        .then((m) => this.add(b.kind, m.default as Ground))
+        .catch(() => this.asked.delete(b));
+    }
+  }
+  private point = (id: string | null | undefined): MapPoint | undefined => (id ? this.props.points.find((p) => p.id === id) : undefined);
+
+  // ── where it may stand ─────────────────────────────────────────────
+  get free() {
+    return freeOf(this.glass, this.room);
+  }
+  private whole = () => showing(this.props.points.map(placeOf), this.glass, this.room);
+  private closestAt = (ground: Pt) => closest(ground, this.free.w, HELD, this.props.points, this.props.regions);
+  private isFree = (p: MapPoint, edge = 0) => !leastMove(onGlass(placeOf(p), this.cam, this.glass), this.free, edge);
+
+  private stand(cam: MapCam, by: string, anchor?: { at: Pt; ground: Pt; turn?: Turn }) {
+    const was = this.cam;
+    this.cam = held(cam, this.glass);
+    if (anchor) {
+      const now = { x: this.glass.w / 2 + near(anchor.ground.x - this.cam.x) * this.cam.k, y: this.glass.h / 2 + (anchor.ground.y - this.cam.y) * this.cam.k };
+      traced({ at: performance.now(), by: 'map.move', how: by, before: was, after: this.cam, anchor: anchor.at, error: Math.hypot(now.x - anchor.at.x, now.y - anchor.at.y), turn: anchor.turn?.id });
+    } else traced({ at: performance.now(), by: 'map.move', how: by, before: was, after: this.cam });
+    if (was.x === this.cam.x && was.y === this.cam.y && was.k === this.cam.k) return;
+    this.ask();
+    clearTimeout(this.rest);
+    this.rest = setTimeout(this.comesToRest, RESTS);
+  }
+  private comesToRest = () => {
+    if (this.move || this.fingers) {
+      this.rest = setTimeout(this.comesToRest, RESTS);
+      return;
+    }
+    const [a, b] = [this.rested, this.cam];
+    if (a && a.x === b.x && a.y === b.y && a.k === b.k) return;
+    this.rested = b;
+    this.laidAt = null;
+    this.draw();
+    this.props.onRest?.(b);
+  };
+
+  // ── a hand ─────────────────────────────────────────────────────────
+  /** A hand takes the map from the frame on the glass. */
+  begin() {
+    if (this.move) traced({ at: performance.now(), by: 'map.stop', how: this.move.by, cam: this.cam });
+    this.move = null;
+  }
+  hold(fingers: number) {
+    this.fingers = fingers;
+  }
+  private byHand() {
+    this.all = false;
+    if (this.moved) return;
+    this.moved = true;
+    this.props.onMoved?.();
+  }
+  zoomAt(at: Pt, by: number, turn: Turn) {
+    this.begin();
+    const ground = underGlass(at, this.cam, this.glass);
+    const k = this.scaleTo(ground, by);
+    const short = Math.log(by) - Math.log(k / this.cam.k);
+    if (k !== this.cam.k) {
+      this.byHand();
+      this.stand(zoomTo(this.cam, this.glass, at, k), 'zoom', { at, ground, turn });
+    }
+    if (by < 1) this.release();
+    if (Math.abs(short) > 1e-9) this.atEnd(short, turn);
+    this.now();
+  }
+  pan(dx: number, dy: number) {
+    this.begin();
+    if (!dx && !dy) return;
+    this.byHand();
+    this.stand(panBy(this.cam, dx, dy), 'pan');
+    this.now();
+  }
+  /** Two fingers: the ground between them goes where they go. */
+  pinch(from: Pt, to: Pt, by: number) {
+    this.begin();
+    const ground = underGlass(from, this.cam, this.glass);
+    const moved = panBy(this.cam, to.x - from.x, to.y - from.y);
+    const k = by === 1 ? this.cam.k : this.scaleTo(ground, by);
+    this.byHand();
+    this.stand(k === this.cam.k ? moved : zoomTo(moved, this.glass, to, k), by === 1 ? 'drag' : 'pinch', { at: to, ground });
+    const short = Math.log(by) - Math.log(k / moved.k);
+    if (by < 1) this.release();
+    if (Math.abs(short) > 1e-9) this.atEnd(short, { id: inHand(), way: 'zoom', ln: short, dx: 0, dy: 0, coasting: false, at: performance.now() });
+    this.draw();
+  }
+  /** The scale a zoom may go to round a place. A view already closer than the place bears holds still. */
+  private scaleTo(ground: Pt, by: number, from = this.cam.k): number {
+    return by >= 1 ? Math.min(from * by, Math.max(from, this.closestAt(ground))) : Math.max(from * by, widest(this.glass));
+  }
+
+  // ── an end of the map ──────────────────────────────────────────────
+  /** The point the next view opens from, while the map is as close to it as it goes. */
+  private entrance(): { id: string; label: string } | null {
+    const n = this.props.next;
+    const p = this.point(n?.id);
+    return n && p && this.isFree(p) && this.cam.k >= this.closestAt(placeOf(p)) * 0.985 ? n : null;
+  }
+  private atEnd(short: number, turn: Turn) {
+    const n = short > 0 ? this.entrance() : null;
+    if (n) {
+      if (this.pressure.add(n.id, short, turn)) this.enter(n.id);
+      else this.fill();
+      return;
+    }
+    this.end(short > 0 ? 'No finer detail in this map' : 'This is the whole map');
+  }
+  private end(words: string) {
+    clearTimeout(this.endTimer);
+    this.endTimer = setTimeout(() => this.say({ end: null }), 2400);
+    this.say({ end: words });
+  }
+  private fill() {
+    this.parts.push()?.style.setProperty('--push', String(this.pressure.near));
+  }
+  private release() {
+    if (!this.pressure.near) return;
+    this.pressure.clear();
+    this.fill();
+  }
+  enter(id: string) {
+    opened();
+    this.pressure.clear();
+    this.fill();
+    this.props.onEnter?.(id);
+  }
+
+  // ── a move of its own, asked for ───────────────────────────────────
+  private fly(to: MapCam, by: string, frame?: string, most = Infinity) {
+    if (reduced()) {
+      this.move = null;
+      this.stand(to, by);
+      return this.paint();
+    }
+    const path = flight(this.cam, to, this.glass);
+    this.move = { path: { ...path, ms: Math.min(path.ms, most) }, from: performance.now(), by, frame };
+    this.draw();
+  }
+  go(cam: MapCam, glide = true) {
+    this.all = false;
+    this.release();
+    if (glide) return this.fly(held(cam, this.glass), 'go');
+    this.move = null;
+    this.stand(cam, 'go');
+    this.paint();
+  }
+  showAll() {
+    this.release();
+    this.fly(this.whole(), 'show all');
+    this.all = true;
+  }
+  frame(id: string, most?: number) {
+    const p = this.point(id);
+    if (!p) return;
+    this.all = false;
+    this.release();
+    const to = framed(p, this.glass, this.room, HELD, this.props.points);
+    this.ask(to);
+    this.fly(to, 'frame', id, most);
+  }
+  /** Bring a point into the free map by the least move, where it is outside. */
+  reveal(p: MapPoint) {
+    const by = leastMove(onGlass(placeOf(p), this.cam, this.glass), this.free, EDGE);
+    if (by) this.fly(held(panBy(this.cam, by.x, by.y), this.glass), 'reveal');
+  }
+  focusPoint(id: string) {
+    const p = this.point(id);
+    if (p) this.reveal(p);
+  }
+  /** One step of magnification round the point in hand while it is in sight, else round the middle of the free map. */
+  step(by: number, at?: Pt) {
+    const p = this.point(this.props.selected);
+    const was = this.move?.anchor;
+    const round = at ?? (p && this.isFree(p) ? onGlass(placeOf(p), this.cam, this.glass) : middleOf(this.free));
+    const ground = underGlass(round, this.cam, this.glass);
+    // A key held down goes on from where the last press was going.
+    const from = was ? was.k1 : this.cam.k;
+    const k = this.scaleTo(ground, by, from);
+    begins();
+    if (by < 1) this.release();
+    this.byHand();
+    if (Math.abs(Math.log(k / from)) < 1e-9) {
+      if (by < 1 || !this.entrance()) this.end(by < 1 ? 'This is the whole map' : 'No finer detail in this map');
+      return this.draw();
+    }
+    if (reduced()) {
+      this.move = null;
+      this.stand(zoomTo(this.cam, this.glass, round, k), 'step', { at: round, ground });
+      return this.paint();
+    }
+    this.move = { path: { ms: 180, at: () => this.cam }, from: performance.now(), by: 'step', anchor: { ground, at: round, k0: this.cam.k, k1: k } };
+    this.draw();
+  }
+  nudge(dx: number, dy: number) {
+    begins();
+    this.pan(dx, dy);
+  }
+
+  // ── frames ─────────────────────────────────────────────────────────
+  /** Paint in this frame if one is being made, else in the next. */
+  draw() {
+    if (!this.raf && !this.gone) this.raf = requestAnimationFrame(this.paint);
+  }
+  /** A hand's own frame: painted as soon as all its parts are in. */
+  private now() {
+    if (this.soon) return;
+    this.soon = true;
+    queueMicrotask(() => {
+      this.soon = false;
+      this.paint();
+    });
+  }
+  paint = () => {
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    if (this.gone) return;
+    const t0 = performance.now();
+    const m = this.move;
+    if (m) {
+      const t = Math.min(1, (t0 - m.from) / m.path.ms);
+      if (t >= 1) this.move = null;
+      if (m.anchor) {
+        const { ground, at, k0, k1 } = m.anchor;
+        const k = t >= 1 ? k1 : k0 * Math.pow(k1 / k0, t * (2 - t));
+        this.stand({ x: ground.x - (at.x - this.glass.w / 2) / k, y: ground.y - (at.y - this.glass.h / 2) / k, k }, m.by, { at, ground });
+      } else this.stand(m.path.at(Math.max(0, t)), m.by);
+    }
+    const owed = draw(this.ctx, this.sheets, this.cam, this.glass, this.dpr, this.inks);
+    this.rounds();
+    this.place();
+    const { x, y, k } = this.cam;
+    this.parts.root.dataset.cam = `${x},${y},${k}`;
+    const f = this.free;
+    this.parts.root.dataset.free = `${f.x},${f.y},${f.w},${f.h}`;
+    traced({ at: t0, by: 'map.frame', ms: performance.now() - t0, k, moving: !!m });
+    if (this.move || owed) this.draw();
+  };
+
+  /** The circles a point may stand in, and those a person keeps round a study, to their own size. */
+  private rounds() {
+    const { ctx, dpr } = this;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
+    const ring = (at: Pt, metres: number, y: number, ink: string, dash: number[], wash: number) => {
+      const r = metres / metresPer(y, this.cam.k);
+      if (at.x + r < 0 || at.y + r < 0 || at.x - r > this.glass.w || at.y - r > this.glass.h) return;
+      ctx.beginPath();
+      ctx.arc(at.x, at.y, r, 0, 2 * Math.PI);
+      ctx.globalAlpha = wash;
+      ctx.fillStyle = ink;
+      ctx.fill();
+      ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash(dash);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+    };
+    this.props.regions?.forEach((r) => {
+      const p = placeOf(r);
+      if (r.metres / 2 / metresPer(p.y, this.cam.k) > 6) ring(onGlass(p, this.cam, this.glass), r.metres / 2, p.y, this.lines.around, [], 0.05);
+    });
+    for (const q of this.props.points) {
+      const p = placeOf(q);
+      if (q.uncertaintyKm === null || q.dim || (q.uncertaintyKm * 1000) / metresPer(p.y, this.cam.k) <= MARK) continue;
+      ring(onGlass(p, this.cam, this.glass), q.uncertaintyKm * 1000, p.y, q.id === this.props.selected || q.id === this.props.other ? this.lines.violet : this.lines.around, [6, 4], 0.07);
+    }
+  }
+
+  /** Puts the points, their words and the ground's names where this frame has them. */
+  private place() {
+    const { points, selected, other } = this.props;
+    const { cam, glass, free } = this;
+    const own = points.map((p) => onGlass(placeOf(p), cam, glass));
+    const at = apart(own, 30, points.findIndex((p) => p.id === selected));
+    const { ctx } = this;
+    const taken: Box[] = [];
+    const narrow = free.w < 520 && cam.k < 1600;
+    const tags = points.flatMap((p, i) => {
+      const size = this.tagSizes.get(p.id);
+      const first = p.id === selected || p.id === other;
+      const seen = at[i].x > -60 && at[i].x < glass.w + 60 && at[i].y > -60 && at[i].y < glass.h + 60;
+      return size && seen && !p.dim && (!narrow || first) ? [{ id: p.id, at: at[i], r: MARK, ...size, first, was: this.sides.get(p.id) }] : [];
+    });
+    const sides = placeTags(tags, { x: free.x + 4, y: free.y + 4, w: free.w - 8, h: free.h - 8 });
+    points.forEach((p, i) => {
+      const el = this.parts.mark(p.id);
+      if (!el) return;
+      const [x, y] = [Math.max(-300, Math.min(glass.w + 300, at[i].x)), Math.max(-300, Math.min(glass.h + 300, at[i].y))];
+      el.style.transform = `translate(${x}px, ${y}px)`;
+      const side = sides.get(p.id) ?? null;
+      if (el.dataset.side !== (side ?? 'none')) el.dataset.side = side ?? 'none';
+      if (Math.hypot(at[i].x - own[i].x, at[i].y - own[i].y) > 3) {
+        ctx.strokeStyle = this.lines.around;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(own[i].x, own[i].y);
+        ctx.lineTo(at[i].x, at[i].y);
+        ctx.stroke();
+        ctx.fillStyle = this.lines.around;
+        ctx.beginPath();
+        ctx.arc(own[i].x, own[i].y, 2.5, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+      taken.push({ x: x - MARK - 2, y: y - MARK - 2, w: 2 * MARK + 4, h: 2 * MARK + 4 });
+      const tag = tags.find((t) => t.id === p.id);
+      if (side && tag) taken.push(sideBox(tag, side));
+    });
+    this.sides = sides;
+    this.names(taken);
+    this.sayPlace(own);
+    const bar = scaleBar(underGlass(middleOf(free), cam, glass).y, cam.k, 110);
+    this.parts.bar.style.width = `${bar.px.toFixed(1)}px`;
+    if (this.parts.barWords.textContent !== bar.words) this.parts.barWords.textContent = bar.words;
+  }
+
+  /** The ground's own names: chosen again when the map has moved enough to matter, and carried with the ground between. */
+  private names(taken: Box[]) {
+    const { cam, glass, free } = this;
+    const was = this.laidAt;
+    const tags = [...this.sides].map(([id, s]) => `${id}${s}`).join();
+    const again = !was || was.tags !== tags || was.words !== this.words.length || Math.abs(Math.log2(cam.k / was.cam.k)) > 0.2 || Math.hypot(near(cam.x - was.cam.x), cam.y - was.cam.y) * cam.k > 90;
+    const corner = { x: free.x, y: free.y + free.h - 58, w: Math.min(330, free.w), h: 58 };
+    if (again) {
+      this.laidAt = { cam, tags, words: this.words.length };
+      const z = stepOf(cam.k);
+      const here = this.sheets.filter((s) => s.kind !== 'world' && z >= TAKES[s.kind as 'region']);
+      const inBox = (s: Sheet, p: Pt) => p.x >= s.box.x0 && p.x <= s.box.x1 && p.y >= s.box.y0 && p.y <= s.box.y1;
+      const list: (GroundWord & { word: Word })[] = [];
+      for (const word of this.words) {
+        const shift = word.kind === 'town' || word.kind === 'capital' ? 0.7 : word.kind === 'state' ? 0.2 : 0.3;
+        if (word.from > z - (word.turn === undefined ? shift : 0)) {
+          if (word.from > z) break;
+          continue;
+        }
+        if (word.to < z) continue;
+        const at = onGlass(word.at, cam, glass);
+        if (at.x < -40 || at.y < -20 || at.x > glass.w + 40 || at.y > glass.h + 20) continue;
+        if (word.of.kind !== 'world' && !here.includes(word.of)) continue;
+        // A town a closer sheet holds is named by that sheet.
+        if (word.kind !== 'country' && word.kind !== 'state' && here.some((s) => s !== word.of && ORDER[s.kind] > ORDER[word.of.kind] && inBox(s, word.at))) continue;
+        const [w, h] = [this.width(word), 15];
+        const a = ((word.turn ?? 0) * Math.PI) / 180;
+        const size = word.turn === undefined ? { w, h } : { w: Math.abs(Math.cos(a)) * w + Math.abs(Math.sin(a)) * h, h: Math.abs(Math.sin(a)) * w + Math.abs(Math.cos(a)) * h };
+        list.push({ id: word.id, at, ...size, beside: word.kind === 'town' || word.kind === 'capital', word });
+        if (list.length > 400) break;
+      }
+      const keep = placeWords(list, [...taken, corner], Math.max(12, Math.round((glass.w * glass.h) / 15000))) as typeof list;
+      const ids = new Set(keep.map((g) => g.id));
+      for (const [id, s] of this.shown)
+        if (!ids.has(id)) {
+          s.el.remove();
+          this.shown.delete(id);
+        }
+      for (const g of keep) {
+        const on = this.shown.get(g.id);
+        if (on) on.g = g;
+        else {
+          const el = document.createElement('span');
+          el.className = 'of-ground';
+          el.dataset.kind = g.word.kind;
+          el.textContent = g.word.name;
+          this.parts.words.append(el);
+          this.shown.set(g.id, { word: g.word, el, g });
+        }
+      }
+    }
+    for (const { word, el, g } of this.shown.values()) {
+      g.at = onGlass(word.at, cam, glass);
+      const b = wordBox(g);
+      const hide = taken.some((t) => meets(t, b, 1)) || meets(corner, b);
+      if ((el.style.visibility === 'hidden') !== hide) el.style.visibility = hide ? 'hidden' : '';
+      el.style.transform = `translate(${g.at.x.toFixed(2)}px, ${g.at.y.toFixed(2)}px)${word.turn === undefined ? '' : ` rotate(${word.turn.toFixed(1)}deg)`}`;
+    }
+  }
+  private width(w: Word): number {
+    const key = `${w.kind}|${w.name}`;
+    let n = this.widths.get(key);
+    if (n === undefined) {
+      this.pen.font = `${FONT[w.kind] ?? FONT.town} "IBM Plex Sans", sans-serif`;
+      const text = w.kind === 'country' ? w.name.toUpperCase() : w.name;
+      this.widths.set(key, (n = this.pen.measureText(text).width + (w.kind === 'country' || w.kind === 'state' ? text.length * 0.7 : 0) + 2));
+    }
+    return n;
+  }
+
+  // ── what it says ───────────────────────────────────────────────────
+  private sayPlace(own: Pt[]) {
+    const { cam, glass, free } = this;
+    const z = stepOf(cam.k);
+    const middle = underGlass(middleOf(free), cam, glass);
+    const e = toEarth(middle);
+    const on = this.sheets.filter((s) => s.kind !== 'world' && z >= TAKES[s.kind as 'region']);
+    const at = (kind: Sheet['kind']) => HELD.some((b) => b.kind === kind && boxHolds(b.box, e));
+    const county = on.find((s) => s.kind === 'county' && at('county') && z >= 11.4);
+    const wide = metresPer(middle.y, cam.k) * free.w;
+    const base = z < TAKES.region - 0.6 ? '' : county ? `Roads, streams and rail of ${county.says}` : at('region') ? 'Roads and towns here are drawn at 1:10 million' : 'Coasts and borders here are drawn at 1:50 million';
+    const finest = base && cam.k >= this.closestAt(middle) * 0.985;
+    const near: Record<string, string> = {};
+    this.props.points.forEach((p, i) => {
+      if (p.dim) return;
+      if (p.uncertaintyKm === null) {
+        if (wide < 40_000) near[p.id] = 'How far off this point may be is unknown';
+        return;
+      }
+      const r = (p.uncertaintyKm * 1000) / metresPer(placeOf(p).y, cam.k);
+      if (r <= MARK) return;
+      const far = Math.max(...[free.x, free.x + free.w].flatMap((x) => [free.y, free.y + free.h].map((y) => Math.hypot(x - own[i].x, y - own[i].y))));
+      near[p.id] = r >= far ? `Somewhere within ${within(p.uncertaintyKm)} of here` : `Within ${within(p.uncertaintyKm)} of this point`;
+    });
+    this.say({
+      cover: base ? `${base}${finest ? '. This map holds no finer detail here.' : ''}` : this.sheets.length ? '' : this.said.cover,
+      credit: ['Made with Natural Earth', ...(county ? [county.credit] : [])].join(' · '),
+      closer: this.entrance(),
+      near,
+    });
+  }
+  private say(part: Partial<Said>) {
+    const next = { ...this.said, ...part };
+    if (JSON.stringify(next) === JSON.stringify(this.said)) return;
+    this.said = next;
+    this.tell(next);
+  }
+  /** Whether every point is in the free map, for a test. */
+  get showsAll() {
+    return allShown(this.props.points.map(placeOf), this.cam, this.glass, this.room);
+  }
+}
+/** Half a mark's width, in px. */
+export const MARK = 14;
+const ORDER = { world: 0, region: 1, county: 2 };
+const near = (dx: number) => dx - Math.round(dx);
