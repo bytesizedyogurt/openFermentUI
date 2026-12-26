@@ -75,7 +75,7 @@ export function siteWords(r: Pick<ContextRecord, 'name' | 'reference' | 'standin
   if (!ref) return { says: r.standing === 'assumed' ? `${r.name}. The place is assumed.` : `${r.name}.`, newer: null };
   const site = siteOf(ref.site);
   return {
-    says: `Refers to ${site?.name ?? r.name}, among the ${editionWords(ref.edition)}. The place is assumed.`,
+    says: `Refers to ${site?.name ?? r.name}, one of the ${editionWords(ref.edition)}. The place is assumed.`,
     newer: !site || ref.edition >= EDITION ? null : 'The reference sites have a newer edition. This study stays as it was.',
   };
 }

@@ -106,7 +106,7 @@ import { PROJECTS, RAIL } from '../src/data/nav';
 import { atlasOf } from '../src/router';
 import { askName, useAsking } from '../src/lib/askName';
 import { projectId, siteRecord } from '../src/lib/startStudy';
-import { positionIn, positionWords, siteWords } from '../src/lib/studyPlaces';
+import { positionIn, positionWords, editionWords, siteWords } from '../src/lib/studyPlaces';
 import { COMPONENTS } from '../src/data/components';
 import { stubsFor, type SubsystemOwner } from '../src/data/subsystems';
 import { idTail, shortCite } from '../src/lib/cite';
@@ -4247,7 +4247,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const gone = siteWords({ name: 'A mill', standing: 'assumed', reference: { site: 'a-mill', edition: '2000-01-01' } });
   check(
     'a study names its site with the edition it was read in, and says when the directory has a newer one of that site',
-    now.newer === null && now.says.includes(EDITION) && older.says.includes('2000-01-01') && !!older.newer?.startsWith('The directory has a newer edition of this site.') && gone.newer === null && gone.says.includes('A mill'),
+    now.newer === null && now.says.includes(`one of the ${editionWords(EDITION)}`) && editionWords('2026-12-26.2') === 'reference sites of 26 December 2026 (edition 2 of that day)' && older.says.includes('1 January 2000') && !!older.newer?.startsWith('The reference sites have a newer edition.') && gone.newer === null && gone.says.includes('A mill'),
     JSON.stringify([now, older, gone]),
   );
 

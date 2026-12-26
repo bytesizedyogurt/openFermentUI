@@ -271,7 +271,7 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
             </Line>
             {site && (
               <Line>
-                A reference to {site.name} among the {editionWords(place.site!.edition)}. A later edition leaves this study as it is.
+                A reference to {site.name}, one of the {editionWords(place.site!.edition)}. A later edition leaves this study as it is.
               </Line>
             )}
           </ul>

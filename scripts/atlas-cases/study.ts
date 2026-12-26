@@ -364,7 +364,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'start-study').click();
     const preview = t(page, 'study-preview');
     await preview.getByText(/No facility model comes with it/).waitFor();
-    await preview.getByText(`among the ${editionWords(EDITION)}`).first().waitFor();
+    await preview.getByText(`one of the ${editionWords(EDITION)}`).first().waitFor();
     await t(page, 'study-name').fill(called);
     await preview.getByText(new RegExp(called)).waitFor();
     await t(page, 'study-notes').fill('What the yield rests on');
