@@ -7,10 +7,10 @@ import { ArrowRight, ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
 import { cx } from '@/components/ui';
 import { getInfluence, type Influence as Answer, type InfluenceRun, type InfluenceStanding, type InfluenceStep, type InfluenceTested } from '@/lib/influence';
 import { parseRef, targetOf, unitRef, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
-import { valueAt } from './bits';
+import { Section, valueAt } from './bits';
 import { differenceOf } from './compare';
 import { inUnits, paired, sentences, showChange, showValue, unsaid, words, type Units } from './format';
-import { owned } from './held';
+import { named, owned, resultOn } from './held';
 import { titleOfId } from './runNames';
 import { exists, useSheet } from './state';
 
@@ -128,6 +128,20 @@ export function Influence({ of, on, recordId, dense }: { of: string; on: string;
       </p>
     );
   return <Shown a={answer} recordId={recordId} dense={!!dense} />;
+}
+
+/** Whether an input of the unit itself moved a value of it, by the runs that tried one. */
+export function OwnInputs({ at, sheet, open }: { at: string; sheet: FlowsheetSheet; open?: boolean }) {
+  const of = targetOf(at);
+  const on = resultOn(sheet, at);
+  if (!of?.startsWith('unit:') || !on || on === of || valueAt(sheet, on)?.group === 'input') return null;
+  return (
+    <div className="mt-3" data-testid="own-inputs">
+      <Section title={`Did an input of ${named(sheet, of)} move ${on === at ? 'this' : owned(sheet, on)}?`} open={!!open}>
+        <Influence of={of} on={on} recordId={sheet.recordId} dense />
+      </Section>
+    </div>
+  );
 }
 
 /** How far a run's value stands from the one it is set against, in the words of a comparison. */

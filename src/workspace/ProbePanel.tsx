@@ -10,7 +10,7 @@ import { inUnits, unsaid } from './format';
 import { outside, streamByKey, wholeFor } from './graph';
 import { TITLE } from './Head';
 import { named, owned, resultOn } from './held';
-import { Influence } from './InfluencePanel';
+import { Influence, OwnInputs } from './InfluencePanel';
 import { openLoop } from './LoopPanel';
 import { keepNow } from './keepPin';
 import { useSheet } from './state';
@@ -64,6 +64,12 @@ export function ProbePanel({ sheet }: { sheet: FlowsheetSheet }) {
           </p>
         </>
       )}
+      {!p.b && p.same && (
+        <p className="mt-3 rounded-md border border-violet/40 px-3 py-2 text-[13px] leading-[19px]" role="status" data-testid="probe-same">
+          That is the first one again. Choose another unit or a stream.
+        </p>
+      )}
+      {!p.b && <OwnInputs at={p.a} sheet={sheet} open={!!p.same} key={`${p.a}/${!!p.same}`} />}
       {p.b && !r && !p.problem && (
         <p className="mt-3 text-[13px] text-ink-soft flex items-center gap-2" aria-live="polite">
           <Loader2 size={14} className="animate-spin" aria-hidden /> Reading the connections

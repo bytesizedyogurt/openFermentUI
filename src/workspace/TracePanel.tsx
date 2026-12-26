@@ -15,6 +15,7 @@ import { inSentence } from './held';
 import { outside, wholeFor } from './graph';
 import { PanelHead, TITLE, headOf } from './Head';
 import { inputName, settable } from './inputs';
+import { OwnInputs } from './InfluencePanel';
 import { keepNow } from './keepPin';
 import { besideOf } from './marks';
 import { draftOf, useSheet } from './state';
@@ -295,6 +296,7 @@ function Body({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet }) {
           </p>
         )}
       </div>
+      {trace.standing !== 'given' && <OwnInputs key={trace.ref} at={trace.ref} sheet={sheet} />}
       {trace.gap && <Gap trace={trace} words={trace.gap.words} query={trace.gap.query} />}
       <div className="mt-3">
         <Actions first={[{ label: 'How is this related to…', keys: 'P', icon: <Spline size={13} aria-hidden />, run: () => s.setTool('probe') }]} />

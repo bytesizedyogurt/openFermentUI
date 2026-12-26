@@ -14,7 +14,7 @@ import { libraryShelf } from '@/lib/studies';
 import { parseRef, targetOf } from '@/lib/sheet';
 import { askAbout } from '@/workspace/bits';
 import { Canvas, type CanvasHandle, type Insets } from '@/workspace/Canvas';
-import { AskEntry, CameraCluster, EdgeTabs, FootBar, LENSES, Legend, StatusBar, TitleBar, ToolStrip, titleRoom } from '@/workspace/Chrome';
+import { AskEntry, CameraCluster, EdgeTabs, FootBar, LENSES, Legend, StatusBar, TitleBar, ToolStrip, titleRoom, useGeneral } from '@/workspace/Chrome';
 import { ComparePanel } from '@/workspace/ComparePanel';
 import { DraftLine } from '@/workspace/DraftLine';
 import { DraftReview } from '@/workspace/DraftReview';
@@ -136,7 +136,8 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   // In a low window an open one would reach the side panel's tabs.
   const folded = width < (s.scope.loop ? 1240 : 940) || under > 0 || (size.h > 0 && size.h < 640);
   const title = { room: width, inside: !!(s.scope.area || s.scope.loop), covered: over };
-  const top = titleRoom(title, !!sheet && (!sheet.runnable || (!s.compare && !!draft?.changes.length && (!s.sideOpen || s.reviewing))));
+  const general = useGeneral(sheet);
+  const top = titleRoom(title, !sheet ? 0 : Number(!sheet.runnable || (!s.compare && !!draft?.changes.length && (!s.sideOpen || s.reviewing))) + Number(!!general));
   const free: Insets = useMemo(() => ({ top, right, bottom, left }), [top, right, bottom, left]);
   // In a narrow window a drawer lies over the title and the controls, and what is selected still moves out from under it.
   const bare: Insets = useMemo(() => ({ top, right, bottom, left: leftOpen && stageW > 340 + 180 ? 340 : left }), [top, right, bottom, left, leftOpen, stageW]);

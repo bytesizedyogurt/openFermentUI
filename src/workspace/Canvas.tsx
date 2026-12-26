@@ -54,6 +54,8 @@ interface Drag {
   aim: Aim | null;
   mode: 'maybe' | 'pan' | 'probe' | 'region';
   moved: boolean;
+  /** It asked the question: until this press there was no first thing. */
+  began: boolean;
   /** Where the pointer has been, on the drawing. */
   path: Pt[];
   /** What stood first in a probe before this drag set out from something else. */
@@ -316,6 +318,14 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     else st.select(ref);
   };
 
+  /** The second end of a question. The first thing again is said to be that, and its own inputs are offered. */
+  const relate = (ref: string) => {
+    const live = useSheet.getState();
+    if (!live.probing || live.probing.b) return;
+    if (ref === headOf(live.probing.a)) live.set({ probing: { ...live.probing, same: true }, side: 'inspector', sideOpen: true });
+    else void live.probeTo(ref);
+  };
+
   const down = (e: RPointerEvent) => {
     if (e.button === 2) return;
     wrap.current?.focus({ preventScroll: true });
@@ -338,7 +348,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
       setLoose(null);
     }
     const mode = pinch ? 'maybe' : e.button === 1 || space || tool === 'pan' ? 'pan' : tool === 'region' || (e.shiftKey && !pick) ? 'region' : tool === 'probe' && probable(pick) ? 'probe' : 'maybe';
-    drag.current = { from: p, cam: cam.current, aim, mode, moved: false, path: [inWorld(p)] };
+    drag.current = { from: p, cam: cam.current, aim, mode, moved: false, began: !st.probing, path: [inWorld(p)] };
     if (mode === 'probe' && !st.probing) st.probeFrom(pick!);
   };
   const move = (e: RPointerEvent) => {
@@ -429,12 +439,20 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
       // One that comes back to where it set out was a click on it.
       if (d.prior && target === d.aim!.ref) live.probeFrom(d.prior);
       const first = useSheet.getState().probing?.a;
-      if (probable(target) && first && target !== headOf(first)) void live.probeTo(target);
+      if (!probable(target) || !first) return;
+      if (target !== headOf(first)) void live.probeTo(target);
+      else if (!d.began) relate(target);
       return;
     }
-    if (d.moved || (d.mode === 'pan' && st.tool === 'pan') || st.tool === 'probe') return;
+    if (d.moved || (d.mode === 'pan' && st.tool === 'pan')) return;
     const under = document.elementFromPoint(e.clientX, e.clientY);
     const mark = under?.closest('[data-mark]')?.getAttribute('data-mark');
+    if (st.tool === 'probe') {
+      // A numbered reading beside the drawing stands for the thing it was read of.
+      const of = mark && st.probing && !st.probing.b ? st.trace?.contributors.find((c) => String(c.n) === mark)?.target : null;
+      if (of) relate(of);
+      return;
+    }
     if (mark) {
       toRow(Number(mark));
       return;
@@ -594,7 +612,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
         e.preventDefault();
         setStepped(null);
         if (!st.probing) st.probeFrom(aim!);
-        else if (aim && aim !== headOf(st.probing.a)) void st.probeTo(aim);
+        else if (aim) relate(aim);
       } else if (el?.startsWith('area:')) {
         e.preventDefault();
         st.goScope({ area: el.slice(5), grouped: st.scope.grouped }, { sel: null });
@@ -677,7 +695,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     const line = plan.pipes.find((p) => p.id === stepped && p.line);
     if (stepped && st.hover) return `${line ? sayLine({ x: 0, y: 0, ref: st.hover, pipe: stepped }, sheet, plan, view, st.basis, st.units) : say(st.hover)} ${st.tool === 'probe' ? 'Enter chooses it.' : 'Enter selects it.'}`;
     if (st.tool === 'probe' && !st.probing) return `Choose the first of two things to relate. ${probable(st.sel) ? `${say(st.sel)} Enter chooses it.` : ''}`;
-    if (st.probing && !st.probing.b) return `First: ${say(headOf(st.probing.a))} ${probable(st.hover) && st.hover !== st.probing.a ? `Second: ${say(st.hover)} Enter chooses it.` : 'Choose the second.'}`;
+    if (st.probing && !st.probing.b) return `First: ${say(headOf(st.probing.a))} ${probable(st.hover) && st.hover !== headOf(st.probing.a) ? `Second: ${say(st.hover)} Enter chooses it.` : 'Choose the second.'}`;
     return st.sel ? say(st.sel) : '';
   }, [sheet, plan, view, stepped, st.basis, st.units, st.sel, st.hover, st.tool, st.probing]);
 

@@ -14,6 +14,7 @@ export function PlaceWords({ record }: { record: ContextRecord }) {
       <p>
         {says} <span className="font-num whitespace-nowrap">{positionWords({ latitude: record.latitude!, longitude: record.longitude! })}</span>
       </p>
+      <p className="text-ink-soft">A plant run in this study is a general model and describes no facility.</p>
       {newer && <p className="text-ink-soft">{newer}</p>}
     </>
   );

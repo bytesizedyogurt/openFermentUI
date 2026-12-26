@@ -58,6 +58,9 @@ export const acrossOf = (r: Pick<ContextRecord, 'span'>): number | null => (r.sp
 export const placeOf = (records: ContextRecord[]): ContextRecord | null =>
   records.reduce<ContextRecord | null>((at, r) => (r.kind === 'site' && r.latitude != null && r.longitude != null && (!at || r.at >= at.at) ? r : at), null);
 
+/** The name of the place a study refers to: the reference site's own, or the one a person gave. */
+export const placeName = (r: Pick<ContextRecord, 'name' | 'reference'>): string => (r.reference && siteOf(r.reference.site)?.name) || r.name;
+
 /** Where a study's place comes from, in a sentence, and whether the directory has moved on since. */
 export function siteWords(r: Pick<ContextRecord, 'name' | 'reference' | 'standing'>): { says: string; newer: string | null } {
   const ref = r.reference;

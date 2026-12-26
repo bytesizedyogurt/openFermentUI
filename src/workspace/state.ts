@@ -150,6 +150,8 @@ interface Probing {
   b: string | null;
   result: ProbeResult | null;
   problem: string | null;
+  /** The second choice came back to the first thing, or to a value of its own. */
+  same?: boolean;
 }
 
 interface Kept {

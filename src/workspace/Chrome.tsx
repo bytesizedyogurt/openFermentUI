@@ -33,6 +33,8 @@ import {
 import { Popover, closePopover, cx } from '@/components/ui';
 import { isImpossible, loopRef, plantName, type FlowsheetSheet } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
+import { placeName, placeOf } from '@/lib/studyPlaces';
+import { useStore } from '@/store';
 import { askAbout } from './bits';
 import { textScale, tooFar } from './camera';
 import type { CanvasHandle, Insets } from './Canvas';
@@ -90,8 +92,8 @@ const WRAPS = 740;
  *  the whole width and they are the few that a part of the plant has. */
 const STACKED = 1130;
 const apart = ({ room, inside, covered }: TitleOn) => room < STACKED && !(inside && !covered && room >= 522 && room < WRAPS);
-/** The room the title takes at the top of the stage, which the drawing keeps clear; `line`: a line about the record or its draft stands under it. */
-export const titleRoom = (on: TitleOn, line: boolean) => (apart(on) ? 118 : 94) + (line ? 24 : 0) + (on.room < WRAPS && !on.covered ? 44 : 0);
+/** The room the title takes at the top of the stage, which the drawing keeps clear; `lines`: how many about the record or its draft stand under it. */
+export const titleRoom = (on: TitleOn, lines: number) => (apart(on) ? 118 : 94) + 24 * lines + (on.room < WRAPS && !on.covered ? 44 : 0);
 /** Under this width, with a drawer and the panel both open, the foot of the drawing keeps its buttons alone. */
 const SLIM = 540;
 
@@ -134,6 +136,7 @@ export function TitleBar({ sheet, report, free, on }: { sheet: FlowsheetSheet; r
             <Ways sheet={sheet} ruled={!stacked} />
           </div>
           {!sheet.runnable && <ReadOnly />}
+          <General sheet={sheet} />
           {/* The panel says the same at its own head while it stands open. */}
           {(!s.sideOpen || s.reviewing) && <DraftLine />}
         </div>
@@ -255,6 +258,23 @@ export function LoopList({ sheet }: { sheet: FlowsheetSheet }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The site a study refers to, where the sheet shows what a general model gave: the two stand apart, since no site has a
+ *  verified model of its own. */
+export function useGeneral(sheet: FlowsheetSheet | null): string | null {
+  const place = useStore((x) => (x.stateSeen ? placeOf(x.contexts) : null));
+  return sheet?.runId && place ? placeName(place) : null;
+}
+function General({ sheet }: { sheet: FlowsheetSheet }) {
+  const site = useGeneral(sheet);
+  if (!site) return null;
+  const says = `A general model that describes no facility. This study refers to ${site}.`;
+  return (
+    <p className="text-[13px] leading-[19px] text-ink-soft truncate" title={says} data-testid="general-model">
+      <span className="text-ink font-medium">A general model that describes no facility.</span> This study refers to {site}.
+    </p>
   );
 }
 
