@@ -3,7 +3,7 @@
 Start 2026-12-26 01:41:53 UTC. Deadline 2026-12-27 01:41:53 UTC. Scope freezes at 00:41:53 UTC.
 
 - Branch: `claude/four-places`, cut from `c59538f` (`claude/flowsheet-repairs`), which is green in CI and is the fallback.
-- Last tested commit: see the log at the end of this file.
+- Last tested commit: `b8e5875` (core suite, `check:state`, all sixteen cases of `check:flowsheet`).
 - Next command: `pnpm build && pnpm check:flowsheet`.
 - Open: Docker Desktop on a Mac is unproven here (GitHub's Mac has no Docker). No physical trackpad has touched this work:
   every gesture below is an event stream played into Chromium.
