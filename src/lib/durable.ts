@@ -736,6 +736,19 @@ export function saveDurable(snapshot: DurableSnapshot): void {
 }
 
 /**
+ * Everything saved so far is in the browser's store when this resolves, or a second has passed. A page that loads itself
+ * again waits for it, since a write begun as a page goes may be dropped with the page.
+ */
+export async function settleDurable(): Promise<void> {
+  if (!latest || latest === landed) return;
+  const wanted = latest;
+  if (timer) clearTimeout(timer);
+  pending ??= wanted;
+  await flush();
+  for (const end = Date.now() + 1000; landed !== wanted && latest === wanted && opened && Date.now() < end; ) await new Promise((r) => setTimeout(r, 10));
+}
+
+/**
  * Write now — used when the tab is going away (`pagehide`). A closing page runs
  * no event after its own, so this write cannot wait on a read: it puts the
  * tab's last snapshot and what it has held under the tab's own key, in this

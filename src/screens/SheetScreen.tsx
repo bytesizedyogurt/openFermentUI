@@ -1,17 +1,21 @@
 // The project's first screen: one plant as a drawing, with everything the record says of it a selection away
 // (ADR-019). The drawing keeps its place while panels, lenses, traces and comparisons come and go over it.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, FileUp, FlaskConical, Loader2, PanelRightClose, Sheet as SheetIcon, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { BookOpen, Factory, FileUp, FlaskConical, Loader2, PanelRightClose, Play, Sheet as SheetIcon, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { useStore } from '@/store';
 import { href, navigate } from '@/router';
+import { RunProgress, RunTrouble } from '@/components/PlantRun';
 import { cx } from '@/components/ui';
+import { offered, runnable, type LibraryPlant } from '@/lib/library';
+import { usePlantRun } from '@/lib/plantRun';
+import { libraryShelf } from '@/lib/studies';
 import { parseRef, targetOf } from '@/lib/sheet';
 import { askAbout } from '@/workspace/bits';
 import { Canvas, type CanvasHandle, type Insets } from '@/workspace/Canvas';
 import { AskEntry, CameraCluster, EdgeTabs, FootBar, LENSES, Legend, StatusBar, TitleBar, ToolStrip, titleRoom } from '@/workspace/Chrome';
 import { ComparePanel } from '@/workspace/ComparePanel';
 import { DraftLine } from '@/workspace/DraftLine';
-import { DraftReview } from '@/workspace/DraftReview';
+import { DraftReview, NameHere } from '@/workspace/DraftReview';
 import { follow, neighbours, realRef } from '@/workspace/graph';
 import { goesOn, keyOf, takesText, useWholePress } from '@/workspace/hands';
 import { toSheet, useHeld } from '@/workspace/held';
@@ -354,6 +358,111 @@ function Middle({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * The model plant and the one press that draws it: whose name the run is kept in, the run, and its wait. The sheet opens
+ * by itself when the run ends.
+ */
+function FirstRun({ project }: { project: string }) {
+  const reviewer = useStore((x) => x.reviewer.trim());
+  // Until this browser's own store has been read, a name may be on its way from it.
+  const read = useStore((x) => x.guildHydrated);
+  const { asked, report, problem, ask, resume, clear } = usePlantRun();
+  const [plant, setPlant] = useState<LibraryPlant | null>(null);
+  const [unread, setUnread] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
+  const go = useRef<HTMLButtonElement>(null);
+  const wait = useRef<HTMLDivElement>(null);
+  const named = useRef(!!reviewer);
+
+  useLayoutEffect(() => resume(project), [project, resume]);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    setUnread(null);
+    libraryShelf(ctrl.signal)
+      .then((shelf) => {
+        const { first } = offered(shelf);
+        setPlant(first);
+        if (!first) setUnread('No plant of the installed package was built here.');
+      })
+      .catch((e: unknown) => !ctrl.signal.aborted && setUnread(e instanceof Error ? e.message : String(e)));
+    return () => ctrl.abort();
+  }, [again]);
+  // A run with a drawing opens it. One with none stays here and says so.
+  const drawn = !!report?.run.sff;
+  useEffect(() => {
+    if (!drawn) return;
+    clear();
+    void useSheet.getState().enter(project);
+  }, [drawn, clear, project]);
+  // The keyboard goes on to the next step: the run once the name is given here, and the wait once the run is asked for.
+  useEffect(() => {
+    if (read && reviewer && !named.current) go.current?.focus();
+    if (read) named.current = !!reviewer;
+  }, [read, reviewer]);
+  const press = () => {
+    if (!plant || !reviewer) return;
+    ask({ project, plant: plant.id, configuration: runnable(plant).configurations[0] ?? null, by: reviewer });
+    requestAnimationFrame(() => wait.current?.focus({ preventScroll: true }));
+  };
+
+  if (unread)
+    return (
+      <div className="mt-5 text-[13.5px] leading-[20px]" role="alert">
+        The model plants could not be read. {unread}
+        <button type="button" className="btn mt-2 flex" onClick={() => setAgain((n) => n + 1)}>
+          Try again
+        </button>
+      </div>
+    );
+  const size = plant?.builds?.find((b) => b.ok && (b.configuration ?? null) === (runnable(plant).configurations[0] ?? null))?.units;
+  return (
+    <section ref={wait} tabIndex={-1} className="mt-5 rounded-lg border border-line bg-surface-1 p-5 outline-none" aria-label="The model plant" data-testid="first-run">
+      <div className="flex gap-4">
+        <Factory size={22} className="shrink-0 mt-0.5" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <h2 className="font-num text-[16px] leading-[22px] font-semibold break-words" data-testid="first-run-plant">{plant?.id ?? asked?.plant ?? 'Reading the installed plants'}</h2>
+          <p className="text-[13.5px] leading-[20px] text-ink-soft min-h-[20px]">
+            {plant && `${plant.title ?? 'The model plant'}${size ? `, ${size} units` : ''}. BioSTEAM solves it on the package’s own values.`}
+          </p>
+          {asked ? (
+            <div className="mt-4">
+              <RunProgress after="The flowsheet opens here by itself." />
+            </div>
+          ) : (
+            <>
+              {problem && (
+                <div className="mt-4">
+                  <RunTrouble problem={problem} />
+                </div>
+              )}
+              {report && !drawn && (
+                <p className="mt-4 text-[13.5px] leading-[20px]" role="alert">
+                  The run finished and wrote no drawing{report.run.sffRefused ? `: ${report.run.sffRefused}` : '.'}{' '}
+                  <a className="underline" href={href(`/proforma/runs/${report.run.id}`)}>Read its report</a>
+                </p>
+              )}
+              {read && !reviewer && (
+                <div className="mt-4 text-[13.5px] leading-[20px]">
+                  <p className="font-semibold">Your name</p>
+                  <NameHere lead />
+                </div>
+              )}
+              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <button ref={go} type="button" className={cx('btn !py-2 !px-4 !text-[14px]', reviewer && 'of-lime')} disabled={!plant || !reviewer} aria-describedby="first-run-says" onClick={press} data-testid="first-run-go">
+                  <Play size={15} aria-hidden /> {problem ? 'Run it again' : 'Run the plant'}
+                </button>
+                <span id="first-run-says" className="text-[13px] leading-[18px] text-ink-soft" data-testid="first-run-says">
+                  {read && !reviewer ? 'Enter your name first: a run is kept in a person’s name.' : 'A first run takes a minute or so, then the flowsheet opens here.'}
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /** A project with nothing to draw yet, or one whose records could not be read. */
 function Start({ project }: { project: string }) {
   const s = useSheet();
@@ -372,7 +481,9 @@ function Start({ project }: { project: string }) {
     );
   const some = (s.records?.length ?? 0) > 0;
   const ways = [
-    { icon: FlaskConical, to: '/proforma/studies', title: 'Run a plant', words: 'Choose a model plant, run it, and its drawing opens here.' },
+    some
+      ? { icon: FlaskConical, to: '/proforma/studies', title: 'Run a plant', words: 'Choose a model plant, run it, and its drawing opens here.' }
+      : { icon: FlaskConical, to: '/proforma/studies', title: 'Choose another plant', words: 'Every plant of the installed package, in the configurations it built in.' },
     { icon: FileUp, to: '/flowsheets', title: 'Import a flowsheet file', words: 'An SFF file opens as a drawing you can read and trace.' },
     { icon: BookOpen, to: '/intake', title: 'Start from papers', words: 'Collect documents and keep the values they report.' },
   ];
@@ -380,8 +491,10 @@ function Start({ project }: { project: string }) {
     <Middle>
       <h1 className="text-[24px] leading-[30px] font-semibold">{s.missing ? 'The record you had open is gone' : some ? name : `${name} has no flowsheet yet`}</h1>
       <p className="mt-2 text-[14px] leading-[21px] text-ink-soft">
-        {s.astray ?? s.problem ?? (s.missing ? 'It is not in this project any more. Your drafts are still kept.' : some ? 'Its records are listed under Runs. The newest opens from here.' : 'The sheet draws a plant from its record. There are three ways to get one.')}
+        {s.astray ?? s.problem ?? (s.missing ? 'It is not in this project any more. Your drafts are still kept.' : some ? 'Its records are listed under Runs. The newest opens from here.' : 'Run the model plant, and its drawing opens here.')}
       </p>
+      {!some && <FirstRun project={project} />}
+      {!some && <h2 className="mt-6 -mb-3 of-label">Or start another way</h2>}
       <ul className="mt-5 divide-y divide-line border-y border-line">
         {some && (
           <li>

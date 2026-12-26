@@ -36,7 +36,7 @@
 // Nothing here is typed as a number: a scenario's values are set on a run's
 // page, each a person's assumption or a deposition's reading, or by Postdoc,
 // each a labelled estimate.
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { BookOpen, Download, GitCompare, Network, Play } from 'lucide-react';
 import type { EngineRun, RunReport, Runbook, StudyComparison, StudyScenario } from '@/lib/studies';
 import { href, navigate } from '@/router';
@@ -55,12 +55,14 @@ import {
   listStudyRunbooks,
   offeredConfigurations,
   runEngine,
-  runPlant,
   runScenario,
   type EngineInfo,
 } from '@/lib/studies';
-import { runnable, type LibraryPlant } from '@/lib/library';
+import { offered, runnable, type LibraryPlant } from '@/lib/library';
+import { usePlantRun } from '@/lib/plantRun';
 import { NEW_TRAIN, builderCopyPath, builderPath, ranWhat } from '@/lib/pureos';
+import { RunProgress, RunTrouble } from '@/components/PlantRun';
+import { NameHere } from '@/workspace/DraftReview';
 import { Button, Callout, Card, EmptyState, LinkButton, PageHeader } from '@/components/ui';
 import { ProvenanceBadge } from '@/components/Provenance';
 import { ReadingOrigin, readingNote } from '@/components/ReadingOrigin';
@@ -117,24 +119,40 @@ function Ran({ ran, titles }: { ran: RunReport; titles?: Record<string, string> 
   );
 }
 
+/** What a run still waits for while this browser holds no name, and the place to give it. */
+function NameFirst() {
+  return (
+    <div className="text-caption text-ink-soft mt-2 max-w-[360px]" data-testid="name-first">
+      Enter your name first: a run is kept in a person&rsquo;s name.
+      <NameHere />
+    </div>
+  );
+}
+
 /** BioSTEAM's things: the installed package's plants and openFerment's flowsheet, each in a configuration it built in here. */
 function BiosteamPlants({ onRan }: { onRan: () => void }) {
   const reviewer = useStore((s) => s.reviewer).trim();
   const [plants, setPlants] = useState<LibraryPlant[] | null>(null);
   const [plantId, setPlantId] = useState('');
   const [configuration, setConfiguration] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const project = useStore((s) => s.projectId);
+  const { asked, report: ran, problem: trouble, ask, resume, clear } = usePlantRun();
+  const busy = !!asked;
   const [problem, setProblem] = useState<string | null>(null);
-  const [ran, setRan] = useState<RunReport | null>(null);
 
+  // A run asked for before this page was loaded is still the run a person waits for.
+  useLayoutEffect(() => {
+    if (project) resume(project);
+  }, [project, resume]);
+  useEffect(() => {
+    if (ran) onRan();
+  }, [ran]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const ctrl = new AbortController();
     libraryShelf(ctrl.signal)
       .then((shelf) => {
-        // A plant with an entry point, or one of openFerment's flowsheets, that built here in some configuration.
-        const shown = (shelf.plants ?? []).filter((p) => (p.kind === 'plant' || p.kind === 'flowsheet') && runnable(p).configurations.length > 0);
+        const { plants: shown, first } = offered(shelf);
         setPlants(shown);
-        const first = shown.find((p) => p.kind === 'flowsheet') ?? shown[0];
         if (first) {
           setPlantId(first.id);
           setConfiguration(runnable(first).configurations[0] ?? null);
@@ -150,21 +168,10 @@ function BiosteamPlants({ onRan }: { onRan: () => void }) {
     setPlantId(id);
     const p = plants?.find((x) => x.id === id);
     setConfiguration(p ? (runnable(p).configurations[0] ?? null) : null);
-    setRan(null);
-    setProblem(null);
+    clear();
   };
   const run = () => {
-    if (!plant) return;
-    setBusy(true);
-    setProblem(null);
-    setRan(null);
-    runPlant(plant.id, configuration, reviewer)
-      .then((report) => {
-        setRan(report);
-        onRan();
-      })
-      .catch((e: unknown) => setProblem(e instanceof StudiesRefused ? `${plant.id} refused: ${e.message}` : problemOf(e)))
-      .finally(() => setBusy(false));
+    if (plant && project) ask({ project, plant: plant.id, configuration, by: reviewer });
   };
 
   return (
@@ -222,11 +229,18 @@ function BiosteamPlants({ onRan }: { onRan: () => void }) {
           .
         </p>
       )}
-      {!reviewer && plants && plants.length > 0 && (
-        <p className="text-caption text-ink-soft mt-2">A run is asked for in a person&rsquo;s name: set yours in Settings first.</p>
+      {!reviewer && plants && plants.length > 0 && <NameFirst />}
+      {busy && (
+        <div className="mt-3">
+          <RunProgress after="Its link comes here." />
+        </div>
       )}
-      {busy && <p className="text-caption text-ink-soft mt-2">A first run starts the simulator and takes a minute or two; it stays warm after.</p>}
       {ran && <Ran ran={ran} />}
+      {trouble && (
+        <div className="mt-3">
+          <RunTrouble problem={trouble} />
+        </div>
+      )}
       {problem && <p className="text-caption text-signal-warn mt-2" data-testid="run-plant-problem">{problem}</p>}
     </>
   );
@@ -362,9 +376,7 @@ function EngineThings({ engine, onRan }: { engine: EngineInfo; onRan: () => void
           )}
         </div>
       )}
-      {!reviewer && things.length > 0 && !setsValues?.waits && (
-        <p className="text-caption text-ink-soft mt-2">A run is asked for in a person&rsquo;s name: set yours in Settings first.</p>
-      )}
+      {!reviewer && things.length > 0 && !setsValues?.waits && <NameFirst />}
       {thing && setsValues && (
         <p className="text-caption text-ink-soft mt-2" data-testid="run-engine-sets-values" data-waits={setsValues.waits ? 'true' : 'false'}>
           {engine.name === 'train' && thing.title ? `${thing.title} (${thing.id})` : thing.id}{' '}

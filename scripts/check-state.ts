@@ -84,7 +84,7 @@ import { ONTOLOGY } from '../src/data/ontology';
 import { bodyWords, edited, type CatalogueEntry } from '../src/lib/catalogues';
 import { NOT_RUNNING, ServiceDown, ServiceRefused, call, detailWords } from '../src/lib/http';
 import { START_COMMAND } from '../src/lib/postdoc';
-import { runnable, type LibraryPlant } from '../src/lib/library';
+import { offered, runnable, type LibraryPlant, type LibraryShelf } from '../src/lib/library';
 import { inputsOf, readingLeftTheList } from '../src/lib/params';
 import { ranWhat, trainInputs, unitScope, type TrainSpec } from '../src/lib/pureos';
 import {
@@ -892,6 +892,9 @@ const aCandidate = (id: string, field: string): Candidate => ({
   const own = runnable(plant([{ configuration: null, ok: true }]));
   check('a plant that takes no configuration runs in its own', JSON.stringify(own.configurations) === '[null]', JSON.stringify(own));
   check('a plant that never built is offered in none', runnable(plant([{ ok: false, error: 'no' }])).configurations.length === 0);
+  const shelf = (...plants: [string, string, boolean][]) => ({ plants: plants.map(([id, kind, ok]) => ({ ...plant([{ ok }]), id, kind })) }) as unknown as LibraryShelf;
+  const { plants, first } = offered(shelf(['library', 'plant', true], ['own', 'flowsheet', true], ['broken', 'flowsheet', false], ['part', 'module', true]));
+  check('the plants offered are those that built here, openFerment’s own flowsheet first', plants.map((p) => p.id).join() === 'library,own' && first?.id === 'own' && offered(shelf(['library', 'plant', true])).first?.id === 'library' && offered(shelf()).first === null, `${plants.map((p) => p.id).join()} | ${first?.id}`);
 }
 
 // ── the configurations a thing of another engine is offered in (alpha 2.2 E.18; src/lib/studies.ts) ──

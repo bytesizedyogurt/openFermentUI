@@ -26,6 +26,7 @@ import {
   Undo2,
   type LucideIcon,
 } from 'lucide-react';
+import { usePlantRun } from '@/lib/plantRun';
 import { useStore } from '@/store';
 import { href, navigate, useRoute } from '@/router';
 import { DESTINATIONS } from '@/data/nav';
@@ -70,6 +71,7 @@ export function WorkspaceRail() {
   // Every place but the sheet reads a flowsheet, so they open once the project has one.
   const empty = useSheet((s) => s.project === projectId && !s.loading && !s.sheet && s.records !== null && !s.records.length);
   const elsewhere = !onSheet && route.path !== '/';
+  const none = useStore((s) => s.projects?.length === 0);
   return (
     <nav className="of-rail hidden md:flex flex-col w-[74px] shrink-0 px-1.5 py-2 gap-0.5 overflow-y-auto" aria-label="Primary">
       {PLACES.map((p) => {
@@ -98,6 +100,11 @@ export function WorkspaceRail() {
           </button>
         );
       })}
+      {(none || (projectId && empty)) && (
+        <p className="px-1 pt-2 text-center text-[11.5px] leading-[15px]" data-testid="rail-waits">
+          {none ? 'These open with your first project' : 'These open once a plant has run'}
+        </p>
+      )}
       <span className="flex-1 min-h-3" />
       <Popover
         openOnHover={false}
@@ -304,6 +311,8 @@ export function WorkspaceHeader() {
   const empty = useSheet((s) => s.project === projectId && !s.loading && !s.sheet && s.records !== null && !s.records.length);
   const stage = useSheet((s) => (s.project === projectId ? stageOf(s) : 'none'));
   const onSheet = useOnSheet();
+  const choosing = useRoute().path === '/proforma/studies';
+  const asked = usePlantRun((s) => !!s.asked);
   const set = useSheet((s) => s.set);
   const next = NEXT[stage];
   // The way back names the run it goes to.
@@ -328,16 +337,19 @@ export function WorkspaceHeader() {
         <Search size={15} aria-hidden /> <span className="hidden sm:inline">Find</span>
         <span className="hidden lg:inline text-[12px] text-[rgb(var(--frame-soft))]">⌘K</span>
       </button>
-      {projectId && stage !== 'compare' && (
-        <button type="button" className="of-frame-btn hidden md:inline-flex" onClick={startCompare} disabled={empty || (onSheet && !sheet)} title={empty ? 'Opens when the project has a flowsheet' : 'Compare the run on the sheet with another (C)'} data-testid="compare">
+      {projectId && !empty && stage !== 'compare' && (
+        <button type="button" className="of-frame-btn hidden md:inline-flex" onClick={startCompare} disabled={onSheet && !sheet} title="Compare the run on the sheet with another (C)" data-testid="compare">
           <GitCompareArrows size={15} aria-hidden /> Compare
         </button>
       )}
       {projectId && (
         empty ? (
-          <a className="of-frame-btn of-lime" href={href('/proforma/studies')} title="Choose a model plant and run it" data-testid="run-a-plant">
-            <Play size={15} aria-hidden /> Run a plant
-          </a>
+          // The empty sheet has the plant and its run on it, and Studies has every plant.
+          !onSheet && !choosing && (
+            <a className="of-frame-btn of-lime" href={href('/')} title={asked ? 'Where the plant’s run stands' : 'The model plant, ready to run'} data-testid="run-a-plant">
+              {asked ? <Loader2 size={15} className="motion-safe:animate-spin" aria-hidden /> : <Play size={15} aria-hidden />} {asked ? 'See the run' : 'Run a plant'}
+            </a>
+          )
         ) : (
           <button type="button" className="of-frame-btn of-lime" onClick={() => goSheet(nextStep)} title={next.title} data-stage={stage} data-testid="new-scenario-draft">
             <next.icon size={15} className={cx(stage === 'running' && 'motion-safe:animate-spin')} aria-hidden /> <span className="hidden sm:inline">{stage === 'compare' ? back : next.label}</span>

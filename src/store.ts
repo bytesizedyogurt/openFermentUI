@@ -57,6 +57,7 @@ import {
   owedGuild,
   rememberProject,
   saveDurable,
+  settleDurable,
   type DurableSnapshot,
   type ScenarioAssumption,
   type TrainMade,
@@ -1218,6 +1219,8 @@ export const useStore = create<OFState>()((set, get) => ({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: asked.name, description: asked.description ?? '', by }),
     });
+    // The page loads again in the project, and the name just typed has to be there when it does.
+    await settleDurable();
     get().openProject(made.id);
     // A page that stays (a run is going, and the person stayed at the prompt) lists the project made, once its
     // address is its own again (openProject), so nothing drawn in between names the new project.

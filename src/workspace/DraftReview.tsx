@@ -229,21 +229,21 @@ function HeldFixed({ draft, sheet, report }: { draft: Draft; sheet: FlowsheetShe
   );
 }
 
-/** The signature a scenario is made with, typed where it is missing. */
-export function NameHere() {
+/** The signature a scenario is made with, typed where it is missing. `lead`: giving it is the page's next step. */
+export function NameHere({ lead = false }: { lead?: boolean }) {
   const [name, setName] = useState('');
   const keep = useStore((x) => x.setReviewerName);
   return (
     <form
-      className="mt-1.5 flex gap-1.5"
+      className={cx('mt-1.5 flex', lead ? 'gap-2' : 'gap-1.5')}
       onSubmit={(e) => {
         e.preventDefault();
         if (name.trim()) keep(name.trim());
       }}
     >
-      <input className="input flex-1 min-w-0" value={name} maxLength={200} placeholder="Your name" aria-label="Your name, kept as the reviewer name" onChange={(e) => setName(e.target.value)} data-testid="draft-name" />
-      <button type="submit" className="btn btn-sm" disabled={!name.trim()}>
-        Use it
+      <input className={cx('input flex-1 min-w-0', lead && 'min-h-[36px]')} autoFocus={lead} autoComplete="name" value={name} maxLength={200} placeholder="Your name" aria-label="Your name, kept as the reviewer name" onChange={(e) => setName(e.target.value)} data-testid="draft-name" />
+      <button type="submit" className={cx('btn', lead ? 'of-lime' : 'btn-sm')} disabled={!name.trim()} title={name.trim() ? undefined : 'Type your name first'}>
+        {lead ? 'Use this name' : 'Use it'}
       </button>
     </form>
   );

@@ -21,3 +21,12 @@ export function runnable(plant: LibraryPlant): { configurations: (string | null)
   const failed = builds.filter((b) => !b.ok).map((b) => ({ configuration: b.configuration ?? null, error: b.error ?? 'it did not build' }));
   return { configurations, failed };
 }
+
+/**
+ * The plants a person may run here, each with an entry point or one of openFerment's flowsheets, built in some
+ * configuration; and the one offered first: openFerment's own flowsheet, in its default configuration.
+ */
+export function offered(shelf: LibraryShelf): { plants: LibraryPlant[]; first: LibraryPlant | null } {
+  const plants = (shelf.plants ?? []).filter((p) => (p.kind === 'plant' || p.kind === 'flowsheet') && runnable(p).configurations.length > 0);
+  return { plants, first: plants.find((p) => p.kind === 'flowsheet') ?? plants[0] ?? null };
+}

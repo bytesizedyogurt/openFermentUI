@@ -5,7 +5,7 @@
 import { useState, type FormEvent } from 'react';
 import { Box, Check } from 'lucide-react';
 import { useStore } from '@/store';
-import { href } from '@/router';
+import { NameHere } from '@/workspace/DraftReview';
 import { Popover, cx } from './ui';
 
 /** The projects held, the open one marked, and the form for a new one. */
@@ -81,17 +81,14 @@ function ProjectChooser() {
         <button className="btn btn-sm btn-primary" type="submit" disabled={!name.trim() || !reviewer || busy}>
           Make it and open it
         </button>
-        {!reviewer && (
-          <p className="text-caption text-ink-soft">
-            A project is made in a person&rsquo;s name: set your reviewer name in{' '}
-            <a className="underline" href={href('/settings/corpus')}>
-              Settings
-            </a>{' '}
-            first.
-          </p>
-        )}
         {refused && <p className="text-caption text-signal-error">{refused}</p>}
       </form>
+      {!reviewer && (
+        <div className="text-caption text-ink-soft">
+          Enter your name first: a project is made in a person&rsquo;s name.
+          <NameHere />
+        </div>
+      )}
     </div>
   );
 }

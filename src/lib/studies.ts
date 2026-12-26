@@ -232,8 +232,8 @@ export const runEngine = (engine: string, thing: string, configuration: string |
  * as the biosteam engine names it). It sets no value of its own: `inputs` is the typed values a run sets (alpha 2.2
  * D2), and a run with values is a scenario's (`makeScenario`, then `runScenario`).
  */
-export const runPlant = (plant: string, configuration: string | null, by: string) =>
-  call<RunReport>(`/api/library/${id(plant)}/run`, post({ configuration, inputs: [], by }));
+export const runPlant = (plant: string, configuration: string | null, by: string, project?: string) =>
+  call<RunReport>(`/api/library/${id(plant)}/run`, within(project, post({ configuration, inputs: [], by })));
 export const makeScenario = (asked: ScenarioCreate, project?: string) => call<StudyScenario>('/api/studies/scenarios', within(project, post(asked)));
 /**
  * The project's readings a run may take as measurements, the latest taken first; with `unit`, those whose unit is

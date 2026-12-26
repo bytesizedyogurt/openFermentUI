@@ -1,6 +1,6 @@
 // Home (OF-DES-001 §8.1) — orient any persona in five seconds: what is in the
 // corpus, where you left off, and what to do next. Three bands plus a rail.
-import { HomeStart } from '@/components/HomeStart';
+import { FirstProject, HomeStart } from '@/components/HomeStart';
 import React, { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   AlertTriangle,
@@ -359,6 +359,7 @@ export default function Home() {
   const reviewQueue = useStore((s) => s.reviewQueue);
   const reviewIndex = useStore((s) => s.reviewIndex);
   const projectId = useStore((s) => s.projectId);
+  const projects = useStore((s) => s.projects);
   const studies = useStudiesCounted(projectId);
 
   const [showAllActivity, setShowAllActivity] = useState(false);
@@ -470,6 +471,15 @@ export default function Home() {
     runbooksWaiting.length > 0;
 
   const shownActivity = showAllActivity ? activity : activity.slice(0, 12);
+
+  // With no project held there is one thing to do, and the start says it.
+  if (projects?.length === 0)
+    return (
+      <div className="max-w-[640px]">
+        <PageHeader title="Start your first project" subtitle="A project holds its plants, runs, papers and pins. Name yourself, name the project, then run a plant and read its flowsheet." />
+        <FirstProject />
+      </div>
+    );
 
   // Everything below the project list counts the open project's work, so with none open the list stands alone.
   if (!projectId)
