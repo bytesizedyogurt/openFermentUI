@@ -335,6 +335,9 @@ DOI or PMID. Each now reads the project's rows.
 
 ## Last green runs
 
+Four places (2026-12-26, `4bee4ca`): `pnpm verify` exit 0 on sixteen stages; `pnpm prove` 104 checks in 197 s; `check:atlas` 42
+cases; `check:flowsheet` 20 cases; `test:core` 3,655 passed, `test:sim` 147, `test:lit` 10; CI `verify` success.
+
 | When (UTC) | Suite | Result | Time | Commit |
 |---|---|---|---|---|
 | 2026-10-30 03:43 | `pnpm test:core` | 2165 passed, 1 skipped, 172 deselected | 5 min 35 s | `d19224f` (baseline) |

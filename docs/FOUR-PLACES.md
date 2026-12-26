@@ -3,7 +3,7 @@
 Start 2026-12-26 01:41:53 UTC. Deadline 2026-12-27 01:41:53 UTC. Scope freezes at 00:41:53 UTC.
 
 - Branch: `claude/four-places`, cut from `c59538f` (`claude/flowsheet-repairs`), which is green in CI and is the fallback.
-- Last tested commit: the one that carries this line. Its checks are under "Checks" below, its CI run on GitHub beside it.
+- Last tested commit: `4bee4ca`, green in CI. What follows it changes documents alone. Its checks are under "Checks" below.
 - Next command: `pnpm build && pnpm check:atlas && pnpm check:flowsheet`.
 - Scope is closed. What stays open is under "Limits".
 
@@ -84,7 +84,9 @@ On 26 December 2026, on this tree:
 - `pnpm check:flowsheet`: 20 of 20 cases.
 - `pnpm test:core`: 3,655 passed, 1 skipped. `test:sim`: 147. `test:lit`: 10.
 - `check:state`, `check:plan`, `check:secrets`, `check:licences`, typecheck and `pnpm smoke`: green.
-- `pnpm verify` and `pnpm prove`: see the log's last lines.
+- `pnpm verify`: exit 0, all sixteen stages. `pnpm prove`: 104 of 104 checks, no model call.
+- The launcher, rehearsed on Linux with Docker under the Mac's own bash 3.2: an older checkout updated by the handoff's commands,
+  its volume, its `core/.env`, its project and a loose file all kept; and a fresh copy in a folder with spaces in its name.
 
 ## Limits
 
@@ -112,3 +114,4 @@ On 26 December 2026, on this tree:
 - 2026-12-26 05:30 UTC: the reviews' findings repaired (`a7d10b2`, green in CI). The recording of the hardest zoom then showed a
   bare glass for about 100 ms between D402 and its trays. The last drawing now stays under the next until that one covers it, and
   the case `zoom` reads the glass in every frame.
+- 2026-12-26 06:15 UTC: `4bee4ca` passes `verify`, `prove`, CI and both launcher rehearsals. Handed over with 19 of the 24 hours unspent.
