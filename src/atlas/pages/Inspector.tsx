@@ -62,7 +62,14 @@ export function SitePanel({ site, studies, open, onOpen, onClose, onStart, box }
       <p className="px-2.5 pb-2 text-[13.5px] leading-[20px]">{site.summary}</p>
       {row('feedstock', 'Feedstock', site.feedstockShort)}
       {row('route', 'Process', familyWord(site.family))}
-      {row('position', 'The point', howExact(site))}
+      {row(
+        'position',
+        'The point',
+        <>
+          {howExact(site)}
+          {site.position.review !== 'read in the document' && <span className="block text-[12.5px] leading-[17px] text-signal-warn">The document it comes from could not be opened</span>}
+        </>,
+      )}
       <div className="px-2.5 pt-2.5 text-[13px] leading-[19px]">
         <p className="text-ink-soft">{NO_MODEL}</p>
         {studies.length > 0 && (
@@ -111,9 +118,9 @@ export function OwnPanel({ point, project, onClose, box }: { point: MapPoint; pr
         </div>
       }
     >
-      <p className="px-2.5 pb-2 text-[13.5px] leading-[20px]">
-        {point.precision === 'assumed' ? 'Placed here by a person for this study. The place is an assumption, and nothing in the study was measured here.' : 'The place kept with this study. Nothing in the study was measured here.'}
-      </p>
+      <div className="px-2.5 pb-2 text-[13.5px] leading-[20px]">
+        {project.note ?? (point.precision === 'assumed' ? 'Placed here by a person for this study. The place is an assumption, and nothing in the study was measured here.' : 'The place kept with this study. Nothing in the study was measured here.')}
+      </div>
     </Panel>
   );
 }

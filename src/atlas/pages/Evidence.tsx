@@ -1,6 +1,6 @@
 // What a statement rests on: the source's own words, where they stand in it, and the way out to it.
 import { ChevronDown, ExternalLink, X } from 'lucide-react';
-import { useId, type ReactNode, type Ref } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react';
 import { cx } from '@/components/ui';
 import { POSITION, dateWord, factOf, figure, howExact, quantitiesOf, rounded, sourceOf, type ReferenceSite, type Review, type SiteQuantity, type SiteSource } from '../sites';
 
@@ -93,8 +93,17 @@ export function Evidence({ site, fact, says = true }: { site: ReferenceSite; fac
 /** A row that says something and opens what it rests on, in place. */
 export function Sourced({ site, fact, open, onToggle, label, children, says = false }: { site: ReferenceSite; fact: string; open: boolean; onToggle: () => void; label?: string; children: ReactNode; says?: boolean }) {
   const id = useId();
+  const box = useRef<HTMLDivElement>(null);
+  // What opens under the fold of a panel is brought up, its own line first.
+  useEffect(() => {
+    const el = box.current;
+    const pane = open && el?.closest<HTMLElement>('.overflow-y-auto');
+    if (!el || !pane) return;
+    const [e, p] = [el.getBoundingClientRect(), pane.getBoundingClientRect()];
+    if (e.bottom > p.bottom) pane.scrollTop += Math.min(e.top - p.top, e.bottom - p.bottom);
+  }, [open]);
   return (
-    <div className="at-sourced" data-open={open || undefined}>
+    <div ref={box} className="at-sourced" data-open={open || undefined}>
       <button type="button" className="at-row" aria-expanded={open} aria-controls={id} onClick={onToggle} data-testid="opens-source" data-fact={fact}>
         {label && <span className="at-label">{label}</span>}
         <span className="flex-1 min-w-0">{children}</span>

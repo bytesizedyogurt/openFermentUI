@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { cx } from '@/components/ui';
 import { find } from '../sites';
 
-export function Find({ query, onQuery, onPick, chosen }: { query: string; onQuery: (q: string) => void; onPick: (id: string) => void; chosen: string | null }) {
+export function Find({ query, onQuery, onPick, onOpen, chosen }: { query: string; onQuery: (q: string) => void; onPick: (id: string) => void; onOpen: (open: boolean) => void; chosen: string | null }) {
   const [open, setOpen] = useState(false);
   const [on, setOn] = useState(0);
   const list = useId();
@@ -13,6 +13,7 @@ export function Find({ query, onQuery, onPick, chosen }: { query: string; onQuer
   const typed = query.trim() !== '';
   const found = typed ? find(query) : [];
   const showing = open && typed;
+  useEffect(() => onOpen(showing), [showing, onOpen]);
   const pick = (id: string) => {
     setOpen(false);
     field.current?.blur();

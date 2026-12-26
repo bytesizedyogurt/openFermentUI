@@ -1,4 +1,5 @@
 // What the app hands the first screen: the address it is at, and what a person has of their own.
+import type { ReactNode } from 'react';
 import type { MapPoint, MapRegion } from '../contract';
 
 export interface AtlasRoute {
@@ -16,6 +17,8 @@ export interface OwnPlace {
   backLabel: string;
   /** What lies closer than the map's last scale at one of its points. */
   enter?: { id: string; label: string; go: () => void } | null;
+  /** What there is to say or do about the project's place. It stands in the place's panel, or at the foot of the map while the project has none. */
+  note?: ReactNode;
 }
 /** A study kept from one of the sites. Left out until the list has been read. */
 export interface LinkedStudy {

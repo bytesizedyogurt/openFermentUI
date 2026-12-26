@@ -118,10 +118,14 @@
 .at-foot {
   bottom: 12px;
 }
-.at-listed {
+.at-top .at-listed,
+.at-foot .at-return {
+  height: 38px;
+}
+.at-top .at-listed {
   color: rgb(var(--ink));
 }
-.at-listed[aria-expanded='true'] {
+.at-top .at-listed[aria-expanded='true'] {
   background: rgb(var(--frame));
   color: rgb(var(--frame-ink));
 }
@@ -129,7 +133,7 @@
   display: flex;
   align-items: center;
 }
-.at-return {
+.at-foot .at-return {
   color: rgb(var(--violet));
   max-width: 300px;
 }
@@ -157,6 +161,17 @@
   line-height: 18px;
   color: rgb(var(--ink));
   pointer-events: auto;
+}
+.at-note {
+  position: absolute;
+  z-index: 13;
+  bottom: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(420px, calc(100% - 24px));
+  padding: 14px 16px;
+  font-size: 13.5px;
+  line-height: 20px;
 }
 .at-nothing {
   position: absolute;
@@ -570,7 +585,7 @@
     gap: 8px;
     padding: 8px 12px;
   }
-  .at-brand span {
+  .at-bar:has(.at-resume) .at-brand span {
     display: none;
   }
   .at-brand {
@@ -622,7 +637,7 @@
     right: 0;
     bottom: 0;
     width: auto;
-    max-height: 58%;
+    max-height: 64%;
     border-radius: 12px 12px 0 0;
     border-width: 1px 0 0;
   }
@@ -631,9 +646,19 @@
     max-height: 64%;
   }
   /* The sheet has the foot of the window, and the map's buttons stand above it. */
+  .at-stage[data-sheet] .at-filters {
+    display: none;
+  }
+  .at-stage[data-sheet] .at-top {
+    right: auto;
+  }
   .at-stage[data-sheet] .at-foot {
-    top: 68px;
+    top: 12px;
+    right: 12px;
     bottom: auto;
+    left: 100px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
   .at-nothing {
     top: 68px;
@@ -641,7 +666,12 @@
     max-width: none;
   }
   .at-hint {
-    bottom: 72px;
+    left: auto;
+    right: 12px;
+    transform: none;
+    height: 46px;
+    padding: 0 9px;
+    font-size: 12.5px;
   }
   .at-offline {
     left: 12px;
@@ -729,7 +759,7 @@
     display: none;
   }
   .at-pair-cell + .at-pair-cell {
-    margin-top: 10px;
+    margin-top: 14px;
   }
   .at-pair-name {
     display: block;
@@ -742,6 +772,10 @@
   }
 }
 @media (pointer: coarse) {
+  .at-top .at-listed,
+  .at-foot .at-return {
+    height: 46px;
+  }
   .at-act,
   .at-row {
     min-height: 44px;

@@ -36,6 +36,8 @@ let left: { cam: MapCam; on: string | null } | null = null;
 let before: MapCam | null = null;
 
 const EDGE = 12;
+/** One press of a zoom button. */
+const STEP = 2;
 const same = (a: MapCam, b: MapCam) => Math.abs(Math.log(a.k / b.k)) < 0.02 && Math.hypot(a.x - b.x, a.y - b.y) * b.k < 8;
 
 function useMedia(query: string): boolean {
@@ -72,6 +74,8 @@ export function Atlas({ route, project = null, resume, studies = [] }: AtlasProp
 
   const [query, setQuery] = useState('');
   const [family, setFamily] = useState<ReferenceSite['family'] | null>(null);
+  /** What the search found is on show, or that it found nothing. */
+  const [finding, setFinding] = useState(false);
   const [starting, setStarting] = useState<string | null>(null);
   const [offlineSeen, setOfflineSeen] = useState(false);
   /** What a place found does on the map as it stands: choosing it, or taking it as the second of two. */
@@ -97,7 +101,12 @@ export function Atlas({ route, project = null, resume, studies = [] }: AtlasProp
         </a>
         <Find
           query={query}
-          onQuery={setQuery}
+          onQuery={(q) => {
+            // A search looks through every plant.
+            if (q) setFamily(null);
+            setQuery(q);
+          }}
+          onOpen={setFinding}
           chosen={route.view === 'site' ? (route.a ?? null) : null}
           onPick={(id) => {
             setQuery('');
@@ -125,7 +134,7 @@ export function Atlas({ route, project = null, resume, studies = [] }: AtlasProp
       {lost ? (
         <NoSite id={lost} />
       ) : mapped ? (
-        <Stage {...{ route, project, studies, query, setQuery, family, setFamily, onStart, picker }} busy={starting !== null} offline={!!projectsProblem && !offlineSeen} onOfflineSeen={() => setOfflineSeen(true)} />
+        <Stage {...{ route, project, studies, query, setQuery, family, setFamily, finding, onStart, picker }} busy={starting !== null} offline={!!projectsProblem && !offlineSeen} onOfflineSeen={() => setOfflineSeen(true)} />
       ) : page ? (
         <CasePage site={page} studies={studies.filter((s) => s.site === page.id)} onStart={() => onStart(page.id)} busy={starting !== null} />
       ) : (
@@ -157,6 +166,7 @@ interface StageProps extends Required<Pick<AtlasProps, 'route' | 'studies'>> {
   setQuery: (q: string) => void;
   family: ReferenceSite['family'] | null;
   setFamily: (f: ReferenceSite['family'] | null) => void;
+  finding: boolean;
   onStart: (id: string) => void;
   picker: React.MutableRefObject<((id: string) => void) | null>;
   busy: boolean;
@@ -164,7 +174,7 @@ interface StageProps extends Required<Pick<AtlasProps, 'route' | 'studies'>> {
   onOfflineSeen: () => void;
 }
 
-function Stage({ route, project, studies, query, setQuery, family, setFamily, onStart, picker, busy, offline, onOfflineSeen }: StageProps) {
+function Stage({ route, project, studies, query, setQuery, family, setFamily, finding, onStart, picker, busy, offline, onOfflineSeen }: StageProps) {
   const map = useRef<AtlasMapHandle>(null);
   const stage = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -177,8 +187,10 @@ function Stage({ route, project, studies, query, setQuery, family, setFamily, on
   const touch = useMedia('(pointer: coarse)');
 
   // In a project the address stays the project's, so the way back stays in the bar; a place chosen there is this page's.
+  // The project's place is in hand from the start, or as soon as it has been read.
   const [picked, setPicked] = useState<string | null>(null);
-  useEffect(() => setPicked(null), [project?.id]);
+  const home = project ? (project.enter?.id ?? project.points[project.points.length - 1]?.id ?? null) : null;
+  useEffect(() => setPicked(home), [project?.id, home]);
   const comparing = route.view === 'compare' ? siteOf(route.a) : null;
   const chosen = comparing ? comparing.id : project ? picked : route.view === 'site' ? (route.a ?? null) : null;
   const site = siteOf(chosen);
@@ -213,8 +225,8 @@ function Stage({ route, project, studies, query, setQuery, family, setFamily, on
       const of = (r: React.RefObject<HTMLElement>) => r.current?.getBoundingClientRect() ?? null;
       const [t, f, b, l] = [of(top), of(foot), of(beside), of(list)];
       const next: Room = {
-        top: Math.round(t && t.height ? t.bottom - s.top + EDGE : EDGE),
-        bottom: Math.round(narrow && (b ?? l) ? s.bottom - Math.min(b?.top ?? s.bottom, l?.top ?? s.bottom) + (f?.height ?? 0) + EDGE * 2 : f ? s.bottom - f.top + EDGE : EDGE),
+        top: Math.round(Math.max(t?.bottom ?? s.top, narrow && (b ?? l) && f ? f.bottom : s.top) - s.top + EDGE),
+        bottom: Math.round(s.bottom - (narrow && (b ?? l) ? Math.min(b?.top ?? s.bottom, l?.top ?? s.bottom) : (f?.top ?? s.bottom)) + EDGE),
         right: Math.round(!narrow && b ? s.right - b.left + EDGE : EDGE),
         left: Math.round(!narrow && l ? l.right - s.left + EDGE : EDGE),
       };
@@ -382,16 +394,16 @@ function Stage({ route, project, studies, query, setQuery, family, setFamily, on
         </div>
       </div>
 
-      {filtered && shown.length === 0 && !listed && <div className="at-nothing of-float">{nothing}</div>}
+      {filtered && shown.length === 0 && !listed && !finding && <div className="at-nothing of-float">{nothing}</div>}
 
-      {listed && <SiteList box={list} sites={shown} all={SITES.length} chosen={chosen} onPick={pick} onClose={closeList} empty={nothing} />}
+      {listed && <SiteList box={list} sites={shown} all={SITES.length} chosen={chosen} onPick={pick} onClose={closeList} onAll={filtered ? everything : undefined} empty={nothing} />}
 
       <div ref={foot} className="at-foot">
         <div className="of-float flex" role="group" aria-label="Move the map">
-          <button type="button" className="of-tool" onClick={() => map.current?.zoom(-1)} aria-label="Zoom out" data-testid="zoom-out">
+          <button type="button" className="of-tool" onClick={() => map.current?.zoom(1 / STEP)} aria-label="Zoom out" data-testid="zoom-out">
             <Minus size={17} aria-hidden />
           </button>
-          <button type="button" className="of-tool" onClick={() => map.current?.zoom(1)} aria-label="Zoom in" data-testid="zoom-in">
+          <button type="button" className="of-tool" onClick={() => map.current?.zoom(STEP)} aria-label="Zoom in" data-testid="zoom-in">
             <Plus size={17} aria-hidden />
           </button>
           <button type="button" className="of-tool" onClick={() => map.current?.showAll()} data-testid="show-all">
@@ -414,12 +426,19 @@ function Stage({ route, project, studies, query, setQuery, family, setFamily, on
         </div>
       ) : (
         hint &&
+        !project &&
         !chosen &&
         !listed && (
           <p className="at-hint of-float" data-testid="map-hint">
             {touch ? 'Pinch to zoom' : 'Scroll or pinch to zoom'} · Select a plant
           </p>
         )
+      )}
+
+      {project?.note && !chosen && !offline && (
+        <div className="at-note of-float" data-testid="project-note">
+          {project.note}
+        </div>
       )}
 
       {comparing ? (

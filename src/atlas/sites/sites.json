@@ -1054,7 +1054,7 @@
           "head": "Stated goals",
           "says": "The same release says the project will use about 2 lakh (200,000) tonnes of rice straw a year to generate around 3 crore (30 million) litres of ethanol. Those are aims, stated on the day of the opening.",
           "facts": [
-            "goal"
+            "feedstock"
           ]
         },
         {
@@ -1113,7 +1113,7 @@
           "label": "Rice straw",
           "words": "Also called paddy straw or parali.",
           "facts": [
-            "goal",
+            "feedstock",
             "permit"
           ]
         },
@@ -1150,7 +1150,7 @@
           "label": "Fuel grade ethanol",
           "words": "A goal, a permit and a sworn total are three figures.",
           "facts": [
-            "goal",
+            "feedstock",
             "permit",
             "production",
             "operating-level"
@@ -1174,7 +1174,7 @@
       ],
       "facts": [
         {
-          "key": "goal",
+          "key": "feedstock",
           "label": "Stated goal",
           "says": "The government release of 10 August 2022 stated a project goal: the plant will use about 2 lakh tonnes of rice straw a year to generate around 3 crore litres of ethanol a year.",
           "about": "unit",

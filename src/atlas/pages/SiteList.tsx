@@ -31,7 +31,7 @@ export function SiteRow({ site, on, onPick, onLook }: { site: ReferenceSite; on?
   );
 }
 
-export function SiteList({ sites, all, chosen, onPick, onClose, empty, box }: { sites: ReferenceSite[]; all: number; chosen: string | null; onPick: (id: string) => void; onClose: () => void; empty: React.ReactNode; box?: Ref<HTMLElement> }) {
+export function SiteList({ sites, all, chosen, onPick, onClose, onAll, empty, box }: { sites: ReferenceSite[]; all: number; chosen: string | null; onPick: (id: string) => void; onClose: () => void; onAll?: () => void; empty: React.ReactNode; box?: Ref<HTMLElement> }) {
   return (
     <section ref={box} className="at-list at-panel of-float" aria-label="All plants as a list" data-testid="site-list">
       <header className="flex items-center gap-2 pl-4 pr-1.5 py-1.5 border-b border-line">
@@ -41,6 +41,11 @@ export function SiteList({ sites, all, chosen, onPick, onClose, empty, box }: { 
             {sites.length === all ? all : `${sites.length} of ${all}`}
           </span>
         </h2>
+        {onAll && sites.length > 0 && (
+          <button type="button" className="of-tool" onClick={onAll}>
+            Show all {all}
+          </button>
+        )}
         <button type="button" className="of-tool" onClick={onClose} aria-label="Close the list">
           <X size={17} aria-hidden />
         </button>
