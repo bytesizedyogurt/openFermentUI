@@ -150,7 +150,7 @@ export function WorkspaceRail() {
                 Settings
               </a>
               <a href={href(PROJECTS)} className="flex-1 rounded-md px-2 py-1.5 text-[13px] hover:bg-ink/5" onClick={closePopover} data-testid="all-projects">
-                My projects
+                Projects
               </a>
             </li>
           </ul>

@@ -523,6 +523,40 @@
   text-underline-offset: 3px;
 }
 
+/* Choosing a second plant: a strip along the foot, one plant beside the next, with the map's buttons above it. */
+.at-stage[data-choosing] .at-beside {
+  top: auto;
+  left: 12px;
+  bottom: 12px;
+  width: auto;
+  flex-direction: row;
+  align-items: flex-start;
+  position: absolute;
+}
+.at-stage[data-choosing] .at-beside > header {
+  flex: 0 0 232px;
+}
+/* The way out keeps the corner it has on every panel. */
+.at-stage[data-choosing] .at-beside > header > button {
+  position: absolute;
+  top: 10px;
+  right: 6px;
+}
+.at-stage[data-choosing] .at-beside > div {
+  flex: 1 1 0;
+  padding: 6px 48px 6px 0;
+}
+.at-stage[data-choosing] .at-beside ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.at-stage[data-choosing] .at-beside li {
+  border-top: 0;
+}
+.at-stage[data-choosing] .at-foot {
+  bottom: calc(var(--strip, 150px) + 24px);
+}
+
 @media (max-width: 1100px) {
   .at-columns {
     grid-template-columns: minmax(0, 1fr) 312px;

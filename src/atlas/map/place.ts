@@ -47,6 +47,8 @@ export interface Tag {
   h: number;
   /** Placed first, and always with its words. */
   first: boolean;
+  /** Placed after every tag that is not. */
+  last?: boolean;
   was?: Side | null;
 }
 const SIDES: Side[] = ['right', 'left', 'below', 'above'];
@@ -58,7 +60,7 @@ export function placeTags(tags: Tag[], free: Box, taken: Box[] = []): Map<string
   const out = new Map<string, Side | null>();
   const placed: Box[] = [...taken];
   const marks = tags.map((t) => ({ id: t.id, box: { x: t.at.x - t.r, y: t.at.y - t.r, w: 2 * t.r, h: 2 * t.r } }));
-  for (const t of [...tags].sort((a, b) => Number(b.first) - Number(a.first))) {
+  for (const t of [...tags].sort((a, b) => Number(b.first) - Number(a.first) || Number(!!a.last) - Number(!!b.last))) {
     const clear = (side: Side, edge = true) => {
       const box = sideBox(t, side);
       return (!edge || inside(box, free)) && !placed.some((b) => meets(b, box, 3)) && !marks.some((m) => m.id !== t.id && meets(m.box, box, 2));
@@ -78,18 +80,29 @@ export interface GroundWord {
   h: number;
   /** A town's name stands beside its dot; every other word stands on its place. */
   beside: boolean;
+  /** How far up or down it may stand from its place to keep clear, and how far it does. */
+  give?: number;
+  off?: number;
 }
-export const wordBox = (g: GroundWord): Box => (g.beside ? { x: g.at.x - 4, y: g.at.y - g.h / 2, w: g.w + 12, h: g.h } : { x: g.at.x - g.w / 2, y: g.at.y - g.h / 2, w: g.w, h: g.h });
+export const wordBox = (g: GroundWord): Box => {
+  const y = g.at.y + (g.off ?? 0) - g.h / 2;
+  return g.beside ? { x: g.at.x - 4, y, w: g.w + 12, h: g.h } : { x: g.at.x - g.w / 2, y, w: g.w, h: g.h };
+};
 /** The ground's names that have room, the weightiest first: none on a point, on its words or on each other. */
 export function placeWords(words: GroundWord[], taken: Box[], most: number, gap = 10): GroundWord[] {
   const out: GroundWord[] = [];
   const boxes: Box[] = [];
   for (const g of words) {
     if (out.length >= most) break;
-    const b = wordBox(g);
-    if (taken.some((t) => meets(t, b, 4)) || boxes.some((t) => meets(t, b, gap))) continue;
-    out.push(g);
-    boxes.push(b);
+    const clear = (off: number) => {
+      const b = wordBox({ ...g, off });
+      return !taken.some((t) => meets(t, b, 4)) && !boxes.some((t) => meets(t, b, gap));
+    };
+    const off = (g.give ? [0, g.give, -g.give] : [0]).find(clear);
+    if (off === undefined) continue;
+    const stands = { ...g, off };
+    out.push(stands);
+    boxes.push(wordBox(stands));
   }
   return out;
 }

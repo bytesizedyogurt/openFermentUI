@@ -122,7 +122,11 @@ export class MapView {
     // A panel that opens for the point being framed is part of the same request.
     if (this.move?.frame) return this.frame(this.move.frame, Math.max(120, this.move.path.ms - (performance.now() - this.move.from)));
     if (this.framed && this.framed.cam === this.cam && performance.now() - this.framed.at < 500) return this.frame(this.framed.id, this.framed.still ? 0 : 160);
-    if (this.all) this.stand(this.whole(), 'room');
+    // A flight to the whole map goes on to the whole of the map as it is free now.
+    if (this.all) {
+      if (this.move?.by === 'show all') return this.fly(this.whole(), 'show all');
+      this.stand(this.whole(), 'room');
+    }
     const p = this.point(this.props.selected);
     if (p) this.reveal(p);
   }
@@ -473,7 +477,7 @@ export class MapView {
       const size = this.tagSizes.get(p.id);
       const first = p.id === selected || p.id === other;
       const seen = at[i].x > -60 && at[i].x < glass.w + 60 && at[i].y > -60 && at[i].y < glass.h + 60;
-      return size && seen && !p.dim && (!narrow || first) ? [{ id: p.id, at: at[i], r: MARK, ...size, first, was: this.move ? null : this.sides.get(p.id) }] : [];
+      return size && seen && !p.dim && (!narrow || first) ? [{ id: p.id, at: at[i], r: MARK, ...size, first, last: p.kind === 'study', was: this.move ? null : this.sides.get(p.id) }] : [];
     });
     const corner = { x: free.x, y: free.y + free.h - 58, w: Math.min(330, free.w), h: 58 };
     const sides = placeTags(tags, { x: free.x + 4, y: free.y + 4, w: free.w - 8, h: free.h - 8 }, [corner]);
@@ -547,7 +551,7 @@ export class MapView {
         if (at.x < free.x + reach[0] || at.x + reach[1] > free.x + free.w || at.y < free.y + 10 || at.y > free.y + free.h - 8) continue;
         const a = ((word.turn ?? 0) * Math.PI) / 180;
         const size = word.turn === undefined ? { w, h } : { w: Math.abs(Math.cos(a)) * w + Math.abs(Math.sin(a)) * h, h: Math.abs(Math.sin(a)) * w + Math.abs(Math.cos(a)) * h };
-        list.push({ id: word.id, at, ...size, beside: word.kind === 'town' || word.kind === 'capital', word });
+        list.push({ id: word.id, at, ...size, beside: word.kind === 'town' || word.kind === 'capital', ...(word.kind === 'country' ? { give: 34 } : {}), word });
         if (list.length > 400) break;
       }
       const keep = placeWords(list, taken, Math.max(12, Math.round((glass.w * glass.h) / 15000))) as typeof list;
@@ -575,7 +579,7 @@ export class MapView {
       const b = wordBox(g);
       const hide = taken.some((t) => meets(t, b, 1));
       if ((el.style.visibility === 'hidden') !== hide) el.style.visibility = hide ? 'hidden' : '';
-      el.style.transform = `translate(${g.at.x.toFixed(2)}px, ${g.at.y.toFixed(2)}px)${word.turn === undefined ? '' : ` rotate(${word.turn.toFixed(1)}deg)`}`;
+      el.style.transform = `translate(${g.at.x.toFixed(2)}px, ${(g.at.y + (g.off ?? 0)).toFixed(2)}px)${word.turn === undefined ? '' : ` rotate(${word.turn.toFixed(1)}deg)`}`;
     }
   }
   private width(w: Word): number {

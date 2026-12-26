@@ -80,6 +80,19 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
   const [offlineSeen, setOfflineSeen] = useState(false);
   /** What a place found does on the map as it stands: choosing it, or taking it as the second of two. */
   const picker = useRef<((id: string) => void) | null>(null);
+  // Whether the last thing done was a press of a key. It is known here, above the pages, since a key pressed on one of them
+  // can be what brings the map.
+  const keyed = useRef(false);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => (keyed.current = e.key === 'Enter' || e.key === ' ');
+    const p = () => (keyed.current = false);
+    window.addEventListener('keydown', k, true);
+    window.addEventListener('pointerdown', p, true);
+    return () => {
+      window.removeEventListener('keydown', k, true);
+      window.removeEventListener('pointerdown', p, true);
+    };
+  }, []);
 
   const mapped = route.view === 'map' || route.view === 'site' || (route.view === 'compare' && !(siteOf(route.a) && siteOf(route.b) && route.a !== route.b));
   const onStart = useCallback((id: string) => setStarting(id), []);
@@ -127,14 +140,14 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
             </a>
           )}
           <a className="of-frame-btn at-act" href={at.projects} data-testid="my-projects">
-            <FolderOpen size={15} aria-hidden /> My projects
+            <FolderOpen size={15} aria-hidden /> Projects
           </a>
         </div>
       </header>
       {lost ? (
         <NoSite id={lost} />
       ) : mapped ? (
-        <Stage {...{ route, project, studies, mine, onPlace, query, setQuery, family, setFamily, finding, onStart, picker }} busy={starting !== null} offline={!!projectsProblem && !offlineSeen} onOfflineSeen={() => setOfflineSeen(true)} />
+        <Stage {...{ route, project, studies, mine, onPlace, query, setQuery, family, setFamily, finding, onStart, picker, keyed }} busy={starting !== null} offline={!!projectsProblem && !offlineSeen} onOfflineSeen={() => setOfflineSeen(true)} />
       ) : page ? (
         <CasePage site={page} studies={studies.filter((s) => s.site === page.id)} onStart={() => onStart(page.id)} busy={starting !== null} />
       ) : (
@@ -169,12 +182,13 @@ interface StageProps extends Required<Pick<AtlasProps, 'route' | 'studies'>>, Pi
   finding: boolean;
   onStart: (id: string) => void;
   picker: React.MutableRefObject<((id: string) => void) | null>;
+  keyed: React.MutableRefObject<boolean>;
   busy: boolean;
   offline: boolean;
   onOfflineSeen: () => void;
 }
 
-function Stage({ route, project, studies, mine, onPlace, query, setQuery, family, setFamily, finding, onStart, picker, busy, offline, onOfflineSeen }: StageProps) {
+function Stage({ route, project, studies, mine, onPlace, query, setQuery, family, setFamily, finding, onStart, picker, keyed, busy, offline, onOfflineSeen }: StageProps) {
   const map = useRef<AtlasMapHandle>(null);
   const stage = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -207,7 +221,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const shown = useMemo(() => find(query).map((f) => f.site).filter((s) => !family || s.family === family), [query, family]);
   const kept = useMemo(() => new Set(shown.map((s) => s.id)), [shown]);
   const filtered = !!family || query.trim() !== '';
-  const points = useMemo(() => [...SITES.map((s) => pointOf(s, !kept.has(s.id) && s.id !== chosen)), ...(project?.points ?? mine ?? [])], [kept, chosen, project, mine]);
+  const points = useMemo(() => [...SITES.map((s) => pointOf(s, !kept.has(s.id) && s.id !== chosen)), ...(comparing ? [] : (project?.points ?? mine ?? []))], [kept, chosen, project, mine, comparing]);
 
   const seen = useCallback(() => {
     setHint(false);
@@ -225,10 +239,13 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
       if (!s) return;
       const of = (r: React.RefObject<HTMLElement>) => r.current?.getBoundingClientRect() ?? null;
       const [t, f, b, l] = [of(top), of(foot), of(beside), of(list)];
+      // A second plant is chosen in a strip along the foot, which leaves the map the window's whole width.
+      const strip = !narrow && !!comparing && !!b;
+      if (strip) stage.current!.style.setProperty('--strip', `${Math.round(b!.height)}px`);
       const next: Room = {
         top: Math.round(Math.max(t?.bottom ?? s.top, narrow && (b ?? l) && f ? f.bottom : s.top) - s.top + EDGE),
-        bottom: Math.round(s.bottom - (narrow && (b ?? l) ? Math.min(b?.top ?? s.bottom, l?.top ?? s.bottom) : (f?.top ?? s.bottom)) + EDGE),
-        right: Math.round(!narrow && b ? s.right - b.left + EDGE : EDGE),
+        bottom: Math.round(s.bottom - (narrow && (b ?? l) ? Math.min(b?.top ?? s.bottom, l?.top ?? s.bottom) : strip ? b!.top - (f?.height ?? 0) - 12 : (f?.top ?? s.bottom)) + EDGE),
+        right: Math.round(!narrow && b && !strip ? s.right - b.left + EDGE : EDGE),
         left: Math.round(!narrow && l ? l.right - s.left + EDGE : EDGE),
       };
       setRoom((r) => ((Object.keys(next) as (keyof Room)[]).every((k) => Math.abs(r[k] - next[k]) < 2) ? r : next));
@@ -275,24 +292,14 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   }, [chosen, choosing]);
 
   // A place reached by the keyboard puts the keyboard on what it says.
-  const keyed = useRef(false);
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => (keyed.current = e.key === 'Enter' || e.key === ' ');
-    const p = () => (keyed.current = false);
-    window.addEventListener('keydown', k, true);
-    window.addEventListener('pointerdown', p, true);
-    return () => {
-      window.removeEventListener('keydown', k, true);
-      window.removeEventListener('pointerdown', p, true);
-    };
-  }, []);
   useEffect(() => {
     if (chosen && keyed.current) beside.current?.querySelector<HTMLElement>('[data-heading]')?.focus({ preventScroll: true });
   }, [chosen, choosing]);
 
   const pick = (id: string) => {
     if (comparing) {
-      if (id !== comparing.id) go(at.compare(comparing.id, id));
+      // A study on the map is a place of its own, and two plants are what is compared here.
+      if (id !== comparing.id && siteOf(id)) go(at.compare(comparing.id, id));
       return;
     }
     seen();
@@ -356,7 +363,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   );
 
   return (
-    <div ref={stage} className="at-stage relative flex-1 min-h-0 overflow-hidden" data-sheet={narrow && (chosen || listed) ? '' : undefined}>
+    <div ref={stage} className="at-stage relative flex-1 min-h-0 overflow-hidden" data-sheet={narrow && (chosen || listed) ? '' : undefined} data-choosing={comparing && !narrow ? '' : undefined}>
       <AtlasMap
         points={points}
         regions={project?.regions}
