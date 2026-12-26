@@ -1,7 +1,7 @@
 // The first screen: the map, the places on it, and what each one's documents say. It paints from what ships with the
 // application, so it waits for no service, no name and no project. A study kept from a place, the projects and a new study
 // come from the service, and each says so where it stands when the service is out of reach.
-import { ArrowLeft, FolderOpen, List, Minus, Plus, X } from 'lucide-react';
+import { ArrowLeft, FolderOpen, List, MapPin, Minus, Plus, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cx } from '@/components/ui';
 import { lastProject } from '@/lib/durable';
@@ -62,7 +62,7 @@ function onGlass(p: { latitude: number; longitude: number }, cam: MapCam, box: D
   return px > room.left && px < box.width - room.right && py > room.top && py < box.height - room.bottom;
 }
 
-export function Atlas({ route, project = null, resume, studies = [] }: AtlasProps) {
+export function Atlas({ route, project = null, resume, studies = [], mine, onPlace }: AtlasProps) {
   const projects = useStore((s) => s.projects);
   const projectsProblem = useStore((s) => s.projectsProblem);
   const last = useMemo(() => {
@@ -134,7 +134,7 @@ export function Atlas({ route, project = null, resume, studies = [] }: AtlasProp
       {lost ? (
         <NoSite id={lost} />
       ) : mapped ? (
-        <Stage {...{ route, project, studies, query, setQuery, family, setFamily, finding, onStart, picker }} busy={starting !== null} offline={!!projectsProblem && !offlineSeen} onOfflineSeen={() => setOfflineSeen(true)} />
+        <Stage {...{ route, project, studies, mine, onPlace, query, setQuery, family, setFamily, finding, onStart, picker }} busy={starting !== null} offline={!!projectsProblem && !offlineSeen} onOfflineSeen={() => setOfflineSeen(true)} />
       ) : page ? (
         <CasePage site={page} studies={studies.filter((s) => s.site === page.id)} onStart={() => onStart(page.id)} busy={starting !== null} />
       ) : (
@@ -160,7 +160,7 @@ function Asked({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-interface StageProps extends Required<Pick<AtlasProps, 'route' | 'studies'>> {
+interface StageProps extends Required<Pick<AtlasProps, 'route' | 'studies'>>, Pick<AtlasProps, 'mine' | 'onPlace'> {
   project: NonNullable<AtlasProps['project']> | null;
   query: string;
   setQuery: (q: string) => void;
@@ -174,7 +174,7 @@ interface StageProps extends Required<Pick<AtlasProps, 'route' | 'studies'>> {
   onOfflineSeen: () => void;
 }
 
-function Stage({ route, project, studies, query, setQuery, family, setFamily, finding, onStart, picker, busy, offline, onOfflineSeen }: StageProps) {
+function Stage({ route, project, studies, mine, onPlace, query, setQuery, family, setFamily, finding, onStart, picker, busy, offline, onOfflineSeen }: StageProps) {
   const map = useRef<AtlasMapHandle>(null);
   const stage = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -206,7 +206,7 @@ function Stage({ route, project, studies, query, setQuery, family, setFamily, fi
   const shown = useMemo(() => find(query).map((f) => f.site).filter((s) => !family || s.family === family), [query, family]);
   const kept = useMemo(() => new Set(shown.map((s) => s.id)), [shown]);
   const filtered = !!family || query.trim() !== '';
-  const points = useMemo(() => [...SITES.map((s) => pointOf(s, !kept.has(s.id) && s.id !== chosen)), ...(project?.points ?? [])], [kept, chosen, project]);
+  const points = useMemo(() => [...SITES.map((s) => pointOf(s, !kept.has(s.id) && s.id !== chosen)), ...(project?.points ?? mine ?? [])], [kept, chosen, project, mine]);
 
   const seen = useCallback(() => {
     setHint(false);
@@ -288,6 +288,8 @@ function Stage({ route, project, studies, query, setQuery, family, setFamily, fi
       return;
     }
     seen();
+    const study = mine?.find((m) => m.id === id);
+    if (study) return go(study.href);
     if (tight) setListed(false);
     if (id === chosen) map.current?.frame(id);
     else if (project) setPicked(id);
@@ -410,6 +412,11 @@ function Stage({ route, project, studies, query, setQuery, family, setFamily, fi
             Show all
           </button>
         </div>
+        {onPlace && !comparing && (
+          <button type="button" className="of-float of-tool" onClick={onPlace} title="Choose a point on the map for a study of your own" data-testid="place-a-study">
+            <MapPin size={16} aria-hidden /> Place a study
+          </button>
+        )}
         {gone && (
           <button type="button" className="of-float of-tool at-return" onClick={() => map.current?.frame(chosen!)} data-testid="back-to-selected">
             <ArrowLeft size={15} className="shrink-0" aria-hidden /> <span className="truncate">Back to {target!.name}</span>

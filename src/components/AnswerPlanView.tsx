@@ -19,6 +19,7 @@ import type { ExtractionRecord, Paper } from '@/lib/review';
 import type { AnswerPlan, Claim, ClaimValue, CoverageMap, Evidence, ModuleRow, Passage, RunbookDraft, TurnContext } from '@/lib/postdoc';
 import { taggedPieces } from '@/lib/tags';
 import { useStore, provenanceOf } from '@/store';
+import { askName } from '@/lib/askName';
 import { navigate, href } from '@/router';
 import { fmt } from '@/engine/units';
 import { ProvenanceBadge, Tick } from './Provenance';
@@ -371,9 +372,9 @@ function DraftCard({ draft }: { draft: RunbookDraft }) {
       )}
       <button
         className="btn btn-primary mt-3"
-        onClick={() => {
-          const id = adopt(draft);
-          navigate(`/runbooks/${id}`);
+        onClick={async () => {
+          const id = (await askName()) && adopt(draft);
+          if (id) navigate(`/runbooks/${id}`);
         }}
       >
         Turn into a runbook

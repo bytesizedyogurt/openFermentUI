@@ -25,7 +25,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { BookOpen, Link2, Upload } from 'lucide-react';
 import { href, navigate } from '@/router';
-import { useStore } from '@/store';
+import { askName } from '@/lib/askName';
 import { stamp } from '@/lib/proforma';
 import {
   StudiesDown,
@@ -52,7 +52,6 @@ const ORIGIN_SAYS: Record<SFFFlowsheet['origin'], string> = {
 type Way = 'file' | 'address';
 
 function ImportFile() {
-  const reviewer = useStore((s) => s.reviewer).trim();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [address, setAddress] = useState('');
@@ -67,12 +66,15 @@ function ImportFile() {
       .catch((e: unknown) => setProblem({ way, words: problemOf(e) }))
       .finally(() => setBusy(null));
   };
-  const go = () => {
-    if (file) keep('file', () => importFlowsheet(file, reviewer));
+  const go = async () => {
+    const by = file && (await askName());
+    if (file && by) keep('file', () => importFlowsheet(file, by));
   };
-  const fetchIt = (e: FormEvent) => {
+  const fetchIt = async (e: FormEvent) => {
     e.preventDefault();
-    if (asked && reviewer && !busy) keep('address', () => importFlowsheetUrl(asked, reviewer));
+    if (!asked || busy) return;
+    const by = await askName();
+    if (by) keep('address', () => importFlowsheetUrl(asked, by));
   };
   return (
     <Card className="p-4" data-testid="flowsheets-import">
@@ -92,7 +94,7 @@ function ImportFile() {
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           data-testid="flowsheets-import-file"
         />
-        <Button variant="primary" disabled={!!busy || !file || !reviewer} onClick={go} data-testid="flowsheets-import-go">
+        <Button variant="primary" disabled={!!busy || !file} onClick={go} data-testid="flowsheets-import-go">
           <Upload size={14} /> {busy === 'file' ? 'Checking…' : 'Import it'}
         </Button>
       </div>
@@ -101,7 +103,7 @@ function ImportFile() {
           {problem.words}
         </p>
       )}
-      <form className="flex flex-wrap items-center gap-2 mt-2" onSubmit={fetchIt} noValidate aria-label="Import an SFF file from its address">
+      <form className="flex flex-wrap items-center gap-2 mt-2" onSubmit={(e) => void fetchIt(e)} noValidate aria-label="Import an SFF file from its address">
         <input
           type="url"
           inputMode="url"
@@ -113,7 +115,7 @@ function ImportFile() {
           maxLength={2048}
           data-testid="flowsheets-import-url"
         />
-        <Button type="submit" disabled={!!busy || !asked || !reviewer} data-testid="flowsheets-import-url-go">
+        <Button type="submit" disabled={!!busy || !asked} data-testid="flowsheets-import-url-go">
           <Link2 size={14} /> {busy === 'address' ? 'Fetching…' : 'Fetch and import it'}
         </Button>
       </form>
@@ -122,13 +124,11 @@ function ImportFile() {
           {problem.words}
         </p>
       )}
-      {!reviewer && <p className="text-caption text-ink-soft mt-1">A file is kept in a person&rsquo;s name: set yours in Settings first.</p>}
     </Card>
   );
 }
 
 function ReferenceFiles({ held }: { held: SFFFlowsheet[] }) {
-  const reviewer = useStore((s) => s.reviewer).trim();
   const [files, setFiles] = useState<SFFLibraryEntry[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ id: string; words: string } | null>(null);
@@ -141,10 +141,12 @@ function ReferenceFiles({ held }: { held: SFFFlowsheet[] }) {
     return () => ctrl.abort();
   }, []);
   const kept = new Map(held.flatMap((r) => (r.libraryId ? [[r.libraryId, r.id] as const] : [])));
-  const keep = (f: SFFLibraryEntry) => {
+  const keep = async (f: SFFLibraryEntry) => {
+    const by = await askName();
+    if (!by) return;
     setBusy(f.id);
     setProblem(null);
-    importLibraryFlowsheet(f.id, reviewer)
+    importLibraryFlowsheet(f.id, by)
       .then((record) => navigate(`/flowsheets/${record.id}`))
       .catch((e: unknown) => setProblem({ id: f.id, words: problemOf(e) }))
       .finally(() => setBusy(null));
@@ -181,7 +183,7 @@ function ReferenceFiles({ held }: { held: SFFFlowsheet[] }) {
                       kept as {kept.get(f.id)}
                     </a>
                   ) : (
-                    <Button size="sm" disabled={!!busy || !reviewer} onClick={() => keep(f)} data-testid="flowsheets-library-keep">
+                    <Button size="sm" disabled={!!busy} onClick={() => void keep(f)} data-testid="flowsheets-library-keep">
                       {busy === f.id ? 'Fetching…' : f.fetched ? 'Keep it' : 'Fetch and keep it'}
                     </Button>
                   )}

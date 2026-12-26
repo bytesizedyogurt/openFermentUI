@@ -61,6 +61,7 @@ import type { FlowsheetInfo, RegressionCheck } from '@/lib/proforma';
 import type { Quantity, RunReport as EngineRunReport } from '@/lib/studies';
 import { href, navigate } from '@/router';
 import { useStore } from '@/store';
+import { askName } from '@/lib/askName';
 import { exportCSV } from '@/lib/csv';
 import { RUN_TOOL, baseCaseRefusal, proformaShelf, regressionTable, runViewOfArtifact, runViewOfRun, plainNote, stamp } from '@/lib/proforma';
 import { trainOfRun } from '@/lib/pureos';
@@ -500,7 +501,6 @@ function FlowsheetCard({ report }: { report: EngineRunReport }) {
  * are the run's; every value the person leaves alone stays the package's own.
  */
 function MakeScenario({ report }: { report: EngineRunReport }) {
-  const reviewer = useStore((s) => s.reviewer).trim();
   const [open, setOpen] = useState(false);
   const run = report.run;
   if (run.status !== 'done' || !report.parameters) return null;
@@ -515,14 +515,12 @@ function MakeScenario({ report }: { report: EngineRunReport }) {
       <Button variant="primary" onClick={() => setOpen(true)} data-testid="run-make-scenario-open">
         <Play size={14} /> New scenario from this run
       </Button>
-      {!reviewer && <p className="text-caption text-ink-soft mt-1">A scenario is made in a person&rsquo;s name: set yours in Settings first.</p>}
       <NewScenarioDialog open={open} onClose={() => setOpen(false)} fromRun={report} />
     </Card>
   );
 }
 
 function MakeRunbook({ report }: { report: EngineRunReport }) {
-  const reviewer = useStore((s) => s.reviewer).trim();
   const hydrate = useStore((s) => s.hydrateProjectState);
   const numbers = predictable(report.run, report.artifact);
   const [chosen, setChosen] = useState<Record<string, string>>({});
@@ -531,10 +529,12 @@ function MakeRunbook({ report }: { report: EngineRunReport }) {
   const [problem, setProblem] = useState<string | null>(null);
   if (report.run.status !== 'done' || numbers.length === 0) return null;
   const picked = numbers.filter((n) => n.output in chosen);
-  const make = () => {
+  const make = async () => {
+    const by = await askName();
+    if (!by) return;
     setBusy(true);
     setProblem(null);
-    makeRunbook({ title: title.trim(), runId: report.run.id, by: reviewer, predict: picked.map((n) => ({ output: n.output, label: chosen[n.output].trim() || n.output })) })
+    makeRunbook({ title: title.trim(), runId: report.run.id, by, predict: picked.map((n) => ({ output: n.output, label: chosen[n.output].trim() || n.output })) })
       .then(async (rb) => {
         await hydrate();
         navigate(`/runbooks/${rb.id}`);
@@ -583,11 +583,10 @@ function MakeRunbook({ report }: { report: EngineRunReport }) {
       </ul>
       <div className="flex flex-wrap items-center gap-2">
         <input className="input text-body" aria-label="The runbook's title" value={title} onChange={(e) => setTitle(e.target.value)} />
-        <Button variant="primary" disabled={busy || !reviewer || picked.length === 0 || !title.trim()} onClick={make} data-testid="run-make-runbook-go">
+        <Button variant="primary" disabled={busy || picked.length === 0 || !title.trim()} onClick={make} data-testid="run-make-runbook-go">
           <ListChecks size={14} /> Make the runbook
         </Button>
       </div>
-      {!reviewer && <p className="text-caption text-ink-soft mt-1">A runbook is made in a person&rsquo;s name: set yours in Settings first.</p>}
       {problem && <p className="text-caption text-signal-warn mt-1">{problem}</p>}
     </Card>
   );

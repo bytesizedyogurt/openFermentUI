@@ -14,6 +14,7 @@ import {
   Boxes,
   ChevronsLeftRight,
   ChevronsRightLeft,
+  Map as MapIcon,
   MapPin,
   ClipboardList,
   GitBranch,
@@ -47,7 +48,7 @@ import { openLoop } from '@/workspace/LoopPanel';
 import { titleOfRun } from '@/workspace/runNames';
 import { useScale } from '@/workspace/scale/store';
 import { useSheet } from '@/workspace/state';
-import { goSheet, useOnSheet } from './Shell';
+import { goSheet, mapAddress, useOnSheet } from './Shell';
 import { cx } from './ui';
 
 const GROUP_WORDS: Record<Item['group'], string> = { Sheet: 'On the sheet', Navigate: 'Navigate', Actions: 'Actions', Ask: 'Ask' };
@@ -179,12 +180,13 @@ export function CommandPalette() {
     const nav: Item[] = [
       ...(project
         ? [
-            { id: 'n-sheet', group: 'Navigate' as const, label: 'Sheet', hint: 'the project’s plant as a drawing', aliases: ['home', 'flowsheet', 'drawing', 'start'], icon: SheetIcon, run: () => navigate('/') },
-            { id: 'n-overview', group: 'Navigate' as const, label: 'Project overview', hint: 'conversations and the live trace', aliases: ['dashboard', 'home'], icon: FlaskConical, run: () => navigate('/overview') },
+            { id: 'n-sheet', group: 'Navigate' as const, label: 'Sheet', hint: 'the project’s plant as a drawing', aliases: ['home', 'flowsheet', 'drawing', 'start'], icon: SheetIcon, run: () => goSheet() },
+            { id: 'n-overview', group: 'Navigate' as const, label: 'Project overview', hint: 'conversations and the live trace', aliases: ['dashboard', 'home'], icon: FlaskConical, run: () => navigate(`/p/${encodeURIComponent(project)}/overview`) },
           ]
         : []),
-      { id: 'n-home', group: 'Navigate', label: 'All projects', hint: 'open or start a project', aliases: ['home', 'projects'], icon: Boxes, run: () => { window.location.hash = '/'; } },
-      ...RAIL.filter((r) => r.to !== '/').map((r) => ({
+      { id: 'n-map', group: 'Navigate', label: 'Map', hint: 'reference sites and your studies', aliases: ['world', 'atlas', 'places', 'sites', 'home'], icon: MapIcon, run: () => { window.location.hash = '/'; } },
+      ...(project ? [{ id: 'n-own-map', group: 'Navigate' as const, label: 'This study on the map', hint: 'its place, and what is kept round it', aliases: ['map', 'location', 'place'], icon: MapPin, run: () => navigate(mapAddress(project)) }] : []),
+      ...RAIL.map((r) => ({
         id: `n-${r.label.toLowerCase()}`,
         group: 'Navigate' as const,
         label: r.label,

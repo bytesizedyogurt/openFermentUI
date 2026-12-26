@@ -40,7 +40,8 @@ import { useEffect, useState } from 'react';
 import { BookOpen, Download, GitCompare, Network, Play } from 'lucide-react';
 import type { EngineRun, RunReport, Runbook, StudyComparison, StudyScenario } from '@/lib/studies';
 import { href, navigate } from '@/router';
-import { useStore } from '@/store';
+import { reviewerName, useStore } from '@/store';
+import { askName } from '@/lib/askName';
 import { stamp } from '@/lib/proforma';
 import {
   StudiesDown,
@@ -62,7 +63,6 @@ import { offered, runnable, type LibraryPlant } from '@/lib/library';
 import { useKeptRun, usePlantRun } from '@/lib/plantRun';
 import { NEW_TRAIN, builderCopyPath, builderPath, ranWhat } from '@/lib/pureos';
 import { RunProgress, RunTrouble } from '@/components/PlantRun';
-import { NameHere } from '@/workspace/DraftReview';
 import { Button, Callout, Card, EmptyState, LinkButton, PageHeader } from '@/components/ui';
 import { ProvenanceBadge } from '@/components/Provenance';
 import { ReadingOrigin, readingNote } from '@/components/ReadingOrigin';
@@ -119,19 +119,8 @@ function Ran({ ran, titles }: { ran: RunReport; titles?: Record<string, string> 
   );
 }
 
-/** What a run still waits for while this browser holds no name, and the place to give it. */
-function NameFirst() {
-  return (
-    <div className="text-caption text-ink-soft mt-2 max-w-[360px]" data-testid="name-first">
-      Enter your name first: a run is kept in a person&rsquo;s name.
-      <NameHere />
-    </div>
-  );
-}
-
 /** BioSTEAM's things: the installed package's plants and openFerment's flowsheet, each in a configuration it built in here. */
 function BiosteamPlants({ onRan }: { onRan: () => void }) {
-  const reviewer = useStore((s) => s.reviewer).trim();
   const [plants, setPlants] = useState<LibraryPlant[] | null>(null);
   const [plantId, setPlantId] = useState('');
   const [configuration, setConfiguration] = useState<string | null>(null);
@@ -167,8 +156,10 @@ function BiosteamPlants({ onRan }: { onRan: () => void }) {
     setConfiguration(p ? (runnable(p).configurations[0] ?? null) : null);
     clear();
   };
-  const run = () => {
-    if (plant && project) ask({ project, plant: plant.id, configuration, by: reviewer });
+  const run = async () => {
+    if (!plant || !project) return;
+    const by = await askName();
+    if (by) ask({ project, plant: plant.id, configuration, by });
   };
 
   return (
@@ -209,7 +200,7 @@ function BiosteamPlants({ onRan }: { onRan: () => void }) {
               ))}
             </select>
           </label>
-          <Button variant="primary" disabled={busy || !reviewer || !plant} onClick={run} data-testid="run-plant-go">
+          <Button variant="primary" disabled={busy || !plant} onClick={run} data-testid="run-plant-go">
             <Play size={14} /> {busy ? 'Running…' : 'Run it'}
           </Button>
         </div>
@@ -226,7 +217,6 @@ function BiosteamPlants({ onRan }: { onRan: () => void }) {
           .
         </p>
       )}
-      {!reviewer && plants && plants.length > 0 && <NameFirst />}
       {busy && (
         <div className="mt-3">
           <RunProgress after="Its link comes here." />
@@ -284,7 +274,6 @@ const MAKES_THINGS: Record<string, { to: string; words: string }> = {
  * (`offeredConfigurations`).
  */
 function EngineThings({ engine, onRan }: { engine: EngineInfo; onRan: () => void }) {
-  const reviewer = useStore((s) => s.reviewer).trim();
   const things = engine.things ?? [];
   const [thingId, setThingId] = useState(things[0]?.id ?? '');
   const thing = things.find((t) => t.id === thingId) ?? null;
@@ -300,12 +289,14 @@ function EngineThings({ engine, onRan }: { engine: EngineInfo; onRan: () => void
     setRan(null);
     setProblem(null);
   };
-  const run = () => {
+  const run = async () => {
     if (!thing) return;
+    const by = await askName();
+    if (!by) return;
     setBusy(true);
     setProblem(null);
     setRan(null);
-    runEngine(engine.name, thing.id, configuration, reviewer)
+    runEngine(engine.name, thing.id, configuration, by)
       .then((report) => {
         setRan(report);
         onRan();
@@ -367,13 +358,12 @@ function EngineThings({ engine, onRan }: { engine: EngineInfo; onRan: () => void
             </select>
           </label>
           {!setsValues?.waits && (
-            <Button variant="primary" disabled={busy || !reviewer || !thing} onClick={run} data-testid="run-engine-go">
+            <Button variant="primary" disabled={busy || !thing} onClick={run} data-testid="run-engine-go">
               <Play size={14} /> {busy ? 'Running…' : 'Run it'}
             </Button>
           )}
         </div>
       )}
-      {!reviewer && things.length > 0 && !setsValues?.waits && <NameFirst />}
       {thing && setsValues && (
         <p className="text-caption text-ink-soft mt-2" data-testid="run-engine-sets-values" data-waits={setsValues.waits ? 'true' : 'false'}>
           {engine.name === 'train' && thing.title ? `${thing.title} (${thing.id})` : thing.id}{' '}
@@ -481,7 +471,6 @@ const holdsNoPrice = (r: EngineRun) =>
   r.tool === 'proforma.run' && r.status === 'done' && !(Array.isArray(r.outputs?.values) && r.outputs.values.length > 0);
 
 function Runs({ runs, scenarios, engines }: { runs: EngineRun[]; scenarios: StudyScenario[]; engines: EngineInfo[] | null }) {
-  const reviewer = useStore((s) => s.reviewer).trim();
   const [chosen, setChosen] = useState<string[]>([]);
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
@@ -499,10 +488,12 @@ function Runs({ runs, scenarios, engines }: { runs: EngineRun[]; scenarios: Stud
   // A run kept done that holds no price (a Proforma run whose samples all failed) has nothing to compare.
   const comparable = (r: EngineRun) => r.status === 'done' && !holdsNoPrice(r);
   const done = shown.filter(comparable);
-  const compare = () => {
+  const compare = async () => {
+    const by = await askName();
+    if (!by) return;
     setBusy(true);
     setProblem(null);
-    compareRuns({ title: title.trim(), runIds: chosen, by: reviewer })
+    compareRuns({ title: title.trim(), runIds: chosen, by })
       .then((rep) => navigate(`/proforma/comparisons/${rep.comparison.id}`))
       .catch((e: unknown) => setProblem(problemOf(e)))
       .finally(() => setBusy(false));
@@ -592,10 +583,9 @@ function Runs({ runs, scenarios, engines }: { runs: EngineRun[]; scenarios: Stud
           {done.length >= 2 && (
             <div className="flex flex-wrap items-center gap-2 mt-2">
               <input className="input text-body" aria-label="The comparison's title" placeholder="What the comparison asks" value={title} onChange={(e) => setTitle(e.target.value)} />
-              <Button variant="primary" disabled={busy || !reviewer || chosen.length < 2 || !title.trim()} onClick={compare} data-testid="studies-compare">
+              <Button variant="primary" disabled={busy || chosen.length < 2 || !title.trim()} onClick={compare} data-testid="studies-compare">
                 <GitCompare size={14} /> Compare the {chosen.length >= 2 ? chosen.length : ''} chosen runs
               </Button>
-              {!reviewer && <span className="text-caption text-ink-soft">A comparison is made in a person&rsquo;s name: set yours in Settings first.</span>}
             </div>
           )}
           {problem && <p className="text-caption text-signal-warn mt-1">{problem}</p>}
@@ -606,13 +596,14 @@ function Runs({ runs, scenarios, engines }: { runs: EngineRun[]; scenarios: Stud
 }
 
 function Scenarios({ scenarios }: { scenarios: StudyScenario[] }) {
-  const reviewer = useStore((s) => s.reviewer).trim();
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ id: string; words: string } | null>(null);
-  const run = (s: StudyScenario) => {
+  const run = async (s: StudyScenario) => {
+    const by = await askName();
+    if (!by) return;
     setBusy(s.id);
     setProblem(null);
-    runScenario(s.id, reviewer)
+    runScenario(s.id, by)
       .then((rep) => navigate(`/proforma/runs/${rep.run.id}`))
       .catch((e: unknown) => setProblem({ id: s.id, words: problemOf(e) }))
       .finally(() => setBusy(null));
@@ -643,7 +634,7 @@ function Scenarios({ scenarios }: { scenarios: StudyScenario[] }) {
                     {s.note && <> · {s.note}</>}
                   </div>
                 </div>
-                <Button size="sm" disabled={!!busy || !reviewer} onClick={() => run(s)} data-testid="studies-scenario-run">
+                <Button size="sm" disabled={!!busy} onClick={() => void run(s)} data-testid="studies-scenario-run">
                   <Play size={12} /> {busy === s.id ? 'Running…' : 'Run'}
                 </Button>
               </div>
@@ -678,7 +669,7 @@ function Scenarios({ scenarios }: { scenarios: StudyScenario[] }) {
                         </a>
                       </span>
                     ))}
-                .{!reviewer && ' A run is asked for in a person’s name: set yours in Settings first.'}
+                .
               </p>
               {problem?.id === s.id && <p className="text-caption text-signal-warn mt-1">{problem.words}</p>}
             </section>
@@ -690,7 +681,6 @@ function Scenarios({ scenarios }: { scenarios: StudyScenario[] }) {
 }
 
 export default function ProformaStudies() {
-  const reviewer = useStore((s) => s.reviewer).trim();
   const [held, setHeld] = useState<Held | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -722,7 +712,7 @@ export default function ProformaStudies() {
   const exportPackage = () => {
     setExporting(true);
     setExportProblem(null);
-    downloadExport(reviewer)
+    downloadExport(reviewerName() ?? '')
       .catch((e: unknown) => setExportProblem(problemOf(e)))
       .finally(() => setExporting(false));
   };

@@ -197,15 +197,13 @@ export function Popover({
   useEffect(() => {
     if (!open) return;
     place();
-    const close = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node) && !panelRef.current?.contains(e.target as Node))
-        setOpen(false);
-    };
+    // The dialog that asks for a name stands over the panel, which waits as it is for the answer.
+    const outside = (at: EventTarget | null) =>
+      !ref.current?.contains(at as Node) && !panelRef.current?.contains(at as Node) && !(at as Element | null)?.closest?.('[data-ask-name]');
+    const close = (e: MouseEvent) => outside(e.target) && setOpen(false);
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && leave();
     // The keyboard has gone on to something else, such as Find.
-    const gone = (e: FocusEvent) => {
-      if (!ref.current?.contains(e.target as Node) && !panelRef.current?.contains(e.target as Node)) setOpen(false);
-    };
+    const gone = (e: FocusEvent) => outside(e.target) && setOpen(false);
     from.current = document.activeElement as HTMLElement | null;
     // A panel a press opened takes the keyboard with it, since it stands at the end of the page.
     if (!openOnHover) panelRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true });

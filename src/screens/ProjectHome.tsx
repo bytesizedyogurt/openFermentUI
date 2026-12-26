@@ -5,6 +5,7 @@
 import { useStore } from '@/store';
 import { href } from '@/router';
 import { PageHeader } from '@/components/ui';
+import { StudySite } from '@/components/StudySite';
 import { TraceCards } from '@/components/TraceCards';
 import Postdoc from './Postdoc';
 
@@ -34,6 +35,7 @@ export function ProjectHome({ project }: { project: string }) {
         title={held?.name ?? project}
         subtitle={held?.description || 'Its documents, records, flowsheets, runs, studies, conversations and ledger.'}
       />
+      <StudySite project={project} />
       <nav className="flex flex-wrap gap-2" aria-label="The project's views">
         {VIEWS.map((v) => (
           <a key={v.to} className="chip" href={href(v.to)} data-testid="project-view">

@@ -24,6 +24,7 @@ import type { Protocol, ProtocolCategory, ProtocolVersion } from '@/lib/protocol
 import { strainWords, type Strain } from '@/lib/catalogues';
 import type { ExtractionRecord } from '@/lib/review';
 import { useStore, provenanceOf } from '@/store';
+import { askName } from '@/lib/askName';
 import { href, navigate } from '@/router';
 import { DataTable, type Column } from '@/components/DataTable';
 import { Tick, ProvenanceLegend, type ProvKind } from '@/components/Provenance';
@@ -413,7 +414,6 @@ const PROTOCOL_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
  * equipment, safety notes and each step's skills are written in the editor next, which keeps them as version 1.1.
  */
 function BeginProtocol({ onClose }: { onClose: () => void }) {
-  const reviewer = useStore((s) => s.reviewer).trim();
   const beginProtocol = useStore((s) => s.beginProtocol);
   const [f, setF] = useState({
     id: '',
@@ -447,7 +447,8 @@ function BeginProtocol({ onClose }: { onClose: () => void }) {
     !(f.active.trim() && Number(f.active) >= 0 && f.total.trim() && Number(f.total) >= 0) && 'the minutes a run takes, hands on and in all',
     steps.length === 0 && 'a first step',
   ].filter((x): x is string => Boolean(x));
-  const begin = () => {
+  const begin = async () => {
+    if (!(await askName())) return;
     setBusy(true);
     setProblem(null);
     const protocol: Protocol = {
@@ -538,21 +539,12 @@ function BeginProtocol({ onClose }: { onClose: () => void }) {
       </div>
       {missing.length > 0 && <p className="text-caption text-ink-soft mt-2">To begin it, write {missing.join('; ')}.</p>}
       <div className="flex flex-wrap items-center gap-2 mt-3">
-        <Button variant="primary" disabled={busy || missing.length > 0 || !reviewer} onClick={begin} data-testid="begin-protocol-keep">
+        <Button variant="primary" disabled={busy || missing.length > 0} onClick={begin} data-testid="begin-protocol-keep">
           {busy ? 'Keeping…' : 'Begin it'}
         </Button>
         <Button onClick={onClose} disabled={busy}>
           Close
         </Button>
-        {!reviewer && (
-          <span className="text-caption text-ink-soft">
-            A protocol is kept in a person&rsquo;s name: set yours in{' '}
-            <a className="underline underline-offset-2 hover:text-accent" href={href('/settings/corpus')}>
-              Settings
-            </a>{' '}
-            first.
-          </span>
-        )}
       </div>
       {problem && (
         <p className="text-caption text-signal-warn mt-2" data-testid="begin-protocol-problem">

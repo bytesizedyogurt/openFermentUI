@@ -102,7 +102,7 @@ import {
   runSpecs,
   stampsIn,
 } from '../src/lib/proforma';
-import { RAIL } from '../src/data/nav';
+import { PROJECTS, RAIL } from '../src/data/nav';
 import { COMPONENTS } from '../src/data/components';
 import { stubsFor, type SubsystemOwner } from '../src/data/subsystems';
 import { idTail, shortCite } from '../src/lib/cite';
@@ -1719,7 +1719,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   );
 
   // Every destination on the rail is named on Settings → Architecture, read at its rail address.
-  const unmapped = RAIL.filter((r) => r.to !== '/' && !COMPONENTS.some((c) => c.owner === r.label && (c.surfacedAs ?? '').includes(r.to)));
+  const unmapped = RAIL.filter((r) => r.to !== PROJECTS && !COMPONENTS.some((c) => c.owner === r.label && (c.surfacedAs ?? '').includes(r.to)));
   check('every destination on the rail is a named component, read at its rail address', unmapped.length === 0, unmapped.map((r) => r.label).join(', '));
 
   // A link back to a rail destination names it by its rail label (the reader's crumb said "Library" for BioRepo).
@@ -1920,7 +1920,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       check(
         `an edit with no reviewer name is refused in words and keeps nothing (service ${serviceUp ? 'answering' : 'away'})`,
         kept === false && after?.value === 2.32 && !after.corrected && after.audit.length === 0 &&
-          !(id in useStore.getState().decisionAt) && Object.keys(owed).length === 0 && /reviewer name/.test(said) && asked.length === 0,
+          !(id in useStore.getState().decisionAt) && Object.keys(owed).length === 0 && /person’s name/.test(said) && asked.length === 0,
         JSON.stringify({ kept, value: after?.value, corrected: after?.corrected, audit: after?.audit, owed, said, asked }),
       );
     }

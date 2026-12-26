@@ -34,4 +34,8 @@ export interface AtlasProps {
   /** The project this browser had open last. Left out, the page reads it from the store. */
   resume?: { id: string; name: string } | null;
   studies?: LinkedStudy[];
+  /** A person's studies that stand away from every site, on the map outside a project. A press opens one. */
+  mine?: (MapPoint & { href: string })[];
+  /** Choose a point on the map for a new study. */
+  onPlace?: () => void;
 }

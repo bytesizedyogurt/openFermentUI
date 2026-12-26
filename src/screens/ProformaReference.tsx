@@ -44,7 +44,7 @@ import { BookOpen, Play } from 'lucide-react';
 import type { PackageRegression, RegressionCheck } from '@/lib/proforma';
 import type { Artifact, EngineRun, RunReport as EngineRunReport } from '@/lib/studies';
 import { href } from '@/router';
-import { useStore } from '@/store';
+import { askName } from '@/lib/askName';
 import { fmt } from '@/engine/units';
 import { exportCSV } from '@/lib/csv';
 import { runnable, type LibraryPlant, type LibraryShelf } from '@/lib/library';
@@ -237,7 +237,6 @@ function KeptRunsCard({ kept }: { kept: Artifact[] }) {
 // ── the page ────────────────────────────────────────────────────────────
 
 export default function ProformaReference({ plantId }: { plantId: string }) {
-  const reviewer = useStore((s) => s.reviewer).trim();
   const [shelf, setShelf] = useState<LibraryShelf | null>(null);
   // Whether the shelf answered, either way: the plant's default configuration waits on it.
   const [shelfAsked, setShelfAsked] = useState(false);
@@ -311,10 +310,12 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
     return () => window.clearInterval(tick);
   }, [busy]);
 
-  const run = () => {
+  const run = async () => {
+    const by = await askName();
+    if (!by) return;
     setBusy(true);
     setProblem(null);
-    runPlant(plantId, null, reviewer)
+    runPlant(plantId, null, by)
       .then((r) => {
         setReport(r);
       })
@@ -409,7 +410,7 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
           <div className="space-y-4">
             <Card className="p-4" data-testid="reference-run-card">
               <div className="flex flex-wrap items-center gap-3">
-                <Button variant="primary" onClick={run} disabled={busy || !shelf || !reviewer} data-testid="reference-run">
+                <Button variant="primary" onClick={run} disabled={busy || !shelf} data-testid="reference-run">
                   <Play size={14} /> {busy ? 'Running…' : art ? 'Rerun' : 'Run'}
                 </Button>
                 <span className="text-caption text-ink-soft" data-testid="reference-status">
@@ -423,7 +424,6 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
                   )}
                 </span>
               </div>
-              {!reviewer && <p className="text-caption text-ink-soft mt-2">A run is asked for in a person&rsquo;s name: set yours in Settings first.</p>}
               {runs === null && !art && (
                 <p className="text-body mt-3 text-signal-warn" data-testid="reference-runs-unread">
                   The project&rsquo;s runs could not be read, so this page cannot say whether the plant has run here.

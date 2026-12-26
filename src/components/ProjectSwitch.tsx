@@ -5,7 +5,7 @@
 import { useState, type FormEvent } from 'react';
 import { Box, Check } from 'lucide-react';
 import { useStore } from '@/store';
-import { NameHere } from '@/workspace/DraftReview';
+import { askName } from '@/lib/askName';
 import { Popover, cx } from './ui';
 
 /** The projects held, the open one marked, and the form for a new one. */
@@ -15,7 +15,6 @@ function ProjectChooser() {
   const projectId = useStore((s) => s.projectId);
   const openProject = useStore((s) => s.openProject);
   const createProject = useStore((s) => s.createProject);
-  const reviewer = useStore((s) => s.reviewer.trim());
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
@@ -23,6 +22,7 @@ function ProjectChooser() {
 
   const make = async (e: FormEvent) => {
     e.preventDefault();
+    if (!name.trim() || !(await askName())) return;
     setBusy(true);
     setRefused(null);
     try {
@@ -78,17 +78,11 @@ function ProjectChooser() {
           aria-label="Project description"
           maxLength={2000}
         />
-        <button className="btn btn-sm btn-primary" type="submit" disabled={!name.trim() || !reviewer || busy}>
+        <button className="btn btn-sm btn-primary" type="submit" disabled={!name.trim() || busy}>
           Make it and open it
         </button>
         {refused && <p className="text-caption text-signal-error">{refused}</p>}
       </form>
-      {!reviewer && (
-        <div className="text-caption text-ink-soft">
-          Enter your name first: a project is made in a person&rsquo;s name.
-          <NameHere />
-        </div>
-      )}
     </div>
   );
 }

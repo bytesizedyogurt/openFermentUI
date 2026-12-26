@@ -6,7 +6,12 @@
 // prefix is read off here: `project` names it, and `path` and `segments` are
 // the module's own, so every screen reads the path it always read. A link or a
 // navigation to a plain path from inside a project stays inside it.
-import { useEffect, useState } from 'react';
+//
+// THE MAP (ADR-021). The bare address, a site, its case and a comparison of two
+// are the map's, and belong to no project; so is the list of projects.
+// `/p/:project/map` is the map with that project's own place on it.
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { AtlasRoute } from '@/atlas/pages/props';
 
 export interface Route {
   path: string; // "/biorepo/paper/SP-004", the project's prefix read off
@@ -19,7 +24,10 @@ export interface Route {
 
 const PREFIX = /^\/p\/([^/?]+)(\/[^?]*)?$/;
 
-function parseHash(): Route {
+/** Paths that belong to no project, whatever is open. */
+const OUTSIDE = new Set(['site', 'case', 'compare', 'projects']);
+
+export function parseHash(): Route {
   const raw = window.location.hash.replace(/^#/, '') || '/';
   const [pathPart, queryPart] = raw.split('?');
   const whole = pathPart || '/';
@@ -42,7 +50,7 @@ function addressedProject(): string | null {
 
 /** `to` inside the project the address names, when it is a plain app path. */
 function inProject(to: string, project: string | null = addressedProject()): string {
-  if (!project || !to.startsWith('/') || to.startsWith('/p/')) return to;
+  if (!project || !to.startsWith('/') || to.startsWith('/p/') || OUTSIDE.has(to.split(/[/?]/)[1])) return to;
   return `/p/${encodeURIComponent(project)}${to === '/' ? '' : to}`;
 }
 
@@ -55,7 +63,21 @@ if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', () => listeners.forEach((l) => l()));
 }
 
+/** What the map shows at an address, or null where the address is another screen's. */
+export function atlasOf(route: Route): AtlasRoute | null {
+  const [a, b, c] = route.segments;
+  if (route.project) return a === 'map' && !b ? { view: 'map' } : null;
+  if (!a || a === 'map') return { view: 'map' };
+  if (a === 'site' || a === 'case') return b ? { view: a, a: b } : { view: 'map' };
+  if (a === 'compare') return { view: 'compare', a: b, b: c };
+  return null;
+}
+
+/** The screen under the map keeps the address it was left at. */
+export const StandingRoute = createContext<Route | null>(null);
+
 export function useRoute(): Route {
+  const standing = useContext(StandingRoute);
   const [route, setRoute] = useState<Route>(parseHash);
   useEffect(() => {
     const l = () => setRoute(parseHash());
@@ -64,7 +86,7 @@ export function useRoute(): Route {
       listeners = listeners.filter((x) => x !== l);
     };
   }, []);
-  return route;
+  return standing ?? route;
 }
 
 export function navigate(to: string, opts?: { replace?: boolean }) {

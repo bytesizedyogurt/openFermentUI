@@ -476,7 +476,7 @@ export default function Home() {
   if (projects?.length === 0)
     return (
       <div className="max-w-[640px]">
-        <PageHeader title="Start your first project" subtitle="A project holds its plants, runs, papers and pins. Name yourself, name the project, then run a plant and read its flowsheet." />
+        <PageHeader title="Start your first project" subtitle="A project holds its plants, runs, papers and pins. Name it, then run a plant and read its flowsheet." />
         <FirstProject />
       </div>
     );

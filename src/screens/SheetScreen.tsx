@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Factory, FileUp, FlaskConical, Loader2, PanelRightClose, Play, Sheet as SheetIcon, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { useStore } from '@/store';
-import { href, navigate } from '@/router';
+import { atlasOf, href, navigate, parseHash } from '@/router';
 import { RunProgress, RunTrouble } from '@/components/PlantRun';
+import { StudySite } from '@/components/StudySite';
 import { cx } from '@/components/ui';
 import { offered, runnable, type LibraryPlant } from '@/lib/library';
+import { askName } from '@/lib/askName';
 import { useKeptRun, usePlantRun } from '@/lib/plantRun';
 import { libraryShelf } from '@/lib/studies';
 import { parseRef, targetOf } from '@/lib/sheet';
@@ -15,7 +17,7 @@ import { Canvas, type CanvasHandle, type Insets } from '@/workspace/Canvas';
 import { AskEntry, CameraCluster, EdgeTabs, FootBar, LENSES, Legend, StatusBar, TitleBar, ToolStrip, titleRoom } from '@/workspace/Chrome';
 import { ComparePanel } from '@/workspace/ComparePanel';
 import { DraftLine } from '@/workspace/DraftLine';
-import { DraftReview, NameHere } from '@/workspace/DraftReview';
+import { DraftReview } from '@/workspace/DraftReview';
 import { follow, neighbours, realRef } from '@/workspace/graph';
 import { goesOn, keyOf, takesText, useWholePress } from '@/workspace/hands';
 import { toSheet, useHeld } from '@/workspace/held';
@@ -80,7 +82,8 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
         // A run's own result stands on no one thing, so it opens where the sheet stands.
         else if (!exists(now, at)) set({ astray: `${sayRef(at)} is not on this record. The record itself is open.` });
       }
-      navigate('/', { replace: true });
+      // A person who has gone on to the map meanwhile keeps the address they went to.
+      if (!atlasOf(parseHash())) navigate('/', { replace: true });
     })();
     return () => {
       live = false;
@@ -359,20 +362,14 @@ function Middle({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * The model plant and the one press that draws it: whose name the run is kept in, the run, and its wait. The sheet opens
- * by itself when the run ends.
+ * The model plant and the one press that draws it: the run and its wait. The sheet opens by itself when the run ends.
  */
 function FirstRun({ project }: { project: string }) {
-  const reviewer = useStore((x) => x.reviewer.trim());
-  // Until this browser's own store has been read, a name may be on its way from it.
-  const read = useStore((x) => x.guildHydrated);
   const { asked, report, problem, ask, clear } = usePlantRun();
   const [plant, setPlant] = useState<LibraryPlant | null>(null);
   const [unread, setUnread] = useState<string | null>(null);
   const [again, setAgain] = useState(0);
-  const go = useRef<HTMLButtonElement>(null);
   const wait = useRef<HTMLDivElement>(null);
-  const named = useRef(!!reviewer);
 
   useKeptRun(project);
   useEffect(() => {
@@ -394,14 +391,12 @@ function FirstRun({ project }: { project: string }) {
     clear();
     void useSheet.getState().enter(project);
   }, [drawn, clear, project]);
-  // The keyboard goes on to the next step: the run once the name is given here, and the wait once the run is asked for.
-  useEffect(() => {
-    if (read && reviewer && !named.current) go.current?.focus();
-    if (read) named.current = !!reviewer;
-  }, [read, reviewer]);
-  const press = () => {
-    if (!plant || !reviewer) return;
-    ask({ project, plant: plant.id, configuration: runnable(plant).configurations[0] ?? null, by: reviewer });
+  const press = async () => {
+    if (!plant) return;
+    const by = await askName();
+    if (!by) return;
+    ask({ project, plant: plant.id, configuration: runnable(plant).configurations[0] ?? null, by });
+    // The keyboard goes on to the wait.
     requestAnimationFrame(() => wait.current?.focus({ preventScroll: true }));
   };
 
@@ -415,14 +410,21 @@ function FirstRun({ project }: { project: string }) {
       </div>
     );
   const size = plant?.builds?.find((b) => b.ok && (b.configuration ?? null) === (runnable(plant).configurations[0] ?? null))?.units;
+  // openFerment's own flowsheet says in its title what it starts from.
+  const [, name, from] = (plant?.kind === 'flowsheet' && /^((.+?) to [^,]+)/.exec(plant.title ?? '')) || [];
+  const example = name ? { name, from: from.toLowerCase() } : null;
   return (
     <section ref={wait} tabIndex={-1} className="mt-5 rounded-lg border border-line bg-surface-1 p-5 outline-none" aria-label="The model plant" data-testid="first-run">
       <div className="flex gap-4">
         <Factory size={22} className="shrink-0 mt-0.5" aria-hidden />
         <div className="min-w-0 flex-1">
-          <h2 className="font-num text-[16px] leading-[22px] font-semibold break-words" data-testid="first-run-plant">{plant?.id ?? asked?.plant ?? 'Reading the installed plants'}</h2>
+          <h2 className="text-[16px] leading-[22px] font-semibold break-words" data-testid="first-run-title">
+            {plant ? (example?.name ?? plant.title ?? 'The model plant') : 'Reading the installed plants'}
+          </h2>
           <p className="text-[13.5px] leading-[20px] text-ink-soft min-h-[20px]">
-            {plant && `${plant.title ?? 'The model plant'}${size ? `, ${size} units` : ''}. BioSTEAM solves it on the package’s own values.`}
+            {example && `This example models ${example.from} and belongs to no facility. `}
+            {plant && `${size ? `${size} units, solved` : 'Solved'} by BioSTEAM on the package’s own values, as `}
+            {(plant || asked) && <span className="font-num text-[12.5px] break-all" data-testid="first-run-plant">{plant?.id ?? asked?.plant}</span>}
           </p>
           {asked ? (
             <div className="mt-4">
@@ -441,23 +443,17 @@ function FirstRun({ project }: { project: string }) {
                   <a className="underline" href={href(`/proforma/runs/${report.run.id}`)}>Read its report</a>
                 </p>
               )}
-              {read && !reviewer && (
-                <div className="mt-4 text-[13.5px] leading-[20px]">
-                  <p className="font-semibold">Your name</p>
-                  <NameHere lead />
-                </div>
-              )}
               {problem?.kind === 'refused' ? (
                 <a className="btn of-lime !py-2 !px-4 !text-[14px] mt-4" href={href('/proforma/studies')} data-testid="first-run-other">
                   <Factory size={15} aria-hidden /> Choose another plant
                 </a>
               ) : (
                 <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <button ref={go} type="button" className={cx('btn !py-2 !px-4 !text-[14px]', reviewer && 'of-lime')} disabled={!plant || !reviewer} aria-describedby="first-run-says" onClick={press} data-testid="first-run-go">
+                  <button type="button" className="btn of-lime !min-h-[44px] !px-4 !text-[14px]" disabled={!plant} aria-describedby="first-run-says" onClick={() => void press()} data-testid="first-run-go">
                     <Play size={15} aria-hidden /> {problem ? 'Run it again' : 'Run the plant'}
                   </button>
                   <span id="first-run-says" className="text-[13px] leading-[18px] text-ink-soft" data-testid="first-run-says">
-                    {read && !reviewer ? 'Enter your name first: a run is kept in a person’s name.' : 'A first run takes a minute or so, then the flowsheet opens here.'}
+                    A first run takes a minute or so, then the flowsheet opens here.
                   </span>
                 </div>
               )}
@@ -499,6 +495,9 @@ function Start({ project }: { project: string }) {
       <p className="mt-2 text-[14px] leading-[21px] text-ink-soft">
         {s.astray ?? s.problem ?? (s.missing ? 'It is not in this project any more. Your drafts are still kept.' : some ? 'Its records are listed under Runs. The newest opens from here.' : 'Run the model plant, and its drawing opens here.')}
       </p>
+      <div className="mt-3">
+        <StudySite project={project} />
+      </div>
       {!some && <FirstRun project={project} />}
       {!some && <h2 className="mt-6 -mb-3 of-label">Or start another way</h2>}
       <ul className="mt-5 divide-y divide-line border-y border-line">
