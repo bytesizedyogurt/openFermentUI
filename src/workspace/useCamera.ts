@@ -11,6 +11,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 import { useStore } from '@/store';
 import { bring, clampK, detailAt, fitClear, fitTo, freeBox, MAX_K, roomIs, sameRoom, textHeld, textScale, type Detail, type Insets } from './camera';
 import { extentsOf, runsOf } from './extent';
+import { useHeld } from './held';
 import type { Box, Pt } from './layout';
 import type { LensView } from './lens';
 import type { Marks } from './marks';
@@ -283,23 +284,21 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
 
   const keptCam = st.cams[plan.key];
   /**
-   * Where the camera of a pin opened again comes down. In the room it was kept in, that is exactly where it stood. In
-   * another it shows the same part of the drawing whole, as large as it fits, moved by the least that keeps what was
-   * read in sight and clear of the legend, the held card and the map.
+   * Where the camera of a pin opened again comes down. In the room it was kept in, that is exactly where it stood, and a
+   * drawing that was in sight whole is so again beside the pin's card. In another room it shows the same part of the
+   * drawing whole, as large as it fits, moved by the least that keeps what was read in sight and clear of the legend, the
+   * held card and the map.
    */
   const comeBack = ({ x, y, k, whole, of, box }: Camera): Camera => {
     const { size, free } = live.current;
     const kept = { x, y, k };
     const other = !!of && of !== drawing;
-    if (box && !other && sameRoom(kept, box, size, free)) {
-      if (whole) fitted.current = kept;
-      return kept;
-    }
-    const legend = floats().legend;
-    // Set out for a window of another shape the drawing has other places. One that was all in sight is so again, as it
-    // was before its card came down over it, and any other comes down on what was selected.
+    // One that showed the drawing whole does so again beside its card, which came down after the view was kept.
+    if (box && !other && !whole && sameRoom(kept, box, size, free)) return kept;
+    // Set out for a window of another shape the drawing has other places. One that was all in sight is so again, beside
+    // the card of what was kept, and any other comes down on what was selected.
     const all = whole || (other && !!box && holds(box, of!));
-    const to = all ? fitNow({ legend, card: [] }) : other ? (onSelection() ?? fitNow()) : box ? fitTo(box, size, free, 0, MAX_K) : kept;
+    const to = all ? fitNow() : other ? (onSelection() ?? fitNow()) : box ? fitTo(box, size, free, 0, MAX_K) : kept;
     const { probing: p, value, sel } = useSheet.getState();
     return into(to, extents(p?.b ? [p.a, p.b] : [value ?? sel]), 0.8);
   };
@@ -380,6 +379,20 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     // What a lens or a run writes over the selection moves nothing by itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, size, free, plan, areas, isWhole, fitCam, glide]);
+
+  // A result held on the sheet lays its card over the drawing's corner. One shown whole makes room for it, as for any
+  // panel, and takes the corner back when the card goes; a camera a person has moved stays.
+  const card = useHeld((h) => (h.held ? h.tall : 0));
+  const carded = useRef(card);
+  useEffect(() => {
+    if (carded.current === card) return;
+    carded.current = card;
+    const c = heading.current ?? cam.current;
+    if (!ready || useScale.getState().stop || !isWhole(c)) return;
+    const to = fitNow();
+    if (!near(to, c)) glide(to);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [card, ready]);
 
   return { cam, size, ready, steps, detail, resting, apply, glide, stop, fitNow, wholeK, zoomAt, zoomPoint, uncover };
 }

@@ -157,6 +157,8 @@ export interface Held {
 }
 
 interface HeldState {
+  /** How tall its card stands over the sheet, once drawn: a drawing shown whole makes room for it. */
+  tall: number;
   project: string | null;
   held: Held | null;
   /** The card shows whether what is selected now mattered to the held value. */
@@ -193,12 +195,13 @@ function store(project: string, held: Held | null) {
 export const useHeld = create<HeldState>((set, get) => {
   const put = (held: Held | null) => {
     const { project } = get();
-    set({ held, asking: false, naming: false });
+    set({ held, asking: false, naming: false, ...(held ? {} : { tall: 0 }) });
     if (project) store(project, held);
   };
   return {
     project: null,
     held: null,
+    tall: 0,
     asking: false,
     naming: false,
 

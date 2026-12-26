@@ -49,6 +49,13 @@ export function HeldPin({ sheet, free, height }: { sheet: FlowsheetSheet; free: 
   const staged = useScale((x) => x.stop !== null);
   const root = useRef<HTMLDivElement>(null);
   const under = useUnderTitle(root, staged);
+  useEffect(() => {
+    const card = staged ? null : root.current?.querySelector('[data-testid=held]');
+    if (!card) return;
+    const o = new ResizeObserver(() => useHeld.setState({ tall: Math.round(card.getBoundingClientRect().height) }));
+    o.observe(card);
+    return () => o.disconnect();
+  }, [held, staged]);
   // On a narrow window the side panel lies over the stage's right part.
   const over = staged && free.right > 200 ? free.right : 0;
   if (!held && !answer && !arrived.length) return null;
