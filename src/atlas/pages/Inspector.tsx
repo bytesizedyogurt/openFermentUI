@@ -79,7 +79,7 @@ export function SitePanel({ site, studies, open, onOpen, onClose, onStart, box }
             <h3 className="font-semibold">Studies here</h3>
             <ul>
               {studies.map((s) => (
-                <li key={s.id} className="flex items-center gap-2 min-h-9">
+                <li key={s.id} className="flex items-center gap-2 min-h-11">
                   <span className="flex-1 min-w-0 truncate" title={s.name}>
                     {s.name}
                   </span>

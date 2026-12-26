@@ -247,7 +247,7 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
                 {studies.length > 0 && (
                   <ul className="mt-2" data-testid="site-studies">
                     {studies.map((s) => (
-                      <li key={s.id} className="flex items-center gap-2 min-h-9 text-[13.5px]">
+                      <li key={s.id} className="flex items-center gap-2 min-h-11 text-[13.5px]">
                         <span className="flex-1 min-w-0 truncate" title={s.name}>
                           {s.name}
                         </span>
