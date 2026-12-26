@@ -15,6 +15,7 @@ import { useSeconds } from './DraftLine';
 import { num, plural } from './format';
 import { entryOf, givenBy, impossible, inputName, inputWords, outsideBounds, setValues, settable, writtenIn, type Spec } from './inputs';
 import { useKeptFocus } from './keepFocus';
+import { signer } from './keepPin';
 import { parameterTarget } from './lens';
 import { draftOf, draftTitle, isFinal, runName, useSheet, type Change, type Draft } from './state';
 
@@ -229,26 +230,6 @@ function HeldFixed({ draft, sheet, report }: { draft: Draft; sheet: FlowsheetShe
   );
 }
 
-/** The signature a scenario is made with, typed where it is missing. `lead`: giving it is the page's next step. */
-export function NameHere({ lead = false }: { lead?: boolean }) {
-  const [name, setName] = useState('');
-  const keep = useStore((x) => x.setReviewerName);
-  return (
-    <form
-      className={cx('mt-1.5 flex', lead ? 'gap-2' : 'gap-1.5')}
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (name.trim()) keep(name.trim());
-      }}
-    >
-      <input className={cx('input flex-1 min-w-0', lead && 'min-h-[36px]')} autoFocus={lead} autoComplete="name" value={name} maxLength={200} placeholder="Your name" aria-label="Your name, kept as the reviewer name" onChange={(e) => setName(e.target.value)} data-testid="draft-name" />
-      <button type="submit" className={cx('btn', lead ? 'of-lime' : 'btn-sm')} disabled={!name.trim()} title={name.trim() ? undefined : 'Type your name first'}>
-        {lead ? 'Use this name' : 'Use it'}
-      </button>
-    </form>
-  );
-}
-
 /** What became of the run, or of the asking for it, in words. A refusal and a failure bring the service's own, with the units and the proposals they bear on. */
 function Diagnostic({ draft, sheet }: { draft: Draft; sheet: FlowsheetSheet }) {
   const s = useSheet();
@@ -325,7 +306,7 @@ interface Issue {
 }
 
 /** What still has to be settled before the run, each with its way out; a warning lets the run go on. */
-function issuesOf(draft: Draft, report: RunReport | null, sheet: FlowsheetSheet, s: ReturnType<typeof useSheet.getState>, reviewer: string): Issue[] {
+function issuesOf(draft: Draft, report: RunReport | null, sheet: FlowsheetSheet, s: ReturnType<typeof useSheet.getState>): Issue[] {
   const out: Issue[] = [];
   const edit = (key: string, label: string) => (
     <button type="button" className="btn btn-sm mt-1.5" onClick={() => s.set({ editing: key })}>
@@ -367,7 +348,6 @@ function issuesOf(draft: Draft, report: RunReport | null, sheet: FlowsheetSheet,
         </span>
       ),
     });
-  if (!reviewer && draft.changes.length) out.push({ key: 'name', stops: true, words: 'A scenario is made in a person’s name, and this window has none.', fix: <NameHere /> });
   const never = draft.changes.flatMap((c) => {
     const spec = settable(report, c.key)?.spec;
     const why = spec && impossible(spec, c.value, s.units);
@@ -513,7 +493,6 @@ const FOCUS = {
     'draft-undo': '[data-testid=draft-redo]',
     'draft-redo': '[data-testid=draft-undo]',
     'draft-reset': '[data-testid=draft-undo]',
-    'draft-name': '[data-testid=draft-title]',
     'draft-issues': '[data-testid=draft-title]',
   },
   home: ['[data-testid=new-scenario-draft]'],
@@ -524,7 +503,6 @@ export function DraftReview() {
   const { report, runs, editing } = s;
   const sheet = s.sheet!;
   const draft = useSheet(draftOf);
-  const reviewer = useStore((x) => x.reviewer.trim());
   const seconds = useSeconds(draft?.startedAt);
   const panel = useRef<HTMLDivElement>(null);
   useKeptFocus(panel, FOCUS);
@@ -544,12 +522,16 @@ export function DraftReview() {
   const running = draft.status === 'running';
   const done = draft.status === 'done';
   const final = isFinal(draft);
-  const issues = done || running ? [] : issuesOf(draft, report, sheet, s, reviewer);
+  const issues = done || running ? [] : issuesOf(draft, report, sheet, s);
   const stops = issues.filter((i) => i.stops).length;
   const result = done ? runs?.find((r) => r.id === draft.resultRunId) : null;
   const versions = report?.run.versions ?? {};
   const engine = report?.run.engine === 'biosteam' ? `BioSTEAM ${versions.biosteam ?? ''}`.trim() : (report?.run.engine ?? 'The engine');
   const inList = draft.changes.some((c) => c.key === editing);
+  /** Runs the draft that was open at the press, in the person's name; the draft stays as it is where they give none. */
+  const run = async () => {
+    if ((await signer()) && draftOf(useSheet.getState())?.baseRunId === draft.baseRunId) await s.runDraft();
+  };
   return (
     <div className="flex flex-col min-h-full" data-testid="draft-review" ref={panel}>
       <div className="p-4 pb-5 space-y-4 flex-1">
@@ -651,7 +633,7 @@ export function DraftReview() {
             </div>
           ) : (
             <>
-              <button type="button" className={cx('btn w-full justify-center !py-2 !text-[14px]', !final && 'of-lime', running && 'opacity-60 cursor-default')} disabled={stops > 0 || !draft.changes.length || final} aria-disabled={running} onClick={() => !running && void s.runDraft()} data-testid="draft-run">
+              <button type="button" className={cx('btn w-full justify-center !py-2 !text-[14px]', !final && 'of-lime', running && 'opacity-60 cursor-default')} disabled={stops > 0 || !draft.changes.length || final} aria-disabled={running} onClick={() => !running && void run()} data-testid="draft-run">
                 {running ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Play size={15} aria-hidden />}
                 {running ? (
                   <span className="tabular-nums">

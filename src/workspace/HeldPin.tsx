@@ -1,7 +1,7 @@
 // The held result, over the drawing under its title. It says what was read, where, and of which run, and stays as it was
 // while the person goes on looking. The next thing they choose becomes the other end of a question about it, in one
 // line; the inspector stays on what they chose.
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { BookmarkCheck, BookmarkPlus, CornerUpLeft, GitCompareArrows, MessageSquareText, Pin, RefreshCw, TriangleAlert, X } from 'lucide-react';
 import { useStore } from '@/store';
 import { cx } from '@/components/ui';
@@ -136,7 +136,6 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
           </Do>
         </div>
       </div>
-      {h.naming && !kept && <Name />}
       {problem && (
         <p className="px-3 py-2 border-t border-line text-[12.5px] leading-[18px]" role="alert">
           {problem}
@@ -151,7 +150,6 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
 /** The held result over a view of another scale: one line under the view's title, so the drawing keeps its room. The way
  *  back is the stage's own button. */
 function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: string | null }) {
-  const h = useHeld();
   const kept = useKept(held);
   const title = useSheet((s) => titleOfId(held.runId, s)) ?? held.runTitle;
   const quiet = (words: string) => <span className="sr-only">{words}</span>;
@@ -188,7 +186,6 @@ function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: 
           </Do>
         </span>
       </div>
-      {h.naming && !kept && <Name />}
       {problem && (
         <p className="px-3 py-2 border-t border-line text-[12.5px] leading-[18px]" role="alert">
           {problem}
@@ -287,36 +284,6 @@ function Do({ icon, run, says, off, lit, id, children }: { icon: ReactNode; run:
       {icon}
       {children}
     </button>
-  );
-}
-
-/** Asked once, where the pin is: whose name it is kept in. */
-function Name() {
-  const [name, setName] = useState('');
-  const setReviewerName = useStore((x) => x.setReviewerName);
-  const setHeld = useHeld((h) => h.set);
-  const id = useId();
-  return (
-    <form
-      className="px-3 py-2.5 border-t border-line"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!name.trim()) return;
-        setReviewerName(name.trim());
-        keepHeld();
-        toButton('held-kept');
-      }}
-    >
-      <label htmlFor={id} className="block text-[12.5px] leading-[18px]">
-        A pin is kept in your name, so the project shows who kept it.
-      </label>
-      <div className="flex gap-1.5 mt-1.5">
-        <input id={id} className="input !text-[13px]" autoFocus autoComplete="name" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), setHeld({ naming: false }), toButton('held-keep'))} data-testid="held-name" />
-        <button type="submit" className="btn btn-sm btn-violet" disabled={!name.trim()}>
-          Keep
-        </button>
-      </div>
-    </form>
   );
 }
 

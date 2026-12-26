@@ -477,7 +477,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
                       {h.title || h.documentId}
                     </a>
                     {s.sel && (
-                      <button type="button" className="btn btn-sm ml-auto" onClick={() => keepNow('pin', { excerpt: h.text.slice(0, 1200), note: h.title || h.documentId, documentId: h.documentId, passageId: h.passageId, title: `A passage beside ${refWords(sheet, s.value ?? s.sel!)}` })}>
+                      <button type="button" className="btn btn-sm ml-auto" onClick={() => void keepNow('pin', { excerpt: h.text.slice(0, 1200), note: h.title || h.documentId, documentId: h.documentId, passageId: h.passageId, title: `A passage beside ${refWords(sheet, s.value ?? s.sel!)}` })}>
                         Keep beside {refWords(sheet, s.sel).slice(0, 18)}
                       </button>
                     )}
@@ -521,7 +521,15 @@ function InSight({ sheet }: { sheet: FlowsheetSheet | null }) {
           Pinned in sight {whereWords(held.place.view.scope, sheet)}, {runWords(held.runId)}, in this browser
         </span>
       </button>
-      <button type="button" className="btn btn-sm mt-1.5" onClick={() => void keepHeld()}>
+      <button
+        type="button"
+        className="btn btn-sm mt-1.5"
+        onClick={(e) => {
+          // This card goes once it is kept, and the keyboard goes to the drawer that lists it.
+          const drawer = e.currentTarget.closest('aside');
+          void keepHeld().then((ok) => ok && drawer?.focus({ preventScroll: true }));
+        }}
+      >
         Keep it with the project
       </button>
     </div>
@@ -542,7 +550,7 @@ export function PinsDrawer({ sheet }: { sheet: FlowsheetSheet | null }) {
       testid="pins-drawer"
       action={
         sheet && (
-          <button type="button" className="btn btn-sm" onClick={() => keepNow('view')}>
+          <button type="button" className="btn btn-sm" onClick={() => void keepNow('view')}>
             Save this view
           </button>
         )

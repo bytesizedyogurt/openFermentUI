@@ -5,17 +5,15 @@ import { BookmarkCheck, BookmarkPlus, FileText, Loader2 } from 'lucide-react';
 import { useStore } from '@/store';
 import { href } from '@/router';
 import { compareRuns, listComparisons } from '@/lib/studies';
-import { NameHere } from './DraftReview';
 import { openPin } from './HeldPin';
-import { draftPin, pinOfPair } from './keepPin';
+import { draftPin, pinOfPair, signer } from './keepPin';
 import { useSheet, type Comparison } from './state';
 
 export function KeepPair({ c, title }: { c: Comparison; title: string }) {
   const { base, other } = c;
   const scope = useSheet((s) => s.scope);
   const pin = useStore((x) => pinOfPair(x.pins, { base: base.recordId, other: other.recordId }, scope));
-  const reviewer = useStore((x) => x.reviewer.trim());
-  const [doing, setDoing] = useState<'name' | 'saving' | { problem: string } | null>(null);
+  const [doing, setDoing] = useState<'saving' | { problem: string } | null>(null);
   // No page of it is among the project's, as with a pin kept from the held card.
   const [none, setNone] = useState(false);
   const pageable = !!base.runId && !!other.runId;
@@ -42,27 +40,24 @@ export function KeepPair({ c, title }: { c: Comparison; title: string }) {
   }, [looked, base, other]);
 
   const keep = async () => {
-    if (!reviewer) return setDoing('name');
-    if (!pin) {
-      const made = draftPin('pin', { title: title.slice(0, 300) });
-      if (made) useStore.getState().keepPin(made);
+    // The comparison as it stands at the press, whatever comes while a name is asked for.
+    const made = pin ? null : draftPin('pin', { title: title.slice(0, 300) });
+    const by = await signer();
+    if (!by) return;
+    if (made) {
+      useStore.getState().keepPin({ ...made, by });
       // The word that it is kept takes the button's place, and the keyboard goes on to it.
       requestAnimationFrame(() => document.activeElement === document.body && document.querySelector<HTMLElement>('[data-testid=compare-kept]')?.focus());
     }
     if (!pageable || c.kept) return setDoing(null);
     setDoing('saving');
     try {
-      page((await compareRuns({ runIds: [base.runId!, other.runId!], title: title.slice(0, 200), by: reviewer })).comparison.id);
+      page((await compareRuns({ runIds: [base.runId!, other.runId!], title: title.slice(0, 200), by })).comparison.id);
       setDoing(null);
     } catch (e) {
       setDoing({ problem: e instanceof Error ? e.message : String(e) });
     }
   };
-  // Asked for a name, it goes on once it has one.
-  useEffect(() => {
-    if (doing === 'name' && reviewer) void keep();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doing, reviewer]);
 
   const saving = doing === 'saving';
   return (
@@ -95,12 +90,6 @@ export function KeepPair({ c, title }: { c: Comparison; title: string }) {
         <span className="inline-flex items-center gap-1.5 text-[12.5px] text-ink-soft" role="status">
           <Loader2 size={13} className="animate-spin" aria-hidden /> Writing its page
         </span>
-      )}
-      {doing === 'name' && !reviewer && (
-        <div className="basis-full mt-1 text-[13px]">
-          A comparison is kept in a person’s name.
-          <NameHere />
-        </div>
       )}
       {typeof doing === 'object' && doing && (
         <p className="basis-full text-[13px] text-signal-error" role="alert">
