@@ -20,6 +20,13 @@ export const at = {
   projects: '#/projects',
   project: (id: string) => `#/p/${encodeURIComponent(id)}`,
 };
+let site: string | null = null;
+/** The plant that was open as the map was last left. */
+export const leftAt = (id: string | null) => {
+  site = id;
+};
+/** The map's address as it was left: at that plant, or the whole of it. */
+export const mapLeft = (): string => (site ? at.site(site) : at.map);
 /** Go to an address of the first screen. The hash is set as it stands: these pages belong to no project. */
 export const go = (hash: string) => {
   window.location.hash = hash.slice(1);

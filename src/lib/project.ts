@@ -73,10 +73,13 @@ export function openProjectId(): string | null {
   return open;
 }
 
-/** Open `id` (null closes it) and remember it in this browser. */
-export function setOpenProjectId(id: string | null): void {
+/**
+ * Open `id` (null closes it) and remember it in this browser. A project the page settled on by itself, the only one
+ * the service holds, is opened with `remember` false: what a browser goes on with is a project someone opened in it.
+ */
+export function setOpenProjectId(id: string | null, remember = true): void {
   open = id;
-  rememberProject(id);
+  rememberProject(remember ? id : null);
 }
 
 /** `init` with the open project named, unless the caller named one. */

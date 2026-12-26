@@ -1,5 +1,6 @@
 // The graphite frame round every screen (ADR-019): the rail of the sheet's places with the specialist screens under
 // More, and the bar that says where a person is, finds things, compares and starts a scenario.
+import { mapLeft } from '@/atlas/pages/words';
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import {
   Activity,
@@ -50,7 +51,7 @@ export function goSheet(then?: () => void) {
   if (project && then) whenOpen(project, then);
 }
 /** The map: with the open study's own place on it from inside a project, the whole of it from anywhere else. */
-export const mapAddress = (project: string | null) => (project ? `#/p/${encodeURIComponent(project)}/map` : '#/');
+export const mapAddress = (project: string | null) => (project ? `#/p/${encodeURIComponent(project)}/map` : mapLeft());
 export const goMap = () => navigate(mapAddress(parseHash().project));
 
 export function useOnSheet(): boolean {
@@ -328,7 +329,10 @@ export function WorkspaceHeader() {
   // The way back names the run it goes to.
   const back = useSheet((s) => (s.compare ? `Back to ${runName(s.compare.before.runId)}` : null));
 
-  const startCompare = () => goSheet(() => set({ drawer: 'runs', choosing: true }));
+  const startCompare = () => goSheet(() => {
+    // A comparison that came up while this press waited has its answer already.
+    if (!useSheet.getState().compare) set({ drawer: 'runs', choosing: true });
+  });
   return (
     <header className="of-frame-bar h-14 shrink-0 flex items-center gap-2.5 pl-3 pr-3 relative z-[30]">
       <a href="#/" className="flex items-center gap-2 shrink-0" title="Map" aria-label="openFerment: the map" data-testid="mark">

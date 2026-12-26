@@ -16,9 +16,9 @@ import { Find } from './pages/Find';
 import { ChooseSecond, OwnPanel, SitePanel } from './pages/Inspector';
 import type { AtlasProps } from './pages/props';
 import { SiteList } from './pages/SiteList';
-import { at, go } from './pages/words';
+import { at, go, leftAt } from './pages/words';
 import { OpenExample } from './OpenExample';
-import { EDITION, FAMILIES, SITES, find, pointOf, siteOf, type ReferenceSite } from './sites';
+import { EDITION, FAMILIES, SITES, apart, find, pointOf, siteOf, type ReferenceSite } from './sites';
 import { StartStudy } from './StartStudy';
 
 export type { AtlasProps, AtlasRoute, LinkedStudy, OwnPlace } from './pages/props';
@@ -55,6 +55,13 @@ function useMedia(query: string): boolean {
     return () => m.removeEventListener('change', say);
   }, [query]);
   return on;
+}
+
+/** The plant nearest the middle of the map. */
+function nearestTo(sites: ReferenceSite[], cam: MapCam): ReferenceSite {
+  const y = Math.PI * (1 - 2 * cam.y);
+  const here = { longitude: cam.x * 360 - 180, latitude: (Math.atan(Math.sinh(y)) * 180) / Math.PI };
+  return sites.reduce((a, b) => (apart(b.position, here) < apart(a.position, here) ? b : a));
 }
 
 /** Where a point stands on the glass, from the centre the map gives. */
@@ -106,6 +113,13 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
   const started = siteOf(starting);
   const page = mapped ? null : route.view === 'case' ? siteOf(route.a) : null;
   const lost = (route.view === 'case' || route.view === 'site' || route.view === 'compare') && route.a !== undefined && !siteOf(route.a) ? route.a : route.view === 'compare' && route.b && !siteOf(route.b) ? route.b : null;
+  // A project names the tab itself, on its map too.
+  const inProject = !!project;
+  useEffect(() => {
+    if (inProject) return;
+    const names = [siteOf(route.a)?.name, route.view === 'compare' ? siteOf(route.b)?.name : null].filter(Boolean);
+    document.title = [names.join(' and '), 'openFerment'].filter(Boolean).join(' · ');
+  }, [inProject, route.view, route.a, route.b]);
 
   // The next thing to do is lime, one at a time: on the map with nothing chosen, going on with one's own work.
   const goOn = route.view === 'map' && !project;
@@ -219,6 +233,9 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const chosen = comparing ? comparing.id : project ? (siteOf(picked) || project.points.some((p) => p.id === picked) ? picked : null) : route.view === 'site' ? (route.a ?? null) : null;
   const site = siteOf(chosen);
   const own = project?.points.find((p) => p.id === chosen) ?? null;
+  useEffect(() => {
+    if (!project) leftAt(site?.id ?? null);
+  }, [project, site]);
 
   const [open, setOpen] = useState<string | null>(null);
   const [listed, setListed] = useState(false);
@@ -230,7 +247,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const shown = useMemo(() => find(query).map((f) => f.site).filter((s) => !family || s.family === family), [query, family]);
   const kept = useMemo(() => new Set(shown.map((s) => s.id)), [shown]);
   const filtered = !!family || query.trim() !== '';
-  const points = useMemo(() => [...SITES.map((s) => pointOf(s, !kept.has(s.id) && s.id !== chosen)), ...(comparing ? [] : (project?.points ?? mine ?? []))], [kept, chosen, project, mine, comparing]);
+  const points = useMemo(() => [...SITES.map((s) => pointOf(s, !comparing && !kept.has(s.id) && s.id !== chosen)), ...(comparing ? [] : (project?.points ?? mine ?? []))], [kept, chosen, project, mine, comparing]);
 
   const seen = useCallback(() => {
     setHint(false);
@@ -358,6 +375,9 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const target = points.find((p) => p.id === chosen);
   const box = stage.current?.getBoundingClientRect();
   const gone = !!(target && cam && box && !comparing && !onGlass(target, cam, box, room));
+  // What the filter leaves, or the nearest plant, when none of it is in the free part of the map.
+  const unseen = !!(cam && box && !comparing && !project && !chosen && shown.length && !points.some((p) => !p.dim && onGlass(p, cam, box, room)));
+  const away = unseen && !filtered ? nearestTo(shown, cam!) : null;
   const nothing = (
     <div role="status" data-testid="nothing-left">
       <p>
@@ -438,6 +458,11 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         {onPlace && !comparing && (
           <button type="button" className="of-float of-tool" onClick={onPlace} title="Choose a point on the map for a study of your own" data-testid="place-a-study">
             <MapPin size={16} aria-hidden /> Place a study
+          </button>
+        )}
+        {unseen && (
+          <button type="button" className="of-float of-tool at-return" onClick={() => (filtered && shown.length > 1 ? map.current?.showAll() : map.current?.frame((away ?? shown[0]).id))} data-testid="show-nearest">
+            <MapPin size={15} className="shrink-0" aria-hidden /> <span className="truncate">{filtered && shown.length > 1 ? `Show the ${shown.length} plants` : `Go to ${(away ?? shown[0]).name}`}</span>
           </button>
         )}
         {gone && (

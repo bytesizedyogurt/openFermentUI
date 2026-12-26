@@ -131,6 +131,17 @@ function useAddressedProject(route: Route) {
   return { projectId, projectsProblem, elsewhere, unheld };
 }
 
+/** Said over whatever page is open once its service stops answering. A first load that missed says so on the page itself. */
+function Unreached() {
+  const gone = useStore((s) => s.projectsProblem !== null && s.projects !== null);
+  if (!gone) return null;
+  return (
+    <p className="fixed z-[35] bottom-[104px] left-1/2 -translate-x-1/2 w-max max-w-[min(560px,calc(100vw-24px))] of-float px-3.5 py-2 text-[13px] leading-[19px]" role="status" data-testid="service-away">
+      The openFerment service is out of reach. What is on this page stays, and the page asks again every few seconds.
+    </p>
+  );
+}
+
 function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }) {
   const route = useRoute();
   const [a, b, c, d, e] = route.segments;
@@ -444,22 +455,40 @@ export default function App() {
   // A list that could not be read is asked for again: at once as another page opens, and every few seconds while the page
   // waits. Once it comes, what the first load missed is read as well.
   const unread = useStore((s) => s.projectsProblem !== null);
-  const missed = useRef(false);
+  const missed = useRef<'all' | 'rows' | null>(null);
   useEffect(() => {
     if (!unread) {
-      if (missed.current) for (const read of [hydrateOverlay, hydrateCatalogues, hydrateProtocols, hydrateProjectState]) void read();
-      missed.current = false;
-      return;
+      // After a first load that missed, everything is read; after a break, the project's rows, with what is owed to them.
+      if (missed.current) for (const read of missed.current === 'all' ? [hydrateOverlay, hydrateCatalogues, hydrateProtocols, hydrateProjectState] : [hydrateProjectState]) void read();
+      missed.current = null;
+      // A network that goes while a page is open is found out as the browser says so, or within half a minute.
+      const look = () => void loadProjects();
+      window.addEventListener('offline', look);
+      const again = setInterval(() => document.visibilityState === 'visible' && look(), 30_000);
+      return () => {
+        window.removeEventListener('offline', look);
+        clearInterval(again);
+      };
     }
-    missed.current = true;
+    missed.current ??= useStore.getState().projects === null ? 'all' : 'rows';
     const again = () => void loadProjects();
     window.addEventListener('hashchange', again);
+    window.addEventListener('online', again);
     const every = setInterval(() => document.visibilityState === 'visible' && again(), 6000);
     return () => {
       window.removeEventListener('hashchange', again);
+      window.removeEventListener('online', again);
       clearInterval(every);
     };
   }, [unread, loadProjects, hydrateOverlay, hydrateCatalogues, hydrateProtocols, hydrateProjectState]);
+
+  // A tab, a bookmark and the history name what is open. The map names its own pages.
+  const openName = useStore((s) => s.projects?.find((p) => p.id === address.project)?.name ?? null);
+  useEffect(() => {
+    if (atlas && !address.project) return;
+    const at = address.project ? openName : 'Projects';
+    document.title = at ? `${at} · openFerment` : 'openFerment';
+  }, [atlas, address.project, openName]);
 
   // Theme / density / motion applied at the document root.
   useEffect(() => {
@@ -575,6 +604,7 @@ export default function App() {
     <StandingRoute.Provider value={route}>
     <div ref={shell} className="h-full flex flex-col" style={atlas ? { visibility: 'hidden' } : undefined} aria-hidden={atlas ? true : undefined} data-testid="shell">
       <WorkspaceHeader />
+      <Unreached />
       <div className="flex-1 flex min-h-0">
         <WorkspaceRail />
         <main id="of-main" className={cx('relative flex-1 min-w-0', onSheet ? 'overflow-hidden' : 'overflow-y-auto')}>

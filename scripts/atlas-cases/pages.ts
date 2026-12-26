@@ -26,6 +26,8 @@ const at = async (page: Page, want: string) => {
   });
 };
 const point = (page: Page, id: string) => t(page, 'atlas-map').getByRole('button', { name: new RegExp(`^${SITES.find((s) => s.id === id)!.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) });
+/** A plant the search or a filter leaves out is drawn faint, and can still be pressed. */
+const faint = (page: Page, id: string) => point(page, id).evaluate((e) => (e as HTMLElement).dataset.dim !== undefined);
 const open = async (page: Page, where = '/') => {
   await page.goto(where);
   await t(page, 'atlas').waitFor();
@@ -79,7 +81,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       await page.waitForFunction((n) => document.querySelectorAll('[data-testid=find-result]').length === n, names.length);
       const got = await t(page, 'find-result').allInnerTexts();
       need(names.every((n) => got.some((g) => g.includes(n))), `${words} finds ${got.join(' / ')}`);
-      for (const s of SITES) need((await point(page, s.id).isDisabled()) !== names.includes(s.name), `${words}: ${s.name} is ${names.includes(s.name) ? 'faint' : 'lit'} on the map`);
+      for (const s of SITES) need((await faint(page, s.id)) !== names.includes(s.name), `${words}: ${s.name} is ${names.includes(s.name) ? 'faint' : 'lit'} on the map`);
       said.push(words);
     }
     // By the keyboard alone: down, Enter, and the search is spent.
@@ -95,7 +97,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await field.fill('zebra');
     await t(page, 'find-results').getByText(/No plant, place or feedstock/).waitFor();
     await t(page, 'find-results').getByRole('button', { name: 'Clear the search' }).click();
-    need((await field.inputValue()) === '' && !(await point(page, 'jewell').isDisabled()), 'the search was not cleared');
+    need((await field.inputValue()) === '' && !(await faint(page, 'jewell')), 'the search was not cleared');
     // Escape takes back the search first.
     await field.fill('corn');
     await page.keyboard.press('Escape');
@@ -313,19 +315,19 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const family = (f: string) => page.locator(`[data-testid=family-filter][data-family=${f}]`);
     await family('cellulosic').click();
     need((await t(page, 'filter-count').innerText()).includes('2 of 4'), `it says ${await t(page, 'filter-count').innerText()}`);
-    need((await point(page, 'jewell').isDisabled()) && !(await point(page, 'panipat').isDisabled()), 'the map shows another choice');
+    need((await faint(page, 'jewell')) && !(await faint(page, 'panipat')), 'the map shows another choice');
     await t(page, 'open-list').click();
     need((await t(page, 'site-list').getByTestId('site-row').count()) === 2, 'the list shows another choice');
     await page.keyboard.press('Escape');
     await t(page, 'filter-off').click();
-    need((await t(page, 'filter-count').count()) === 0 && !(await point(page, 'jewell').isDisabled()), 'Show all left some out');
+    need((await t(page, 'filter-count').count()) === 0 && !(await faint(page, 'jewell')), 'Show all left some out');
     // A search and a filter with nothing in common.
     await t(page, 'atlas-find').fill('rice straw');
     await page.locator('body').click({ position: { x: 640, y: 780 } });
     await family('molasses').click();
     await t(page, 'nothing-left').getByText(/No plant here matches rice straw in molasses ethanol/).waitFor();
     await t(page, 'nothing-left').getByRole('button', { name: /Show all/ }).click();
-    for (const s of SITES) need(!(await point(page, s.id).isDisabled()), `${s.name} is still left out`);
+    for (const s of SITES) need(!(await faint(page, s.id)), `${s.name} is still left out`);
     return '2 of 4 on the map and in the list; nothing in common is said and undone in one press';
   },
 
@@ -412,5 +414,64 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'find-result').first().click();
     await panel(page).getByRole('heading', { name: 'IndianOil Panipat 2G' }).waitFor();
     return 'the map, a source, a page, a comparison and the search with the service switched off, which the page says';
+  },
+
+  /** The network goes while a page is open, on the map and in a study, and comes back. */
+  async 'network-lost'(page) {
+    const made = await page.request.post('/api/projects', { data: { name: `Kept open ${Date.now().toString(36)}`, by: 'Ada Placeholder' } });
+    const { id } = (await made.json()) as { id: string };
+    await onMap(page);
+    await t(page, 'my-projects').waitFor();
+    await page.waitForLoadState('networkidle');
+    await page.context().setOffline(true);
+    await t(page, 'offline-note').waitFor();
+    await page.context().setOffline(false);
+    await t(page, 'offline-note').waitFor({ state: 'detached' });
+    await page.goto(`/#/p/${id}`);
+    await t(page, 'first-run').waitFor();
+    await page.waitForLoadState('networkidle');
+    await page.context().setOffline(true);
+    await t(page, 'service-away').waitFor();
+    need(await t(page, 'first-run').isVisible(), 'the page went away with the service');
+    await page.context().setOffline(false);
+    await t(page, 'service-away').waitFor({ state: 'detached' });
+    return 'the map and a study say that the service is out of reach as it goes, keep what they show, and stop saying it as it returns';
+  },
+
+  /** The ways back that stand on a page, and the two zoom buttons, each pressed. */
+  async 'ways-back'(page) {
+    await onMap(page);
+    const k = () => t(page, 'atlas-map').evaluate((e) => Number((e as HTMLElement).dataset.cam!.split(',')[2]));
+    const was = await k();
+    await t(page, 'zoom-in').click();
+    await page.waitForFunction((n) => Number(document.querySelector<HTMLElement>('[data-testid=atlas-map]')!.dataset.cam!.split(',')[2]) > n * 1.9, was);
+    const near = await k();
+    await t(page, 'zoom-out').click();
+    await page.waitForFunction((n) => Number(document.querySelector<HTMLElement>('[data-testid=atlas-map]')!.dataset.cam!.split(',')[2]) < n * 0.55, near);
+    await onMap(page, '/#/site/jewell');
+    await t(page, 'view-evidence').click();
+    await t(page, 'back-to-map').click();
+    await panel(page).waitFor();
+    await at(page, '#/site/jewell');
+    await page.getByRole('link', { name: 'Compare sites' }).click();
+    await t(page, 'choose-second').getByRole('button', { name: 'Stop comparing' }).click();
+    await at(page, '#/site/jewell');
+    const named = await page.title();
+    await t(page, 'my-projects').click();
+    await page.waitForFunction(() => document.title === 'Projects · openFerment');
+    need(/^\S.* · openFerment$/.test(named) && named !== 'Projects · openFerment', `the tab reads “${named}” on a plant`);
+    await t(page, 'rail-map').click();
+    await panel(page).waitFor();
+    await at(page, '#/site/jewell');
+    // Wheeled into empty country, the map names the nearest plant and goes there.
+    await onMap(page, '/#/');
+    await page.mouse.move(700, 560);
+    for (let i = 0; i < 16 && !(await t(page, 'show-nearest').count()); i++) {
+      await page.mouse.wheel(0, -120);
+      await page.waitForTimeout(260);
+    }
+    await t(page, 'show-nearest').click();
+    await t(page, 'show-nearest').waitFor({ state: 'detached' });
+    return 'closer and farther, back from the evidence, out of a comparison, back from the projects to the same plant, and out of empty country';
   },
 };

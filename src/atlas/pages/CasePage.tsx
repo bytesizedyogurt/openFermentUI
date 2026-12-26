@@ -216,7 +216,7 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
                 <p className="mt-1 text-[13px] leading-[19px] text-ink-soft">{p.uncertaintyWhy}</p>
                 {p.others.length > 0 && (
                   <details className="mt-2 text-[13px]">
-                    <summary className="inline-flex items-center min-h-9 cursor-pointer font-medium">
+                    <summary className="inline-flex items-center min-h-11 cursor-pointer font-medium">
                       {p.others.length === 1 ? 'Another published point' : `${p.others.length} other published points`}
                     </summary>
                     <ul className="space-y-2.5 pt-1">

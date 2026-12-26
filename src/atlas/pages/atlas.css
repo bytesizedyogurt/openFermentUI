@@ -633,6 +633,8 @@
   }
   .at-brand {
     height: 44px;
+    min-width: 44px;
+    justify-content: center;
   }
   .at-find {
     order: 3;
@@ -670,9 +672,10 @@
   }
   .at-name,
   .at-out {
+    position: relative;
     display: inline-block;
-    padding: 11px 0;
-    margin: -11px 0;
+    padding: 13px 0;
+    margin: -13px 0;
   }
   .at-top {
     right: 12px;

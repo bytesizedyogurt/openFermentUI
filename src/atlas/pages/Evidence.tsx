@@ -96,6 +96,7 @@ export function Evidence({ site, fact, says = true }: { site: ReferenceSite; fac
       ) : (
         lead && <p className="at-quote text-ink-soft">No words to quote: nobody has read this document. The figure came with the reference.</p>
       )}
+      {fact === 'position' && site.position.uncertaintyWhy && <p className="text-[13px] leading-[19px] text-ink-soft">{site.position.uncertaintyWhy}</p>}
       {e.datedBy && <p className="text-[13px] leading-[19px] text-ink-soft">{e.datedBy}</p>}
       <SourceLine source={source} locator={e.locator ?? undefined} />
       {!lead && lacks && (

@@ -51,6 +51,7 @@ import type { Plan } from './plan';
 import { LookButtons } from './scale/Door';
 import { useScale } from './scale/store';
 import { useSheet, type Lens, type Tool } from './state';
+import { tell } from './tell';
 
 export const LENSES: { id: Lens; label: string; icon: LucideIcon }[] = [
   { id: 'process', label: 'Process', icon: Workflow },
@@ -262,18 +263,19 @@ export function LoopList({ sheet }: { sheet: FlowsheetSheet }) {
 }
 
 /** The site a study refers to, where the sheet shows what a general model gave: the two stand apart, since no site has a
- *  verified model of its own. */
+ *  verified model of its own. Null where the study has none. */
 export function useGeneral(sheet: FlowsheetSheet | null): string | null {
   const place = useStore((x) => (x.stateSeen ? placeOf(x.contexts) : null));
   return sheet?.runId && place ? placeName(place) : null;
 }
 function General({ sheet }: { sheet: FlowsheetSheet }) {
   const site = useGeneral(sheet);
-  if (!site) return null;
-  const says = `A general model that describes no facility. This study refers to ${site}.`;
+  if (!sheet.runId) return null;
+  const says = `A general model that describes no facility.${site ? ` This study refers to ${site}.` : ''}`;
   return (
     <p className="text-[13px] leading-[19px] text-ink-soft truncate" title={says} data-testid="general-model">
-      <span className="text-ink font-medium">A general model that describes no facility.</span> This study refers to {site}.
+      <span className="text-ink font-medium">A general model that describes no facility.</span>
+      {site && ` This study refers to ${site}.`}
     </p>
   );
 }
@@ -331,7 +333,7 @@ export function ToolStrip({ tight, width }: { tight: boolean; width: number }) {
           >
             <t.icon size={16} aria-hidden />
             {!tight && t.label}
-            {t.id === 'probe' && width >= SLIM && (
+            {t.id === 'probe' && width >= STACKED && (
               <span className="of-key" aria-hidden>
                 P
               </span>
@@ -350,7 +352,7 @@ export function CameraCluster({ canvas, scale, tight, width }: { canvas: CanvasH
       <button type="button" className="of-tool !px-0" aria-label="Zoom out" title="Zoom out (−)" onClick={() => canvas?.zoom(1 / 1.25)}>
         <Minus size={15} aria-hidden />
       </button>
-      {width >= SLIM && (
+      {width >= STACKED && (
         <span className="font-num text-[12.5px] w-[42px] text-center" aria-live="off">
           {Math.round(scale * 100)}%
         </span>
@@ -363,9 +365,9 @@ export function CameraCluster({ canvas, scale, tight, width }: { canvas: CanvasH
         <Scan size={15} aria-hidden /> {!tight && 'Fit'}
       </button>
       <Rule />
-      <LookButtons tight={width < STACKED} />
+      <LookButtons tight={width < SLIM} />
       <Rule />
-      <button type="button" className="of-tool !px-0" aria-label="Back to the view before" title={s.past.length ? 'Back to the view before (B)' : 'This is the first view, so there is none to go back to'} aria-keyshortcuts="B" disabled={!s.past.length} onClick={s.back} data-testid="sheet-back">
+      <button type="button" className="of-tool !px-0" aria-label="Back to the view before" title={s.past.length ? 'Back to the view before (B)' : 'This is the first view, so there is none to go back to'} aria-keyshortcuts="B" aria-disabled={!s.past.length} onClick={() => (s.past.length ? s.back() : tell('This is the first view, so there is none to go back to.'))} data-testid="sheet-back">
         <Undo2 size={16} aria-hidden />
       </button>
     </div>

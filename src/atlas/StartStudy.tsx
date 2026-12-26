@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, Check, Crosshair, MapPin, Minus, Plus, Search, X } from 'lucide-react';
 import type { AtlasMapHandle, LatLon, MapPoint } from './contract';
 import { AtlasMap } from './AtlasMap';
-import { world } from './base';
+import { HELD, world } from './base';
 import { toEarth, toMap, underGlass } from './map/project';
 import { EDITION, SITES, find, howExact, plain, pointOf, siteOf } from './sites';
 import { askName } from '@/lib/askName';
@@ -45,6 +45,7 @@ interface Draft {
 }
 const drafts = new Map<string, Draft>();
 
+const UNHEARD = { lost: 'The service’s answer did not arrive', silent: 'The service stopped answering' };
 const tail = () => Math.random().toString(36).slice(2, 6).padEnd(4, '0');
 
 export function StartStudy(props: Props) {
@@ -149,7 +150,8 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   /** The answer to the last press was lost on its way, so what it asked for may stand. */
-  const [lost, setLost] = useState(false);
+  /** How the service's answer went missing, when it did: what was asked for may then have been done. */
+  const [lost, setLost] = useState<false | keyof typeof UNHEARD>(false);
   // Once the project stands, what is left goes into it.
   const [stands, setStands] = useState<{ id: string; name: string } | null>(given ?? draft.stands ?? null);
   const where = site?.position ?? place.at;
@@ -192,7 +194,7 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
       onClose();
     } catch (err) {
       setProblem(err instanceof Error ? err.message : String(err));
-      setLost(err instanceof ServiceDown && err.kind === 'lost');
+      setLost(err instanceof ServiceDown && err.kind !== 'error' ? err.kind : false);
     } finally {
       going.current = false;
       setBusy(false);
@@ -200,13 +202,13 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
   };
   const again = moves ? 'Move it here' : 'Try again';
   const said = halfway
-    ? `The project ${stands!.name} was made. ${lost ? 'The answer about its place did not arrive, so the place may have been kept. Finish it goes on with the same one.' : `Its place was not kept: ${problem}`}`
+    ? `The project ${stands!.name} was made. ${lost ? `${UNHEARD[lost]}, so its place may have been kept. Finish it goes on with the same one.` : `Its place was not kept: ${problem}`}`
     : given
       ? lost
-        ? `The service’s answer did not arrive, so the place may have been kept. ${again} goes on with the same one.`
+        ? `${UNHEARD[lost]}, so the place may have been kept. ${again} goes on with the same one.`
         : problem
       : lost
-        ? 'The service’s answer did not arrive, so the study may have been made. Try again goes on with the same one.'
+        ? `${UNHEARD[lost]}, so the study may have been made. Try again goes on with the same one.`
         : `Nothing was made. ${problem}`;
   const preview = siteRecord({ recordId: 'x', ground, note: '' }, 'you', '');
   return (
@@ -226,7 +228,7 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
         {!given && (
           <label className="block">
             <span className="block text-[13px] leading-[18px] font-semibold">Name of the study</span>
-            <input className="input w-full mt-1 !min-h-[44px] !text-[14.5px]" data-first={site ? '' : undefined} value={name} maxLength={120} disabled={halfway || busy || lost} aria-invalid={!name.trim()} onChange={(e) => (setName(e.target.value), keep({ name: e.target.value }))} data-testid="study-name" />
+            <input className="input w-full mt-1 !min-h-[44px] !text-[14.5px]" data-first={site ? '' : undefined} value={name} maxLength={120} disabled={halfway || busy || !!lost} aria-invalid={!name.trim()} onChange={(e) => (setName(e.target.value), keep({ name: e.target.value }))} data-testid="study-name" />
           </label>
         )}
         {!site && (
@@ -239,7 +241,7 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
           <span className="block text-[13px] leading-[18px] font-semibold">
             Notes <span className="font-normal text-ink-soft">(optional)</span>
           </span>
-          <textarea className="input w-full mt-1 min-h-[60px] !text-[14px]" data-first={site && given ? '' : undefined} value={notes} maxLength={2000} disabled={halfway || busy || lost} onChange={(e) => (setNotes(e.target.value), keep({ notes: e.target.value }))} placeholder="What you want to find out" data-testid="study-notes" />
+          <textarea className="input w-full mt-1 min-h-[60px] !text-[14px]" data-first={site && given ? '' : undefined} value={notes} maxLength={2000} disabled={halfway || busy || !!lost} onChange={(e) => (setNotes(e.target.value), keep({ notes: e.target.value }))} placeholder="What you want to find out" data-testid="study-notes" />
         </label>}
         <section className="rounded-lg border border-line p-3.5 text-[13.5px] leading-[20px]" aria-label={moves ? 'What this changes' : 'What this makes'} data-testid="study-preview">
           <h3 className="of-label">{moves ? 'What this changes' : 'What this makes'}</h3>
@@ -347,10 +349,21 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
   const map = useRef<AtlasMapHandle>(null);
   useEffect(() => {
     let gone = false;
-    world().then(
-      (m) => !gone && setWords((m.default as { words: Word[] }).words),
-      () => {},
-    );
+    // The world's names first, then those of the ground held closer, each name at its place once.
+    const read = [world(), ...HELD.map((h) => h.load())].map((asked) => asked.then((m) => (m.default as { words?: Word[] }).words ?? [], (): Word[] => []));
+    void Promise.all(read).then((all) => {
+      if (gone) return;
+      const [far, ...near] = all;
+      const known = new Map<string, Word[]>();
+      const fresh = (w: Word) => {
+        const name = plain(w[1]);
+        const same = known.get(name) ?? [];
+        if (!name || same.some((x) => Math.hypot(x[2] - w[2], x[3] - w[3]) < 0.4)) return false;
+        known.set(name, [...same, w]);
+        return true;
+      };
+      setWords([...far, ...near.flat().filter((w) => w[0] === 'town')].filter(fresh));
+    });
     return () => {
       gone = true;
     };
@@ -358,7 +371,7 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
 
   // A study being moved is in sight from the start.
   useEffect(() => {
-    if (moving) map.current?.frame('chosen', { glide: false });
+    if (moving) map.current?.frame(picked?.site?.id ?? 'chosen', { glide: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -370,7 +383,7 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
       ? []
       : [
           ...find(asked).map(({ site: s }) => ({ key: s.id, name: s.name, says: `Reference site, ${s.place}`, site: s.id, k: NEAR, latitude: s.position.latitude, longitude: s.position.longitude })),
-          ...words.filter((w) => plain(w[1]).startsWith(q)).slice(0, 7).map((w) => ({ key: `${w[0]}${w[1]}${w[2]}`, name: w[1], says: KIND[w[0]] ?? 'Place', k: CLOSE[w[0]] ?? NEAR, longitude: w[2], latitude: w[3] })),
+          ...words.filter((w) => plain(w[1]).startsWith(q)).slice(0, 7).map((w) => ({ key: `${w[0]}${w[1]}${w[2]}`, name: w[1], says: `${KIND[w[0]] ?? 'City or town'}, ${positionWords({ latitude: w[3], longitude: w[2] })}`, k: CLOSE[w[0]] ?? NEAR, longitude: w[2], latitude: w[3] })),
         ].slice(0, 8);
   const at = picked?.at ?? null;
   const site = picked?.site ? siteOf(picked.site.id) : null;
@@ -465,7 +478,7 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
                   </button>
                 </li>
               ))}
-              {!hits.length && <li className="px-2.5 py-2 text-[13px] leading-[19px] text-ink-soft">{q.length < 2 ? 'Go on typing.' : 'No place of that name is on this map. Press the map, or type a latitude and a longitude.'}</li>}
+              {!hits.length && <li className="px-2.5 py-2 text-[13px] leading-[19px] text-ink-soft">{q.length < 2 ? 'Go on typing.' : /^[\s\d.,;°−+-]+$/.test(asked) ? 'A latitude runs from −90 to 90 and a longitude from −180 to 180. Type the latitude first.' : 'No place of that name is on this map. Press the map, or type a latitude and a longitude.'}</li>}
             </ul>
           )}
         </div>

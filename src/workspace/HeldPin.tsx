@@ -15,6 +15,7 @@ import { titleOfId } from './runNames';
 import { RULER } from './scale/Ruler';
 import { useScale } from './scale/store';
 import { scopeKey, useSheet, type SheetState } from './state';
+import { tell } from './tell';
 
 /** The card's width. */
 export const WIDTH = 344;
@@ -116,7 +117,7 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
           <span className="font-num text-ink">{runWords(held.runId)}</span>, {title}
         </p>
         <div className="flex items-center gap-0.5 mt-0.5 -ml-2">
-          <Do icon={<CornerUpLeft size={13} aria-hidden />} run={() => void giveBack()} off={moved ? null : 'You are where it was read'} says="Back to where it was read: the same view, lens and selection" id="held-return">
+          <Do icon={<CornerUpLeft size={13} aria-hidden />} run={() => void giveBack()} off={moved ? null : 'You are where it was read'} says="Back to where it was read: the same view, colours and selection" id="held-return">
             Return
           </Do>
           <Do icon={<MessageSquareText size={13} aria-hidden />} run={() => askHere(!mine)} says="Ask Postdoc about this" id="held-ask">
@@ -278,7 +279,7 @@ function Do({ icon, run, says, off, lit, id, children }: { icon: ReactNode; run:
       className={cx('inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-[12.5px] font-medium', off ? 'text-ink-soft cursor-default' : 'hover:bg-ink/[0.07]', lit && 'text-violet')}
       aria-disabled={!!off}
       title={off ?? says}
-      onClick={off ? undefined : run}
+      onClick={off ? () => tell(off) : run}
       data-testid={id}
     >
       {icon}

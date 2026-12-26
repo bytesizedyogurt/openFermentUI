@@ -441,7 +441,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
   const ways = (
     <>
       <Paths ladder={ladder} path={s.path} tight={tight} choose={s.setPath} />
-      <Detail auto={s.auto} set={s.setAuto} />
+      <Detail auto={s.auto} set={s.setAuto} named={!slim} />
     </>
   );
 
@@ -512,14 +512,14 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
                   No length is recorded between <span className="whitespace-nowrap">{lengthWords(gap.from, 4)}</span> and <span className="whitespace-nowrap">{lengthWords(gap.to, 4)}</span>.
                 </p>
                 <button type="button" className="btn btn-sm mt-2" onClick={gap.way > 0 ? s.closer : s.wider}>
-                  Go to {((gap.way > 0 ? near : wide)!).label}
+                  Go to {goes((gap.way > 0 ? near : wide)!)}
                 </button>
               </div>
             )}
           </div>
 
           {metric && s.auto && near && <Out f={nearOf(stop, { x: shown.cam.cx, y: shown.cam.cy }) ?? focusOf(stop)} at={place} clear={clear} next={near} small={s.cam.span < homeOf(stop, s.glass).span * 0.7} ends={end?.why === 'away'} go={s.closer} />}
-          <Title stop={stop} span={metric && shown.span ? broad(shown.span) : null} zoom={shown.flat.zoom} plant={plantName(sheet.title)} of={of} slim={slim} width={w - (slim ? 30 : tight ? 236 : 424)} foot={w - (slim ? 30 : 190)}>
+          <Title stop={stop} span={metric && shown.span ? broad(shown.span) : null} zoom={shown.flat.zoom} plant={plantName(sheet.title)} of={of} slim={slim} width={w - (slim ? 30 : tight ? 344 : 424)} foot={w - (slim ? 30 : 190)}>
             {slim && <div className={cx('mt-1.5 -mx-1 flex gap-1.5', thin ? 'flex-col items-start' : 'items-center')}>{ways}</div>}
           </Title>
           {!slim && <div className="absolute top-3.5 right-4 z-[3] flex flex-col items-end gap-1.5">{ways}</div>}
@@ -624,7 +624,7 @@ function EndHere({ end, stop, facing, at, go }: { end: End; stop: ScaleStop; fac
       </span>
       {next && !choose && why !== 'away' && (
         <button type="button" className="btn btn-sm" onClick={go} onPointerDown={(e) => e.stopPropagation()}>
-          Go to {next.label}
+          <span className="truncate">Go to {goes(next)}</span>
         </button>
       )}
       {choose && facing && (
@@ -655,6 +655,9 @@ function Out({ f, at, clear, next, small, ends, go }: { f: { x: number; y: numbe
 }
 
 /** Where this view comes from, what it is, whose record it is, and how much of it is in sight. */
+/** Where a press goes, by a name short enough for its button. */
+const goes = (s: ScaleStop) => (s.direction === 'here' ? plantName(s.label) : s.label);
+
 function Title({ stop, of, span, zoom, plant, slim, width, foot, children }: { stop: ScaleStop; of: string | null; span: number | null; zoom: number; plant: string; slim: boolean; width: number; foot: number; children?: ReactNode }) {
   const ladder = useScale((s) => s.ladder)!;
   const go = useScale((s) => s.to);
@@ -662,9 +665,10 @@ function Title({ stop, of, span, zoom, plant, slim, width, foot, children }: { s
   const landed = useScale((s) => s.landed);
   // The run stands by the name of what it is a record of: the thing drawn, or the plant a general view was opened from.
   const runId = useSheet((s) => s.sheet?.runId);
+  const side = useSheet((s) => (s.compare && s.compare.base.recordId !== s.compare.other.recordId ? (s.sheet?.recordId === s.compare.base.recordId ? 'Baseline, ' : 'Alternative, ') : ''));
   const run = runId && (
     <span className="font-num text-[12px] leading-[16px] font-normal tracking-normal text-ink-soft whitespace-nowrap shrink-0" data-testid="scale-run">
-      {runWords(runId)}
+      {side}{side ? runWords(runId).replace(/^R/, 'r') : runWords(runId)}
     </span>
   );
   const ours = stop.standing === 'record';
@@ -757,7 +761,7 @@ function Source({ stop }: { stop: ScaleStop }) {
 }
 
 /** Whether the views hand over by themselves as the glass grows and shrinks, or this one is held. */
-function Detail({ auto, set }: { auto: boolean; set: (auto: boolean) => void }) {
+function Detail({ auto, set, named }: { auto: boolean; set: (auto: boolean) => void; /** Whether there is room for its name beside its two choices. */ named: boolean }) {
   return (
     <div className="of-float p-[2px] inline-flex items-center" role="radiogroup" aria-label="Detail" onKeyDown={(e) => {
       if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
@@ -766,9 +770,11 @@ function Detail({ auto, set }: { auto: boolean; set: (auto: boolean) => void }) 
       const all = e.currentTarget.querySelectorAll<HTMLButtonElement>('[role=radio]');
       all[auto ? 1 : 0]?.focus();
     }}>
-      <span className="text-[12px] text-ink-soft pl-2 pr-1.5" aria-hidden>
-        Detail
-      </span>
+      {named && (
+        <span className="text-[12px] text-ink-soft pl-2 pr-1.5" aria-hidden>
+          Detail
+        </span>
+      )}
       {([true, false] as const).map((a) => (
         <button
           key={String(a)}

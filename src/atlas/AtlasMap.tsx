@@ -225,7 +225,6 @@ export function AtlasMap(props: AtlasMapProps) {
           data-family={p.family}
           data-held={p.id === selected ? 'selected' : p.id === other ? 'other' : undefined}
           data-dim={p.dim ? '' : undefined}
-          disabled={p.dim}
           aria-pressed={p.id === selected}
           aria-label={`${p.name}, ${p.tag}, ${FAMILY[p.family]}, ${accuracy(p)}`}
           onClick={() => onSelect(p.id)}

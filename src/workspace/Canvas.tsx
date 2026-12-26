@@ -7,7 +7,7 @@ import { cx } from '@/components/ui';
 import { useStore } from '@/store';
 import { begins, Fingers, listen } from '@/lib/gesture';
 import { traced } from '@/lib/gestureTrace';
-import { clampK, MAX_K, tooFar, type Insets } from './camera';
+import { clampK, freeBox, MAX_K, tooFar, type Insets } from './camera';
 import { AreaNode, Brackets, CalloutMark, CardMark, EndNode, Pipe, UnitNode, type Ports } from './Drawing';
 import { EquipmentDefs } from './Equipment';
 import { showValue, words } from './format';
@@ -269,6 +269,23 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
       el.toggleAttribute('data-cut', !!title && r.left < title.right + edge && r.right > title.left - edge && r.top < title.bottom + edge);
     });
   }, [resting, laid, free]);
+
+  /** The drawing has gone past every unit, area and pipe, so the glass holds the paper alone. */
+  const gone = useCallback(() => {
+    const g = freeBox(size, free);
+    const c = cam.current;
+    if (g.w <= 0 || g.h <= 0) return false;
+    const [x0, y0, x1, y1] = [(g.x - c.x) / c.k, (g.y - c.y) / c.k, (g.x + g.w - c.x) / c.k, (g.y + g.h - c.y) / c.k];
+    const meets = (ax: number, ay: number, bx: number, by: number) => Math.min(ax, bx) < x1 && Math.max(ax, bx) > x0 && Math.min(ay, by) < y1 && Math.max(ay, by) > y0;
+    return !plan.nodes.some((n) => meets(n.box.x, n.box.y, n.box.x + n.box.w, n.box.y + n.box.h)) && !plan.pipes.some((p) => p.points.some((q, i) => i > 0 && meets(p.points[i - 1].x - 1, p.points[i - 1].y - 1, q.x + 1, q.y + 1)));
+  }, [plan, cam, size, free]);
+  const [bare, setBare] = useState(false);
+  useEffect(() => {
+    if (!gone()) return setBare(false);
+    // It is said once the drawing has lain so for a moment, since a drawing on its way passes such places.
+    const wait = setTimeout(() => setBare(gone()), 400);
+    return () => clearTimeout(wait);
+  }, [gone, resting]);
 
   const ports = useMemo(() => {
     const out = new Map<string, Ports>(plan.nodes.filter((n) => n.kind === 'unit').map((n) => [n.id, { left: [], right: [] }]));
@@ -838,6 +855,14 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
         {heard}
       </p>
       {tip && !drag.current && !plainUnit && <HoverCard at={tip} sheet={sheet} plan={plan} view={view} basis={st.basis} units={st.units} size={size} toGlass={toGlass} />}
+      {ready && bare && (
+        <div className="absolute z-[4] of-float px-3.5 py-2.5 text-[13px] leading-[18px] flex items-center gap-3 -translate-x-1/2 -translate-y-1/2" style={{ left: free.left + (size.w - free.left - free.right) / 2, top: free.top + (size.h - free.top - free.bottom) / 2 }} role="status" data-testid="sheet-bare">
+          Nothing is drawn here.
+          <button type="button" className="btn btn-sm" onPointerDown={(e) => e.stopPropagation()} onClick={() => (useSheet.getState().remember(), glide(fitNow()))}>
+            Fit the drawing
+          </button>
+        </div>
+      )}
       {ready && mapBox(plan, resting, size, free) && <OverviewMap plan={plan} cam={resting} size={size} free={free} onMove={(c) => apply(c)} onStart={() => useSheet.getState().remember()} />}
     </div>
   );

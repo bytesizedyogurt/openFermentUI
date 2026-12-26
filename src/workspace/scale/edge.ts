@@ -79,7 +79,9 @@ function past(by: number, at: At): Past | null {
   const inside = (l: ScaleLadder) => {
     const paths = l.paths.filter((x) => x.key !== 'site' && x.key !== 'calculation' && l.stops.some((q) => q.path === x.key && q.direction === 'in'));
     const name = l.focus?.label ?? p.id;
-    return { label: paths.length ? `Inside ${name}` : '', others: paths.slice(1).map((x) => ({ label: x.label, go: () => void open({ ref, path: x.key }) })) };
+    // A unit whose design the record leaves out is entered by its largest stream, which the words name.
+    const first = p.kind === 'unit' && paths[0]?.key === 'contents' ? l.stops.find((q) => q.path === 'contents' && q.direction === 'in') : null;
+    return { label: first ? `${first.label}, a stream at ${name}` : paths.length ? `Inside ${name}` : '', others: paths.slice(1).map((x) => ({ label: x.label, go: () => void open({ ref, path: x.key }) })) };
   };
   return { way: 1, key: ref, label: null, end: at.most, read: () => peek(ref)?.then(inside) ?? null, go: () => void open({ ref, way: 'in' }) };
 }
@@ -142,7 +144,8 @@ export function pastTheEnd(by: number, at: At, turn: Turn): number {
   const over = by / to;
   const done = pressure.add(next.key, Math.log(over), turn);
   useEdge.setState({ edge: { ...edge, near: pressure.near } });
-  if (!done || edge.next === null) return to * Math.pow(over, GIVE);
+  // Outward the give has a floor, so one trip after another finds the drawing where the first one did.
+  if (!done || edge.next === null) return by < 1 ? Math.max(to * Math.pow(over, GIVE), Math.min(1, (next.end * 0.9) / at.k)) : to * Math.pow(over, GIVE);
   through(next);
   return 1;
 }

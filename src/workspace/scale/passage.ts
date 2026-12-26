@@ -54,6 +54,8 @@ export function leaves(glass: Element | null, to: () => Box | null | undefined) 
   over.className = 'sc-leaves sc-glass';
   over.setAttribute('aria-hidden', 'true');
   Object.assign(over.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, transformOrigin: `${from.x + from.w / 2 - r.left}px ${from.y + from.h / 2 - r.top}px` });
+  // Until the page that takes its place is laid out, nothing half made shows through.
+  over.style.background = getComputedStyle(glass!.closest('[data-testid=scale-stage]') ?? glass!).backgroundColor;
   const still = svg.cloneNode(true) as Element;
   still.querySelectorAll('[data-testid],[role],[tabindex]').forEach((e) => ['data-testid', 'role', 'tabindex'].forEach((a) => e.removeAttribute(a)));
   still.removeAttribute('data-testid');
@@ -65,6 +67,7 @@ export function leaves(glass: Element | null, to: () => Box | null | undefined) 
   const go = () => {
     const at = to();
     if (at === undefined && waits--) return void requestAnimationFrame(go);
+    over.style.background = 'none';
     const s = at ? Math.max(0.02, Math.min(12, Math.min(at.w / from.w, at.h / from.h))) : 0.7;
     const [dx, dy] = at ? [at.x + at.w / 2 - from.x - from.w / 2, at.y + at.h / 2 - from.y - from.h / 2] : [0, 0];
     const run = over.animate([{ transform: 'none', opacity: 1 }, { opacity: 0.75, offset: 0.45 }, { transform: `translate(${dx}px, ${dy}px) scale(${s})`, opacity: 0 }], { duration: LASTS, easing: 'cubic-bezier(.3,0,.2,1)' });
@@ -75,8 +78,9 @@ export function leaves(glass: Element | null, to: () => Box | null | undefined) 
 
 // ── between the plant and its point on the map ───────────────────────
 const MAP = '[data-testid=atlas-map]';
-/** The mark of the place in hand, once the map stands and has set it. */
+/** The mark of the place in hand, once the map stands with its land drawn and has set it. */
 const pointInHand = (): Box | undefined => {
+  if (!document.querySelector(`${MAP}[data-ground]`)) return undefined;
   const mark = document.querySelector<HTMLElement>(`${MAP} [data-testid=map-point][data-held=selected] svg`);
   const b = mark && boxOf(mark.getBoundingClientRect());
   return b && b.w > 1 ? b : undefined;
@@ -85,7 +89,7 @@ const pointInHand = (): Box | undefined => {
 export function leavesForMap() {
   if (typeof document === 'undefined') return;
   const placed = !!placeOf(useStore.getState().contexts);
-  leaves(document.querySelector('[data-testid=scale-glass]'), () => (placed ? pointInHand() : document.querySelector(MAP) ? null : undefined));
+  leaves(document.querySelector('[data-testid=scale-glass]'), () => (placed ? pointInHand() : document.querySelector(`${MAP}[data-ground]`) ? null : undefined));
 }
 /** The map opens at the point in hand and gives the glass to the plant that stands there, drawn under it already. */
 export function leavesMap() {

@@ -24,7 +24,8 @@
 //              are sent.
 //   Ephemeral  open panels, density, theme, sim speed — must NOT survive. A
 //              theme that follows you across sessions is a preference; a
-//              collapsed panel that does is a bug.
+//              collapsed panel that does is a bug. Less motion is kept
+//              (keptCalm below), since a person needs it every time.
 //
 // IndexedDB rather than localStorage: it is asynchronous, so a large
 // deposition never blocks the step the operator is standing at, and it is not
@@ -792,6 +793,27 @@ export async function clearDurable(): Promise<void> {
     tx.objectStore(STORE).clear();
   } catch {
     /* nothing to do — the caller cannot act on this either */
+  }
+}
+
+// ── Less motion ──────────────────────────────────────────────────────────
+//
+// The one setting of the look that a browser keeps: a person who needs the
+// screen still needs it still on the next visit too. A failure reads as off.
+const CALM_KEY = 'openferment.calm';
+export function keptCalm(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(CALM_KEY) === 'yes';
+  } catch {
+    return false;
+  }
+}
+export function keepCalm(on: boolean): void {
+  try {
+    if (on) localStorage.setItem(CALM_KEY, 'yes');
+    else localStorage.removeItem(CALM_KEY);
+  } catch {
+    /* the setting then lasts as long as this page */
   }
 }
 

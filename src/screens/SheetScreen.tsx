@@ -14,7 +14,7 @@ import { libraryShelf } from '@/lib/studies';
 import { parseRef, targetOf } from '@/lib/sheet';
 import { askAbout } from '@/workspace/bits';
 import { Canvas, type CanvasHandle, type Insets } from '@/workspace/Canvas';
-import { AskEntry, CameraCluster, EdgeTabs, FootBar, LENSES, Legend, StatusBar, TitleBar, ToolStrip, titleRoom, useGeneral } from '@/workspace/Chrome';
+import { AskEntry, CameraCluster, EdgeTabs, FootBar, LENSES, Legend, StatusBar, TitleBar, ToolStrip, titleRoom } from '@/workspace/Chrome';
 import { ComparePanel } from '@/workspace/ComparePanel';
 import { DraftLine } from '@/workspace/DraftLine';
 import { DraftReview } from '@/workspace/DraftReview';
@@ -36,14 +36,9 @@ import { StopPanel } from '@/workspace/scale/StopPanel';
 import { useScale } from '@/workspace/scale/store';
 import { useShape } from '@/workspace/shape';
 import { changedInputs, draftOf, exists, useSheet } from '@/workspace/state';
+import { tell } from '@/workspace/tell';
 
 const NO_CHANGES: never[] = [];
-
-/** Why a key did nothing, said once for as long as the words stand. */
-const tell = (text: string) => {
-  const { toasts, toast } = useStore.getState();
-  if (!toasts.some((t) => t.text === text)) toast({ kind: 'info', text });
-};
 
 /** The side panel's width beside the drawing, and the strip its closed tabs keep at the edge. */
 const SIDE = 384;
@@ -136,8 +131,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   // In a low window an open one would reach the side panel's tabs.
   const folded = width < (s.scope.loop ? 1240 : 940) || under > 0 || (size.h > 0 && size.h < 640);
   const title = { room: width, inside: !!(s.scope.area || s.scope.loop), covered: over };
-  const general = useGeneral(sheet);
-  const top = titleRoom(title, !sheet ? 0 : Number(!sheet.runnable || (!s.compare && !!draft?.changes.length && (!s.sideOpen || s.reviewing))) + Number(!!general));
+  const top = titleRoom(title, !sheet ? 0 : Number(!sheet.runnable || (!s.compare && !!draft?.changes.length && (!s.sideOpen || s.reviewing))) + Number(!!sheet?.runId));
   const free: Insets = useMemo(() => ({ top, right, bottom, left }), [top, right, bottom, left]);
   // In a narrow window a drawer lies over the title and the controls, and what is selected still moves out from under it.
   const bare: Insets = useMemo(() => ({ top, right, bottom, left: leftOpen && stageW > 340 + 180 ? 340 : left }), [top, right, bottom, left, leftOpen, stageW]);
@@ -488,7 +482,7 @@ function Start({ project }: { project: string }) {
     some
       ? { icon: FlaskConical, to: '/proforma/studies', title: 'Run a plant', words: 'Choose a model plant, run it, and its drawing opens here.' }
       : { icon: FlaskConical, to: '/proforma/studies', title: 'Choose another plant', words: 'Every plant of the installed package, in the configurations it built in.' },
-    { icon: FileUp, to: '/flowsheets', title: 'Import a flowsheet file', words: 'An SFF file opens as a drawing you can read and trace.' },
+    { icon: FileUp, to: '/flowsheets', title: 'Import a flowsheet file', words: 'A flowsheet file opens as a drawing you can read and trace.' },
     { icon: BookOpen, to: '/intake', title: 'Start from papers', words: 'Collect documents and keep the values they report.' },
   ];
   return (

@@ -16,7 +16,7 @@ import { num } from '../format';
 import { begins, mayOpen, opened, type Turn } from '@/lib/gesture';
 import { traced } from '@/lib/gestureTrace';
 import { navigate } from '@/router';
-import { beside, boundsFor, crossed, edgeSpan, handRoute, hasPath, inwardPath, landing, lengthWords, MAP, nearestTo, pressed, routeOf, SCHEMATIC_IN, SCHEMATIC_OUT, whyNot } from './ladder';
+import { beside, boundsFor, crossed, edgeSpan, handRoute, hasPath, inwardPath, landing, lengthWords, MAP, metresOf, nearestTo, pressed, routeOf, SCHEMATIC_IN, SCHEMATIC_OUT, whyNot } from './ladder';
 import { leavesForMap, leavingFor } from './passage';
 import { withSite } from './outward/site';
 import { TALLEST, tallestOf } from './outward/tallest';
@@ -167,8 +167,9 @@ export function crossingOf(stop: ScaleStop, picked: string | null): { ref: strin
 export const stopOf = (s: Pick<ScaleState, 'ladder' | 'stop'>): ScaleStop | null => s.ladder?.stops.find((x) => x.id === s.stop) ?? null;
 
 /** What the stage's own panel can move on the sheet beneath it, put back as it was. The rest of the sheet's state only
- *  moves when a person goes to the sheet, and then the stage has already stepped aside. */
-const KEPT = ['cams', 'side', 'sideOpen', 'basis', 'tool', 'region', 'editing', 'walk', 'trail', 'past'] as const;
+ *  moves when a person goes to the sheet, and then the stage has already stepped aside. The drawing lies still beneath
+ *  it, so its camera is the one of its own last rest. */
+const KEPT = ['side', 'sideOpen', 'basis', 'tool', 'region', 'editing', 'walk', 'trail', 'past'] as const;
 type Left = Pick<SheetState, (typeof KEPT)[number] | 'sheet'>;
 let left: Left | null = null;
 const leaveSheet = (s: SheetState): Left => {
@@ -227,7 +228,8 @@ export function endOf(s: Pick<ScaleState, 'ladder' | 'path' | 'stop' | 'cam' | '
   }
   const { least, most } = boundsFor(hands, stop.id, true);
   const near = beside(hands, stop.id, 1);
-  const hidden = !!near && !inSight(stop, near, s.cam, s.glass) && s.cam.span <= edgeSpan(hands, stop.id, 1)! * 1.01;
+  // A view that is out of sight never takes over, so the end is said as the drawing empties, well before its own width.
+  const hidden = !!near && !inSight(stop, near, s.cam, s.glass) && s.cam.span <= Math.max(edgeSpan(hands, stop.id, 1)! * 1.01, Math.min(metresOf(stop)! / 1.2, edgeSpan(hands, stop.id, 1)! * 8));
   return at(1, near ? hidden : s.cam.span <= least * 1.01) ?? at(-1, !beside(hands, stop.id, -1) && s.cam.span >= most * 0.99);
 }
 /** How far a schematic goes where nothing takes over from it: a stream's areas give up their smallest names, a page of
@@ -243,11 +245,16 @@ const FLAT_LEAST = 0.6;
 const say = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** The map with this project's own place on it. The sheet is given back first, so the way home from the map comes to it as
- *  it was. */
+ *  it was, in the moment the address changes, so it is never drawn in between. */
 export const openMap = () => {
   const s = useScale.getState();
-  if (s.stop) s.close('map');
-  else s.callOff();
+  if (!s.stop) {
+    s.callOff();
+    navigate('/map');
+    return;
+  }
+  leavesForMap();
+  window.addEventListener('hashchange', () => useScale.getState().close('map'), { once: true });
   navigate('/map');
 };
 
@@ -310,6 +317,8 @@ export const useScale = create<ScaleState>((set, get) => {
       const mine = (turn += 1);
       const entering = get().stop === null;
       // A running or answered comparison and an open question stay as they are underneath.
+      const loop = entering && opts.way === 'in' && opts.ref === undefined && !homeWords(sh).ref ? sh.scope.loop : null;
+      if (loop) opts = { ref: `loop:${loop}`, path: 'calculation' };
       const focus = opts.ref !== undefined ? opts.ref : entering ? homeWords(sh).ref : get().focus;
       set({ loading: true, coming: focus && named(sheet, focus), problem: null, project });
       let ladder: ScaleLadder;
@@ -426,8 +435,7 @@ export const useScale = create<ScaleState>((set, get) => {
       if (get().stop === null) return;
       const was = left;
       left = null;
-      if (to === 'map') leavesForMap();
-      else leavingFor(get().ladder?.focus?.ref ?? null, stopOf(get())?.direction === 'out');
+      if (to !== 'map') leavingFor(get().ladder?.focus?.ref ?? null, stopOf(get())?.direction === 'out');
       set({ ...EMPTY, ...putAway(get()), move: moved('jump') });
       const s = useSheet.getState();
       if (!was || was.sheet !== s.sheet) return;

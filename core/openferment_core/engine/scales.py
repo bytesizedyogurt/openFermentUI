@@ -637,12 +637,14 @@ def _contents(out: _Ladder, key: str, component: str | None, uid: str | None, wh
              else f"The file states the shares of each phase of {name} and no phase's flow, so its shares of the whole stream are open." if s.by_phase
              else f"The file leaves out shares of {name}, so its composition adds up to no whole." if s.composition else f"The file states no composition for {name}.")
     words += f" {why}" if why else ""
+    flows = any(v.value is not None for x in read.sheet.streams if x.key == key for v in x.values if v.ref.endswith(("massFlow", "molarFlow", "volumetricFlow")))
     out.add(id="stream", path="contents", label=name, direction="in", view="stream", ref=f"stream:{key}", parent="sheet",
             facts=[ScaleFact(label=v.label, value=said(v.value, v.unit), ref=v.ref) for x in read.sheet.streams if x.key == key for v in x.values if v.value is not None],
-            words=words + " The record gives a stream a flow and a state and no diameter, so this view has no length.",
+            words=words + (" The record gives a stream a flow and a state and no diameter, so this view has no length." if flows
+                           else " The file states no flow and no diameter for it, so this view has no length."),
             data=StreamData(ref=f"stream:{key}", label=name, basis=s.basis, floor=FLOOR, parts=parts, rest=rest, restShare=rest_share, chosen=chosen,  # type: ignore[arg-type]
                             others=[StreamOther(ref=f"stream:{k}", label=_named(read.streams[k]), direction=d) for k, d in near]))  # type: ignore[arg-type]
-    out.skip("contents", "Pipe", f"The record holds no pipe schedule: {name} has a flow and a state, and no diameter.")
+    out.skip("contents", "Pipe", f"The record holds no pipe schedule: {name} has {'a flow and a state, and no diameter' if flows else 'no stated flow and no diameter'}.")
     if chosen is None:
         out.skip("contents", "Constituents", f"The file states no phase's flow for {name}, so no constituent has a share of the whole stream." if s.by_phase else f"The file states no composition for {name}.")
         return
@@ -790,7 +792,8 @@ def _inward(out: _Ladder, at: Resolved | None) -> None:
         if drain:
             why = f"It is what {unit} drains from the water that comes back to it."
         elif through is not None:
-            why = f"It is the largest stream {'leaving' if through in read.units[unit].outs else 'entering'} {unit}."
+            way, same = ("leaving", read.units[unit].outs) if through in read.units[unit].outs else ("entering", read.units[unit].ins)
+            why = f"It is the {'one' if len(same) == 1 else 'largest'} stream {way} {unit}."
     if through is not None:
         _contents(out, through, component, unit, why)
     else:

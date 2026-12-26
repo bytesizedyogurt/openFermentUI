@@ -22,7 +22,8 @@
  * open inside it.
  *
  * The map comes before all of them (ADR-021): the bare address, a site, its case and a pair draw it with no rail, name
- * or dialog, a project's own map stands at its address, and Resume opens the project this browser had open.
+ * or dialog, and no way on until a project has been opened in this browser; a project's own map stands at its address,
+ * and Resume then opens that project.
  *
  *   pnpm build && pnpm smoke
  */
@@ -209,9 +210,9 @@ async function main(): Promise<number> {
             // Opened by the address, the project is the one this browser goes on with.
             await page.waitForFunction((p) => Object.values(localStorage).some((v) => v.includes(p)), project, { timeout: 8000 });
           } else {
-            // The one project the service holds is the one to go on with.
-            const words = (await page.getByTestId('resume').innerText({ timeout: 8000 }).catch(() => '')).trim();
-            if (words !== `Resume ${PROJECT.name}`) problems.push(`the way on says ${JSON.stringify(words)}`);
+            // Nobody has opened a project in this browser, so there is none to go on with.
+            await page.getByTestId('my-projects').waitFor({ timeout: 8000 });
+            if (await page.getByTestId('resume').count()) problems.push('it offers to resume a project nobody opened here');
             const stays = await page.evaluate(() => window.location.hash || '#/');
             if (stays !== `#${at}`) problems.push(`the address became ${stays}`);
           }

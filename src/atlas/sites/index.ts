@@ -108,9 +108,13 @@ export interface Found {
   /** The alias or the other word that matched, where the name, place and feedstock on show hold none of the search. */
   by: string | null;
 }
+const EVERYDAY = new Set(['a', 'an', 'the', 'in', 'of', 'at', 'near', 'plant', 'plants', 'site', 'mill', 'facility', 'factory', 'refinery']);
 /** Every word typed begins a word of the site. An empty search finds every site. */
 export function find(query: string): Found[] {
-  const asked = plain(query).split(' ').filter(Boolean);
+  const typed = plain(query).split(' ').filter(Boolean);
+  // "The Iowa corn plant" asks for Iowa and corn: every site here is a plant.
+  const telling = typed.filter((w) => !EVERYDAY.has(w));
+  const asked = telling.length ? telling : typed;
   if (!asked.length) return SITES.map((site) => ({ site, by: null }));
   const hit = (words: string[], q: string) => words.some((w) => w.startsWith(q));
   return INDEX.flatMap(({ site, fields }) => {

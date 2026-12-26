@@ -321,7 +321,7 @@ const ENTRY_CARDS: {
   {
     to: '/runbooks/protocols',
     title: 'Run a protocol',
-    where: 'Protocols → Deposition',
+    where: 'Protocols → the bench',
     desc: 'Scale a verified procedure to your batch size and execute it at the bench.',
     Icon: ClipboardList,
   },
@@ -470,6 +470,7 @@ export default function Home() {
     pinnedScenarios.length > 0 ||
     runbooksWaiting.length > 0;
 
+  const unread = useStore((s) => s.projectsProblem !== null && s.stateSeen === null);
   const shownActivity = showAllActivity ? activity : activity.slice(0, 12);
 
   // With no project held there is one thing to do, and the start says it.
@@ -487,6 +488,16 @@ export default function Home() {
       <div className="max-w-[1000px]">
         <PageHeader title="Projects" subtitle="A project holds its plants, runs, papers and pins. Open one, or make a new one." />
         <HomeStart />
+      </div>
+    );
+
+  // Its counts come from the service. Until they are read there is nothing true to say of them.
+  if (unread)
+    return (
+      <div className="max-w-[1000px]">
+        <PageHeader title="Projects" subtitle="A project holds its plants, runs, papers and pins. Open one, or make a new one." />
+        <HomeStart />
+        <p className="text-[14px] leading-[21px] text-ink-soft" data-testid="home-unread">What the open project holds has not been read yet.</p>
       </div>
     );
 

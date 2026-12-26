@@ -100,14 +100,14 @@ export function LookButtons({ tight }: { tight: boolean }) {
   const open = useScale((s) => s.open);
   const at = useSheet((s) => {
     const what = homeWords(s);
-    return what.ref ? what.words : 'the plant';
+    return what.ref ? `into ${what.words}` : s.scope.loop ? 'at what this loop’s load is worked out from' : 'at what the plant’s price is worked out from';
   });
   return (
     <>
       <button type="button" className="of-tool !gap-1.5 !px-2" title="Look wider: past the plant’s fence (W)" aria-keyshortcuts="W" aria-label="Look wider" onClick={() => void open({ way: 'out' })} data-testid="look-wider">
         <ChevronsLeftRight size={15} aria-hidden /> {!tight && 'Wider'}
       </button>
-      <button type="button" className="of-tool !gap-1.5 !px-2" title={`Look closer into ${at} (D)`} aria-keyshortcuts="D" aria-label={`Look closer into ${at}`} onClick={() => void open({ way: 'in' })} data-testid="look-closer">
+      <button type="button" className="of-tool !gap-1.5 !px-2" title={`Look closer ${at} (D)`} aria-keyshortcuts="D" aria-label={`Look closer ${at}`} onClick={() => void open({ way: 'in' })} data-testid="look-closer">
         <ChevronsRightLeft size={15} aria-hidden /> {!tight && 'Closer'}
       </button>
     </>

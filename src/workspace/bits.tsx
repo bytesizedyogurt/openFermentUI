@@ -115,7 +115,7 @@ export function ValueRows({ list }: { list: SheetValue[] }) {
   return list.map((v) => <ValueRow key={v.ref} v={v} as={write(v)} />);
 }
 
-export function Section({ title, count, open: first = true, children, id }: { title: string; count?: number; open?: boolean; children: ReactNode; id?: string }) {
+export function Section({ title, count, open: first = true, children, id, folded }: { title: string; count?: number; open?: boolean; children: ReactNode; id?: string; /** What stays in sight while it is closed. */ folded?: ReactNode }) {
   const [open, setOpen] = useState(first);
   const body = useId();
   return (
@@ -130,6 +130,7 @@ export function Section({ title, count, open: first = true, children, id }: { ti
           {children}
         </div>
       )}
+      {!open && folded}
     </section>
   );
 }

@@ -170,7 +170,7 @@ export function CommandPalette() {
       command('closer', ChevronsRightLeft, 'Look closer into what is selected', 'D', () => void useScale.getState().open({ way: 'in' }), ['scale', 'inside', 'construction', 'contents', 'zoom in', 'molecule']),
       command('around', MapPin, 'Add what stands round the plant', 'a site, a city, a watershed or the weather, from a source', () => useScale.getState().write(), ['context', 'site', 'location', 'weather', 'watershed']),
       command('whole', Maximize, 'Whole plant', 'fit the drawing', () => s().goScope({ area: null, grouped: s().scope.grouped }, { sel: null, frame: 'fit' }), ['overview', 'zoom out']),
-      ...LENSES.filter((l) => !away[l.id]).map((l) => command(`lens-${l.id}`, l.icon, `Show ${l.label.toLowerCase()}`, `lens, ${LENSES.indexOf(l) + 1}`, () => s().set({ lens: l.id }))),
+      ...LENSES.filter((l) => !away[l.id]).map((l) => command(`lens-${l.id}`, l.icon, `Show ${l.label.toLowerCase()}`, `view, ${LENSES.indexOf(l) + 1}`, () => s().set({ lens: l.id }))),
     ];
   }, [sheet, report, runs, sheetScenarios, project, sheetProject]);
 

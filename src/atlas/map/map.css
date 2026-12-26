@@ -283,7 +283,6 @@
 }
 .of-point[data-dim] {
   opacity: 0.32;
-  pointer-events: none;
 }
 @media (pointer: coarse) {
   .of-point {

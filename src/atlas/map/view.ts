@@ -177,6 +177,7 @@ export class MapView {
     this.sheets = [...this.sheets, sheet].sort((a, b) => ORDER[a.kind] - ORDER[b.kind]);
     this.words = [...this.words, ...words].sort((a, b) => a.from - b.from);
     this.laidAt = null;
+    this.parts.root.dataset.ground = 'in';
     this.draw();
   }
   private ask(at = this.cam) {
@@ -481,10 +482,12 @@ export class MapView {
       const size = this.tagSizes.get(p.id);
       const first = p.id === selected || p.id === other;
       const seen = at[i].x > -60 && at[i].x < glass.w + 60 && at[i].y > -60 && at[i].y < glass.h + 60;
-      return size && seen && !p.dim && (!narrow || first) ? [{ id: p.id, at: at[i], r: MARK, ...size, first, last: p.kind === 'study', was: this.move ? null : this.sides.get(p.id) }] : [];
+      return size && seen && !p.dim && (!narrow || first || p.kind === 'site') ? [{ id: p.id, at: at[i], r: MARK, ...size, first, last: p.kind === 'study', was: this.move ? null : this.sides.get(p.id) }] : [];
     });
     const corner = { x: free.x, y: free.y + free.h - 58, w: Math.min(330, free.w), h: 58 };
-    const sides = placeTags(tags, { x: free.x + 4, y: free.y + 4, w: free.w - 8, h: free.h - 8 }, [corner]);
+    // A mark that goes without its words is still no place for the words of another.
+    const bare = points.flatMap((p, i) => (tags.some((t) => t.id === p.id) ? [] : [{ x: at[i].x - MARK, y: at[i].y - MARK, w: 2 * MARK, h: 2 * MARK }]));
+    const sides = placeTags(tags, { x: free.x + 4, y: free.y + 4, w: free.w - 8, h: free.h - 8 }, [corner, ...bare]);
     taken.push(corner);
     points.forEach((p, i) => {
       const el = this.parts.mark(p.id);

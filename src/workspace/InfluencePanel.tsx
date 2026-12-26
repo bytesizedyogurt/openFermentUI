@@ -130,6 +130,19 @@ export function Influence({ of, on, recordId, dense }: { of: string; on: string;
   return <Shown a={answer} recordId={recordId} dense={!!dense} />;
 }
 
+/** The answer in a line, for a section that is closed over it: it names the input tried and the result read. */
+export function InfluenceTold({ of, on, recordId }: { of: string; on: string; recordId: string }) {
+  const { answer } = useInfluence(recordId, of, on);
+  if (!answer) return null;
+  const t = answer.tested;
+  return (
+    <p className="pl-5 pt-0.5 text-[13px] leading-[19px]" data-testid="influence-told">
+      {answer.verdict.title}
+      {t && <span className="block text-[12.5px] leading-[18px] text-ink-soft">Tried: {t.input.label}, in runs {t.runs.map((r) => r.runId.slice(0, 6)).join(' and ')}.</span>}
+    </p>
+  );
+}
+
 /** Whether an input of the unit itself moved a value of it, by the runs that tried one. */
 export function OwnInputs({ at, sheet, open }: { at: string; sheet: FlowsheetSheet; open?: boolean }) {
   const of = targetOf(at);
@@ -167,7 +180,8 @@ function Tested({ a, recordId }: { a: Answer; recordId: string }) {
   const [from, to] = t.runs;
   const on = sheet ? owned(sheet, a.on.ref) : a.on.label;
   const say = (of: (r: InfluenceRun) => InfluenceRun['gave'], ref: string) => paired(showValue({ ...of(from), ref }, units), showValue({ ...of(to), ref }, units)).map(words);
-  const change = t.moved === 'no' ? 'It held still.' : t.moved === 'unknown' ? ['The effect is open.', t.leftOpen && inUnits(t.leftOpen, units)].filter(Boolean).join(' ') : typeof to.change?.value === 'number' ? `Difference: ${movedBy(to, from, to.change.value, a.on, units)}.` : null;
+  const even = t.moved === 'yes' && say((r) => r.gave, a.on.ref);
+  const change = t.moved === 'no' ? 'It held still.' : t.moved === 'unknown' ? ['The effect is open.', t.leftOpen && inUnits(t.leftOpen, units)].filter(Boolean).join(' ') : typeof to.change?.value === 'number' ? `${even && even[0] === even[1] ? 'The same at this rounding. ' : ''}Difference: ${movedBy(to, from, to.change.value, a.on, units)}.` : null;
   const told = new Set(t.runs.map((r) => r.runId));
   const more = [...new Set((a.steps.find((s) => s.kind === 'demonstrated')?.runs ?? []).map((r) => r.runId))].filter((id) => !told.has(id));
   const rows = [

@@ -26,6 +26,7 @@
  *   zoom          the point under a hand stays there, one gesture opens one view, and in and out come back to the same place
  *   map-passage   out past the fence to the project's point on the map, and in at that point to the sheet as it was left
  *   evidence-said a finding beside a drawing names the input its runs tried, their values, and where the open run stands
+ *   by-hand       the named buttons of the sheet, a held card, the scale and a draft, each pressed with the pointer
  *
  *   pnpm build && pnpm check:flowsheet          a service, a database and a data directory of its own, removed after
  *   pnpm check:flowsheet --origin <url>         a service that is already up; it makes a project of its own there
@@ -3830,6 +3831,50 @@ async function mapPassage(c: Case, g: Ground): Promise<void> {
     await v.page.waitForTimeout(500);
     c.hold(worst <= NEAR && (await leaving(v)) === 0 && !(await v.t('scale-stage').count()), 'five times out and straight back', `the camera of the sheet at most ${worst.toFixed(2)} away, with nothing left over it`);
   });
+
+  // By the wheel alone, from the sheet itself. Its own outward turns bring it to the end it leaves by, and every trip after
+  // the first leaves from there and comes back to there.
+  await c.scene('six trips by the wheel', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    await still(v);
+    const box = (await v.t('sheet-canvas').boundingBox())!;
+    const mid = { x: Math.round(box.x + box.width * 0.5), y: Math.round(box.y + box.height * 0.5) };
+    const point = v.page.locator('[data-testid=map-point][data-held=selected]');
+    const last = (frames: Turned[]) => frames.filter((f) => f.where === 'sheet').pop()?.cam.join(' ');
+    const trips: { left: string; came: string }[] = [];
+    for (let i = 0; i < 6; i++) {
+      // The swipe that takes the fence up is played by itself, since its last frame of the sheet is what is left behind.
+      let left: string | undefined;
+      for (let j = 0; j < 14 && !(await v.t('scale-stage').count()); j++) left = last(((await v.page.evaluate(playWheel, [mid, swipe(60), 220] as [At, Pushed[], number])) as { frames: Turned[] }).frames);
+      const out = await push(v, mid, 60, async () => (await onMap(v)) > 0, 20);
+      if (out.n < 0 || !left) break;
+      await v.page.waitForFunction(() => !document.querySelector('.sc-leaves'));
+      const p = (await point.boundingBox())!;
+      const back = await push(v, { x: Math.round(p.x + p.width / 2), y: Math.round(p.y + p.height / 2) }, -60, async () => !(await onMap(v)), 20);
+      if (back.n < 0) break;
+      const opens = back.frames.find((f) => f.where === 'sheet');
+      trips.push({ left, came: opens?.cam.join(' ') ?? '' });
+      await v.t('sheet-canvas').waitFor();
+      await v.page.waitForTimeout(500);
+    }
+    const worst = Math.max(...trips.map((x) => apart(x.left, x.came)));
+    const sizes = trips.map((x) => Number(x.left.split(' ').pop()));
+    c.hold(trips.length === 6 && worst <= NEAR, 'the camera the sheet comes back with', `${trips.length} trips, each at most ${worst.toFixed(2)} from where that trip left it`);
+    c.hold(Math.min(...sizes.slice(1)) >= sizes[0] * 0.98, 'the scale it is left at', `${sizes.map((x) => x.toFixed(3)).join(', ')}, so no trip wears it down`);
+  });
+
+  await c.scene('a browser that gives two events as one', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    await still(v);
+    const box = (await v.t('sheet-canvas').boundingBox())!;
+    const mid = { x: Math.round(box.x + box.width * 0.5), y: Math.round(box.y + box.height * 0.5) };
+    const steady: Pushed[] = Array.from({ length: 44 }, (_, i) => ({ ...swipe(60)[0], t: i * 16, dy: i % 5 === 4 ? 120 : 60 }));
+    const { frames } = (await v.page.evaluate(playWheel, [mid, steady, 300] as [At, Pushed[], number])) as { frames: Turned[] };
+    const seen = [...new Set(frames.map((f) => f.where))];
+    c.hold(!(await onMap(v)) && (await v.t('scale-stage').count()) === 1, 'one long swipe outward', `it went ${seen.join(', then ')}, and stopped at the plant's fence`);
+  });
   c.tell('the plant shrinks into its point on the map, and that point opens the sheet as it was left');
 }
 
@@ -4459,6 +4504,102 @@ async function movedBy(c: Case, g: Ground): Promise<void> {
   });
 }
 
+/** The named buttons of the sheet, a held card, the scale and a draft, each pressed with the pointer. */
+async function byHand(c: Case, g: Ground): Promise<void> {
+  const x = g.exchanger;
+  await c.scene('the buttons of the sheet', async (look) => {
+    const v = await look(WIDE);
+    await openRun(v, g.project, g.base.run);
+    const button = (name: string | RegExp) => v.page.getByRole('button', { name, exact: typeof name === 'string' });
+    await v.t('sheet-fit').click();
+    await still(v);
+    const fitted = await place(v);
+    await button('Zoom in').first().click();
+    await still(v);
+    const nearer = await place(v);
+    await button('Zoom out').first().click();
+    await still(v);
+    const back = await place(v);
+    c.hold(nearer.camera!.k > fitted.camera!.k * 1.2 && back.camera!.k < nearer.camera!.k * 0.85, 'Zoom in and Zoom out', `${cam(fitted)}, then ${cam(nearer)}, then ${cam(back)}`);
+    await button('Zoom in').first().click();
+    await still(v);
+    await v.t('sheet-fit').click();
+    await still(v);
+    const again = await place(v);
+    c.hold(near(fitted, again), 'Fit', `${cam(again)}, the view it fitted before`);
+    await v.t('sheet-back').click();
+    await still(v);
+    const before = await place(v);
+    c.hold(!near(again, before), 'Back to the view before', cam(before));
+    await button('Every unit').click();
+    await button('By area').waitFor();
+    await still(v);
+    const all = await v.t('sheet-unit').count();
+    await button('By area').click();
+    await button('Every unit').waitFor();
+    await still(v);
+    c.hold(all > (await v.t('sheet-unit').count()), 'Every unit and By area', `${all} units drawn, then ${await v.t('sheet-unit').count()}`);
+    for (const [rail, shows] of [['rail-runs', 'run-row'], ['rail-streams', 'streams-drawer']] as const) {
+      await v.t(rail).click();
+      await v.t(shows).first().waitFor();
+      await v.page.keyboard.press('Escape');
+      await v.t(shows).first().waitFor({ state: 'detached' });
+    }
+    c.hold(true, 'Runs and Streams on the rail', 'each opens its list, and Escape closes it');
+  });
+  await c.scene('a held result and the scale', async (look) => {
+    const v = await look(WIDE);
+    await openRun(v, g.project, g.base.run);
+    await find(v, x.id);
+    await trace(v, x.dutyRef);
+    await still(v);
+    const read = await place(v);
+    await v.t('pin-this').first().click();
+    await v.t('held').waitFor();
+    await v.t('sheet-fit').click();
+    await still(v);
+    await v.page.getByRole('button', { name: 'Return', exact: true }).click();
+    await v.t('trace-value').waitFor();
+    await still(v);
+    const now = await place(v);
+    c.hold(now.panel === read.panel && near(read, now), 'Return on the held card', `${cam(read)}, then ${cam(now)}`);
+    await v.t('look-closer').click();
+    await v.t('scale-stage').waitFor();
+    await v.t('scale-title').waitFor();
+    const mode = v.t('scale-stage').getByRole('radio', { name: 'Held' }).or(v.t('scale-stage').getByRole('button', { name: 'Held', exact: true })).first();
+    await mode.click();
+    const pressed = await mode.evaluate((e) => e.getAttribute('aria-checked') ?? e.getAttribute('aria-pressed'));
+    c.hold(pressed === 'true', 'Held', `marked ${pressed}`);
+    await v.t('scale-return').click();
+    await v.t('scale-stage').waitFor({ state: 'detached' });
+    await v.t('held').getByRole('button', { name: 'Let go' }).click();
+    await v.t('held').waitFor({ state: 'detached' });
+    c.hold(true, 'Let go', 'the card is put away');
+  });
+  await c.scene('the buttons of a draft', async (look) => {
+    const v = await look(WIDE, g.signed);
+    await draftAt(v, g, x.T - 1);
+    const changes = () => v.t('draft-change').count();
+    const press = async (id: string, left: number, what: string) => {
+      await v.t(id).first().click();
+      const so = await until(async () => (await changes()) === left, 4000);
+      c.hold(so, what, `${await changes()} proposed`);
+    };
+    c.hold((await changes()) === 1, 'the draft', `${await changes()} proposed`);
+    await press('draft-undo', 0, 'Undo');
+    await press('draft-redo', 1, 'Redo');
+    await press('draft-reset', 0, 'Reset all');
+    await press('draft-undo', 1, 'Undo after Reset all');
+    await v.page.getByRole('button', { name: /^Discard…/ }).click();
+    await v.page.getByRole('button', { name: 'Keep it' }).click();
+    c.hold((await changes()) === 1, 'Discard…, then Keep it', `${await changes()} proposed`);
+    await v.page.getByRole('button', { name: /^Discard…/ }).click();
+    await v.t('draft-discard').click();
+    const gone = await until(async () => (await v.t('draft-review').count()) === 0, 4000);
+    c.hold(gone, 'Discard', gone ? 'the draft is gone and the sheet stays' : 'the draft stands still');
+  });
+}
+
 const CASES: Record<string, (c: Case, g: Ground) => Promise<void>> = {
   spacing,
   'late-zoom': lateZoom,
@@ -4479,6 +4620,7 @@ const CASES: Record<string, (c: Case, g: Ground) => Promise<void>> = {
   'map-passage': mapPassage,
   'evidence-said': evidenceSaid,
   'moved-by': movedBy,
+  'by-hand': byHand,
 };
 
 function freePort(): Promise<number> {

@@ -12,7 +12,7 @@ import { Section } from '../bits';
 import { inUnits, num, prettyUnit, share as percent, showValue, unsaid, words } from '../format';
 import { TITLE } from '../Head';
 import { named, owned, useHeld } from '../held';
-import { Influence } from '../InfluencePanel';
+import { Influence, InfluenceTold } from '../InfluencePanel';
 import { useSheet } from '../state';
 import { contextOf, crossingOf, stopOf, useScale } from './store';
 import { isGeneral, sizeWords, standingOf } from './words';
@@ -298,7 +298,7 @@ function Matter({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
   const on = at.ref;
   const own = ownUnit(stop.ref, on, sheet);
   return (
-    <Section title={own ? `Did an input of ${own} move ${at.words}?` : `Did ${asked(stop, sheet)} matter to ${at.words}?`}>
+    <Section title={own ? `Did an input of ${own} move ${at.words}?` : `Did ${asked(stop, sheet)} matter to ${at.words}?`} folded={owed ? null : <InfluenceTold of={stop.ref} on={on} recordId={sheet.recordId} />}>
       {owed ? <p className="text-[13px] leading-[19px] text-ink-soft">This is on its way to the service. The answer comes once it is kept.</p> : <Influence key={`${stop.ref}/${on}`} of={stop.ref} on={on} recordId={sheet.recordId} dense />}
       {own && <p className="mt-1 text-[12.5px] leading-[18px] text-ink-soft" data-testid="influence-scope">The answer is about the inputs that runs have tried. It leaves the material and the shape drawn here open.</p>}
       {isGeneral(stop.standing) && <p className="mt-1 text-[12.5px] leading-[18px] text-ink-soft">Reference facts describe the world. They cannot establish what caused a result of this run.</p>}

@@ -1,6 +1,7 @@
 // Settings (OF-DES-001 §8.15) — appearance, units, the reviewer and the
 // record fields, the export center, and the colophon that tells the truth
 // about this build.
+import { keepCalm } from '@/lib/durable';
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   Award,
@@ -373,13 +374,16 @@ function AppearanceSection() {
               type="checkbox"
               className="mt-1 shrink-0"
               checked={reducedMotion}
-              onChange={(e) => setUI({ reducedMotion: e.target.checked })}
+              onChange={(e) => {
+                setUI({ reducedMotion: e.target.checked });
+                keepCalm(e.target.checked);
+              }}
             />
             <span>
               <span className="block text-body font-medium">Reduce motion (override)</span>
               <span className="block text-caption text-ink-soft mt-0.5">
                 Collapses every transition and entrance animation to near-zero, on top of your
-                system preference. Progress bars, timers and job stages keep updating — only the
+                system preference, and lasts until you turn it off. Progress bars, timers and job stages keep updating — only the
                 easing disappears.
               </span>
             </span>

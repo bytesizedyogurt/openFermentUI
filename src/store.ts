@@ -52,6 +52,7 @@ import {
   decisionKey,
   decisionsIn,
   holdDecision,
+  keptCalm,
   lastProject,
   loadDurable,
   owedGuild,
@@ -1124,7 +1125,7 @@ export const useStore = create<OFState>()((set, get) => ({
   ui: {
     theme: initialTheme(),
     density: 'comfortable',
-    reducedMotion: false,
+    reducedMotion: keptCalm(),
     unitMode: 'published',
     paletteOpen: false,
     jobsOpen: false,
@@ -1173,8 +1174,8 @@ export const useStore = create<OFState>()((set, get) => ({
           // The address's project when the service holds it, else the one this browser remembers, else the only one.
           const keep = held(open) ? open : held(remembered) ? remembered : listed.length === 1 ? listed[0].id : null;
           // The project settles here, before the page reads what this browser owes the service, so the owed writes
-          // it takes are the kept project's; the browser remembers it.
-          if (keep !== open || keep !== remembered) setOpenProjectId(keep);
+          // it takes are the kept project's; the browser remembers it when it was opened here.
+          if (keep !== open || keep !== remembered) setOpenProjectId(keep, held(open) || held(remembered));
           set({ projects: listed, projectsProblem: null, projectId: keep });
         }
         projectSettled();

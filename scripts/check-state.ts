@@ -3046,10 +3046,10 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     void look('V1');
     S().setCam({ x: 5, y: 6, k: 2 } as never);
     await answer(`${rec} unit:V1`);
-    const cams = JSON.stringify(S().cams);
-    useSheet.setState({ cams: {} });
+    // The drawing lies still beneath the view, and writes where it came to rest a moment after the view has opened.
+    S().setCam({ x: 5, y: 6, k: 3 } as never);
     Z().close();
-    check('a drawing moved by hand while a view is read is the place Return comes back to', JSON.stringify(S().cams) === cams && cams.includes('"k":2'), JSON.stringify(S().cams));
+    check('a drawing moved by hand while a view is read is the place Return comes back to', JSON.stringify(S().cams).includes('"k":3'), JSON.stringify(S().cams));
 
     rec = start();
     void look('V1');
@@ -3118,6 +3118,10 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('a stray event of under a pixel turns nothing round', ids([...fling.slice(0, 12), [0, -0.4, 12 * 16], [0, 9, 13 * 16]]) === 1);
   const again = play([...fling.slice(0, 20), [0, 40, 20 * 16], [0, 60, 21 * 16]]);
   check('a fresh push in the middle of a run that dies away is a gesture of its own', again[20].id === again[19].id + 1 && !again[20].coasting);
+  // A browser that is busy hands over two events as one, twice the size of its neighbours.
+  const merged = (one: (i: number) => number, n: number): Way[] => Array.from({ length: n }, (_, i) => [0, i % 5 === 4 ? 2 * one(i) : one(i), i * 16]);
+  check('two events that come as one leave a steady run one gesture', ids(merged(() => 60, 40)) === 1);
+  check('and a run that dies away', ids(merged((i) => 60 * Math.pow(0.93, i), 40)) === 1);
   const [px, line, pinch, small] = [play([[0, 32, 0]]), play([[0, 2, 0, false, 1]]), play([[0, -4, 0, true]]), play([[0, 0.25, 0]])];
   check('lines and pixels turn alike, a pinch closes in, and a fraction of a pixel counts', px[0].ln === line[0].ln && pinch[0].ln > 0 && small[0].ln < 0 && small[0].ln > -0.001, `${px[0].ln} ${line[0].ln}`);
   check('there and back is the same size again', Math.abs(play(Array.from({ length: 40 }, (_, i): Way => [0, i < 20 ? 17 : -17, i * 16])).reduce((n, t) => n + t.ln, 0)) < 1e-12);

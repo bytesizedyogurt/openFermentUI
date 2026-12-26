@@ -42,7 +42,7 @@ export interface Run {
   dir: -1 | 0 | 1;
   last: number;
   peak: number;
-  /** Events in a row, each no larger than the one before. */
+  /** Events in a row that grew no larger, counted where they grew smaller. */
   fading: number;
   pinch: boolean;
 }
@@ -70,9 +70,11 @@ export function readWheel(was: Run, e: Wheel): { run: Run; turn: Turn } {
   // A pad gives off a stray event of under a pixel as fingers lift: it moves the drawing that much and turns nothing round.
   const back = !!on && way === 'zoom' && on.dir !== 0 && dir !== 0 && dir !== on.dir && size >= 1;
   const coasted = !!on && on.fading >= 4 && on.last < on.peak * 0.8;
-  const again = coasted && size > on!.last * 1.5 + 3;
+  // A browser that is busy gives two events as one, twice the size of its neighbours: that is no fresh push.
+  const again = coasted && size > on!.last * 2.2 + 3;
   if (back || again) on = null;
-  const fading = on && size <= on.last * 1.02 ? on.fading + 1 : 0;
+  // A steady run holds the count where it is, and a real decline alone adds to it.
+  const fading = on && size <= on.last * 1.02 ? on.fading + (size < on.last * 0.98 ? 1 : 0) : 0;
   const peak = Math.max(on?.peak ?? 0, size);
   const run: Run = { id: on ? on.id : was.id + 1, at: e.at, way, x: on ? x : dx, y: on ? y : dy, dir: (size >= 1 && dir) || on?.dir || dir, last: size < 1 && on ? on.last : size, peak, fading, pinch: e.pinch };
   const ln = way === 'zoom' ? -Math.max(-MOST, Math.min(MOST, dy)) * (e.pinch ? PINCH : WHEEL) : 0;

@@ -4,8 +4,7 @@
 //
 // Nothing moves the drawing but a person, a new drawing, or a window of another size. A panel that opens leaves it
 // where it stands; when that would hide the selection the drawing moves by the least that uncovers it, and goes back
-// when the panel closes. A drawing shown whole with nothing on it selected stays whole, and so does one that a
-// comparison opens beside: the panel takes its own room.
+// when the panel closes. A drawing shown whole stays whole beside whatever opens.
 // A pin opened again brings the camera it was kept with, which comes down once, before the page is seen.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useStore } from '@/store';
@@ -392,10 +391,8 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     }
     if (isWhole(c)) {
       const to = fitCam();
-      // The drawing follows the window, makes room for a panel while nothing on it is in hand, and takes back what a
-      // panel gives.
-      const all = !sel || sel.startsWith('loop:');
-      if (was.win !== win || (all && w < was.w) || to.k > c.k * 1.0001) {
+      // A whole drawing stays whole: it follows the window, makes room for a panel and takes back what a panel gives.
+      if (was.win !== win || w < was.w || to.k > c.k * 1.0001) {
         fitted.current = to;
         if (!near(to, c)) glide(to);
         return;

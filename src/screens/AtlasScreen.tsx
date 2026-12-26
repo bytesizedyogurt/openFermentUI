@@ -32,7 +32,7 @@ const regionsOf = (records: ContextRecord[]): MapRegion[] =>
     return metres && r.latitude != null && r.longitude != null ? [{ id: r.id, name: r.name, latitude: r.latitude, longitude: r.longitude, metres }] : [];
   });
 
-/** The project this browser had open before this page read the list, where a service with one project opens that one. */
+/** The project someone opened in this browser before this page, where a service with one project opens that one by itself. */
 const REMEMBERED = lastProject();
 
 /** The screen a person left, in the words of the rail. */
@@ -75,7 +75,7 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
     };
     const back = () => (toSheet ? sheet() : navigate(`#${from!.hash}`));
     const points = held
-      ? held.flatMap((r) => (r.kind === 'site' && r.latitude != null && r.longitude != null ? [pointOf(r.id, { name: r.reference ? (nameOf(own) ?? r.name) : r.name, latitude: r.latitude, longitude: r.longitude, standing: r.standing })] : []))
+      ? held.flatMap((r) => (r.kind === 'site' && r.latitude != null && r.longitude != null ? [pointOf(r.id, { name: r.reference || r.id === site?.id ? (nameOf(own) ?? r.name) : r.name, latitude: r.latitude, longitude: r.longitude, standing: r.standing })] : []))
       : listed.map((p, i) => pointOf(`${p.projectId}-${i}`, p.site ? { ...p, name: p.projectName } : p));
     const at = site?.id ?? points[points.length - 1]?.id;
     return {

@@ -259,7 +259,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'study-preview').getByText(/First place, gives way/).waitFor();
     await t(page, 'study-make').click();
     await t(page, 'start-study-form').waitFor({ state: 'detached' });
-    await t(page, 'own-panel').getByRole('heading', { name: 'Second place' }).waitFor();
+    await t(page, 'own-panel').getByText(/Second place/).first().waitFor();
     const now = await siteOf(page, id);
     need(now.id === first.id && now.latitude === 41 && now.longitude === -93, `it keeps ${JSON.stringify(now)}`);
     const listed = ((await (await page.request.get('/api/places')).json()) as { projectId: string }[]).filter((p) => p.projectId === id);
@@ -524,6 +524,8 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'look-closer').click();
     const glass = t(page, 'scale-glass');
     await glass.waitFor();
+    // A turn of the wheel takes hold of a view on its way in where it stands, so this one is let arrive.
+    await t(page, 'scale-span').getByText('100%').waitFor();
     const box = (await glass.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     for (let i = 0; i < 24; i++) {
@@ -551,7 +553,8 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'study-make').click();
     await sign(page);
     await t(page, 'start-study-form').waitFor({ state: 'detached' });
-    await t(page, 'own-panel').getByRole('heading', { name: 'Northern site' }).waitFor();
+    await t(page, 'own-panel').getByRole('heading', { name: /^Unplaced / }).waitFor();
+    await t(page, 'own-panel').getByText(/Northern site/).first().waitFor();
     const kept = await siteOf(page, id);
     need(kept.latitude === -12.5 && kept.longitude === 130.25 && kept.standing === 'assumed', `it keeps ${JSON.stringify(kept)}`);
     need((await projects(page)).length === before, 'placing a project made another');
