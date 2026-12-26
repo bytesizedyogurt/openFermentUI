@@ -16,7 +16,7 @@ export function headOf(sheet: FlowsheetSheet, ref: string): { tag: string | null
   if (p?.kind === 'unit') return { tag: p.id, kind: sheet.units.find((u) => u.id === p.id)?.type ?? 'Unit' };
   if (p?.kind === 'stream') {
     const st = sheet.streams.find((x) => x.key === p.id);
-    return { tag: st ? streamName(st) : p.id, kind: st ? `Stream, ${st.from ?? 'outside'} to ${st.to ?? 'outside'}` : 'Stream' };
+    return { tag: st ? streamName(st) : p.id, kind: st ? `Stream, ${st.from ?? st.suppliedBy ?? 'outside'} to ${st.to ?? 'outside'}` : 'Stream' };
   }
   if (p?.kind === 'loop') return { tag: null, kind: loopOf(sheet, p.id)?.label ?? p.id };
   if (p?.kind === 'area') return { tag: null, kind: sheet.areas.find((a) => a.id === p.id)?.label ?? p.id };

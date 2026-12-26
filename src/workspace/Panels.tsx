@@ -9,7 +9,7 @@ import { streamName, streamRef, streamValue, type FlowsheetSheet, type SheetStre
 import type { EngineRun } from '@/lib/studies';
 import { Reading, Section, Tag, passageAt, refWords } from './bits';
 import { day } from './Chrome';
-import { phaseWords, plural } from './format';
+import { phaseOf, plural } from './format';
 import { keyOf } from './hands';
 import { runWords, useHeld } from './held';
 import { keepHeld, keepNow, whereWords } from './keepPin';
@@ -182,11 +182,11 @@ export function RunsDrawer() {
 type Column = { id: string; label: string; field?: string; text?: (s: SheetStream) => string };
 const COLUMNS: Column[] = [
   { id: 'name', label: 'Stream', text: streamName },
-  { id: 'from', label: 'From', text: (s) => s.from ?? 'outside' },
+  { id: 'from', label: 'From', text: (s) => s.from ?? s.suppliedBy ?? 'outside' },
   { id: 'to', label: 'To', text: (s) => s.to ?? 'outside' },
   { id: 'massFlow', label: 'Mass flow', field: 'massFlow' },
   { id: 'temperature', label: 'Temperature', field: 'temperature' },
-  { id: 'phase', label: 'Phase', text: (s) => phaseWords(s.phases) },
+  { id: 'phase', label: 'Phase', text: (s) => phaseOf(s) },
   { id: 'pressure', label: 'Pressure', field: 'pressure' },
   { id: 'molarFlow', label: 'Molar flow', field: 'molarFlow' },
   { id: 'volumetricFlow', label: 'Volume flow', field: 'volumetricFlow' },

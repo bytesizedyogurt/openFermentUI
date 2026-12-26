@@ -112,6 +112,8 @@ interface Stream {
   from: string | null;
   to: string | null;
   values: Value[];
+  suppliedBy?: string | null;
+  density?: string | null;
 }
 interface Loop {
   id: string;
@@ -3160,6 +3162,54 @@ async function traceFirst(c: Case, g: Ground): Promise<void> {
     const rests = v.t('trace-panel').getByRole('button', { name: /^What rests on it/ });
     if (await rests.count()) await rests.click();
     c.hold(/per gallon/.test(await says(v.t('trace-panel'))), 'the price for a gallon', 'waits in what rests on the price');
+  });
+
+  await c.scene('the inputs of the plant as a whole', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    if (!(await v.t('plant-panel').count())) await v.page.keyboard.press('i');
+    await v.t('lens-evidence').click();
+    await v.page.locator('[data-testid=lens-evidence][aria-checked=true]').waitFor();
+    const key = v.t('sheet-legend').getByRole('button').first();
+    if ((await key.getAttribute('aria-expanded')) === 'false') await key.click();
+    const [panel, legend] = [await says(v.t('plant-inputs')), await says(v.t('sheet-legend'))];
+    const counted = Number(panel.match(/The (\d+) inputs? that stands? on no unit/)?.[1] ?? 0);
+    c.hold(counted > 0 && new RegExp(`The whole plant’s own ${counted},`).test(legend), 'finance and utility inputs under Evidence', `the plant’s panel and the legend both count ${counted}`);
+  });
+
+  await c.scene('where a stream comes from, and what it is', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    const steam = g.sheet.streams.find((x) => x.suppliedBy && x.to);
+    if (!steam) return void c.hold(false, 'steam a loop supplies', 'the default run holds none');
+    await find(v, steam.to!);
+    const row = v.t('unit-panel').getByTestId('stream-row').filter({ hasText: steam.key }).first();
+    const line = await says(row);
+    await row.click();
+    await v.t('stream-panel').waitFor();
+    c.hold(line.includes(`from ${steam.suppliedBy}`) && (await says(v.t('stream-panel'))).includes(`Utility from ${steam.suppliedBy}`), `${steam.key} into ${steam.to}`, `“${line}”`);
+    const apart = g.sheet.streams.find((x) => x.density);
+    if (!apart) return void c.hold(false, 'a stream whose volume contradicts its phase', 'the default run holds none');
+    await v.page.keyboard.press('Control+k');
+    await v.page.keyboard.type(apart.key);
+    await v.page.getByRole('option').first().waitFor();
+    await v.page.keyboard.press('Enter');
+    await v.page.locator(`[data-testid=stream-panel][data-stream="${apart.key}"]`).waitFor();
+    c.hold((await says(v.t('stream-panel'))).includes(`at ${apart.density} density`), `${apart.key}, whose volume contradicts the phase the file writes`, `is told as at ${apart.density} density`);
+  });
+
+  await c.scene('one fact of a probe, said once', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    const loop = g.sheet.loops.find((l) => l.id === LOOP)!;
+    const joined = new Set(g.sheet.streams.flatMap((x) => [x.from, x.to]));
+    const alone = loop.users.find((u) => u.counted && !u.saves && !joined.has(u.unitId));
+    if (!alone) return void c.hold(false, 'two units one loop joins', 'every unit of the loop touches a stream');
+    await askBetween(v, alone.unitId, x.id);
+    const panel = await says(v.t('probe-panel'));
+    const told = [alone.duty, loop.users.find((u) => u.unitId === x.id)!.duty].map((d) => `${(Math.abs(numberOf(d)) / KJ_HR_IN_A_MW).toPrecision(4)} MW`);
+    const times = told.map((t) => panel.split(t).length - 1);
+    c.hold(!/kJ/.test(panel) && times.every((n) => n === 1), `${alone.unitId} and ${x.id}`, `${told.map((t, i) => `${t}, ${times[i]} time`).join('; ')}${/kJ/.test(panel) ? ', and in kJ too' : ', in the units of the sheet'}`);
   });
 }
 

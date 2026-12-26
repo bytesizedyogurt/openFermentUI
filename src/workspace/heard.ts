@@ -32,5 +32,5 @@ export function sayRef(ref: string, sheet: FlowsheetSheet, plan: Plan, view: Len
   const read = v && view.lens !== 'process' ? ` ${view.title}: ${v}.` : '';
   if (streams.length > 1) return `${plural(streams.length, 'stream')} drawn as one: ${streams.slice(0, 4).map(streamName).join(', ')}${streams.length > 4 ? ` and ${streams.length - 4} more` : ''}.${read}`;
   const [x] = streams;
-  return `Stream ${streamName(x)}, from ${x.from ?? 'outside'} to ${x.to ?? 'outside'}.${read}`;
+  return `Stream ${streamName(x)}, from ${x.from ?? x.suppliedBy ?? 'outside'} to ${x.to ?? 'outside'}.${read}`;
 }

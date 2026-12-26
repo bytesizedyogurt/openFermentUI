@@ -89,7 +89,7 @@ export function follow(sheet: FlowsheetSheet, start: string, way: 'upstream' | '
     streams.add(s.key);
     const u = up ? s.from : s.to;
     if (!u) {
-      stops.push(`${streamName(s)} ${s.unresolved ? 'ends at an unresolved connection' : up ? 'enters from outside the plant' : 'leaves the plant'}`);
+      stops.push(`${streamName(s)} ${s.unresolved ? 'ends at an unresolved connection' : up && s.suppliedBy ? `is a utility from ${s.suppliedBy}` : up ? 'enters from outside the plant' : 'leaves the plant'}`);
       continue;
     }
     if (units.has(u)) {

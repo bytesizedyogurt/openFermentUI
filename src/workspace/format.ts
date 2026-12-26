@@ -328,3 +328,5 @@ const PHASES: Record<string, string> = { l: 'liquid', L: 'second liquid', g: 'ga
 export const brief = (usd: number) => (usd >= 1e6 ? `$${num(usd / 1e6, 3)}M` : usd >= 1000 ? `$${num(usd / 1000, 3)}k` : `$${num(usd, 3)}`);
 /** A stream's phases in words; a letter the record uses and this page does not know is written as it stands. */
 export const phaseWords = (phases: string[]) => phases.map((p) => PHASES[p] ?? p).join(' and ');
+/** The phase the record writes for a stream, and what its own volume says where the two disagree. */
+export const phaseOf = (st: { phases: string[]; density?: 'gas' | 'liquid' | null }) => `${phaseWords(st.phases)}${st.density ? ` at ${st.density} density` : ''}`;

@@ -330,6 +330,12 @@ def loops_of(read: Read, put: Callable[..., SheetValue]) -> list[UtilityLoop]:
     return out
 
 
+def drawn_from(read: Read) -> dict[str, str]:
+    """The streams that are a loop's own agent on its way into the process, each with the unit that supplies the loop."""
+    return {key: loop.makers[0].id for loop in read.loops.values() if len(loop.makers) == 1
+            for u, _ in loop.users if (key := takes_in(read, loop.agent, u))}
+
+
 def _shown(read: Read, loop: Loop, put: Callable[..., SheetValue]) -> UtilityLoop:
     ref, water = f"loop:{loop.agent}", loop.water
     duties = {u.id: read.values[f"unit:{u.id}:utility.{loop.agent}"] for u, _ in loop.users}

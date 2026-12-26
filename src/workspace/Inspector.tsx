@@ -9,7 +9,7 @@ import { isImpossible, loopOf, parseRef, streamName, streamRef, unitRef, type Fl
 import { Actions, Reading, Section, Tag, ValueRow, ValueRows, askAbout, type Act } from './bits';
 import { ChangeEditor } from './ChangeEditor';
 import { EquipmentMark, EQUIPMENT } from './Equipment';
-import { columnsOf, midway, num, phaseWords, plural, show, showValue, words } from './format';
+import { columnsOf, midway, num, phaseOf, phaseWords, plural, show, showValue, words } from './format';
 import { constituentWalk, follow, inletsOf, neighbours, outletsOf, recycleWalk, routeWalk } from './graph';
 import { PanelHead, TITLE } from './Head';
 import { inputName, settable } from './inputs';
@@ -318,7 +318,7 @@ function StreamRow({ st, way, write }: { st: SheetStream; way?: 'in' | 'out'; wr
   const select = useSheet((s) => s.select);
   const set = useSheet((s) => s.set);
   const flow = st.values.find((v) => v.ref.endsWith(':massFlow')) ?? st.values[0];
-  const other = way === 'in' ? st.from : st.to;
+  const other = way === 'in' ? (st.from ?? st.suppliedBy) : st.to;
   const ref = streamRef(st.key);
   return (
     <button
@@ -335,7 +335,7 @@ function StreamRow({ st, way, write }: { st: SheetStream; way?: 'in' | 'out'; wr
       <span className="min-w-0 break-words">
         <span className="font-num">{streamName(st)}</span>
         <span className="text-ink-soft">
-          {way ? (other ? ` ${way === 'in' ? 'from' : 'to'} ${other}` : way === 'in' ? ' from outside' : ' leaves the plant') : ` ${st.from ?? 'outside'} → ${st.to ?? 'outside'}`}
+          {way ? (other ? ` ${way === 'in' ? 'from' : 'to'} ${other}` : way === 'in' ? ' from outside' : ' leaves the plant') : ` ${st.from ?? st.suppliedBy ?? 'outside'} → ${st.to ?? 'outside'}`}
         </span>
       </span>
       {flow ? <Reading v={flow} as={typeof flow.value === 'number' ? write?.(flow.value) : undefined} /> : <span className="text-ink-soft italic">no flow</span>}
@@ -347,6 +347,7 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
   const s = useSheet();
   const ref = streamRef(st.key);
   const acts = shared(sheet, ref);
+  const from = st.from ?? st.suppliedBy;
   const plain = st.values.filter((v) => !v.ref.includes(':component.'));
   const basis = st.compositionBasis === 'mol' || !st.composition.some((c) => c.massFraction !== null) ? 'molFraction' : 'massFraction';
   // The file may give each phase's shares by themselves and no phase's flow; then each phase adds up to one, and is listed alone.
@@ -360,7 +361,7 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
       <PanelHead
         kind={
           <span className="flex flex-wrap items-center gap-1.5">
-            {st.from ? <Tag to={unitRef(st.from)}>{st.from}</Tag> : 'Outside'}
+            {from ? <Tag to={unitRef(from)}>{from}</Tag> : 'Outside'}
             <ArrowRight size={13} aria-label="to" />
             {st.to ? <Tag to={unitRef(st.to)}>{st.to}</Tag> : 'Outside'}
           </span>
@@ -369,8 +370,8 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
       />
       <h2 className={TITLE}>Stream {streamName(st)}</h2>
       <p className="text-[12.5px] text-ink-soft mt-0.5">
-        {st.role === 'feed' ? 'Feed' : st.role === 'product' ? 'Leaves the plant' : st.role === 'unresolved' ? 'Unresolved' : 'Between units'}
-        {st.phases.length > 0 && `, ${phaseWords(st.phases)}`}
+        {st.suppliedBy ? `Utility from ${st.suppliedBy}` : st.role === 'feed' ? 'Feed' : st.role === 'product' ? 'Leaves the plant' : st.role === 'unresolved' ? 'Unresolved' : 'Between units'}
+        {st.phases.length > 0 && `, ${phaseOf(st)}`}
         {sheet.recycles.some((r) => r.closing.includes(st.key)) && ', closes a recycle'}
       </p>
       {st.unresolved && <p className="text-[13px] mt-2 text-signal-warn">{st.unresolved}</p>}

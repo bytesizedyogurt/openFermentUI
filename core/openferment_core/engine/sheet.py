@@ -30,7 +30,7 @@ import threading
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from functools import cached_property
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import select
 
@@ -344,6 +344,25 @@ def _composition(props: dict[str, Any], total: dict[str, float | None]) -> tuple
     mass = bool(out) and all(c.massFraction is not None for c in out)
     mol = bool(out) and all(c.molFraction is not None for c in out)
     return said, out, "mass" if mass else "mol" if mol else None, False
+
+
+# An ideal gas fills R·T/P for each kmol: kPa·m³/(kmol·K), with the pressure in Pa.
+_R = 8314.462618
+# A liquid fills far less than the ideal gas does at its state, and a gas far more than a twentieth of it. A liquid under
+# great pressure comes near that volume too, so one is told by its own volume as well, m³/kmol.
+_GAS_FILLS, _LIQUID_FILLS, _LIQUID_AT_MOST = 0.5, 0.05, 0.5
+
+
+def _density_of(s: Stream) -> Literal["gas", "liquid"] | None:
+    """The phase a stream's molar volume speaks for, where it is another than the one phase the file writes."""
+    n, volume, t, p = s.get("molarFlow", "kmol/hr"), s.get("volumetricFlow", "m3/hr"), s.get("temperature", "K"), s.get("pressure", "Pa")
+    if not (n and volume and t and p) or min(n, volume, t, p) <= 0 or len(s.phases) != 1:
+        return None
+    each = volume / n
+    filled = each * p / (_R * t)
+    if s.phases[0] in ("l", "L") and filled > _GAS_FILLS and each > _LIQUID_AT_MOST:
+        return "gas"
+    return "liquid" if s.phases[0] == "g" and filled < _LIQUID_FILLS else None
 
 
 def _tag_area(unit_id: str) -> str | None:
@@ -711,6 +730,7 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
                                    basis=basis, by_phase=by_phase)
         out_streams.append(SheetStream(**{"from": src, "to": sink}, key=key, id=sid, name=names.get(sid), role=role,
                                        phases=phases, values=listed, composition=composition, compositionBasis=basis,
+                                       density=_density_of(read.streams[key]),
                                        unresolved=(f"{said_id} names {' and '.join(missing)}, which the file does not list "
                                                    "among its units.") if missing else None))
         if src in read.units:
@@ -831,9 +851,12 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
                                      duty.value if duty is not None else None,
                                      [read.streams[k].phases for k in u.ins], [read.streams[k].phases for k in u.outs])
 
-    from .sheet_loops import loops_of
+    from .sheet_loops import drawn_from, loops_of
 
     loops = loops_of(read, value)
+    drawn = drawn_from(read)
+    for s in out_streams:
+        s.suppliedBy = drawn.get(s.key)
 
     areas = _areas(read.units, read.streams, docs)
     back = _back_edges(read.units, read.streams)

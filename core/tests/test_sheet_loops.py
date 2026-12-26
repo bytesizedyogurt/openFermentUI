@@ -295,6 +295,12 @@ def test_steam_mixed_into_the_process_comes_back_to_no_supplier(toolkit):  # noq
     assert other == {"E1": True, "SM1": True}
 
 
+def test_the_steam_a_unit_mixes_in_names_the_unit_that_supplies_it(toolkit):  # noqa: F811
+    drawn = {s.key: s.suppliedBy for s in sheet.sheet(kept(mixing()), project_id=PROJECT).streams if s.suppliedBy}
+    assert drawn == {"live": "BT8"}, "the hot stream beside it is the file's own inlet"
+    assert not [s for s in sheet.sheet(kept(mixing("Mixer")), project_id=PROJECT).streams if s.suppliedBy]
+
+
 def test_a_steam_mixer_whose_number_its_streams_do_not_give_back_is_recorded(toolkit):  # noqa: F811
     doc = mixing()
     next(s for s in doc["streams"] if s["id"] == "live")["stream_properties"]["enthalpy_flow"] = 400.0

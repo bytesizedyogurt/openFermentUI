@@ -4471,7 +4471,10 @@ SheetStreamRole = Literal["internal", "feed", "product", "unresolved"]
 class SheetStream(BaseModel):
     """A stream. `key` is its id, or `#<index>` in the file's list when the
     id is empty or repeated. `unresolved` says, in words, which unit it names
-    that the file does not list."""
+    that the file does not list. `suppliedBy` is the unit whose utility loop
+    a stream with no source is drawn from. `density` is the phase the
+    stream's own volume speaks for, stated only where it contradicts the one
+    in `phases`."""
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -4486,6 +4489,8 @@ class SheetStream(BaseModel):
     composition: list[SheetFraction] = Field(default_factory=list)
     compositionBasis: Literal["mass", "mol"] | None = None
     unresolved: str | None = None
+    suppliedBy: str | None = None
+    density: Literal["gas", "liquid"] | None = None
     findings: list[int] = Field(default_factory=list)
 
 

@@ -70,7 +70,7 @@ function say(at: Pointed, sheet: FlowsheetSheet, plan: Plan, view: LensView, bas
     if (streams.length === 1) {
       const [s] = streams;
       const named = !!s.name && s.name !== s.id;
-      return { tag: s.id || s.key, name: named ? streamName(s).replace(/_/g, ' ') : '', from: place(s.from, s), to: place(s.to, s), ...readingOf(streams, view, basis, units) };
+      return { tag: s.id || s.key, name: named ? streamName(s).replace(/_/g, ' ') : '', from: place(s.from ?? s.suppliedBy, s), to: place(s.to, s), ...readingOf(streams, view, basis, units) };
     }
     if (!streams.length) return null;
     const area = (id: string | undefined) => (id?.startsWith('area:') ? sheet.areas.find((a) => a.id === id.slice(5))?.label : undefined) ?? 'outside the plant';
@@ -80,7 +80,7 @@ function say(at: Pointed, sheet: FlowsheetSheet, plan: Plan, view: LensView, bas
   const p = parseRef(at.ref);
   if (p?.kind === 'stream') {
     const s = sheet.streams.find((x) => x.key === p.id);
-    return s ? { tag: s.id || s.key, name: s.name && s.name !== s.id ? streamName(s).replace(/_/g, ' ') : '', from: place(s.from, s), to: place(s.to, s), ...readingOf([s], view, basis, units) } : null;
+    return s ? { tag: s.id || s.key, name: s.name && s.name !== s.id ? streamName(s).replace(/_/g, ' ') : '', from: place(s.from ?? s.suppliedBy, s), to: place(s.to, s), ...readingOf([s], view, basis, units) } : null;
   }
   if (p?.kind === 'unit') {
     const u = sheet.units.find((x) => x.id === p.id);

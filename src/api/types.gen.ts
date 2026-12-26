@@ -9400,13 +9400,18 @@ export interface components {
          * SheetStream
          * @description A stream. `key` is its id, or `#<index>` in the file's list when the
          *     id is empty or repeated. `unresolved` says, in words, which unit it names
-         *     that the file does not list.
+         *     that the file does not list. `suppliedBy` is the unit whose utility loop
+         *     a stream with no source is drawn from. `density` is the phase the
+         *     stream's own volume speaks for, stated only where it contradicts the one
+         *     in `phases`.
          */
         SheetStream: {
             /** Composition */
             composition: components["schemas"]["SheetFraction"][];
             /** Compositionbasis */
             compositionBasis: ("mass" | "mol") | null;
+            /** Density */
+            density: ("gas" | "liquid") | null;
             /** Findings */
             findings: number[];
             /** From */
@@ -9424,6 +9429,8 @@ export interface components {
              * @enum {string}
              */
             role: "internal" | "feed" | "product" | "unresolved";
+            /** Suppliedby */
+            suppliedBy: string | null;
             /** To */
             to: string | null;
             /** Unresolved */

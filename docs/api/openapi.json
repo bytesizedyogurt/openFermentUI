@@ -17267,7 +17267,7 @@
         "type": "object"
       },
       "SheetStream": {
-        "description": "A stream. `key` is its id, or `#<index>` in the file's list when the\nid is empty or repeated. `unresolved` says, in words, which unit it names\nthat the file does not list.",
+        "description": "A stream. `key` is its id, or `#<index>` in the file's list when the\nid is empty or repeated. `unresolved` says, in words, which unit it names\nthat the file does not list. `suppliedBy` is the unit whose utility loop\na stream with no source is drawn from. `density` is the phase the\nstream's own volume speaks for, stated only where it contradicts the one\nin `phases`.",
         "properties": {
           "composition": {
             "items": {
@@ -17290,6 +17290,21 @@
               }
             ],
             "title": "Compositionbasis"
+          },
+          "density": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gas",
+                  "liquid"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Density"
           },
           "findings": {
             "items": {
@@ -17345,6 +17360,17 @@
             "title": "Role",
             "type": "string"
           },
+          "suppliedBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suppliedby"
+          },
           "to": {
             "anyOf": [
               {
@@ -17387,6 +17413,8 @@
           "composition",
           "compositionBasis",
           "unresolved",
+          "suppliedBy",
+          "density",
           "findings"
         ],
         "title": "SheetStream",
