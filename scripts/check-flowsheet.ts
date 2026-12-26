@@ -1765,7 +1765,7 @@ async function reopen(c: Case, g: Ground): Promise<void> {
     // A comparison opens on its alternative by itself, so the baseline is the side that says something.
     await showSide(v, 'Baseline');
     const saved = v.page.waitForResponse((r) => isPinSave(new URL(r.url()), r.request()));
-    await v.t('compare-panel').getByRole('button', { name: /\bpins?\b/i }).first().click();
+    await v.t('compare-keep').click();
     const own = ((await (await saved).json()) as { value: Pin }).value;
     const [there, pair] = [await place(v), await sides(v)];
     if (![one, two].every((r) => pair.includes(r.id.slice(0, 6)))) throw new Error(`the title names the two runs as “${pair}”`);
