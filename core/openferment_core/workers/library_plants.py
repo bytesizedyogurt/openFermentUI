@@ -417,6 +417,8 @@ def build(plant: str, configuration: str | None = None) -> Plant:
                     made.simulate()
     except Refused:
         raise
+    except ModuleNotFoundError:
+        raise  # an incomplete install says nothing of the plant, so no run keeps it as the plant's refusal
     except Exception as e:
         raise Refused(f"{PACKAGE}.{plant}{f' {configuration}' if configuration else ''} could not be built under "
                       f"biosteam {version('biosteam')}: {type(e).__name__}: {e}") from e

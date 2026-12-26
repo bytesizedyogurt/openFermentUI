@@ -99,6 +99,8 @@ def build(configuration: str | None) -> Plant:
     except bst.exceptions.InfeasibleRegion as e:
         raise Refused(f"{NAME} {configuration or DEFAULT_CONFIGURATION} is infeasible here (BioSTEAM's InfeasibleRegion): "
                       f"{e}") from e
+    except ModuleNotFoundError:
+        raise  # an incomplete install says nothing of the plant, so no run keeps it as the plant's refusal
     except Exception as e:
         raise Refused(f"{NAME} {configuration or DEFAULT_CONFIGURATION} could not be built under biosteam "
                       f"{version('biosteam')}: {type(e).__name__}: {e}") from e

@@ -1,0 +1,26 @@
+# The local preview's PostgreSQL, started by "Start openFerment.command" (scripts/preview/start.sh).
+#
+# The image, role and password are those of the developer's compose.yaml. Its storage has a name of its own, made
+# before this file is read and marked external, so it is the same storage from whichever folder a version is
+# started, and no Compose command makes, replaces or removes it. The port answers on loopback alone.
+name: openferment-preview
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: openferment
+      POSTGRES_PASSWORD: openferment
+      POSTGRES_DB: openferment_dev
+    ports:
+      - "127.0.0.1:${OPENFERMENT_PREVIEW_DB_PORT:?}:5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U openferment -d openferment_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+volumes:
+  data:
+    external: true
+    name: ${OPENFERMENT_PREVIEW_DB_VOLUME:?}

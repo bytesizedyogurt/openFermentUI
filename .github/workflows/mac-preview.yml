@@ -1,0 +1,83 @@
+# "Start openFerment.command" on a real Apple Silicon Mac: the launcher a person downloads (docs/runbooks/mac-preview.md).
+#
+# From a copy with no .git, in a folder with a space in its name, with the runner's own Node, uv and C compiler put out of
+# reach: the real downloads, the build, the service, a project, a plant on BioSTEAM, a stop and a restart. The runner has no
+# Docker, so the first start is held to naming its download, and the rest use Homebrew's PostgreSQL through
+# OPENFERMENT_DATABASE_URL. No secrets.
+name: mac-preview
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - Start openFerment.command
+      - scripts/preview/**
+      - .github/workflows/mac-preview.yml
+      - package.json
+      - pnpm-lock.yaml
+      - core/pyproject.toml
+      - core/uv.lock
+
+jobs:
+  start:
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      OPENFERMENT_PREVIEW_NO_COMPILER: '1'
+      HERE: /Users/runner/My Downloads/openFermentUI
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: A copy as its ZIP is extracted
+        run: |
+          mkdir -p "$HERE" && git archive HEAD | tar -x -C "$HERE"
+          test ! -e "$HERE/.git" && test ! -e "$HERE/core/.env"
+          sw_vers; uname -m; /bin/bash --version | head -1
+
+      - name: The runner's own tools out of reach
+        run: |
+          for tool in node uv pnpm docker; do
+            for at in $(which -a $tool); do sudo mv "$at" "$at.away"; done
+          done
+          ! command -v node && ! command -v uv && ! command -v docker
+
+      - name: Without Docker, the official download is named
+        run: |
+          if env PATH=/usr/bin:/bin:/usr/sbin:/sbin /bin/bash "$HERE/Start openFerment.command" --yes --no-open < /dev/null 2> said; then exit 1; fi
+          cat said
+          grep -F https://desktop.docker.com/mac/main/arm64/Docker.dmg said
+          ! grep -i brew said
+
+      - name: PostgreSQL with pgvector
+        run: |
+          brew install --quiet postgresql@17 pgvector
+          brew services start postgresql@17
+          bin="$(brew --prefix postgresql@17)/bin"
+          for i in $(seq 1 30); do "$bin/pg_isready" -h 127.0.0.1 && break; sleep 1; done
+          "$bin/psql" -h 127.0.0.1 postgres -c "CREATE ROLE openferment SUPERUSER LOGIN PASSWORD 'openferment'" -c "CREATE DATABASE openferment_dev OWNER openferment"
+          echo "OPENFERMENT_DATABASE_URL=postgresql://openferment:openferment@127.0.0.1:5432/openferment_dev" >> "$GITHUB_ENV"
+
+      - name: A first start, a project, a plant, a stop, a restart
+        run: |
+          start() { env PATH=/usr/bin:/bin:/usr/sbin:/sbin /bin/zsh -f -c '/bin/bash "$HERE/Start openFerment.command" "$@"' start "$@" < /dev/null; }
+          ready() {
+            for i in $(seq 1 900); do
+              grep -q "is ready" "$1" && return 0
+              grep -q "✗" "$1" && break
+              sleep 1
+            done
+            cat "$1"; tail -80 "$HOME/Library/Application Support/openFerment Preview/logs/"*.log; return 1
+          }
+          at=http://127.0.0.1:8000
+          start --yes --no-open > first 2>&1 & ready first; cat first
+          curl -fsS $at/ | grep 'id="root"'
+          curl -fsS $at/api/projects -H 'content-type: application/json' -d '{"name":"First look","by":"a person"}'
+          time curl -fsS -m 600 $at/api/engines/biosteam/run -H 'content-type: application/json' -H 'X-OpenFerment-Project: first-look' \
+            -d '{"thing":"cellulosic_ethanol_v0","by":"a person"}' | cut -c1-200 | tee run
+          grep '"status":"done"' run
+          "$HERE/core/.venv/bin/python" -c 'import platform, chaospy, numpoly; print(platform.machine(), platform.python_version(), numpoly.__file__)'
+          start --stop
+          if curl -s -m 3 $at/api/health; then echo "it still answers"; exit 1; fi
+          began=$SECONDS; start --no-open > second 2>&1 & ready second; cat second; echo "a restart took $((SECONDS - began)) s"
+          curl -fsS $at/api/projects | grep '"First look"'
+          start --stop

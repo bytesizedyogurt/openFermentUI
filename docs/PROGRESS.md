@@ -8,7 +8,19 @@ session continues from this file and `git log` alone.
 
 ## Resume
 
-**Newest work: the flowsheet repairs, on `claude/flowsheet-repairs`** (December 2026, cut from `main` at `5ff5a2a`, the merge of
+**Newest work: the Mac preview, on `claude/flowsheet-repairs`** (26 December 2026, the owner's brief "Finish the Mac preview").
+One file, `Start openFerment.command`, starts the whole application from an extracted ZIP on an Apple Silicon Mac with Docker
+Desktop and nothing else (`scripts/preview/`, the README's first section, `docs/runbooks/mac-preview.md`).
+
+- Done: the launcher. It gets its own Node, uv, pnpm, Python and C compiler with consent, keeps projects in a Docker volume
+  named apart from the folder, stops at a failed migration, and says "ready" after a real read of the projects. Held by
+  `core/tests/test_preview.py`, and on a real Mac without Docker by `.github/workflows/mac-preview.yml`.
+- Found on the way: BioSTEAM's `numpoly` has no build for Apple Silicon, so a Mac without Apple's tools could not install it; the
+  launcher compiles it with Zig. A plant that fails for a missing Python module is no longer kept as the plant's refusal.
+- Under way, each on a local branch to be joined: the comparison's opening view, the construction view's evidence with the
+  finished steps of `wip/pass-scales`, and the first five minutes. Then the closing gates and the journey through the browser.
+
+Before it, the flowsheet repairs, on the same branch (December 2026, cut from `main` at `5ff5a2a`, the merge of
 #19; its own merge waits on the owner). Five failures of the workspace are repaired at their origin, each held by a browser
 regression on the real service, and a visual pass over the same screens follows.
 
