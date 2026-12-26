@@ -1,6 +1,6 @@
 // The pages over the map: found, chosen, read, compared, filtered, walked back from, and used with the service away.
 import type { Locator, Page } from 'playwright';
-import { SITES, factOf, sourceOf } from '../../src/atlas/sites';
+import { SITES, dateWord, dated, factOf, quantitiesOf, quantityRows, sourceOf } from '../../src/atlas/sites';
 
 const t = (page: Page, id: string) => page.getByTestId(id);
 /** Each press a person makes is counted. */
@@ -136,8 +136,8 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const names = () => t(page, 'compare-name').locator('a.at-name').allInnerTexts();
     need((await names()).join(' | ') === 'Raízen Costa Pinto | IndianOil Panipat 2G', `the columns are ${(await names()).join(' | ')}`);
     const rows = await t(page, 'compare-row').evaluateAll((r) => r.map((e) => (e as HTMLElement).dataset.row));
-    for (const r of ['Feedstock', 'Route', 'The point', 'Dates of the evidence', 'Capacity', 'Made', 'Stated goal', 'What each document says']) need(rows.includes(r), `no row for ${r}`);
-    await t(page, 'compare-row').filter({ hasText: 'Stated goal' }).first().getByTestId('opens-source').first().click();
+    for (const r of ['Feedstock', 'Route', 'State of the unit', 'Ethanol capacity', 'Ethanol made', 'Ethanol goal', 'Operator', 'The point', 'Dates of the documents on the unit', 'Other figures', 'What each document says']) need(rows.includes(r), `no row for ${r}`);
+    await t(page, 'compare-row').filter({ hasText: 'Ethanol goal' }).first().getByTestId('opens-source').first().click();
     await t(page, 'evidence').getByTestId('source-link').waitFor();
     await page.keyboard.press('Escape');
     need((await t(page, 'evidence').count()) === 0, 'Escape left the source open');
@@ -153,6 +153,89 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await at(page, '#/site/costa-pinto');
     await panel(page).waitFor();
     return `three presses to two columns of ${rows.length} rows; swapped, changed on the map, and back`;
+  },
+
+  async 'compare-truth'(page) {
+    let figures = 0;
+    for (const [i, a] of SITES.entries())
+      for (const b of SITES.slice(i + 1)) {
+        await open(page, `/#/compare/${a.id}/${b.id}`);
+        await t(page, 'compare-name').first().getByText(a.name).waitFor();
+        await t(page, 'compare-name').nth(1).getByText(b.name).waitFor();
+        const rows = await t(page, 'compare-row').evaluateAll((all) =>
+          all.map((r) => ({
+            head: (r as HTMLElement).dataset.row!,
+            cells: [...r.querySelectorAll('[role=cell]')].map((c) => ({
+              words: (c as HTMLElement).innerText,
+              dated: [...c.querySelectorAll<HTMLElement>('[data-testid=opens-source]')].map((e) => [...e.querySelectorAll('[data-testid=dated]')].map((d) => d.textContent!.trim())),
+              figures: [...c.querySelectorAll('[data-testid=figures]')].map((f) => ({ first: f.querySelector('[data-testid=quantity]')!.textContent!, many: f.querySelectorAll('[data-testid=quantity]').length })),
+            })),
+          })),
+        );
+        const heads = rows.map((r) => r.head);
+        const of = (head: string) => rows.find((r) => r.head === head);
+        // How the unit stood is read before what it could make.
+        need(heads.indexOf('State of the unit') < heads.indexOf('Ethanol capacity') && heads.indexOf('Ethanol made') < heads.indexOf('Other figures'), `the rows run ${heads.join(', ')}`);
+        for (const { head, cells } of quantityRows(a, b))
+          for (const [side, facts] of cells.entries()) {
+            const [site, cell] = [[a, b][side], of(head)!.cells[side]];
+            // Each statement's figures end in its document and that document's date, or that none is stated.
+            const want = facts.map((c) => dated(site, c.fact));
+            need(want.every((w) => /\d{4}$|no date stated$/.test(w)) && cell.dated.map((d) => d.join()).join('|') === want.join('|'), `${site.name}, ${head}: dated ${cell.dated.join('|')}, for ${want.join('|')}`);
+            need(cell.figures.map((f) => f.many).join() === facts.map((c) => c.quantities.length).join(), `${site.name}, ${head}: figures are missing`);
+            figures += facts.reduce((n, c) => n + c.quantities.length, 0);
+            if (head !== 'Other figures') need(facts.every((c) => c.quantities.every((q) => q.counts === 'ethanol')) && !/molasses|straw|\bkW\b|bushels/i.test(cell.words), `${head} counts something else: ${cell.words}`);
+            const own = facts.findIndex((c) => c.fact.about === 'unit');
+            need(own < 1, `${site.name}, ${head}: the unit’s own figure comes after another’s`);
+            if (own === 0) need(cell.figures[0].first.includes(facts[0].quantities[0].measures), `${site.name}, ${head}: begins with ${cell.figures[0].first}`);
+          }
+        for (const head of ['Feedstock', 'Route']) need(of(head)!.cells.every((c) => c.dated[0].length && c.dated[0].every((d) => /\d{4}$|no date stated$/.test(d))), `${head} has no date`);
+        for (const [side, site] of [a, b].entries()) {
+          need(of('Operator')!.cells[side].words.includes(`as of ${dateWord(site.operator.asOf)}`), `${site.name}: no date for its operator`);
+          const state = site.facts.find((f) => f.state);
+          need(of('State of the unit')!.cells[side].words.includes(state ? state.state! : 'Nothing given in the documents read'), `${site.name}: its state is missing`);
+        }
+        for (const [w, h] of [[1024, 640], [390, 844], [1280, 800]]) {
+          await page.setViewportSize({ width: w, height: h });
+          await fits(page, `${a.name} beside ${b.name} at ${w}`);
+        }
+      }
+    const all = SITES.flatMap((s) => s.facts.flatMap(quantitiesOf)).length * (SITES.length - 1);
+    need(figures === all, `${figures} figures of ${all}`);
+    return `six comparisons, ${figures} figures each with a date or none stated, ethanol apart from the rest and the unit’s own first`;
+  },
+
+  async differ(page) {
+    const none: string[] = [];
+    let sides = 0;
+    for (const s of SITES) {
+      await open(page, `/#/case/${s.id}`);
+      await t(page, 'case-operator').getByText(new RegExp(`as of ${dateWord(s.operator.asOf)}`)).waitFor();
+      for (const [i, d] of s.differ.entries()) {
+        await t(page, 'differ').nth(i).click();
+        const shown = t(page, 'evidence-panel').getByTestId('evidence');
+        await page.waitForFunction((n) => document.querySelectorAll('[data-testid=evidence-panel] [data-testid=evidence]').length === n, d.sides.length);
+        for (const [j, side] of d.sides.entries()) {
+          sides += 1;
+          const one = shown.nth(j);
+          const words = await one.innerText();
+          const held = 'fact' in side ? factOf(s, side.fact)! : 'point' in side ? { ...s.position.others.find((o) => o.source === side.point)!, quote: null } : side;
+          const written = 'asWritten' in held ? held.asWritten : null;
+          const source = sourceOf(s, held.source)!;
+          need((await one.getByTestId('source-link').getAttribute('href')) === source.url && words.includes(dateWord(source.date)), `${s.name}: a side opens another document, or gives no date`);
+          const lacks = [!held.quote && !written && 'its exact words', !held.locator && 'its page'].filter((x) => x !== false);
+          need(!held.quote || words.includes(held.quote), `${s.name}: the words of ${source.title} are missing`);
+          need(!written || words.includes(written), `${s.name}: the point of ${source.title} is missing`);
+          need(!held.locator || words.includes(held.locator), `${s.name}: where in ${source.title} is missing`);
+          const said = await one.getByTestId('none-held').allInnerTexts();
+          need(said.length === (lacks.length ? 1 : 0) && lacks.every((l) => said[0].includes(l)), `${s.name}, ${source.title}: it lacks ${lacks.join(', ') || 'nothing'} and says ${said.join() || 'nothing'}`);
+          if (lacks.length) none.push(`${s.id}: ${source.id}`);
+        }
+        await page.keyboard.press('Escape');
+        await t(page, 'evidence-panel').waitFor({ state: 'detached' });
+      }
+    }
+    return `${sides} sides open their words and their place in a document; ${none.length} say what is missing (${none.join(', ')})`;
   },
 
   async escape(page) {

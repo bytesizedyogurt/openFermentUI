@@ -10,6 +10,8 @@ export interface SiteSource {
   url: string;
   /** As the document gives it, a year, a month or a day; null where it gives none. */
   date: string | null;
+  /** Its date is the day a page was published or updated. What the page says may be older. */
+  stamp?: true;
   kind: 'operator' | 'regulator' | 'government' | 'certifier' | 'thesis' | 'other';
   /** When it was read for this edition; null for one that could not be opened. */
   readOn: string | null;
@@ -23,6 +25,8 @@ export type About = 'unit' | 'site' | 'company' | 'region' | 'process-in-general
 export interface SiteQuantity {
   /** Capacity, production, a goal, a purchase and a rate of feed are different quantities. */
   kind: 'capacity' | 'production' | 'goal' | 'feed-rate' | 'purchase' | 'area' | 'score' | 'other';
+  /** What is counted. Ethanol is set beside ethanol, and the rest stands apart. */
+  counts: 'ethanol' | 'feedstock' | 'power';
   /** What it is a quantity of, with the period and the footing its source gives. */
   measures: string;
   value: number;
@@ -37,6 +41,8 @@ export interface SiteFact {
   label: string;
   says: string;
   about: About;
+  /** For a statement of how the unit stood or ran: the same in one short sentence, with when. */
+  state?: string;
   /** The footing of the statement, where that matters: a goal, a permit, a sworn statement. */
   footing?: string;
   /** The source's words, in its own language where that is another. Empty for a lead nobody has read. */
@@ -45,8 +51,11 @@ export interface SiteFact {
   translated?: string;
   source: string;
   locator: string;
-  /** The date the statement carries, a year, a month or a day; null for unknown, which is said. */
+  /** The date of the document that makes the statement, a year, a month or a day; null for unknown, which is said. When
+   *  an event was stands in `says`. */
   date: string | null;
+  /** Why that date is another than its source's: a permit inside a report, the day of a visit. */
+  datedBy?: string;
   review: Review;
   quantity?: SiteQuantity;
   /** A second quantity in the same sentence. */
@@ -65,8 +74,8 @@ export interface PathwayStep {
   label: string;
   words: string;
   facts: string[];
-  /** For an aside: the step it joins or leaves, and which. */
-  beside?: { step: string; way: 'in' | 'out' };
+  /** For an aside: which way it goes, and the step it joins or leaves. With no step it serves the plant as a whole. */
+  beside?: { step?: string; way: 'in' | 'out' };
 }
 /** Another published coordinate for the same place, or for one its documents name. */
 export interface OtherPoint extends LatLon {
@@ -76,6 +85,9 @@ export interface OtherPoint extends LatLon {
   locator: string;
   review: Review;
 }
+/** One side of a difference: a fact of the site, another published point by its source, or what one more document says. The
+ *  last stays here, out of the facts, so its figure enters no comparison. Words or a place nobody kept are null, and said. */
+export type Side = { fact: string } | { point: string } | { source: string; says: string; locator: string | null; quote: string | null };
 /** Two things set side by side, row by row. */
 export interface SideBySide {
   heads: [string, string];
@@ -110,6 +122,8 @@ export interface ReferenceSite {
   feedstockShort: string;
   family: Exclude<Family, 'study'>;
   route: string;
+  /** The facts those two lines rest on. */
+  rests: { feedstock: string[]; route: string[] };
   summary: string;
   /** What the unit and the things round it are called, over the facts about each. */
   scopes: Partial<Record<About, string>>;
@@ -119,14 +133,15 @@ export interface ReferenceSite {
   sideBySide?: SideBySide;
   open: string[];
   /** Where two documents say different things. */
-  differ: { says: string; sources: string[] }[];
+  differ: { says: string; sides: Side[] }[];
   nextQuestion: string;
   pathway: PathwayStep[];
   facts: SiteFact[];
   sources: SiteSource[];
 }
 export interface Directory {
-  /** Raised with every change to a record; a study keeps the one it was started from. */
+  /** The day it was made, with .2 and on for another of the same day. Raised with every change to a record; a study keeps
+   *  the one it was started from. */
   edition: string;
   sites: ReferenceSite[];
 }

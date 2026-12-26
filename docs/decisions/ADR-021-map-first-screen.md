@@ -37,7 +37,9 @@ Option 4.
   gives the same drawing, camera, selection and held result.
 - **The directory is one file**, `src/atlas/sites/sites.json`: four sites, `jewell`, `costa-pinto`,
   `panipat` and `sarina`. Each statement keeps the document it was read in, where in the document, its
-  words, its date or that none is stated, and how far it was checked. The directory carries an edition.
+  words, its date or that none is stated, and how far it was checked. Where two documents differ, each side
+  opens its words and its place in the document, or the page says which of them it lacks. The directory carries
+  an edition, the day it was made, with `.2` and on for another of the same day.
 - **It stays apart from seeds.** The file belongs to the client and is read there alone. No module of the
   service imports it or names a site. No screen writes one in its code. Its figures have no shape a run,
   a scenario or a record could take, and the client changes none of it. `test_no_seed.py` holds each of

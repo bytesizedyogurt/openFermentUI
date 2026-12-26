@@ -477,6 +477,12 @@
   border-color: rgb(var(--violet));
   background: rgb(var(--violet-wash));
 }
+.at-whole {
+  display: grid;
+  gap: 8px;
+  max-width: 340px;
+  margin-top: 14px;
+}
 .at-aside-arrow {
   display: grid;
   place-items: center;
@@ -718,12 +724,15 @@
   .at-cards {
     padding-top: 28px;
   }
-  .at-duo-head {
-    display: none;
+  .at-whole {
+    max-width: none;
   }
   .at-duo-row {
     display: block;
     padding: 12px 0;
+  }
+  .at-duo-head {
+    display: none;
   }
   .at-duo-label {
     display: block;
@@ -762,7 +771,7 @@
     display: none;
   }
   .at-pair-cell + .at-pair-cell {
-    margin-top: 14px;
+    margin-top: 5px;
   }
   .at-pair-name {
     display: block;
