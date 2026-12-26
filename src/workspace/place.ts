@@ -433,6 +433,9 @@ export function placeChips(plan: Plan, view: LensView, mark: Marks, s: number, h
 export const speaks = (p: PlanPipe, view: LensView): string | null =>
   p.line || p.from.startsWith('end:') || p.to.startsWith('end:') || (view.lens === 'process' && (p.from.startsWith('link:') || p.to.startsWith('link:'))) ? null : view.look(p).label;
 
+/** How far apart from its pipe a word may stand, as the cost of a place counts it. */
+const MOST_APART = 1.1;
+
 /** The words of the main route, and of what is in hand, that found no place along their pipes: each in the nearest free place, with a leader to its pipe. One that would need a leader through
  *  the rest is left out, since beside another pipe it would pass for that one's. */
 export function placeApart(plan: Plan, view: LensView, s: number, heldNow: Held[], over: Box[], said: Map<string, Label>, first: Set<string>, large: number): PipeChip[] {
@@ -443,9 +446,16 @@ export function placeApart(plan: Plan, view: LensView, s: number, heldNow: Held[
     const text = speaks(p, view);
     if (!text) continue;
     const card: Card = { rows: [[{ text }]], look: 'quiet' };
+    const [left, right] = [Math.min(...p.points.map((q) => q.x)), Math.max(...p.points.map((q) => q.x))];
+    const [top, foot] = [Math.min(...p.points.map((q) => q.y)), Math.max(...p.points.map((q) => q.y))];
     for (const size of first.has(p.id) && large > s ? [large, s] : [s]) {
-      const put = settle({ pipe: p, ...cardSize(card, size) }, undefined, taken, size, 1.1);
+      const { w, h } = cardSize(card, size);
+      // Only what stands within reach of the pipe can be in the way.
+      const reach = MOST_APART * 70 * size;
+      const by = taken.filter(({ box: b }) => b.x < right + reach + w && b.x + b.w > left - reach - w && b.y < foot + reach + h && b.y + b.h > top - reach - h);
+      const put = settle({ pipe: p, w, h }, undefined, by, size, MOST_APART);
       if (!put) continue;
+      taken.push(by[by.length - 1]);
       out.push({ ...put, card, id: `apart:${p.id}`, s: size });
       break;
     }
@@ -464,7 +474,7 @@ const pipesHeld = (plan: Plan, view: LensView, s: number): Held[] =>
 function settle(of: { node?: PlanNode; pipe?: PlanPipe; w: number; h: number }, traced: PlanNode | undefined, taken: Held[], s: number, most = Infinity): Pick<Callout, 'box' | 'leader'> | null {
   const { w, h } = of;
   let best: { box: Box; from: Pt } | null = null;
-  let least = Infinity;
+  let least = most;
   const consider: Consider = (at, x, y, extra) => {
     const b = { x, y, w, h };
     const near = nearestIn(b, at);
@@ -484,7 +494,7 @@ function settle(of: { node?: PlanNode; pipe?: PlanPipe; w: number; h: number }, 
   if (of.node) around(of.node, w, h, s, consider);
   else if (of.pipe) along(of.pipe, traced, w, h, s, consider);
   const put = best as { box: Box; from: Pt } | null;
-  if (!put || least >= most) return null;
+  if (!put) return null;
   const b = put.box;
   const near = nearestIn(b, put.from);
   taken.push({ box: { x: b.x - 4 * s, y: b.y - 4 * s, w: b.w + 8 * s, h: b.h + 8 * s }, w: 14 });

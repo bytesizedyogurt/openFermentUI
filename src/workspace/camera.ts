@@ -18,7 +18,7 @@ export const clampK = (k: number) => Math.min(MAX_K, Math.max(MIN_K, k));
  *  at it keep a readable size on the glass. */
 export const textScale = (k: number) => (k >= 1 ? 1 : Math.pow(1.09, Math.ceil(Math.log(1 / k) / Math.log(1.09))));
 /** While the drawing moves, words keep the step they have as long as they read well at it. */
-export const textHeld = (k: number, was: number) => (was * k >= 0.85 && was * k <= 1.3 ? was : textScale(k));
+export const textHeld = (k: number, was: number) => (was * k >= 0.75 && was * k <= 1.5 ? was : textScale(k));
 /** How much of a piece of equipment is drawn at camera scale k. While the drawing moves, `was` stands a little past its end. */
 export type Detail = 'full' | 'plain' | 'mark';
 export function detailAt(k: number, was?: Detail): Detail {

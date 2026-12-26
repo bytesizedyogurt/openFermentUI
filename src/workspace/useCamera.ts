@@ -54,6 +54,7 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
   /** Where a glide under way will rest. */
   const heading = useRef<Camera | null>(null);
   const settle = useRef<number>();
+  const idle = useRef(0);
   const live = useRef({ size, free });
   live.current = { size, free };
   /** Tells one drawing of a scope from another: the same plant set out for a stage of another shape. */
@@ -68,9 +69,14 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     cancelAnimationFrame(raf.current);
     heading.current = null;
   }, []);
+  /** Calls off a rest that was on its way. */
+  const waits = useCallback(() => {
+    window.clearTimeout(settle.current);
+    cancelAnimationFrame(idle.current);
+  }, []);
   /** The hand rests: the store and the page take the camera as it stands. */
   const rest = useCallback(() => {
-    window.clearTimeout(settle.current);
+    waits();
     const { x, y, k } = cam.current;
     const aside = pushed.current && near(pushed.current.to, cam.current) ? pushed.current.from : null;
     useSheet.getState().setCam({ x, y, k, whole: isWhole(cam.current), of: drawingRef.current, ...(aside && { from: { x: aside.x, y: aside.y, k: aside.k } }) });
@@ -78,7 +84,7 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     setDetail(detailAt(k));
     setResting(cam.current);
     onScale(k);
-  }, [onScale, isWhole]);
+  }, [onScale, isWhole, waits]);
   const apply = useCallback(
     /** `lands` says that the drawing comes to rest here at once, so its words take their own size. */
     (c: Camera, lands = false) => {
@@ -90,10 +96,12 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
       paper.current?.setAttribute('height', String(step));
       setS((was) => (lands ? textScale(c.k) : textHeld(c.k, was)));
       setDetail((was) => detailAt(c.k, lands ? undefined : was));
-      window.clearTimeout(settle.current);
-      settle.current = window.setTimeout(rest, 90);
+      // The hand rests once a frame has come and gone with no more of the gesture: on a slow machine the steps that wait
+      // behind a long frame come first, and the words are not set again in the middle of it.
+      waits();
+      settle.current = window.setTimeout(() => (idle.current = requestAnimationFrame(rest)), 90);
     },
-    [rest, world, paper],
+    [rest, waits, world, paper],
   );
   const glide = useCallback(
     (to: Camera) => {
@@ -121,8 +129,8 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
   );
   useEffect(() => () => {
     cancelAnimationFrame(raf.current);
-    window.clearTimeout(settle.current);
-  }, []);
+    waits();
+  }, [waits]);
 
   /** What stands over the drawing inside the free canvas, on its glass: the legend, and the held result's card. */
   const floats = useCallback((): { legend: Box[]; card: Box[] } => {
