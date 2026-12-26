@@ -98,7 +98,7 @@ export function ProjectSwitch() {
       width={340}
       label="Projects"
       trigger={(p) => (
-        <button {...p} className="inline-flex items-center gap-2 h-[34px] px-2 rounded-[7px] shrink-0 max-w-[13rem] hover:bg-[rgb(var(--frame-2))]" title={`${name}: the project this page acts in. Open another.`} data-testid="project-switch">
+        <button {...p} className="inline-flex items-center gap-2 h-[34px] px-2 rounded-[7px] sm:shrink-0 min-w-0 max-w-[13rem] hover:bg-[rgb(var(--frame-2))]" title={`${name}: the project this page acts in. Open another.`} data-testid="project-switch">
           <Box size={17} className="shrink-0 text-[rgb(var(--frame-soft))]" aria-hidden />
           <span className={cx('truncate font-medium', !projectId && 'text-[rgb(var(--lime))]')}>{name}</span>
         </button>

@@ -608,7 +608,7 @@
   }
   .at-resume,
   .at-return-to {
-    max-width: calc(100vw - 186px);
+    max-width: calc(100vw - 206px);
   }
   .at-results {
     max-height: 50dvh;
@@ -782,5 +782,14 @@
   .at-act,
   .at-row {
     min-height: 44px;
+  }
+}
+/* Placing a study stands with the zoom at the foot, so the hint stands under the filters. */
+@media (max-width: 760px) {
+  .at-foot:has([data-testid='place-a-study']) ~ .at-hint:not(.at-offline) {
+    top: 68px;
+    bottom: auto;
+    left: 12px;
+    right: auto;
   }
 }
