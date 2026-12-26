@@ -113,12 +113,18 @@ export function useReturnedFocus(panel: RefObject<HTMLElement>, first?: string[]
 /** The side panel, opened from its tab at the edge, takes the keyboard that stood on the tab; closed with the keyboard in it, it hands it to the drawing. */
 export function useSideFocus(panel: RefObject<HTMLElement>, open: boolean) {
   const was = useRef(open);
+  const onTab = useRef(false);
+  useEffect(() => {
+    const into = (e: FocusEvent) => (onTab.current = !!(e.target as Element).closest('[data-testid=edge-tabs]'));
+    document.addEventListener('focusin', into);
+    return () => document.removeEventListener('focusin', into);
+  }, []);
   useEffect(() => {
     if (was.current === open) return;
     was.current = open;
     if (!nowhere()) return;
-    if (open) panel.current?.focus({ preventScroll: true });
-    else toSheet();
+    if (!open) toSheet();
+    else if (onTab.current) panel.current?.focus({ preventScroll: true });
   }, [open, panel]);
 }
 

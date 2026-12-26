@@ -2545,7 +2545,10 @@ async function keys(c: Case, g: Ground): Promise<void> {
   const DRAWING = '[data-testid=sheet-canvas]';
 
   await c.scene('where the keyboard goes', async (look) => {
-    const v = await start(look);
+    const v = await look();
+    await openRun(v, g.project, g.base.run);
+    await find(v, x.id);
+    await lands(v, 'Find, which opens the side panel too', DRAWING);
     await press(v, 'Enter');
     await lands(v, 'Enter on a unit chosen', '#sheet-panel');
     await press(v, 'i');
