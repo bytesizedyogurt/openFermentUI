@@ -2826,7 +2826,7 @@ async function keys(c: Case, g: Ground): Promise<void> {
  * the held result is read in the side panel, whole, while the held card keeps its size and both things stay in sight.
  * The faint words of an empty field have the contrast of the text round them. The stream table shows each stream's name
  * beside the column it is sorted by, is one stop for Tab with the arrows between its rows, and lights the row in hand on
- * the drawing. What a person presses in the lists is 24 px at the least. A lens that lists no difference names those that do.
+ * the drawing. The held card calls a loop by its name. What a person presses in the lists is 24 px at the least. A lens that lists no difference names those that do.
  */
 async function lists(c: Case, g: Ground): Promise<void> {
   const x = g.exchanger;
@@ -2934,6 +2934,29 @@ async function lists(c: Case, g: Ground): Promise<void> {
       return { on, under, ratio: (a + 0.05) / (z + 0.05) };
     });
     c.hold(faint.ratio >= 4.5, 'the faint words of an empty field', `${faint.ratio.toFixed(2)}:1, ${faint.on} on ${faint.under}`);
+  });
+  await c.scene('a loop held, and a unit off it', async (look) => {
+    const record = `/api/flowsheets/${g.base.run.sff!.recordId}`;
+    const drawn = await got<{ units: { id: string }[]; loops: { id: string; label: string }[] }>(g.project, `${record}/sheet`);
+    let off: string | null = null;
+    for (const u of drawn.units) {
+      const tie = await got<{ relation: string; loop?: unknown }>(g.project, `${record}/probe?${new URLSearchParams({ a: `loop:${LOOP}`, b: `unit:${u.id}` })}`);
+      if (tie.relation === 'series' && !tie.loop) { off = u.id; break; }
+    }
+    if (!off) throw new Error('every unit of the plant stands on the loop');
+    const v = await look();
+    await openRun(v, g.project, g.base.run);
+    await openLoop(v, LOOP);
+    await v.page.locator(`[data-testid=sheet-loop-value][data-ref="loop:${LOOP}:load"]`).first().click();
+    await v.t('trace-value').first().waitFor();
+    await v.t('pin-this').first().click();
+    await v.t('held').waitFor();
+    await find(v, off);
+    const label = drawn.loops.find((l) => l.id === LOOP)!.label.toLowerCase();
+    const said = () => v.t('held-other').innerText().then(squeeze, () => '');
+    const told = await until(async () => /(up|down)stream of/.test(await said()), 8000);
+    const line = await said();
+    c.hold(told && line.includes(`stream of the ${label}`), 'the held card’s name for a loop', `“${short(line, 90)}”`);
   });
   await c.scene('the stream table', async (look) => {
     const v = await look({ width: 1024, height: 640 });
