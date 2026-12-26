@@ -2,8 +2,8 @@
 import { ArrowLeft, GitCompareArrows, MapPin, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
-import { ABOUT, POSITION, aboutWord, apart, dateWord, distance, howExact, sourceOf, type Drawn, type ReferenceSite } from '../sites';
-import { EvidencePanel, SourceLine } from './Evidence';
+import { ABOUT, OPERATOR, POSITION, aboutWord, apart, dateWord, dated, distance, howExact, operatorWords, sourceOf, type Drawn, type ReferenceSite } from '../sites';
+import { EvidencePanel, SourceLine, type Asked } from './Evidence';
 import { Pathway } from './Pathway';
 import type { LinkedStudy } from './props';
 import { EXAMPLE, NO_MODEL, at, exampleFrom } from './words';
@@ -11,8 +11,7 @@ import { EXAMPLE, NO_MODEL, at, exampleFrom } from './words';
 interface Open {
   key: string;
   title: string;
-  facts: string[];
-  sources?: string[];
+  facts: Asked[];
 }
 
 function Part({ title, note, children, id }: { title: string; note?: ReactNode; children: ReactNode; id?: string }) {
@@ -84,6 +83,9 @@ export function CasePage({ site, studies, onStart, busy }: { site: ReferenceSite
             Reference site · <b className="font-semibold text-ink">{site.name}</b> · {site.place}
           </p>
           <h1 className="at-question">{site.question}</h1>
+          <p className="mt-1.5 text-[13.5px] leading-[20px] text-ink-soft" data-testid="case-operator">
+            Operator: {operatorWords(site)} {rests({ says: '', facts: [OPERATOR] }, OPERATOR, 'Operator')}
+          </p>
         </header>
 
         <div className="at-columns">
@@ -144,10 +146,7 @@ export function CasePage({ site, studies, onStart, busy }: { site: ReferenceSite
                               <span className="at-fact-label">{f.label}</span>
                               <span className="min-w-0">
                                 <span className="block">{f.says}</span>
-                                <span className="block text-[12.5px] text-ink-soft">
-                                  {f.footing && `${f.footing}, `}
-                                  {dateWord(f.date)}
-                                </span>
+                                <span className="block text-[12.5px] text-ink-soft">{dated(site, f)}</span>
                               </span>
                               <span className="at-source">Source</span>
                             </button>
@@ -165,8 +164,8 @@ export function CasePage({ site, studies, onStart, busy }: { site: ReferenceSite
                   {site.differ.map((d, i) => (
                     <li key={i}>
                       {d.says}{' '}
-                      <button type="button" className="at-rests" aria-expanded={open?.key === `differ-${i}`} onClick={() => show({ key: `differ-${i}`, title: 'Where the documents differ', facts: [], sources: d.sources })}>
-                        {`Sources (${d.sources.length})`}
+                      <button type="button" className="at-rests" aria-expanded={open?.key === `differ-${i}`} onClick={() => show({ key: `differ-${i}`, title: 'Where the documents differ', facts: d.sides })} data-testid="differ">
+                        {`Sources (${d.sides.length})`}
                       </button>
                     </li>
                   ))}
@@ -200,7 +199,7 @@ export function CasePage({ site, studies, onStart, busy }: { site: ReferenceSite
 
           <aside className={cx('at-side', open && 'is-open')} aria-label="The point, the model and what a statement rests on">
             {open ? (
-              <EvidencePanel box={panel} site={site} title={open.title} facts={open.facts} sources={open.sources} onClose={close} />
+              <EvidencePanel box={panel} site={site} title={open.title} facts={open.facts} onClose={close} />
             ) : null}
             <div className="at-cards">
               <section className="card p-4">

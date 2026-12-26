@@ -4141,17 +4141,25 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 
 {
   // ── the directory: four reference sites, each statement with its source ──
-  const { ABOUT, DIRECTORY, SITES, evidenceSpan, find, quantitiesOf, quantityRows, rounded, dateWord } = await import('../src/atlas/sites');
+  const { ABOUT, DIRECTORY, SITES, dated, evidenceSpan, factOf, find, howExact, operatorWords, quantitiesOf, quantityRows, rounded, dateWord } = await import('../src/atlas/sites');
   const each = <T,>(of: (s: (typeof SITES)[number]) => T[]) => SITES.flatMap((s) => of(s).map((v) => [s, v] as const));
   const bad = (rows: readonly (readonly [{ id: string }, unknown])[]) => rows.map(([s, v]) => `${s.id}: ${typeof v === 'string' ? v : JSON.stringify(v).slice(0, 90)}`).join(' | ');
   const day = /^\d{4}(-\d{2}(-\d{2})?)?$/;
-  check('the directory holds the four places its owner allowed, each with an id of its own', DIRECTORY.sites.map((s) => s.id).sort().join() === 'costa-pinto,jewell,panipat,sarina' && /^\d{4}-\d{2}-\d{2}$/.test(DIRECTORY.edition));
+  check('the directory holds the four places its owner allowed, each with an id of its own', DIRECTORY.sites.map((s) => s.id).sort().join() === 'costa-pinto,jewell,panipat,sarina' && /^\d{4}-\d{2}-\d{2}(\.\d+)?$/.test(DIRECTORY.edition));
   const facts = each((s) => s.facts);
   const loose = facts.filter(([s, f]) => {
     const source = s.sources.find((x) => x.id === f.source);
     return !source || !f.locator || !f.says || !f.label || !(f.date === null || day.test(f.date)) || !ABOUT.includes(f.about) || (f.review === 'read in the document') !== (source.readOn !== null) || (f.review === 'read in the document' && !f.quote);
   });
   check('every statement names a source of its site that was read, where in it, a date or none, its words and how far it was checked', facts.length > 0 && !loose.length, bad(loose));
+  const adrift = facts.filter(([s, f]) => (f.date === s.sources.find((x) => x.id === f.source)?.date) === !!f.datedBy);
+  check('a statement has the date of its document, and one with a date of its own says why', !adrift.length && facts.some(([, f]) => f.datedBy), bad(adrift));
+  const told = [dated(SITES.find((s) => s.id === 'panipat')!, factOf(SITES.find((s) => s.id === 'panipat')!, 'commissioned')!), dated(SITES.find((s) => s.id === 'jewell')!, factOf(SITES.find((s) => s.id === 'jewell')!, 'production')!)];
+  check('an undated page is said to be undated whenever the event was, and a page’s stamp is called one', told.join() === 'Operator’s page, no date stated,Operator’s page, stamped 22 December 2026', told.join());
+  const summed = each((s) => [...s.rests.feedstock, ...s.rests.route].filter((k) => !factOf(s, k)));
+  check('the lines on feedstock and route rest on statements that exist, and an operator is named with a document that was read', !summed.length && SITES.every((s) => s.rests.feedstock.length && s.rests.route.length && s.sources.some((x) => x.id === s.operator.source && x.readOn && x.date === s.operator.asOf) && operatorWords(s).startsWith(`${s.operator.name}, `)), bad(summed));
+  const stood = facts.filter(([, f]) => f.state !== undefined && (f.about !== 'unit' || !/\b20\d\d\b.*\.$/.test(f.state)));
+  check('a statement of how a unit stood is about the unit and says when', !stood.length && facts.some(([, f]) => f.state), bad(stood));
   const many = each((s) => (s.facts.length < 6 || s.facts.length > 9 || new Set(s.facts.map((f) => f.key)).size !== s.facts.length || !['feedstock', 'route'].every((k) => s.facts.some((f) => f.key === k)) ? [s.facts.length] : []));
   check('a site has six to nine statements, each under a key of its own, its feedstock and its route among them', !many.length, bad(many));
   const long = each((s) => [...s.facts, s.position].flatMap((f) => [f.quote, f.translated ?? '']).filter((q) => q.split(/\s+/).length >= 40));
@@ -4162,20 +4170,27 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const placed = SITES.filter((s) => {
     const p = s.position;
     const source = s.sources.find((x) => x.id === p.source);
-    return !source || (source.readOn === null) !== (p.review !== 'read in the document') || !p.asWritten || !p.pointIs || !p.uncertaintyWhy || Math.abs(p.latitude) > 90 || Math.abs(p.longitude) > 180 || p.others.some((o) => !s.sources.some((x) => x.id === o.source));
+    return !source || (source.readOn === null) !== (p.review !== 'read in the document') || !p.asWritten || !p.pointIs || !p.uncertaintyWhy || (p.uncertaintyKm === null) !== p.uncertaintyWhy.startsWith('Unknown.') || (p.uncertaintyKm === null) !== howExact(s).endsWith('how exact is unknown') || Math.abs(p.latitude) > 90 || Math.abs(p.longitude) > 180 || p.others.some((o) => !s.sources.some((x) => x.id === o.source));
   });
   check('a point says what it marks, as it was written, how far off it may be or that this is unknown, and by which document', !placed.length, placed.map((s) => s.id).join());
   const amounts = facts.flatMap(([s, f]) => quantitiesOf(f).map((q) => [s, q] as const));
   const digits = (n: number) => String(n).replace(/\D/g, '');
-  const changed = amounts.filter(([, q]) => !digits(Number(q.asWritten.replace(/(\d),(\d{3})/g, '$1$2').replace(/(\d),(\d)/, '$1.$2').match(/[\d.]+/)?.[0] ?? NaN)).startsWith(digits(q.value)) || !q.unit || !q.measures);
-  check('every quantity keeps the figure its source wrote, in the unit it wrote it in', amounts.length > 0 && !changed.length, bad(changed));
+  const changed = amounts.filter(([, q]) => !digits(Number(q.asWritten.replace(/(\d),(\d{3})/g, '$1$2').replace(/(\d),(\d)/, '$1.$2').match(/[\d.]+/)?.[0] ?? NaN)).startsWith(digits(q.value)) || !q.unit || !q.measures || !['ethanol', 'feedstock', 'power'].includes(q.counts));
+  check('every quantity keeps the figure its source wrote, in the unit it wrote it in, and says what it counts', amounts.length > 0 && !changed.length, bad(changed));
   const off = amounts.filter(([, q]) => q.converted && Math.abs((q.value * q.converted.factor) / q.converted.value - 1) > 0.005);
   check('a converted figure is the written one times its factor, rounded by less than half a hundredth', !off.length && amounts.some(([, q]) => rounded(q)), bad(off));
   const named = each((s) => [...s.answer.map((a) => a.facts), ...s.pathway.map((p) => p.facts), ...(s.sideBySide?.rows.flatMap((r) => r.cells.map((c) => c.facts)) ?? [])]);
   const lost = named.filter(([s, keys]) => !keys.length || keys.some((k) => k !== 'position' && !s.facts.some((f) => f.key === k)));
   check('every part of an answer, a pathway and a pair set side by side opens statements that exist', !lost.length, bad(lost));
-  const strays = each((s) => [...s.pathway.filter((p) => (p.role === 'aside') !== !!p.beside || (p.beside && !s.pathway.some((q) => q.id === p.beside!.step && q.role !== 'aside'))).map((p) => p.id), ...s.differ.flatMap((d) => d.sources.filter((id) => !s.sources.some((x) => x.id === id)))]);
-  check('what stands beside a pathway names the step it joins, and a difference names the documents that differ', !strays.length, bad(strays));
+  const strays = each((s) => [...s.pathway.filter((p) => (p.role === 'aside') !== !!p.beside || (p.beside?.step !== undefined && !s.pathway.some((q) => q.id === p.beside!.step && q.role !== 'aside'))).map((p) => p.id)]);
+  check('what stands beside a pathway names the step it joins, or serves the plant as a whole', !strays.length && SITES.some((s) => s.pathway.some((p) => p.beside && !p.beside.step)), bad(strays));
+  const sides = each((s) => s.differ.flatMap((d) => d.sides));
+  const vague = sides.filter(([s, d]) => {
+    if ('fact' in d) return !factOf(s, d.fact);
+    if ('point' in d) return !s.position.others.some((o) => o.source === d.point);
+    return !d.says || !s.sources.some((x) => x.id === d.source && x.readOn) || d.locator === '' || d.quote === '' || (d.quote ?? '').split(/\s+/).length >= 40 || Object.keys(d).sort().join() !== 'locator,quote,says,source';
+  });
+  check('each side of a difference is a statement, a published point, or a document that was read with its words and its place in it, or none said', SITES.every((s) => s.differ.length > 0 && s.differ.every((d) => d.sides.length > 1)) && !vague.length, bad(vague));
   check('the four pages ask four questions, and each names what is open and what to ask next', new Set(SITES.map((s) => s.question)).size === SITES.length && SITES.every((s) => s.open.length && s.nextQuestion.endsWith('?') && s.answer.length));
   // A run takes inputs as { name, quantity: { value, unit, origin } } (docs/api/runs.md), and a scenario as assumptions and overrides.
   const keys = new Set<string>();
@@ -4192,9 +4207,13 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const [a, b] = [SITES.find((s) => s.id === 'costa-pinto')!, SITES.find((s) => s.id === 'panipat')!];
   const rows = quantityRows(a, b);
   check('two sites side by side keep capacity, ethanol made and a goal apart, and show every figure once',
-    ['capacity', 'production', 'goal'].every((k) => rows.some((r) => r.kind === k)) && rows.flatMap((r) => r.cells.flat()).length === [a, b].flatMap((s) => s.facts.flatMap(quantitiesOf)).length && rows.every((r) => r.cells.flat().every((c) => c.quantity.kind === r.kind)));
+    rows.map((r) => r.head).join() === 'Ethanol capacity,Ethanol made,Ethanol goal,Other figures' && rows.flatMap((r) => r.cells.flat().flatMap((c) => c.quantities)).length === [a, b].flatMap((s) => s.facts.flatMap(quantitiesOf)).length && rows.every((r) => r.cells.flat().every((c) => c.quantities.every((q) => q.counts === 'ethanol' === r.ethanol))));
+  const mixed = SITES.flatMap((x) => SITES.filter((y) => y !== x).flatMap((y) => quantityRows(x, y).flatMap((r) => r.cells.filter((c) => c.some((d, i) => i > 0 && ABOUT.indexOf(c[i - 1].fact.about) > ABOUT.indexOf(d.fact.about))).map(() => `${x.id}/${y.id} ${r.head}`))));
+  check('the unit’s own figures stand before the mill’s and the company’s', !mixed.length, mixed.join());
   const span = evidenceSpan(SITES.find((s) => s.id === 'sarina')!);
-  check('the span of the evidence counts what has no date and what stayed closed', span.closed === 1 && span.undated === 2 && span.read === 4 && span.first === '2025-06' && dateWord(null) === 'no date stated' && dateWord('2025-06') === 'June 2025' && dateWord('2022-08-10') === '10 August 2022', JSON.stringify(span));
+  const cane = evidenceSpan(SITES.find((s) => s.id === 'costa-pinto')!);
+  check('the dates of the evidence are those of documents on the unit: a register beside it widens nothing', cane.first === '2016-04-28' && cane.last === '2026-04-30' && cane.read === 10, JSON.stringify(cane));
+  check('the span of the evidence counts what has no date and what stayed closed', span.closed === 1 && span.undated === 2 && span.read === 4 && span.first === '2025-06' && span.last === '2026-08-27' && dateWord(null) === 'no date stated' && dateWord('2025-06') === 'June 2025' && dateWord('2022-08-10') === '10 August 2022', JSON.stringify(span));
 }
 
 // ── a study and its place, an address and what it shows, and a name asked as something is signed (ADR-021) ──

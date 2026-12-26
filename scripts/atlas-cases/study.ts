@@ -11,7 +11,7 @@ const need = (ok: unknown, words: string) => {
   if (!ok) throw new Error(words);
 };
 const focused = (page: Page) => page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.testid ?? document.activeElement?.id ?? '');
-const one = () => Math.random().toString(36).slice(2, 8);
+const short = () => Math.random().toString(36).slice(2, 8);
 const opened = async (page: Page) => {
   await page.waitForFunction(() => /^#\/p\/[^/]+$/.test(window.location.hash));
   return decodeURIComponent(new URL(page.url()).hash.slice('#/p/'.length));
@@ -58,7 +58,7 @@ const DRAWING = {
   utilities: {},
 };
 async function drawn(page: Page): Promise<string> {
-  const made = await page.request.post('/api/projects', { data: { name: `A drawing ${one()}`, by: ADA } });
+  const made = await page.request.post('/api/projects', { data: { name: `A drawing ${short()}`, by: ADA } });
   const { id } = (await made.json()) as Project;
   const kept = await page.request.post('/api/flowsheets/import', {
     headers: { 'X-OpenFerment-Project': id },
@@ -115,9 +115,77 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     return 'the notes, the name of the study and the keyboard stayed, nothing was sent, and the person went on';
   },
 
+  async 'study-and-back'(page) {
+    const [one, two] = SITES;
+    const form = t(page, 'start-study-form');
+    const at = (hash: string) => page.waitForFunction((h) => location.hash === h, hash);
+    await page.goto(`/#/case/${one.id}`);
+    await page.goto(`/#/case/${two.id}`);
+    await t(page, 'start-study').click();
+    await t(page, 'study-name').fill('Typed for the second');
+    await t(page, 'study-notes').fill('Its notes');
+    await page.goBack();
+    await at(`#/case/${one.id}`);
+    await form.waitFor({ state: 'detached' });
+    // The first site's dialog is its own, and the second's comes back as it was left.
+    await t(page, 'start-study').click();
+    need((await t(page, 'study-name').inputValue()) === `${one.name} study` && (await t(page, 'study-notes').inputValue()) === '', 'one site’s words stand in another’s dialog');
+    await page.goForward();
+    await at(`#/case/${two.id}`);
+    await form.waitFor({ state: 'detached' });
+    await t(page, 'start-study').click();
+    need((await t(page, 'study-name').inputValue()) === 'Typed for the second' && (await t(page, 'study-notes').inputValue()) === 'Its notes', 'what was typed is gone');
+    // Called off at the name, over a page that has moved, it closes too.
+    await t(page, 'study-make').click();
+    await t(page, 'ask-name').waitFor();
+    await page.goBack();
+    await at(`#/case/${one.id}`);
+    need(await form.isVisible(), 'a study being made lost its dialog');
+    await t(page, 'ask-name-cancel').click();
+    await form.waitFor({ state: 'detached' });
+    // A save under way is left alone, and leads to what it made.
+    await page.goForward();
+    await at(`#/case/${two.id}`);
+    await t(page, 'start-study').click();
+    const called = `Kept through Back ${short()}`;
+    await t(page, 'study-name').fill(called);
+    let release = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    await page.route('**/api/state/contexts/*', async (r) => {
+      if (r.request().method() === 'PUT') await held;
+      await r.fallback();
+    });
+    await t(page, 'study-make').click();
+    await sign(page);
+    await form.getByText('Making it').waitFor();
+    await page.goBack();
+    await at(`#/case/${one.id}`);
+    need(await form.isVisible(), 'the dialog left while its study was being made');
+    release();
+    const id = await opened(page);
+    need((await named(page, called)).length === 1 && (await siteOf(page, id)).reference?.site === two.id, 'the study was made twice, or of another site');
+    // Made, it is done with: the next one here starts afresh.
+    await page.goto(`/#/case/${two.id}`);
+    await t(page, 'start-study').click();
+    need((await t(page, 'study-notes').inputValue()) === '', 'the study made comes back as a draft');
+    return 'Back closes the dialog, each site keeps what was typed for it, and a study being made goes on to its end';
+  },
+
+  async 'study-unread'(page) {
+    for (const site of SITES) {
+      await page.goto(`/#/case/${site.id}`);
+      await t(page, 'start-study').click();
+      const says = (await t(page, 'study-preview').getByText('That document could not be opened').count()) > 0;
+      need(says === (site.position.review !== 'read in the document'), `${site.name}: the dialog ${says ? 'warns of' : 'keeps quiet about'} its document`);
+      await page.keyboard.press('Escape');
+      await t(page, 'start-study-form').waitFor({ state: 'detached' });
+    }
+    return 'the dialog says of a point whose document stayed closed that nobody has checked it';
+  },
+
   async 'name-saved'(page) {
     const sent = writes(page);
-    const called = `Kept at once ${one()}`;
+    const called = `Kept at once ${short()}`;
     await page.goto('/#/projects');
     await page.locator('#new-project-name').fill(called);
     await page.keyboard.press('Enter');
@@ -132,7 +200,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'first-run').waitFor();
     // The browser remembers it: the next thing kept asks nothing.
     await page.goto('/#/projects');
-    const again = `And again ${one()}`;
+    const again = `And again ${short()}`;
     await page.locator('#new-project-name').fill(again);
     await page.keyboard.press('Enter');
     await page.waitForFunction((was) => /^#\/p\//.test(location.hash) && !location.hash.includes(was), id);
@@ -142,7 +210,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
 
   async 'study-from-a-site'(page) {
     const site = SITES[0];
-    const called = `Mill study ${one()}`;
+    const called = `Mill study ${short()}`;
     await page.goto(`/#/site/${site.id}`);
     await t(page, 'start-study').click();
     const preview = t(page, 'study-preview');
@@ -183,7 +251,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   },
 
   async 'study-at-a-point'(page) {
-    const called = `A field ${one()}`;
+    const called = `A field ${short()}`;
     await page.goto('/#/');
     await t(page, 'place-a-study').click();
     await t(page, 'place-search').fill('lagos');
@@ -298,7 +366,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   },
 
   async 'place-a-project'(page) {
-    const made = await page.request.post('/api/projects', { data: { name: `Unplaced ${one()}`, by: ADA } });
+    const made = await page.request.post('/api/projects', { data: { name: `Unplaced ${short()}`, by: ADA } });
     const { id } = (await made.json()) as Project;
     await page.goto(`/#/p/${id}/map`);
     await t(page, 'place-this-study').click();

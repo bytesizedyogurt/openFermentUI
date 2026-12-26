@@ -2,9 +2,11 @@
 // cell opens its source. Nothing is ranked and nothing is added up.
 import { ArrowLeft, ArrowLeftRight, MapPin, Replace } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { KINDS, dateWord, evidenceSpan, howExact, quantityRows, type ReferenceSite } from '../sites';
+import { OPERATOR, dateWord, dated, evidenceSpan, factOf, howExact, marks, operatorWords, quantityRows, type ReferenceSite, type SiteFact } from '../sites';
 import { Quantity, Sourced } from './Evidence';
 import { NO_MODEL, at, go } from './words';
+
+const NOTHING = 'Nothing given in the documents read';
 
 export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: ReferenceSite; onChange: (kept: ReferenceSite) => void }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -25,12 +27,30 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
     return () => window.removeEventListener('keydown', key);
   }, [open]);
 
-  const cell = (site: ReferenceSite, fact: string, words: ReactNode, key = fact) => {
+  const cell = (site: ReferenceSite, fact: string | string[], words: ReactNode, key = String(fact)) => {
     const id = `${site.id}:${key}`;
     return (
       <Sourced key={id} site={site} fact={fact} open={open === id} onToggle={() => setOpen(open === id ? null : id)} says>
         {words}
       </Sourced>
+    );
+  };
+  /** Under what a document gives: what kind of document it is, and its date. */
+  const when = (site: ReferenceSite, f: SiteFact) => (
+    <span key={f.key} className="block text-[12.5px] leading-[17px] text-ink-soft" data-testid="dated">
+      {dated(site, f)}
+    </span>
+  );
+  /** One of the two lines that sum a site up, over the documents it rests on, each named once. */
+  const line = (site: ReferenceSite, words: string, rests: string[]) => {
+    const facts = rests.map((k) => factOf(site, k)!);
+    return cell(
+      site,
+      rests,
+      <>
+        {words}
+        {facts.filter((f, i) => facts.findIndex((g) => g.source === f.source) === i).map((f) => when(site, f))}
+      </>,
     );
   };
   const quiet = (words: string) => <p className="px-2.5 py-1.5 text-ink-soft">{words}</p>;
@@ -55,12 +75,37 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
       <p className="px-2.5 py-1.5">
         {e.first && e.last ? (e.first === e.last ? dateWord(e.first) : `${dateWord(e.first)} to ${dateWord(e.last)}`) : 'No date stated'}
         <span className="block text-[12.5px] text-ink-soft">
-          {e.read} documents read{e.undated > 0 && `, ${e.undated} with no date`}
+          {e.read} documents read in all{e.undated > 0 && `, ${e.undated} with no date`}
           {e.closed > 0 && `; ${e.closed} could not be opened`}
         </span>
       </p>
     );
   };
+
+  const figures = quantityRows(a, b);
+  const figuresRow = (q: (typeof figures)[number]) =>
+    row(
+      q.head,
+      q.cells.map((cs, i) =>
+        cs.length
+          ? cs.map((c) =>
+              cell(
+                sites[i],
+                c.fact.key,
+                <span className="block" data-testid="figures">
+                  <span className="block space-y-1">
+                    {c.quantities.map((x) => (
+                      <Quantity key={x.measures} q={x} />
+                    ))}
+                  </span>
+                  {when(sites[i], c.fact)}
+                </span>,
+                `${c.fact.key}:${q.head}`,
+              ),
+            )
+          : quiet(NOTHING),
+      ) as [ReactNode, ReactNode],
+    );
 
   return (
     <div ref={page} tabIndex={-1} className="flex-1 min-h-0 overflow-y-auto bg-surface-0 outline-none" data-testid="compare-page">
@@ -99,8 +144,17 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
               </div>
             ))}
           </div>
-          {row('Feedstock', both((s) => cell(s, 'feedstock', s.feedstock)))}
-          {row('Route', both((s) => cell(s, 'route', s.route)))}
+          {row('Feedstock', both((s) => line(s, s.feedstock, s.rests.feedstock)))}
+          {row('Route', both((s) => line(s, s.route, s.rests.route)))}
+          {row(
+            'State of the unit',
+            both((s) => {
+              const told = s.facts.filter((f) => f.state);
+              return told.length ? told.map((f) => cell(s, f.key, <>{f.state}{when(s, f)}</>)) : quiet(NOTHING);
+            }),
+          )}
+          {figures.filter((q) => q.ethanol).map(figuresRow)}
+          {row('Operator', both((s) => cell(s, OPERATOR, operatorWords(s))))}
           {row(
             'The point',
             both((s) =>
@@ -109,23 +163,19 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
                 'position',
                 <>
                   <span className="block font-medium">{howExact(s)}</span>
-                  <span className="block text-ink-soft">{s.position.pointIs}.</span>
+                  <span className="block text-ink-soft">{marks(s)}</span>
+                  {s.position.review !== 'read in the document' && <span className="block text-[12.5px] leading-[17px] text-signal-warn">The document it comes from could not be opened</span>}
                 </>,
               ),
             ),
           )}
-          {row('Dates of the evidence', both(span))}
-          {quantityRows(a, b).map((q) =>
-            row(
-              KINDS[q.kind],
-              q.cells.map((cs, i) => (cs.length ? cs.map((c) => cell(sites[i], c.fact.key, <Quantity q={c.quantity} />, `${c.fact.key}:${c.quantity.measures}`)) : quiet('Nothing given in the documents read'))) as [ReactNode, ReactNode],
-            ),
-          )}
+          {row('Dates of the documents on the unit', both(span))}
+          {figures.filter((q) => !q.ethanol).map(figuresRow)}
           {row(
             'What each document says',
             both((s) =>
               s.facts
-                .filter((f) => !f.quantity && f.key !== 'feedstock' && f.key !== 'route')
+                .filter((f) => !f.quantity && !f.state && !s.rests.feedstock.includes(f.key) && !s.rests.route.includes(f.key))
                 .map((f) =>
                   cell(
                     s,
@@ -133,10 +183,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
                     <>
                       <span className="block font-medium">{f.label}</span>
                       <span className="block">{f.says}</span>
-                      <span className="block text-[12.5px] text-ink-soft">
-                        {f.footing && `${f.footing}, `}
-                        {dateWord(f.date)}
-                      </span>
+                      {when(s, f)}
                     </>,
                   ),
                 ),

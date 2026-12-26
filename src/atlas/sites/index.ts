@@ -11,8 +11,9 @@ export const EDITION = DIRECTORY.edition;
 export const SITES: ReferenceSite[] = [...DIRECTORY.sites].sort((a, b) => a.position.longitude - b.position.longitude);
 export const siteOf = (id: string | null | undefined): ReferenceSite | null => SITES.find((s) => s.id === id) ?? null;
 
-/** What an address and a study keep for the place's evidence, which stands beside the facts. */
+/** What stands beside the facts and opens as they do: the evidence for the point, and the document that names the operator. */
 export const POSITION = 'position';
+export const OPERATOR = 'operator';
 export const factOf = (site: ReferenceSite, key: string): SiteFact | null => site.facts.find((f) => f.key === key) ?? null;
 export const sourceOf = (site: ReferenceSite, id: string): SiteSource | null => site.sources.find((s) => s.id === id) ?? null;
 
@@ -37,6 +38,8 @@ export function howExact({ position }: Pick<ReferenceSite, 'position'>): string 
   const within = position.uncertaintyKm === null ? 'how exact is unknown' : `within about ${distance(position.uncertaintyKm)}`;
   return `${EXACT[position.precision]}, ${within}`;
 }
+/** What the point marks, in its record's first sentence. */
+export const marks = ({ position }: Pick<ReferenceSite, 'position'>): string => `${position.pointIs.split(/\.\s/)[0]}.`;
 export const distance = (km: number) => (km < 1 ? `${Math.round(km * 100) * 10} m` : `${km < 10 ? km.toFixed(1).replace(/\.0$/, '') : Math.round(km)} km`);
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -47,16 +50,13 @@ export function dateWord(date: string | null): string {
   return [d, m ? MONTHS[m - 1] : null, y].filter(Boolean).join(' ');
 }
 
-export const KINDS: Record<SiteQuantity['kind'], string> = {
-  capacity: 'Capacity',
-  production: 'Made',
-  goal: 'Stated goal',
-  'feed-rate': 'Feedstock used',
-  purchase: 'Feedstock bought',
-  area: 'Area',
-  score: 'Score',
-  other: 'Other',
-};
+/** The footing of a statement and the date of its document. */
+export function dated(site: ReferenceSite, f: SiteFact): string {
+  const words = `${f.date && sourceOf(site, f.source)?.stamp ? 'stamped ' : ''}${dateWord(f.date)}`;
+  return f.footing ? `${f.footing}, ${words}` : words;
+}
+/** Who ran it, by the document that says so, as of its date. */
+export const operatorWords = ({ operator }: Pick<ReferenceSite, 'operator'>) => `${operator.name}, ${operator.asOf ? `as of ${dateWord(operator.asOf)}` : dateWord(null)}`;
 export const figure = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
 /** Whether a converted figure was rounded, and so is said with "about". */
 export const rounded = (q: SiteQuantity) => !!q.converted && Math.abs(q.value * q.converted.factor - q.converted.value) > 1e-6 * q.converted.value;
@@ -126,18 +126,29 @@ export function find(query: string): Found[] {
 
 // ── two beside each other ────────────────────────────────────────────
 
-/** What the documents of a site span: the first and the last date stated, how many state none, and how many stayed closed. */
+/** The dates of the documents on the unit itself, the first and the last; and of all that were read, how many state none and
+ *  how many stayed closed. A general report or a register of something beside the unit dates nothing said of it. */
 export function evidenceSpan(site: ReferenceSite): { first: string | null; last: string | null; undated: number; closed: number; read: number } {
   const read = site.sources.filter((s) => s.readOn);
-  const dates = read.flatMap((s) => (s.date ? [s.date] : [])).sort();
-  return { first: dates[0] ?? null, last: dates[dates.length - 1] ?? null, undated: read.length - dates.length, closed: site.sources.length - read.length, read: read.length };
+  const on = new Set(site.facts.filter((f) => f.about === 'unit').map((f) => f.source));
+  const dates = read.flatMap((s) => (s.date && on.has(s.id) ? [s.date] : [])).sort();
+  return { first: dates[0] ?? null, last: dates[dates.length - 1] ?? null, undated: read.filter((s) => !s.date).length, closed: site.sources.length - read.length, read: read.length };
 }
+/** What a fact gives of one kind of quantity. */
 export interface Counted {
   fact: SiteFact;
-  quantity: SiteQuantity;
+  quantities: SiteQuantity[];
 }
-/** The quantities of two sites under the same heads. Each keeps what it measures; nothing is added up or ranked. */
-export function quantityRows(a: ReferenceSite, b: ReferenceSite): { kind: SiteQuantity['kind']; cells: [Counted[], Counted[]] }[] {
-  const of = (site: ReferenceSite, kind: SiteQuantity['kind']) => site.facts.flatMap((fact) => quantitiesOf(fact).filter((q) => q.kind === kind).map((quantity) => ({ fact, quantity })));
-  return (Object.keys(KINDS) as SiteQuantity['kind'][]).map((kind) => ({ kind, cells: [of(a, kind), of(b, kind)] as [Counted[], Counted[]] })).filter((r) => r.cells[0].length + r.cells[1].length > 0);
+const ETHANOL: Partial<Record<SiteQuantity['kind'], string>> = { capacity: 'Ethanol capacity', production: 'Ethanol made', goal: 'Ethanol goal' };
+const OTHER = 'Other figures';
+const headOf = (q: SiteQuantity) => (q.counts === 'ethanol' && ETHANOL[q.kind]) || OTHER;
+/** The quantities of two sites under the same heads, ethanol before the rest and the unit's own before the mill's or the
+ *  company's. Each keeps what it measures; nothing is added up or ranked. */
+export function quantityRows(a: ReferenceSite, b: ReferenceSite): { head: string; ethanol: boolean; cells: [Counted[], Counted[]] }[] {
+  const of = (site: ReferenceSite, head: string): Counted[] =>
+    site.facts
+      .map((fact) => ({ fact, quantities: quantitiesOf(fact).filter((q) => headOf(q) === head) }))
+      .filter((c) => c.quantities.length)
+      .sort((x, y) => ABOUT.indexOf(x.fact.about) - ABOUT.indexOf(y.fact.about));
+  return [...Object.values(ETHANOL), OTHER].map((head) => ({ head, ethanol: head !== OTHER, cells: [of(a, head), of(b, head)] as [Counted[], Counted[]] })).filter((r) => r.cells[0].length + r.cells[1].length > 0);
 }

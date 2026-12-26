@@ -2,7 +2,7 @@
 import { X } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
 import type { MapPoint } from '../contract';
-import { SITES, familyWord, howExact, type ReferenceSite } from '../sites';
+import { OPERATOR, SITES, familyWord, howExact, marks, operatorWords, type ReferenceSite } from '../sites';
 import { Sourced } from './Evidence';
 import type { LinkedStudy, OwnPlace } from './props';
 import { SiteRow } from './SiteList';
@@ -67,9 +67,11 @@ export function SitePanel({ site, studies, open, onOpen, onClose, onStart, box }
         'The point',
         <>
           {howExact(site)}
+          <span className="block text-[12.5px] leading-[17px] text-ink-soft">{marks(site)}</span>
           {site.position.review !== 'read in the document' && <span className="block text-[12.5px] leading-[17px] text-signal-warn">The document it comes from could not be opened</span>}
         </>,
       )}
+      {row(OPERATOR, 'Operator', operatorWords(site))}
       <div className="px-2.5 pt-2.5 text-[13px] leading-[19px]">
         <p className="text-ink-soft">{NO_MODEL}</p>
         {studies.length > 0 && (

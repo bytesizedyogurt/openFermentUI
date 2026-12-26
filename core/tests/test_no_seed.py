@@ -236,6 +236,20 @@ def test_no_figure_of_the_directory_has_the_shape_of_an_input_or_a_result():
                 model.model_validate(sent)
 
 
+def test_a_side_of_a_difference_is_named_or_said_in_words_and_carries_no_quantity():
+    """A figure that stands in a difference alone enters no comparison, so it has no field of its own there."""
+    sides = [(s, side) for s in _directory()["sites"] for d in s["differ"] for side in d["sides"]]
+    assert sides
+    for site, side in sides:
+        if "source" in side:
+            assert set(side) == {"source", "says", "locator", "quote"}
+            assert side["source"] in {x["id"] for x in site["sources"] if x["readOn"]}
+        else:
+            [(kind, name)] = side.items()
+            held = {"fact": {f["key"] for f in site["facts"]}, "point": {o["source"] for o in site["position"]["others"]}}
+            assert name in held[kind]
+
+
 def test_only_the_study_s_own_making_reads_a_site_outside_the_map():
     """Beside the map, the client's readers of the directory are the ones that make and name a study's place."""
     door = re.compile(r"""from\s+['"](?:@/|\.\./|\./)+atlas/sites(?:/\w+)?['"]""")

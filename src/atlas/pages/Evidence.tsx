@@ -2,7 +2,7 @@
 import { ChevronDown, ExternalLink, X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react';
 import { cx } from '@/components/ui';
-import { POSITION, dateWord, factOf, figure, howExact, quantitiesOf, rounded, sourceOf, type ReferenceSite, type Review, type SiteQuantity, type SiteSource } from '../sites';
+import { OPERATOR, POSITION, dateWord, factOf, figure, operatorWords, quantitiesOf, rounded, sourceOf, type ReferenceSite, type Review, type Side, type SiteQuantity, type SiteSource } from '../sites';
 
 const UNREAD = 'This document could not be opened for this edition.';
 
@@ -25,21 +25,30 @@ export function SourceLine({ source, locator }: { source: SiteSource; locator?: 
   );
 }
 
+/** What evidence is asked for: a fact, the point or the operator by its key, or one side of a difference. */
+export type Asked = string | Side;
 interface Shown {
   says: string;
-  quote: string;
+  quote: string | null;
   translated?: string;
   source: string;
-  locator: string;
+  locator: string | null;
   review: Review;
-  footing?: string;
+  datedBy?: string;
   quantities: SiteQuantity[];
   asWritten?: string;
 }
-function shown(site: ReferenceSite, key: string): Shown | null {
+function shown(site: ReferenceSite, asked: Asked): Shown | null {
+  if (typeof asked !== 'string') {
+    if ('fact' in asked) return shown(site, asked.fact);
+    if ('source' in asked) return { ...asked, review: 'read in the document', quantities: [] };
+    const o = site.position.others.find((x) => x.source === asked.point);
+    return o ? { ...o, says: `${o.pointIs}.`, quote: null, quantities: [] } : null;
+  }
   const p = site.position;
-  if (key === POSITION) return { says: `${p.pointIs}.`, quote: p.quote, translated: p.translated, source: p.source, locator: p.locator, review: p.review, quantities: [], footing: howExact(site), asWritten: p.asWritten };
-  const f = factOf(site, key);
+  if (asked === POSITION) return { says: `${p.pointIs}.`, quote: p.quote, translated: p.translated, source: p.source, locator: p.locator, review: p.review, quantities: [], asWritten: p.asWritten };
+  if (asked === OPERATOR) return { says: `${operatorWords(site)}.`, quote: null, source: site.operator.source, locator: null, review: 'read in the document', quantities: [] };
+  const f = factOf(site, asked);
   return f && { ...f, quantities: quantitiesOf(f) };
 }
 
@@ -62,12 +71,14 @@ export function Quantity({ q, className }: { q: SiteQuantity; className?: string
 }
 
 /** The evidence for one statement. `says` is left out where the statement stands right above it. */
-export function Evidence({ site, fact, says = true }: { site: ReferenceSite; fact: string; says?: boolean }) {
+export function Evidence({ site, fact, says = true }: { site: ReferenceSite; fact: Asked; says?: boolean }) {
   const e = shown(site, fact);
   const source = e && sourceOf(site, e.source);
   if (!e || !source) return null;
+  const lead = e.review !== 'read in the document';
+  const lacks = [!e.quote && !e.asWritten && 'its exact words', !e.locator && 'its page'].filter(Boolean).join(' and ');
   return (
-    <div className="space-y-2" data-testid="evidence" data-fact={fact}>
+    <div className="space-y-2" data-testid="evidence" data-fact={typeof fact === 'string' ? fact : undefined}>
       {says && <p className="text-[13.5px] leading-[20px]">{e.says}</p>}
       {e.quantities.map((q) => (
         <Quantity key={q.measures} q={q} />
@@ -83,16 +94,23 @@ export function Evidence({ site, fact, says = true }: { site: ReferenceSite; fac
           {e.translated && <p className="mt-1 text-ink-soft">In English: {e.translated}</p>}
         </blockquote>
       ) : (
-        <p className="at-quote text-ink-soft">No words to quote: nobody has read this document for this edition. The figure came with the reference.</p>
+        lead && <p className="at-quote text-ink-soft">No words to quote: nobody has read this document. The figure came with the reference.</p>
       )}
-      <SourceLine source={source} locator={e.locator} />
+      {e.datedBy && <p className="text-[13px] leading-[19px] text-ink-soft">{e.datedBy}</p>}
+      <SourceLine source={source} locator={e.locator ?? undefined} />
+      {!lead && lacks && (
+        <p className="text-[13px] leading-[19px] text-ink-soft" data-testid="none-held">
+          Kept here without {lacks}.
+        </p>
+      )}
     </div>
   );
 }
 
 /** A row that says something and opens what it rests on, in place. */
-export function Sourced({ site, fact, open, onToggle, label, children, says = false }: { site: ReferenceSite; fact: string; open: boolean; onToggle: () => void; label?: string; children: ReactNode; says?: boolean }) {
+export function Sourced({ site, fact, open, onToggle, label, children, says = false }: { site: ReferenceSite; fact: string | string[]; open: boolean; onToggle: () => void; label?: string; children: ReactNode; says?: boolean }) {
   const id = useId();
+  const facts = [fact].flat();
   const box = useRef<HTMLDivElement>(null);
   // What opens under the fold of a panel is brought up, its own line first.
   useEffect(() => {
@@ -104,7 +122,7 @@ export function Sourced({ site, fact, open, onToggle, label, children, says = fa
   }, [open]);
   return (
     <div ref={box} className="at-sourced" data-open={open || undefined}>
-      <button type="button" className="at-row" aria-expanded={open} aria-controls={id} onClick={onToggle} data-testid="opens-source" data-fact={fact}>
+      <button type="button" className="at-row" aria-expanded={open} aria-controls={id} onClick={onToggle} data-testid="opens-source" data-fact={facts[0]}>
         {label && <span className="at-label">{label}</span>}
         <span className="flex-1 min-w-0">{children}</span>
         <span className="at-source" aria-hidden>
@@ -112,15 +130,15 @@ export function Sourced({ site, fact, open, onToggle, label, children, says = fa
         </span>
         <span className="sr-only">: {open ? 'close its source' : 'open its source'}</span>
       </button>
-      <div id={id} hidden={!open} className="px-2.5 pb-3 pt-1">
-        {open && <Evidence site={site} fact={fact} says={says} />}
+      <div id={id} hidden={!open} className="px-2.5 pb-3 pt-1 space-y-4">
+        {open && facts.map((f) => <Evidence key={f} site={site} fact={f} says={says} />)}
       </div>
     </div>
   );
 }
 
 /** The facts behind something pressed, beside it: a column on a wide window, a sheet from the foot on a narrow one. */
-export function EvidencePanel({ site, title, facts, sources, onClose, box }: { site: ReferenceSite; title: string; facts: string[]; sources?: string[]; onClose: () => void; box?: Ref<HTMLElement> }) {
+export function EvidencePanel({ site, title, facts, onClose, box }: { site: ReferenceSite; title: string; facts: Asked[]; onClose: () => void; box?: Ref<HTMLElement> }) {
   return (
     <section ref={box} tabIndex={-1} className="at-panel of-float outline-none" aria-label={`What this rests on: ${title}`} data-testid="evidence-panel">
       <header className="flex items-start gap-2 px-4 pt-3 pb-2 border-b border-line">
@@ -133,19 +151,11 @@ export function EvidencePanel({ site, title, facts, sources, onClose, box }: { s
         </button>
       </header>
       <div className="overflow-y-auto min-h-0 px-4 divide-y divide-line">
-        {facts.map((f) => (
-          <div key={f} className="py-3">
+        {facts.map((f, i) => (
+          <div key={i} className="py-3">
             <Evidence site={site} fact={f} />
           </div>
         ))}
-        {sources?.map((id) => {
-          const source = sourceOf(site, id);
-          return source && (
-            <div key={id} className="py-3">
-              <SourceLine source={source} />
-            </div>
-          );
-        })}
       </div>
     </section>
   );

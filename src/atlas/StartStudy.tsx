@@ -30,6 +30,16 @@ interface Props {
   onMade?: (project: string) => void;
 }
 
+/** What a person typed for a study of one site, and how far its making came. This page keeps it while the dialog is closed. */
+interface Draft {
+  name?: string;
+  notes?: string;
+  /** The ids chosen for it, and the project once it stands: a press later goes on with the same one. */
+  ids?: { project: string; record: string };
+  stands?: { id: string; name: string };
+}
+const drafts = new Map<string, Draft>();
+
 const tail = () => Math.random().toString(36).slice(2, 6).padEnd(4, '0');
 
 export function StartStudy(props: Props) {
@@ -38,6 +48,20 @@ export function StartStudy(props: Props) {
   const [picked, setPicked] = useState<StudyPlace | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const title = useId();
+  // The dialog belongs to the address it was opened on, and goes when the address does. A study being made keeps it, so the
+  // person sees how that ends.
+  const making = useRef(false);
+  const moved = useRef(false);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const away = () => {
+      moved.current = true;
+      if (!making.current) close.current();
+    };
+    window.addEventListener('hashchange', away);
+    return () => window.removeEventListener('hashchange', away);
+  }, []);
   // The keyboard comes in, stays in, and goes back to what was pressed.
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null;
@@ -60,6 +84,7 @@ export function StartStudy(props: Props) {
     (e.shiftKey ? all[all.length - 1] : all[0])?.focus();
   };
   const shared = { titleId: title, onClose };
+  const kept = !props.project && chosen?.site?.id;
   return createPortal(
     <div className={cx('fixed inset-0 z-[60] flex', chosen ? 'items-center justify-center p-4 bg-black/40 max-sm:items-end max-sm:p-0' : 'bg-surface-0')} data-testid="start-study-layer">
       <div
@@ -72,7 +97,7 @@ export function StartStudy(props: Props) {
         data-testid={chosen ? 'start-study-form' : 'place-study'}
       >
         {chosen ? (
-          <Form {...shared} {...props} place={chosen} back={place.site || place.at ? null : () => setChosen(null)} />
+          <Form {...shared} {...props} place={chosen} back={place.site || place.at ? null : () => setChosen(null)} draftOf={kept || null} making={making} moved={moved} />
         ) : (
           <Pick {...shared} project={props.project} picked={picked} onPick={setPicked} onUse={setChosen} />
         )}
@@ -84,17 +109,30 @@ export function StartStudy(props: Props) {
 
 // ── what is made ─────────────────────────────────────────────────────
 
-function Form({ place, project: given, onClose, onMade, back, titleId }: Props & { titleId: string; back: (() => void) | null }) {
+interface FormProps extends Props {
+  titleId: string;
+  back: (() => void) | null;
+  /** The site what is typed is kept for, while this page stands. */
+  draftOf: string | null;
+  /** Set from the press that makes the study until it stands, fails or is called off. */
+  making: React.MutableRefObject<boolean>;
+  /** The address has changed since the dialog opened. */
+  moved: React.MutableRefObject<boolean>;
+}
+function Form({ place, project: given, onClose, onMade, back, titleId, draftOf, making: going, moved }: FormProps) {
+  const [draft] = useState<Draft>(() => (draftOf && drafts.get(draftOf)) || {});
+  const keep = (part: Draft) => {
+    Object.assign(draft, part);
+    if (draftOf) drafts.set(draftOf, draft);
+  };
   const site = place.site ? siteOf(place.site.id) : null;
-  const [name, setName] = useState(given?.name ?? (site ? `${site.name} study` : place.name ? `${place.name} study` : 'New study'));
+  const [name, setName] = useState(draft.name ?? given?.name ?? (site ? `${site.name} study` : place.name ? `${place.name} study` : 'New study'));
   const [placeName, setPlaceName] = useState(place.name || 'Study site');
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState(draft.notes ?? '');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // Once the project stands, what is left goes into it.
-  const [stands, setStands] = useState<{ id: string; name: string } | null>(given ?? null);
-  const ids = useRef<{ project: string; record: string } | null>(null);
-  const going = useRef(false);
+  const [stands, setStands] = useState<{ id: string; name: string } | null>(given ?? draft.stands ?? null);
   const where = site?.position ?? place.at;
   const halfway = !!stands && !given;
   if (!where) return null;
@@ -106,21 +144,27 @@ function Form({ place, project: given, onClose, onMade, back, titleId }: Props &
     going.current = true;
     try {
       const by = await askName();
-      if (!by) return;
+      if (!by) {
+        if (moved.current) onClose();
+        return;
+      }
       setBusy(true);
       setProblem(null);
-      ids.current ??= { project: given?.id ?? projectId(name, tail()), record: `site-${tail()}${tail()}` };
+      const ids = draft.ids ?? { project: given?.id ?? projectId(name, tail()), record: `site-${tail()}${tail()}` };
+      keep({ ids });
       const plan: StudyPlan = {
-        project: { id: ids.current.project, name, description: given ? '' : notes, made: !!stands },
-        recordId: ids.current.record,
+        project: { id: ids.project, name, description: given ? '' : notes, made: !!stands },
+        recordId: ids.record,
         ground,
         note: given ? notes : '',
       };
       await makeStudy(plan, by, (p) => {
         setStands({ id: p.id, name: p.name });
+        keep({ stands: { id: p.id, name: p.name } });
         // The page knows the project before it opens it.
         useStore.setState((s) => ({ projects: [...(s.projects ?? []).filter((x) => x.id !== p.id), p] }));
       });
+      if (draftOf) drafts.delete(draftOf);
       await readStudyPlaces();
       if (onMade) onMade(plan.project.id);
       else window.location.hash = `/p/${encodeURIComponent(plan.project.id)}`;
@@ -150,7 +194,7 @@ function Form({ place, project: given, onClose, onMade, back, titleId }: Props &
         {!given && (
           <label className="block">
             <span className="block text-[13px] leading-[18px] font-semibold">Name of the study</span>
-            <input className="input w-full mt-1 !min-h-[44px] !text-[14.5px]" data-first={site ? '' : undefined} value={name} maxLength={120} disabled={halfway || busy} aria-invalid={!name.trim()} onChange={(e) => setName(e.target.value)} data-testid="study-name" />
+            <input className="input w-full mt-1 !min-h-[44px] !text-[14.5px]" data-first={site ? '' : undefined} value={name} maxLength={120} disabled={halfway || busy} aria-invalid={!name.trim()} onChange={(e) => (setName(e.target.value), keep({ name: e.target.value }))} data-testid="study-name" />
           </label>
         )}
         {!site && (
@@ -163,7 +207,7 @@ function Form({ place, project: given, onClose, onMade, back, titleId }: Props &
           <span className="block text-[13px] leading-[18px] font-semibold">
             Notes <span className="font-normal text-ink-soft">(optional)</span>
           </span>
-          <textarea className="input w-full mt-1 min-h-[60px] !text-[14px]" data-first={site && given ? '' : undefined} value={notes} maxLength={2000} disabled={halfway || busy} onChange={(e) => setNotes(e.target.value)} placeholder="What you want to find out" data-testid="study-notes" />
+          <textarea className="input w-full mt-1 min-h-[60px] !text-[14px]" data-first={site && given ? '' : undefined} value={notes} maxLength={2000} disabled={halfway || busy} onChange={(e) => (setNotes(e.target.value), keep({ notes: e.target.value }))} placeholder="What you want to find out" data-testid="study-notes" />
         </label>
         <section className="rounded-lg border border-line p-3.5 text-[13.5px] leading-[20px]" aria-label="What this makes" data-testid="study-preview">
           <h3 className="of-label">What this makes</h3>
@@ -180,7 +224,7 @@ function Form({ place, project: given, onClose, onMade, back, titleId }: Props &
                   ) : (
                     preview.source
                   )}
-                  .
+                  .{site.position.review !== 'read in the document' && <span className="text-signal-warn"> That document could not be opened, so nobody has checked the point in it.</span>}
                 </>
               ) : (
                 <>
@@ -190,7 +234,7 @@ function Form({ place, project: given, onClose, onMade, back, titleId }: Props &
             </Line>
             {site && (
               <Line>
-                A reference to {site.name} in the directory of <span className="font-num">{place.site!.edition}</span>. A later directory leaves this study as it is.
+                A reference to {site.name} in the directory of <span className="font-num whitespace-nowrap">{place.site!.edition}</span>. A later directory leaves this study as it is.
               </Line>
             )}
           </ul>
@@ -202,7 +246,15 @@ function Form({ place, project: given, onClose, onMade, back, titleId }: Props &
           <div className="text-[13.5px] leading-[20px]" role="alert" data-testid="study-problem">
             <p className="text-signal-error">{halfway ? `The project ${stands!.name} was made. Its place was not kept: ${problem}` : `Nothing was made. ${problem}`}</p>
             {halfway && (
-              <a className="underline underline-offset-2" href={`#/p/${encodeURIComponent(stands!.id)}`} onClick={onClose}>
+              <a
+                className="underline underline-offset-2"
+                href={`#/p/${encodeURIComponent(stands!.id)}`}
+                onClick={() => {
+                  // It stands as a project of its own now, and the next study here starts afresh.
+                  if (draftOf) drafts.delete(draftOf);
+                  onClose();
+                }}
+              >
                 Open it without a place
               </a>
             )}
