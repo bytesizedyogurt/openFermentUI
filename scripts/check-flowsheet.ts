@@ -15,6 +15,7 @@
  *   lost-reply    a run whose answer was lost is found again, once, for the draft that asked for it
  *   readable      the fitted loop's chosen words are tall enough to read at 1280x800
  *   probe-framed  both ends of a probe and the way between stand whole in the free canvas, and a hand-set view stays
+ *   compare-framed  a fitted loop stays fitted as a comparison opens beside it, whenever that comes, and a hand-set view stays
  *   focus         closing a thing gives the keyboard back, to a place a person can see
  *   keys          a key, a press or a slide does one thing, on the thing it was meant for, and Escape takes one back
  *   lists         a run has one name everywhere, and a comparison is kept in one press and opened from its page
@@ -2396,6 +2397,187 @@ async function probeFramed(c: Case, g: Ground): Promise<void> {
   c.tell(`${a} and ${b} stand whole both ways round at both sizes, with a held pin and without, the way between them in sight; the camera stays where a person puts it`);
 }
 
+// ── [compare-framed] ─────────────────────────────────────────────────
+
+/** When a press comes: as soon as its button is there, or in the instant the drawing's camera comes to rest. */
+type Moment = 'at once' | 'as the drawing rests';
+/**
+ * Opens a loop from its row, the runs drawer from its key and a run from its line, each at its moment. The presses are
+ * made in the page, since the way there from outside takes longer than the frame they are meant for. The page calls the
+ * drawing at rest 90 ms after its camera last moved, so a wait set after its own, for as long, ends right behind it.
+ */
+function pressInTime([loop, run, drawer, row]: [string, string, Moment, Moment]): Promise<void> {
+  const there = async (q: string) => {
+    for (;;) {
+      const e = document.querySelector<HTMLElement>(q);
+      if (e) return e;
+      await new Promise(requestAnimationFrame);
+    }
+  };
+  const moment = (when: Moment) =>
+    new Promise<void>((go) => {
+      if (when === 'at once') return go();
+      const seen = new MutationObserver(() => wait());
+      const rested = () => {
+        seen.disconnect();
+        go();
+      };
+      let timer = 0;
+      const wait = () => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(rested, 90);
+      };
+      seen.observe(document.querySelector('[data-testid=sheet-canvas] svg > g')!, { attributes: true, attributeFilter: ['transform'] });
+      wait();
+    });
+  return (async () => {
+    (await there(`[data-testid=loop-choice][data-loop="${loop}"]`)).click();
+    await there(`[data-testid=sheet-canvas][data-scope="loop:${loop}"]`);
+    await moment(drawer);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', bubbles: true }));
+    const line = await there(`[data-testid=run-row][data-run="${run}"] button`);
+    await moment(row);
+    line.click();
+  })();
+}
+
+/**
+ * At 1280x800 with the inspector closed, a cooling loop is opened from the plant and two runs are compared straight
+ * after: with nothing in hand and with a unit of the loop selected, with both records read before and with the second
+ * held back until the drawing rests, at three moments, with motion and without.
+ *
+ * The repaired build: a loop that was fitted is fitted beside the comparison. Every symbol, every tag, both ends of every
+ * branch and what the changed branches say stand whole in the free canvas, and Fit has nothing left to move. After that
+ * the sides and Swap move no symbol and no pipe's end. A view set by hand, before the runs are asked for or while the
+ * second is on its way, stays where it was put.
+ */
+async function compareFramed(c: Case, g: Ground): Promise<void> {
+  const runs = [(await g.warm()).run, (await g.cool()).run];
+  const [one, two] = await Promise.all(runs.map((r) => sheetOf(g.project, r)));
+  const users = one.loops.find((l) => l.id === LOOP)!.users;
+  const branches = users.flatMap(pipesOf);
+  /** The run on the sheet and the one laid beside it. A project is read from its newest run on, so what is to come late is the older. */
+  const pair = (warm: boolean) => (warm ? runs : [runs[1], runs[0]]);
+  const comesLate = (v: View) => holdAnswer(v, (url) => url.pathname.endsWith('/sheet') && decodeURIComponent(url.pathname).includes(runs[0].sff!.recordId));
+
+  /** The plant with the inspector closed and the list of loops open. */
+  const ready = async (v: View, { warm, motion, chosen }: { warm: boolean; motion: boolean; chosen: string | null }) => {
+    await v.page.emulateMedia({ reducedMotion: motion ? 'no-preference' : 'reduce' });
+    const [here, beside] = pair(warm);
+    if (warm) await openRun(v, g.project, beside);
+    await openRun(v, g.project, here);
+    if (chosen) await find(v, chosen);
+    if (await v.t('sheet-side').count()) await v.page.keyboard.press('i');
+    await v.t('sheet-side').waitFor({ state: 'detached' });
+    await still(v, 24);
+    await v.t('utilities').click();
+    await v.page.locator(`[data-testid=loop-choice][data-loop="${LOOP}"]`).waitFor();
+  };
+  const press = (v: View, run: Run, drawer: Moment, row: Moment) => v.page.evaluate(pressInTime, [LOOP, run.id, drawer, row] as [string, string, Moment, Moment]);
+  const up = async (v: View) => {
+    await v.t('compare-panel').waitFor();
+    return place(v);
+  };
+  const framed = async (v: View, what: string) => {
+    const at = await up(v);
+    const spots = await v.page.evaluate(readSpots);
+    const symbols = [...new Set(Object.keys(spots.at).filter((k) => / body$/.test(k)).map((k) => k.split(' ')[0]))];
+    const lacking = [...users.map((u) => u.unitId).filter((u) => !symbols.includes(u)), ...branches.filter((b) => !spots.branches.includes(b))];
+    if (lacking.length) throw new Error(`the loop draws nothing for ${lacking.join(', ')}`);
+    const frames = await Promise.all(symbols.map((u) => v.page.evaluate(readFrame, [u, u] as [string, string])));
+    const f = { ...frames[0], ends: frames.map((x) => x.ends[0]) };
+    const ends = branches.filter((b) => ['start', 'end'].some((e) => {
+      const p = spots.at[`${b} ${e}`];
+      return !p || p.x < f.canvas.l || p.x > f.canvas.r || p.y < f.canvas.t || p.y > f.canvas.b;
+    }));
+    const words = (await v.page.evaluate(readWords)).filter((w) => w.inside);
+    const unsaid = movedBetween(one, two).filter((u) => !changeAt(words, u.id).length).map((u) => u.id);
+    await c.picture(v, what);
+    const wrong = [...outOfFrame(f, ['drawing', 'tag']), ...ends.map((b) => `${b} runs out of the canvas`), ...unsaid.map((u) => `no change in sight at ${u}`)];
+    await v.page.keyboard.press('f');
+    const fit = await place(v);
+    if (!near(at, fit)) wrong.push(`the camera stood at ${cam(at)}, and Fit takes it to ${cam(fit)}`);
+    c.hold(!wrong.length, what, wrong.length ? short(wrong.join('; '), 420) : `${symbols.length} symbols, ${branches.length} pipes and ${movedBetween(one, two).length} changes in the free canvas, at ${cam(at)}`);
+    return spots;
+  };
+
+  for (const chosen of [null, g.exchanger.id]) {
+    const hand = chosen ? `${chosen} in hand` : 'nothing in hand';
+    const all: [string, { warm: boolean; motion: boolean }, Moment, Moment][] = [
+      ['both read before', { warm: true, motion: true }, 'at once', 'at once'],
+      ['both read before, the runs opened as the loop comes to rest', { warm: true, motion: true }, 'as the drawing rests', 'at once'],
+      ['both read before, the run chosen as the loop comes to rest beside the runs', { warm: true, motion: true }, 'at once', 'as the drawing rests'],
+      ['both read before, with less motion', { warm: true, motion: false }, 'at once', 'at once'],
+      ['the second read late', { warm: false, motion: true }, 'at once', 'at once'],
+    ];
+    for (const [how, state, drawer, row] of all)
+      await c.scene(`${hand}, ${how}`, async (look) => {
+        const v = await look(SMALL);
+        await ready(v, { ...state, chosen });
+        const late = state.warm ? null : await comesLate(v);
+        await press(v, pair(state.warm)[1], drawer, row);
+        if (late) {
+          await late.asked;
+          await still(v, 24);
+          await late.release();
+        }
+        const first = await framed(v, `${hand}, ${how}`);
+        if (state.motion) return;
+        const far: string[] = [];
+        const seen = async (step: string) => {
+          await still(v);
+          const now = await v.page.evaluate(readSpots);
+          for (const [k, a] of Object.entries(first.at)) {
+            const b = now.at[k];
+            if (/ tag$/.test(k) && !b) continue;
+            if (!b || Math.hypot(a.x - b.x, a.y - b.y) > DRIFT_PX) far.push(`${k} at ${step}`);
+          }
+        };
+        await showSide(v, 'Baseline');
+        await seen('the baseline');
+        await showSide(v, 'Alternative');
+        await seen('the alternative');
+        await swapSides(v);
+        await seen('Swap');
+        c.hold(!far.length, `${hand}, the sides and Swap`, far.length ? short(far.join(', '), 300) : `every symbol and every pipe's end within ${DRIFT_PX} px of where the comparison drew it`);
+      });
+  }
+
+  for (const [what, warm] of [['a view set by hand before the runs are asked for', true], ['a view set by hand while the second run is on its way', false]] as const)
+    await c.scene(what, async (look) => {
+      const v = await look(SMALL);
+      await ready(v, { warm, motion: true, chosen: null });
+      const late = warm ? null : await comesLate(v);
+      await v.page.locator(`[data-testid=loop-choice][data-loop="${LOOP}"]`).click();
+      await v.page.locator(`[data-testid=sheet-canvas][data-scope="loop:${LOOP}"]`).waitFor();
+      await still(v, 24);
+      const drag = async () => {
+        const box = (await v.t('sheet-canvas').boundingBox())!;
+        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+        const was = await place(v);
+        await v.t('sheet-canvas').focus();
+        await v.page.mouse.move(x, y);
+        await v.page.keyboard.down('Space');
+        await v.page.mouse.down();
+        await v.page.mouse.move(x - 130, y + 40, { steps: 6 });
+        await v.page.mouse.up();
+        await v.page.keyboard.up('Space');
+        const put = await place(v);
+        if (near(was, put)) throw new Error('the drag moved nothing');
+        return put;
+      };
+      const before = warm ? await drag() : null;
+      await v.page.keyboard.press('c');
+      await v.page.locator(`[data-testid=run-row][data-run="${pair(warm)[1].id}"]`).getByRole('button').first().click();
+      await late?.asked;
+      const put = before ?? (await drag());
+      await late?.release();
+      const now = await up(v);
+      c.hold(near(now, put), what, `put at ${cam(put)}, and at ${cam(now)} beside the comparison`);
+    });
+  c.tell(`the whole loop stands in the free canvas beside its comparison at ${SMALL.width}x${SMALL.height}, however soon it is asked for, and a view set by hand stays`);
+}
+
 // ── [focus] ──────────────────────────────────────────────────────────
 
 /** What has the keyboard: its test id, else its label, its id or its words. */
@@ -3353,6 +3535,7 @@ const CASES: Record<string, (c: Case, g: Ground) => Promise<void>> = {
   'lost-reply': lostReply,
   readable,
   'probe-framed': probeFramed,
+  'compare-framed': compareFramed,
   focus,
   keys,
   lists,

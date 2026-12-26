@@ -9,7 +9,7 @@
 // A pin opened again brings the camera it was kept with, which comes down once, before the page is seen.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useStore } from '@/store';
-import { bring, clampK, detailAt, fitClear, fitTo, freeBox, MAX_K, roomIs, sameRoom, textHeld, textScale, type Detail, type Insets } from './camera';
+import { bring, clampK, detailAt, fitClear, fitTo, freeBox, MAX_K, near, roomIs, sameRoom, staysWhole, textHeld, textScale, type Detail, type Insets } from './camera';
 import { extentsOf, runsOf } from './extent';
 import { useHeld } from './held';
 import type { Box, Pt } from './layout';
@@ -30,7 +30,6 @@ const holds = (part: Box, of: string) => {
   const [w, h] = of.split('x').map(Number);
   return part.x < w * 0.02 && part.y < h * 0.02 && part.x + part.w > w * 0.98 && part.y + part.h > h * 0.98;
 };
-const near = (a: Camera, b: Camera) => Math.abs(a.k - b.k) <= 1e-4 * a.k && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
 
 export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, onScale }: {
   plan: Plan;
@@ -77,6 +76,9 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
   /** The hand rests: the store and the page take the camera as it stands. */
   const rest = useCallback(() => {
     waits();
+    // A glide that set out since this rest was called for has one of its own. The place it leaves, kept now, would read
+    // as a step back and turn it round.
+    if (heading.current) return;
     const { x, y, k } = cam.current;
     const aside = pushed.current && near(pushed.current.to, cam.current) ? pushed.current.from : null;
     useSheet.getState().setCam({ x, y, k, whole: isWhole(cam.current), of: drawingRef.current, ...(aside && { from: { x: aside.x, y: aside.y, k: aside.k } }) });
@@ -261,10 +263,13 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     const fresh = was.key !== plan.key || was.drawing !== drawing;
     drawn.current = { key: plan.key, drawing, ask: asked.n };
     if (fresh) {
-      const kept = useSheet.getState().cams[plan.key];
+      const { cams, compare } = useSheet.getState();
+      const kept = cams[plan.key];
+      // The store has the camera of the last rest, and the drawing may be on its way to another.
+      const stays = was.key === plan.key && staysWhole(heading.current ?? cam.current, fitted.current, pushed.current, !!compare && !room.current.compared);
       stop();
       const whole = fitNow();
-      apply(!kept || kept.whole ? whole : kept.of && kept.of !== drawing ? (onSelection() ?? whole) : kept, true);
+      apply(!kept || kept.whole || stays ? whole : kept.of && kept.of !== drawing ? (onSelection() ?? whole) : kept, true);
     }
     if (was.ask === asked.n || (was.ask === -1 && asked.frame !== 'focus')) return;
     if (asked.frame === 'fit') {
@@ -354,8 +359,16 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     const h = size.h - free.bottom;
     const { sel, compare } = useSheet.getState();
     room.current = { win, w, h, covers, compared: !!compare };
-    if (!was.win || was.covers === covers) return;
     const c = heading.current ?? cam.current;
+    // Both runs of a comparison are looked at in one place, so a drawing that was fitted as it begins is fitted beside it,
+    // one that the runs drawer had moved for the selection among them.
+    if (was.win && compare && !was.compared && staysWhole(c, fitted.current, pushed.current, true)) {
+      pushed.current = null;
+      const to = fitNow();
+      if (!near(to, c)) glide(to);
+      return;
+    }
+    if (!was.win || was.covers === covers) return;
     // A panel at the side closed, or the table under the drawing.
     const more = (w > was.w && h >= was.h) || (h > was.h && w >= was.w);
     // A panel closes in two steps, so a drawing that nobody has moved since goes on knowing where it was pushed from.
@@ -370,9 +383,9 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     }
     if (isWhole(c)) {
       const to = fitCam();
-      // The drawing follows the window, makes room for a panel while nothing on it is in hand or as a comparison begins,
-      // and takes back what a panel gives.
-      const all = !sel || sel.startsWith('loop:') || (!!compare && !was.compared);
+      // The drawing follows the window, makes room for a panel while nothing on it is in hand, and takes back what a
+      // panel gives.
+      const all = !sel || sel.startsWith('loop:');
       if (was.win !== win || (all && w < was.w) || to.k > c.k * 1.0001) {
         fitted.current = to;
         if (!near(to, c)) glide(to);
@@ -386,7 +399,7 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     glide(to);
     // What a lens or a run writes over the selection moves nothing by itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, size, free, plan, areas, isWhole, fitCam, glide]);
+  }, [ready, size, free, plan, areas, !!st.compare, isWhole, fitCam, fitNow, glide]);
 
   // A result held on the sheet lays its card over the drawing's corner. One shown whole makes room for it, as for any
   // panel, and takes the corner back when the card goes; a camera a person has moved stays.

@@ -14,6 +14,12 @@ export interface Insets {
 }
 
 export const clampK = (k: number) => Math.min(MAX_K, Math.max(MIN_K, k));
+/** Whether two cameras show a drawing in one place, to the pixel. */
+export const near = (a: Camera, b: Camera) => Math.abs(a.k - b.k) <= 1e-4 * a.k && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
+/** Whether a drawing now at `c`, or on its way there, goes on being shown whole: it stands as it was `fitted`, or a
+ *  comparison `begins` while it stands where a panel `pushed` it from that. One a person has moved since stays theirs. */
+export const staysWhole = (c: Camera, fitted: Camera | null, pushed: { from: Camera; to: Camera } | null, begins: boolean) =>
+  !!fitted && (near(fitted, c) || (begins && !!pushed && near(pushed.to, c) && near(fitted, pushed.from)));
 /** The step the text scale takes at camera scale k: 1 at full size and larger as the drawing shrinks, so that words set
  *  at it keep a readable size on the glass. */
 export const textScale = (k: number) => (k >= 1 ? 1 : Math.pow(1.09, Math.ceil(Math.log(1 / k) / Math.log(1.09))));

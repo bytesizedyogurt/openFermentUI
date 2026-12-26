@@ -2681,6 +2681,13 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('one that is cut at the edge brings both in by a move alone', seen(edge, slid) && slid!.k === to.k, JSON.stringify(slid));
   const drawn = bring(to, () => wideApart, small, free, over, 0.3);
   check('two that the room cannot hold are drawn smaller by the least that holds them, and by no more than is let', seen(wideApart, drawn) && drawn!.k < to.k && !seen(wideApart, bring({ ...drawn!, k: drawn!.k / 0.97 }, () => wideApart, small, free, over)) && bring(to, () => wideApart, small, free, over, 0.9) === null, JSON.stringify(drawn));
+
+  // What stays whole on the way into a comparison.
+  const { staysWhole } = await import('../src/workspace/camera');
+  const [fit, aside, hand] = [{ x: 24, y: 156, k: 0.61 }, { x: 364, y: 118, k: 0.61 }, { x: -106, y: 196, k: 0.61 }];
+  const push = { from: fit, to: aside };
+  check('a fitted drawing stays fitted, and one that a panel pushed is fitted again as a comparison begins', staysWhole(fit, fit, null, false) && staysWhole(aside, fit, push, true) && !staysWhole(aside, fit, push, false));
+  check('a view a person set stays theirs, a pushed one among them', !staysWhole(hand, fit, null, true) && !staysWhole(hand, fit, push, true) && !staysWhole(aside, fit, { from: hand, to: aside }, true) && !staysWhole(fit, null, null, true));
 }
 {
   // A pin on its way when another project opens goes to the project it was kept in, and shows there alone.
