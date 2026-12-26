@@ -1,0 +1,79 @@
+// What the map and the pages round it agree on. The map draws points and moves; it knows no site by name. The pages choose
+// what the points are and what a press on one opens.
+import type { Ref } from 'react';
+
+export interface LatLon {
+  latitude: number;
+  longitude: number;
+}
+/** What a coordinate stands for, the closest first. */
+export type Precision = 'entrance' | 'facility point' | 'approximate locality' | 'vicinity' | 'assumed';
+/** The family of process at a point, which gives its shape. */
+export type Family = 'grain' | 'cellulosic' | 'molasses' | 'study';
+
+export interface MapPoint extends LatLon {
+  id: string;
+  kind: 'site' | 'study';
+  name: string;
+  /** The second line of its label: the feedstock of a site, "Your study" for a study. */
+  tag: string;
+  family: Family;
+  precision: Precision;
+  /** The circle the thing may stand in, where its source allows one. */
+  uncertaintyKm: number | null;
+  /** Left out by a search or a filter: it keeps its place, drawn faint, and takes no press. */
+  dim?: boolean;
+}
+/** A place a person keeps round a study, drawn to its own size. */
+export interface MapRegion extends LatLon {
+  id: string;
+  name: string;
+  metres: number;
+}
+
+/** What floats over the map at each edge, in pixels. The free part of the map is what these leave. */
+export interface Room {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+/** The centre in Web Mercator, 0 to 1 each way from the top left of the world, and how many pixels the world is wide. */
+export interface MapCam {
+  x: number;
+  y: number;
+  k: number;
+}
+
+export interface AtlasMapHandle {
+  /** Magnify in steps, round the selected point while it is in sight, else round the middle of the free map. */
+  zoom: (by: number) => void;
+  /** Every point in the free map. */
+  showAll: () => void;
+  /** Bring one point into the free map at the scale its precision allows. */
+  frame: (id: string) => void;
+  /** Move there; at once with `glide: false`. */
+  go: (cam: MapCam, opts?: { glide?: boolean }) => void;
+  camera: () => MapCam;
+  focus: () => void;
+}
+export interface AtlasMapProps {
+  points: MapPoint[];
+  regions?: MapRegion[];
+  selected: string | null;
+  /** A second point in hand, while two places are compared. */
+  other?: string | null;
+  room: Room;
+  /** Where to open. Left out, every point is shown. */
+  opens?: MapCam | null;
+  /** A click, a tap or Enter on a point. Null for a click on open ground. */
+  onSelect: (id: string | null) => void;
+  /** The camera has come to rest. */
+  onRest?: (cam: MapCam) => void;
+  /** The first zoom or drag a person makes. */
+  onMoved?: () => void;
+  /** What lies closer than the map's last scale at a point: pushing on there, or its button, opens it. */
+  next?: { id: string; label: string } | null;
+  onEnter?: (id: string) => void;
+  handle?: Ref<AtlasMapHandle>;
+}
