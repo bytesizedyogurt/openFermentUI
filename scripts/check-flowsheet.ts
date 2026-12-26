@@ -56,6 +56,8 @@ const SPACING = 500;
 
 const WIDE = { width: 1440, height: 900 };
 const SMALL = { width: 1280, height: 800 };
+/** A small window, or a larger one whose page is zoomed. */
+const NARROW = { width: 1024, height: 640 };
 
 /** Units, written out: a kelvin and a degree Celsius share their size, a kilojoule an hour is 1/3,600,000 of a megawatt. */
 const ZERO_C = 273.15;
@@ -2714,6 +2716,79 @@ async function draft(c: Case, g: Ground): Promise<void> {
     const first = await showing();
     await press('ArrowDown');
     c.hold(await until(async () => (await showing()) !== first && (await focusedOn(v)) === (await showing()), 2000), 'an arrow on the side the sheet shows', `from ${first} to ${await showing()}, with the keyboard on ${await focusedOn(v)}`);
+  });
+  await c.scene('what is on its way, in a small window', async (look) => {
+    for (const size of [SMALL, NARROW]) {
+      const v = await look(size, g.signed);
+      await openRun(v, g.project, g.base.run);
+      const late = await holdAnswer(v, sheetAsk(other));
+      await v.t('run-line').click();
+      await v.page.locator(`[data-testid=run-row][data-run="${other.id}"]`).getByRole('button').first().click();
+      await late.asked;
+      const note = v.t('sheet-coming');
+      if (!(await until(async () => (await note.count()) > 0, 2000))) {
+        c.hold(false, `the words over the drawing at ${size.width} x ${size.height}`, 'are missing');
+        continue;
+      }
+      const covered = await note.evaluate((e) => {
+        const n = e.getBoundingClientRect();
+        const over = (q: string) => {
+          const r = document.querySelector(q)?.getBoundingClientRect();
+          return !!r && r.width > 0 && Math.min(n.right, r.right) > Math.max(n.left, r.left) && Math.min(n.bottom, r.bottom) > Math.max(n.top, r.top);
+        };
+        return ['[data-testid=sheet-title]', '[data-testid=run-line]', '[data-testid=lens-process]', '[data-testid=lens-evidence]', '[data-testid=runs-drawer]'].filter(over);
+      });
+      c.hold(!covered.length, `the words over the drawing at ${size.width} x ${size.height}`, covered.length ? `cover ${covered.join(' and ')}` : 'cover neither the title nor the lenses');
+      await late.release();
+    }
+    const v = await look(NARROW, g.signed);
+    await openRun(v, g.project, g.base.run);
+    await find(v, x.id);
+    await trace(v, x.dutyRef);
+    const lenses = async () => {
+      const b = (await v.t('lens-process').boundingBox())!;
+      return `${Math.round(b.x)}, ${Math.round(b.y)}`;
+    };
+    const were = await lenses();
+    await propose(v, degrees(numberOf((await sheetOf(g.project, other)).units.find((u) => u.id === x.id)!.values.find((r) => r.ref === x.inputRef))));
+    await v.t('new-scenario-draft').click();
+    await v.t('draft-review').waitFor();
+    await still(v);
+    c.hold((await lenses()) === were, `the lenses at ${NARROW.width} x ${NARROW.height} as a draft is reviewed`, `at ${were}, then at ${await lenses()}`);
+  });
+  await c.scene('a value, a run and a link asked for again', async (look) => {
+    const v = await look(WIDE, g.signed);
+    const asks: string[] = [];
+    v.page.on('request', (r) => asks.push(new URL(r.url()).pathname));
+    const count = (what: RegExp) => asks.filter((p) => what.test(p)).length;
+    await openRun(v, g.project, g.base.run);
+    await find(v, x.id);
+    for (let n = 0; n < 2; n += 1) {
+      await trace(v, x.dutyRef);
+      await v.t('trace-back').click();
+      await v.t('unit-panel').waitFor();
+    }
+    for (let n = 0; n < 2; n += 1) {
+      await compareWith(v, other);
+      await v.t('new-scenario-draft').click();
+      await v.t('unit-panel').waitFor();
+      await still(v);
+    }
+    const [traces, reports] = [count(/\/trace$/), count(/\/api\/runs\/[^/]+$/)];
+    c.hold(traces === 1 && reports === 2, 'one value opened twice and two runs compared twice', `${traces} trace and ${reports} reports asked for`);
+
+    const w = await look(WIDE, g.signed);
+    w.allow(/status of 503/, /\/api\/flowsheets/);
+    await w.page.route((url) => /^\/api\/flowsheets(\/.*)?$/.test(url.pathname), (r) => r.fulfill({ status: 503, json: { detail: 'The store is starting.' } }));
+    await w.page.goto(`${ORIGIN}/#/p/${g.project}/sheet/${g.base.run.sff!.recordId}`);
+    const again = w.page.getByRole('button', { name: 'Try again' });
+    await again.waitFor();
+    await w.page.unrouteAll();
+    await again.click();
+    await w.t('sheet-canvas').waitFor();
+    await still(w);
+    const at = await place(w);
+    c.hold(at.run.includes(six(g.base.run)), 'Try again, once the service answers', `the link names ${six(g.base.run)}, and the sheet is on “${at.run}”`);
   });
   await c.scene('one view, saved twice', async (look) => {
     const v = await look(WIDE, g.signed);

@@ -28,7 +28,7 @@ import { ScaleDoor } from '@/workspace/scale/Door';
 import { StopPanel } from '@/workspace/scale/StopPanel';
 import { useScale } from '@/workspace/scale/store';
 import { useShape } from '@/workspace/shape';
-import { changedInputs, draftOf, exists, useSheet } from '@/workspace/state';
+import { changedInputs, draftOf, exists, recordName, useSheet } from '@/workspace/state';
 
 const NO_CHANGES: never[] = [];
 
@@ -52,8 +52,10 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   const [size, setSize] = useState({ w: 0, h: 0, beside: 0 });
   const stage = useRef<HTMLDivElement>(null);
   const { sheet, enter, leave } = s;
-  // A link names its record: the one left open earlier stays off the screen while the one asked for comes.
-  const coming = !!recordId && sheet?.recordId !== recordId;
+  // A link names its record: the one left open earlier stays off the screen while the one asked for comes. A link that
+  // brought nothing keeps the address, and asking again asks for the same record.
+  const coming = !!recordId && sheet?.recordId !== recordId && (!!sheet || s.loading || !(s.problem || s.listProblem));
+  const [asked, setAsked] = useState(0);
   /** The address gave up its record once the link was taken, and nothing is read again for that. */
   const taken = useRef(false);
 
@@ -69,6 +71,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       await useSheet.getState().arrive(project, recordId, { sel: target, value: at && at !== target ? at : null }, () => live);
       if (!live) return;
       const { missing, sheet: now, recordId: opened, goTo, set } = useSheet.getState();
+      if (!now && missing !== recordId) return;
       if (missing === recordId) set({ missing: null, astray: `The link names record ${recordId}. This project holds no such record; it may belong to another project.` });
       else if (now && opened === recordId && at) {
         // A review asked for while the plant was opening stays up.
@@ -83,7 +86,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       live = false;
       leave();
     };
-  }, [project, recordId, at, enter, leave]);
+  }, [project, recordId, at, asked, enter, leave]);
 
   const measure = useCallback(() => {
     const el = stage.current;
@@ -129,7 +132,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   // A loop's own words say what its lines are, so its legend opens where there is room for both.
   const folded = width < (s.scope.loop ? 1240 : 940) || under > 0;
   const title = { room: width, inside: !!(s.scope.area || s.scope.loop), covered: over };
-  const top = titleRoom(title, !!sheet && (!sheet.runnable || (!s.compare && !!draft?.changes.length && (!s.sideOpen || s.reviewing))));
+  const top = titleRoom(title, !!sheet && (!sheet.runnable || (!s.compare && !!draft?.changes.length && !s.sideOpen)));
   const free: Insets = useMemo(() => ({ top, right, bottom, left }), [top, right, bottom, left]);
   // Words over the drawing stand beside the held result's card where there is room, so both are read.
   const by = left + 16 + WIDTH + 12;
@@ -218,7 +221,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
         </p>
       </Middle>
     );
-  if (!sheet || !plan || !marks || !view) return <Start project={project} />;
+  if (!sheet || !plan || !marks || !view) return <Start project={project} asked={recordId ?? s.recordId} onAgain={() => setAsked((n) => n + 1)} />;
 
   return (
     <div className="h-full flex min-h-0 relative" data-testid="sheet-screen">
@@ -276,7 +279,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
               <PanelRightClose size={16} />
             </button>
           </div>
-          {!s.reviewing && <DraftLine panel />}
+          <DraftLine panel />
           <div className="flex-1 min-h-0 overflow-y-auto !outline-none" key={step} id="sheet-panel" ref={panel} tabIndex={-1}>
             {s.side === 'postdoc' ? (
               <PostdocDock sheet={sheet} />
@@ -341,20 +344,36 @@ function Middle({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** A project with nothing to draw yet, or one whose records could not be read. */
-function Start({ project }: { project: string }) {
+/** A project with nothing to draw yet, or one whose records could not be read, which asking again may bring. */
+function Start({ project, asked, onAgain }: { project: string; asked: string | null; onAgain: () => void }) {
   const s = useSheet();
   const name = useStore((x) => x.projects?.find((p) => p.id === project)?.name ?? project);
-  if (s.listProblem)
+  // One record that cannot be read leaves the project's others.
+  const other = s.listProblem ? null : s.records?.find((r) => r.id !== asked);
+  if (s.listProblem || s.problem)
     return (
       <Middle>
-        <h1 className="text-[22px] leading-[28px] font-semibold">The service is not answering</h1>
+        <h1 className="text-[22px] leading-[28px] font-semibold">{s.listProblem ? 'The service is not answering' : 'The sheet did not open'}</h1>
         <p className="mt-2 text-[14px] leading-[21px]" role="alert">
-          {s.listProblem} Your drafts and views are kept in this window’s storage and come back with it.
+          {s.listProblem ? `${s.listProblem} Your drafts and views are kept in this window’s storage and come back with it.` : s.problem}
         </p>
-        <button type="button" className="btn mt-4" onClick={() => { s.set({ project: null, loading: true }); void useSheet.getState().enter(project); }}>
-          Try again
-        </button>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" className="btn of-lime" onClick={onAgain}>
+            Try again
+          </button>
+          {other && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                void s.open(other.id);
+                navigate('/', { replace: true });
+              }}
+            >
+              Open {recordName(s, other.id)}
+            </button>
+          )}
+        </div>
       </Middle>
     );
   const some = (s.records?.length ?? 0) > 0;
@@ -367,7 +386,7 @@ function Start({ project }: { project: string }) {
     <Middle>
       <h1 className="text-[24px] leading-[30px] font-semibold">{s.missing ? 'The record you had open is gone' : some ? name : `${name} has no flowsheet yet`}</h1>
       <p className="mt-2 text-[14px] leading-[21px] text-ink-soft">
-        {s.astray ?? s.problem ?? (s.missing ? 'It is not in this project any more. Your drafts are still kept.' : some ? 'Its records are listed under Runs. The newest opens from here.' : 'The sheet draws a plant from its record. There are three ways to get one.')}
+        {s.astray ?? (s.missing ? 'It is not in this project any more. Your drafts are still kept.' : some ? 'Its records are listed under Runs. The newest opens from here.' : 'The sheet draws a plant from its record. There are three ways to get one.')}
       </p>
       <ul className="mt-5 divide-y divide-line border-y border-line">
         {some && (

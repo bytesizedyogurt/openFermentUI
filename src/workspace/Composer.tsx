@@ -13,18 +13,27 @@ import { useScale } from './scale/store';
 import { useSheet } from './state';
 
 /** What the service last said of itself. Asked again when the person comes back to the page, and now and then while it cannot answer. */
+let said: { health: Health | 'down'; at: number } | null = null;
+const FRESH_MS = 15_000;
 export function useCannot(turns: number): string | null {
-  const [health, setHealth] = useState<Health | null | 'down'>(null);
+  const [health, setHealth] = useState<Health | null | 'down'>(said?.health ?? null);
+  const asked = useRef(turns);
   const cannot = health === 'down' ? 'The service is not answering, so Postdoc cannot either.' : health && !health.hasKey ? 'The service has no model key, so Postdoc cannot answer.' : null;
   useEffect(() => {
     const ac = new AbortController();
+    const hear = (health: Health | 'down') => {
+      said = { health, at: Date.now() };
+      setHealth(health);
+    };
     const look = () =>
       void postdocHealth(ac.signal)
-        .then(setHealth)
-        .catch(() => !ac.signal.aborted && setHealth('down'));
-    look();
+        .then(hear)
+        .catch(() => !ac.signal.aborted && hear('down'));
+    // The box is built again at every record, and what was heard a moment ago still holds; a turn since may have changed it.
+    if (asked.current !== turns || !said || Date.now() - said.at > FRESH_MS) look();
+    asked.current = turns;
     window.addEventListener('focus', look);
-    const timer = cannot ? setInterval(look, 15_000) : undefined;
+    const timer = cannot ? setInterval(look, FRESH_MS) : undefined;
     return () => {
       ac.abort();
       window.removeEventListener('focus', look);

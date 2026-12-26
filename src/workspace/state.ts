@@ -426,8 +426,11 @@ const STILL = { loading: false, coming: null, arriving: false };
 /** The plant a sheet is of, with its configuration. */
 const plantOf = (sheet: FlowsheetSheet): string | null => (sheet.plant === null ? null : `${sheet.plant}/${sheet.configuration ?? ''}`);
 /** A record in a few words, before it has been read: a run by its id, which its record is named after, and a file by its title. */
-const recordName = ({ records }: SheetState, recordId: string): string =>
+export const recordName = ({ records }: SheetState, recordId: string): string =>
   recordId.startsWith('run-') ? runName(recordId.slice(4)) : (records?.find((r) => r.id === recordId)?.title ?? 'the file');
+
+/** A record that did not come, by its name, with the service's words. */
+const unopened = (what: string | null, e: unknown) => `${(what ?? 'the record').replace(/^./, (c) => c.toUpperCase())} did not open. ${say(e)}`;
 
 /** What a person asked of a sheet that is still opening. */
 let waiting: { project: string; run: () => void } | null = null;
@@ -435,18 +438,28 @@ let sheetCall: AbortController | null = null;
 let traceCall: AbortController | null = null;
 let probeCall: AbortController | null = null;
 
-/** A sheet is a kept record and never changes, so each is read once. */
-const held = new Map<string, Promise<FlowsheetSheet>>();
-export function sheetOf(project: string, recordId: string): Promise<FlowsheetSheet> {
-  const k = `${project}/${recordId}`;
-  let p = held.get(k);
-  if (!p) {
-    p = getSheet(recordId);
-    p.catch(() => held.delete(k));
-    held.set(k, p);
-  }
-  return p;
+/** What was asked of the service, and its answer once that has come. */
+interface Asked<T> {
+  coming: Promise<T>;
+  answer: T | null;
 }
+/** A kept record, a run and what is worked out from them never change, so each is read once and is there at the next look. */
+const held = new Map<string, Asked<unknown>>();
+function once<T>(k: string, read: () => Promise<T>): Asked<T> {
+  let a = held.get(k) as Asked<T> | undefined;
+  if (!a) {
+    const mine: Asked<T> = (a = { coming: read(), answer: null });
+    mine.coming.then(
+      (answer) => (mine.answer = answer),
+      () => held.delete(k),
+    );
+    held.set(k, a);
+  }
+  return a;
+}
+export const sheetOf = (project: string, recordId: string): Promise<FlowsheetSheet> => once(`${project}/sheet/${recordId}`, () => getSheet(recordId)).coming;
+const traceOf = (project: string, recordId: string, ref: string) => once(`${project}/trace/${recordId}/${ref}`, () => traceValue(recordId, ref));
+const reportOf = (project: string, runId: string) => once(`${project}/run/${runId}`, () => runReport(runId, undefined, project));
 
 export const exists = (sheet: FlowsheetSheet, ref: string | null): boolean => {
   const p = ref ? parseRef(ref) : null;
@@ -482,17 +495,19 @@ export const useSheet = create<SheetState>((set, get) => {
   /** Opens a value's trace and the panel with it. One that is put back leaves the panel as the person has it. */
   const openValue = async (ref: string, trail: string[], putBack = false) => {
     traceCall?.abort();
-    const sheet = get().sheet;
-    if (!sheet) return;
+    const { sheet, project } = get();
+    if (!sheet || !project) return;
     const mine = (traceCall = new AbortController());
-    set((s) => ({ value: ref, trail, tracing: ref, traceProblem: null, trace: s.trace?.ref === ref ? s.trace : null, probing: null, walk: null, sideOpen: s.sideOpen || !putBack, ...(putBack ? {} : { reviewing: false }), sel: targetOf(ref) }));
+    const { coming, answer } = traceOf(project, sheet.recordId, ref);
+    set((s) => ({ value: ref, trail, tracing: answer ? null : ref, traceProblem: null, trace: answer ?? (s.trace?.ref === ref ? s.trace : null), probing: null, walk: null, sideOpen: s.sideOpen || !putBack, ...(putBack ? {} : { reviewing: false }), sel: targetOf(ref) }));
+    if (answer) return;
     // An answer is taken while its own question still stands on its own record.
     const put = (patch: Partial<SheetState>) => {
       const s = get();
       if (!mine.signal.aborted && s.value === ref && s.sheet?.recordId === sheet.recordId) set({ tracing: null, ...patch });
     };
     try {
-      put({ trace: await traceValue(sheet.recordId, ref, mine.signal) });
+      put({ trace: await coming });
     } catch (e) {
       put({ traceProblem: say(e) });
     }
@@ -806,7 +821,7 @@ export const useSheet = create<SheetState>((set, get) => {
       } catch (e) {
         if (mine.signal.aborted || get().project !== project) return false;
         if (e instanceof ServiceRefused && e.status === 404) set((s) => ({ ...STILL, missing: recordId, ...(s.sheet || s.recordId !== recordId ? {} : { recordId: null }) }));
-        else set({ ...STILL, problem: say(e) });
+        else set({ ...STILL, problem: unopened(recordName(get(), recordId), e) });
         return false;
       }
     },
@@ -821,13 +836,16 @@ export const useSheet = create<SheetState>((set, get) => {
     },
 
     readReport: () => {
-      const { sheet } = get();
+      const { project, sheet } = get();
       set({ reportProblem: null });
-      if (!sheet?.runId) return;
+      if (!project || !sheet?.runId) return;
       const here = () => get().sheet?.recordId === sheet.recordId && !get().compare;
-      runReport(sheet.runId)
-        .then((report) => here() && set({ report }))
-        .catch((e) => here() && set({ reportProblem: say(e) }));
+      const { coming, answer } = reportOf(project, sheet.runId);
+      if (answer) set({ report: answer });
+      else
+        coming
+          .then((report) => here() && set({ report }))
+          .catch((e) => here() && set({ reportProblem: say(e) }));
     },
 
     set: (patch) => set(patch),
@@ -1081,9 +1099,10 @@ export const useSheet = create<SheetState>((set, get) => {
       sheetCall?.abort();
       const mine = (sheetCall = new AbortController());
       const failed = (e: unknown) => {
-        if (!mine.signal.aborted && get().project === project) set({ ...STILL, problem: say(e) });
+        if (!mine.signal.aborted && get().project === project) set({ ...STILL, problem: unopened(both, e) });
       };
-      set({ ...STILL, loading: true, coming: `${recordName(get(), otherRecord)} beside ${recordName(get(), baseRecord)}`, problem: null });
+      const both = `${recordName(get(), otherRecord)} beside ${recordName(get(), baseRecord)}`;
+      set({ ...STILL, loading: true, coming: both, problem: null });
       try {
         const [base, other] = await Promise.all([sheetOf(project, baseRecord), sheetOf(project, otherRecord)]);
         if (mine.signal.aborted || get().project !== project) return;
@@ -1091,6 +1110,8 @@ export const useSheet = create<SheetState>((set, get) => {
         // The place to return to is the one a person has as the two come up: they may have moved and picked meanwhile.
         const s = get();
         const { sel } = s;
+        const reports = [base, other].map((x) => (x.runId ? reportOf(project, x.runId) : null));
+        const [baseReport, otherReport] = reports.map((r) => r?.answer ?? null);
         // The runs drawer was open to choose from, so it is no part of that place.
         const choosing = s.drawer === 'runs';
         const key = scopeKey(s.scope);
@@ -1100,10 +1121,10 @@ export const useSheet = create<SheetState>((set, get) => {
         set({
           ...LAID,
           compared: { ...s.compared, [otherRecord]: baseRecord },
-          compare: { base, other, baseReport: null, otherReport: null, showing, before, step: null, kept: null },
+          compare: { base, other, baseReport, otherReport, showing, before, step: null, kept: null },
           sheet,
           recordId: sheet.recordId,
-          report: null,
+          report: showing === 'base' ? baseReport : otherReport,
           reportProblem: null,
           ...STILL,
           sel: exists(sheet, sel) ? sel : null,
@@ -1113,7 +1134,7 @@ export const useSheet = create<SheetState>((set, get) => {
           choosing: false,
         });
         // The two records are up, and their reports are read behind them.
-        void Promise.all([base.runId ? runReport(base.runId) : null, other.runId ? runReport(other.runId) : null])
+        void Promise.all(reports.map((r) => r?.coming ?? null))
           .then((reports) =>
             // The pair may have been swapped while its reports were read.
             set((x) => {
@@ -1232,7 +1253,7 @@ interface Press {
 async function scenarioOf(project: string, d: Draft, { by, sheet, ...held }: Press): Promise<ScenarioCreate> {
   const note = d.note.trim() || null;
   // A scenario's values lie over the package's own, so what the baseline set goes in with the draft's changes.
-  const report = held.report ?? (await runReport(d.baseRunId, undefined, project));
+  const report = held.report ?? (await reportOf(project, d.baseRunId).coming);
   let set: ScenarioValue[];
   if (sheet.scenarioId) {
     const base = held.scenarios?.find((x) => x.id === sheet.scenarioId) ?? (await listScenarios(undefined, project)).find((x) => x.id === sheet.scenarioId);

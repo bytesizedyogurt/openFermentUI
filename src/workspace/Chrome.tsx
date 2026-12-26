@@ -134,8 +134,8 @@ export function TitleBar({ sheet, report, free, on }: { sheet: FlowsheetSheet; r
             <Ways sheet={sheet} ruled={!stacked} />
           </div>
           {!sheet.runnable && <ReadOnly />}
-          {/* The panel says the same at its own head while it stands open. */}
-          {(!s.sideOpen || s.reviewing) && <DraftLine />}
+          {/* The panel says the same at its own head while it stands open, so opening the draft moves nothing here. */}
+          {!s.sideOpen && <DraftLine />}
         </div>
       </div>
       <div className={cx('pointer-events-auto flex flex-col items-end gap-1.5 ml-auto', covered && 'hidden')}>
