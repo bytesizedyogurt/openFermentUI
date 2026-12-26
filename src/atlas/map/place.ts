@@ -1,0 +1,95 @@
+// Which words stand where on the glass: the points first, then the ground's own names in what is left.
+import type { Pt } from './project';
+
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+export const meets = (a: Box, b: Box, gap = 0): boolean => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
+const inside = (a: Box, b: Box): boolean => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+
+/** Marks that would stand on each other move apart until each can be pressed. One in hand (`stays`) keeps its place. A mark
+ *  with room stands exactly on its point. */
+export function apart(at: Pt[], gap: number, stays = -1): Pt[] {
+  const out = at.map((p) => ({ ...p }));
+  for (let round = 0; round < 24; round++) {
+    let moved = false;
+    for (let i = 0; i < out.length; i++)
+      for (let j = i + 1; j < out.length; j++) {
+        let [dx, dy] = [out[j].x - out[i].x, out[j].y - out[i].y];
+        const d = Math.hypot(dx, dy);
+        if (d >= gap - 0.01) continue;
+        // Two on one spot part sideways, in the order they were given.
+        if (d < 0.5) [dx, dy] = [1, 0];
+        const n = Math.hypot(dx, dy);
+        const push = gap - d;
+        const [a, b] = i === stays ? [0, 1] : j === stays ? [1, 0] : [0.5, 0.5];
+        out[i].x -= (dx / n) * push * a;
+        out[i].y -= (dy / n) * push * a;
+        out[j].x += (dx / n) * push * b;
+        out[j].y += (dy / n) * push * b;
+        moved = true;
+      }
+    if (!moved) break;
+  }
+  return out;
+}
+
+export type Side = 'right' | 'left' | 'below' | 'above';
+export interface Tag {
+  id: string;
+  at: Pt;
+  /** Half the mark's width. */
+  r: number;
+  w: number;
+  h: number;
+  /** Placed first, and always with its words. */
+  first: boolean;
+  was?: Side | null;
+}
+const SIDES: Side[] = ['right', 'left', 'below', 'above'];
+export const sideBox = ({ at, r, w, h }: Pick<Tag, 'at' | 'r' | 'w' | 'h'>, side: Side): Box =>
+  side === 'right' ? { x: at.x + r + 5, y: at.y - h / 2, w, h } : side === 'left' ? { x: at.x - r - 5 - w, y: at.y - h / 2, w, h } : { x: at.x - w / 2, y: side === 'below' ? at.y + r + 4 : at.y - r - 4 - h, w, h };
+/** The side of its mark each point's words stand on, clear of every other mark, of words already placed and of the edge of
+ *  the free map; null where no side is clear. A side that still holds is kept. */
+export function placeTags(tags: Tag[], free: Box, taken: Box[] = []): Map<string, Side | null> {
+  const out = new Map<string, Side | null>();
+  const placed: Box[] = [...taken];
+  const marks = tags.map((t) => ({ id: t.id, box: { x: t.at.x - t.r, y: t.at.y - t.r, w: 2 * t.r, h: 2 * t.r } }));
+  for (const t of [...tags].sort((a, b) => Number(b.first) - Number(a.first))) {
+    const clear = (side: Side, edge = true) => {
+      const box = sideBox(t, side);
+      return (!edge || inside(box, free)) && !placed.some((b) => meets(b, box, 3)) && !marks.some((m) => m.id !== t.id && meets(m.box, box, 2));
+    };
+    const order = t.was ? [t.was, ...SIDES.filter((s) => s !== t.was)] : SIDES;
+    const side = order.find((s) => clear(s)) ?? (t.first ? order.find((s) => clear(s, false)) ?? order[0] : null);
+    out.set(t.id, side);
+    if (side) placed.push(sideBox(t, side));
+  }
+  return out;
+}
+
+export interface GroundWord {
+  id: string;
+  at: Pt;
+  w: number;
+  h: number;
+  /** A town's name stands beside its dot; every other word stands on its place. */
+  beside: boolean;
+}
+export const wordBox = (g: GroundWord): Box => (g.beside ? { x: g.at.x - 4, y: g.at.y - g.h / 2, w: g.w + 12, h: g.h } : { x: g.at.x - g.w / 2, y: g.at.y - g.h / 2, w: g.w, h: g.h });
+/** The ground's names that have room, the weightiest first: none on a point, on its words or on each other. */
+export function placeWords(words: GroundWord[], taken: Box[], most: number, gap = 10): GroundWord[] {
+  const out: GroundWord[] = [];
+  const boxes: Box[] = [];
+  for (const g of words) {
+    if (out.length >= most) break;
+    const b = wordBox(g);
+    if (taken.some((t) => meets(t, b, 4)) || boxes.some((t) => meets(t, b, gap))) continue;
+    out.push(g);
+    boxes.push(b);
+  }
+  return out;
+}

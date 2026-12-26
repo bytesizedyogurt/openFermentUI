@@ -1,0 +1,41 @@
+// What the app hands the first screen: the address it is at, and what a person has of their own.
+import type { ReactNode } from 'react';
+import type { MapPoint, MapRegion } from '../contract';
+
+export interface AtlasRoute {
+  view: 'map' | 'site' | 'case' | 'compare';
+  a?: string;
+  b?: string;
+}
+/** The map opened from inside a project: its own places, and the way back to where the person was in it. */
+export interface OwnPlace {
+  id: string;
+  name: string;
+  points: MapPoint[];
+  regions: MapRegion[];
+  back: () => void;
+  backLabel: string;
+  /** What lies closer than the map's last scale at one of its points. */
+  enter?: { id: string; label: string; go: () => void } | null;
+  /** What there is to say or do about the project's place. It stands in the place's panel, or at the foot of the map while the project has none. */
+  note?: ReactNode;
+}
+/** A study kept from one of the sites. Left out until the list has been read. */
+export interface LinkedStudy {
+  id: string;
+  name: string;
+  /** The site it was started from. */
+  site: string;
+  href: string;
+}
+export interface AtlasProps {
+  route: AtlasRoute;
+  project?: OwnPlace | null;
+  /** The project this browser had open last. Left out, the page reads it from the store. */
+  resume?: { id: string; name: string } | null;
+  studies?: LinkedStudy[];
+  /** A person's studies that stand away from every site, on the map outside a project. A press opens one. */
+  mine?: (MapPoint & { href: string })[];
+  /** Choose a point on the map for a new study. */
+  onPlace?: () => void;
+}

@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { ArrowRight, ArrowLeft, X } from 'lucide-react';
 import { useStore } from '@/store';
 import { navigate } from '@/router';
+import { goSheet } from './Shell';
 
 interface Stop {
   route: string;
@@ -63,7 +64,9 @@ export function GuidedTour() {
 
   useEffect(() => {
     if (stop === null) return;
-    navigate(STOPS[stop].route);
+    const { route } = STOPS[stop];
+    if (route === '/') goSheet();
+    else navigate(route);
   }, [stop]);
 
   useEffect(() => {

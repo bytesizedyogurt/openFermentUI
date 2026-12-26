@@ -117,13 +117,17 @@ export interface Hands {
 /** A mouse's notch is taken in a few frames; what a trackpad gives in one event is taken whole. */
 const WHOLE = 0.16;
 const SHARE = 0.45;
+/** A rest this long, in ms, and what a turn cut short is forgotten. */
+const OWES_FOR = 300;
 
 /** Listen to the wheel, the trackpad and Safari's own pinch on `el`. `from` is the element their places are measured from.
  *  Returns the way to stop. */
 export function listen(el: HTMLElement, hands: Hands, { from = el, name, takes }: { from?: HTMLElement; name: string; /** Whether an event here is this surface's. */ takes?: (e: Event) => boolean }): () => void {
   let raf = 0;
   let seen = -1;
-  let due: { ln: number; dx: number; dy: number; turn: Turn; at: { x: number; y: number }; views: number; /** All of it at once. */ whole: boolean } | null = null;
+  let due: { ln: number; dx: number; dy: number; turn: Turn; at: { x: number; y: number }; views: number } | null = null;
+  /** What a turn of the hand cut short: how much of the push before it was still to come. */
+  let owed = { ln: 0, views, at: 0 };
   const flush = () => {
     raf = 0;
     const d = due;
@@ -133,7 +137,7 @@ export function listen(el: HTMLElement, hands: Hands, { from = el, name, takes }
       return;
     }
     if (d.dx || d.dy) hands.pan(-d.dx, -d.dy, d.turn);
-    const part = d.whole || Math.abs(d.ln) <= WHOLE ? d.ln : d.ln * SHARE;
+    const part = Math.abs(d.ln) <= WHOLE ? d.ln : d.ln * SHARE;
     due = Math.abs(d.ln - part) > 1e-6 ? { ...d, ln: d.ln - part, dx: 0, dy: 0 } : null;
     const share = part * residual(d.turn);
     if (share) hands.zoom(d.at, Math.exp(share), d.turn);
@@ -146,9 +150,18 @@ export function listen(el: HTMLElement, hands: Hands, { from = el, name, takes }
       hands.begin?.();
     }
     const r = from.getBoundingClientRect();
-    // What the gesture before still owed is paid with the first step of this one, so there and back is the same place.
-    const on = due?.views === views ? due : null;
-    due = { ln: (on?.ln ?? 0) + turn.ln, dx: (on?.dx ?? 0) + (turn.way === 'pan' ? turn.dx : 0), dy: (on?.dy ?? 0) + (turn.way === 'pan' ? turn.dy : 0), turn, at: { x: clientX - r.left, y: clientY - r.top }, views, whole: !!on && (fresh || on.whole) };
+    let on = due?.views === views ? due : null;
+    if (owed.views !== views || turn.at - owed.at > OWES_FOR) owed = { ln: 0, views, at: turn.at };
+    // A turn of the hand goes on from the frame it sees. What the push before it still had to give is settled out of the
+    // steps that follow, half of each at most, so the picture turns at once and there and back is the same place.
+    if (on && fresh && on.ln * turn.ln < 0) {
+      owed.ln += on.ln;
+      on = { ...on, ln: 0 };
+    }
+    owed.at = turn.at;
+    const settled = Math.sign(owed.ln) * Math.min(Math.abs(owed.ln), Math.abs(turn.ln) / 2);
+    owed.ln -= settled;
+    due = { ln: (on?.ln ?? 0) + turn.ln + settled, dx: (on?.dx ?? 0) + (turn.way === 'pan' ? turn.dx : 0), dy: (on?.dy ?? 0) + (turn.way === 'pan' ? turn.dy : 0), turn, at: { x: clientX - r.left, y: clientY - r.top }, views };
     if (!raf) raf = requestAnimationFrame(flush);
   };
   const wheel = (e: WheelEvent) => {

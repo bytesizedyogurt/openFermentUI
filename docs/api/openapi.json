@@ -3350,6 +3350,16 @@
             "title": "Readings",
             "type": "array"
           },
+          "reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SiteReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "scope": {
             "anyOf": [
               {
@@ -18375,6 +18385,31 @@
         "title": "SimulatorStatus",
         "type": "object"
       },
+      "SiteReference": {
+        "description": "The reference site a study was started from, and the edition of the\napplication's directory it was read in (ADR-021). The directory belongs to\nthe page: the service keeps the two words and looks neither up.",
+        "properties": {
+          "edition": {
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Edition",
+            "type": "string"
+          },
+          "site": {
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Site",
+            "type": "string"
+          }
+        },
+        "required": [
+          "site",
+          "edition"
+        ],
+        "title": "SiteReference",
+        "type": "object"
+      },
       "StateKept": {
         "description": "PUT /api/state/{kind}/{id}: the row the project keeps now, under its\nkind and id: as the page sent it, or, for a scope's overrides sent with\nthe rows the page read, the scope as it holds once the write was laid on\nkey by key, another page's keys among them (project_state.py).",
         "properties": {
@@ -19010,6 +19045,70 @@
           "at"
         ],
         "title": "StudyComparison",
+        "type": "object"
+      },
+      "StudyPlace": {
+        "description": "GET /api/places: where one project's study stands, from the site record\na person kept in it (`ContextRecord`): the project, the record, its\ncoordinates, whether a person verified the place or assumed it, and the\nreference site it was started from.",
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "projectId": {
+            "title": "Projectid",
+            "type": "string"
+          },
+          "projectName": {
+            "title": "Projectname",
+            "type": "string"
+          },
+          "recordId": {
+            "title": "Recordid",
+            "type": "string"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SiteReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "standing": {
+            "enum": [
+              "verified",
+              "assumed"
+            ],
+            "title": "Standing",
+            "type": "string"
+          }
+        },
+        "required": [
+          "projectId",
+          "projectName",
+          "recordId",
+          "name",
+          "latitude",
+          "longitude",
+          "standing",
+          "reference",
+          "at"
+        ],
+        "title": "StudyPlace",
         "type": "object"
       },
       "StudyRequest": {
@@ -23774,7 +23873,7 @@
     }
   },
   "info": {
-    "description": "A request acts in the project its `X-OpenFerment-Project` header or `?project=` names (ADR-005): a project the database does not hold is a 404 in words, an id that is no project id a 422, and a request naming none is a 422 in words at its first store call; `/api/health` and `/api/projects` act in no project. A request that changes something (POST, PUT, PATCH, DELETE) passes the guard when its Host is an IP address, a name with no dot, a name ending `.local`, `.localhost` or `.ts.net`, or a name `OPENFERMENT_ALLOWED_HOSTS` lists, and its Origin, when it sends one, is that same host and port; a script sends none. A request that arrived through Tailscale Funnel changes nothing. A refusal is a status with its reason in `detail`, in words.",
+    "description": "A request acts in the project its `X-OpenFerment-Project` header or `?project=` names (ADR-005): a project the database does not hold is a 404 in words, an id that is no project id a 422, and a request naming none is a 422 in words at its first store call; `/api/health`, `/api/projects` and `/api/places` act in no project. A request that changes something (POST, PUT, PATCH, DELETE) passes the guard when its Host is an IP address, a name with no dot, a name ending `.local`, `.localhost` or `.ts.net`, or a name `OPENFERMENT_ALLOWED_HOSTS` lists, and its Origin, when it sends one, is that same host and port; a script sends none. A request that arrived through Tailscale Funnel changes nothing. A refusal is a status with its reason in `detail`, in words.",
     "title": "openferment-core",
     "version": "0.1.0"
   },
@@ -29973,6 +30072,30 @@
         },
         "summary": "Params Resolve",
         "x-openferment-scope": "project"
+      }
+    },
+    "/api/places": {
+      "get": {
+        "description": "Where every project's study stands on the map: each site record a\nperson kept with its coordinates, and the reference site it was started\nfrom (ADR-021). Needs no project of its own.",
+        "operationId": "places_list_api_places_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StudyPlace"
+                  },
+                  "title": "Response Places List Api Places Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Places List",
+        "x-openferment-scope": "none"
       }
     },
     "/api/practice": {

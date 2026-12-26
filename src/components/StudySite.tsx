@@ -1,0 +1,42 @@
+// Where the open study stands, on its own pages: the place, the site of the directory it refers to, and the way to put it on
+// the map when it has none.
+import { useState } from 'react';
+import { MapPin } from 'lucide-react';
+import { StartStudy } from '@/atlas/StartStudy';
+import { useStore } from '@/store';
+import type { ContextRecord } from '@/lib/contexts';
+import { placeOf, positionWords, siteWords } from '@/lib/studyPlaces';
+
+export function PlaceWords({ record }: { record: ContextRecord }) {
+  const { says, newer } = siteWords(record);
+  return (
+    <>
+      <p>
+        {says} <span className="font-num whitespace-nowrap">{positionWords({ latitude: record.latitude!, longitude: record.longitude! })}</span>
+      </p>
+      {newer && <p className="text-ink-soft">{newer}</p>}
+    </>
+  );
+}
+
+export function StudySite({ project }: { project: string }) {
+  const record = useStore((s) => (s.stateSeen ? placeOf(s.contexts) : undefined));
+  const name = useStore((s) => s.projects?.find((p) => p.id === project)?.name ?? project);
+  const [placing, setPlacing] = useState(false);
+  if (record === undefined) return null;
+  return (
+    <div className="flex items-start gap-2 text-[13.5px] leading-[20px]" data-testid="study-site">
+      <MapPin size={15} className="shrink-0 mt-[3px]" aria-hidden />
+      <div className="min-w-0">
+        {record ? (
+          <PlaceWords record={record} />
+        ) : (
+          <button type="button" className="underline underline-offset-2 min-h-[24px] text-left" onClick={() => setPlacing(true)} data-testid="place-this-study">
+            Place this study on the map
+          </button>
+        )}
+      </div>
+      {placing && <StartStudy place={{ name: '' }} project={{ id: project, name }} onMade={() => {}} onClose={() => setPlacing(false)} />}
+    </div>
+  );
+}

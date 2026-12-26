@@ -116,7 +116,7 @@ def unnamed(maker: str) -> str | None:
     name = (maker or "").strip()
     if not name or name == UNNAMED:
         return ("was kept by a browser with no person's name set, and a measurement names the person who took it: "
-                "set your name in Settings before you deposit")
+                "give your name before you deposit")
     why = reviewer_refusal(name)
     return f"was kept under the name {name!r}, which names nobody: {why}" if why else None
 

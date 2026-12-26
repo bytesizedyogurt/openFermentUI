@@ -120,7 +120,7 @@ replaces it with the person's own. The state door keeps a reading in its own uni
 scenario's scope alone, and refuses one on any other scope in words. A deposition records
 readings at the bench against a locked runbook's measures alone, with no protocol's steps
 (RunbookDetail, *The readings alone*,
-`/runbooks/depositions/<id>/bench`), once the person has set their name in Settings.
+`/runbooks/depositions/<id>/bench`), once the person has given their name, which the first press asks for.
 
 A reading's ref keeps naming one entry: each deposition, entry, observation and measured evidence
 id is unique across page loads (`timeId`), and the service keeps a deposition the bench's way
@@ -161,6 +161,11 @@ it for one. `span` is how far across it is, in mm, cm, m, km, in, ft or mi, and 
 states no size. `latitude` and `longitude` come together, in degrees, north and east positive. A person
 keeps one through the page: no tool writes one, a model's estimate in one is refused, and no run reads one.
 `GET /api/flowsheets/{id}/scales` places them outward by span (`docs/api/sff.md`).
+A study's own site may carry a `reference`, `{site, edition}`: the reference site of the application's
+directory it was started from and the edition it was read in (ADR-021). The service keeps both words and
+looks neither up. `GET /api/places` acts in no project and answers a `StudyPlace` for every site record
+that gives its coordinates: its project's id and name, the record's id, name, coordinates and standing, its
+`reference`, and when it was kept. A row that does not read is left out there and named by `GET /api/state`.
 
 A scope's overrides are one row a key (bug hunt H7-04). A page writes a scope with
 `PUT /api/state/overrides/{scope}`, `{by, value, base}`: `value` the scope's list as the page now

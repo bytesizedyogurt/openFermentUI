@@ -102,7 +102,11 @@ import {
   runSpecs,
   stampsIn,
 } from '../src/lib/proforma';
-import { RAIL } from '../src/data/nav';
+import { PROJECTS, RAIL } from '../src/data/nav';
+import { atlasOf } from '../src/router';
+import { askName, useAsking } from '../src/lib/askName';
+import { projectId, siteRecord } from '../src/lib/startStudy';
+import { positionIn, positionWords, siteWords } from '../src/lib/studyPlaces';
 import { COMPONENTS } from '../src/data/components';
 import { stubsFor, type SubsystemOwner } from '../src/data/subsystems';
 import { idTail, shortCite } from '../src/lib/cite';
@@ -1719,7 +1723,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   );
 
   // Every destination on the rail is named on Settings → Architecture, read at its rail address.
-  const unmapped = RAIL.filter((r) => r.to !== '/' && !COMPONENTS.some((c) => c.owner === r.label && (c.surfacedAs ?? '').includes(r.to)));
+  const unmapped = RAIL.filter((r) => r.to !== PROJECTS && !COMPONENTS.some((c) => c.owner === r.label && (c.surfacedAs ?? '').includes(r.to)));
   check('every destination on the rail is a named component, read at its rail address', unmapped.length === 0, unmapped.map((r) => r.label).join(', '));
 
   // A link back to a rail destination names it by its rail label (the reader's crumb said "Library" for BioRepo).
@@ -1920,7 +1924,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       check(
         `an edit with no reviewer name is refused in words and keeps nothing (service ${serviceUp ? 'answering' : 'away'})`,
         kept === false && after?.value === 2.32 && !after.corrected && after.audit.length === 0 &&
-          !(id in useStore.getState().decisionAt) && Object.keys(owed).length === 0 && /reviewer name/.test(said) && asked.length === 0,
+          !(id in useStore.getState().decisionAt) && Object.keys(owed).length === 0 && /person’s name/.test(said) && asked.length === 0,
         JSON.stringify({ kept, value: after?.value, corrected: after?.corrected, audit: after?.audit, owed, said, asked }),
       );
     }
@@ -4098,6 +4102,235 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     said.size === 0 && apart.map((c) => c.id).join() === 'apart:leading' && !!apart[0].leader && ![...held.map((h) => h.box), ...lines].some((b) => overlap(b, apart[0].box) > 0), JSON.stringify([[...said.keys()], apart]));
   const many = pipe('several', 120, false, 3) as unknown as Parameters<typeof speaks>[0];
   check('several streams drawn as one say how many they are, and an end’s pipe leaves the words to its end', speaks(many, view) === '3 streams' && speaks({ ...many, from: 'end:in:x' }, view) === null, String(speaks(many, view)));
+}
+
+{
+  // ── the directory: four reference sites, each statement with its source ──
+  const { ABOUT, DIRECTORY, SITES, evidenceSpan, find, quantitiesOf, quantityRows, rounded, dateWord } = await import('../src/atlas/sites');
+  const each = <T,>(of: (s: (typeof SITES)[number]) => T[]) => SITES.flatMap((s) => of(s).map((v) => [s, v] as const));
+  const bad = (rows: readonly (readonly [{ id: string }, unknown])[]) => rows.map(([s, v]) => `${s.id}: ${typeof v === 'string' ? v : JSON.stringify(v).slice(0, 90)}`).join(' | ');
+  const day = /^\d{4}(-\d{2}(-\d{2})?)?$/;
+  check('the directory holds the four places its owner allowed, each with an id of its own', DIRECTORY.sites.map((s) => s.id).sort().join() === 'costa-pinto,jewell,panipat,sarina' && /^\d{4}-\d{2}-\d{2}$/.test(DIRECTORY.edition));
+  const facts = each((s) => s.facts);
+  const loose = facts.filter(([s, f]) => {
+    const source = s.sources.find((x) => x.id === f.source);
+    return !source || !f.locator || !f.says || !f.label || !(f.date === null || day.test(f.date)) || !ABOUT.includes(f.about) || (f.review === 'read in the document') !== (source.readOn !== null) || (f.review === 'read in the document' && !f.quote);
+  });
+  check('every statement names a source of its site that was read, where in it, a date or none, its words and how far it was checked', facts.length > 0 && !loose.length, bad(loose));
+  const many = each((s) => (s.facts.length < 6 || s.facts.length > 9 || new Set(s.facts.map((f) => f.key)).size !== s.facts.length || !['feedstock', 'route'].every((k) => s.facts.some((f) => f.key === k)) ? [s.facts.length] : []));
+  check('a site has six to nine statements, each under a key of its own, its feedstock and its route among them', !many.length, bad(many));
+  const long = each((s) => [...s.facts, s.position].flatMap((f) => [f.quote, f.translated ?? '']).filter((q) => q.split(/\s+/).length >= 40));
+  check('a quotation stays under forty words', !long.length, bad(long));
+  const sources = each((s) => s.sources);
+  const wrong = sources.filter(([, x]) => !/^https?:\/\//.test(x.url) || !x.title || !x.publisher || !(x.date === null || day.test(x.date)) || !(x.readOn === null || day.test(x.readOn)));
+  check('a source has its address, its publisher, a date or none, and the day it was read or that it stayed closed', !wrong.length && new Set(sources.map(([s, x]) => `${s.id}/${x.id}`)).size === sources.length, bad(wrong));
+  const placed = SITES.filter((s) => {
+    const p = s.position;
+    const source = s.sources.find((x) => x.id === p.source);
+    return !source || (source.readOn === null) !== (p.review !== 'read in the document') || !p.asWritten || !p.pointIs || !p.uncertaintyWhy || Math.abs(p.latitude) > 90 || Math.abs(p.longitude) > 180 || p.others.some((o) => !s.sources.some((x) => x.id === o.source));
+  });
+  check('a point says what it marks, as it was written, how far off it may be or that this is unknown, and by which document', !placed.length, placed.map((s) => s.id).join());
+  const amounts = facts.flatMap(([s, f]) => quantitiesOf(f).map((q) => [s, q] as const));
+  const digits = (n: number) => String(n).replace(/\D/g, '');
+  const changed = amounts.filter(([, q]) => !digits(Number(q.asWritten.replace(/(\d),(\d{3})/g, '$1$2').replace(/(\d),(\d)/, '$1.$2').match(/[\d.]+/)?.[0] ?? NaN)).startsWith(digits(q.value)) || !q.unit || !q.measures);
+  check('every quantity keeps the figure its source wrote, in the unit it wrote it in', amounts.length > 0 && !changed.length, bad(changed));
+  const off = amounts.filter(([, q]) => q.converted && Math.abs((q.value * q.converted.factor) / q.converted.value - 1) > 0.005);
+  check('a converted figure is the written one times its factor, rounded by less than half a hundredth', !off.length && amounts.some(([, q]) => rounded(q)), bad(off));
+  const named = each((s) => [...s.answer.map((a) => a.facts), ...s.pathway.map((p) => p.facts), ...(s.sideBySide?.rows.flatMap((r) => r.cells.map((c) => c.facts)) ?? [])]);
+  const lost = named.filter(([s, keys]) => !keys.length || keys.some((k) => k !== 'position' && !s.facts.some((f) => f.key === k)));
+  check('every part of an answer, a pathway and a pair set side by side opens statements that exist', !lost.length, bad(lost));
+  const strays = each((s) => [...s.pathway.filter((p) => (p.role === 'aside') !== !!p.beside || (p.beside && !s.pathway.some((q) => q.id === p.beside!.step && q.role !== 'aside'))).map((p) => p.id), ...s.differ.flatMap((d) => d.sources.filter((id) => !s.sources.some((x) => x.id === id)))]);
+  check('what stands beside a pathway names the step it joins, and a difference names the documents that differ', !strays.length, bad(strays));
+  check('the four pages ask four questions, and each names what is open and what to ask next', new Set(SITES.map((s) => s.question)).size === SITES.length && SITES.every((s) => s.open.length && s.nextQuestion.endsWith('?') && s.answer.length));
+  // A run takes inputs as { name, quantity: { value, unit, origin } } (docs/api/runs.md), and a scenario as assumptions and overrides.
+  const keys = new Set<string>();
+  JSON.stringify(DIRECTORY, (k, v) => (keys.add(k), v));
+  const inputs = ['inputs', 'origin', 'overrides', 'assumptions', 'parameters', 'settable', 'default', 'plant', 'engine', 'configuration'].filter((k) => keys.has(k));
+  check('nothing in the directory has a shape a run could read as an input', !inputs.length, inputs.join());
+  const finds: [string, string][] = [['Iowa', 'jewell'], ['Jewell', 'jewell'], ['corn', 'jewell'], ['sugarcane', 'costa-pinto,sarina'], ['bagasse', 'costa-pinto'], ['rice straw', 'panipat'], ['molasses', 'sarina'], ['Sao Paulo', 'costa-pinto'], ['são paulo', 'costa-pinto'], ['RAIZEN', 'costa-pinto'], ['usina', 'costa-pinto'], ['bagaco', 'costa-pinto'], ['Haryana', 'panipat'], ['parali', 'panipat'], ['IOCL', 'panipat'], ['queensland', 'sarina'], ['Horizon Ethanol', 'jewell'], ['cellulosic', 'costa-pinto,panipat'], ['usa', 'jewell'], ['zebra', '']];
+  const missed = finds.flatMap(([words, ids]) => {
+    const got = find(words).map((f) => f.site.id).sort().join();
+    return got === ids ? [] : [`${words}: ${got || 'nothing'}`];
+  });
+  check('search finds a place by its name, region, feedstock and other names, whatever the case and the accents', !missed.length && find('').length === SITES.length, missed.join(' | '));
+  check('a place found by a word the list leaves out says which word', find('parali')[0].by === 'parali' && find('Iowa')[0].by === null);
+  const [a, b] = [SITES.find((s) => s.id === 'costa-pinto')!, SITES.find((s) => s.id === 'panipat')!];
+  const rows = quantityRows(a, b);
+  check('two sites side by side keep capacity, ethanol made and a goal apart, and show every figure once',
+    ['capacity', 'production', 'goal'].every((k) => rows.some((r) => r.kind === k)) && rows.flatMap((r) => r.cells.flat()).length === [a, b].flatMap((s) => s.facts.flatMap(quantitiesOf)).length && rows.every((r) => r.cells.flat().every((c) => c.quantity.kind === r.kind)));
+  const span = evidenceSpan(SITES.find((s) => s.id === 'sarina')!);
+  check('the span of the evidence counts what has no date and what stayed closed', span.closed === 1 && span.undated === 2 && span.read === 4 && span.first === '2025-06' && dateWord(null) === 'no date stated' && dateWord('2025-06') === 'June 2025' && dateWord('2022-08-10') === '10 August 2022', JSON.stringify(span));
+}
+
+// ── a study and its place, an address and what it shows, and a name asked as something is signed (ADR-021) ──
+{
+  const addressOf = (hash: string, project: string | null, path: string) => atlasOf({ path, segments: path.split('/').filter(Boolean), query: new URLSearchParams(), hash, project });
+  const shows = (['/', '/map', '/site/jewell', '/case/panipat', '/compare/jewell', '/compare/jewell/sarina', '/projects', '/settings', '/overview'] as const).map((p) => `${p} ${JSON.stringify(addressOf(p, null, p))}`);
+  check(
+    'the bare address, a site, its case and a comparison are the map’s, and the projects and settings are screens of their own',
+    shows.join(' ') === '/ {"view":"map"} /map {"view":"map"} /site/jewell {"view":"site","a":"jewell"} /case/panipat {"view":"case","a":"panipat"} /compare/jewell {"view":"compare","a":"jewell"} /compare/jewell/sarina {"view":"compare","a":"jewell","b":"sarina"} /projects null /settings null /overview null',
+    shows.join(' '),
+  );
+  const inside = ['/', '/map', '/sheet/r', '/site/jewell'].map((p) => JSON.stringify(addressOf(`/p/x${p}`, 'x', p)));
+  check('inside a project its map is the map, and its sheet and every other address stay the project’s', inside.join() === 'null,{"view":"map"},null,null', inside.join());
+
+  const { EDITION, SITES } = await import('../src/atlas/sites');
+  const site = SITES[0];
+  const from = site.sources.find((x) => x.id === site.position.source)!;
+  const kept = siteRecord({ recordId: 'ctx-1', ground: { site, edition: EDITION }, note: ' why ' }, 'Ada', '2026-12-26T00:00:00Z');
+  check(
+    'a study started from a site keeps the site and its edition, the point’s own document, and the word assumed',
+    kept.kind === 'site' && kept.standing === 'assumed' && kept.reference?.site === site.id && kept.reference.edition === EDITION && kept.latitude === site.position.latitude && kept.longitude === site.position.longitude && kept.sourceUrl === from.url && !!kept.source.includes(from.title) && kept.by === 'Ada' && kept.note === 'why',
+    JSON.stringify(kept),
+  );
+  const facts = new Set(site.facts.flatMap((f) => (f.quantity ? [f.quantity.asWritten, String(f.quantity.value)] : [])));
+  check('and none of the site’s figures goes with it', !kept.readings?.length && kept.span === null && ![...facts].some((f) => JSON.stringify(kept.note ?? '').includes(f)));
+  const near = siteRecord({ recordId: 'ctx-2', ground: { at: { latitude: site.position.latitude + 0.0001, longitude: site.position.longitude }, name: 'Field' }, note: '' }, 'Ada', '2026-12-26T00:00:00Z');
+  check('a point beside a plant is joined to nothing, and names the person as its source', near.reference === null && near.sourceUrl === null && near.source === 'Chosen on the map by Ada' && !JSON.stringify(near).includes(site.name), JSON.stringify(near));
+
+  const now = siteWords({ name: site.name, standing: 'assumed', reference: { site: site.id, edition: EDITION } });
+  const older = siteWords({ name: site.name, standing: 'assumed', reference: { site: site.id, edition: '2000-01-01' } });
+  const gone = siteWords({ name: 'A mill', standing: 'assumed', reference: { site: 'a-mill', edition: '2000-01-01' } });
+  check(
+    'a study names its site with the edition it was read in, and says when the directory has a newer one of that site',
+    now.newer === null && now.says.includes(EDITION) && older.says.includes('2000-01-01') && !!older.newer?.startsWith('The directory has a newer edition of this site.') && gone.newer === null && gone.says.includes('A mill'),
+    JSON.stringify([now, older, gone]),
+  );
+
+  const ids = [projectId('São João, 2 field', 'k3'), projectId('研究', 'k3'), projectId('a'.repeat(90), 'k3')];
+  check('a project made at a place has a readable id of its own', ids[0] === 'sao-joao-2-field-k3' && ids[1] === 'study-k3' && ids[2].length === 51, ids.join());
+
+  const typed = ['42.36, -93.63', '42.36,−93.63', '-12.5 130.25', '91, 0', '0, 181', 'Lagos', '42.36'].map((w) => JSON.stringify(positionIn(w)));
+  check(
+    'a typed latitude and longitude are read with either minus sign, and one off the globe is no place',
+    typed.join() === '{"latitude":42.36,"longitude":-93.63},{"latitude":42.36,"longitude":-93.63},{"latitude":-12.5,"longitude":130.25},null,null,null,null',
+    typed.join(),
+  );
+  check('a position is said with its half of the globe', positionWords({ latitude: -21.34, longitude: 149.2 }) === '21.3400° S, 149.2000° E', positionWords({ latitude: -21.34, longitude: 149.2 }));
+
+  // The question is asked once at a time, a name this browser holds answers it, and a page with nothing to ask with keeps nothing.
+  const was = useStore.getState().reviewer;
+  useStore.setState({ reviewer: '', guildHydrated: true });
+  useAsking.setState({ mounted: false, answer: null });
+  const nobody = await askName();
+  useAsking.setState({ mounted: true });
+  const first = askName();
+  await new Promise((r) => setTimeout(r, 0));
+  const second = await askName();
+  useAsking.getState().answer?.(null);
+  const cancelled = await first;
+  const third = askName();
+  await new Promise((r) => setTimeout(r, 0));
+  useAsking.getState().answer?.('Ada');
+  const given = await third;
+  useStore.setState({ reviewer: 'Ben' });
+  const known = await askName();
+  check('a name is asked once at a time; a cancel, a second press and a page with no dialog answer nobody', nobody === null && second === null && cancelled === null && given === 'Ada' && known === 'Ben' && useAsking.getState().answer === null, JSON.stringify([nobody, second, cancelled, given, known]));
+  useStore.setState({ reviewer: was });
+  useAsking.setState({ mounted: false, answer: null });
+
+  // Nobody is sent to another page for a name, and no control waits for one with a word about it.
+  const src = join(import.meta.dirname, '..', 'src');
+  const files = (readdirSync(src, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !/^(workspace|api)\//.test(f));
+  const sends = files.filter((f) => /(set|enter|give) your name (first|in Settings)|reviewer name in Settings/i.test(readFileSync(join(src, f), 'utf8')));
+  check('no screen sends a person to Settings for a name', !sends.length, sends.join(', '));
+}
+
+// ── the map ──────────────────────────────────────────────────────────
+{
+  const P = await import('../src/atlas/map/project');
+  const { apart, meets, placeTags, placeWords, sideBox } = await import('../src/atlas/map/place');
+  const { read: readGround, unpack } = await import('../src/atlas/map/ground');
+  const base = await import('../src/atlas/base');
+  type MapPoint = import('../src/atlas/contract').MapPoint;
+  type Ground = import('../src/atlas/map/ground').Ground;
+  const near = (a: number, b: number, by: number) => Math.abs(a - b) <= by;
+  const at = (id: string, latitude: number, longitude: number, uncertaintyKm: number | null = null): MapPoint => ({ id, kind: 'site', name: id, tag: '', family: 'grain', precision: 'facility point', uncertaintyKm, latitude, longitude });
+  const four = [at('a', 42.33, -93.66, 0.4), at('b', -22.64, -47.68, 1.1), at('c', 29.48, 76.89), at('d', -21.43, 149.22)];
+  const none = { top: 0, right: 0, bottom: 0, left: 0 };
+  const wide = { w: 1280, h: 800 };
+
+  // The projection.
+  const back = four.map((p) => P.toEarth(P.placeOf(p)));
+  check('the map: a place comes back from the projection where it was', back.every((e, i) => near(e.latitude, four[i].latitude, 1e-9) && near(e.longitude, four[i].longitude, 1e-9)), JSON.stringify(back));
+  check('the map: the equator and Greenwich cross in its middle, and 85.05 degrees north is its top edge', P.toMap(0, 0).x === 0.5 && near(P.toMap(0, 0).y, 0.5, 1e-15) && near(P.toMap(0, 85.0511287798).y, 0, 1e-9));
+  check('the map: a pixel is shorter ground at 60 degrees than on the equator, by half', near(P.metresPer(P.toMap(0, 60).y, 4096) / P.metresPer(0.5, 4096), 0.5, 1e-9));
+  const bars = [[0.5, 1280], [P.toMap(0, 42.33).y, 1.3e8], [P.toMap(0, 60).y, 4e5]].map(([y, k]) => ({ ...P.scaleBar(y, k, 110), per: P.metresPer(y, k) }));
+  check('the map: the scale bar is a round length, no longer than its room, and as long as it says', bars.every((b) => {
+    const [n, unit] = b.words.split(' ');
+    const metres = Number(n.replace(/,/g, '')) * (unit === 'km' ? 1000 : 1);
+    return b.px <= 110 && b.px >= 40 && near(metres / b.per, b.px, 1e-6) && /^[125]0*$/.test(String(metres));
+  }), JSON.stringify(bars));
+
+  // A hand.
+  let cam = P.putAt(P.placeOf(four[0]), { x: 400, y: 300 }, 5e6, wide);
+  const hand = { x: 933, y: 171 };
+  const under = P.underGlass(hand, cam, wide);
+  for (let i = 0; i < 400; i++) cam = P.zoomTo(cam, wide, hand, cam.k * Math.exp(Math.sin(i * 1.7) * 0.4));
+  const strayed = P.onGlass(under, cam, wide);
+  check('the map: four hundred zooms round one place leave its ground there', Math.hypot(strayed.x - hand.x, strayed.y - hand.y) < 1e-4, JSON.stringify(strayed));
+  const low = P.held({ x: 1.25, y: 0.01, k: 200 }, wide);
+  check('the map: at its widest the world fills the glass, side to side and top to foot', low.k === 1280 && low.x === 0.25 && low.y * low.k >= 400 - 1e-9, JSON.stringify(low));
+  const phone = { w: 390, h: 844 };
+  check('the map: a tall glass shows the whole world and keeps it on the glass', P.held({ x: 0.5, y: 3, k: 390 }, phone).k === 390 && P.held({ x: 0.5, y: 3, k: 390 }, phone).y * 390 <= 422 + 1e-9);
+
+  // How close it goes.
+  const across = (p: { x: number; y: number }, points: MapPoint[]) => (P.closest(p, 900, base.HELD, points) > 0 ? (900 * P.EQUATOR * Math.cos((P.latitudeOf(p.y) * Math.PI) / 180)) / P.closest(p, 900, base.HELD, points) : 0);
+  const [iowa, brazil, , sea] = four.map(P.placeOf);
+  const spans = [across(iowa, four), across(brazil, four), across(brazil, []), across(sea, four), across(P.toMap(10, 50), four)];
+  check('the map: it goes as close as its ground bears: streets, a point’s own circle three times over, roads, coasts', spans.map((v) => Math.round(v)).join() === '300,6600,20000,20000,100000', spans.join());
+  const off = P.toMap(-47.68, -22.8);
+  check('the map: a point’s circle lets the map in at the point alone', Math.round(across(off, four)) === 20000, String(across(off, four)));
+
+  // Showing every point.
+  const windows: [number, number, typeof none][] = [[1280, 800, { ...none, top: 60, bottom: 60 }], [1440, 900, { ...none, top: 60 }], [1024, 640, { top: 64, right: 12, bottom: 64, left: 12 }], [390, 844, { ...none, top: 100, bottom: 60 }]];
+  check('the map: every point stands in the free map at each window', windows.every(([w, h, room]) => P.allShown(four.map(P.placeOf), P.showing(four.map(P.placeOf), { w, h }, room), { w, h }, room, 20)));
+  const pacific = [at('e', 0, 170), at('f', 5, -170)];
+  check('the map: two places either side of the date line are shown the short way', P.showing(pacific.map(P.placeOf), wide, none).k > 3000, String(P.showing(pacific.map(P.placeOf), wide, none).k));
+
+  // A flight.
+  const [from, to] = [P.framed(four[0], wide, none, base.HELD, four), P.framed(four[2], wide, none, base.HELD, four)];
+  const path = P.flight(from, to, wide);
+  const steps = Array.from({ length: 121 }, (_, i) => path.at(i / 120));
+  const jumps = steps.slice(1).map((c, i) => Math.abs(Math.log(c.k / steps[i].k)));
+  const ends = [steps[0], steps[120]];
+  check('the map: a flight between continents starts and ends exactly, stays inside the world, never jumps, and lasts at most 600 ms',
+    path.ms <= 600 && near(ends[0].x, from.x, 1e-9) && near(ends[0].k / from.k, 1, 1e-6) && ends[1].x === to.x && ends[1].k === to.k && steps.every((c) => c.k >= 1280 - 1e-6) && Math.max(...jumps) < 0.35, `${path.ms} ${Math.max(...jumps)}`);
+  const short = P.leastMove({ x: 1000, y: 300 }, { x: 0, y: 0, w: 900, h: 800 }, 40);
+  check('the map: a covered point comes back by the least move', !!short && short.x === -140 && short.y === 0 && P.leastMove({ x: 500, y: 300 }, { x: 0, y: 0, w: 900, h: 800 }, 40) === null);
+
+  // Words.
+  const spots = [{ x: 100, y: 100 }, { x: 100, y: 100 }, { x: 118, y: 104 }, { x: 400, y: 90 }];
+  const stood = apart(spots, 30, 1);
+  check('the map: marks on one spot part until each can be pressed, the one in hand stays, and one with room is on its point',
+    stood.every((p, i) => stood.every((q, j) => i === j || Math.hypot(p.x - q.x, p.y - q.y) > 29)) && stood[1].x === 100 && stood[3].x === 400, JSON.stringify(stood));
+  const tags = [{ x: 60, y: 60 }, { x: 150, y: 62 }, { x: 860, y: 60 }].map((p, i) => ({ id: String(i), at: p, r: 14, w: 110, h: 36, first: i === 1 }));
+  const sides = placeTags(tags, { x: 0, y: 0, w: 900, h: 500 });
+  const said = tags.filter((t) => sides.get(t.id)).map((t) => sideBox(t, sides.get(t.id)!));
+  check('the map: words of points stand clear of each other, of every mark and of the edge', said.length === 3 && said.every((b, i) => b.x >= 0 && b.x + b.w <= 900 && said.every((c, j) => i === j || !meets(b, c))) && sides.get('2') === 'left', JSON.stringify([...sides]));
+  const ground = placeWords([{ x: 200, y: 62 }, { x: 500, y: 300 }, { x: 520, y: 304 }].map((p, i) => ({ id: String(i), at: p, w: 60, h: 15, beside: false })), said, 10);
+  check('the map: a name of the ground gives way to a point’s words, and to a weightier name', ground.map((g) => g.id).join() === '1', ground.map((g) => g.id).join());
+  check('the map: a point says what its coordinate is worth, and says so where nobody knows', P.accuracy(four[1]) === 'facility point, within 1.1 km' && /unknown/.test(P.accuracy(four[3])), four.map((p) => P.accuracy(p)).join(' | '));
+
+  // Its own ground, as scripts/atlas-base.mjs wrote it.
+  const folder = join(import.meta.dirname, '..', 'src', 'atlas', 'base');
+  const files = readdirSync(folder).filter((f) => f.endsWith('.json'));
+  const held = files.map((f) => ({ f, size: readFileSync(join(folder, f)).length, g: JSON.parse(readFileSync(join(folder, f), 'utf8')) as Ground }));
+  check('the map: every file of its ground names its source, version, licence, address and the day it was read',
+    held.every(({ g }) => g.about.length > 0 && g.about.every((a) => a.source && a.version && /public domain/i.test(a.licence) && a.url.startsWith('https://') && a.credit && /^\d{4}-\d\d-\d\d$/.test(a.read))));
+  check('the map: the world is under 450 KB and each closer file under 250 KB', held.every(({ f, size }) => size < (f === 'world.json' ? 450_000 : 250_000)), held.map(({ f, size }) => `${f} ${size}`).join());
+  check('the map: a file for each closer box, and a box round each file', base.HELD.length === files.length - 1 && base.HELD.every((b) => held.some(({ g }) => g.box.join() === b.box.join())));
+  const strays = held.filter(({ g }) => {
+    const lines = [...(g.states ?? []), ...(g.land ?? []).flat(), ...(g.roads ?? []).flatMap((r) => r.lines.map((l) => (typeof l === 'string' ? l : l[0])))];
+    return lines.some((l) => {
+      const xy = unpack(l, g.step);
+      return xy.some((v, i) => (i % 2 ? v < g.box[1] - 0.01 || v > g.box[3] + 0.01 : v < g.box[0] - 0.01 || v > g.box[2] + 0.01) || Number.isNaN(v));
+    });
+  });
+  check('the map: every line unpacks to places inside its own box', strays.length === 0, strays.map(({ f }) => f).join());
+  const world = held.find(({ f }) => f === 'world.json')!.g;
+  const names = new Set(readGround('world', world).words.map((w) => w.name));
+  check('the map: the world names its countries, states and towns', ['Brazil', 'India', 'Australia', 'Iowa', 'Queensland', 'São Paulo'].every((n) => names.has(n)) && world.words.every((w, i) => !i || w[4] >= world.words[i - 1][4]));
 }
 
 console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ The project rows are sent as the page changes them, and kept until the service answers; a refusal is never an outage.');

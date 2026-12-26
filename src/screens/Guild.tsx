@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { ONTOLOGY_BY_ID, fieldName } from '@/data/ontology';
 import { useStore, provenanceOf, reviewerName } from '@/store';
+import { askName, useAsking } from '@/lib/askName';
 import {
   blocks,
   decisionToCheck,
@@ -26,7 +27,6 @@ import {
   paperHeld,
   publishedOf,
   refusalOf,
-  unsignedRefusal,
   writeRefusal,
   type Refusal,
   type DecisionCheck,
@@ -346,7 +346,7 @@ export default function Guild() {
   const blocked = useRef<Partial<Record<'accept' | 'reject' | 'gold', Refusal | null>>>({});
 
   const decide = useCallback(
-    (action: 'accept' | 'reject' | 'skip' | 'gold', reason?: string) => {
+    async (action: 'accept' | 'reject' | 'skip' | 'gold', reason?: string) => {
       const target = useStore.getState();
       const id = target.reviewQueue[target.reviewIndex];
       if (!id) return;
@@ -354,6 +354,7 @@ export default function Guild() {
         toast({ text: blocked.current[action]!.why, kind: 'error' });
         return;
       }
+      if (action !== 'skip' && !(reviewerName() ?? (await askName()))) return;
       recordTiming();
       reviewDecide(id, action, reason ? { reason } : undefined);
       setRejecting(false);
@@ -370,26 +371,22 @@ export default function Guild() {
     // glycan_species) are corrected by rejecting with a reason, not by typing
     // a number into a unit-aware field.
     if (typeof target.value !== 'number') return;
-    // A correction is signed like every decision (OF-BLD-012.1 F2): with no
-    // reviewer name the editor stays shut and the reviewer hears why.
-    const unsigned = unsignedRefusal(reviewerName());
-    if (unsigned) {
-      toast({ text: unsigned.why, kind: 'error' });
-      return;
-    }
     setEditBase({ value: target.value, unit: target.unit });
     setDraft({ value: target.value, unit: target.unit });
     setRejecting(false);
     setEditing(true);
-  }, [toast]);
+  }, []);
 
   const saveEdit = useCallback(
-    (thenAccept: boolean) => {
+    async (thenAccept: boolean) => {
       const state = useStore.getState();
       const id = state.reviewQueue[state.reviewIndex];
       if (!id || !draft) return;
       const before = state.records.find((r) => r.id === id);
       const changed = !before || before.value !== draft.value || before.unit !== draft.unit;
+      // A correction is signed like every decision (OF-BLD-012.1 F2), and its
+      // editor waits as it is for the name.
+      if ((changed || thenAccept) && !(reviewerName() ?? (await askName()))) return;
       // A refused correction leaves the record as it was and the editor open:
       // nothing is accepted on a value the reviewer did not mean.
       if (changed && !editRecord(id, draft.value, draft.unit)) return;
@@ -427,6 +424,7 @@ export default function Guild() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
+      if (useAsking.getState().answer) return;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
@@ -451,7 +449,7 @@ export default function Guild() {
       if (rejecting) {
         const n = Number(e.key);
         if (Number.isInteger(n) && n >= 1 && n <= REASONS.length) {
-          own(() => decide('reject', REASONS[n - 1].key));
+          own(() => void decide('reject', REASONS[n - 1].key));
           return;
         }
         if (e.key === 'Escape' || e.key.toLowerCase() === 'r') {
@@ -463,15 +461,15 @@ export default function Guild() {
 
       switch (e.key.toLowerCase()) {
         case 'a':
-          return own(() => decide('accept'));
+          return own(() => void decide('accept'));
         case 'r':
           return own(() => setRejecting(true));
         case 'e':
           return own(openEdit);
         case 's':
-          return own(() => decide('skip'));
+          return own(() => void decide('skip'));
         case 'g':
-          return own(() => decide('gold'));
+          return own(() => void decide('gold'));
         case 'u':
           return own(doUndo);
         case 'j':
@@ -867,15 +865,15 @@ export default function Guild() {
   // §2.3 — what the service would refuse. The predicate in review.ts is the
   // fallback; while the service is up the card asks it directly (F1.5), so
   // the screen is gated on the rules themselves rather than on a copy.
-  const localAccept = writeRefusal('accept', record, paper, serviceUp, reviewer);
-  const rejectBlocked = writeRefusal('reject', record, paper, serviceUp, reviewer);
-  const localGold = writeRefusal('gold', record, paper, serviceUp, reviewer);
+  // Whose decision it is gets asked at the press, so a name nobody has given yet stops nothing here.
+  const signer = reviewer.trim() || 'the person deciding';
+  const localAccept = writeRefusal('accept', record, paper, serviceUp, signer);
+  const rejectBlocked = writeRefusal('reject', record, paper, serviceUp, signer);
+  const localGold = writeRefusal('gold', record, paper, serviceUp, signer);
   const asked = checked.key === gateKey ? checked : null;
   const acceptBlocked = asked ? refusalOf(asked.accept, localAccept) : localAccept;
   const goldBlocked = asked ? refusalOf(asked.gold, localGold) : localGold;
   blocked.current = { accept: acceptBlocked, reject: rejectBlocked, gold: goldBlocked };
-  // A correction is refused with no reviewer name whether the service answers or not (`editRecord`).
-  const editBlocked = unsignedRefusal(reviewer);
 
   return (
     <>
@@ -1213,8 +1211,7 @@ export default function Guild() {
               </Button>
               <Button
                 onClick={openEdit}
-                disabled={blocks(editBlocked)}
-                title={editBlocked?.why ?? 'Correct the value inline — shortcut e'}
+                title="Correct the value inline — shortcut e"
               >
                 <Pencil size={14} /> Edit value
                 <Hint k="e" faded={usedKeyboard} />

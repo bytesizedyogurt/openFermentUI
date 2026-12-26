@@ -66,8 +66,8 @@ printf '\nOPENFERMENT_PROJECT=ethanol\n' >> core/.env
 sudo launchctl kickstart -k system/com.umutuzo.openferment
 ```
 
-Then open the address `install.sh` printed from your phone or laptop on the tailnet. Home lists the
-Ethanol project.
+Then open the address `install.sh` printed from your phone or laptop on the tailnet. It opens on the
+map, and **My projects** lists the Ethanol project.
 
 ## 0. What the Mini needs first
 
@@ -292,7 +292,7 @@ openferment_core.engine.conform train --project <the project's id>`. Each makes 
 keeps its verdict as one row of `openferment`, where the engine's row reads it.
 
 Then, from another device on your tailnet, open the address `install.sh` printed (`https://<the
-Mini's name>.<your tailnet>.ts.net`). Home lists the projects.
+Mini's name>.<your tailnet>.ts.net`). It opens on the map, and **My projects** lists the projects.
 
 ## 5. Carry alpha 1.0's records, once
 
@@ -326,7 +326,7 @@ db:import-alpha1 --name "Alpha 1.0 records" --by "<your name>" --data ~/openferm
 
 ## 6. The first real project
 
-On Home, make a project; its address ends in `#/p/<its id>`. Set `OPENFERMENT_PROJECT=<its id>` in
+Press **My projects** on the map and make a project, or start a study at a place on the map; its address ends in `#/p/<its id>`. Set `OPENFERMENT_PROJECT=<its id>` in
 `core/.env` for the project whose documents the nightly job extracts: the extraction waits while
 none is named, and once one is named the extraction, the nightly checks, Guild's check proposals
 and their briefs act in that project alone; while none is named, the checks and proposals act in

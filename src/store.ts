@@ -803,7 +803,7 @@ interface OFState {
   /** Whether this browser can persist at all — surfaced honestly in Settings. */
   durableReady: boolean;
   /**
-   * The person deciding, as typed in Settings (OF-BLD-012.1 F2). Read through
+   * The person deciding, as they gave it (OF-BLD-012.1 F2). Read through
    * `reviewerName()` rather than directly, so every decision and every audit
    * line is signed the same way. Empty until set.
    */
@@ -1213,7 +1213,7 @@ export const useStore = create<OFState>()((set, get) => ({
 
   createProject: async (asked) => {
     const by = reviewerName();
-    if (!by) throw new Error('Set your reviewer name in Settings first: a project is made in a person\'s name.');
+    if (!by) throw new Error('A project is made in a person’s name: give yours first.');
     const made = await call<Project>('/api/projects', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1246,7 +1246,7 @@ export const useStore = create<OFState>()((set, get) => ({
         at: stamp(),
         icon: 'alert',
         text: `The service keeps ${r.kind} ${r.id}, which does not read as its kind, so this page leaves it out: ${r.why}`,
-        href: '#/',
+        href: '#/projects',
         provenance: 'user',
       });
     if (unread.length)
@@ -1267,7 +1267,7 @@ export const useStore = create<OFState>()((set, get) => ({
         at: stamp(),
         icon: 'upload',
         text: 'The depositions, locks, scenarios, trains and conversations this browser kept itself are being sent to the open project',
-        href: '#/',
+        href: '#/projects',
         provenance: 'user',
       });
     void get().flushProjectState();
@@ -1407,7 +1407,7 @@ export const useStore = create<OFState>()((set, get) => ({
             at: stamp(),
             icon: 'alert',
             text: `The service refused ${entry.kind} ${entry.id} and it was dropped: ${why}`,
-            href: '#/',
+            href: '#/projects',
             provenance: 'user',
           });
         if (refused.length)
@@ -1927,7 +1927,7 @@ export const useStore = create<OFState>()((set, get) => ({
 
   beginProtocol: async (protocol) => {
     const by = reviewerName();
-    if (!by) return 'Set your reviewer name in Settings first: a protocol is kept in a person\u2019s name.';
+    if (!by) return 'A protocol is kept in a person’s name: give yours first.';
     try {
       const kept = await makeProtocolOnService({ protocol, by });
       set((s) => ({ protocols: [...s.protocols.filter((p) => p.id !== kept.id), kept].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) }));
@@ -1939,7 +1939,7 @@ export const useStore = create<OFState>()((set, get) => ({
 
   keepProtocolVersion: async (protocolId, version) => {
     const by = reviewerName();
-    if (!by) return 'Set your reviewer name in Settings first: a version of a protocol is kept in a person\u2019s name.';
+    if (!by) return 'A version of a protocol is kept in a person’s name: give yours first.';
     try {
       const kept = await keepVersion(protocolId, { version, by });
       // The service answers the protocol whole, the new version its current one.
@@ -2308,7 +2308,7 @@ export const useStore = create<OFState>()((set, get) => ({
     if (protocol === undefined) return null;
     // The readings alone are measurements a run may rest on, and a
     // measurement names the person who took it (measurements.py), so they
-    // wait for a person's name in Settings.
+    // wait for a person's name, which the bench asks for.
     if (protocol === null && !reviewerName()) return null;
     // A reading's id names it for good (`<deposition id>/<entry id>`, the ref
     // a measurement origin carries), so a deposition's id holds across reloads.
@@ -2843,7 +2843,8 @@ export const useStore = create<OFState>()((set, get) => ({
         decisionAt,
         // Older snapshots predate the field; an unnamed reviewer is the
         // same as one who has not said yet (OF-BLD-012.1 F2).
-        reviewer: snap.reviewerName ?? '',
+        // A name given before this browser's store was read stands.
+        reviewer: get().reviewer.trim() || (snap.reviewerName ?? ''),
         // OF-BLD-016 §2.1 — older snapshots predate the switch; the current
         // position (off unless changed since load) stands.
         // OF-BLD-013 §1.3 — what Guild's ledger still owes the service, laid
@@ -4122,7 +4123,7 @@ async function rereadOverrides(project: string): Promise<void> {
       at: stamp(),
       icon: 'alert',
       text: `This page could not read the project's overrides again after the service refused a change, so it shows the change until the project loads again: ${e instanceof Error ? e.message : String(e)}`,
-      href: '#/',
+      href: '#/projects',
       provenance: 'user',
     });
     return;

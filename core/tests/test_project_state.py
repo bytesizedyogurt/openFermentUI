@@ -570,6 +570,47 @@ def test_a_models_estimate_never_becomes_a_context_record():
     assert client().get("/api/state").json()["contexts"] == []
 
 
+REFERENCE = {"site": "a-placeholder-site", "edition": "2026-01-01"}
+
+
+def test_a_study_keeps_the_reference_site_and_the_edition_it_was_started_from():
+    c = client()
+    kept = {**SITE, "reference": REFERENCE}
+    assert c.put("/api/state/contexts/ctx-1", json={"by": "Ada Moreno", "value": kept}).status_code == 200
+    assert c.put("/api/state/contexts/ctx-2", json={"by": "Ada Moreno", "value": WEATHER}).status_code == 200
+    served = {r["id"]: r for r in c.get("/api/state").json()["contexts"]}
+    assert served["ctx-1"]["reference"] == REFERENCE and "reference" not in served["ctx-2"]
+
+
+@pytest.mark.parametrize("value, says", [
+    ({**SITE, "reference": {"site": "A Site", "edition": "2026"}}, "reference.site"),
+    ({**SITE, "reference": {"site": "a-site", "edition": " "}}, "reference.edition"),
+    ({**SITE, "reference": {"site": "a-site"}}, "reference.edition"),
+    ({**SITE, "kind": "city", "reference": REFERENCE}, "belongs to the study's own site"),
+])
+def test_a_reference_that_does_not_read_is_refused_in_words(value, says):
+    c = client()
+    r = c.put("/api/state/contexts/ctx-1", json={"by": "Ada Moreno", "value": value})
+    assert r.status_code == 422 and says in r.json()["detail"]
+    assert c.get("/api/state").json()["contexts"] == []
+
+
+def test_every_projects_places_are_read_without_opening_one():
+    """GET /api/places names no project: it answers the site records with coordinates, whose project each is, and what it
+    was started from. Another kind of record, and a site without coordinates, stand in none."""
+    c = client()
+    assert c.get("/api/places", headers={"X-OpenFerment-Project": ""}).json() == []
+    assert c.post("/api/projects", json={"id": "elsewhere", "name": "Elsewhere", "by": "Ada Moreno"}).status_code < 300
+    there = {"X-OpenFerment-Project": "elsewhere"}
+    for row, headers in (({**SITE, "reference": REFERENCE}, {}), (WEATHER, {}), ({**SITE, "id": "ctx-3", "latitude": None, "longitude": None}, {}),
+                         ({**SITE, "id": "ctx-4", "kind": "city"}, {}), ({**SITE, "latitude": -5}, there)):
+        assert c.put(f"/api/state/contexts/{row['id']}", json={"by": "Ada Moreno", "value": row}, headers=headers).status_code == 200
+    read = c.get("/api/places", headers={"X-OpenFerment-Project": "no-such-project"}).json()
+    assert [(p["projectName"], p["recordId"], p["latitude"], p["standing"], p["reference"]) for p in read] == [
+        (read[0]["projectName"], "ctx-1", 10.5, "assumed", REFERENCE), ("Elsewhere", "ctx-1", -5, "assumed", None)]
+    assert read[1]["projectId"] == "elsewhere"
+
+
 def as_the_page_writes(value: Any) -> str:
     """A row's JSON as the page writes it (JSON.stringify), keys sorted: a
     number as JavaScript writes one (`runbook_lock.js_number`), so `3` and

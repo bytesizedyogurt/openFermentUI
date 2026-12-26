@@ -12,7 +12,7 @@
 //                and passes it in as `data`, with what it binds by (a
 //                scenario made in a browser names its flowsheet; host, fits);
 //   the person   types a value, a low, a high and what it rests on: each
-//                change is an `Override` under the reviewer name, at now,
+//                change is an `Override` under the person's name, at now,
 //                kept in the open project's rows (`setOverride`;
 //                lib/projectState.ts); Reset to source drops it
 //                (`clearOverride`). On a panel that offers readings (a
@@ -22,9 +22,8 @@
 //                unit (`Override.unit`), its depositor and the time it was
 //                taken, with the person's words on why it stands for the
 //                parameter, and the service sets it in the parameter's unit
-//                each time it is sent. With no
-//                reviewer name every edit control is disabled and the row
-//                says where to set one;
+//                each time it is sent. With no name given yet, the first
+//                change kept asks for one (lib/askName.ts);
 //   the service  is asked after each change, debounced, to lay the scope's
 //                overrides on, each sent as a typed input in its spec's unit
 //                (`POST /api/params/{scope}/resolve`, lib/params.ts; a caller
@@ -42,7 +41,8 @@
 // The panel COMPUTES NOTHING: every value, source and warning it shows came
 // from the service or the person. A model never sets an override.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { overrideEnds, overridesFor, useStore } from '@/store';
+import { overrideEnds, overridesFor, reviewerName, useStore } from '@/store';
+import { askName } from '@/lib/askName';
 import {
   ParamsDown,
   resolveParams,
@@ -134,7 +134,7 @@ const nowStamp = () => `${new Date().toISOString().slice(0, 19)}Z`;
 
 export function ParameterPanel({ scope, data, request, onChange, onResolved, onRefused, groups, readOnly, recordsOf, unitSpecs, readings = false }: ParameterPanelProps) {
   const overrides = useStore(overridesFor(scope));
-  const reviewer = useStore((s) => s.reviewer).trim();
+  const named = useStore((s) => !!s.reviewer.trim());
   const setOverride = useStore((s) => s.setOverride);
   const clearOverride = useStore((s) => s.clearOverride);
   const [resolved, setResolved] = useState<{ asked: string; result: ParamResolveResult } | null>(null);
@@ -189,9 +189,10 @@ export function ParameterPanel({ scope, data, request, onChange, onResolved, onR
 
   if (!data) return null;
 
-  const change = (spec: ParameterSpec, c: ParameterChange) => {
-    if (!reviewer) return;
-    setOverride({ scope, key: spec.key, value: c.value, low: c.low, high: c.high, by: reviewer, at: nowStamp(), note: c.note, origin: 'person-assumption' });
+  const change = async (spec: ParameterSpec, c: ParameterChange) => {
+    const by = reviewerName() ?? (await askName());
+    if (!by) return;
+    setOverride({ scope, key: spec.key, value: c.value, low: c.low, high: c.high, by, at: nowStamp(), note: c.note, origin: 'person-assumption' });
     onChange?.(useStore.getState().parameterOverrides[scope] ?? []);
   };
   const reset = (spec: ParameterSpec) => {
@@ -201,8 +202,9 @@ export function ParameterPanel({ scope, data, request, onChange, onResolved, onR
   // A reading chosen for a row: its own value and unit, its depositor and the time it was taken, as the service listed
   // it, kept in the reviewer's name with the project's rows (`chosenBy`, the row's maker on the service, and its
   // audit row); the service looks it up again and sets it in the parameter's unit each time it is sent.
-  const read = (spec: ParameterSpec, r: ChosenReading, note: string | null) => {
-    if (!reviewer) return;
+  const read = async (spec: ParameterSpec, r: ChosenReading, note: string | null) => {
+    const by = reviewerName() ?? (await askName());
+    if (!by) return;
     setOverride({
       scope,
       key: spec.key,
@@ -215,7 +217,7 @@ export function ParameterPanel({ scope, data, request, onChange, onResolved, onR
       note,
       origin: 'measurement',
       ref: r.ref,
-      chosenBy: reviewer,
+      chosenBy: by,
     });
     onChange?.(useStore.getState().parameterOverrides[scope] ?? []);
   };
@@ -245,15 +247,15 @@ export function ParameterPanel({ scope, data, request, onChange, onResolved, onR
                   spec={spec}
                   value={value}
                   override={o}
-                  reviewer={reviewer}
+                  named={named}
                   readOnly={readOnly}
                   warning={value?.outOfBounds ?? null}
                   records={value && value.origin === 'record' && recordsOf ? recordsOf(spec.key, value) : undefined}
-                  onSet={(c) => change(spec, c)}
+                  onSet={(c) => void change(spec, c)}
                   onReset={() => reset(spec)}
                   offersReadings={readings}
                   scope={scope}
-                  onRead={(r, note) => read(spec, r, note)}
+                  onRead={(r, note) => void read(spec, r, note)}
                 />
               );
             })}

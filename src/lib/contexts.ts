@@ -38,11 +38,13 @@ export interface ContextDraft {
   scope: string;
   note: string;
   standing: ContextRecord['standing'] | null;
+  /** The directory's site a study was started from, carried through as it was kept. */
+  reference: ContextRecord['reference'];
   readings: { label: string; value: string; unit: string; period: string }[];
 }
 
 export const emptyDraft = (kind: ContextKind = 'site'): ContextDraft => ({
-  id: null, kind, name: '', span: '', spanUnit: 'km', latitude: '', longitude: '', source: '', sourceUrl: '', date: '', scope: '', note: '', standing: null, readings: [],
+  id: null, kind, name: '', span: '', spanUnit: 'km', latitude: '', longitude: '', source: '', sourceUrl: '', date: '', scope: '', note: '', standing: null, reference: null, readings: [],
 });
 
 export const draftFrom = (r: ContextRecord): ContextDraft => ({
@@ -59,6 +61,7 @@ export const draftFrom = (r: ContextRecord): ContextDraft => ({
   scope: r.scope ?? '',
   note: r.note ?? '',
   standing: r.standing,
+  reference: r.reference ?? null,
   readings: (r.readings ?? []).map((x) => ({ label: x.label, value: String(x.value), unit: x.unit, period: x.period ?? '' })),
 });
 
@@ -98,6 +101,7 @@ export const recordOf = (d: ContextDraft, id: string, by: string, at: string): C
   scope: orNull(d.scope),
   note: orNull(d.note),
   standing: d.standing ?? 'assumed',
+  reference: d.kind === 'site' ? (d.reference ?? null) : null,
   readings: d.readings.filter((r) => r.label.trim()).map((r) => ({ label: r.label.trim(), value: readNumber(r.value), unit: r.unit.trim(), period: orNull(r.period) })),
   by,
   at,

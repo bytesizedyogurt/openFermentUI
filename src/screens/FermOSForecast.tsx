@@ -42,6 +42,7 @@
 // the service computes each value from the artifact there.
 import { useEffect, useMemo, useState } from 'react';
 import { overridesFor, useStore } from '@/store';
+import { askName } from '@/lib/askName';
 import { href, navigate } from '@/router';
 import { EngineRunLink } from '@/components/EngineRunLink';
 import { Button, Callout } from '@/components/ui';
@@ -171,7 +172,6 @@ export default function FermOSForecast() {
       : null;
   const scope = !fitId ? '' : model === LOGISTIC ? forecastScope(fitId) : familyScope(model);
   const scoped = useStore(overridesFor(scope));
-  const reviewer = useStore((s) => s.reviewer).trim();
   // A batch fit's simulation sends only the overrides of the keys its panel shows.
   const shownKeys = new Set((scopeData?.specs ?? []).map((s) => s.key));
   const overrides = batchAsk ? scoped.filter((o) => shownKeys.has(o.key)) : scoped;
@@ -211,12 +211,14 @@ export default function FermOSForecast() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scope, askKey]);
 
-  const run = () => {
+  const run = async () => {
     if (!fit) return;
+    const by = await askName();
+    if (!by) return;
     setBusy(true);
     setProblem(null);
     if (batchAsk) {
-      fermosSimulate(batchAsk, overrides, scopeData?.specs ?? [], reviewer)
+      fermosSimulate(batchAsk, overrides, scopeData?.specs ?? [], by)
         .then((r) => {
           setSim(r);
           setResult(null);
@@ -228,7 +230,7 @@ export default function FermOSForecast() {
         .finally(() => setBusy(false));
       return;
     }
-    fermosForecast({ fitArtifactId: fitId, fit: null, overrides, specs: scopeData?.specs ?? [], by: reviewer, sample: false })
+    fermosForecast({ fitArtifactId: fitId, fit: null, overrides, specs: scopeData?.specs ?? [], by, sample: false })
       .then((r) => {
         setResult(r);
         setSim(null);
@@ -325,7 +327,7 @@ export default function FermOSForecast() {
       ) : (
         <p className="text-caption text-ink-soft">
           The forecast starts from the fitted run&rsquo;s own values and runs its own length unless you name others below. A changed
-          starting value is an assumption in your reviewer name; the forecast it makes is marked modeled.
+          starting value is an assumption in your name; the forecast it makes is marked modeled.
         </p>
       )}
       {scope && (

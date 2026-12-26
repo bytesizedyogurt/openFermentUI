@@ -32,11 +32,13 @@ export function addressedProject(): string | null {
 /**
  * The address that opens project `id` at the screen the address shows now: the
  * screen is kept, and a record or a query the address names is left, since
- * those are the open project's.
+ * those are the open project's. An address of the map or of the list of
+ * projects opens the project on its sheet.
  */
 export function projectAddress(id: string): string {
   const path = (typeof window === 'undefined' ? '' : window.location.hash.replace(/^#/, '')).split('?')[0];
-  const segments = path.replace(PREFIX, '').split('/').filter(Boolean);
+  const [first] = path.replace(PREFIX, '').split('/').filter(Boolean);
+  const segments = first && !['map', 'site', 'case', 'compare', 'projects'].includes(first) ? [first] : [];
   return `#/p/${encodeURIComponent(id)}${segments[0] ? `/${segments[0]}` : ''}`;
 }
 
@@ -47,7 +49,7 @@ const remembered = lastProject();
 let open: string | null = addressedProject() ?? remembered;
 
 // What acts in no project, and so need not wait for one (the service's UNSCOPED).
-const UNSCOPED = ['/api/health', '/api/projects'];
+const UNSCOPED = ['/api/health', '/api/projects', '/api/places'];
 
 // A page whose project is not the one this browser remembers learns from the
 // project list (the store's loadProjects) which one it acts in: the address's

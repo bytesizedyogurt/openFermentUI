@@ -1,20 +1,23 @@
 // App shell (OF-DES-001 §7.1): left rail + top utility bar + content region,
-// with the reviewer line, jobs tray, palette, and global shortcuts.
+// with the reviewer line, jobs tray, palette, and global shortcuts. The bare
+// address is the map (ADR-021), a whole screen of its own over the shell.
 import { ProjectHome } from '@/screens/ProjectHome';
 import { FlowsheetPage } from '@/screens/FlowsheetPage';
 import Flowsheets from '@/screens/Flowsheets';
 import Catalogues from '@/screens/Catalogues';
-import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useStore } from '@/store';
-import { useRoute, navigate } from '@/router';
+import { atlasOf, href, navigate, StandingRoute, useRoute, type Route } from '@/router';
+import { AtlasScreen } from '@/screens/AtlasScreen';
+import { AskName } from '@/components/AskName';
 import { cx, Toasts, Sheet } from '@/components/ui';
 import { CommandPalette } from '@/components/CommandPalette';
 import { GuidedTour } from '@/components/GuidedTour';
 import { ProjectNeeded } from '@/components/ProjectSwitch';
-import { WorkspaceHeader, WorkspaceRail } from '@/components/Shell';
+import { WorkspaceHeader, WorkspaceRail, goMap, goSheet } from '@/components/Shell';
 import { SheetScreen } from '@/screens/SheetScreen';
 import { SHORTCUTS } from '@/data/shortcuts';
-import { RAIL, redirectFor } from '@/data/nav';
+import { PROJECTS, RAIL, redirectFor } from '@/data/nav';
 
 import Home from '@/screens/Home';
 import Postdoc from '@/screens/Postdoc';
@@ -94,9 +97,8 @@ class ScreenBoundary extends Component<{ children: ReactNode }, { error: Error |
   }
 }
 
-function Screen() {
-  const route = useRoute();
-  const [a, b, c, d, e] = route.segments;
+/** Opens the project an address names. `elsewhere` while another is open; `unheld` once the service is known to hold no such project. */
+function useAddressedProject(route: Route) {
   const projectId = useStore((s) => s.projectId);
   const openProject = useStore((s) => s.openProject);
   const loadProjects = useStore((s) => s.loadProjects);
@@ -126,6 +128,13 @@ function Screen() {
     }
     if (projects === null) openProject(route.project, { remember: false });
   }, [elsewhere, listed, projects, projectsProblem, route.project, readFor, openProject, loadProjects]);
+  return { projectId, projectsProblem, elsewhere, unheld };
+}
+
+function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }) {
+  const route = useRoute();
+  const [a, b, c, d, e] = route.segments;
+  const { projectId, projectsProblem, elsewhere, unheld } = opening;
 
   // §8 — an old path lands on the new screen rather than the not-found page.
   // Replace rather than push, so Back does not bounce the reader between the
@@ -162,7 +171,7 @@ function Screen() {
             The service holds no project <span className="font-num text-ink">{route.project}</span>.{' '}
           </>
         )}
-        <a className="text-accent underline underline-offset-2" href="#/">
+        <a className="text-accent underline underline-offset-2" href={href('/projects')}>
           The projects it holds
         </a>
         {projectId && (
@@ -195,7 +204,7 @@ function Screen() {
   // conversation-first home stands at /overview.
   if (route.project && (!a || a === 'sheet')) return <SheetScreen project={route.project} recordId={a ? b : undefined} at={route.query.get('ref') ?? undefined} />;
   if (a === 'overview') return route.project ? <ProjectHome project={route.project} /> : <Home />;
-  if (!a) return <Home />;
+  if (!a || a === 'projects') return <Home />;
   if (a === 'flowsheets') return b ? <FlowsheetPage recordId={b} /> : <Flowsheets />;
   // alpha 2.2 E.8 — the project's catalogues, a tab a kind: /catalogues (the strains), /catalogues/products,
   // /catalogues/skills, /catalogues/lessons.
@@ -311,7 +320,7 @@ function Screen() {
           </p>
           <div className="flex gap-2">
             <button className="btn" onClick={() => navigate('/')}>
-              {route.project ? 'Back to the sheet' : 'Go Home'}
+              {route.project ? 'Back to the sheet' : 'Go to the map'}
             </button>
             <button className="btn" onClick={() => window.location.reload()}>
               Retry
@@ -372,16 +381,46 @@ export default function App() {
   const hydrateProjectState = useStore((s) => s.hydrateProjectState);
   const hydrateCatalogues = useStore((s) => s.hydrateCatalogues);
   const hydrateProtocols = useStore((s) => s.hydrateProtocols);
-  const route = useRoute();
+  const address = useRoute();
   const [gPressed, setGPressed] = useState(false);
   const lastFrame = useRef(performance.now());
 
+  // The map takes the whole screen. The sheet a person came from stays up beneath it, out of sight and out of reach, so
+  // the way back shows the same drawing, camera, selection and pin.
+  const opening = useAddressedProject(address);
+  const atlas = opening.unheld ? null : atlasOf(address);
+  const stood = useRef<Route | null>(null);
+  if (!atlas && stood.current?.hash !== address.hash) stood.current = address;
+  const route = atlas ? stood.current : address;
+  const onSheet = !!route?.project && (!route.segments[0] || route.segments[0] === 'sheet');
+  const beneath = !!atlas && onSheet && route!.project === opening.projectId;
+  const shell = useRef<HTMLDivElement>(null);
+  const left = useRef<HTMLElement | null>(null);
+  const covered = !!atlas;
+  useLayoutEffect(() => {
+    if (!covered) return;
+    left.current = document.activeElement instanceof HTMLElement && shell.current?.contains(document.activeElement) ? document.activeElement : null;
+    shell.current?.setAttribute('inert', '');
+    // What floats over the shell goes with it: a panel a press opened, Find, the shortcuts and the tour.
+    document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    setUI({ paletteOpen: false, helpOpen: false, tourStop: null });
+    // The sheet's own keys rest while the map has them.
+    document.documentElement.dataset.chord = 'map';
+    const under = shell.current;
+    return () => {
+      under?.removeAttribute('inert');
+      if (document.documentElement.dataset.chord === 'map') delete document.documentElement.dataset.chord;
+      if (left.current?.isConnected) left.current.focus({ preventScroll: true });
+    };
+  }, [covered, setUI]);
+
   const inDeposition =
+    !!route &&
     route.segments[0] === 'runbooks' &&
     ((route.segments[1] === 'protocols' && route.segments[3] === 'run') ||
       (route.segments[1] === 'depositions' && route.segments[3] === 'bench'));
   // A witnessed check at the bench (OF-BLD-013 §5.4) takes the screen the same way.
-  const inBenchCheck = route.segments[0] === 'guild' && route.segments[1] === 'checks' && route.segments[3] === 'run';
+  const inBenchCheck = !!route && route.segments[0] === 'guild' && route.segments[1] === 'checks' && route.segments[3] === 'run';
 
   // Restore the Durable tier before anything reads it (OF-BLD-006 §4.6).
   // Asynchronous and best-effort: if IndexedDB is unavailable the app runs on
@@ -440,6 +479,8 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
+      // The map has keys of its own, and these places are the shell's.
+      if (covered) return;
       const typing =
         el?.tagName === 'INPUT' || el?.tagName === 'TEXTAREA' || el?.tagName === 'SELECT' || el?.isContentEditable;
 
@@ -457,7 +498,12 @@ export default function App() {
         const item = RAIL.find((r) => r.key === e.key.toLowerCase());
         if (item) {
           e.preventDefault();
-          navigate(item.to);
+          // The first is the open project's sheet.
+          if (item.to === PROJECTS) goSheet();
+          else navigate(item.to);
+        } else if (e.key.toLowerCase() === 'm') {
+          e.preventDefault();
+          goMap();
         }
         setGPressed(false);
         delete document.documentElement.dataset.chord;
@@ -486,34 +532,37 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [gPressed, setUI, ui.density, ui.theme]);
+  }, [covered, gPressed, setUI, ui.density, ui.theme]);
 
 
   // Deposition is a full-screen takeover (§8.12) — a tablet at the bench has
   // no room for a rail, and nothing on it should compete with the step.
-  if (inDeposition || inBenchCheck) {
+  if (!atlas && (inDeposition || inBenchCheck)) {
     return (
       <>
-        <ScreenBoundary key={route.segments[0] ?? 'home'}>
-          <Screen />
+        <ScreenBoundary key={route!.segments[0] ?? 'home'}>
+          <Screen opening={opening} />
         </ScreenBoundary>
         <Toasts />
+        <AskName />
       </>
     );
   }
 
-  const onSheet = route.project !== null && (!route.segments[0] || route.segments[0] === 'sheet');
   return (
-    <div className="h-full flex flex-col">
+    <>
+    {route && (!atlas || beneath) && (
+    <StandingRoute.Provider value={route}>
+    <div ref={shell} className="h-full flex flex-col" style={atlas ? { visibility: 'hidden' } : undefined} aria-hidden={atlas ? true : undefined} data-testid="shell">
       <WorkspaceHeader />
       <div className="flex-1 flex min-h-0">
         <WorkspaceRail />
         <main id="of-main" className={cx('relative flex-1 min-w-0', onSheet ? 'overflow-hidden' : 'overflow-y-auto')}>
           <div className={onSheet ? 'h-full' : 'p-5 max-w-[1600px]'}>
             {/* The first page lists the projects itself. */}
-            {!onSheet && route.segments.length > 0 && <ProjectNeeded />}
+            {!onSheet && route.segments.length > 0 && route.segments[0] !== 'projects' && <ProjectNeeded />}
             <ScreenBoundary key={onSheet ? 'sheet' : (route.segments[0] ?? 'home')}>
-              <Screen />
+              <Screen opening={opening} />
             </ScreenBoundary>
           </div>
         </main>
@@ -522,7 +571,18 @@ export default function App() {
       <CommandPalette />
       <HelpSheet />
       <GuidedTour />
-      <Toasts />
     </div>
+    </StandingRoute.Provider>
+    )}
+    {atlas && (
+      <div className="fixed inset-0 z-[40] bg-surface-0">
+        <ScreenBoundary>
+          <AtlasScreen route={atlas} own={address.project} from={route?.project && route.project === opening.projectId ? route : null} />
+        </ScreenBoundary>
+      </div>
+    )}
+    <Toasts />
+    <AskName />
+    </>
   );
 }

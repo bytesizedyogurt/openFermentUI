@@ -258,7 +258,7 @@ export function unsignedRefusal(reviewer: string | null): Refusal | null {
   return {
     rule: 'reviewer',
     browserOnly: false,
-    why: 'Set your reviewer name in Settings before deciding — the project records who decided what.',
+    why: 'A decision is kept in a person’s name: give yours to decide.',
   };
 }
 
@@ -271,7 +271,7 @@ export function unsignedRefusal(reviewer: string | null): Refusal | null {
  * posting a decision made while the service was away. It can only see the
  * four conditions the browser has the facts for:
  *
- *   reviewer  nobody has set a name in Settings (F2)
+ *   reviewer  nobody has given a name (F2)
  *   paper     a document the project does not hold; decided in this
  *             browser only
  *   fulltext  a promotion (accept, gold) needs the document's text

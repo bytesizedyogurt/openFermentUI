@@ -301,7 +301,7 @@ def write(decision: ReviewDecision, *, dry_run: bool = False) -> ReviewDecision:
     if len(reviewer) < MIN_REVIEWER_CHARS or reviewer.lower() in PLACEHOLDER_REVIEWERS:
         raise WriteRefused(
             "reviewer",
-            f"{reviewer!r} is a placeholder, not a person. Set a reviewer name in Settings — "
+            f"{reviewer!r} is a placeholder, not a person. Give the name of the person who decides: "
             "the decisions are the record of who decided what",
         )
 

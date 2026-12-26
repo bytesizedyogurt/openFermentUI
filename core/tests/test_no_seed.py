@@ -5,17 +5,21 @@ in stage 1. This holds the deletion: the modules are absent, no file under
 src/data/ exports records, papers, products, strains, scenarios, protocols,
 runbooks or lessons, no projection of the seed waits on disk for the service
 to read, the shipped corpus is empty, and no seed record id is written into
-the app or the service.
+the app or the service. One directory of four reference sites ships by the
+owner's word (ADR-021), and the last tests hold it apart from all of this.
 """
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from openferment_core import module_stores
 from openferment_core.guild import projection as shipped_guild_projection
+from openferment_core.models import EngineInput, Override, ScenarioValue, SiteReference
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 SRC = ROOT / "src"
@@ -122,3 +126,119 @@ def test_no_seed_record_id_is_written_into_the_app_or_the_service():
             for m in SEED_RECORD_ID.finditer(path.read_text(encoding="utf-8")):
                 found.append(f"{path.relative_to(ROOT)}: {m.group(0)}")
     assert found == [], found
+
+
+# ── the one directory of content that ships (ADR-021) ──────────────────
+#
+# The owner authorized it on 26 December 2026, for these four sites alone. These tests hold it to one file of the
+# client's, read by the map, named by nothing else and out of every run's reach.
+
+ATLAS = SRC / "atlas"
+SITES_FILE = ATLAS / "sites" / "sites.json"
+SITE_IDS = ["costa-pinto", "jewell", "panipat", "sarina"]
+#: The map's own lines: towns and rivers a public-domain atlas names, with no word of any plant (src/atlas/base/index.ts).
+MAP_LINES = ATLAS / "base"
+#: What the service keeps of a study's reference: two words it looks up nowhere (models.SiteReference).
+REFERENCE_FIELDS = {"site", "edition"}
+
+
+def _directory() -> dict:
+    return json.loads(SITES_FILE.read_text(encoding="utf-8"))
+
+
+def _code(*suffixes: str) -> list[Path]:
+    """The files the application runs on: the client's, the page and the service's, the map's lines and the directory left out."""
+    files = [ROOT / "index.html"]
+    for base in (SRC, PACKAGE, ROOT / "public"):
+        files += [p for p in sorted(base.rglob("*")) if p.is_file() and p.suffix in suffixes]
+    return [p for p in files if "__pycache__" not in p.parts and p != SITES_FILE
+            and not (p.suffix == ".json" and p.parent == MAP_LINES)]
+
+
+CODE = (".ts", ".tsx", ".css", ".html", ".py", ".json", ".yaml", ".toml", ".svg", ".md")
+
+
+def _names() -> list[str]:
+    """Each site's id, its name, its other names, and the words of its name that are its own."""
+    common = {"bioprocessing", "bioethanol"}
+    found: set[str] = set()
+    for site in _directory()["sites"]:
+        found |= {site["id"], site["id"].replace("-", " "), site["name"], *site["aliases"]}
+        found |= {w for w in re.findall(r"\w{4,}", site["name"]) if w.lower() not in common}
+    return sorted(found)
+
+
+def _spelled(value: float) -> str:
+    """A coordinate as code could write it: its degrees and the first two decimals, whatever follows."""
+    whole, _, rest = str(abs(value)).partition(".")
+    return rf"(?<![\d.]){whole}\.{rest[:2]}"
+
+
+def test_the_directory_is_one_file_with_the_four_sites_the_owner_allowed():
+    directory = _directory()
+    assert sorted(directory) == ["edition", "sites"]
+    assert sorted(site["id"] for site in directory["sites"]) == SITE_IDS
+    beside = [str(p.relative_to(ROOT)) for p in sorted(ATLAS.rglob("*.json")) if p != SITES_FILE and p.parent != MAP_LINES]
+    assert beside == [], f"content beside the directory: {beside}"
+
+
+def test_no_other_file_names_a_site():
+    naming = re.compile("|".join(rf"(?<!\w){re.escape(n)}(?!\w)" for n in _names()), re.IGNORECASE)
+    found = [f"{p.relative_to(ROOT)}: {m.group(0)}" for p in _code(*CODE)
+             for m in naming.finditer(p.read_text(encoding="utf-8"))]
+    assert found == [], found
+
+
+def test_no_other_file_writes_a_site_s_coordinate():
+    points = [p for s in _directory()["sites"] for p in (s["position"], *s["position"].get("others", []))]
+    # The two stand near each other, in either order: a coastline's long lists hold any two numbers somewhere.
+    pairs = [(_spelled(p["latitude"]), _spelled(p["longitude"])) for p in points]
+    naming = re.compile("|".join(rf"{a}[\s\S]{{0,60}}{b}|{b}[\s\S]{{0,60}}{a}" for a, b in pairs))
+    found = [str(p.relative_to(ROOT)) for p in _code(*CODE) if naming.search(p.read_text(encoding="utf-8"))]
+    assert found == [], found
+
+
+def test_the_directory_is_read_by_the_client_s_one_door_and_never_written():
+    reading = [str(p.relative_to(ROOT)) for p in _code(*CODE) if "sites.json" in p.read_text(encoding="utf-8")]
+    assert reading == ["src/atlas/sites/index.ts"], reading
+    door = (ATLAS / "sites" / "index.ts").read_text(encoding="utf-8")
+    assert not re.search(r"\bfetch\(|/api/|localStorage|indexedDB|\.push\(json|DIRECTORY\.\w+\s*=[^=]", door)
+
+
+def test_the_service_knows_no_directory():
+    naming = re.compile(r"src/atlas|atlas[/.]sites|sites\.json")
+    found = [str(p.relative_to(ROOT)) for p in sorted((ROOT / "core").rglob("*.py"))
+             if not {"__pycache__", ".venv", "tests"} & set(p.parts) and naming.search(p.read_text(encoding="utf-8"))]
+    assert found == [], found
+
+
+def test_a_study_s_reference_carries_two_words_and_no_value():
+    assert set(SiteReference.model_fields) == REFERENCE_FIELDS
+    kept = SiteReference.model_validate({"site": "a", "edition": "b", "capacity": 1})
+    assert set(kept.model_dump()) == REFERENCE_FIELDS, "a figure sent beside the two words is kept nowhere"
+
+
+def _keys(value) -> set[str]:
+    if isinstance(value, dict):
+        return set(value) | {k for v in value.values() for k in _keys(v)}
+    return {k for v in value for k in _keys(v)} if isinstance(value, list) else set()
+
+
+def test_no_figure_of_the_directory_has_the_shape_of_an_input_or_a_result():
+    """An engine's input, a scenario's value and a result each carry a typed quantity with its origin (ADR-006). The
+    directory's figures carry none, and each door refuses one as it stands."""
+    assert not _keys(_directory()) & {"origin", "provenance", "ref", "low", "high", "basis"}
+    quantities = [q for s in _directory()["sites"] for f in s["facts"] if (q := f.get("quantity"))]
+    assert quantities
+    for q in quantities:
+        for model, sent in ((EngineInput, {"name": "x", "quantity": q}), (ScenarioValue, {"key": "x", "quantity": q}), (Override, q)):
+            with pytest.raises(ValidationError):
+                model.model_validate(sent)
+
+
+def test_only_the_study_s_own_making_reads_a_site_outside_the_map():
+    """Beside the map, the client's readers of the directory are the ones that make and name a study's place."""
+    door = re.compile(r"""from\s+['"](?:@/|\.\./|\./)+atlas/sites(?:/\w+)?['"]""")
+    outside = sorted(str(p.relative_to(SRC)) for p in _code(".ts", ".tsx")
+                     if ATLAS not in p.parents and SRC in p.parents and door.search(p.read_text(encoding="utf-8")))
+    assert outside == ["lib/startStudy.ts", "lib/studyPlaces.ts"], outside

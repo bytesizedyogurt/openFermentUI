@@ -162,7 +162,7 @@ def _held_to_rule_one(*, title: str, why: str, note: str, target: str | None, fi
 def _person(person: str) -> str:
     name = (person or "").strip()
     if len(name) < 2 or name.lower() in gates.PLACEHOLDER_NAMES:
-        raise ProposalRefused("a proposal is carried out or dismissed by a named person; set a reviewer name in Settings")
+        raise ProposalRefused("a proposal is carried out or dismissed by a named person: give that person's name")
     return name
 
 

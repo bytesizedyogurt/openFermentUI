@@ -647,7 +647,7 @@ function CorpusSection() {
       </Callout>
 
       <section>
-        <SectionTitle>Reviewer</SectionTitle>
+        <SectionTitle>Your name</SectionTitle>
         <Card className="p-3">
           <Row label="Your name">
             <input
@@ -655,18 +655,16 @@ function CorpusSection() {
               type="text"
               value={reviewer}
               onChange={(e) => setReviewerName(e.target.value)}
-              placeholder="e.g. Sean Creighton"
-              aria-label="Reviewer name"
+              aria-label="Your name"
               autoComplete="name"
               className="w-full max-w-sm rounded border border-line bg-surface px-2 py-1 text-body"
             />
           </Row>
           <p className="text-body text-ink-soft mt-3 max-w-3xl">
-            Every decision you make in the review queue is stored against this name by the service,
-            among the open project&rsquo;s decisions. A record is only verified when a named person
-            promoted it against a sentence in the paper&rsquo;s own text — so the service refuses a
-            decision signed by nobody, or by a word like &ldquo;you&rdquo; that names nobody. The name is
-            kept in this browser and is sent only with a decision.
+            This name goes beside what you keep: decisions, runs, scenarios, values you set. It is asked for the first
+            time you keep something, and changed here. A record is only verified when a named person promoted it against
+            a sentence in the paper&rsquo;s own text, so the service refuses a decision signed by nobody, or by a word
+            like &ldquo;you&rdquo; that names nobody. This browser remembers the name and sends it with what you keep.
           </p>
         </Card>
       </section>
@@ -1053,7 +1051,7 @@ const FIDELITY_ROWS: { feature: string; fidelity: string; notes: string }[] = [
   {
     feature: 'Authentication, API keys, sharing',
     fidelity: 'Visual',
-    notes: 'One identity: the reviewer name set in Settings, a claim and not a sign-in. No accounts, no tokens, no sharing.',
+    notes: 'One identity: the name a person gives when they first keep something, which claims who they are and signs nobody in. No accounts, no tokens, no sharing.',
   },
   {
     feature: 'Real PDF rendering',

@@ -13,6 +13,7 @@ export const SHORTCUTS: { context: string; keys: { key: string; does: string }[]
       { key: '⌘K', does: 'Command palette' },
       { key: '/', does: 'Find a unit, stream, run or command' },
       { key: 'g then h/i/b/o/e/f/u/c/r/n/g/a', does: 'Go to the sheet or one of the eleven destinations' },
+      { key: 'g then m', does: 'Go to the map' },
       { key: '⇧D', does: 'Toggle density' },
       { key: '⇧T', does: 'Toggle theme' },
       { key: '?', does: 'This shortcut sheet' },
