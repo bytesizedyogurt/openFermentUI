@@ -8,6 +8,9 @@ import { GROUND, CUSTOM, HI, INK, LINE, LO, MID, OUTSIDE, SOFT, wide, Words, wra
 import { vesselOf, type Nozzle, type Vessel } from './read';
 import { Plate, plateHeight, useReadings } from './Plate';
 
+/** The least height that holds a unit with the names of its streams. */
+const LEAST = 80;
+
 export function VesselSketch(p: Schematic) {
   const v = vesselOf(p.stop);
   const readings = useReadings(p.stop.facts);
@@ -16,12 +19,16 @@ export function VesselSketch(p: Schematic) {
   const { w, h } = p.size;
   const units = useSheet((s) => s.units);
   const open = p.ladder.skipped.filter((s) => s.path === p.stop.path).map((s) => inUnits(s.why, units));
-  const lines = open.flatMap((o) => wrap(o, 13, Math.min(w, 660), 2));
-  const foot = h - lines.length * 19 - 26;
+  const all = open.flatMap((o) => wrap(o, 13, Math.min(w, 660), 2));
   const top = readings.length ? plateHeight(readings, w) + 26 : 10;
+  // Where the words would take the drawing's own room, they stand in the panel alone, under the same name.
+  const lines = h - all.length * 19 - 26 - top < LEAST ? wrap('The inspector lists what is not in this record.', 13, w, 2) : all;
+  const foot = h - lines.length * 19 - 26;
   // The names of its streams stand whole at both sides.
   const names = Math.max(0, ...v.nozzles.map((n) => wide(`${n.label} out`, 13))) + ARROW + 16;
-  const box = { x: w / 2, y: (top + foot) / 2, w: Math.max(120, Math.min(w * 0.6, 560, w - 2 * names)), h: Math.max(90, foot - top - 30) };
+  // On a low glass the drawing takes the air round it, and stays above the words.
+  const room = foot - top;
+  const box = { x: w / 2, y: (top + foot) / 2, w: Math.max(120, Math.min(w * 0.6, 560, w - 2 * names)), h: Math.max(LEAST - 6, room - 30, Math.min(90, room - 6)) };
   return (
     <g data-testid="vessel-sketch">
       <defs>
@@ -74,6 +81,8 @@ function Exchanger({ v, box, steel }: { v: Vessel; box: Box; steel: string }) {
   const n = Math.min(4, v.shells);
   const pitch = Math.min(150, box.h / n);
   const d = Math.min(94, pitch * 0.66);
+  // Nozzles and flanges keep to the shell's own share of the height, so two shells stand apart.
+  const k = Math.min(1, (pitch - d) / 32);
   const [l, r] = [box.x - box.w / 2, box.x + box.w / 2];
   const [sheet, end] = [l + box.w * 0.15, r - box.w * 0.1];
   const [ins, outs] = [v.nozzles.filter((x) => x.into), v.nozzles.filter((x) => !x.into)];
@@ -86,7 +95,7 @@ function Exchanger({ v, box, steel }: { v: Vessel; box: Box; steel: string }) {
         const stub = (x: number, up: boolean) => {
           const from = up ? t : b;
           const way = up ? -1 : 1;
-          return <path key={`${x}${up}`} d={`M${x - 8} ${from}v${way * 11}h-5v${way * 5}h26v${-way * 5}h-5v${-way * 11}`} fill={MID} fillOpacity={0.6} {...CUSTOM} />;
+          return <path key={`${x}${up}`} d={`M${x - 8} ${from}v${way * 11 * k}h-5v${way * 5 * k}h26v${-way * 5 * k}h-5v${-way * 11 * k}`} fill={MID} fillOpacity={0.6} {...CUSTOM} />;
         };
         return (
           <g key={i} strokeLinejoin="round">
@@ -99,7 +108,7 @@ function Exchanger({ v, box, steel }: { v: Vessel; box: Box; steel: string }) {
             <path d={tubes.map((q) => `M${sheet + 14} ${q}H${end - 14}`).join('')} stroke={LO} strokeWidth={2.6} strokeOpacity={0.75} />
             <path d={[0.2, 0.4, 0.6, 0.8].map((q, j) => `M${sheet + (end - sheet) * q} ${j % 2 ? b - d * 0.08 : t + d * 0.08}v${(j % 2 ? -1 : 1) * d * 0.62}`).join('')} fill="none" {...CUSTOM} />
             {[sheet, end].map((x) => (
-              <rect key={x} x={x - 4} y={t - 7} width={8} height={d + 14} rx={1.5} fill={MID} {...CUSTOM} />
+              <rect key={x} x={x - 4} y={t - 7 * k} width={8} height={d + 14 * k} rx={1.5} fill={MID} {...CUSTOM} />
             ))}
             {[stub(l + box.w * 0.08, true), stub(l + box.w * 0.08, false), stub(sheet + (end - sheet) * 0.1, false), stub(end - (end - sheet) * 0.1, true)]}
           </g>
@@ -128,7 +137,9 @@ function Tank({ v, box, steel }: { v: Vessel; box: Box; steel: string }) {
     : `M${l} ${t + e}A${bw / 2} ${e} 0 0 1 ${r} ${t + e}V${b - e}A${bw / 2} ${e} 0 0 1 ${l} ${b - e}z`;
   const [ins, outs] = [v.nozzles.filter((x) => x.into), v.nozzles.filter((x) => !x.into)];
   const volume = v.volume && `${num(v.volume.value)}${v.volume.unit ? ` ${prettyUnit(v.volume.unit).replace('m3', 'm³')}` : ''}`;
-  const plate = volume ? Math.max(wide(volume, 20, false, 600), wide('volume, no unit stated', 12.5)) + 32 : 0;
+  const plate = volume ? Math.max(wide(volume, 20, false, 600), wide(v.volume!.unit ? 'volume' : 'volume, no unit stated', 12.5)) + 32 : 0;
+  // On a low tank the streams stand closer, so each arrow meets its side.
+  const gap = (n: number) => Math.min(26, Math.max(16, (bh * 0.72) / n));
   return (
     <g>
       <path d={outline} fill={steel} fillOpacity={0.85} strokeLinejoin="round" {...CUSTOM} />
@@ -141,10 +152,10 @@ function Tank({ v, box, steel }: { v: Vessel; box: Box; steel: string }) {
         </g>
       )}
       {ins.map((x, i) => (
-        <Side key={x.label} n={x} x={l} y={box.y - bh * 0.14 + spread(ins.length, i, 26)} way={-1} />
+        <Side key={x.label} n={x} x={l} y={box.y - bh * 0.14 + spread(ins.length, i, gap(ins.length))} way={-1} />
       ))}
       {outs.map((x, i) => (
-        <Side key={x.label} n={x} x={r} y={box.y + bh * 0.14 + spread(outs.length, i, 26)} way={1} />
+        <Side key={x.label} n={x} x={r} y={box.y + bh * 0.14 + spread(outs.length, i, gap(outs.length))} way={1} />
       ))}
     </g>
   );

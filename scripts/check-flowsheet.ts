@@ -3456,6 +3456,15 @@ async function scales(c: Case, g: Ground): Promise<void> {
       const at = (await v.t('vessel-sketch').getByText(`${name} ${way}`, { exact: true }).last().boundingBox())!;
       c.hold(at.x >= glass.x && at.x + at.width <= glass.x + glass.width, `${name} beside ${g.exchanger.id} at ${NARROW.width}x${NARROW.height}`, `from ${Math.round(at.x)} to ${Math.round(at.x + at.width)} px, on a glass from ${Math.round(glass.x)} to ${Math.round(glass.x + glass.width)}`);
     }
+    /** Where the drawing with the names of its streams ends, and where the words under it begin. */
+    const ends = (id: string) =>
+      v.t('vessel-sketch').evaluate((g) => {
+        const words = [...g.querySelectorAll('text')];
+        const at = words.findIndex((t) => /^Dashed/.test(t.textContent ?? ''));
+        const names = words.slice(0, at).filter((t) => t.textContent && / (in|out)$/.test(t.textContent));
+        return { drawn: Math.max(...[...g.querySelectorAll('path, rect'), ...names].map((e) => e.getBoundingClientRect().bottom)), said: words[at].getBoundingClientRect().top };
+      }).then(({ drawn, said }) => c.hold(drawn <= said + 1, `${id} at ${NARROW.width}x${NARROW.height}, over its words`, `the drawing ends at ${Math.round(drawn)} px, and the words under it begin at ${Math.round(said)}`));
+    await ends(g.exchanger.id);
     await v.t('path-contents').click();
     await v.page.waitForFunction(() => document.querySelector<HTMLElement>('[data-testid=scale-stage]')?.dataset.view === 'stream');
     const stream = await onStage(v);
@@ -3466,6 +3475,12 @@ async function scales(c: Case, g: Ground): Promise<void> {
     const names = (await v.t('stream-names').locator('text').allTextContents()).join(' ');
     const bare = parts.filter((x) => !(`${x.drawn} ${names}`.includes(x.name)));
     c.hold(parts.length > 1 && !bare.length, `${stream.title} at ${NARROW.width}x${NARROW.height}`, bare.length ? `no name for ${bare.map((x) => x.name).join(', ')}` : `${parts.length} constituents, each named: ${short(names, 160)}`);
+    await v.page.keyboard.press('Escape');
+    await v.t('scale-stage').waitFor({ state: 'detached' });
+    await still(v);
+    await find(v, g.fermentor);
+    await toView(v, 'd');
+    await ends(g.fermentor);
   });
 
   await c.scene('keys of the stage', async (look) => {
