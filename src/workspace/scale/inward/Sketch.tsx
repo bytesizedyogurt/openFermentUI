@@ -19,7 +19,9 @@ export function VesselSketch(p: Schematic) {
   const lines = open.flatMap((o) => wrap(o, 13, Math.min(w, 660), 2));
   const foot = h - lines.length * 19 - 26;
   const top = readings.length ? plateHeight(readings, w) + 26 : 10;
-  const box = { x: w / 2, y: (top + foot) / 2, w: Math.min(w * 0.6, 560), h: Math.max(90, foot - top - 30) };
+  // The names of its streams stand whole at both sides.
+  const names = Math.max(0, ...v.nozzles.map((n) => wide(`${n.label} out`, 13))) + ARROW + 16;
+  const box = { x: w / 2, y: (top + foot) / 2, w: Math.max(120, Math.min(w * 0.6, 560, w - 2 * names)), h: Math.max(90, foot - top - 30) };
   return (
     <g data-testid="vessel-sketch">
       <defs>
@@ -48,9 +50,12 @@ interface Box {
   h: number;
 }
 
+/** How far the arrow of a name reaches from the unit. */
+const ARROW = 54;
+
 /** A name with an arrow: into the unit or out of it. `x` is the unit's side the line touches. */
 function Side({ n, x, y, way }: { n: Nozzle; x: number; y: number; way: -1 | 1 }) {
-  const far = x + way * 54;
+  const far = x + way * ARROW;
   const [tip, tail] = n.into ? [x + way * 3, far] : [far, x + way * 3];
   const back = Math.sign(tail - tip) * 9;
   return (

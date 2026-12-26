@@ -3434,6 +3434,11 @@ async function scales(c: Case, g: Ground): Promise<void> {
     await still(v);
     await find(v, g.exchanger.id);
     await toView(v, 'd');
+    const glass = (await v.t('scale-glass').boundingBox())!;
+    for (const [name, way] of [[g.exchanger.inlet, 'in'], [g.exchanger.outlet, 'out']]) {
+      const at = (await v.t('vessel-sketch').getByText(`${name} ${way}`, { exact: true }).last().boundingBox())!;
+      c.hold(at.x >= glass.x && at.x + at.width <= glass.x + glass.width, `${name} beside ${g.exchanger.id} at ${NARROW.width}x${NARROW.height}`, `from ${Math.round(at.x)} to ${Math.round(at.x + at.width)} px, on a glass from ${Math.round(glass.x)} to ${Math.round(glass.x + glass.width)}`);
+    }
     await v.t('path-contents').click();
     await v.page.waitForFunction(() => document.querySelector<HTMLElement>('[data-testid=scale-stage]')?.dataset.view === 'stream');
     const stream = await onStage(v);
