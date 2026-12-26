@@ -2473,7 +2473,8 @@ function pressInTime([loop, run, drawer, row]: [string, string, Moment, Moment])
  * The repaired build: a loop that was fitted is fitted beside the comparison. Every symbol, every tag, both ends of every
  * branch and what the changed branches say stand whole in the free canvas, and Fit has nothing left to move. After that
  * the sides and Swap move no symbol and no pipe's end. A view set by hand, before the runs are asked for or while the
- * second is on its way, stays where it was put.
+ * second is on its way, stays where it was put, with a unit in hand that is in sight there as well. Back from the
+ * comparison the loop is whole again, as it was left, whatever was moved beside the panel.
  */
 async function compareFramed(c: Case, g: Ground): Promise<void> {
   const runs = [(await g.warm()).run, (await g.cool()).run];
@@ -2567,38 +2568,54 @@ async function compareFramed(c: Case, g: Ground): Promise<void> {
       });
   }
 
-  for (const [what, warm] of [['a view set by hand before the runs are asked for', true], ['a view set by hand while the second run is on its way', false]] as const)
+  const drag = async (v: View) => {
+    const box = (await v.t('sheet-canvas').boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    const was = await place(v);
+    await v.t('sheet-canvas').focus();
+    await v.page.mouse.move(x, y);
+    await v.page.keyboard.down('Space');
+    await v.page.mouse.down();
+    await v.page.mouse.move(x - 130, y + 40, { steps: 6 });
+    await v.page.mouse.up();
+    await v.page.keyboard.up('Space');
+    const put = await place(v);
+    if (near(was, put)) throw new Error('the drag moved nothing');
+    return put;
+  };
+  for (const [when, warm, chosen] of [['before the runs are asked for', true, null], ['while the second run is on its way', false, null], ['before the runs are asked for', true, g.exchanger.id]] as const) {
+    const what = `a view set by hand ${when}, ${chosen ? `${chosen} in hand and in sight` : 'nothing in hand'}`;
     await c.scene(what, async (look) => {
       const v = await look(SMALL);
-      await ready(v, { warm, motion: true, chosen: null });
+      await ready(v, { warm, motion: true, chosen });
       const late = warm ? null : await comesLate(v);
       await v.page.locator(`[data-testid=loop-choice][data-loop="${LOOP}"]`).click();
       await v.page.locator(`[data-testid=sheet-canvas][data-scope="loop:${LOOP}"]`).waitFor();
       await still(v, 24);
-      const drag = async () => {
-        const box = (await v.t('sheet-canvas').boundingBox())!;
-        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-        const was = await place(v);
-        await v.t('sheet-canvas').focus();
-        await v.page.mouse.move(x, y);
-        await v.page.keyboard.down('Space');
-        await v.page.mouse.down();
-        await v.page.mouse.move(x - 130, y + 40, { steps: 6 });
-        await v.page.mouse.up();
-        await v.page.keyboard.up('Space');
-        const put = await place(v);
-        if (near(was, put)) throw new Error('the drag moved nothing');
-        return put;
-      };
-      const before = warm ? await drag() : null;
+      const before = warm ? await drag(v) : null;
       await v.page.keyboard.press('c');
       await v.page.locator(`[data-testid=run-row][data-run="${pair(warm)[1].id}"]`).getByRole('button').first().click();
       await late?.asked;
-      const put = before ?? (await drag());
+      const put = before ?? (await drag(v));
       await late?.release();
       const now = await up(v);
       c.hold(near(now, put), what, `put at ${cam(put)}, and at ${cam(now)} beside the comparison`);
     });
+  }
+  await c.scene('back from a comparison asked for at once and moved by hand', async (look) => {
+    const v = await look(SMALL);
+    await ready(v, { warm: true, motion: true, chosen: null });
+    await press(v, pair(true)[1], 'at once', 'at once');
+    await up(v);
+    await drag(v);
+    await v.page.keyboard.press('c');
+    await v.t('compare-panel').waitFor({ state: 'detached' });
+    await v.t('sheet-side').waitFor({ state: 'detached' });
+    const at = await place(v);
+    await v.page.keyboard.press('f');
+    const fit = await place(v);
+    c.hold(near(at, fit), 'back from a comparison asked for at once and moved by hand', `the loop comes back at ${cam(at)}, and Fit has it at ${cam(fit)}`);
+  });
   c.tell(`the whole loop stands in the free canvas beside its comparison at ${SMALL.width}x${SMALL.height}, however soon it is asked for, and a view set by hand stays`);
 }
 

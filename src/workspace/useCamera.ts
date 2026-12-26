@@ -183,16 +183,20 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     const p = { x: (b.x + b.w / 2) * c.k + c.x, y: (b.y + b.h / 2) * c.k + c.y };
     return p.x > 0 && p.y > 0 && p.x < z.w && p.y < z.h ? p : mid;
   }, [plan, areas]);
-  /** The canvas as it stands now: a panel that opens with a request has changed it before React has read its size. */
-  const stage = useCallback(() => {
+  /** The canvas and its insets as they stand now: a panel that opens with a request has changed the canvas before React
+   *  has read its size. One that has taken its own width beside the drawing covers nothing on it, so the inset set for
+   *  its coming goes. */
+  const stage = useCallback((): [{ w: number; h: number }, Insets] => {
     const el = wrap.current;
-    return el ? { w: el.clientWidth, h: el.clientHeight } : live.current.size;
+    const { size, free } = live.current;
+    const now = el ? { w: el.clientWidth, h: el.clientHeight } : size;
+    return [now, now.w < size.w && now.w <= size.w - free.right ? { ...free, right: 0 } : free];
   }, [wrap]);
   /** The camera from which these boxes stand in the free canvas, clear of the legend, the held card and the map: moved by
    *  the least that does it, and drawn smaller down to `least` where that is let. Null where none does. */
   const fully = useCallback(
     (c: Camera, boxes: (k: number) => Box[], least = 1): Camera | null => {
-      const [z, f, { legend, card }] = [stage(), live.current.free, floats()];
+      const [[z, f], { legend, card }] = [stage(), floats()];
       return bring(c, boxes, z, f, (at) => [...legend, ...card, mapBox(plan, at, z, f)].filter((o): o is Box => !!o), least);
     },
     [plan, stage, floats],
@@ -203,7 +207,7 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
       const now = boxes(c.k);
       const to = now.length ? fully(c, boxes, least) : c;
       if (to) return to;
-      const [z, f] = [stage(), live.current.free];
+      const [z, f] = stage();
       const pad = 24;
       const slide = (lo: number, hi: number, min: number, max: number) => (hi - lo > max - min ? (lo > max || hi < min ? (min + max) / 2 - (lo + hi) / 2 : 0) : lo < min ? min - lo : hi > max ? max - hi : 0);
       const [x, y] = [Math.min(...now.map((o) => o.x)), Math.min(...now.map((o) => o.y))];
@@ -326,9 +330,14 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
   }, [ready, keptCam]);
 
   // The kept camera changed under the canvas: a step back.
+  const kept = useRef({ of: '', any: false });
   useEffect(() => {
     const over = passed.current;
     passed.current = null;
+    const was = kept.current;
+    kept.current = { of: `${plan.key}/${drawing}`, any: !!keptCam };
+    // A place left before the drawing had come to rest there has no camera of its own: it was shown whole.
+    if (!keptCam && was.any && was.of === kept.current.of && ready) return void glide(fitNow());
     if (keptCam === over) return;
     if (!keptCam || keptCam.box !== undefined || !ready) return;
     if (keptCam.of && keptCam.of !== drawingRef.current) {
