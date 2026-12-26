@@ -269,8 +269,12 @@ function asked(stop: ScaleStop, sheet: FlowsheetSheet): string {
   const ref = stop.ref!;
   if (ref.startsWith('component:')) return ref.slice('component:'.length);
   const of = parseRef(ref) ? owned(sheet, ref) : null;
+  if (of && ref.startsWith('unit:')) return of;
   return !of || named(sheet, ref) === stop.label ? 'this' : of;
 }
+/** The unit whose view stands beside a value of its own: its material and its shape are on the glass, and the question is of
+ *  its inputs. */
+const ownUnit = (ref: string, on: string, sheet: FlowsheetSheet): string | null => (ref.startsWith('unit:') && on.startsWith(`${ref}:`) ? named(sheet, ref) : null);
 
 /** Whether this view mattered to that value. */
 function Matter({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
@@ -292,9 +296,11 @@ function Matter({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
     );
   if (!stop.ref || !at || stop.ref === at.ref) return null;
   const on = at.ref;
+  const own = ownUnit(stop.ref, on, sheet);
   return (
-    <Section title={`Did ${asked(stop, sheet)} matter to ${at.words}?`}>
+    <Section title={own ? `Did an input of ${own} move ${at.words}?` : `Did ${asked(stop, sheet)} matter to ${at.words}?`}>
       {owed ? <p className="text-[13px] leading-[19px] text-ink-soft">This is on its way to the service. The answer comes once it is kept.</p> : <Influence key={`${stop.ref}/${on}`} of={stop.ref} on={on} recordId={sheet.recordId} dense />}
+      {own && <p className="mt-1 text-[12.5px] leading-[18px] text-ink-soft" data-testid="influence-scope">The answer is about the inputs that runs have tried. It leaves the material and the shape drawn here open.</p>}
       {isGeneral(stop.standing) && <p className="mt-1 text-[12.5px] leading-[18px] text-ink-soft">Reference facts describe the world. They cannot establish what caused a result of this run.</p>}
     </Section>
   );

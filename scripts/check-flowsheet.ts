@@ -3771,6 +3771,8 @@ async function evidenceSaid(c: Case, g: Ground): Promise<void> {
       const seen = await read(look, run, x.id, x.dutyRef);
       await holds(what, run, `unit:${x.id}`, x.dutyRef, seen, x.inputRef, where);
       if (where === 'outside') c.hold(seen.inSight, `${what}, as the view opens`, seen.inSight ? 'the line that it is outside stands whole in the panel' : 'the line is out of sight');
+      const panel = await says(seen.v.page.locator('#sheet-panel'));
+      c.hold(panel.includes(`Did an input of ${x.id} move`) && /leaves the material and the shape drawn here open/.test(panel), `${what}, the question over the answer`, 'it asks after an input, and leaves the material and the shape beside it open');
       const stage = await says(seen.v.t('scale-stage'));
       c.hold(/schematic/i.test(stage) && /no length/i.test(stage), `${what}, the drawing`, /schematic/i.test(stage) ? 'it says that it is a schematic with no length' : 'nothing says that it is a schematic');
       await c.picture(seen.v, what);
