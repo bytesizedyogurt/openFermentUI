@@ -1661,7 +1661,7 @@ async function openPin(v: View, project: string, id: string, panel: string | nul
  * The repaired build: opened again from Pins in a fresh browser, the pin brings back the loop, the lens, the selection,
  * the trace with its value and run, and at the same viewport the camera; at a smaller one the framing holds the target
  * clear of what floats over the canvas. The same quantity kept in its area is a pin of its own, and each opens its own
- * place. A pin on the loop itself opens on it with the camera the person had set. So does a comparison kept on the loop,
+ * place, the second time and after a reload as well. A pin on the loop itself opens on it with the camera the person had set. So does a comparison kept on the loop,
  * with its two runs and the side that was read, and a kept probe opens with both its ends. A pin written before loops
  * were kept still opens, by the drawing it has, and one that names its loop among its refs, as views always did, opens on
  * it. Where the run has no such loop the page says so. A pin whose save is on its way when the person opens another
@@ -1732,6 +1732,27 @@ async function reopen(c: Case, g: Ground): Promise<void> {
     const there = await openPin(w, g.project, inArea.id);
     const again = await openPin(w, g.project, pin.id);
     c.hold(there.scope === from.scope && near(there, from) && again.scope === at.scope && near(again, at), 'each opens its own place', `${there.scope} at ${cam(there)}, kept at ${cam(from)}; ${again.scope} at ${cam(again)}, kept at ${cam(at)}`);
+  });
+
+  await c.scene('one pin after another, and each again', async (look) => {
+    const all = (await pinsOf(g.project)).filter((p) => p.trace === x.dutyRef && p.by === BY);
+    for (const size of [WIDE, SMALL]) {
+      const v = await look(size);
+      const first = new Map<string, Place>();
+      for (const time of ['first', 'second', 'third (after a reload)', 'fourth']) {
+        if (/reload/.test(time)) {
+          await v.page.reload();
+          await v.t('sheet-canvas').waitFor();
+          await still(v);
+        }
+        for (const p of all) {
+          const now = await openPin(v, g.project, p.id);
+          const was = first.get(p.id);
+          if (!was) first.set(p.id, now);
+          else c.hold(near(now, was) && now.scope === was.scope && now.lens === was.lens && now.drawn === was.drawn && now.value === was.value && now.run === was.run, `${was.scope} at ${size.width}x${size.height}, the ${time} time`, `${now.scope}, ${now.lens}, ${now.value}, camera ${cam(now)}; the first time ${cam(was)}`);
+        }
+      }
+    }
   });
 
   await c.scene('a pin on the loop itself', async (look) => {
