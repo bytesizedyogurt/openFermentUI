@@ -103,6 +103,10 @@ import {
   stampsIn,
 } from '../src/lib/proforma';
 import { PROJECTS, RAIL } from '../src/data/nav';
+import { atlasOf } from '../src/router';
+import { askName, useAsking } from '../src/lib/askName';
+import { projectId, siteRecord } from '../src/lib/startStudy';
+import { positionIn, positionWords, siteWords } from '../src/lib/studyPlaces';
 import { COMPONENTS } from '../src/data/components';
 import { stubsFor, type SubsystemOwner } from '../src/data/subsystems';
 import { idTail, shortCite } from '../src/lib/cite';
@@ -4102,6 +4106,80 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     ['capacity', 'production', 'goal'].every((k) => rows.some((r) => r.kind === k)) && rows.flatMap((r) => r.cells.flat()).length === [a, b].flatMap((s) => s.facts.flatMap(quantitiesOf)).length && rows.every((r) => r.cells.flat().every((c) => c.quantity.kind === r.kind)));
   const span = evidenceSpan(SITES.find((s) => s.id === 'sarina')!);
   check('the span of the evidence counts what has no date and what stayed closed', span.closed === 1 && span.undated === 2 && span.read === 4 && span.first === '2025-06' && dateWord(null) === 'no date stated' && dateWord('2025-06') === 'June 2025' && dateWord('2022-08-10') === '10 August 2022', JSON.stringify(span));
+}
+
+// ── a study and its place, an address and what it shows, and a name asked as something is signed (ADR-021) ──
+{
+  const addressOf = (hash: string, project: string | null, path: string) => atlasOf({ path, segments: path.split('/').filter(Boolean), query: new URLSearchParams(), hash, project });
+  const shows = (['/', '/map', '/site/jewell', '/case/panipat', '/compare/jewell', '/compare/jewell/sarina', '/projects', '/settings', '/overview'] as const).map((p) => `${p} ${JSON.stringify(addressOf(p, null, p))}`);
+  check(
+    'the bare address, a site, its case and a comparison are the map’s, and the projects and settings are screens of their own',
+    shows.join(' ') === '/ {"view":"map"} /map {"view":"map"} /site/jewell {"view":"site","a":"jewell"} /case/panipat {"view":"case","a":"panipat"} /compare/jewell {"view":"compare","a":"jewell"} /compare/jewell/sarina {"view":"compare","a":"jewell","b":"sarina"} /projects null /settings null /overview null',
+    shows.join(' '),
+  );
+  const inside = ['/', '/map', '/sheet/r', '/site/jewell'].map((p) => JSON.stringify(addressOf(`/p/x${p}`, 'x', p)));
+  check('inside a project its map is the map, and its sheet and every other address stay the project’s', inside.join() === 'null,{"view":"map"},null,null', inside.join());
+
+  const { EDITION, SITES } = await import('../src/atlas/sites');
+  const site = SITES[0];
+  const from = site.sources.find((x) => x.id === site.position.source)!;
+  const kept = siteRecord({ recordId: 'ctx-1', ground: { site, edition: EDITION }, note: ' why ' }, 'Ada', '2026-12-26T00:00:00Z');
+  check(
+    'a study started from a site keeps the site and its edition, the point’s own document, and the word assumed',
+    kept.kind === 'site' && kept.standing === 'assumed' && kept.reference?.site === site.id && kept.reference.edition === EDITION && kept.latitude === site.position.latitude && kept.longitude === site.position.longitude && kept.sourceUrl === from.url && !!kept.source.includes(from.title) && kept.by === 'Ada' && kept.note === 'why',
+    JSON.stringify(kept),
+  );
+  const facts = new Set(site.facts.flatMap((f) => (f.quantity ? [f.quantity.asWritten, String(f.quantity.value)] : [])));
+  check('and none of the site’s figures goes with it', !kept.readings?.length && kept.span === null && ![...facts].some((f) => JSON.stringify(kept.note ?? '').includes(f)));
+  const near = siteRecord({ recordId: 'ctx-2', ground: { at: { latitude: site.position.latitude + 0.0001, longitude: site.position.longitude }, name: 'Field' }, note: '' }, 'Ada', '2026-12-26T00:00:00Z');
+  check('a point beside a plant is joined to nothing, and names the person as its source', near.reference === null && near.sourceUrl === null && near.source === 'Chosen on the map by Ada' && !JSON.stringify(near).includes(site.name), JSON.stringify(near));
+
+  const now = siteWords({ name: site.name, standing: 'assumed', reference: { site: site.id, edition: EDITION } });
+  const older = siteWords({ name: site.name, standing: 'assumed', reference: { site: site.id, edition: '2000-01-01' } });
+  const gone = siteWords({ name: 'A mill', standing: 'assumed', reference: { site: 'a-mill', edition: '2000-01-01' } });
+  check(
+    'a study names its site with the edition it was read in, and says when the directory has a newer one of that site',
+    now.newer === null && now.says.includes(EDITION) && older.says.includes('2000-01-01') && !!older.newer?.startsWith('The directory has a newer edition of this site.') && gone.newer === null && gone.says.includes('A mill'),
+    JSON.stringify([now, older, gone]),
+  );
+
+  const ids = [projectId('São João, 2 field', 'k3'), projectId('研究', 'k3'), projectId('a'.repeat(90), 'k3')];
+  check('a project made at a place has a readable id of its own', ids[0] === 'sao-joao-2-field-k3' && ids[1] === 'study-k3' && ids[2].length === 51, ids.join());
+
+  const typed = ['42.36, -93.63', '42.36,−93.63', '-12.5 130.25', '91, 0', '0, 181', 'Lagos', '42.36'].map((w) => JSON.stringify(positionIn(w)));
+  check(
+    'a typed latitude and longitude are read with either minus sign, and one off the globe is no place',
+    typed.join() === '{"latitude":42.36,"longitude":-93.63},{"latitude":42.36,"longitude":-93.63},{"latitude":-12.5,"longitude":130.25},null,null,null,null',
+    typed.join(),
+  );
+  check('a position is said with its half of the globe', positionWords({ latitude: -21.34, longitude: 149.2 }) === '21.3400° S, 149.2000° E', positionWords({ latitude: -21.34, longitude: 149.2 }));
+
+  // The question is asked once at a time, a name this browser holds answers it, and a page with nothing to ask with keeps nothing.
+  const was = useStore.getState().reviewer;
+  useStore.setState({ reviewer: '', guildHydrated: true });
+  useAsking.setState({ mounted: false, answer: null });
+  const nobody = await askName();
+  useAsking.setState({ mounted: true });
+  const first = askName();
+  await new Promise((r) => setTimeout(r, 0));
+  const second = await askName();
+  useAsking.getState().answer?.(null);
+  const cancelled = await first;
+  const third = askName();
+  await new Promise((r) => setTimeout(r, 0));
+  useAsking.getState().answer?.('Ada');
+  const given = await third;
+  useStore.setState({ reviewer: 'Ben' });
+  const known = await askName();
+  check('a name is asked once at a time; a cancel, a second press and a page with no dialog answer nobody', nobody === null && second === null && cancelled === null && given === 'Ada' && known === 'Ben' && useAsking.getState().answer === null, JSON.stringify([nobody, second, cancelled, given, known]));
+  useStore.setState({ reviewer: was });
+  useAsking.setState({ mounted: false, answer: null });
+
+  // Nobody is sent to another page for a name, and no control waits for one with a word about it.
+  const src = join(import.meta.dirname, '..', 'src');
+  const files = (readdirSync(src, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !/^(workspace|api)\//.test(f));
+  const sends = files.filter((f) => /(set|enter|give) your name (first|in Settings)|reviewer name in Settings/i.test(readFileSync(join(src, f), 'utf8')));
+  check('no screen sends a person to Settings for a name', !sends.length, sends.join(', '));
 }
 
 console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ The project rows are sent as the page changes them, and kept until the service answers; a refusal is never an outage.');

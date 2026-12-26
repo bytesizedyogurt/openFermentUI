@@ -46,7 +46,7 @@ function Dialog({ answer }: { answer: (name: string | null) => void }) {
     answer(name.trim());
   };
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-ink/30" data-ask-name onMouseDown={(e) => e.target === e.currentTarget && e.preventDefault()}>
+    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/40" data-ask-name onMouseDown={(e) => e.target === e.currentTarget && e.preventDefault()}>
       <form
         ref={box}
         role="dialog"

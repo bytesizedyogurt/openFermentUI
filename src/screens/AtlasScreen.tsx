@@ -59,10 +59,11 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
   const listed = own ? places.filter((p) => p.projectId === own) : [];
   const project = useMemo<OwnPlace | null>(() => {
     if (!own) return null;
+    const backLabel = from ? `Back to ${whereWords(from)}` : 'Open the sheet';
     const back = () => navigate(from ? `#${from.hash}` : `/p/${encodeURIComponent(own)}`);
     const points = held
-      ? held.flatMap((r) => (r.kind === 'site' && r.latitude != null && r.longitude != null ? [pointOf(r.id, { name: r.name, latitude: r.latitude, longitude: r.longitude, standing: r.standing })] : []))
-      : listed.map((p, i) => pointOf(`${p.projectId}-${i}`, p));
+      ? held.flatMap((r) => (r.kind === 'site' && r.latitude != null && r.longitude != null ? [pointOf(r.id, { name: r.reference ? (nameOf(own) ?? r.name) : r.name, latitude: r.latitude, longitude: r.longitude, standing: r.standing })] : []))
+      : listed.map((p, i) => pointOf(`${p.projectId}-${i}`, p.site ? { ...p, name: p.projectName } : p));
     const at = site?.id ?? points[points.length - 1]?.id;
     return {
       id: own,
@@ -70,8 +71,8 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
       points,
       regions: held ? regionsOf(held) : [],
       back,
-      backLabel: `Back to ${whereWords(from)}`,
-      enter: at ? { id: at, label: 'Open the sheet', go: () => navigate(from && whereWords(from) === 'the sheet' ? `#${from.hash}` : `/p/${encodeURIComponent(own)}`) } : null,
+      backLabel,
+      enter: at ? { id: at, label: from && whereWords(from) === 'the sheet' ? backLabel : 'Open the sheet', go: () => navigate(from && whereWords(from) === 'the sheet' ? `#${from.hash}` : `/p/${encodeURIComponent(own)}`) } : null,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [own, from, held, places, projects]);

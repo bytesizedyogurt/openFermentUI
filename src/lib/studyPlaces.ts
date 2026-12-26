@@ -62,10 +62,10 @@ export const placeOf = (records: ContextRecord[]): ContextRecord | null =>
 export function siteWords(r: Pick<ContextRecord, 'name' | 'reference' | 'standing'>): { says: string; newer: string | null } {
   const ref = r.reference;
   if (!ref) return { says: r.standing === 'assumed' ? `${r.name}. The place is assumed.` : `${r.name}.`, newer: null };
-  const name = siteOf(ref.site)?.name ?? ref.site;
+  const site = siteOf(ref.site);
   return {
-    says: `Refers to ${name}, as the directory of ${ref.edition} gives it. The place is assumed.`,
-    newer: ref.edition === EDITION ? null : 'The directory has a newer edition of this site. This study stays as it was.',
+    says: `Refers to ${site?.name ?? r.name}, as the directory of ${ref.edition} gives it. The place is assumed.`,
+    newer: !site || ref.edition >= EDITION ? null : 'The directory has a newer edition of this site. This study stays as it was.',
   };
 }
 

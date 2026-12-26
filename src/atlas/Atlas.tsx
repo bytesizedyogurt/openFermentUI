@@ -117,8 +117,8 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
         />
         <div className="at-bar-end">
           {project && (
-            <button type="button" className={cx('of-frame-btn at-act', route.view === 'map' && 'of-lime')} onClick={project.back} data-testid="back-to-project">
-              <ArrowLeft size={15} aria-hidden /> <span className="truncate">{project.backLabel}</span>
+            <button type="button" className="of-frame-btn at-act" onClick={project.back} data-testid="back-to-project">
+              {project.backLabel.startsWith('Back') && <ArrowLeft size={15} aria-hidden />} <span className="truncate">{project.backLabel}</span>
             </button>
           )}
           {!project && last && (

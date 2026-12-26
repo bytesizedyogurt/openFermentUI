@@ -20,7 +20,7 @@
  *   keys          a key, a press or a slide does one thing, on the thing it was meant for, and Escape takes one back
  *   lists         a run has one name everywhere, and a comparison is kept in one press and opened from its page
  *   trace-first   a panel says its answer first, and the figures of a list stand in one unit with their points in line
- *   first-run     a person with no name and an empty project reaches the plant's sheet, each step named where it is missing
+ *   first-run     from the map with no name to the plant's sheet: the name is asked as the first thing is kept, and that goes on
  *   scales        a view names its run, says its sizes first, and leaves room for its words; one press goes one step
  *   evidence-said a finding beside a drawing names the input its runs tried, their values, and where the open run stands
  *
@@ -3835,82 +3835,105 @@ async function traceFirst(c: Case, g: Ground): Promise<void> {
   });
 }
 
-/** What the first page of a service that holds no project shows, read before this check makes its own. */
+/** What the pages of a service that holds no project show, read before this check makes its own. */
 interface Bare {
-  locked: boolean;
-  missing: string;
-  then: string;
+  /** The bare address: what stands there, and anything on it that asks for a name or a project. */
+  map: boolean;
+  asks: string;
   focus: string;
-  ready: boolean;
+  missing: string;
+  locked: boolean;
+  /** Create project, pressed with no name kept and the question cancelled. */
+  asked: string;
+  kept: string;
+  back: string;
+  made: number;
 }
 let bare: Bare | null = null;
 const focused = (v: View) => v.page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.testid ?? document.activeElement?.id ?? '');
+/** The name a person gives as they first keep something. */
+async function sign(v: View, name = BY): Promise<void> {
+  await v.t('ask-name-field').fill(name);
+  await v.page.keyboard.press('Enter');
+  await v.t('ask-name').waitFor({ state: 'detached' });
+}
 async function readBare(): Promise<Bare | null> {
   if ((await got<unknown[]>(null, '/api/projects')).length) return null;
   const v = await openBrowser(SMALL);
   try {
     await v.page.goto(ORIGIN);
+    await v.t('atlas-map').waitFor();
+    const asks = squeeze((await v.page.getByText(/your name|no project|create project/i).allInnerTexts()).join(' '));
+    const map = (await v.t('atlas').isVisible()) && (await v.page.getByRole('dialog').count()) === 0;
+    await v.t('my-projects').click();
     const make = v.page.getByRole('button', { name: 'Create project' });
     await make.waitFor();
     const [locked, missing] = [await make.isDisabled(), squeeze(await v.t('new-project-missing').innerText())];
-    await until(async () => (await focused(v)) === 'draft-name', 5000);
-    await v.page.keyboard.type(BY);
-    await v.page.keyboard.press('Enter');
     await until(async () => (await focused(v)) === 'new-project-name', 5000);
-    const [then, focus] = [squeeze(await v.t('new-project-missing').innerText()), await focused(v)];
+    const focus = await focused(v);
     await v.page.keyboard.type('A first project');
-    return { locked, missing, then, focus, ready: await make.isEnabled() };
+    await v.page.keyboard.press('Enter');
+    await v.t('ask-name').waitFor();
+    const asked = squeeze(await v.t('ask-name').innerText());
+    await v.page.keyboard.press('Escape');
+    await v.t('ask-name').waitFor({ state: 'detached' });
+    await until(async () => (await focused(v)) === 'new-project-name', 2000);
+    return { map, asks, focus, missing, locked, asked, kept: await v.page.locator('#new-project-name').inputValue(), back: await focused(v), made: (await got<unknown[]>(null, '/api/projects')).length };
   } finally {
     await v.ctx.close();
   }
 }
 
 /**
- * The way from a clean browser to a drawing: a name, a project, the plant's run, its sheet, by the keyboard alone.
+ * The way from a clean browser to a drawing: the map, a project, a name as it is made, the plant's run, its sheet.
  *
- * Each action that waits for a step says which beside it, and the step can be taken there. The run says what is
- * happening and for how long. A page loaded again while it runs goes on waiting with no second run to press, and an
- * answer cut on its way is asked for again; the solver is called once through all of it, and the sheet opens by itself.
+ * Reading and typing ask for no name. The first thing kept asks for one there, and goes on with what was typed. The run
+ * says what is happening and for how long. A page loaded again while it runs goes on waiting with no second run to press,
+ * and an answer cut on its way is asked for again; the solver is called once through all of it, and the sheet opens by itself.
  */
 async function firstRun(c: Case): Promise<void> {
   if (bare) {
-    c.hold(bare.locked && /your name/i.test(bare.missing), 'a service with no project, Create project before a name', `${bare.locked ? 'disabled' : 'enabled'}, “${bare.missing}”`);
-    c.hold(bare.focus === 'new-project-name' && /name for the project/i.test(bare.then) && bare.ready, 'and once the name is given', `the keyboard is in ${bare.focus || 'nothing'}, “${bare.then}”, then ${bare.ready ? 'enabled' : 'disabled'}`);
+    c.hold(bare.map && !bare.asks, 'the bare address of a service with no project', bare.asks ? `the map, with “${short(bare.asks, 120)}”` : bare.map ? 'the map, asking for nothing' : 'no map');
+    c.hold(bare.locked && /name for the project/i.test(bare.missing) && bare.focus === 'new-project-name', 'its projects, before one is named', `${bare.locked ? 'disabled' : 'enabled'}, “${bare.missing}”, the keyboard in ${bare.focus || 'nothing'}`);
+    c.hold(/goes beside what you keep/.test(bare.asked) && bare.kept === 'A first project' && bare.back === 'new-project-name' && bare.made === 0, 'and its name asked, then cancelled', `“${short(bare.asked, 90)}”; the field holds “${bare.kept}”, the keyboard is in ${bare.back || 'nothing'}, ${bare.made} projects made`);
   } else c.note('the service held projects before this check, so its first page as an empty one is not read');
 
   await c.scene('from no name to the sheet', async (look) => {
     const v = await look(SMALL);
-    await v.page.goto(ORIGIN);
+    await v.page.goto(`${ORIGIN}/#/projects`);
     const form = v.t('new-project');
-    await form.locator('#new-project-name').fill(`First run ${randomBytes(3).toString('hex')}`);
+    const called = `First run ${randomBytes(3).toString('hex')}`;
+    await form.locator('#new-project-name').fill(called);
     const make = form.getByRole('button');
-    await v.t('draft-name').waitFor();
-    const card = squeeze(await form.locator('..').innerText());
-    c.hold((await make.isDisabled()) && /enter your name first/i.test(card), 'a new project beside others, before a name', `${(await make.isDisabled()) ? 'disabled' : 'enabled'}, “${short(card, 120)}”`);
-    await c.picture(v, 'no name');
-    await v.t('draft-name').fill(BY);
-    await v.page.keyboard.press('Enter');
-    await until(() => make.isEnabled(), 5000);
+    c.hold(await make.isEnabled(), 'a new project beside others, before a name', (await make.isEnabled()) ? 'enabled' : 'disabled');
     await make.click();
+    await v.t('ask-name').waitFor();
+    await c.picture(v, 'the name asked');
+    await sign(v);
     await v.t('first-run-go').waitFor();
     const project = decodeURIComponent(/#\/p\/([^/?]+)/.exec(v.page.url())?.[1] ?? '');
+    const held = (await got<{ id: string; name: string; createdBy: string }[]>(null, '/api/projects')).filter((x) => x.name === called);
+    c.hold(held.length === 1 && held[0].id === project && held[0].createdBy === BY, 'the very press goes on once the name is given', `${held.length} project of that name, in the name of ${held[0]?.createdBy ?? 'nobody'}`);
     const wire = new Wire(project);
     await until(() => wire.opened, 10_000);
     const go = v.t('first-run-go');
     await until(() => go.isEnabled(), 10_000);
     const lime = await v.page.locator('.of-lime:visible').allInnerTexts();
     c.hold(squeeze(await v.t('first-run-plant').innerText()) === PLANT && lime.length === 1, 'the empty project', `names ${squeeze(await v.t('first-run-plant').innerText())}; its marked actions: ${lime.map(squeeze).join(', ')}`);
+    const says = squeeze(await v.t('first-run').innerText());
+    c.hold(/belongs to no facility/.test(says), 'the example says what it is', `“${short(says, 160)}”`);
     await c.picture(v, 'the plant');
 
     // Another browser with no name, on the same empty project.
     const w = await look(SMALL);
     await w.page.goto(`${ORIGIN}/#/p/${encodeURIComponent(project)}`);
-    await w.t('draft-name').waitFor();
-    const waits = squeeze(await w.t('first-run-says').innerText());
-    c.hold((await w.t('first-run-go').isDisabled()) && /enter your name first/i.test(waits), 'the run before a name', `${(await w.t('first-run-go').isDisabled()) ? 'disabled' : 'enabled'}, “${waits}”`);
-    await w.t('draft-name').fill(BY);
+    await until(() => w.t('first-run-go').isEnabled(), 10_000);
+    await w.t('first-run-go').focus();
     await w.page.keyboard.press('Enter');
-    c.hold(await until(async () => (await focused(w)) === 'first-run-go' && (await w.t('first-run-go').isEnabled()), 5000), 'and once it is given there', `the keyboard is on ${await focused(w)}`);
+    await w.t('ask-name').waitFor();
+    await w.page.keyboard.press('Escape');
+    await w.t('ask-name').waitFor({ state: 'detached' });
+    c.hold((await until(async () => (await focused(w)) === 'first-run-go', 5000)) && (await runsOf(project)).length === 0 && (await w.t('run-progress').count()) === 0, 'the run’s name asked, then cancelled', `the keyboard is on ${await focused(w)}, ${(await runsOf(project)).length} runs`);
     // An engine that refuses answers the same ask the same way, so the marked action is another plant.
     w.allow(/422/, /\/api\//);
     await w.page.route(
@@ -3918,6 +3941,8 @@ async function firstRun(c: Case): Promise<void> {
       (route) => route.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify({ detail: 'Refused by this check.' }) }),
     );
     await w.page.keyboard.press('Enter');
+    await w.t('ask-name').waitFor();
+    await sign(w);
     await w.t('run-plant-problem').waitFor();
     const instead = (await w.page.locator('.of-lime:visible').allInnerTexts()).map(squeeze);
     c.hold(instead.join() === 'Choose another plant', 'a run the engine refused', `its marked actions: ${instead.join(', ')}`);

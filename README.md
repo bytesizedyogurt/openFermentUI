@@ -21,7 +21,7 @@ may ask to use your Downloads folder; allow it. Later starts take well under a m
 
 | | |
 |---|---|
-| **First plant** | write your name, create a project, and run `cellulosic_ethanol_v0`. The first run takes a minute or two |
+| **First plant** | the app opens on a map. Press **My projects**, create a project, and run `cellulosic_ethanol_v0`. Your name is asked as you first keep something. The first run takes a minute or two |
 | **Stop** | press Control-C in the Terminal window, or run the same line with ` --stop` after it |
 | **Open it again** | run the same line. Adding ` --shortcut` once puts an openFerment icon on the Desktop to open each day |
 | **Where projects are kept** | in Docker, in the volume `openferment-preview-db`. They outlive a stop, a restart and the folder: a newer version in another folder opens the same projects |

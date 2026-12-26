@@ -2308,7 +2308,7 @@ export const useStore = create<OFState>()((set, get) => ({
     if (protocol === undefined) return null;
     // The readings alone are measurements a run may rest on, and a
     // measurement names the person who took it (measurements.py), so they
-    // wait for a person's name in Settings.
+    // wait for a person's name, which the bench asks for.
     if (protocol === null && !reviewerName()) return null;
     // A reading's id names it for good (`<deposition id>/<entry id>`, the ref
     // a measurement origin carries), so a deposition's id holds across reloads.

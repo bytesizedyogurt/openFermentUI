@@ -348,7 +348,7 @@ export function WorkspaceHeader() {
         <span className="hidden lg:inline text-[12px] text-[rgb(var(--frame-soft))]">⌘K</span>
       </button>
       {projectId && !empty && stage !== 'compare' && (
-        <button type="button" className="of-frame-btn hidden md:inline-flex" onClick={startCompare} disabled={onSheet && !sheet} title="Compare the run on the sheet with another (C)" data-testid="compare">
+        <button type="button" className="of-frame-btn max-md:!hidden" onClick={startCompare} disabled={onSheet && !sheet} title="Compare the run on the sheet with another (C)" data-testid="compare">
           <GitCompareArrows size={15} aria-hidden /> Compare
         </button>
       )}

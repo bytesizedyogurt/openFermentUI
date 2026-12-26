@@ -21,6 +21,9 @@
  * database. A project is made through the API first, and every screen must
  * open inside it.
  *
+ * The map comes before all of them (ADR-021): the bare address, a site, its case and a pair draw it with no rail, name
+ * or dialog, a project's own map stands at its address, and Resume opens the project this browser had open.
+ *
  *   pnpm build && pnpm smoke
  */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
@@ -30,7 +33,8 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
-import { RAIL } from '../src/data/nav';
+import { SITES } from '../src/atlas/sites';
+import { PROJECTS, RAIL } from '../src/data/nav';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const CORE = join(ROOT, 'core');
@@ -61,7 +65,15 @@ const NO_KEY: Record<string, string> = { '/postdoc': 'postdoc-no-key' };
 const KEPT_WHERE: Record<string, { testid: string; words: RegExp }> = {
   '/postdoc': { testid: 'live-conversations-none', words: /\bThe service keeps each conversation with the project\b/ },
 };
-const SCREENS: { label: string; to: string; testid?: string }[] = [...RAIL.map((e) => ({ label: e.label, to: e.to })), ...ALSO];
+const SCREENS: { label: string; to: string; testid?: string }[] = [...RAIL.map((e) => ({ label: e.label, to: e.to, ...(e.to === PROJECTS ? { testid: 'home-start' } : {}) })), ...ALSO];
+/** The map's addresses, each with what it draws. `<project>` is the smoke's own. */
+const MAPS = [
+  { to: '/', testid: 'atlas-map' },
+  { to: `/site/${SITES[0].id}`, testid: 'site-panel' },
+  { to: `/case/${SITES[0].id}`, testid: 'case-page' },
+  { to: `/compare/${SITES[0].id}/${SITES[1].id}`, testid: 'compare-page' },
+  { to: '/p/<project>/map', testid: 'project-note' },
+];
 
 function freePort(): Promise<number> {
   return new Promise((done, fail) => {
@@ -160,13 +172,58 @@ async function main(): Promise<number> {
       body: JSON.stringify(PROJECT),
     });
     if (made.status !== 201) throw new Error(`making the project answered ${made.status}: ${await made.text()}`);
-    console.log(`✓ project ${((await made.json()) as { id: string }).id} made through the API`);
+    const project = ((await made.json()) as { id: string }).id;
+    console.log(`✓ project ${project} made through the API`);
 
     // The environment's installed Chromium, when the repository's Playwright
     // expects a different build of it.
     const executablePath = process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium';
     const browser = await chromium.launch(existsSync(executablePath) ? { executablePath } : {});
     try {
+      // One browser through them all, so the bare address is seen once by a browser that remembers nothing and once after.
+      const person = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      for (const map of [...MAPS, { ...MAPS[0], again: true }]) {
+        const page = await person.newPage();
+        const problems: string[] = [];
+        page.on('console', (m) => m.type() === 'error' && !IGNORE.some((re) => re.test(m.text())) && problems.push(`console: ${m.text()}`));
+        page.on('pageerror', (e) => problems.push(`uncaught: ${e.message}`));
+        const at = map.to.replace('<project>', project);
+        const label = `The map    #${at}${'again' in map ? ', after a project' : ''}`;
+        try {
+          await page.goto(`${origin}/#${at}`, { waitUntil: 'networkidle' });
+          await page.getByTestId(map.testid).waitFor({ timeout: 8000 });
+          if (await page.getByRole('dialog').count()) problems.push('something opened over it');
+          if (await page.getByText(/your name|no project is open/i).count()) problems.push('it speaks of a name or a missing project');
+          if (await page.getByTestId('rail-map').isVisible().catch(() => false)) {
+            if (!(await page.getByTestId('rail-map').evaluate((e) => !!e.closest('[inert]')))) problems.push('the rail stands beside it');
+          }
+          if ('again' in map) {
+            await page.getByTestId('resume').click();
+            await page.getByTestId('first-run').waitFor({ timeout: 8000 });
+            const went = await page.evaluate(() => window.location.hash);
+            if (went !== `#/p/${project}`) problems.push(`Resume went to ${went}`);
+            await page.getByTestId('rail-map').click();
+            await page.getByTestId('back-to-project').click();
+            await page.getByTestId('atlas').waitFor({ state: 'detached', timeout: 8000 });
+          } else if (at === `/p/${project}/map`) {
+            // Opened by the address, the project is the one this browser goes on with.
+            await page.waitForFunction((p) => Object.values(localStorage).some((v) => v.includes(p)), project, { timeout: 8000 });
+          } else {
+            // The one project the service holds is the one to go on with.
+            const words = (await page.getByTestId('resume').innerText({ timeout: 8000 }).catch(() => '')).trim();
+            if (words !== `Resume ${PROJECT.name}`) problems.push(`the way on says ${JSON.stringify(words)}`);
+            const stays = await page.evaluate(() => window.location.hash || '#/');
+            if (stays !== `#${at}`) problems.push(`the address became ${stays}`);
+          }
+          if (problems.length) throw new Error(problems.slice(0, 6).join('\n    '));
+          console.log(`✓ ${label}`);
+        } catch (e) {
+          failures.push(label);
+          console.log(`✗ ${label}\n    ${String(e).slice(0, 400)}`);
+        }
+        await page.close();
+      }
+      await person.close();
       for (const entry of SCREENS) {
         const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
         const problems: string[] = [];
@@ -236,8 +293,8 @@ async function main(): Promise<number> {
 
   console.log(
     failures.length
-      ? `\n${failures.length} failed of ${SCREENS.length} screens`
-      : `\nall ${SCREENS.length} screens open with no model key: ${RAIL.length} rail entries and ${ALSO.length} more, Postdoc's saying it runs with none and that the service keeps each conversation`,
+      ? `\n${failures.length} failed of ${SCREENS.length + MAPS.length + 1} addresses`
+      : `\nthe map's ${MAPS.length} addresses and all ${SCREENS.length} screens open with no model key: ${RAIL.length} rail entries and ${ALSO.length} more, Postdoc's saying it runs with none and that the service keeps each conversation`,
   );
   return failures.length ? 1 : 0;
 }

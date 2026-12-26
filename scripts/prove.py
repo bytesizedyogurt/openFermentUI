@@ -64,7 +64,8 @@ packages stay installed while the kept service runs, each said with the command 
     7  one of the toolkit's reference SFF files imported as a flowsheet record; it draws
     8  the service stopped and started again: everything from 2 to 7 reloads from PostgreSQL,
        and the flowsheet's artifact replays within its tolerance
-    9  the UI walk (scripts/walk.ts, Chromium): Home, the project at its own address with its
+    9  the UI walk (scripts/walk.ts, Chromium): the map with no name asked (ADR-021), the projects, the
+       project at its own address, the map and back from its sheet, its
        live trace, on its sheet a unit's duty pinned and looked at from outside (whether that view
        mattered, in the service's words) and from within, its cooling loop drawn, and an alternative
        run once, compared on the drawing against the two records and left again with the first
@@ -197,7 +198,7 @@ TITLES = {
        "its history",
     7: "a reference SFF file imported; it draws",
     8: "the service restarted: everything reloads; an artifact replays within its tolerance",
-    9: "the UI walk: Home, the project on its sheet and its overview, a value traced, two units probed and a change drafted on the sheet, a duty pinned and seen from outside and within, its cooling loop, an alternative run and compared there, ingest, search, a run report and its SFF graph, a scenario begun from it, the plants Studies offers, the SFF flowsheets, a placeholder strain kept on the catalogues screen and shown among geneOS's hosts, a lesson renamed on the form with its body kept, a skill with no policy said in words on Guild, a protocol and its editor opened by their address, a conversation, a runbook; a reading at the bench, a scenario on it, its run measured; that reading chosen on a Proforma scenario's parameter panel, kept in its own value and unit; each example engine's first thing run from the Runs screen",
+    9: "the UI walk: the map with no name asked, the projects, the project on its sheet, the map and back, its overview, a value traced, two units probed and a change drafted on the sheet, a duty pinned and seen from outside and within, its cooling loop, an alternative run and compared there, ingest, search, a run report and its SFF graph, a scenario begun from it, the plants Studies offers, the SFF flowsheets, a placeholder strain kept on the catalogues screen and shown among geneOS's hosts, a lesson renamed on the form with its body kept, a skill with no policy said in words on Guild, a protocol and its editor opened by their address, a conversation, a runbook; a reading at the bench, a scenario on it, its run measured; that reading chosen on a Proforma scenario's parameter panel, kept in its own value and unit; each example engine's first thing run from the Runs screen",
     10: "the engines: each registered one listed, the core's three among them, the eight conformance checks made on "
         "it, its verdict kept, the proof's project as it was; a train made on step 4's run for the train engine's",
 }

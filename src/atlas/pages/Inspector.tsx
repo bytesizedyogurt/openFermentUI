@@ -108,9 +108,9 @@ export function OwnPanel({ point, project, onClose, box }: { point: MapPoint; pr
       foot={
         <div className="grid gap-2">
           <button type="button" className="btn of-lime at-act" onClick={project.back}>
-            <ArrowLeft size={15} aria-hidden /> {project.backLabel}
+            {project.backLabel.startsWith('Back') && <ArrowLeft size={15} aria-hidden />} {project.backLabel}
           </button>
-          {project.enter?.id === point.id && (
+          {project.enter?.id === point.id && project.enter.label !== project.backLabel && (
             <button type="button" className="btn at-act" onClick={project.enter.go}>
               {project.enter.label}
             </button>

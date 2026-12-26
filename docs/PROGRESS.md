@@ -514,6 +514,7 @@ USD and an ask's 8 USD (`core/.env`, the prompt's §4).
 | [018](decisions/ADR-018-lesson-body.md) | A lesson keeps its body in the lesson catalogue | accepted, alpha 2.2 E.12a (the owner may reverse it) |
 | [019](decisions/ADR-019-flowsheet-workspace.md) | The project opens on its flowsheet | accepted, the design brief of December 2026 (the owner may reverse it) |
 | [020](decisions/ADR-020-one-continuous-view.md) | One continuous view: utility loops, the influence ladder, and scales | accepted, the owner's holiday brief of December 2026 (the owner may reverse it) |
+| [021](decisions/ADR-021-map-first-screen.md) | The map is the first screen, with a directory of four reference sites | accepted, the owner's brief of 26 December 2026 (the owner may reverse it) |
 
 ## Departures from the execution prompt
 

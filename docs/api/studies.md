@@ -120,7 +120,7 @@ replaces it with the person's own. The state door keeps a reading in its own uni
 scenario's scope alone, and refuses one on any other scope in words. A deposition records
 readings at the bench against a locked runbook's measures alone, with no protocol's steps
 (RunbookDetail, *The readings alone*,
-`/runbooks/depositions/<id>/bench`), once the person has set their name in Settings.
+`/runbooks/depositions/<id>/bench`), once the person has given their name, which the first press asks for.
 
 A reading's ref keeps naming one entry: each deposition, entry, observation and measured evidence
 id is unique across page loads (`timeId`), and the service keeps a deposition the bench's way

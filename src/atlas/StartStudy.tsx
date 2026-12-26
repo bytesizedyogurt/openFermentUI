@@ -1,6 +1,6 @@
 // Starting a study from a place: at a reference site, or at a point a person finds or presses on the map. The form says
 // everything it will make before it makes it. Given a project, it puts that project's study on the map.
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Check, Crosshair, MapPin, Minus, Plus, Search, X } from 'lucide-react';
 import type { AtlasMapHandle, LatLon, MapPoint } from './contract';
@@ -61,7 +61,7 @@ export function StartStudy(props: Props) {
   };
   const shared = { titleId: title, onClose };
   return createPortal(
-    <div className={cx('fixed inset-0 z-[60] flex', chosen ? 'items-center justify-center p-4 bg-ink/30 max-sm:items-end max-sm:p-0' : 'bg-surface-0')} data-testid="start-study-layer">
+    <div className={cx('fixed inset-0 z-[60] flex', chosen ? 'items-center justify-center p-4 bg-black/40 max-sm:items-end max-sm:p-0' : 'bg-surface-0')} data-testid="start-study-layer">
       <div
         ref={box}
         role="dialog"
@@ -290,6 +290,18 @@ function Pick({ picked, onPick, onUse, onClose, project, titleId }: { picked: St
     if (!cam || !r || !press.current) return;
     onPick({ name: '', at: toEarth(underGlass({ x: press.current.x - r.left, y: press.current.y - r.top }, cam, { w: r.width, h: r.height })) });
   };
+  // The words of the chosen point lie over the foot of the map, so the place and the map's own words stand clear of them.
+  const foot = useRef<HTMLElement>(null);
+  const [room, setRoom] = useState({ top: 68, right: EDGE, bottom: 0, left: EDGE });
+  useLayoutEffect(() => {
+    const box = foot.current;
+    if (!box) return;
+    const measure = () => setRoom((r) => (r.bottom === box.offsetHeight + 2 * EDGE ? r : { ...r, bottom: box.offsetHeight + 2 * EDGE }));
+    measure();
+    const eyes = new ResizeObserver(measure);
+    eyes.observe(box);
+    return () => eyes.disconnect();
+  }, []);
   const middle = () => {
     const cam = map.current?.camera();
     if (cam) onPick({ name: '', at: toEarth(cam) });
@@ -316,7 +328,7 @@ function Pick({ picked, onPick, onUse, onClose, project, titleId }: { picked: St
           <AtlasMap
             points={points}
             selected={at ? 'chosen' : (site?.id ?? null)}
-            room={ROOM}
+            room={room}
             handle={map}
             onSelect={(id) => {
               if (id === 'chosen') return;
@@ -326,11 +338,12 @@ function Pick({ picked, onPick, onUse, onClose, project, titleId }: { picked: St
             }}
           />
         </div>
-        <div className="absolute z-[5] top-3 left-3 w-[min(360px,calc(100%-24px))] space-y-2">
-          <div className="of-float flex items-center gap-2 pl-3 pr-1">
+        {!picked && <Crosshair size={22} strokeWidth={1.5} className="absolute z-[4] left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none opacity-70" aria-hidden />}
+        <div className="absolute z-[6] top-3 left-3 w-[min(360px,calc(100%-24px))] space-y-2">
+          <div className="of-float flex items-center gap-2 pl-3 pr-1 focus-within:outline focus-within:outline-2 focus-within:outline-accent">
             <Search size={16} className="shrink-0 text-ink-soft" aria-hidden />
             <input
-              className="flex-1 min-w-0 min-h-[44px] bg-transparent text-[14px] outline-none"
+              className="flex-1 min-w-0 min-h-[44px] bg-transparent text-[14px] !outline-none !shadow-none"
               data-first=""
               type="search"
               value={asked}
@@ -369,7 +382,7 @@ function Pick({ picked, onPick, onUse, onClose, project, titleId }: { picked: St
             <Minus size={16} aria-hidden />
           </button>
         </div>
-        <section className="absolute z-[5] bottom-3 left-3 w-[min(420px,calc(100%-24px))] of-float p-4" aria-live="polite" aria-label="The point chosen" data-testid="place-chosen">
+        <section ref={foot} className="absolute z-[5] bottom-3 left-3 w-[min(420px,calc(100%-24px))] of-float p-4" aria-live="polite" aria-label="The point chosen" data-testid="place-chosen">
           {!picked && (
             <>
               <p className="text-[13.5px] leading-[20px]">No point chosen yet. With the keyboard, move the map and take its middle.</p>
@@ -405,4 +418,4 @@ function Pick({ picked, onPick, onUse, onClose, project, titleId }: { picked: St
   );
 }
 
-const ROOM = { top: 0, right: 0, bottom: 0, left: 0 };
+const EDGE = 12;
