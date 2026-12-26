@@ -22,6 +22,7 @@
  *   trace-first   a panel says its answer first, and the figures of a list stand in one unit with their points in line
  *   first-run     a person with no name and an empty project reaches the plant's sheet, each step named where it is missing
  *   scales        a view names its run, says its sizes first, and leaves room for its words; one press goes one step
+ *   evidence-said a finding beside a drawing names the input its runs tried, their values, and where the open run stands
  *
  *   pnpm build && pnpm check:flowsheet          a service, a database and a data directory of its own, removed after
  *   pnpm check:flowsheet --origin <url>         a service that is already up; it makes a project of its own there
@@ -3360,8 +3361,8 @@ async function scales(c: Case, g: Ground): Promise<void> {
     c.hold(sizes.length > 0 && !sizes.some((s) => /\.\s*$/.test(s) || /\d\.\d{4,} (ft|m)\b|\d{2}\.\d{3,}/.test(s)), 'the sizes', squeeze(sizes.join(' | ')));
     const verdict = v.t('influence').first();
     await verdict.filter({ hasNot: v.page.locator('.animate-spin') }).waitFor();
-    c.hold((await verdict.getAttribute('data-folded')) !== null && !(await v.t('influence-connected').count()), 'whether it mattered', `one line, “${await says(verdict)}”`);
-    await v.t('influence-fold').first().focus();
+    c.hold((await v.t('influence-steps').getAttribute('aria-expanded')) === 'false' && !(await v.t('influence-connected').count()), 'whether it mattered', `its steps are folded, “${short(await says(verdict), 200)}”`);
+    await v.t('influence-steps').first().focus();
     await v.page.keyboard.press('Enter');
     await v.t('influence-connected').waitFor();
     c.hold(['connected', 'used', 'demonstrated'].length === (await v.page.locator('[data-testid^=influence-][data-standing]').count()), 'the steps to it, opened by key', `${await v.page.locator('[data-testid^=influence-][data-standing]').count()} steps, and the keyboard is on ${await focusedOn(v)}`);
@@ -3508,6 +3509,102 @@ async function scales(c: Case, g: Ground): Promise<void> {
     }
   });
   c.tell('each view names its run, says its sizes first and keeps its words clear, one press goes one step, and Return gives the keyboard back to the button that opened the stage');
+}
+
+// ── [evidence-said] ──────────────────────────────────────────────────
+
+/** What the runs behind an answer tried, as the service gives it. */
+interface Tried {
+  verdict: { title: string };
+  tested?: { input: { ref: string; label: string }; moved: string; here: string; why: string | null; runs: { runId: string; recordId: string; setTo: Value; gave: Value }[] } | null;
+}
+
+/**
+ * The stage draws a unit's material and shells beside a finding that two runs gave. The finding is about the input those
+ * runs differ in, and it reads so with its steps folded: the input, the result, both runs with the values their own records
+ * hold, and whether the open run is one of them. A size of a column that its own tray spacing moved reads the same way, and
+ * a file with no runs behind it says why there is no comparison.
+ */
+async function evidenceSaid(c: Case, g: Ground): Promise<void> {
+  const x = g.exchanger;
+  const column = g.columns[0];
+  await g.warm();
+  const [cool, spaced] = [await g.cool(), await g.spaced()];
+  const height = `unit:${column.id}:result.Height`;
+  // One column's spacing by itself at two values, both solved.
+  const alone: Report[] = [];
+  for (const value of [SPACING, SPACING - 50]) {
+    const kept = await makeScenario(g, `${column.id} at ${value}`, [{ key: column.key, value, unit: column.unit }]);
+    alone.push((await api<Report>(g.project, `/api/studies/scenarios/${kept.body.id}/run`, { body: { by: BY } })).body);
+  }
+
+  /** The unit's view of a run, reached from one of its values, and what stands beside the verdict there. */
+  const read = async (look: (size?: { width: number; height: number }) => Promise<View>, run: Run, id: string, ref: string, section?: RegExp) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, run);
+    await find(v, id);
+    await trace(v, ref, section);
+    await v.t('sheet-canvas').focus();
+    await toView(v, 'd');
+    await v.t('influence-steps').first().waitFor();
+    const pane = (await v.page.locator('#sheet-panel').boundingBox())!;
+    const here = v.t('influence-here');
+    const box = (await here.count()) ? await here.first().boundingBox() : null;
+    return {
+      v,
+      folded: (await v.t('influence-steps').first().getAttribute('aria-expanded')) === 'false',
+      title: await says(v.t('influence').getByRole('heading')),
+      said: (await v.t('influence-tested').count()) ? await says(v.t('influence-tested')) : '',
+      here: box ? await says(here) : '',
+      inSight: !!box && box.y >= pane.y && box.y + box.height <= pane.y + pane.height,
+    };
+  };
+  /** The panel against the service's answer, and the answer against the two runs' own records. */
+  const holds = async (what: string, run: Run, of: string, on: string, seen: Awaited<ReturnType<typeof read>>, input: string, where: string) => {
+    const { tested, verdict } = await got<Tried>(g.project, `/api/flowsheets/${run.sff!.recordId}/influence?of=${encodeURIComponent(of)}&on=${encodeURIComponent(on)}`);
+    if (!tested) return void c.hold(false, what, `the service names no input that was tried; it says “${verdict.title}”`);
+    c.hold(tested.input.ref === input && tested.here === where, `${what}, the answer`, `it tried ${tested.input.label}, and this run is “${tested.here}”`);
+    c.hold(seen.folded && seen.title.includes(tested.input.label) && seen.said.includes(tested.input.label), `${what}, the input with the steps folded`, `“${seen.title}”`);
+    for (const r of tested.runs) {
+      const own = (await got<Sheet>(g.project, `/api/flowsheets/${r.recordId}/sheet`)).units.flatMap((u) => [...u.values, ...(u.duty ? [u.duty] : [])]);
+      const [set, gave] = [input, on].map((ref) => numberOf(own.find((y) => y.ref === ref)));
+      const same = Math.abs(numberOf(r.setTo) / set - 1) < 1e-9 && Math.abs(numberOf(r.gave) / gave - 1) < 1e-9;
+      const shown = figuresIn(seen.said);
+      const written = [r.setTo.unit === 'K' ? set - ZERO_C : set, r.gave.unit === 'kJ/hr' ? gave / KJ_HR_IN_A_MW : gave];
+      const both = written.every((n) => shown.some((f) => Math.abs(f - n) <= Math.abs(n) * 1e-3));
+      c.hold(same && both && seen.said.includes(r.runId.slice(0, 6)), `${what}, run ${r.runId.slice(0, 6)}`, `its record holds ${written.map((n) => +n.toFixed(4)).join(' and ')}${both ? ', and the panel writes both' : `; the panel says “${short(seen.said, 160)}”`}`);
+    }
+    c.hold(seen.here.includes(run.id.slice(0, 6)) && /outside/.test(seen.here) === (where === 'outside') && (!tested.why || seen.here.length > 60), `${what}, where the open run stands`, `“${short(seen.here || 'nothing is said', 160)}”`);
+  };
+
+  for (const [what, run, where] of [['the run that set nothing', g.base.run, 'outside'], ['a run of the pair', cool.run, 'pair'], ['a run with other inputs set', spaced.run, 'outside']] as const)
+    await c.scene(what, async (look) => {
+      const seen = await read(look, run, x.id, x.dutyRef);
+      await holds(what, run, `unit:${x.id}`, x.dutyRef, seen, x.inputRef, where);
+      if (where === 'outside') c.hold(seen.inSight, `${what}, as the view opens`, seen.inSight ? 'the line that it is outside stands whole in the panel' : 'the line is out of sight');
+      const stage = await says(seen.v.t('scale-stage'));
+      c.hold(/schematic/i.test(stage) && /no length/i.test(stage), `${what}, the drawing`, /schematic/i.test(stage) ? 'it says that it is a schematic with no length' : 'nothing says that it is a schematic');
+      await c.picture(seen.v, what);
+    });
+  await c.scene('a size of the unit itself', async (look) => {
+    const seen = await read(look, alone[0].run, column.id, height, /^Results/);
+    await holds('a size of the unit itself', alone[0].run, `unit:${column.id}`, height, seen, column.ref, 'pair');
+  });
+  await c.scene('a file with no runs', async (look) => {
+    const [file] = await got<{ id: string }[]>(g.second, '/api/flowsheets');
+    const v = await look(SMALL);
+    await v.page.goto(`${ORIGIN}/#/p/${g.second}/sheet/${file.id}`);
+    await v.t('sheet-canvas').waitFor();
+    await still(v);
+    await find(v, x.id);
+    await trace(v, x.dutyRef);
+    await v.t('sheet-canvas').focus();
+    await toView(v, 'd');
+    await v.t('influence-steps').first().waitFor();
+    const why = (await v.t('influence-untried').count()) ? await says(v.t('influence-untried')) : '';
+    c.hold(/no run/i.test(why) && !(await v.t('influence-tested').count()), 'a file with no runs', why ? `“${short(why, 160)}”` : 'nothing says why no runs are compared');
+  });
+  c.tell(`the answers about ${x.id} and ${column.id} name the input tried, the two runs with the values of their records, and whether the open run is one of them`);
 }
 
 // ── the service of the check's own, and the run ──────────────────────
@@ -3830,6 +3927,7 @@ const CASES: Record<string, (c: Case, g: Ground) => Promise<void>> = {
   'trace-first': traceFirst,
   'first-run': firstRun,
   scales,
+  'evidence-said': evidenceSaid,
 };
 
 function freePort(): Promise<number> {

@@ -1,7 +1,7 @@
 // The side panel while the scale stage is up: what the view on the glass is, what it states and from which source, whether
 // it mattered to the result a person holds, and what the record lacks. The composer under it takes the view as a reference.
 import { useState, type ReactNode } from 'react';
-import { ArrowUpRight, ChevronDown, ChevronRight, ExternalLink, MessageSquareText, Pencil, Plus, Trash2, Undo2 } from 'lucide-react';
+import { ArrowUpRight, ExternalLink, MessageSquareText, Pencil, Plus, Trash2, Undo2 } from 'lucide-react';
 import { useStore } from '@/store';
 import { cx } from '@/components/ui';
 import { kindWords, type ContextRecord } from '@/lib/contexts';
@@ -12,7 +12,7 @@ import { Section } from '../bits';
 import { inUnits, num, prettyUnit, share as percent, showValue, unsaid, words } from '../format';
 import { TITLE } from '../Head';
 import { named, owned, useHeld } from '../held';
-import { Influence, useInfluence, VERDICT } from '../InfluencePanel';
+import { Influence } from '../InfluencePanel';
 import { useSheet } from '../state';
 import { contextOf, crossingOf, stopOf, useScale } from './store';
 import { isGeneral, sizeWords, standingOf } from './words';
@@ -258,32 +258,8 @@ function Across({ of, sheet }: { of: string; sheet: FlowsheetSheet }) {
   return (
     <div className="mt-3 pt-3 border-t border-violet/30" data-testid="crossing-matter">
       <h3 className="text-[13px] leading-[19px] font-semibold mb-1.5">Did it matter to {on.words}?</h3>
-      <Answered of={of} on={on.ref} recordId={sheet.recordId} />
+      <Influence of={of} on={on.ref} recordId={sheet.recordId} dense />
     </div>
-  );
-}
-
-/** The answer in its verdict's one line; the steps that lead to it open under it. */
-function Answered({ of, on, recordId }: { of: string; on: string; recordId: string }) {
-  const { answer } = useInfluence(recordId, of, on);
-  const [open, setOpen] = useState(false);
-  if (!answer) return <Influence of={of} on={on} recordId={recordId} dense />;
-  const v = VERDICT[answer.verdict.standing];
-  const Icon = open ? ChevronDown : ChevronRight;
-  return (
-    <>
-      {open ? (
-        <Influence of={of} on={on} recordId={recordId} dense />
-      ) : (
-        <p className="text-[13.5px] leading-[20px] font-semibold" data-testid="influence" data-standing={answer.verdict.standing} data-folded>
-          <span className={cx('inline-block rounded border px-1.5 mr-1.5 text-[11.5px] leading-[18px]', v.look)}>{v.tag}</span>
-          {answer.verdict.title}
-        </p>
-      )}
-      <button type="button" className="mt-1 min-h-[26px] inline-flex items-center gap-1 text-[12.5px] text-ink-soft hover:text-ink" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="influence-fold">
-        <Icon size={13} aria-hidden /> {open ? 'Fold the steps' : 'How far the record goes'}
-      </button>
-    </>
   );
 }
 
@@ -318,7 +294,7 @@ function Matter({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
   const on = at.ref;
   return (
     <Section title={`Did ${asked(stop, sheet)} matter to ${at.words}?`}>
-      {owed ? <p className="text-[13px] leading-[19px] text-ink-soft">This is on its way to the service. The answer comes once it is kept.</p> : <Answered key={`${stop.ref}/${on}`} of={stop.ref} on={on} recordId={sheet.recordId} />}
+      {owed ? <p className="text-[13px] leading-[19px] text-ink-soft">This is on its way to the service. The answer comes once it is kept.</p> : <Influence key={`${stop.ref}/${on}`} of={stop.ref} on={on} recordId={sheet.recordId} dense />}
       {isGeneral(stop.standing) && <p className="mt-1 text-[12.5px] leading-[18px] text-ink-soft">Reference facts describe the world. They cannot establish what caused a result of this run.</p>}
     </Section>
   );

@@ -5727,7 +5727,8 @@ export interface components {
          * @description GET /api/flowsheets/{id}/influence: whether one thing affected one
          *     value of a run, as far as the record shows. `steps` are always the three
          *     rungs in one order; `lastVerified` is the last step the record
-         *     establishes and `missing` what would settle the next one.
+         *     establishes and `missing` what would settle the next one. `tested` is what
+         *     the comparable runs tried, null when no two can be set side by side.
          */
         Influence: {
             /** Lastverified */
@@ -5738,6 +5739,7 @@ export interface components {
             on: components["schemas"]["InfluenceEnd"];
             /** Steps */
             steps: components["schemas"]["InfluenceStep"][];
+            tested: components["schemas"]["InfluenceTested"] | null;
             verdict: components["schemas"]["InfluenceVerdict"];
         };
         /**
@@ -5817,6 +5819,32 @@ export interface components {
             standing: "yes" | "no" | "unknown";
             /** Words */
             words: string;
+        };
+        /**
+         * InfluenceTested
+         * @description What the runs of the last rung tried: `input`, the one input they differ
+         *     in, whatever was asked about, and `runs`, the pair told in words, each with
+         *     its value of that input and what it gave. `moved` is `yes` when the value
+         *     asked of moved, `no` when it held still and `unknown` when the runs leave
+         *     it open. `here` is where the open run stands: in that `pair`, in `another`
+         *     pair of the same input, or `outside` them all, with `why`.
+         */
+        InfluenceTested: {
+            /**
+             * Here
+             * @enum {string}
+             */
+            here: "pair" | "another" | "outside";
+            input: components["schemas"]["InfluenceEnd"];
+            /**
+             * Moved
+             * @enum {string}
+             */
+            moved: "yes" | "no" | "unknown";
+            /** Runs */
+            runs: components["schemas"]["InfluenceRun"][];
+            /** Why */
+            why: string | null;
         };
         /**
          * InfluenceVerdict

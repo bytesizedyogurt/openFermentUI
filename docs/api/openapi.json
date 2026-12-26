@@ -7416,7 +7416,7 @@
         "type": "object"
       },
       "Influence": {
-        "description": "GET /api/flowsheets/{id}/influence: whether one thing affected one\nvalue of a run, as far as the record shows. `steps` are always the three\nrungs in one order; `lastVerified` is the last step the record\nestablishes and `missing` what would settle the next one.",
+        "description": "GET /api/flowsheets/{id}/influence: whether one thing affected one\nvalue of a run, as far as the record shows. `steps` are always the three\nrungs in one order; `lastVerified` is the last step the record\nestablishes and `missing` what would settle the next one. `tested` is what\nthe comparable runs tried, null when no two can be set side by side.",
         "properties": {
           "lastVerified": {
             "title": "Lastverified",
@@ -7446,6 +7446,16 @@
             "title": "Steps",
             "type": "array"
           },
+          "tested": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InfluenceTested"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "verdict": {
             "$ref": "#/components/schemas/InfluenceVerdict"
           }
@@ -7456,7 +7466,8 @@
           "verdict",
           "steps",
           "lastVerified",
-          "missing"
+          "missing",
+          "tested"
         ],
         "title": "Influence",
         "type": "object"
@@ -7647,6 +7658,59 @@
           "runs"
         ],
         "title": "InfluenceStep",
+        "type": "object"
+      },
+      "InfluenceTested": {
+        "description": "What the runs of the last rung tried: `input`, the one input they differ\nin, whatever was asked about, and `runs`, the pair told in words, each with\nits value of that input and what it gave. `moved` is `yes` when the value\nasked of moved, `no` when it held still and `unknown` when the runs leave\nit open. `here` is where the open run stands: in that `pair`, in `another`\npair of the same input, or `outside` them all, with `why`.",
+        "properties": {
+          "here": {
+            "enum": [
+              "pair",
+              "another",
+              "outside"
+            ],
+            "title": "Here",
+            "type": "string"
+          },
+          "input": {
+            "$ref": "#/components/schemas/InfluenceEnd"
+          },
+          "moved": {
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ],
+            "title": "Moved",
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/InfluenceRun"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          }
+        },
+        "required": [
+          "input",
+          "moved",
+          "runs",
+          "here",
+          "why"
+        ],
+        "title": "InfluenceTested",
         "type": "object"
       },
       "InfluenceVerdict": {

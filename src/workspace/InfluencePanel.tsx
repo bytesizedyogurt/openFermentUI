@@ -5,11 +5,11 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { ArrowRight, ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
 import { cx } from '@/components/ui';
-import { getInfluence, type Influence as Answer, type InfluenceRun, type InfluenceStanding, type InfluenceStep } from '@/lib/influence';
+import { getInfluence, type Influence as Answer, type InfluenceRun, type InfluenceStanding, type InfluenceStep, type InfluenceTested } from '@/lib/influence';
 import { parseRef, targetOf, unitRef, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
 import { valueAt } from './bits';
 import { differenceOf } from './compare';
-import { inUnits, sentences, showChange, showValue, unsaid, words } from './format';
+import { inUnits, paired, sentences, showChange, showValue, unsaid, words, type Units } from './format';
 import { owned } from './held';
 import { titleOfId } from './runNames';
 import { exists, useSheet } from './state';
@@ -101,7 +101,7 @@ function Mark({ kind, standing }: { kind: InfluenceStep['kind']; standing: Influ
   );
 }
 
-export const VERDICT: Record<InfluenceStanding, { tag: string; look: string }> = {
+const VERDICT: Record<InfluenceStanding, { tag: string; look: string }> = {
   demonstrated: { tag: 'Demonstrated', look: 'bg-violet text-surface-1 border-violet' },
   used: { tag: 'Used', look: 'bg-violet-wash text-violet border-violet' },
   connected: { tag: 'Connected', look: 'bg-surface-1 text-ink border-ink/60' },
@@ -130,6 +130,94 @@ export function Influence({ of, on, recordId, dense }: { of: string; on: string;
   return <Shown a={answer} recordId={recordId} dense={!!dense} />;
 }
 
+/** How far a run's value stands from the one it is set against, in the words of a comparison. */
+function movedBy(r: InfluenceRun, from: InfluenceRun | undefined, by: number, on: Answer['on'], units: Units): string {
+  const as = (q: InfluenceRun['gave']) => ({ ref: on.ref, label: on.label, note: '', ...q }) as SheetValue;
+  const d = from ? differenceOf({ a: as(from.gave), b: as(r.gave) }, units) : null;
+  return d?.kind === 'moved' ? d.by : words(showChange(by, r.gave.unit, units));
+}
+
+const HERE: Record<InfluenceTested['here'], string> = {
+  pair: 'is one of the two',
+  another: 'is in another pair that tried the same input',
+  outside: 'is outside this comparison',
+};
+
+/** What was tried, on what, and by which two runs. It stands beside the verdict, so a finding about one input of a unit
+ *  reads as that input while its steps are folded, whatever drawing it stands under. */
+function Tested({ a, recordId }: { a: Answer; recordId: string }) {
+  const units = useSheet((s) => s.units);
+  const sheet = useSheet((s) => (s.sheet?.recordId === recordId ? s.sheet : null));
+  const t = a.tested;
+  if (!t) return null;
+  const [from, to] = t.runs;
+  const on = sheet ? owned(sheet, a.on.ref) : a.on.label;
+  const say = (of: (r: InfluenceRun) => InfluenceRun['gave'], ref: string) => paired(showValue({ ...of(from), ref }, units), showValue({ ...of(to), ref }, units)).map(words);
+  const change = t.moved === 'no' ? 'It held still.' : t.moved === 'unknown' ? 'The effect is open.' : typeof to.change?.value === 'number' ? `Difference: ${movedBy(to, from, to.change.value, a.on, units)}.` : null;
+  const told = new Set(t.runs.map((r) => r.runId));
+  const more = [...new Set((a.steps.find((s) => s.kind === 'demonstrated')?.runs ?? []).map((r) => r.runId))].filter((id) => !told.has(id));
+  const rows = [
+    { what: 'Input tried', name: t.input.label, is: say((r) => r.setTo, t.input.ref) },
+    { what: 'Result read', name: on, is: say((r) => r.gave, a.on.ref) },
+  ];
+  // A finding that leaves the open run out says so before it gives the figures of the others.
+  const out = t.here === 'outside';
+  const place = (
+    <p className={cx('border-line px-2 py-1.5', out ? 'border-b bg-ink/[0.06]' : 'border-t text-ink-soft')} data-testid="influence-here">
+      <span className={cx(out && 'font-semibold')}>
+        The run on this sheet{sheet?.runId ? <>, <span className="font-num">{sheet.runId.slice(0, 6)}</span>,</> : null} {HERE[t.here]}.
+      </span>
+      {t.why && <> {inUnits(t.why, units)}</>}
+    </p>
+  );
+  return (
+    <div className="mt-2 rounded-md border border-line text-[12.5px] leading-[18px]" data-testid="influence-tested" data-input={t.input.ref} data-here={t.here}>
+      {out && place}
+      <table className="w-full table-fixed text-left">
+        <caption className="sr-only">The two runs behind this answer</caption>
+        <thead>
+          <tr className="align-top border-b border-line">
+            {t.runs.map((r) => (
+              <th key={r.runId} scope="col" className="px-2 py-1.5 font-normal" title={titleOfId(r.runId) ?? r.title}>
+                <span className="block font-semibold">
+                  Run <span className="font-num">{r.runId.slice(0, 6)}</span>
+                </span>
+                <span className="block break-words text-ink-soft">{r.recordId === recordId ? 'the run on this sheet' : (titleOfId(r.runId) ?? r.title)}</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        {rows.map((row) => (
+          <tbody key={row.what}>
+            <tr>
+              <th scope="rowgroup" colSpan={2} className="px-2 pt-1.5 font-normal break-words">
+                <span className="text-ink-soft">{row.what}:</span> {row.name}
+              </th>
+            </tr>
+            <tr>
+              {t.runs.map((r, i) => (
+                <td key={r.runId} className="px-2 pb-1 font-num font-semibold break-words">
+                  {row.is[i]}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        ))}
+      </table>
+      <p className="px-2 pb-1.5">
+        {change}
+        {more.length > 0 && (
+          <span className="text-ink-soft">
+            {' '}
+            Also compared: <span className="font-num">{more.map((id) => id.slice(0, 6)).join(', ')}</span>.
+          </span>
+        )}
+      </p>
+      {!out && place}
+    </div>
+  );
+}
+
 /** The pairs whose steps stand open, so an answer read again keeps the way a person left it. */
 const opened = new Set<string>();
 
@@ -146,6 +234,8 @@ function Shown({ a, recordId, dense }: { a: Answer; recordId: string; dense: boo
   const units = useSheet((s) => s.units);
   // The verdict says again what its rungs say; each sentence is read once, on its own rung.
   const said = unsaid(a.verdict.words, ...a.steps.map((s) => s.words));
+  // Where no two runs can be set side by side, the folded answer says why there is no comparison to show.
+  const untried = !open && !a.tested && a.verdict.standing !== 'excluded' ? sentences(a.steps.find((s) => s.kind === 'demonstrated')?.words ?? '')[0] : '';
   // The last step stands on one of the rungs above, which has said it already.
   const last = a.steps.find((s) => !unsaid(sentences(a.lastVerified)[0], s.words));
   return (
@@ -153,6 +243,8 @@ function Shown({ a, recordId, dense }: { a: Answer; recordId: string; dense: boo
       <span className={cx('inline-block rounded border px-1.5 text-[11.5px] leading-[18px] font-semibold', v.look)}>{v.tag}</span>
       <h3 className={cx('font-semibold text-balance mt-1.5', dense ? 'text-[14.5px] leading-[20px]' : 'text-[16px] leading-[22px]')}>{a.verdict.title}</h3>
       {said && <p className="mt-1 text-[13px] leading-[19px]">{inUnits(said, units)}</p>}
+      <Tested a={a} recordId={recordId} />
+      {untried && <p className="mt-1.5 text-[12.5px] leading-[18px]" data-testid="influence-untried">{inUnits(untried, units)}</p>}
       <button type="button" className="mt-2 w-full min-h-[32px] flex items-center gap-1.5 text-left text-[12.5px] leading-[18px] text-ink-soft hover:text-ink" aria-expanded={open} aria-controls={steps} onClick={turn} data-testid="influence-steps">
         {open ? <ChevronDown size={14} className="shrink-0" aria-hidden /> : <ChevronRight size={14} className="shrink-0" aria-hidden />}
         <span>
@@ -223,12 +315,6 @@ function Runs({ list, held, recordId, on }: { list: InfluenceRun[]; held: boolea
   const units = useSheet((s) => s.units);
   const startCompare = useSheet((s) => s.startCompare);
   const [all, setAll] = useState(false);
-  /** How far a run's value stands from the one it is set against, in the words of a comparison. */
-  const moved = (r: InfluenceRun, from: InfluenceRun | undefined, by: number) => {
-    const as = (q: InfluenceRun['gave']) => ({ ref: on.ref, label: on.label, note: '', ...q }) as SheetValue;
-    const d = from ? differenceOf({ a: as(from.gave), b: as(r.gave) }, units) : null;
-    return d?.kind === 'moved' ? d.by : words(showChange(by, r.gave.unit, units));
-  };
   const say = (q: InfluenceRun['setTo'], ref?: string) => words(showValue({ ...q, ref }, units));
   return (
     <div className="mt-1.5 rounded-md border border-line divide-y divide-line">
@@ -248,7 +334,7 @@ function Runs({ list, held, recordId, on }: { list: InfluenceRun[]; held: boolea
               </span>
               {r.against && r.change && typeof r.change.value === 'number' && (
                 <span className="text-right whitespace-nowrap">
-                  <span className={cx('block font-num font-semibold', held ? 'text-ink-soft' : 'text-violet')}>{held ? 'held still' : moved(r, from, r.change.value)}</span>
+                  <span className={cx('block font-num font-semibold', held ? 'text-ink-soft' : 'text-violet')}>{held ? 'held still' : movedBy(r, from, r.change.value, on, units)}</span>
                   <span className="block text-ink-soft">
                     from <span className="font-num">{r.against.slice(0, 6)}</span>
                   </span>

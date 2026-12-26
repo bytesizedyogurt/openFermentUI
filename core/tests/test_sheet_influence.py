@@ -366,6 +366,50 @@ def test_a_run_solved_again_with_the_same_inputs_stands_for_the_one_read_as_buil
     assert "This run set nothing" in mine and f"Run {again.id[:6]} holds the same inputs and was solved again" in mine
 
 
+def test_the_pair_that_answers_for_a_unit_names_the_input_it_tried_and_where_the_open_run_stands(worker):
+    built, as_built = made()
+    first, one = made(E2_T=302.0)
+    second, two = made(E2_T=304.0)
+    third, three = made(E2_T=309.0)
+    _, elsewhere = made(E2_T=306.0, price=0.07)
+    for rid in (one, two):
+        got = ask(rid, "unit:E2")
+        tried = got.tested
+        assert (tried.input.ref, tried.moved, tried.here, tried.why) == ("unit:E2:input.T", "yes", "pair", None)
+        assert got.verdict.title == f"Yes: E2's heat duty moved with {tried.input.label}"
+        # the pair holds the values the two runs read and gave, and the same rows stand under the last rung
+        assert {(r.runId, r.setTo.value, r.gave.value) for r in tried.runs} == {(first.id, 302.0, value_of(one, DUTY)), (second.id, 304.0, value_of(two, DUTY))}
+        assert tried.runs[1].against == tried.runs[0].runId and all(r in got.steps[2].runs for r in tried.runs)
+    assert ask(three, "unit:E2").tested.here == "pair" and third.id in {r.runId for r in ask(three, "unit:E2").tested.runs}
+    # a run that set nothing, and one with another input changed as well, are outside, and it says why
+    left = ask(as_built, "unit:E2").tested
+    assert left.here == "outside" and "set nothing" in left.why and built.id not in {r.runId for r in left.runs}
+    apart = ask(elsewhere, "unit:E2").tested
+    assert apart.here == "outside" and "as well" in apart.why
+    # asked of the input itself, the title says "it"
+    assert ask(one, "unit:E2:input.T").verdict.title == "Yes: E2's heat duty moved with it"
+
+
+def test_a_temperature_a_unit_holds_at_its_outlet_is_named_by_it(worker, monkeypatch):
+    from openferment_core.engine import sheet_influence
+
+    _, one = made(E2_T=302.0)
+    made(E2_T=304.0)
+    assert ask(one, "unit:E2").tested.input.label == "E2's outlet temperature"
+    monkeypatch.setattr(sheet_influence, "_outlet_held", lambda read, u: [])
+    assert ask(one, "unit:E2").tested.input.label == "E2's temperature"
+
+
+def test_a_thing_no_two_runs_try_has_no_test_to_show(worker):
+    _, one = made(E2_T=302.0)
+    got = ask(one, "unit:E2")
+    assert got.tested is None and "No two runs of this project differ in E2's temperature alone" in got.steps[2].words
+    # a pair that left the value where it was says so of the one input tried
+    made(E2_T=302.0, price=0.09)
+    still = ask(one, f"run-input:{CANE}").tested
+    assert still.moved == "no" and still.input.label.endswith("price") and still.input.ref.endswith(CANE.rpartition(".")[2])
+
+
 def handed_on(given: dict) -> dict:
     """The plant with K2's cooling water in the tower's total, and K3 giving the chilled water as much less heat as E2 gives
     the cooling water more, so the total on W1 stays where it is."""
@@ -383,9 +427,9 @@ def test_a_total_that_held_while_its_parts_moved_says_which_parts_and_asks_for_n
     monkeypatch.setitem(globals(), "plant_for", handed_on)
     _, one = made(E2_T=302.0)
     made(E2_T=304.0)
-    for of in ("unit:E2:input.T", "unit:E2"):
+    for of, moved_by in (("unit:E2:input.T", "It"), ("unit:E2", "E2's outlet temperature")):
         got = ask(one, of, "loop:cooling_water:load")
-        assert got.verdict.standing == "used" and got.verdict.title == "It moved the parts of the cooling water loop's load, and the total held", of
+        assert got.verdict.standing == "used" and got.verdict.title == f"{moved_by} moved the parts of the cooling water loop's load, and the total held", of
         assert got.steps[2].standing == ("no" if of != "unit:E2" else got.steps[2].standing) and got.missing is None
         assert "E2 gives" in got.lastVerified and "less and K2" in got.lastVerified and "K2 passes on the heat of the chilled water, where K3 gives" in got.lastVerified
     # the same two runs still show the duty itself move
@@ -637,7 +681,7 @@ def test_the_route_answers_and_refuses_in_words(worker, client):  # noqa: F811
     _, rid = made()
     path = f"/api/flowsheets/{rid}/influence"
     got = client.get(path, params={"of": "unit:E2:input.T", "on": DUTY})
-    assert got.status_code == 200 and set(got.json()) == {"of", "on", "verdict", "steps", "lastVerified", "missing"}
+    assert got.status_code == 200 and set(got.json()) == {"of", "on", "verdict", "steps", "lastVerified", "missing", "tested"}
     for of in ("", "x", "unit:NONE", "context:none", "context:", "reference:none", "component:", "run-input:none", "run-input:", "context:\x00", "unit:E2\x00", "component:\x00"):
         bad = client.get(path, params={"of": of, "on": DUTY})
         assert bad.status_code == 422 and bad.json()["detail"], of

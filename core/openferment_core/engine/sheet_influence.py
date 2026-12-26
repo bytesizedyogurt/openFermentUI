@@ -53,13 +53,13 @@ from ..basis import SET_ORIGINS, is_set
 from ..db import models as t
 from ..db import rows
 from ..models import (Influence, InfluenceEnd, InfluenceQuantity, InfluenceRun, InfluenceStanding, InfluenceStep,
-                      InfluenceVerdict, ProbeLoop)
+                      InfluenceTested, InfluenceVerdict, ProbeLoop)
 from ..params import limits_check
 from . import library
 from .sheet import FIELDS, Read, RefRefused, Resolved, find, number, read as read_record, same_unit
 from .sheet_loops import KJ_PER_HR_IN_MW, PIPES, common_loop, degrees, handed_words, heat, loops_reached, role_of
 from .sheet_probe import _Graph, _listed, _path
-from .sheet_trace import (BALANCE, CLOSES, _param_origin, _param_ref, _property_basis, _who, draft, duty_of, follows, hands_on, rests_on,
+from .sheet_trace import (BALANCE, CLOSES, _outlet_held, _param_origin, _param_ref, _property_basis, _who, draft, duty_of, follows, hands_on, rests_on,
                           said, share)
 
 # A value moved when it changed by more than MOVED, the size the workspace marks a
@@ -831,6 +831,8 @@ class Shown:
     traded: bool = False
     # the one run of a pair that was solved again, where the other was read as the package built the plant
     alone: InfluenceRun | None = None
+    # the input the pairs differ in, the pair told in words, and where this run stands
+    tested: InfluenceTested | None = None
 
 
 @dataclass
@@ -932,6 +934,31 @@ def _row(read: Read, key: str, r: Sibling, gave: tuple[Any, str]) -> InfluenceRu
     plain = f"{read.run.plant}{f', {read.run.configuration}' if read.run and read.run.configuration else ''}"  # type: ignore[union-attr]
     return InfluenceRun(runId=r.id, recordId=r.record, title=r.title or (f"{plain}, as the package sets it" if r.as_built else f"{plain}, run {r.id[:6]}"),
                         setTo=InfluenceQuantity(value=value, unit=unit), gave=InfluenceQuantity(value=gave[0], unit=gave[1]))
+
+
+def _tested_named(read: Read, key: str) -> str:
+    """An input by itself, away from the sheet that shows where it stands: a temperature held at the outlet says so."""
+    ref = _param_ref(read, key)
+    unit = read.units.get(ref.split(":")[1]) if ref and ref.startswith("unit:") else None
+    if unit is not None and any(op.ref == ref for op in _outlet_held(read, unit)):
+        return f"{unit.id}'s outlet temperature"
+    return _param_named(read, key)
+
+
+def _why_outside(read: Read, key: str, pair: Pairs, runs: list[Sibling], mine: str) -> str | None:
+    """Why the open run is in no pair of the input."""
+    own = next((r for r in runs if r.id == mine), None)
+    if own is None:
+        return None
+    if own.impossible is not None:
+        return own.impossible
+    if own.as_built:
+        again = f" Run {pair.instead.id[:6]} holds the same inputs and was solved again." if pair.instead is not None else ""
+        return f"It set nothing, so it was read as the package built the plant, and solving again can move a value by itself.{again}"
+    unlike = [k for k in read.params if k != key and _mark(_held_at(read, own, k)[0]) != _mark(_held_at(read, pair.anchor, k)[0])]
+    if unlike:
+        return f"It differs from them in {_listed([_param_named(read, k) for k in unlike])} as well."
+    return "It was solved with other versions or settings." if own.rest != pair.anchor.rest else None
 
 
 def _left_out(read: Read, runs: list[Sibling], keys: list[str], mine: str) -> str:
@@ -1101,7 +1128,11 @@ def _shown(read: Read, got: Together, at: Resolved, on: str, mine: str, apart_wo
         words += f" In the {'pair' if len(here_too) == 1 else f'{len(here_too)} pairs'} set beside this run, {on} held still, so the effect at this run's own settings is open."
     step = InfluenceStep(kind="demonstrated", standing=standing, words=f"{words.strip()}{apart_words}", runs=_listing(groups, beside),  # type: ignore[arg-type]
                          refs=[x for x in (_param_ref(read, key), at.ref) if x])
-    return Shown(step, key, _up(fact) + "." if standing != "unknown" else None, own, open=split or bool(small) and not shows and not traded, traded=bool(traded),
+    inside = [{p.anchor.id, b.run.id} for p, _, b, _ in every]
+    here = "pair" if mine in {pair.anchor.id, beside.run.id} else "another" if any(mine in x for x in inside) else "outside"
+    tested = InfluenceTested(input=InfluenceEnd(ref=_param_ref(read, key) or f"run-input:{key}", label=_tested_named(read, key)), moved=standing, runs=[a, b],  # type: ignore[arg-type]
+                             here=here, why=_why_outside(read, key, pair, runs, mine) if here == "outside" else None)  # type: ignore[arg-type]
+    return Shown(step, key, _up(fact) + "." if standing != "unknown" else None, own, tested=tested, open=split or bool(small) and not shows and not traded, traded=bool(traded),
                  alone=(b if pair.anchor.as_built else a) if beside.mixed else None)
 
 
@@ -1206,16 +1237,18 @@ def _missing(read: Read, asked: Asked, on: str, tie: Tie, shown: Shown, built: b
     return f"A relation in the record that carries {asked.said} to {on}, or a run that changes it alone."
 
 
-def _verdict(steps: list[InfluenceStep], pairs: Shown, tie: Tie, on: str) -> InfluenceVerdict:
+def _verdict(steps: list[InfluenceStep], pairs: Shown, tie: Tie, on: str, whole: bool) -> InfluenceVerdict:
     linked, used, shown = steps
+    # Asked of a whole unit or stream, the runs answer for the one input of it they changed.
+    it = pairs.tested.input.label if whole and pairs.tested is not None else "it"
     standing: InfluenceStanding
     if tie.itself:
         standing, title, words = "used" if used.standing == "yes" else "connected", "This is the value itself", used.words
     elif pairs.traded:
         standing = "used" if used.standing == "yes" else "connected" if linked.standing == "yes" else "unknown"
-        title, words = f"It moved the parts of {on}, and the total held", shown.words
+        title, words = f"{_up(it) if it != 'it' else 'It'} moved the parts of {on}, and the total held", shown.words
     elif shown.standing == "yes":
-        standing, title, words = "demonstrated", f"Yes: {on} moved with it", shown.words
+        standing, title, words = "demonstrated", f"Yes: {on} moved with {it}", shown.words
     elif shown.standing == "no" and used.standing != "yes" and pairs.settled:
         standing, title, words = "excluded", f"No: {on} held still over the values tried", shown.words
     elif used.standing == "no":
@@ -1275,11 +1308,14 @@ def influenced(record_id: str, of: str, on: str, *, project_id: str) -> Influenc
         # The runs that show it left the value to the model, and this one was given it.
         shown.step.standing, shown.fact = "unknown", None
         shown.step.words += f" This run was given {said_on}, so what those runs show does not reach it."
+        if shown.tested is not None:
+            shown.tested.moved, shown.tested.here, shown.tested.why = "unknown", "outside", f"It was given {said_on}."
     built = next((r.as_built for r in every_run if held.run is not None and r.id == held.run.id), False)
     steps = [linked, used, shown.step]
-    verdict = _verdict(steps, shown, tie, said_on)
+    verdict = _verdict(steps, shown, tie, said_on, asked.whole)
     return Influence(of=asked.end, on=value, verdict=verdict, steps=steps, lastVerified=_last(steps, shown, said_on, at),
-                     missing=None if verdict.standing in ("demonstrated", "excluded") or shown.traded else _missing(held, asked, said_on, tie, shown, built, runs))
+                     missing=None if verdict.standing in ("demonstrated", "excluded") or shown.traded else _missing(held, asked, said_on, tie, shown, built, runs),
+                     tested=shown.tested)
 
 
 def _absent(read: Read, asked: Asked, on: str, value: InfluenceEnd) -> Influence:

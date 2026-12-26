@@ -272,6 +272,13 @@ for the last, the runs:
 | `used` | the model read it for this value: an input of the run, set or left at the package's value, or a value of the file, that the trace reaches. A fixed input counts. For a chemical, a stream the trace names carries it, and the words name the property package |
 | `demonstrated` | two runs of this project, both solved again, differ in it alone and the value moved |
 
+`tested` is what those runs tried, as fields: `input`, the one input they differ in, with its ref and its
+name; `moved`, whether the value asked of moved, held still (`no`) or is left open (`unknown`); `runs`,
+the pair told in words, each with its value of the input and what it gave; and `here`, whether the open
+run is one of that `pair`, stands in `another` pair of the same input, or is `outside` them all, with
+`why`. A question about a whole unit is answered by the input of it the runs changed, and the verdict's
+title names that input. `tested` is null where no two runs can be set side by side.
+
 What stands upstream went into the solution of the whole plant, so it is `connected` and `used` stays
 `unknown` until the trace reaches it. A relation that only balances a flow against its neighbours says
 nothing of which was set first, and leaves `used` `unknown` too, as does a second way the trace holds a
