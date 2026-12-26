@@ -2795,10 +2795,14 @@ async function draft(c: Case, g: Ground): Promise<void> {
     await openRun(v, g.project, g.base.run);
     await v.t('rail-pins').click();
     const save = v.t('pins-drawer').getByRole('button', { name: 'Save this view' });
+    // The drawer makes the drawing move over, and a view is of where it has come to.
+    await save.waitFor();
+    await still(v);
     const views = async () => (await got<{ pins: { kind: string }[] }>(g.project, '/api/state')).pins.filter((p) => p.kind === 'view').length;
+    const before = await views();
     await save.click();
     await v.page.getByText(/^(View saved|This view is saved already)/).first().waitFor();
-    await until(async () => (await views()) > 0, 5000);
+    if (await v.page.getByText(/^View saved/).count()) await until(async () => (await views()) > before, 5000);
     const once = await views();
     await save.click();
     const said = await until(async () => (await v.page.getByText(/^This view is saved already/).count()) > 0, 3000);
