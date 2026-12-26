@@ -175,11 +175,16 @@ export function StreamCut(p: Schematic) {
           part={part}
           box={{ x: x + 1.1, y: y + 1.1, w: Math.max(0.6, tw - 2.2), h: Math.max(0.6, th - 2.2) }}
           zoom={p.zoom}
+          seen={p.seen}
           basis={moles ? 'of the moles' : 'by mass'}
           many={`url(#${id}many)`}
           letter={letters.get(part.component) ?? null}
           lit={over === part.component}
-          light={(on) => setOver((o) => (on ? part.component : o === part.component ? null : o))}
+          light={(on) => {
+            setOver((o) => (on ? part.component : o === part.component ? null : o));
+            // It stays the one in hand as the pointer goes on to the notice that names it.
+            if (on) useScale.setState({ facing: part.ref && !part.gathered ? { name: part.component, enter: () => enter(part) } : null });
+          }}
           enter={part.gathered ? (small.length > level ? () => setStepped(level + 1) : null) : part.ref ? () => enter(part) : null}
         />
       ))}
@@ -255,12 +260,15 @@ function nameLines(left: Part[], w: number): NameUnder[][] {
 }
 
 /** One constituent's area. Its letters keep their size on the glass while the area grows, so magnifying finds room for more. */
-function Cell({ part, box, zoom, basis, many, letter, lit, light, enter }: { part: Part; box: { x: number; y: number; w: number; h: number }; zoom: number; basis: string; many: string; /** What names it under the pipe. */ letter: string | null; lit: boolean; light: (on: boolean) => void; enter: (() => void) | null }) {
+function Cell({ part, box, zoom, seen, basis, many, letter, lit, light, enter }: { part: Part; box: { x: number; y: number; w: number; h: number }; zoom: number; seen: Schematic['seen']; basis: string; many: string; /** What names it under the pipe. */ letter: string | null; lit: boolean; light: (on: boolean) => void; enter: (() => void) | null }) {
   const z = Math.max(1, zoom);
   const { x, y, w, h } = box;
-  const { name, share, pad, small, size, nameW, shareW, room, both, row, alone } = fitOf(part, w, h, z);
+  // Its words stand in the part of the area on the glass, so an area that fills the glass still says what it is.
+  const [vx, vy] = z > 1 ? [Math.max(x, seen.x), Math.max(y, seen.y)] : [x, y];
+  const [vw, vh] = z > 1 ? [Math.min(x + w, seen.x + seen.w) - vx, Math.min(y + h, seen.y + seen.h) - vy] : [w, h];
+  const { name, share, pad, small, size, nameW, shareW, room, both, row, alone } = fitOf(part, vw, vh, z);
   // In a low area the line stands in the middle of its height.
-  const top = Math.min(pad, Math.max(0, (h - size * 1.15) / 2));
+  const top = Math.min(pad, Math.max(0, (vh - size * 1.15) / 2));
   const said = part.gathered ? `${part.gathered} constituents, ${share} ${basis} together` : `${name}, ${share} ${basis}`;
   return (
     <g {...(enter ? button(enter) : {})} aria-label={enter ? `${said}. ${part.gathered ? 'Open them.' : 'Look into it.'}` : said} data-testid="stream-part" data-gathered={part.gathered || undefined} onPointerEnter={() => light(true)} onPointerLeave={() => light(false)} onFocus={() => light(true)} onBlur={() => light(false)} data-part={name}>
@@ -276,14 +284,14 @@ function Cell({ part, box, zoom, basis, many, letter, lit, light, enter }: { par
       )}
       {(both || row || (alone && !letter)) && (
         <g pointerEvents="none" fill={INK}>
-          {part.gathered > 0 && <rect x={x + pad - 4 / z} y={y + top - 3 / z} width={(both ? Math.max(nameW, shareW) : row ? room : nameW) + 8 / z} height={(both ? size + small * 1.9 : size * 1.4)} rx={3 / z} fill={GROUND} />}
-          <text x={x + pad} y={y + top + size * 0.86} fontSize={size} fontWeight={600}>{name}</text>
-          {both && <text x={x + pad} y={y + top + size + small * 1.25} fontSize={small} style={mono}>{share}</text>}
-          {row && <text x={x + w - pad} y={y + top + size * 0.86} textAnchor="end" fontSize={small} style={mono}>{share}</text>}
+          {part.gathered > 0 && <rect x={vx + pad - 4 / z} y={vy + top - 3 / z} width={(both ? Math.max(nameW, shareW) : row ? room : nameW) + 8 / z} height={(both ? size + small * 1.9 : size * 1.4)} rx={3 / z} fill={GROUND} />}
+          <text x={vx + pad} y={vy + top + size * 0.86} fontSize={size} fontWeight={600}>{name}</text>
+          {both && <text x={vx + pad} y={vy + top + size + small * 1.25} fontSize={small} style={mono}>{share}</text>}
+          {row && <text x={vx + vw - pad} y={vy + top + size * 0.86} textAnchor="end" fontSize={small} style={mono}>{share}</text>}
         </g>
       )}
-      {part.structured && !letter && w > 58 / z && h > 58 / z && (
-        <g transform={`translate(${x + w - pad - 14 / z} ${y + h - pad - 6 / z}) scale(${1 / z})`} pointerEvents="none">
+      {part.structured && !letter && vw > 58 / z && vh > 58 / z && (
+        <g transform={`translate(${vx + vw - pad - 14 / z} ${vy + vh - pad - 6 / z}) scale(${1 / z})`} pointerEvents="none">
           <Bonds x={0} y={0} />
         </g>
       )}

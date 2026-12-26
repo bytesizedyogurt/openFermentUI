@@ -46,6 +46,8 @@ export interface Schematic {
   /** The clear glass, in pixels: the view's own page at zoom 1. */
   size: { w: number; h: number };
   zoom: number;
+  /** The part of that page on the glass now, in the page's own pixels. */
+  seen: { x: number; y: number; w: number; h: number };
   picked: string | null;
   pick: (key: string | null) => void;
   go: (stopId: string) => void;

@@ -3701,6 +3701,33 @@ async function zoom(c: Case, g: Ground): Promise<void> {
     for (let i = 0; i < 2; i++) shell.push(steps((await v.page.evaluate(playWheel, [middle, swipe(-60), 300] as [typeof mid, Pushed[], number])).frames));
     c.hold(shell.every((s) => s.length <= 2) && shell.flat().includes('internals'), `inward over the shell of ${column.id}`, shell.map((s) => s.join(' to ')).join('; '));
   });
+  await c.scene('inside a stream', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    await find(v, g.exchanger.id);
+    await v.page.keyboard.press('Control+k');
+    await v.page.keyboard.type(g.exchanger.outlet);
+    await v.page.getByRole('option').first().click();
+    await v.t('look-closer').click();
+    await v.t('stream-cut').waitFor();
+    const parts = v.t('stream-part');
+    const large = parts.first();
+    const name = (await large.getAttribute('data-part'))!;
+    const b = (await large.boundingBox())!;
+    const over = { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2) };
+    await v.page.mouse.move(over.x, over.y);
+    for (let i = 0; i < 3; i++) await v.page.evaluate(playWheel, [over, swipe(-60), 250] as [typeof over, Pushed[], number]);
+    const glass = (await v.t('scale-glass').boundingBox())!;
+    const word = await large.locator('text').first().boundingBox();
+    const inSight = !!word && word.x >= glass.x && word.y >= glass.y && word.x + word.width <= glass.x + glass.width && word.y + word.height <= glass.y + glass.height;
+    c.hold(inSight, `inward over ${name} in ${g.exchanger.outlet}`, inSight ? 'its name and share stay on the glass that it fills' : 'nothing on the glass says what fills it');
+    const into = v.t('scale-facing');
+    const said = (await into.count()) ? await says(into) : '';
+    if (said) await into.click();
+    await v.page.waitForTimeout(700);
+    const at = await v.t('scale-stage').getAttribute('data-stop');
+    c.hold(said.includes(name) && at === 'constituent', 'the way on from there', said ? `“${said}” opens ${at}` : 'no way on is offered');
+  });
   c.tell('the point under a hand stays within two pixels, ten times in and out come back, and one swipe crosses one view');
 }
 

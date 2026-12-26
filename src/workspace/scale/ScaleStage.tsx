@@ -485,7 +485,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
                     createElement<Metric>(spec.metric!, props)
                   ) : spec.schematic ? (
                     <g transform={`translate(${middle.x + shown.flat.x} ${middle.y + shown.flat.y}) scale(${shown.flat.zoom}) translate(${-clear.w / 2} ${-clear.h / 2})`}>
-                      {createElement<Schematic>(spec.schematic, { stop: shown.stop, ladder, size: { w: clear.w, h: clear.h }, zoom: shown.flat.zoom, picked: s.picked, pick: s.pick, go: s.to })}
+                      {createElement<Schematic>(spec.schematic, { stop: shown.stop, ladder, size: { w: clear.w, h: clear.h }, zoom: shown.flat.zoom, seen: { x: clear.w / 2 - (clear.w / 2 + shown.flat.x) / shown.flat.zoom, y: clear.h / 2 - (clear.h / 2 + shown.flat.y) / shown.flat.zoom, w: clear.w / shown.flat.zoom, h: clear.h / shown.flat.zoom }, picked: s.picked, pick: s.pick, go: s.to })}
                     </g>
                   ) : (
                     <text x={middle.x} y={middle.y} textAnchor="middle" fontSize={14} fill="rgb(var(--ink-soft))">
@@ -505,7 +505,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
                 </button>
               </div>
             )}
-            {end && !gap && !crowded && <EndHere end={end} stop={stop} at={{ x: middle.x, y: clear.y + clear.h }} go={end.way > 0 ? s.closer : s.wider} />}
+            {end && !gap && !crowded && <EndHere end={end} stop={stop} facing={s.facing} at={{ x: middle.x, y: clear.y + clear.h }} go={end.way > 0 ? s.closer : s.wider} />}
             {gap && !crowded && (
               <div className="absolute z-[2] of-float px-3.5 py-3 text-[13px] leading-[18px] w-[256px] -translate-y-1/2" style={{ left: clear.x + Math.max(0, clear.w * 0.24 - 128), top: middle.y }} data-testid="scale-gap">
                 <p>
@@ -606,12 +606,12 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
 }
 
 /** What the glass says where a hand can go no further, with the one press that goes on from there. */
-function EndHere({ end, stop, at, go }: { end: End; stop: ScaleStop; at: { x: number; y: number }; go: () => void }) {
+function EndHere({ end, stop, facing, at, go }: { end: End; stop: ScaleStop; facing: { name: string; enter: () => void } | null; at: { x: number; y: number }; go: () => void }) {
   const { next, why, way } = end;
   const general = !!next && isGeneral(next.standing);
   const words =
     why === 'away' ? `Nothing is drawn closer here.${next ? ` The next view is ${next.label}.` : ''}`
-    : stop.view === 'stream' && way > 0 ? 'Choose a component to look closer.'
+    : stop.view === 'stream' && way > 0 ? (facing ? 'The mixture is drawn no closer.' : 'Choose a component to look closer.')
     : way < 0 ? (next ? 'This view ends here.' : 'Nothing wider is held.')
     : stop.standing === 'record' ? 'No finer detail in this record.'
     : 'No finer detail in this view.';
@@ -625,6 +625,11 @@ function EndHere({ end, stop, at, go }: { end: End; stop: ScaleStop; at: { x: nu
       {next && !choose && why !== 'away' && (
         <button type="button" className="btn btn-sm" onClick={go} onPointerDown={(e) => e.stopPropagation()}>
           Go to {next.label}
+        </button>
+      )}
+      {choose && facing && (
+        <button type="button" className="btn btn-sm" onClick={facing.enter} onPointerDown={(e) => e.stopPropagation()} data-testid="scale-facing">
+          Look into {facing.name}
         </button>
       )}
     </div>

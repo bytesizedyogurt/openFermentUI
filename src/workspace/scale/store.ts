@@ -74,6 +74,8 @@ export interface ScaleState {
   glass: { w: number; h: number } | null;
   /** The feature a person picked: its size stands on the ruler. */
   picked: string | null;
+  /** The part of a schematic the hand is over that has a view of its own, and the way into it. */
+  facing: { name: string; enter: () => void } | null;
   /** 1-2-5 ticks on the ruler. */
   fine: boolean;
   loading: boolean;
@@ -133,6 +135,7 @@ const EMPTY = {
   flat: WHOLE,
   glass: null,
   picked: null,
+  facing: null,
   loading: false,
   coming: null,
   problem: null,
@@ -260,7 +263,7 @@ export const useScale = create<ScaleState>((set, get) => {
   /** Put a stop on the glass, whole, or with the glass as it stands. */
   const stand = (ladder: ScaleLadder, stop: ScaleStop, over: Partial<ScaleState> = {}) => {
     const path = stop.direction === 'in' ? stop.path : stop.direction === 'out' ? 'site' : get().path;
-    set({ ladder, stop: stop.id, path, cam: homeOf(stop, get().glass), flat: WHOLE, picked: null, problem: null, landed: null, move: moved('jump'), ...over });
+    set({ ladder, stop: stop.id, path, cam: homeOf(stop, get().glass), flat: WHOLE, picked: null, facing: null, problem: null, landed: null, move: moved('jump'), ...over });
   };
   /** The next view takes over under the hand: the glass keeps its width where both views have one. */
   const handOver = (next: ScaleStop, way: -1 | 1) => {
@@ -282,7 +285,7 @@ export const useScale = create<ScaleState>((set, get) => {
     const last = trail[trail.length - 1];
     const back = last?.ladder === ladder && last.stop === next.id;
     const keepPath = next.direction === 'out' ? 'site' : next.path;
-    set({ stop: next.id, path: keepPath, cam: arrive(from, next, cam, way, get().glass), flat: WHOLE, picked: null, landed: null, trail: back ? trail.slice(0, -1) : step(), move: moved('hand') });
+    set({ stop: next.id, path: keepPath, cam: arrive(from, next, cam, way, get().glass), flat: WHOLE, picked: null, facing: null, landed: null, trail: back ? trail.slice(0, -1) : step(), move: moved('hand') });
   };
 
   return {
@@ -410,7 +413,7 @@ export const useScale = create<ScaleState>((set, get) => {
         get().close();
         return;
       }
-      set({ ...last, trail: get().trail.slice(0, -1), picked: null, landed: null, problem: null, move: moved('jump') });
+      set({ ...last, trail: get().trail.slice(0, -1), picked: null, facing: null, landed: null, problem: null, move: moved('jump') });
     },
     close: (to) => {
       takeOver();
