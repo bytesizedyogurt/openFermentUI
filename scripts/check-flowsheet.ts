@@ -3573,6 +3573,8 @@ interface Turned {
   where: string;
   /** Its camera: x, y and scale of the sheet, or the middle and the span of a view with lengths. */
   cam: number[];
+  /** How far in the plainest drawing on the glass of the scale is, from 0 for bare paper to 1. */
+  ink?: number;
 }
 interface Pushed {
   t: number;
@@ -3584,7 +3586,7 @@ function playWheel([at, events, tail]: [{ x: number; y: number }, Pushed[], numb
   const numbers = (s: string | null | undefined) => (s?.match(/-?[\d.]+(?:e-?\d+)?/g) ?? []).map(Number);
   const read = (): Omit<Turned, 't'> => {
     const stage = document.querySelector<HTMLElement>('[data-testid=scale-stage]');
-    if (stage) return { where: stage.dataset.stop ?? '', cam: numbers(stage.querySelector<HTMLElement>('[data-testid=scale-glass]')?.dataset.cam) };
+    if (stage) return { where: stage.dataset.stop ?? '', cam: numbers(stage.querySelector<HTMLElement>('[data-testid=scale-glass]')?.dataset.cam), ink: Math.max(0, ...[...stage.querySelectorAll('[data-ink]')].map((e) => Number(getComputedStyle(e).opacity))) };
     return { where: /\/map$/.test(location.hash) ? 'the map' : 'sheet', cam: numbers(document.querySelector('[data-testid=sheet-canvas] svg > g')?.getAttribute('transform')) };
   };
   return (async () => {
@@ -3704,7 +3706,14 @@ async function zoom(c: Case, g: Ground): Promise<void> {
     await still(v);
 
     const shell: string[][] = [];
-    for (let i = 0; i < 2; i++) shell.push(steps((await v.page.evaluate(playWheel, [middle, swipe(-60), 300] as [typeof mid, Pushed[], number])).frames));
+    const inked: Turned[] = [];
+    for (const dy of [-60, -60, 60]) {
+      const { frames } = await v.page.evaluate(playWheel, [middle, swipe(dy), 300] as [typeof mid, Pushed[], number]);
+      if (dy < 0) shell.push(steps(frames));
+      inked.push(...frames.filter((f) => f.ink !== undefined));
+    }
+    const least = Math.min(...inked.map((f) => f.ink!));
+    c.hold(least >= 0.6 && steps(inked).length >= 2, `the glass of ${column.id} between two views`, `its drawing stands at ${Math.round(least * 100)} per cent or more in each of ${inked.length} frames, over ${steps(inked).join(' to ')}`);
     c.hold(shell.every((s) => s.length <= 2) && shell.flat().includes('internals'), `inward over the shell of ${column.id}`, shell.map((s) => s.join(' to ')).join('; '));
   });
   await c.scene('inside a stream', async (look) => {

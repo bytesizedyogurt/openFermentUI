@@ -273,9 +273,10 @@ function General({ sheet }: { sheet: FlowsheetSheet }) {
   if (!sheet.runId) return null;
   const says = `A general model that describes no facility.${site ? ` This study refers to ${site}.` : ''}`;
   return (
-    <p className="text-[13px] leading-[19px] text-ink-soft truncate" title={says} data-testid="general-model">
-      <span className="text-ink font-medium">A general model that describes no facility.</span>
-      {site && ` This study refers to ${site}.`}
+    // One line. The second sentence stands whole beside the first, or stays under the pointer where there is no room for it.
+    <p className="text-[13px] leading-[19px] h-[19px] overflow-hidden flex flex-wrap gap-x-1 text-ink-soft" title={says} data-testid="general-model">
+      <span className="text-ink font-medium truncate max-w-full">A general model that describes no facility.</span>
+      {site && <span className="max-w-full">This study refers to {site}.</span>}
     </p>
   );
 }

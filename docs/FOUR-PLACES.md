@@ -3,10 +3,9 @@
 Start 2026-12-26 01:41:53 UTC. Deadline 2026-12-27 01:41:53 UTC. Scope freezes at 00:41:53 UTC.
 
 - Branch: `claude/four-places`, cut from `c59538f` (`claude/flowsheet-repairs`), which is green in CI and is the fallback.
-- Last tested commit: `b8e5875` (core suite, `check:state`, all sixteen cases of `check:flowsheet`).
-- Next command: `pnpm build && pnpm check:flowsheet`.
-- Open: Docker Desktop on a Mac is unproven here (GitHub's Mac has no Docker). No physical trackpad has touched this work:
-  every gesture below is an event stream played into Chromium.
+- Last tested commit: the one that carries this line. Its checks are under "Checks" below, its CI run on GitHub beside it.
+- Next command: `pnpm build && pnpm check:atlas && pnpm check:flowsheet`.
+- Scope is closed. What stays open is under "Limits".
 
 ## The three most disorienting gestures, before
 
@@ -44,8 +43,72 @@ last breath of momentum.
 | Drift after ten cycles in and out, sheet and D402 | — | 0.00 px, same scale |
 | Reversal | swallowed after a crossing | the first smaller frame 17, 29 and 78 ms after the turning event in three plays (the last with other work on the machine) |
 | First changed frame after the first event | — | 19 to 36 ms |
-| Frame time, median, 95th percentile, worst | 16.7, 18.4, 39.5 ms | 16.7, 19.3, 45.3 ms |
+| Frame time on the sheet, median, 95th percentile, worst of five streams | 16.6, 19.3, 24.6 ms | 16.7, 17.9, 20.6 ms |
+| Frame time at D402, the same five streams | 16.7, 20.0, 23.4 ms | 16.7, 19.3, 21.2 ms |
+| Three swipes out from H301, the third one alone | 6 views in 611 ms, ending at the atmosphere | 1 view, the map |
+| Drawing left on the glass between two views of D402 | bare for about 100 ms | whole in each of 210 frames |
+
+The frame rate was good before and is good now. What changed is where a gesture goes. The map is drawn in software here: its
+95th percentile is 26 to 62 ms and its worst frame 51 to 135 ms. A machine with a graphics processor should do better, which is
+a guess until one is measured.
+
+## Journeys
+
+"Pass" means played into Chromium on the production build against the real service, by the case named.
+
+| Journey | State | Proof |
+| --- | --- | --- |
+| 1. A blank profile opens on the map; four plants, sources, Back, Show all; no write before a name | Pass | `check:atlas` `first-screen`, `search`, `evidence`, `history`, `return`, `map-keyboard` |
+| 1. A name asked at the first save, Cancel keeps everything, the study found after a restart | Pass | `name-cancelled`, `name-saved`, `study-from-a-site`, `study-at-a-point` |
+| 1. Two plants compared, published and modelled told apart | Pass | `compare`, `compare-truth`, `differ`, `example-model` |
+| 2. Streams, reversals, pinches, ten cycles, a hand that interrupts a flight | Pass, synthetic input | `map-anchor`, `map-cycles`, `map-reversal`, `map-pinch`, `map-hand-over`; `check:flowsheet` `zoom` |
+| 2. Nothing piles up over 30 trips | Pass | elements 1068 to 1069, listeners 240 to 236, heap 7.9 to 11.1 MB |
+| 3. Map to sheet to D402 to trays and back | Pass | `map-passage`, `zoom`, `scales`, `sheet-and-map` |
+| 3. Weirs 45, 45 and 50 mm; shells 21.81 and 23.76 m | Pass | `scales`, and the runs' own outputs |
+| 3. H301 with no lengths, a stream's water, a sparse import | Pass | `scales`, `zoom`, `sparse-record` |
+| 4. H301 pinned, left, returned to, reopened twice; a late reply never shown | Pass, 0.000 px over nine symbols, 0 stale frames | `reopen`, `late-zoom` |
+| 4. 48 and 45 °C compared with the panel shut, all nine symbols in sight without Fit | Pass | `compare-framed`, `loop-places` |
+| 4. A lost reply found again; a spacing of zero refused before the solver | Pass | `lost-reply`, `spacing` |
+| 5. The gates | Pass | "Checks" below |
+| The five tasks in plain words, by pointer and by key | Pass as an engineering inspection | `docs/INTERACTION-AUDIT.md` |
+| Safari, a trackpad, a phone in the hand, a person new to the page | Unverified | None was at hand |
+| Docker Desktop on a Mac, the Mac's own prompts, the browser opening by itself | Unverified | Rehearsed on Linux with Docker; a real Mac without Docker in CI |
+
+Presses: 1 to open a plant, 2 to a fact's source, 3 to a comparison, 1 to the map from a sheet and 1 back.
+
+## Checks
+
+On 26 December 2026, on this tree:
+
+- `pnpm check:atlas`: 42 of 42 cases.
+- `pnpm check:flowsheet`: 20 of 20 cases.
+- `pnpm test:core`: 3,655 passed, 1 skipped. `test:sim`: 147. `test:lit`: 10.
+- `check:state`, `check:plan`, `check:secrets`, `check:licences`, typecheck and `pnpm smoke`: green.
+- `pnpm verify` and `pnpm prove`: see the log's last lines.
+
+## Limits
+
+1. **The least convincing transition is the plant's fence to the map.** The drawing shrinks into its point and fades while the map
+   comes up under it. A schematic has no size on the ground, so the two pictures share one point and nothing else, and the eye is
+   asked to accept that.
+2. From the plant drawn by areas, a swipe into an area magnifies its block and the next one trades the block for its equipment in
+   one frame.
+3. On a portrait phone a pinch that starts at the whole world moves the point under the fingers by up to 12 px, since the map has
+   come to its own top and bottom edge.
+4. Letters are set in pixels, so a larger default text size in the browser leaves them as they are. Browser zoom enlarges them.
+5. A comparison left open is closed by a reload. Both runs stay in the runs list, and a comparison that was kept stays kept.
+6. With a plant's panel open on a phone, the filter buttons are out of sight until it closes.
+7. Two of the owner's leads could be read by nobody here, since their sites refuse automatic reading: the RSB audit report and the
+   Indian environmental clearance file. They are shown as leads, unread.
+
+## Proposed, and unbuilt
+
+- The same drawing for the plant by areas and by equipment, so an area opens in place.
+- A comparison in the page's address, so a reload and a link both bring it back.
 
 ## Log
 
 - 2026-12-26 02:15 UTC: the zoom rebuilt (`65ff293`), `check:state` whole, `test_preview.py` and the flowsheet check over it, with a case `zoom` of its own.
+- 2026-12-26 05:30 UTC: the reviews' findings repaired (`a7d10b2`, green in CI). The recording of the hardest zoom then showed a
+  bare glass for about 100 ms between D402 and its trays. The last drawing now stays under the next until that one covers it, and
+  the case `zoom` reads the glass in every frame.

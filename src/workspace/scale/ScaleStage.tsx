@@ -3,7 +3,7 @@
 //
 // The sheet stays mounted and untouched underneath. Hands move the camera in the store (store.ts); this file turns them
 // into metres, eases a jump from one view to the next, and draws what every view shares.
-import { Component, createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
+import { Component, createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode, type RefObject } from 'react';
 import { ArrowLeftToLine, ArrowUp, ChevronRight, ChevronsLeftRight, ChevronsRightLeft, ExternalLink, Maximize, Minus, Plus, Undo2 } from 'lucide-react';
 import { cx } from '@/components/ui';
 import { useStore } from '@/store';
@@ -54,6 +54,45 @@ interface Shown {
   fade: number;
   /** What the ruler reads: the width between two views, while the glass goes from one to the other. */
   span: number | null;
+}
+
+/** The least of a drawing left where a jump trades it for the next, so the glass is never bare. */
+const FAINT = 0.3;
+
+/** A hand that crosses into the next view keeps the last one under it until the new one is in: the drawing taken off the
+ *  glass is put back beneath, goes with the hand where the two share their coordinates, and is dropped once covered. */
+function useUnder(ink: RefObject<SVGGElement>, shown: Shown, by: 'jump' | 'hand', still: boolean, middle: { x: number; y: number }, short: number) {
+  const was = useRef<{ node: SVGGElement | null; shown: Shown; k: number } | null>(null);
+  const under = useRef<{ node: SVGGElement; shown: Shown; k: number } | null>(null);
+  const k = short / shown.cam.span;
+  useLayoutEffect(() => {
+    const now = ink.current;
+    const old = was.current;
+    if (now && old?.node && old.node !== now && !old.node.isConnected && by === 'hand' && !still) {
+      under.current?.node.remove();
+      const { node } = old;
+      node.classList.remove('sc-in');
+      node.setAttribute('aria-hidden', 'true');
+      node.style.pointerEvents = 'none';
+      now.parentNode!.insertBefore(node, now);
+      under.current = { node, shown: old.shown, k: old.k };
+      const drop = () => {
+        node.remove();
+        if (under.current?.node === node) under.current = null;
+      };
+      const run = node.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: 240 });
+      run.onfinish = drop;
+      run.oncancel = drop;
+    }
+    was.current = { node: now, shown, k };
+    const u = under.current;
+    if (u && isMetric(u.shown.stop) && isMetric(shown.stop) && sameWorld(u.shown.stop, shown.stop)) {
+      const f = k / u.k;
+      const [x, y] = [middle.x * (1 - f) + (u.shown.cam.cx - shown.cam.cx) * k, middle.y * (1 - f) + (u.shown.cam.cy - shown.cam.cy) * k];
+      u.node.setAttribute('transform', `translate(${x} ${y}) scale(${f})`);
+    }
+  });
+  useEffect(() => () => under.current?.node.remove(), []);
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -120,11 +159,11 @@ function useShown(target: Shown, move: { n: number; by: 'jump' | 'hand' }, still
       else if (from && t < cut) {
         const u = (t / cut) ** 2;
         const by = wider ? 3 : 1 / 3;
-        setMid({ stop: from!.stop, cam: between(from!.cam, wider ? { ...from!.cam, span: from!.cam.span * by } : { cx: out.x, cy: out.y, span: from!.cam.span * by }, u), flat: { ...from!.flat, zoom: from!.flat.zoom * Math.pow(1 / by, u) }, fade: 1 - u, span });
+        setMid({ stop: from!.stop, cam: between(from!.cam, wider ? { ...from!.cam, span: from!.cam.span * by } : { cx: out.x, cy: out.y, span: from!.cam.span * by }, u), flat: { ...from!.flat, zoom: from!.flat.zoom * Math.pow(1 / by, u) }, fade: 1 - u * (1 - FAINT), span });
       } else {
         const u = ease((t - cut) / (1 - cut));
         const by = wider ? 0.4 : 2.2;
-        setMid({ stop: to.stop, cam: { ...to.cam, span: to.cam.span * Math.pow(by, 1 - u) }, flat: { ...to.flat, zoom: to.flat.zoom * Math.pow(wider ? 1.5 : 0.62, 1 - u) }, fade: Math.min(1, u * 1.6), span });
+        setMid({ stop: to.stop, cam: { ...to.cam, span: to.cam.span * Math.pow(by, 1 - u) }, flat: { ...to.flat, zoom: to.flat.zoom * Math.pow(wider ? 1.5 : 0.62, 1 - u) }, fade: Math.min(1, FAINT + u * 1.6), span });
       }
       raf.current = requestAnimationFrame(frame);
     };
@@ -224,6 +263,8 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
   };
   const target: Shown = { stop, cam: s.cam, flat: s.flat, fade: 1, span: isMetric(stop) ? s.cam.span : null };
   const { shown, flying, halt } = useShown(target, s.move, still, seat, ready);
+  const ink = useRef<SVGGElement>(null);
+  useUnder(ink, shown, s.move.by, still, middle, short);
   // Where a change of path came down is said for a moment, and the title goes on saying it.
   const landed = s.landed;
   useEffect(() => {
@@ -477,7 +518,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
           >
             <svg width={w} height={h} className="absolute inset-0 block overflow-hidden">
               {metric && <Squares k={k} w={w} h={h} at={place} />}
-              {!crowded && <g key={shown.stop.id} opacity={shown.fade} className={s.move.by === 'hand' ? 'sc-in' : undefined}>
+              {!crowded && <g key={shown.stop.id} ref={ink} data-ink opacity={shown.fade} className={s.move.by === 'hand' ? 'sc-in' : undefined}>
                 <Guard key={worldOf(shown.stop) === 'vessel' ? 'vessel' : shown.stop.id} label={shown.stop.label}>
                   {metric && lost ? (
                     <Tiny g={glassOf(props)} x={place(0, 0)[0]} y={place(0, -lost.span!.metres / 2)[1]} words={`${lost.label}, ${lengthWords(lost.span!.metres)}, is too small to draw at this width`} />
@@ -638,6 +679,18 @@ function EndHere({ end, stop, facing, at, go }: { end: End; stop: ScaleStop; fac
 
 /** The spot the next closer view grows from, when it has gone off the glass: its name at the edge it went past. */
 function Out({ f, at, clear, next, small, ends, go }: { f: { x: number; y: number } | null; at: Metric['at']; clear: Metric['clear']; next: ScaleStop; small: boolean; /** The hand has come to an end here for want of it. */ ends: boolean; go: () => void }) {
+  // It stands clear of the drawing's own words, by the least step up or down that does.
+  const chip = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const el = chip.current;
+    if (!el) return;
+    el.style.marginTop = '0px';
+    const r = el.getBoundingClientRect();
+    const words = [...(el.parentElement?.querySelectorAll('.sc-glass svg text') ?? [])].map((t) => t.getBoundingClientRect()).filter((t) => t.right > r.left - 4 && t.left < r.right + 4);
+    const free = (d: number) => !words.some((t) => t.bottom > r.top + d - 2 && t.top < r.bottom + d + 2);
+    const d = [0, 24, -24, 48, -48, 72, -72, 96, -96].find(free) ?? 0;
+    if (d) el.style.marginTop = `${d}px`;
+  });
   if (!f || !(small || ends)) return null;
   const by = ends ? 0 : 20;
   const [x, y] = at(f.x, f.y);
@@ -647,7 +700,7 @@ function Out({ f, at, clear, next, small, ends, go }: { f: { x: number; y: numbe
   const [dx, dy] = [x - mx, y - my];
   const t = Math.min(dx ? (clear.w / 2 - 62) / Math.abs(dx) : Infinity, dy ? (clear.h / 2 - 16) / Math.abs(dy) : Infinity);
   return (
-    <button type="button" className="absolute z-[2] of-float !rounded-full h-8 px-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium -translate-x-1/2 -translate-y-1/2" style={{ left: RULER + mx + dx * t, top: my + dy * t }} onClick={go} title={`${next.label} is out of sight that way. Go to it (D)`} data-testid="scale-out">
+    <button ref={chip} type="button" className="absolute z-[2] of-float !rounded-full h-8 px-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium -translate-x-1/2 -translate-y-1/2" style={{ left: RULER + mx + dx * t, top: my + dy * t }} onClick={go} title={`${next.label} is out of sight that way. Go to it (D)`} data-testid="scale-out">
       <ArrowUp size={14} style={{ transform: `rotate(${(Math.atan2(dx, -dy) * 180) / Math.PI}deg)` }} aria-hidden />
       <span className="max-w-[130px] truncate">{next.label}</span>
     </button>
