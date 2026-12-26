@@ -117,7 +117,7 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
         />
         <div className="at-bar-end">
           {project && (
-            <button type="button" className="of-frame-btn at-act" onClick={project.back} data-testid="back-to-project">
+            <button type="button" className={cx('of-frame-btn at-act at-return-to', project.points.length > 0 && 'of-lime')} onClick={project.back} data-testid="back-to-project">
               {project.backLabel.startsWith('Back') && <ArrowLeft size={15} aria-hidden />} <span className="truncate">{project.backLabel}</span>
             </button>
           )}
@@ -192,7 +192,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const home = project ? (project.enter?.id ?? project.points[project.points.length - 1]?.id ?? null) : null;
   useEffect(() => setPicked(home), [project?.id, home]);
   const comparing = route.view === 'compare' ? siteOf(route.a) : null;
-  const chosen = comparing ? comparing.id : project ? picked : route.view === 'site' ? (route.a ?? null) : null;
+  const chosen = comparing ? comparing.id : project ? (siteOf(picked) || project.points.some((p) => p.id === picked) ? picked : null) : route.view === 'site' ? (route.a ?? null) : null;
   const site = siteOf(chosen);
   const own = project?.points.find((p) => p.id === chosen) ?? null;
 

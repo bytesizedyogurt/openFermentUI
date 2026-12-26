@@ -88,7 +88,9 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.keyboard.press('Enter');
     await at(page, '#/site/sarina');
     need((await field.inputValue()) === '', 'the search stayed after its choice');
-    need(await page.evaluate(() => !!document.activeElement?.closest('[data-testid=site-panel]')), 'the keyboard is elsewhere than on the place chosen');
+    await page.waitForFunction(() => !!document.activeElement?.closest('[data-testid=site-panel]')).catch(() => {
+      throw new Error('the keyboard is elsewhere than on the place chosen');
+    });
     // Nothing found is said, and one press undoes it.
     await field.fill('zebra');
     await t(page, 'find-results').getByText(/No plant, place or feedstock/).waitFor();
@@ -141,7 +143,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     need((await t(page, 'evidence').count()) === 0, 'Escape left the source open');
     await t(page, 'compare-swap').click();
     await at(page, '#/compare/panipat/costa-pinto');
-    need((await names())[0] === 'IndianOil Panipat 2G', 'Swap left the columns as they were');
+    await t(page, 'compare-name').first().getByText('IndianOil Panipat 2G').waitFor();
     // Changing the first keeps the second, and the second is chosen on the map this time.
     await page.getByRole('button', { name: 'Change plant: IndianOil Panipat 2G' }).click();
     await at(page, '#/compare/costa-pinto');
