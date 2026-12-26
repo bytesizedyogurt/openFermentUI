@@ -8,7 +8,19 @@ session continues from this file and `git log` alone.
 
 ## Resume
 
-**Newest work: the Mac preview, on `claude/flowsheet-repairs`** (26 December 2026, the owner's brief "Finish the Mac preview").
+**Newest work: four places, one engineering workspace, on `claude/four-places`** (26 December 2026, the owner's 24-hour brief). The
+bare address is a map with four documented plants; a person reads a case, compares two, keeps a private study, opens its sheet
+and comes back to the same point. `docs/FOUR-PLACES.md` is this work's own note: the clock, the last tested commit, the next
+command, what is measured and what is open. Read it before anything else here.
+
+- Done: one owner for a gesture (`src/lib/gesture.ts`), the zoom of the sheet and the scale stage rebuilt on it; the map
+  (`src/atlas/`), its directory of four sites, the case pages, the comparison and the study kept from a site (ADR-021); the name asked
+  at the first save (`src/lib/askName.ts`); the passage between a plant's fence and its point on the map.
+- Check it: `pnpm check:atlas` walks the map and its pages, `pnpm check:flowsheet` the workspace, its cases `zoom` and
+  `map-passage` the way between the two.
+- Its fallback is `claude/flowsheet-repairs` at `c59538f`, green in CI.
+
+Before it, the Mac preview, on `claude/flowsheet-repairs` (26 December 2026, the owner's brief "Finish the Mac preview").
 One file, `Start openFerment.command`, starts the whole application from an extracted ZIP on an Apple Silicon Mac with Docker
 Desktop and nothing else (`scripts/preview/`, the README's first section, `docs/runbooks/mac-preview.md`).
 
@@ -17,8 +29,7 @@ Desktop and nothing else (`scripts/preview/`, the README's first section, `docs/
   `core/tests/test_preview.py`, and on a real Mac without Docker by `.github/workflows/mac-preview.yml`.
 - Found on the way: BioSTEAM's `numpoly` has no build for Apple Silicon, so a Mac without Apple's tools could not install it; the
   launcher compiles it with Zig. A plant that fails for a missing Python module is no longer kept as the plant's refusal.
-- Under way, each on a local branch to be joined: the comparison's opening view, the construction view's evidence with the
-  finished steps of `wip/pass-scales`, and the first five minutes. Then the closing gates and the journey through the browser.
+- The comparison's opening view, the construction view's evidence and the first five minutes went on into the four places work.
 
 Before it, the flowsheet repairs, on the same branch (December 2026, cut from `main` at `5ff5a2a`, the merge of
 #19; its own merge waits on the owner). Five failures of the workspace are repaired at their origin, each held by a browser

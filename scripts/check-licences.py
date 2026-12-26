@@ -95,6 +95,20 @@ DATA_FIELDS = ("licence", "source", "revision", "sha256", "by", "date", "why")
 
 
 @dataclass(frozen=True)
+class MapData:
+    """Public geographic data the first screen draws its ground from (ADR-021):
+    the terms it is offered under, where it was fetched, the edition, the
+    files cut from it, and what was drawn."""
+
+    id: str
+    terms: str
+    source: str
+    revision: str
+    path: str
+    why: str
+
+
+@dataclass(frozen=True)
 class VendoredCode:
     """Source copied into the repository at a pinned commit (ADR-003): where
     it comes from, the commit, the directory it lives in with its LICENSE,
@@ -111,6 +125,7 @@ class VendoredCode:
 
 
 VENDORED_FIELDS = ("licence", "source", "revision", "path", "left_out", "why")
+MAP_FIELDS = ("terms", "source", "revision", "path", "why")
 
 
 @dataclass(frozen=True)
@@ -119,6 +134,7 @@ class Policy:
     accepted: dict[str, Acceptance]  # canonical package name → its acceptance
     data: tuple[DataFile, ...] = ()
     vendored: tuple[VendoredCode, ...] = ()
+    maps: tuple[MapData, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -170,8 +186,15 @@ def load_policy(path: Path = POLICY) -> Policy:
             raise ValueError(f"{path.name}: [vendored.{name}] lacks {', '.join(missing)}; "
                              "vendored code names its licence, source, revision, directory, what was left out and why")
         vendored.append(VendoredCode(name, *(str(entry[k]) for k in VENDORED_FIELDS)))
+    maps = []
+    for name, entry in (raw.get("maps") or {}).items():
+        missing = [k for k in MAP_FIELDS if not str(entry.get(k, "")).strip()]
+        if missing:
+            raise ValueError(f"{path.name}: [maps.{name}] lacks {', '.join(missing)}; "
+                             "map data names its terms, source, edition, files and what was drawn")
+        maps.append(MapData(name, *(str(entry[k]) for k in MAP_FIELDS)))
     return Policy(frozenset(allowed), accepted, tuple(sorted(data, key=lambda d: d.id)),
-                  tuple(sorted(vendored, key=lambda v: v.id)))
+                  tuple(sorted(vendored, key=lambda v: v.id)), tuple(sorted(maps, key=lambda m: m.id)))
 
 
 def vendored_faults(policy: Policy, repo: Path = REPO) -> list[str]:
@@ -543,6 +566,19 @@ def render(python: list[Package], javascript: list[Package], policy: Policy) -> 
         ]
         lines += [f"| {v.id} | {v.licence} | {_cell(v.source)} | {v.revision} | `{v.path}` | {_cell(v.left_out)} | {_cell(v.why)} |"
                   for v in policy.vendored]
+    if policy.maps:
+        lines += [
+            "",
+            "## Map data",
+            "",
+            "Cut by `scripts/atlas-base.mjs` into files the browser app carries, so the first screen draws its",
+            "ground with no network.",
+            "",
+            "| Data | Terms | Source | Edition | Files | What it draws |",
+            "|---|---|---|---|---|---|",
+        ]
+        lines += [f"| {m.id} | {_cell(m.terms)} | {_cell(m.source)} | {_cell(m.revision)} | `{m.path}` | {_cell(m.why)} |"
+                  for m in policy.maps]
     return "\n".join(lines) + "\n"
 
 
