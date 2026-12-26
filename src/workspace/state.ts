@@ -438,26 +438,18 @@ let sheetCall: AbortController | null = null;
 let traceCall: AbortController | null = null;
 let probeCall: AbortController | null = null;
 
-/** What was asked of the service, and its answer once that has come. */
-interface Asked<T> {
-  coming: Promise<T>;
-  answer: T | null;
-}
-/** A kept record, a run and what is worked out from them never change, so each is read once and is there at the next look. */
-const held = new Map<string, Asked<unknown>>();
-function once<T>(k: string, read: () => Promise<T>): Asked<T> {
-  let a = held.get(k) as Asked<T> | undefined;
-  if (!a) {
-    const mine: Asked<T> = (a = { coming: read(), answer: null });
-    mine.coming.then(
-      (answer) => (mine.answer = answer),
-      () => held.delete(k),
-    );
-    held.set(k, a);
+/** A kept record, a run and what is worked out from them never change, so each is read once and is there at the next look, before the page is drawn. */
+const held = new Map<string, Promise<unknown>>();
+function once<T>(k: string, read: () => Promise<T>): Promise<T> {
+  let p = held.get(k) as Promise<T> | undefined;
+  if (!p) {
+    p = read();
+    p.catch(() => held.delete(k));
+    held.set(k, p);
   }
-  return a;
+  return p;
 }
-export const sheetOf = (project: string, recordId: string): Promise<FlowsheetSheet> => once(`${project}/sheet/${recordId}`, () => getSheet(recordId)).coming;
+export const sheetOf = (project: string, recordId: string): Promise<FlowsheetSheet> => once(`${project}/sheet/${recordId}`, () => getSheet(recordId));
 const traceOf = (project: string, recordId: string, ref: string) => once(`${project}/trace/${recordId}/${ref}`, () => traceValue(recordId, ref));
 const reportOf = (project: string, runId: string) => once(`${project}/run/${runId}`, () => runReport(runId, undefined, project));
 
@@ -498,16 +490,14 @@ export const useSheet = create<SheetState>((set, get) => {
     const { sheet, project } = get();
     if (!sheet || !project) return;
     const mine = (traceCall = new AbortController());
-    const { coming, answer } = traceOf(project, sheet.recordId, ref);
-    set((s) => ({ value: ref, trail, tracing: answer ? null : ref, traceProblem: null, trace: answer ?? (s.trace?.ref === ref ? s.trace : null), probing: null, walk: null, sideOpen: s.sideOpen || !putBack, ...(putBack ? {} : { reviewing: false }), sel: targetOf(ref) }));
-    if (answer) return;
+    set((s) => ({ value: ref, trail, tracing: ref, traceProblem: null, trace: s.trace?.ref === ref ? s.trace : null, probing: null, walk: null, sideOpen: s.sideOpen || !putBack, ...(putBack ? {} : { reviewing: false }), sel: targetOf(ref) }));
     // An answer is taken while its own question still stands on its own record.
     const put = (patch: Partial<SheetState>) => {
       const s = get();
       if (!mine.signal.aborted && s.value === ref && s.sheet?.recordId === sheet.recordId) set({ tracing: null, ...patch });
     };
     try {
-      put({ trace: await coming });
+      put({ trace: await traceOf(project, sheet.recordId, ref) });
     } catch (e) {
       put({ traceProblem: say(e) });
     }
@@ -840,12 +830,9 @@ export const useSheet = create<SheetState>((set, get) => {
       set({ reportProblem: null });
       if (!project || !sheet?.runId) return;
       const here = () => get().sheet?.recordId === sheet.recordId && !get().compare;
-      const { coming, answer } = reportOf(project, sheet.runId);
-      if (answer) set({ report: answer });
-      else
-        coming
-          .then((report) => here() && set({ report }))
-          .catch((e) => here() && set({ reportProblem: say(e) }));
+      reportOf(project, sheet.runId)
+        .then((report) => here() && set({ report }))
+        .catch((e) => here() && set({ reportProblem: say(e) }));
     },
 
     set: (patch) => set(patch),
@@ -1110,8 +1097,6 @@ export const useSheet = create<SheetState>((set, get) => {
         // The place to return to is the one a person has as the two come up: they may have moved and picked meanwhile.
         const s = get();
         const { sel } = s;
-        const reports = [base, other].map((x) => (x.runId ? reportOf(project, x.runId) : null));
-        const [baseReport, otherReport] = reports.map((r) => r?.answer ?? null);
         // The runs drawer was open to choose from, so it is no part of that place.
         const choosing = s.drawer === 'runs';
         const key = scopeKey(s.scope);
@@ -1121,10 +1106,10 @@ export const useSheet = create<SheetState>((set, get) => {
         set({
           ...LAID,
           compared: { ...s.compared, [otherRecord]: baseRecord },
-          compare: { base, other, baseReport, otherReport, showing, before, step: null, kept: null },
+          compare: { base, other, baseReport: null, otherReport: null, showing, before, step: null, kept: null },
           sheet,
           recordId: sheet.recordId,
-          report: showing === 'base' ? baseReport : otherReport,
+          report: null,
           reportProblem: null,
           ...STILL,
           sel: exists(sheet, sel) ? sel : null,
@@ -1134,7 +1119,7 @@ export const useSheet = create<SheetState>((set, get) => {
           choosing: false,
         });
         // The two records are up, and their reports are read behind them.
-        void Promise.all(reports.map((r) => r?.coming ?? null))
+        void Promise.all([base, other].map((x) => (x.runId ? reportOf(project, x.runId) : null)))
           .then((reports) =>
             // The pair may have been swapped while its reports were read.
             set((x) => {
@@ -1253,7 +1238,7 @@ interface Press {
 async function scenarioOf(project: string, d: Draft, { by, sheet, ...held }: Press): Promise<ScenarioCreate> {
   const note = d.note.trim() || null;
   // A scenario's values lie over the package's own, so what the baseline set goes in with the draft's changes.
-  const report = held.report ?? (await reportOf(project, d.baseRunId).coming);
+  const report = held.report ?? (await reportOf(project, d.baseRunId));
   let set: ScenarioValue[];
   if (sheet.scenarioId) {
     const base = held.scenarios?.find((x) => x.id === sheet.scenarioId) ?? (await listScenarios(undefined, project)).find((x) => x.id === sheet.scenarioId);

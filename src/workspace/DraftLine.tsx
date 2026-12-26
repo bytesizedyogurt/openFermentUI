@@ -41,7 +41,7 @@ export function DraftLine({ panel }: { panel?: boolean }) {
       {...(Line === 'button' && { type: 'button' as const, title: 'Open the draft', onClick: () => set({ reviewing: true, sideOpen: true, side: 'inspector' }) })}
       data-testid={panel ? 'draft-line' : 'draft-chip'}
     >
-      {!panel ? 'Results' : reviewing ? 'The sheet’s results' : 'Values here'} are {runName(draft.baseRunId)}’s.{' '}
+      {panel && !reviewing ? 'Values here' : 'Results'} are {runName(draft.baseRunId)}’s.{' '}
       <span className="font-medium">
         {stage === 'running' ? (
           <>
