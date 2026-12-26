@@ -21,6 +21,7 @@
  *   lists         a run has one name everywhere, and a comparison is kept in one press and opened from its page
  *   trace-first   a panel says its answer first, and the figures of a list stand in one unit with their points in line
  *   first-run     from the map with no name to the plant's sheet: the name is asked as the first thing is kept, and that goes on
+ *   names         what is kept from the workspace asks for a name in one dialog: Cancel loses nothing, and a name goes on with it
  *   scales        a view names its run, says its sizes first, and leaves room for its words; one press goes one step
  *   zoom          the point under a hand stays there, one gesture opens one view, and in and out come back to the same place
  *   evidence-said a finding beside a drawing names the input its runs tried, their values, and where the open run stands
@@ -1628,6 +1629,10 @@ async function loopPlaces(c: Case, g: Ground): Promise<void> {
 // ── [reopen] ─────────────────────────────────────────────────────────
 
 const pinsOf = async (project: string) => (await got<{ pins?: Pin[] }>(project, '/api/state')).pins ?? [];
+/** Takes back what this check kept, where a project used before holds it already. */
+const dropPins = async (project: string) => {
+  for (const p of (await pinsOf(project)).filter((q) => q.by === BY)) await api(project, `/api/state/pins/${encodeURIComponent(p.id)}?by=${encodeURIComponent(BY)}`, { method: 'DELETE' });
+};
 const isPinSave = (url: URL, r: Request) => r.method() === 'PUT' && url.pathname.startsWith('/api/state/pins/');
 
 /** Hold what is open in sight and keep it with the project; null when the card says it is kept already. */
@@ -3080,7 +3085,7 @@ async function lists(c: Case, g: Ground): Promise<void> {
   await c.scene('keeping a comparison', async (look) => {
     const [warm, cool] = [await g.warm(), await g.cool()];
     // A project used before holds the comparison already.
-    for (const p of (await pinsOf(g.project)).filter((q) => q.by === BY)) await api(g.project, `/api/state/pins/${encodeURIComponent(p.id)}?by=${encodeURIComponent(BY)}`, { method: 'DELETE' });
+    await dropPins(g.project);
     const v = await look(WIDE, g.signed);
     await openRun(v, g.project, warm.run);
     await find(v, x.id);
@@ -4145,6 +4150,153 @@ async function firstRun(c: Case): Promise<void> {
   });
 }
 
+// ── [names] ──────────────────────────────────────────────────────────
+
+/** All a person would lose to a question they cancel: where they stand, the held card, every word and every typed value of the panels. */
+const standing = async (v: View) =>
+  JSON.stringify([
+    await place(v),
+    await v.page.evaluate(() =>
+      ['[data-testid=held]', '#sheet-panel', '[data-testid=pins-drawer]', '[data-testid=scale-title]'].map((q) => {
+        const e = document.querySelector<HTMLElement>(q);
+        const typed = [...(e?.querySelectorAll<HTMLInputElement>('input, textarea, select') ?? [])].map((x) => (x.type === 'radio' ? x.checked : x.value));
+        return [e?.innerText.replace(/\s+/g, ' ').trim() ?? null, typed];
+      }),
+    ),
+  ]);
+
+/**
+ * A person with no name kept in this browser keeps something from the workspace, one way after another.
+ *
+ * Each press asks in the one dialog, over the thing as it stands, with nowhere else to go. Escape and Cancel send nothing,
+ * leave the place, the card, the draft and every typed value as they were, and give the keyboard back to what was pressed.
+ * Pressed again and given a name, the very thing goes on by itself: one thing kept, in that name. Holding a result in sight
+ * and proposing a value ask for nobody. A form says what it lacks before it asks who fills it in.
+ */
+async function names(c: Case, g: Ground): Promise<void> {
+  const x = g.exchanger;
+  await dropPins(g.project);
+  /** The pins kept since these were read. */
+  const since = async (before: Pin[]) => (await pinsOf(g.project)).filter((p) => !before.some((q) => q.id === p.id));
+  /** What the page sent to be kept or run, by its address and body, from the time this is called. */
+  const writes = (v: View): { path: string; body: Record<string, unknown> }[] => {
+    const all: { path: string; body: Record<string, unknown> }[] = [];
+    v.page.on('request', (r) => {
+      const url = new URL(r.url());
+      if (r.method() !== 'GET' && url.pathname.startsWith('/api/')) all.push({ path: `${r.method()} ${url.pathname}`, body: (r.postDataJSON() ?? {}) as Record<string, unknown> });
+    });
+    return all;
+  };
+  /** Press, think again by each way out, and press once more with a name to give. */
+  const asked = async (v: View, what: string, press: Locator): Promise<ReturnType<typeof writes>> => {
+    await still(v);
+    const was = await standing(v);
+    const sent = writes(v);
+    for (const way of ['Escape', 'Cancel'] as const) {
+      await press.focus();
+      await v.page.keyboard.press('Enter');
+      await v.t('ask-name').waitFor();
+      const box = squeeze(await v.t('ask-name').innerText());
+      if (way === 'Escape') {
+        c.hold(/goes beside what you keep/.test(box) && (await v.t('ask-name').locator('a').count()) === 0 && (await v.page.getByRole('dialog').count()) === 1, `${what}, pressed with no name`, `“${short(box, 120)}”`);
+        await c.picture(v, `${what} asks`);
+        await v.page.keyboard.press('Escape');
+      } else await v.t('ask-name-cancel').click();
+      await v.t('ask-name').waitFor({ state: 'detached' });
+      await still(v);
+      const [now, back] = [await standing(v), await press.evaluate((e) => e === document.activeElement)];
+      c.hold(now === was && back && !sent.length, `${what}, then ${way}`, `${now === was ? 'everything stands as it was' : `it changed from ${short(was, 300)} to ${short(now, 300)}`}, the keyboard ${back ? 'is back on it' : `is on ${await focusedOn(v)}`}, ${sent.length} sent`);
+    }
+    await v.page.keyboard.press('Enter').catch(() => undefined);
+    await v.t('ask-name').waitFor();
+    await sign(v);
+    return sent;
+  };
+  const signedBy = (w: { body: Record<string, unknown> }) => (w.body.by ?? (w.body.value as { by?: string } | undefined)?.by) === BY;
+  const told = (all: ReturnType<typeof writes>) => all.map((w) => w.path.replace(/(pin|ctx|sc)-[\w-]+/g, '$1')).join(', ');
+
+  await c.scene('a held result', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    await find(v, x.id);
+    await trace(v, x.dutyRef);
+    await v.t('pin-this').first().click();
+    await v.t('held-keep').waitFor();
+    c.hold((await v.t('ask-name').count()) === 0, 'holding it in sight', 'asks for nobody');
+    const before = await pinsOf(g.project);
+    const sent = await asked(v, 'Keep on the held card', v.t('held-keep'));
+    await v.t('held-kept').waitFor();
+    await until(async () => (await since(before)).length > 0, 5000);
+    const own = await since(before);
+    c.hold(own.length === 1 && own[0].by === BY && own[0].trace === x.dutyRef && sent.length === 1 && (await focusedOn(v)) === 'held-kept', 'and given a name', `${own.length} pin of ${own[0]?.trace} by ${own[0]?.by}, ${told(sent)}, the keyboard on ${await focusedOn(v)}`);
+    await c.picture(v, 'the card kept');
+  });
+
+  await c.scene('a view', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    await openLoop(v, LOOP);
+    await v.t('lens-temperature').click();
+    await v.page.getByRole('button', { name: /^Pins/ }).first().click();
+    await v.t('pins-drawer').waitFor();
+    const before = await pinsOf(g.project);
+    await asked(v, 'Save this view', v.page.getByRole('button', { name: 'Save this view' }));
+    await until(async () => (await since(before)).length > 0, 5000);
+    const own = (await since(before)) as (Pin & { lens?: string; loop?: string })[];
+    c.hold(own.length === 1 && own[0].by === BY && own[0].kind === 'view' && own[0].lens === 'temperature' && own[0].loop === LOOP, 'and given a name', `${own.length} ${own[0]?.kind} of ${own[0]?.loop} under ${own[0]?.lens} by ${own[0]?.by}`);
+  });
+
+  await c.scene('a comparison', async (look) => {
+    const [one, two] = [(await g.warm()).run, (await g.cool()).run];
+    const v = await look(SMALL);
+    await openRun(v, g.project, one);
+    await find(v, x.id);
+    await compareWith(v, two);
+    const sent = await asked(v, 'Keep on a comparison', v.t('compare-keep'));
+    await v.t('compare-page').waitFor();
+    const page = sent.find((w) => /comparisons$/.test(w.path));
+    c.hold(sent.length === 2 && sent.every(signedBy) && JSON.stringify(page?.body.runIds) === JSON.stringify([one.id, two.id]) && (await focusedOn(v)) === 'compare-kept', 'and given a name', `${told(sent)}, of the two runs in their order by ${sent.every(signedBy) ? BY : 'nobody'}, the keyboard on ${await focusedOn(v)}`);
+    await c.picture(v, 'the comparison kept');
+  });
+
+  await c.scene('a draft', async (look) => {
+    const v = await look(SMALL);
+    await draftAt(v, g, x.T - 1.5);
+    const run = v.t('draft-run');
+    const waits = /to settle first|your name|person’s name/i.exec(await says(v.t('draft-review')));
+    c.hold((await run.isEnabled()) && !waits, 'a sound draft with no name kept', waits ? `it says “${waits[0]}”` : (await run.isEnabled()) ? 'can be run' : 'its run waits');
+    const before = (await runsOf(g.project)).length;
+    const sent = await asked(v, 'Run this scenario', run);
+    c.hold(await finished(v, SOLVE_MS), 'and given a name', short(await draftSays(v)));
+    const made = (await runsOf(g.project)).length - before;
+    const mine = sent.filter((w) => /scenarios/.test(w.path));
+    c.hold(made === 1 && mine.length > 0 && mine.every(signedBy), 'what it ran', `${made} run, asked for by ${mine.every(signedBy) ? BY : 'nobody'}: ${told(sent)}`);
+  });
+
+  await c.scene('what stands round the plant', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    await toView(v, 'w');
+    await inspector(v, true);
+    await v.t('context-add').click();
+    await v.t('context-form').waitFor();
+    await v.t('context-keep').click();
+    const lacks = await v.t('context-form').getByRole('alert').allInnerTexts();
+    c.hold(lacks.length > 0 && !lacks.some((w) => /name’s|person/.test(w)) && (await v.t('ask-name').count()) === 0 && (await focusedOn(v)) === 'context-name', 'an empty form', `says “${lacks.map(squeeze).join(' ')}” and asks for nobody, the keyboard in ${await focusedOn(v)}`);
+    const called = `Placeholder district ${randomBytes(2).toString('hex')}`;
+    await v.t('context-kind').selectOption('district');
+    await v.t('context-name').fill(called);
+    await v.t('context-source').fill('A placeholder source');
+    await v.t('context-assumed').check();
+    const sent = await asked(v, 'Keep it with the project', v.t('context-keep'));
+    await v.t('context-form').waitFor({ state: 'detached' });
+    await until(() => sent.length > 0, 5000);
+    c.hold(sent.length === 1 && /contexts/.test(sent[0].path) && signedBy(sent[0]) && (sent[0].body.value as { name?: string } | undefined)?.name === called, 'and given a name', `${told(sent)} of “${(sent[0]?.body.value as { name?: string } | undefined)?.name}” by ${sent[0] && signedBy(sent[0]) ? BY : 'nobody'}`);
+    await c.picture(v, 'the record kept');
+  });
+  c.tell('a held result, a view, a comparison, a draft’s run and a record round the plant each ask in the one dialog, lose nothing to a Cancel and go on with a name');
+}
+
 const CASES: Record<string, (c: Case, g: Ground) => Promise<void>> = {
   spacing,
   'late-zoom': lateZoom,
@@ -4159,6 +4311,7 @@ const CASES: Record<string, (c: Case, g: Ground) => Promise<void>> = {
   lists,
   'trace-first': traceFirst,
   'first-run': firstRun,
+  names,
   scales,
   zoom,
   'evidence-said': evidenceSaid,

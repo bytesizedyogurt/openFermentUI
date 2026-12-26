@@ -2517,7 +2517,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const at = (run: string, scope: { area: string | null; loop?: string }, open: string, cam = { x: 24, y: 150, k: 0.5 }) =>
     useSheet.setState({ sheet: sheets.get(`rec-${run}`), recordId: `rec-${run}`, compare: null, probing: null, region: [], scope: { grouped: true, ...scope }, lens: 'duty', sel: open.split(':').slice(0, 2).join(':'), value: open, cams: { [scope.loop ? `loop:${scope.loop}` : `area:${scope.area}`]: { ...cam, of: '900x400', whole: false } } });
   /** Pin, then Keep, as the two buttons do. */
-  const keep = () => (keepNow('pin'), keepHeld(), S().pins[S().pins.length - 1]);
+  const keep = async () => (await keepNow('pin'), await keepHeld(), S().pins[S().pins.length - 1]);
   const mark = () => keptAs(S().pins, openResult(W()));
   const stood = () => JSON.stringify([W().recordId, W().scope.loop ?? W().scope.area, W().lens, W().sel, W().value]);
   /** A pin as the service gives back one kept before pins had the field. */
@@ -2528,12 +2528,12 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     roomIs({ x: 0, y: 120, w: 980, h: 620 });
 
     at('k1', { area: null, loop: 'water' }, duty);
-    const onLoop = keep();
+    const onLoop = await keep();
     check('a value kept on a loop keeps the loop, by its field and last among its refs', onLoop.loop === 'water' && onLoop.refs.join() === `${duty},unit:E1,loop:water` && onLoop.lens === 'duty', JSON.stringify(onLoop));
     check('and with its camera the part of the drawing that was in sight', JSON.stringify(onLoop.camera?.box) === JSON.stringify({ x: -48, y: -60, w: 1960, h: 1240 }), JSON.stringify(onLoop.camera));
     const again = mark();
     at('k1', { area: 'A' }, duty, { x: -30, y: 10, k: 1.1 });
-    const [open, inArea] = [mark(), keep()];
+    const [open, inArea] = [mark(), await keep()];
     check('the same value in its area is another pin, and each place finds its own', again === onLoop.id && open === null && S().pins.length === 2 && inArea.loop === null && inArea.area === 'A' && mark() === inArea.id && H()?.pinId === inArea.id, JSON.stringify([again, open, mark()]));
     useSheet.setState({ lens: 'flow', cams: {} });
     const looked = mark();
@@ -2545,7 +2545,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     check('each says where it stands, and gives its value off its own run alone', says(onLoop, 'k1') === 'on the water loop: −4 MW' && says(inArea, 'k1') === 'in Area A: −4 MW' && says(onLoop, 'k2') === 'on the water loop: null', [says(onLoop, 'k1'), says(inArea, 'k1'), says(onLoop, 'k2')].join(' | '));
 
     at('k2', { area: null, loop: 'water' }, load);
-    const ofLoop = keep();
+    const ofLoop = await keep();
     const opened = async (p: Pin) => ((await reopen(p)) ? stood() : 'gone');
     const went = [await opened(onLoop), await opened(inArea), await opened(ofLoop)];
     check('each opens on its own run, loop or area, lens, selection and value', went.join('\n') === [['rec-k1', 'water', 'duty', 'unit:E1', duty], ['rec-k1', 'A', 'duty', 'unit:E1', duty], ['rec-k2', 'water', 'duty', 'loop:water', load]].map((x) => JSON.stringify(x)).join('\n'), went.join(' '));
@@ -2570,7 +2570,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     at('k1', { area: null, loop: 'water' }, duty);
     W().setTool('probe');
     await W().probeTo('unit:E2');
-    const pair = keep();
+    const pair = await keep();
     check('a probe asked from an open value is kept as the relation the panel shows', pair.title === 'E1 heat duty and E2' && pair.probe?.a === duty && pair.probe.b === 'unit:E2' && pair.loop === 'water' && mark() === pair.id && readingOf(pair, W().sheet, 'plant') === null, JSON.stringify(pair));
     await reopen(inArea);
     await reopen(pair);
@@ -2580,7 +2580,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     useSheet.setState({ value: null });
     W().probeFrom('unit:E2');
     await W().probeTo('unit:E1');
-    const turned = keep();
+    const turned = await keep();
     await reopen(inArea);
     await reopen(turned);
     check('the same two turned round are another relation, opened with the end selected that was', turned.id !== pair.id && [W().probing?.a, W().probing?.b, W().sel].join() === 'unit:E2,unit:E1,unit:E1', [turned.refs, W().probing?.a, W().probing?.b, W().sel].join(' '));
@@ -2589,7 +2589,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       at('k1', { area: null, loop: 'water' }, duty);
       await W().startCompare('rec-k1', 'rec-k2', side);
       await W().investigate(duty);
-      const kept = keep();
+      const kept = await keep();
       await reopen(inArea);
       const ok = await reopen(kept);
       const c = W().compare;
@@ -2606,14 +2606,14 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     // An answer names the record it was asked on, which may be either side of a comparison or neither.
     at('k1', { area: null, loop: 'water' }, duty);
     await W().startCompare('rec-k1', 'rec-k2');
-    const answered = (runId: string) => (keepNow('pin', { title: 'A placeholder question', turnId: 't-1', excerpt: 'A placeholder answer', flowsheetId: `rec-${runId}`, runId, refs: ['unit:E1'] }), S().pins[S().pins.length - 1]);
-    const of = ['k1', 'k2', 'k3'].map((run) => answered(run)).map((p) => [p.flowsheetId, p.compareTo, p.runId, p.loop].join(' '));
+    const answered = async (runId: string) => (await keepNow('pin', { title: 'A placeholder question', turnId: 't-1', excerpt: 'A placeholder answer', flowsheetId: `rec-${runId}`, runId, refs: ['unit:E1'] }), S().pins[S().pins.length - 1]);
+    const of = [await answered('k1'), await answered('k2'), await answered('k3')].map((p) => [p.flowsheetId, p.compareTo, p.runId, p.loop].join(' '));
     check('an answer about either side keeps both in their order, and one about another run keeps that run alone', of.join() === 'rec-k1 rec-k2 k1 water,rec-k1 rec-k2 k2 water,rec-k3  k3 water', of.join());
 
     // The last thing a person asked for stands, whatever comes late.
     at('k1', { area: 'A' }, 'unit:E2:derived.duty');
     useSheet.setState({ value: null });
-    const spot = keep();
+    const spot = await keep();
     let letIn = shut();
     const two = [onLoop, spot].map((p) => reopen({ ...p, flowsheetId: 'rec-k4', runId: 'k4' }));
     letIn();
@@ -2636,6 +2636,41 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     letIn();
     await comparing;
     check('a unit picked while a comparison is on its way stays picked', W().compare?.other.recordId === 'rec-k6' && W().sel === 'unit:E2' && W().value === null, stood());
+
+    // Kept by somebody who has yet to give a name: asked at the press, and what is kept is what stood there then.
+    await W().exitCompare();
+    const { askName, useAsking } = await import('../src/lib/askName');
+    useStore.setState({ pins: [], reviewer: '', guildHydrated: true, toasts: [] });
+    useAsking.setState({ mounted: true, answer: null });
+    /** Press, let what the dialog waits for come, do what may happen meanwhile, and answer it. */
+    const answer = async (press: () => Promise<boolean>, name: string | null, meanwhile = () => {}) => {
+      const going = press();
+      await settle();
+      const up = useAsking.getState().answer !== null;
+      meanwhile();
+      if (name) S().setReviewerName(name);
+      useAsking.getState().answer?.(name);
+      return `${up} ${await going}`;
+    };
+    const elsewhere = () => useSheet.setState({ scope: { area: 'A', grouped: true }, lens: 'flow', sel: 'unit:E2', value: null, cams: { 'area:A': { x: 1, y: 2, k: 3, of: '900x400' } } });
+    at('k1', { area: null, loop: 'water' }, duty);
+    useHeld.getState().drop();
+    const holding = await keepNow('pin');
+    check('holding a result in sight asks for no name', holding && H()?.ref === duty && useAsking.getState().answer === null && !S().pins.length);
+    const [heldAs, stoodAs] = [JSON.stringify(H()), JSON.stringify(W())];
+    const refused = [await answer(keepHeld, null), await answer(() => keepNow('view'), null), await answer(() => keepNow('pin', { title: 'A placeholder passage', excerpt: 'Words' }), null)];
+    check('Cancel keeps nothing, says nothing, and leaves the held result and the view as they were', refused.join() === 'true false,true false,true false' && !S().pins.length && !S().toasts.length && JSON.stringify(H()) === heldAs && JSON.stringify(W()) === stoodAs, refused.join());
+    const viewed = await answer(() => keepNow('view'), 'Ada', elsewhere);
+    const [seen] = S().pins;
+    check('a view is kept as it stood at the press, in the name given', viewed === 'true true' && S().pins.length === 1 && seen.kind === 'view' && seen.by === 'Ada' && seen.loop === 'water' && seen.lens === 'duty' && seen.trace === duty && seen.camera?.k === 0.5, JSON.stringify(seen));
+    useStore.setState({ pins: [], reviewer: '' });
+    const keptThen = await answer(keepHeld, 'Ada', elsewhere);
+    const [own] = S().pins;
+    check('a held result is kept with the place it was read in, and its card says so', keptThen === 'true true' && own?.by === 'Ada' && own.loop === 'water' && own.lens === 'duty' && own.trace === duty && own.camera?.k === 0.5 && H()?.pinId === own.id, JSON.stringify(own));
+    useStore.setState({ pins: [], reviewer: '' });
+    const gone = await answer(() => keepNow('view'), 'Ada', () => useSheet.setState({ project: 'another' }));
+    check('and what was pressed in one project is never kept in another', gone === 'true false' && !S().pins.length && (await askName()) === 'Ada', gone);
+    useAsking.setState({ mounted: false, answer: null });
   } finally {
     globalThis.fetch = real;
     roomIs(null);
@@ -4231,9 +4266,13 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 
   // Nobody is sent to another page for a name, and no control waits for one with a word about it.
   const src = join(import.meta.dirname, '..', 'src');
-  const files = (readdirSync(src, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !/^(workspace|api)\//.test(f));
-  const sends = files.filter((f) => /(set|enter|give) your name (first|in Settings)|reviewer name in Settings/i.test(readFileSync(join(src, f), 'utf8')));
-  check('no screen sends a person to Settings for a name', !sends.length, sends.join(', '));
+  const files = (readdirSync(src, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !/^api\//.test(f)).map((f) => ({ f, text: readFileSync(join(src, f), 'utf8') }));
+  const where = (says: RegExp) => files.filter((x) => says.test(x.text)).map((x) => x.f).sort().join(', ');
+  const sends = where(/(set|enter|give) your (reviewer )?name\b.{0,8}\b(first|then|in Settings)|reviewer name in Settings/i);
+  check('no screen sends a person to Settings for a name', !sends && files.some((x) => x.f.startsWith('workspace')), sends);
+  // The rail's own entry and the palette lead to that page, and it holds the one field beside the dialog's.
+  const [links, fields] = [where(/['"`]\/settings\/corpus/), where(/autoComplete="name"|(aria-label|placeholder)="Your name/)];
+  check('one dialog asks for a name, and nothing a person keeps is linked to Settings for one', links === 'components/CommandPalette.tsx, components/Shell.tsx' && fields === 'components/AskName.tsx, screens/Settings.tsx', `${links} | ${fields}`);
 }
 
 // ── the map ──────────────────────────────────────────────────────────

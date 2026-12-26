@@ -1,8 +1,9 @@
 // Pinning: a result is held in sight at once (held.ts), and keeping it with the project is the step after, in a person's
-// name. A kept pin names refs of one recorded run and copies no value: opening it reads the record again, on the loop, in
-// the area or over the plant it was read in.
+// name, asked for at the press where this browser holds none (lib/askName.ts). A kept pin names refs of one recorded run
+// and copies no value: opening it reads the record again, on the loop, in the area or over the plant it was read in.
 import { flushSync } from 'react-dom';
-import { timeId, reviewerName, useStore } from '@/store';
+import { timeId, useStore } from '@/store';
+import { askName } from '@/lib/askName';
 import type { Pin } from '@/lib/projectState';
 import { loopOf, loopRef, targetOf, type FlowsheetSheet } from '@/lib/sheet';
 import { refWords, valueAt } from './bits';
@@ -73,6 +74,7 @@ const endsOf = ({ a, b }: { a: string; b: string }, sel: string | null) => (targ
 /** A pin's refs, what is held first and the loop it stood on last, by its bare ref. */
 const refsOn = (refs: string[], { loop }: Scope) => [...new Set([...refs.slice(0, 39), ...(loop ? [loopRef(loop)] : [])])];
 
+/** What the caller names, or what the sheet shows, as a pin of the place it stands in now. Whoever keeps it signs it. */
 export function draftPin(kind: 'pin' | 'view', { refs: given, flowsheetId: record, ...over }: Partial<Pin> = {}): Pin | null {
   const s = useSheet.getState();
   const { sheet, compare: c } = s;
@@ -102,40 +104,45 @@ export function draftPin(kind: 'pin' | 'view', { refs: given, flowsheetId: recor
     conversationId: null,
     turnId: null,
     excerpt: null,
-    by: reviewerName() ?? '',
+    by: '',
     at: new Date().toISOString(),
     ...over,
   };
 }
 
-const NEEDS_NAME = 'A pin is kept in a person’s name. Set your reviewer name, then keep it again.';
+/**
+ * The name something of the open project is kept in, asked for where this browser holds none. Null when the person cancels,
+ * and when they have gone on to another project with the question still up: what they pressed belongs to the first.
+ */
+export async function signer(): Promise<string | null> {
+  const { project } = useSheet.getState();
+  const by = await askName();
+  return useSheet.getState().project === project ? by : null;
+}
+
+/** Keep a pin as it stood at the press, however long the name takes to come. */
+async function sign(pin: Pin): Promise<boolean> {
+  const by = await signer();
+  if (by) useStore.getState().keepPin({ ...pin, by });
+  return by !== null;
+}
 
 /**
  * Keep what the caller names with the project: a view, an answer, a passage. `keepNow('pin')` with nothing named is a
- * person pinning what they look at, which holds it in sight and leaves keeping it to the card.
+ * person pinning what they look at, which holds it in sight and leaves keeping it to the card. False when nothing was kept.
  */
-export function keepNow(kind: 'pin' | 'view', over?: Partial<Pin>): boolean {
+export async function keepNow(kind: 'pin' | 'view', over?: Partial<Pin>): Promise<boolean> {
   if (kind === 'pin' && !over && useHeld.getState().hold(null, keptAs(useStore.getState().pins, openResult(useSheet.getState())))) return true;
   const pin = draftPin(kind, over);
-  if (!pin) return false;
-  if (!pin.by) {
-    useStore.getState().toast({ kind: 'info', text: NEEDS_NAME, href: '/settings/corpus', hrefLabel: 'Settings' });
-    return false;
-  }
-  useStore.getState().keepPin(pin);
+  if (!pin || !(await sign(pin))) return false;
   useStore.getState().toast({ kind: 'success', text: `${kind === 'view' ? 'View saved' : 'Kept'}: ${pin.title}. It is under Pins, with the project.` });
   return true;
 }
 
-/** Keep the held result with the project; false while nobody has said their name. */
-export function keepHeld(): boolean {
-  const { held, set } = useHeld.getState();
-  const by = reviewerName();
+/** Keep the held result with the project; false when the person gives no name for it. */
+export async function keepHeld(): Promise<boolean> {
+  const { held } = useHeld.getState();
   if (!held) return false;
-  if (!by) {
-    set({ naming: true });
-    return false;
-  }
   const { view, compare } = held.place;
   const pin: Pin = {
     id: timeId('pin'),
@@ -154,11 +161,13 @@ export function keepHeld(): boolean {
     conversationId: null,
     turnId: null,
     excerpt: null,
-    by,
+    by: '',
     at: new Date().toISOString(),
   };
-  useStore.getState().keepPin(pin);
-  set({ held: { ...held, pinId: pin.id }, naming: false });
+  if (!(await sign(pin))) return false;
+  // The card may have moved the drawing aside meanwhile, and that place is the one it returns to.
+  const { held: now, set } = useHeld.getState();
+  if (now?.recordId === held.recordId && now.ref === held.ref && now.probe === held.probe) set({ held: { ...now, pinId: pin.id } });
   return true;
 }
 

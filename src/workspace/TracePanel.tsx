@@ -514,7 +514,7 @@ function Gap({ trace, words, query }: { trace: ValueTrace; words: string; query:
                 <button
                   type="button"
                   className="btn btn-sm ml-auto"
-                  onClick={() => keepNow('pin', { refs: [trace.ref], trace: trace.ref, question: words, excerpt: r.text.slice(0, 1200), note: r.title || r.documentId, documentId: r.documentId, passageId: r.passageId, title: `A source for ${inSentence(trace.label)}` })}
+                  onClick={() => void keepNow('pin', { refs: [trace.ref], trace: trace.ref, question: words, excerpt: r.text.slice(0, 1200), note: r.title || r.documentId, documentId: r.documentId, passageId: r.passageId, title: `A source for ${inSentence(trace.label)}` })}
                 >
                   Keep beside
                 </button>

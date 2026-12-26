@@ -2,35 +2,33 @@
 // map it changes stays in sight. What is typed goes to this project's own service when it is kept.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Plus, X } from 'lucide-react';
-import { reviewerName, timeId, useStore } from '@/store';
+import { timeId, useStore } from '@/store';
 import { cx } from '@/components/ui';
 import { draftProblems, KINDS, recordOf, SPAN_UNITS, type ContextDraft, type ContextKind, type DraftField } from '@/lib/contexts';
 import { TITLE } from '../Head';
+import { signer } from '../keepPin';
 import { goWhenPlaced, useScale } from './store';
 
-const ORDER: (DraftField | 'by')[] = ['name', 'source', 'sourceUrl', 'span', 'latitude', 'longitude', 'readings', 'standing', 'by'];
+const ORDER: DraftField[] = ['name', 'source', 'sourceUrl', 'span', 'latitude', 'longitude', 'readings', 'standing'];
 
 export function ContextForm() {
   const form = useScale((s) => s.form)!;
   const setForm = useScale((s) => s.setForm);
-  const known = useStore((x) => (x.reviewer ? x.reviewer : (reviewerName() ?? '')));
-  const setReviewer = useStore((x) => x.setReviewerName);
+  const known = useStore((x) => x.reviewer.trim());
   const keep = useStore((x) => x.keepContext);
-  const [by, setBy] = useState('');
-  const [asked, setAsked] = useState(!known);
   const [tried, setTried] = useState(false);
   const root = useRef<HTMLFormElement>(null);
   const id = useId();
   const d = form.draft;
   const put = (patch: Partial<ContextDraft>) => setForm({ draft: { ...d, ...patch }, open: true });
-  const problems: Partial<Record<DraftField | 'by', string>> = { ...draftProblems(d), ...(known || by.trim() ? {} : { by: 'A record is kept in a person’s name.' }) };
-  const says = (f: DraftField | 'by') => (tried ? problems[f] : undefined);
+  const problems = draftProblems(d);
+  const says = (f: DraftField) => (tried ? problems[f] : undefined);
   const at = (f: string) => `${id}-${f}`;
   useEffect(() => {
     root.current?.querySelector<HTMLElement>('select')?.focus({ preventScroll: true });
   }, []);
 
-  const submit = () => {
+  const submit = async () => {
     setTried(true);
     const first = ORDER.find((f) => problems[f]);
     if (first) {
@@ -41,9 +39,9 @@ export function ContextForm() {
       });
       return;
     }
-    const name = known || by.trim();
-    if (!known) setReviewer(name);
-    const record = recordOf(d, d.id ?? timeId('ctx'), name, new Date().toISOString());
+    const by = await signer();
+    if (!by) return;
+    const record = recordOf(d, d.id ?? timeId('ctx'), by, new Date().toISOString());
     goWhenPlaced(record.id);
     keep(record);
     setForm(null);
@@ -75,7 +73,7 @@ export function ContextForm() {
       aria-label={d.id ? `Edit ${d.name}` : 'Add what stands round the plant'}
       onSubmit={(e) => {
         e.preventDefault();
-        submit();
+        void submit();
       }}
       onKeyDown={(e) => {
         if (e.key !== 'Escape') return;
@@ -174,11 +172,6 @@ export function ContextForm() {
         {says('standing') && <Problem id={at('standing')}>{says('standing')}</Problem>}
       </fieldset>
 
-      {asked && (
-        <Field id={at('by')} label="Your name" hint="A record is kept in a person’s name." problem={says('by')}>
-          <input id={at('by')} className="input w-full" autoComplete="name" value={known || by} onChange={(e) => setBy(e.target.value)} readOnly={!!known} data-testid="context-by" />
-        </Field>
-      )}
       <div className="flex items-center gap-2 pt-1">
         <button type="submit" className="btn btn-violet" data-testid="context-keep">
           {d.id ? 'Keep the changes' : 'Keep it with the project'}
@@ -187,14 +180,7 @@ export function ContextForm() {
           Cancel
         </button>
       </div>
-      {known && !asked && (
-        <p className="text-[12.5px] leading-[18px] text-ink-soft">
-          Kept in the name of {known}.{' '}
-          <button type="button" className="underline decoration-dotted underline-offset-2" onClick={() => { setReviewer(''); setAsked(true); }}>
-            Change
-          </button>
-        </p>
-      )}
+      {known && <p className="text-[12.5px] leading-[18px] text-ink-soft">Kept in the name of {known}.</p>}
     </form>
   );
 }

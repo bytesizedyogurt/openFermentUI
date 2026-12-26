@@ -182,8 +182,8 @@ const Note = ({ warn, children }: { warn?: boolean; children: ReactNode }) => (
 
 const FOCUS = {
   first: ['[data-testid=compare-back]'],
-  // Kept, the button and the field for a name give way to the word that says so.
-  next: { 'compare-keep': '[data-testid=compare-kept]', 'compare-write': '[data-testid=compare-kept]', 'draft-name': '[data-testid=compare-kept]' },
+  // Kept, the button gives way to the word that says so.
+  next: { 'compare-keep': '[data-testid=compare-kept]', 'compare-write': '[data-testid=compare-kept]' },
   home: ['[data-testid=trace-back]', '[data-testid=new-scenario-draft]'],
 };
 

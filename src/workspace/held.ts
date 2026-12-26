@@ -164,14 +164,12 @@ interface HeldState {
   held: Held | null;
   /** The side panel shows whether what is selected now mattered to the held value. */
   asking: boolean;
-  /** Keeping waits for a person's name. */
-  naming: boolean;
   /** Hold the ref named, else what the panel shows: an answered probe, the open value, the selection. True when something is held. */
   hold: (ref?: string | null, pinId?: string | null) => boolean;
   /** Back to where it was read, whole. False when its record is gone. */
   giveBack: () => Promise<boolean>;
   drop: () => void;
-  set: (patch: Partial<Pick<HeldState, 'asking' | 'naming' | 'held'>>) => void;
+  set: (patch: Partial<Pick<HeldState, 'asking' | 'held'>>) => void;
 }
 
 const keyOf = (project: string) => `openferment.held.${project}`;
@@ -196,7 +194,7 @@ function store(project: string, held: Held | null) {
 export const useHeld = create<HeldState>((set, get) => {
   const put = (held: Held | null) => {
     const { project } = get();
-    set({ held, asking: false, naming: false, ...(held ? {} : { tall: 0 }) });
+    set({ held, asking: false, ...(held ? {} : { tall: 0 }) });
     if (project) store(project, held);
   };
   return {
@@ -204,7 +202,6 @@ export const useHeld = create<HeldState>((set, get) => {
     held: null,
     tall: 0,
     asking: false,
-    naming: false,
 
     hold: (ref, pinId = null) => {
       const s = useSheet.getState();
@@ -254,7 +251,7 @@ export const useHeld = create<HeldState>((set, get) => {
 /** Each project holds its own: opening another puts this one's away and takes out what was held there. */
 function follow(s: SheetState) {
   if (s.project === useHeld.getState().project) return;
-  useHeld.setState({ project: s.project, held: s.project ? stored(s.project) : null, asking: false, naming: false });
+  useHeld.setState({ project: s.project, held: s.project ? stored(s.project) : null, asking: false });
 }
 follow(useSheet.getState());
 useSheet.subscribe(follow);
