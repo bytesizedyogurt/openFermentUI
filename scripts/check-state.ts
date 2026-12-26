@@ -3035,7 +3035,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('a slide at a slant does one thing from where its way is settled', new Set(settled).size === 1, settled.join(' '));
   check('a slide that is all but sideways pans, though its first turns lean the other way', ways([[-1, 2, 0], [-6, 5, 16], [-9, 4, 32], [-9, 10, 48], [-9, 12, 64]]).slice(2).every((w) => w === 'pan'));
   check('a turn of the wheel after a rest sets out anew', ways([[30, 0, 0], [0, 30, 100], [0, 30, 600]]).join(' ') === 'pan pan zoom');
-  check('two presses close in time and place are one double press', isDouble({ t: 0, x: 10, y: 10 }, { t: 350, x: 13, y: 12 }) && !isDouble({ t: 0, x: 10, y: 10 }, { t: 700, x: 10, y: 10 }) && !isDouble({ t: 0, x: 10, y: 10 }, { t: 90, x: 40, y: 10 }));
+  const one = { t: 0, x: 10, y: 10 };
+  check('two presses close in time and place are one double press, and a finger has more room', isDouble(one, { t: 350, x: 12, y: 11 }) && !isDouble(one, { t: 700, x: 10, y: 10 }) && !isDouble(one, { t: 90, x: 10, y: 18 }) && isDouble(one, { t: 90, x: 10, y: 18 }, true));
 
   const was = useSheet.getState();
   const S = () => useSheet.getState();

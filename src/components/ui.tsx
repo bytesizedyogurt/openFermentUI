@@ -186,9 +186,11 @@ export function Popover({
     setPos({ top, left, maxHeight: room });
   };
 
-  /** Closed from inside: the keyboard goes back to the button that opened it. */
+  /** Closed from inside: the keyboard goes back to where it stood, on the button or wherever a key opened this from. */
+  const from = useRef<HTMLElement | null>(null);
   const leave = () => {
-    if (panelRef.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true });
+    const back = from.current?.isConnected && from.current !== document.body ? from.current : ref.current;
+    if (panelRef.current?.contains(document.activeElement)) back?.focus({ preventScroll: true });
     setOpen(false);
   };
 
@@ -204,6 +206,7 @@ export function Popover({
     const gone = (e: FocusEvent) => {
       if (!ref.current?.contains(e.target as Node) && !panelRef.current?.contains(e.target as Node)) setOpen(false);
     };
+    from.current = document.activeElement as HTMLElement | null;
     // A panel a press opened takes the keyboard with it, since it stands at the end of the page.
     if (!openOnHover) panelRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true });
     window.addEventListener('mousedown', close);

@@ -30,15 +30,15 @@ export function slideOn(was: Slide | null, dx: number, dy: number, at: number): 
   return { at, x, y, way: on && Math.hypot(on.x, on.y) >= SETTLES_PX ? on.way : Math.abs(x) > Math.abs(y) ? 'pan' : 'zoom' };
 }
 
-/** Two presses this close in time and place are one double press. */
+/** Two presses this close in time and place are one double press, as a desktop counts them; a finger comes down less exactly. */
 const DOUBLE_MS = 500;
-const DOUBLE_PX = 8;
+const DOUBLE_PX = { mouse: 3, touch: 20 };
 export interface Press {
   t: number;
   x: number;
   y: number;
 }
-export const isDouble = (one: Press, two: Press) => two.t - one.t < DOUBLE_MS && Math.hypot(two.x - one.x, two.y - one.y) < DOUBLE_PX;
+export const isDouble = (one: Press, two: Press, touch = false) => two.t - one.t < DOUBLE_MS && Math.hypot(two.x - one.x, two.y - one.y) <= DOUBLE_PX[touch ? 'touch' : 'mouse'];
 
 const controlOf = (el: EventTarget) => (el as Element).closest?.('button, a, input, summary, [role=button]') ?? null;
 const nameOf = (el: Element | null) => el && (el.getAttribute('data-testid') || el.getAttribute('aria-label') || el.textContent);
@@ -61,7 +61,7 @@ export function useWholePress() {
     onPointerDownCapture: (e: RPointerEvent) => {
       const now = { t: e.timeStamp, x: e.clientX, y: e.clientY };
       const one = last.current;
-      spent.current = !!one && !one.el.isConnected && isDouble(one, now) && nameOf(controlOf(e.target)) !== nameOf(one.el);
+      spent.current = !!one && !one.el.isConnected && isDouble(one, now, e.pointerType === 'touch') && nameOf(controlOf(e.target)) !== nameOf(one.el);
       if (stop(e)) last.current = { ...one!, ...now };
     },
     onClickCapture: (e: RMouseEvent) => {

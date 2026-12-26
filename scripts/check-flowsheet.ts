@@ -2571,6 +2571,11 @@ async function keys(c: Case, g: Ground): Promise<void> {
     await lands(v, 'the stream table, closed by S again', DRAWING);
 
     await press(v, 'u');
+    await v.t('loop-list').waitFor();
+    await press(v, 'Escape');
+    await v.t('loop-list').waitFor({ state: 'detached' });
+    await lands(v, 'the Utilities menu, opened by U and closed', DRAWING);
+    await press(v, 'u');
     await v.t('loop-choice').first().waitFor();
     await v.t('loop-choice').first().focus();
     await press(v, 'Enter');
