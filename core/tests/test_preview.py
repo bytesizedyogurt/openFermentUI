@@ -49,7 +49,7 @@ class Mac:
 
     def __init__(self, tmp: Path) -> None:
         self.home = tmp / "home"
-        self.state = self.home / "state"
+        self.state = self.home / "Application Support" / "openFerment"
         self.bin = tmp / "bin"
         self.said = tmp / "said"
         self.port = _free_port()

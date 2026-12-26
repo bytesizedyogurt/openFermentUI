@@ -13,7 +13,7 @@ that last read has answered. A step with nothing to do is passed over.
 |---|---|
 | Your projects | the Docker volume `openferment-preview-db` |
 | Node, uv, pnpm, Python and a small C compiler, where the Mac has none that fit | `~/Library/Application Support/openFerment Preview` |
-| The port, the chosen database and the logs (the last ten) | the same folder: `settings`, `logs` |
+| What was downloaded for them, the port, the chosen database and the last ten logs | the same folder: `cache`, `settings`, `logs` |
 | The app's packages and its build | the folder you extracted |
 
 Every download is held to a hash written in `scripts/preview/start.sh`. The start asks for no password, changes no shell

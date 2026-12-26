@@ -9,7 +9,7 @@
 # What it keeps, and where:
 #   $HOME_DIR/tools, python     Node, pnpm, uv and Python, where this machine has none that fit; asked for first
 #   $HOME_DIR/settings          the port, and which Docker volume holds the projects
-#   $HOME_DIR/data, logs        what the service fetches, and the logs
+#   $HOME_DIR/cache, data, logs what was downloaded, what the service fetches, and the logs
 #   the Docker volume           every project. Nothing here removes a volume.
 #   .cache/preview in the folder   what the packages and the build were made from
 #
@@ -529,7 +529,7 @@ start_preview_database() {
     fi
     keep DB_PORT "$DB_PORT"
   fi
-  OPENFERMENT_DATABASE_URL="postgresql://openferment:openferment@$HOST:$DB_PORT/openferment_dev"
+  OPENFERMENT_DATABASE_URL="postgresql://openferment:openferment@127.0.0.1:$DB_PORT/openferment_dev"
   export OPENFERMENT_DATABASE_URL
   KEPT="the Docker volume $VOLUME"
 }
@@ -568,7 +568,7 @@ made() { if [ $# = 2 ]; then mkdir -p "$MADE" && printf '%s\n' "$2" > "$MADE/$1"
 hash_files() { (cd "$ROOT" && find "$@" -type f ! -name .DS_Store -print0 | LC_ALL=C sort -z 2>/dev/null | xargs -0 cat | sha256); }
 sources() { hash_files src index.html package.json pnpm-lock.yaml tsconfig.json vite.config.ts tailwind.config.js postcss.config.js core/pyproject.toml core/uv.lock core/openferment_core/api.py scripts/preview; }
 
-pnpm_run() { (cd "$ROOT" && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 "$NODE" "$PNPM" "$@"); }
+pnpm_run() { (cd "$ROOT" && npm_config_store_dir="$HOME_DIR/cache/pnpm" npm_config_cache_dir="$HOME_DIR/cache/pnpm-index" npm_config_state_dir="$HOME_DIR/cache/pnpm-state" PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 "$NODE" "$PNPM" "$@"); }
 
 # One of BioSTEAM's packages, numpoly, is C code with no build for Apple Silicon, so three small files are compiled here.
 # On macOS, running `cc` without Apple's tools opens an installer, so it is asked otherwise.
@@ -589,14 +589,15 @@ own_compiler() {
     chmod +x "$at/ziglang/zig"
   fi
   export OPENFERMENT_PREVIEW_ZIG="$at/ziglang/zig" ZIG_GLOBAL_CACHE_DIR="$at/cache" ZIG_LOCAL_CACHE_DIR="$at/cache"
-  export CC="$HOME_DIR/tools/cc"
-  cp "$ROOT/scripts/preview/cc.sh" "$CC" || fail "$CC could not be written."
-  chmod +x "$CC"
-  export LDSHARED="$CC -shared"
+  local cc="$HOME_DIR/tools/cc"
+  cp "$ROOT/scripts/preview/cc.sh" "$cc" || fail "$cc could not be written."
+  chmod +x "$cc"
+  # Quoted within: the build splits these at spaces, and "Application Support" has one.
+  export CC="'$cc'" LDSHARED="'$cc' -shared"
   [ "$OS" != Darwin ] || LDSHARED="$LDSHARED -undefined dynamic_lookup"
 }
 sync_python() {
-  export UV_PYTHON_INSTALL_DIR="$HOME_DIR/python"
+  export UV_PYTHON_INSTALL_DIR="$HOME_DIR/python" UV_CACHE_DIR="$HOME_DIR/cache/uv"
   (
     cd "$CORE" || exit 1
     unset VIRTUAL_ENV
@@ -666,11 +667,12 @@ serve() {
     bash \"$START\" --port $(free_port $((PORT + 1)))"
   fi
   keep PORT "$PORT"
-  local data
-  data="$(configured OPENFERMENT_DATA_DIR)"
+  local data model
+  data="$(configured OPENFERMENT_DATA_DIR)" model="$(configured FASTEMBED_CACHE_PATH)"
   (
     cd "$CORE" || exit 1
     export PYTHONPATH="$CORE" OPENFERMENT_DIST_DIR="$ROOT/dist" OPENFERMENT_DATA_DIR="${data:-$HOME_DIR/data}" OPENFERMENT_POLL_HOST="$HOST" OPENFERMENT_PORT="$PORT"
+    export FASTEMBED_CACHE_PATH="${model:-$HOME_DIR/cache/fastembed}"
     exec .venv/bin/python -m uvicorn openferment_core.api:app --host "$HOST" --port "$PORT" --log-level warning --timeout-graceful-shutdown 5
   ) >> "$LOG" 2>&1 < /dev/null &
   SERVICE=$!
