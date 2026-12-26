@@ -2817,6 +2817,10 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const note = ['Heads are drawn by custom. The record states no shape for them.', 'The feed stands on its stage.'];
   const told = [60, 34, 18].map((letters) => firstSentences(note, 10, letters * 5, 2).join(' '));
   check('a note at the foot of a drawing keeps to two lines, in whole sentences', told[0] === note.join(' ') && told[1] === note[0] && told[2] === 'Heads are drawn by custom.', told.join(' | '));
+  const { rowsOf } = await import('../src/workspace/scale/inward/Plate');
+  const readings = ['Mass flow', 'Molar flow', 'Volumetric flow', 'Temperature', 'Pressure', 'Enthalpy flow'].map((label) => ({ label, text: '1,234 kmol/h', note: '', title: label }));
+  const plates = [900, 420, 300].map((w) => rowsOf(readings, w).map((r) => r.length));
+  check('a plate holds every reading, on as many lines as its width asks for', plates.every((r) => r.reduce((n, x) => n + x, 0) === 6) && plates.map((r) => r.length).join() === '1,2,3', JSON.stringify(plates));
   const tenths = scale.ticks(-3, 3, true);
   check('the ruler marks each power of ten, and 2 and 5 in each where they are asked for', scale.ticks(-3, 3, false).length === 7 && tenths.length === 19 && tenths.filter((t) => t.kind === 'part').every((t) => /^[25]/.test(t.at.toExponential())));
 

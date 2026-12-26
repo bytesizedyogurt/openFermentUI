@@ -2558,6 +2558,8 @@ function readStage(): OnStage {
   const note = q('custom-note');
   const plates = [...(note ? [{ says: 'the note', box: note.querySelector('rect')!.getBoundingClientRect(), own: note as Element }] : []), ...[...stage.querySelectorAll('.of-float, .sc-plate')].map((e) => ({ says: `“${text(e).slice(0, 40)}”`, box: e.getBoundingClientRect(), own: e }))];
   const held = document.querySelector('[data-testid=held]');
+  const way = q('scale-return');
+  if (way) plates.push({ says: 'the way home', box: way.getBoundingClientRect(), own: way });
   if (held) plates.push({ says: 'the held result', box: held.getBoundingClientRect(), own: held });
   const laid = plates.flatMap((p) => words.filter((e) => !p.own.contains(e) && over(p.box, e.getBoundingClientRect())).map((e) => `${p.says} over “${text(e)}”`));
   return { view: (stage as HTMLElement).dataset.view ?? '', title: text(q('scale-title')), run: text(q('scale-run')), standing: text(q('scale-standing')), cut, laid };
@@ -2680,13 +2682,42 @@ async function scales(c: Case, g: Ground): Promise<void> {
     await v.t('pin-this').first().click();
     await v.t('held').waitFor();
     const whole = (at: OnStage) => c.hold(!at.cut.length && !!at.run, `${at.title} at ${NARROW.width}x${NARROW.height}`, at.cut.length ? `cut or covered: ${short(at.cut.map((x) => `“${x}”`).join(', '), 160)}` : 'its title, its crumbs, the paths and the way home stand whole');
+    const clear = (at: OnStage) => c.hold(!at.laid.length, `${at.title} at ${NARROW.width}x${NARROW.height}`, at.laid.length ? short(at.laid.join(', '), 160) : 'nothing lies over a word of the drawing');
     for (const key of ['d', 'd', 'Escape', 'w', 'w', 'w']) {
       if (key === 'Escape') {
         await v.page.keyboard.press(key);
         await v.t('scale-stage').waitFor({ state: 'detached' });
         await still(v);
-      } else whole(await toView(v, key));
+      } else {
+        const at = await toView(v, key);
+        whole(at);
+        clear(at);
+      }
     }
+    // The fence is drawn, with the flow of every stream it names.
+    await v.page.keyboard.press('Escape');
+    await v.t('scale-stage').waitFor({ state: 'detached' });
+    await still(v);
+    const fence = await toView(v, 'w');
+    const rows = await v.t('fence').locator('[role=button]').evaluateAll((es) => es.map((e) => [...e.querySelectorAll('text')].map((t) => t.textContent).join(' ')));
+    c.hold(fence.view === 'fence' && rows.filter((t) => /\d t\/h/.test(t)).length >= 3, `${fence.title} at ${NARROW.width}x${NARROW.height}`, `it draws ${rows.length} things: ${short(rows.join(', '), 160)}`);
+
+    // A stream keeps its six readings, and every constituent has its name and its share.
+    await v.page.keyboard.press('Escape');
+    await v.t('scale-stage').waitFor({ state: 'detached' });
+    await still(v);
+    await find(v, g.exchanger.id);
+    await toView(v, 'd');
+    await v.t('path-contents').click();
+    await v.page.waitForFunction(() => document.querySelector<HTMLElement>('[data-testid=scale-stage]')?.dataset.view === 'stream');
+    const stream = await onStage(v);
+    clear(stream);
+    const plate = (await v.t('stop-plate').locator('text').allTextContents()).join(' ');
+    c.hold(['Mass flow', 'Molar flow', 'Volumetric flow', 'Temperature', 'Pressure', 'Enthalpy flow'].every((x) => plate.includes(x)), `${stream.title} at ${NARROW.width}x${NARROW.height}`, `its readings: ${short(plate, 200)}`);
+    const parts = await v.t('stream-part').evaluateAll((es) => es.map((e) => ({ name: e.getAttribute('data-part') ?? '', drawn: [...e.querySelectorAll('text')].map((t) => t.textContent ?? '').join(' ') })));
+    const names = (await v.t('stream-names').locator('text').allTextContents()).join(' ');
+    const bare = parts.filter((x) => !(`${x.drawn} ${names}`.includes(x.name)));
+    c.hold(parts.length > 1 && !bare.length, `${stream.title} at ${NARROW.width}x${NARROW.height}`, bare.length ? `no name for ${bare.map((x) => x.name).join(', ')}` : `${parts.length} constituents, each named: ${short(names, 160)}`);
   });
 
   await c.scene('keys of the stage', async (look) => {

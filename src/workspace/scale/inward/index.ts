@@ -13,12 +13,12 @@ import { VesselWorld } from './Vessel';
 import { frameInside, frameWall, frameWhole, mainShell, nearestWall, wallSpot, worldOf, type World } from './world';
 
 /** The shell, its trays and its wall are one world, so the camera goes from one to the next without a break. */
-const shell = (home: (w: World) => ReturnType<typeof frameWhole>): ScaleViewSpec => ({
+const shell = (home: (w: World, glass: { w: number; h: number } | null) => ReturnType<typeof frameWhole>): ScaleViewSpec => ({
   world: 'vessel',
   metric: (p) => createElement(VesselWorld, p),
-  home: (stop: ScaleStop) => {
+  home: (stop: ScaleStop, glass) => {
     const w = worldOf(stop);
-    return w ? home(w) : { cx: 0, cy: 0, span: stop.span?.metres ?? 1 };
+    return w ? home(w, glass) : { cx: 0, cy: 0, span: stop.span?.metres ?? 1 };
   },
   focusFor: (stop: ScaleStop) => {
     const w = worldOf(stop);

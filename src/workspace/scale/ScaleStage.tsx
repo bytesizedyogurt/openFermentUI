@@ -177,13 +177,17 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
   const thin = w < THIN;
   const sideOpen = useSheet((x) => x.sideOpen);
   const crowded = sideOpen && w < THIN;
-  const foot = thin ? FOOT + 104 : slim ? FOOT + 52 : FOOT;
+  // The buttons at the foot stand in one row, in two, and on the narrowest glass in three.
+  const foot = w < 412 ? FOOT + 104 : slim ? FOOT + 52 : FOOT;
   // On a narrow glass the title takes a line more for the paths, and on any but a wide one when it names its source itself.
   const top = TOP + (thin ? 96 : slim ? 30 : 0) + (held ? HELD + (tight && !slim && !sideOpen ? 18 : 0) : 0);
   // The line on how a drawing to scale is drawn stands under the drawing, beside the scale bar.
   const under = foot + (isMetric(stop) ? STRIP : 0);
   const clear = useMemo(() => ({ x: SIDE, y: top, w: Math.max(120, w - SIDE - Math.max(SIDE, covered ? 0 : right)), h: Math.max(120, h - top - under) }), [w, h, top, under, right, covered]);
   const short = Math.min(clear.w, clear.h);
+  useLayoutEffect(() => {
+    if (ready) useScale.getState().sized({ w: clear.w, h: clear.h });
+  }, [ready, clear.w, clear.h]);
   const target: Shown = { stop, cam: s.cam, flat: s.flat, fade: 1, span: isMetric(stop) ? s.cam.span : null };
   const { shown, halt } = useShown(target, s.move, still);
   // Where a change of path came down is said for a moment, and the title goes on saying it.
@@ -243,7 +247,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
       const span = cam.span / by;
       const [mx, my] = [cam.cx + (p.x - middle.x) / k, cam.cy + (p.y - middle.y) / k];
       let next = { span, cx: mx + (cam.cx - mx) / by, cy: my + (cam.cy - my) / by };
-      const home = homeOf(now);
+      const home = homeOf(now, st.glass);
       if (by < 1 && cam.span < home.span) {
         // The middle moves as the width does, so what was in sight stays in sight on the way.
         const share = Math.min(1, (span - cam.span) / (home.span - cam.span));
@@ -516,7 +520,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
             )}
           </div>
 
-          {metric && s.auto && near && <Out f={nearOf(stop, { x: shown.cam.cx, y: shown.cam.cy }) ?? focusOf(stop)} at={place} clear={clear} next={near} small={s.cam.span < homeOf(stop).span * 0.7} go={s.closer} />}
+          {metric && s.auto && near && <Out f={nearOf(stop, { x: shown.cam.cx, y: shown.cam.cy }) ?? focusOf(stop)} at={place} clear={clear} next={near} small={s.cam.span < homeOf(stop, s.glass).span * 0.7} go={s.closer} />}
           <Title stop={stop} span={metric && shown.span ? broad(shown.span) : null} zoom={shown.flat.zoom} plant={plantName(sheet.title)} of={of} slim={slim} width={w - (slim ? 30 : tight ? 236 : 424)} foot={w - (slim ? 30 : 190)}>
             {slim && <div className={cx('mt-1.5 -mx-1 flex gap-1.5', thin ? 'flex-col items-start' : 'items-center')}>{ways}</div>}
           </Title>
@@ -545,11 +549,11 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
               <button type="button" className="of-tool !px-0 !min-w-[32px]" aria-label="See more" title="See more around it (−)" onClick={() => step(1 / 1.5)}>
                 <Minus size={15} aria-hidden />
               </button>
-              <span className="text-[12px] leading-[14px] text-center w-[104px] whitespace-nowrap" data-testid="scale-span">
+              <span className="text-[12px] leading-[14px] text-center whitespace-nowrap" style={{ width: slim ? 70 : 104 }} data-testid="scale-span">
                 {metric && shown.span ? (
                   <>
-                    <span className="block font-num font-medium">{lengthWords(broad(shown.span))}</span>
-                    <span className="block text-ink-soft">across</span>
+                    <span className="block font-num font-medium">{slim ? lengthWords(broad(shown.span)).split(' ')[0] : lengthWords(broad(shown.span))}</span>
+                    <span className="block text-ink-soft">{slim ? lengthWords(broad(shown.span)).split(' ').slice(1).join(' ').replace(/^(\S+)$/, '$1 wide') : 'across'}</span>
                   </>
                 ) : (
                   <>
@@ -575,8 +579,13 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
             </div>
             <button type="button" className="sc-home shrink-0 pointer-events-auto" onClick={home} title={`${answer ? `Back to ${answer} on the sheet` : 'Back to the sheet'}, exactly as you left it (Esc)`} data-testid="scale-return">
               <ArrowLeftToLine size={17} aria-hidden className="shrink-0" />
-              <span className={cx('min-w-0', !slim && w < 670 ? 'max-w-[104px]' : 'max-w-[190px]')}>
-                {answer ? (
+              <span className={cx('min-w-0', slim ? 'max-w-[112px]' : w < 670 ? 'max-w-[104px]' : 'max-w-[190px]')}>
+                {answer && slim ? (
+                  // Beside the glass's buttons its words take two lines, so the result it goes back to is named whole.
+                  <span className="line-clamp-2" title={answer}>
+                    Return to {answer}
+                  </span>
+                ) : answer ? (
                   <>
                     <span className="block text-[12px] font-medium opacity-90">Return to</span>
                     <span className="block truncate" title={answer}>
