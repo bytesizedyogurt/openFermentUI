@@ -267,6 +267,30 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     return 'a second window is told of the place kept in the first, and the place moves within its one record';
   },
 
+  /** A study kept under an earlier edition of the sites, whose point has been read again since. */
+  async 'older-edition'(page) {
+    const site = SITES[0];
+    const made = await page.request.post('/api/projects', { data: { name: `Earlier edition ${short()}`, by: ADA } });
+    const { id, name } = (await made.json()) as Project;
+    const at = '2026-01-01T00:00:00Z';
+    const record = { id: 'site-then', kind: 'site', name: site.name, latitude: site.position.latitude + 0.02, longitude: site.position.longitude - 0.03, span: null, readings: [], note: null, standing: 'assumed', by: ADA, at, source: 'An earlier edition', sourceUrl: null, date: null, scope: null, reference: { site: site.id, edition: '2026-01-01' } };
+    const kept = await page.request.put('/api/state/contexts/site-then', { headers: { 'X-OpenFerment-Project': id }, data: { value: record, by: ADA } });
+    need(kept.ok(), `the record was refused: ${await kept.text()}`);
+    // One site on the map, with the study under it.
+    await page.goto(`/#/site/${site.id}`);
+    await t(page, 'site-panel').getByRole('link', { name }).waitFor();
+    need((await t(page, 'atlas-map').getByRole('button', { name: new RegExp(`^${site.name}`) }).count()) === 1, 'the site stands twice on the map');
+    // The study's own map keeps the point it was started from, and says that the sites have moved on.
+    await page.goto(`/#/p/${id}/map`);
+    const own = t(page, 'own-panel');
+    await own.getByText(/one of the reference sites of 1 January 2026/).waitFor();
+    await own.getByText(/have a newer edition\. This study stays as it was/).waitFor();
+    await own.getByText(`${record.latitude.toFixed(4)}° N`).waitFor();
+    const now = await siteOf(page, id);
+    need(now.latitude === record.latitude && now.longitude === record.longitude && now.reference?.edition === '2026-01-01', `reading it moved it: ${JSON.stringify(now)}`);
+    return 'one site on the map, the study listed under it, and its point and its edition as they were kept';
+  },
+
   async 'example-model'(page) {
     const called = `Example ${short()}`;
     await page.goto(`/#/case/${SITES[0].id}`);
