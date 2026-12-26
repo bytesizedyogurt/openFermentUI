@@ -66,6 +66,27 @@ Option 3.
 - **What crosses the fence.** BioSTEAM's water centre writes one water as leaving and as entering. The
   fence sets it inside when the file's own flows single out which feeds it is, and says so.
 
+## Notes after the flowsheet repairs
+
+The repairs of December 2026 (`docs/PROGRESS.md`, Resume) settled five rules this decision had left to the code.
+
+- **A zoom lands where it was asked for.** A look wider or closer asks the service, and the person goes on
+  working meanwhile. Each ask takes a turn (`scale/store.ts`), and whatever a person chooses next, a unit, a
+  run, a loop, a press of Escape or the Cancel beside the wait, ends that turn. An answer whose turn is over
+  opens nothing. While an ask is out, the screen names what it is for.
+- **An impossible design value is refused before a solve.** A run's inputs are checked by the unit each one
+  is stated in and the range in which its formula has a meaning (`workers/design_inputs.py`), at every door
+  a run enters by. A column's plate spacing is in millimetres and greater than zero. Ranges that BioSTEAM's
+  own words call usual are shown as advice and refuse nothing.
+- **A loop is drawn once for both runs.** A comparison seats every unit that either run puts on the loop, in
+  one order, so a swap moves figures and no equipment. A total that holds is shown with the parts that moved.
+- **A lost reply is a question for the record.** The service keeps a run under the scenario that asked for it,
+  so a browser that lost the answer asks what became of it (`GET /api/studies/scenarios/{id}/run-state`) and
+  joins the draft to the run it finds. A second solve is offered only where the project holds none.
+- **A stream supplied by a unit names it.** Where a loop's supplier feeds a stream the file draws from outside
+  the plant, `suppliedBy` carries the supplier. Where a stream's volume speaks for another phase than the one
+  written, `density` says so and the record's phase stands.
+
 ## Consequences
 
 - A share of a loop's load is now the record's to give, so the share bar ADR-019 left out stands under a

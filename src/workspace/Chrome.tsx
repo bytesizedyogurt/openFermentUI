@@ -479,17 +479,19 @@ export function StatusBar({ sheet, plan, unsaid }: { sheet: FlowsheetSheet; plan
   const never = sheet.findings.filter(isImpossible).length;
   return (
     <div className="h-7 shrink-0 border-t border-line bg-surface-1 px-3 flex items-center gap-4 text-[12px] text-ink-soft whitespace-nowrap overflow-hidden" data-testid="sheet-status">
-      <span>
-        {s.scope.loop ? `${plural(shown, 'unit')} drawn here, ` : s.scope.area !== null ? `${plural(shown, 'unit')} here, ` : ''}
-        {plural(sheet.units.length, 'unit')} and {plural(sheet.streams.length, 'stream')} in the plant
-      </span>
-      {sheet.recycles.length > 0 && <span className="hidden lg:inline">{plural(sheet.recycles.length, 'recycle')}</span>}
-      {never > 0 && <span className="text-signal-error font-medium">{plural(never, 'impossible input')}</span>}
-      {failing > 0 && <span className="hidden lg:inline">{plural(failing, 'format finding')}</span>}
-      {unsaid > 0 && <span className="truncate" title="Zoom in, or point at a pipe or a unit, to read it">{plural(unsaid, 'label')} hidden at this size</span>}
-      <span className="flex-1" />
+      {/* What does not fit on the line goes whole, the last named first. */}
+      <div className="flex-1 min-w-0 h-7 leading-7 flex flex-wrap gap-x-4 overflow-hidden">
+        <span>
+          {s.scope.loop ? `${plural(shown, 'unit')} drawn here, ` : s.scope.area !== null ? `${plural(shown, 'unit')} here, ` : ''}
+          {plural(sheet.units.length, 'unit')} and {plural(sheet.streams.length, 'stream')} in the plant
+        </span>
+        {never > 0 && <span className="text-signal-error font-medium">{plural(never, 'impossible input')}</span>}
+        {unsaid > 0 && <span title="Zoom in, or point at a pipe or a unit, to read it">{plural(unsaid, 'label')} hidden at this size</span>}
+        {sheet.recycles.length > 0 && <span>{plural(sheet.recycles.length, 'recycle')}</span>}
+        {failing > 0 && <span>{plural(failing, 'format finding')}</span>}
+      </div>
       {s.listProblem && <span className="text-signal-warn truncate">The service is not answering; the sheet is as last read.</span>}
-      <button type="button" className="min-h-6 hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.set({ units: s.units === 'plant' ? 'recorded' : 'plant' })} title="Values stay as recorded; this changes how they are written">
+      <button type="button" className="shrink-0 min-h-6 hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.set({ units: s.units === 'plant' ? 'recorded' : 'plant' })} title="Values stay as recorded; this changes how they are written">
         Units: {s.units === 'plant' ? 'plant' : 'as recorded'}
       </button>
     </div>

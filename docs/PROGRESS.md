@@ -20,7 +20,14 @@ regression on the real service, and a visual pass over the same screens follows.
 - The visual pass, first part: the two weakest frames read whole. A fitted loop keeps its words at 12 px in a small window, and
   a probe brings both ends and the way between them into the free canvas (`camera.ts`, `useCamera.ts`, `place.ts`, `overview.ts`;
   the camera's rule is in ADR-019).
-- Next: the rest of the visual pass (the eight scenes, the keyboard, the panels, the scales), the review and the closing gates.
+- The visual pass, second part: the keyboard and focus, the lists and run names, and the panels are joined. A wheel zoom over
+  every unit sets its words about half as often.
+- Stopped here at the owner's word, 26 December 2026. Two builders' branches wait to be joined onto this one, each cut from
+  `bd6a5c2`: `wip/pass-draft` (the draft, the wait for an answer, the comparison's steps) and `wip/pass-scales` (the scale
+  stage). The last commit on each is unfinished work, kept as it stood and unchecked.
+- Next: join those two (`git cherry-pick bd6a5c2..origin/wip/pass-draft`, then the scales), look at the eight scenes again, one
+  adversarial review of the whole diff, then the closing gates: `pnpm verify`, `pnpm prove`, `pnpm smoke`, `pnpm test:sim`,
+  `pnpm test:lit` and the whole of `pnpm check:flowsheet`. None of the gates has run on the joined tree.
 - Check it: `pnpm check:state` holds the client's rules, and `pnpm check:flowsheet` walks the repairs in Chromium.
 
 Before it came the flowsheet workspace (December 2026, merged into `main` as #18 and #19). A project opens on its flowsheet, a

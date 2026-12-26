@@ -52,3 +52,6 @@ export const linkSize = (lines: string[], leads: string[], t: number) => ({
 
 /** The room an end's lines take beside its dot at text scale `t`. */
 export const endWidth = (lines: string[], t: number): number => Math.max(46, Math.max(...lines.map((l) => l.length)) * CHAR * t + 18);
+
+/** What a loop's lines rest on, the fullest first. */
+export const NOTES = ['Lines drawn from recorded duties; the file lists no pipes.', 'Lines drawn from duties, no pipes in the file.', 'Lines inferred from duties.'];

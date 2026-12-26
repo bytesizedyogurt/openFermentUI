@@ -2,7 +2,7 @@
 import type { Box } from './layout';
 import type { Plan } from './plan';
 import type { Camera } from './state';
-import { endWidth, LEADING, MONO, READING } from './text';
+import { endWidth, LEADING, MONO, NOTES, READING, sansWidth } from './text';
 
 const MIN_K = 0.08;
 export const MAX_K = 4;
@@ -77,7 +77,11 @@ export function fitClear(plan: Plan, box: Box, size: { w: number; h: number }, f
     const s = Math.min(textScale(c.k), plan.words);
     if (tooFar(plan, s)) return [];
     // A loop's headers have their names over the return and under the supply; a word needs less air than a line does.
-    if (plan.loop) return [plan.loop.back, plan.loop.supply].map((p) => ({ x: p.x, y: p.y - 11 * s + 10 / c.k, w: 130 * s, h: 1 }));
+    if (plan.loop) {
+      const { back, supply, note } = plan.loop;
+      const w = sansWidth(NOTES[NOTES.length - 1]) * s;
+      return [...[back, supply].map((p) => ({ x: p.x, y: p.y - 11 * s + 10 / c.k, w: 130 * s, h: 1 })), { x: note.x - w, y: note.y + 5 * s + 10 / c.k, w, h: 1 }];
+    }
     return plan.nodes.flatMap((n) => {
       if (n.kind !== 'end' || !n.lines) return [];
       const w = Math.max(endWidth(n.lines, s), READING * MONO * s + 14);

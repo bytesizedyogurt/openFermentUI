@@ -14,7 +14,7 @@ import { sideInk } from './loopLens';
 import type { Marks } from './marks';
 import { alongLeader, arrowSize, drawnWidth, overlap, placeCallouts, unitWords, type Callout, type Held } from './place';
 import type { Plan, PlanNode } from './plan';
-import { LEADING, sansWidth } from './text';
+import { LEADING, NOTES, sansWidth } from './text';
 
 /** A unit's own words. */
 export interface UnitSaid {
@@ -58,8 +58,6 @@ const sameSize = (a: unknown, b: unknown) => typeof a === 'number' && typeof b =
 
 /** Close enough for a third line under every unit's name. */
 const CLOSE = 1.3;
-/** What the lines rest on, the fullest first. */
-const NOTES = ['Lines drawn from recorded duties; the file lists no pipes.', 'Lines drawn from duties, no pipes in the file.', 'Lines inferred from duties.'];
 
 export function sayLoop(plan: Plan, view: LensView, marks: Marks, s: number, now: Now): LoopSaid {
   const first = take(plan, view, marks, s, now, []);
