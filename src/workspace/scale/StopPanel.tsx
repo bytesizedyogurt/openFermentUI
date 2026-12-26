@@ -222,12 +222,14 @@ function shared(features: ScaleFeature[]): string | null {
 function Size({ f, proof, on, pick }: { f: ScaleFeature; proof: string | null; on: boolean; pick: () => void }) {
   const own = proof ? f.words.slice(0, -proof.length) : f.words;
   const long = own.trim().length > LONG;
-  const size = long ? lengthWords(f.metres, 4) : sizeWords(own);
+  // A note that starts with the size in the record's unit and in metres gives it to the row.
+  const [, said, note] = (long && own.trim().match(/^([\d.,]+ \S+, [\d.,]+ \S+?)\. (.+)$/s)) || [];
+  const size = said ? sizeWords(said) : long ? lengthWords(f.metres, 4) : sizeWords(own);
   return (
     <button type="button" className="of-row" data-on={on} aria-pressed={on} title={`${f.words} Mark it on the glass and the ruler`} onClick={pick} data-testid="stop-size" data-key={f.key}>
       <span className="text-ink-soft break-words">{f.label}</span>
       <span className="text-right whitespace-nowrap">{size}</span>
-      {long && <span className="col-span-2 text-[12.5px] leading-[18px] text-ink-soft">{unsaid(own.trim(), `${size}.`)}</span>}
+      {long && <span className="col-span-2 text-[12.5px] leading-[18px] text-ink-soft">{note ?? unsaid(own.trim(), `${size}.`)}</span>}
     </button>
   );
 }

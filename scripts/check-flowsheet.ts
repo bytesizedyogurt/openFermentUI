@@ -2673,6 +2673,95 @@ async function scales(c: Case, g: Ground): Promise<void> {
     }
   });
 
+  await c.scene('a length and its scale bar', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    await find(v, column.id);
+    await toView(v, 'd');
+    // The pixels between the arrowheads of a size, and the length they make by the scale bar on the same glass.
+    const measure = () =>
+      v.t('scale-glass').evaluate((glass) => {
+        const bar = glass.querySelector('[data-testid=scale-bar]')!;
+        const [, n, unit] = /: ([\d.,]+) (\S+?),/.exec(bar.getAttribute('aria-label') ?? '')!;
+        const metres = +n.replace(/,/g, '') * ({ m: 1, mm: 1e-3 } as Record<string, number>)[unit];
+        const wide = bar.querySelectorAll('rect')[1].getBoundingClientRect().width;
+        const height = glass.querySelector('[data-dim=Height] path:nth-of-type(2)')?.getBoundingClientRect().height ?? 0;
+        return { height: (height / wide) * metres, px: height };
+      });
+    const tall = Number(recorded('Height').value) * 0.3048;
+    const drawn = await measure();
+    c.hold(Math.abs(drawn.height - tall) < 0.002 * tall, 'the height by its own scale bar', `${drawn.height.toFixed(3)} m in ${drawn.px.toFixed(0)} px; the record holds ${tall.toFixed(3)} m`);
+
+    // Auto hands over once on the way in and once on the way out, and small turns at the border change nothing.
+    const stopNow = () => v.t('scale-stage').getAttribute('data-stop');
+    const box = (await v.t('scale-glass').boundingBox())!;
+    const onGlass = () => v.page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+    await onGlass();
+    const turn = async (by: number) => {
+      const was = await v.t('scale-span').innerText();
+      await v.page.mouse.wheel(0, by);
+      await v.page.waitForFunction((s) => document.querySelector<HTMLElement>('[data-testid=scale-span]')?.innerText !== s, was);
+      await still(v);
+    };
+    for (const way of [-1, 1]) {
+      const from = await stopNow();
+      let turns = 0;
+      for (; turns < 80 && (await stopNow()) === from; turns++) await turn(way * 40);
+      const to = await stopNow();
+      const seen: (string | null)[] = [];
+      for (const back of [-1, 1, -1, 1]) {
+        await turn(way * 40 * back);
+        seen.push(await stopNow());
+      }
+      c.hold(to !== from && seen.every((x) => x === to), `Auto ${way < 0 ? 'closer' : 'wider'}`, `from ${from} to ${to} after ${turns} small turns; small turns back and forth stand on ${[...new Set(seen)].join(', ')}`);
+    }
+
+    // Held, the glass magnifies and the view, the size it states and the scale bar's measure of it stay.
+    await v.page.keyboard.press('f');
+    await still(v);
+    await v.t('scale-stage').getByRole('radio', { name: 'Held' }).click();
+    await onGlass();
+    const at = await stopNow();
+    const span = await v.t('scale-span').innerText();
+    const height = () => v.t('scale-glass').locator('[data-dim=Height]').first().textContent();
+    const said = await height();
+    for (let i = 0; i < 2; i++) await turn(-40);
+    const near = await measure();
+    c.hold((await stopNow()) === at && (await v.t('scale-span').innerText()) !== span && (await height()) === said, 'Held', `it stands on ${at} from ${span.replace(/\s+/g, ' ')} to ${(await v.t('scale-span').innerText()).replace(/\s+/g, ' ')}, and its height is still ${said}`);
+    c.hold(near.px > drawn.px && Math.abs(near.height - tall) < 0.002 * tall, 'Held', `the height takes ${near.px.toFixed(0)} px, from ${drawn.px.toFixed(0)}, and is ${near.height.toFixed(3)} m by the scale bar`);
+  });
+
+  await c.scene('a view on its way', async (look) => {
+    for (const size of [NARROW, SMALL]) {
+      const v = await look(size);
+      await openRun(v, g.project, g.base.run);
+      await inspector(v, true);
+      await find(v, column.id);
+      // The answer waits until what stands on the sheet meanwhile is read.
+      let send = () => {};
+      const read = new Promise<void>((done) => (send = done));
+      await v.page.route(/\/api\/flowsheets\/[^/]+\/scales/, async (route) => {
+        await read;
+        await route.continue();
+      });
+      await v.page.keyboard.press('d');
+      await v.t('scale-loading').waitFor();
+      const under = await v.t('scale-loading').evaluate((note) => {
+        const a = note.getBoundingClientRect();
+        return [...document.querySelectorAll('[data-testid=sheet-title], [data-testid^=lens-], [data-testid^=tool-]')]
+          .filter((e) => {
+            const b = e.getBoundingClientRect();
+            return Math.min(a.right, b.right) > Math.max(a.left, b.left) && Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top);
+          })
+          .map((e) => (e as HTMLElement).innerText || e.getAttribute('aria-label'));
+      });
+      c.hold(!under.length, `the note on a view on its way at ${size.width}`, under.length ? `it lies over ${under.join(', ')}` : 'it covers no lens, no tool and no title');
+      send();
+      await v.t('scale-stage').waitFor();
+      await v.page.unrouteAll({ behavior: 'wait' });
+    }
+  });
+
   await c.scene('a narrow window, with a result held', async (look) => {
     const v = await look(NARROW);
     await openRun(v, g.project, g.base.run);

@@ -46,7 +46,8 @@ export function ScaleDoor({ sheet, right }: { sheet: FlowsheetSheet; /** What st
     opener.current = null;
   }, [stop]);
   if (stop) return <ScaleStage sheet={sheet} right={right} />;
-  if (loading) return <OnItsWay className="absolute z-[14] top-[58px] left-1/2 -translate-x-1/2" />;
+  // Over the row of tools, where it covers neither the lenses nor the title.
+  if (loading) return <OnItsWay className="absolute z-[14] bottom-[72px] left-1/2 -translate-x-1/2" />;
   if (!problem) return <Edge />;
   return (
     <div className="absolute z-[14] top-[132px] left-1/2 -translate-x-1/2 of-float px-4 py-3 text-[13px] leading-[19px] w-max max-w-[min(460px,90%)] flex items-start gap-3" role="alert" data-testid="scale-notice">
