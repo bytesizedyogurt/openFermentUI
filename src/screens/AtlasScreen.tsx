@@ -9,6 +9,7 @@ import { StartStudy } from '@/atlas/StartStudy';
 import { PlaceWords } from '@/components/StudySite';
 import { DESTINATIONS } from '@/data/nav';
 import type { ContextRecord } from '@/lib/contexts';
+import { leavesMap } from '@/workspace/scale/passage';
 import { acrossOf, placeOf, useStudyPlaces, type StudyPlace } from '@/lib/studyPlaces';
 
 const pointOf = (id: string, p: Pick<StudyPlace, 'name' | 'latitude' | 'longitude' | 'standing'>): MapPoint => ({
@@ -60,7 +61,12 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
   const project = useMemo<OwnPlace | null>(() => {
     if (!own) return null;
     const backLabel = from ? `Back to ${whereWords(from)}` : 'Open the sheet';
-    const back = () => navigate(from ? `#${from.hash}` : `/p/${encodeURIComponent(own)}`);
+    const toSheet = !from || whereWords(from) === 'the sheet';
+    const sheet = () => {
+      leavesMap();
+      navigate(from && toSheet ? `#${from.hash}` : `/p/${encodeURIComponent(own)}`);
+    };
+    const back = () => (toSheet ? sheet() : navigate(`#${from!.hash}`));
     const points = held
       ? held.flatMap((r) => (r.kind === 'site' && r.latitude != null && r.longitude != null ? [pointOf(r.id, { name: r.reference ? (nameOf(own) ?? r.name) : r.name, latitude: r.latitude, longitude: r.longitude, standing: r.standing })] : []))
       : listed.map((p, i) => pointOf(`${p.projectId}-${i}`, p.site ? { ...p, name: p.projectName } : p));
@@ -72,7 +78,7 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
       regions: held ? regionsOf(held) : [],
       back,
       backLabel,
-      enter: at ? { id: at, label: from && whereWords(from) === 'the sheet' ? backLabel : 'Open the sheet', go: () => navigate(from && whereWords(from) === 'the sheet' ? `#${from.hash}` : `/p/${encodeURIComponent(own)}`) } : null,
+      enter: at ? { id: at, label: from && toSheet ? backLabel : 'Open the sheet', go: sheet } : null,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [own, from, held, places, projects]);

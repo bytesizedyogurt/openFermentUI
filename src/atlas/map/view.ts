@@ -55,7 +55,7 @@ export class MapView {
   private all = true;
   private move: { path: Flight; from: number; frame?: string; anchor?: { ground: Pt; at: Pt; k0: number; k1: number }; by: string } | null = null;
   /** The point framed last, and the camera that move ended at. */
-  private framed: { id: string; cam: MapCam; at: number } | null = null;
+  private framed: { id: string; cam: MapCam; at: number; still?: boolean } | null = null;
   private raf = 0;
   private soon = false;
   private rest: ReturnType<typeof setTimeout> | undefined;
@@ -121,7 +121,7 @@ export class MapView {
   private reroom() {
     // A panel that opens for the point being framed is part of the same request.
     if (this.move?.frame) return this.frame(this.move.frame, Math.max(120, this.move.path.ms - (performance.now() - this.move.from)));
-    if (this.framed && this.framed.cam === this.cam && performance.now() - this.framed.at < 500) return this.frame(this.framed.id, 160);
+    if (this.framed && this.framed.cam === this.cam && performance.now() - this.framed.at < 500) return this.frame(this.framed.id, this.framed.still ? 0 : 160);
     if (this.all) this.stand(this.whole(), 'room');
     const p = this.point(this.props.selected);
     if (p) this.reveal(p);
@@ -308,10 +308,10 @@ export class MapView {
 
   // ── a move of its own, asked for ───────────────────────────────────
   private fly(to: MapCam, by: string, frame?: string, most = Infinity) {
-    if (reduced()) {
+    if (!most || reduced()) {
       this.move = null;
       this.stand(to, by);
-      if (frame) this.framed = { id: frame, cam: this.cam, at: performance.now() };
+      if (frame) this.framed = { id: frame, cam: this.cam, at: performance.now(), still: true };
       return this.paint();
     }
     const path = flight(this.cam, to, this.glass);
@@ -339,6 +339,10 @@ export class MapView {
     const to = framed(p, this.glass, this.room, HELD, this.props.points);
     this.ask(to);
     this.fly(to, 'frame', id, most);
+  }
+  holds(id: string): boolean {
+    const p = this.point(id);
+    return !!p && this.isFree(p);
   }
   /** Bring a point into the free map by the least move, where it is outside. */
   reveal(p: MapPoint) {

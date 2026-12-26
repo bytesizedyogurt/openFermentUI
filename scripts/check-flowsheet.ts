@@ -23,6 +23,7 @@
  *   first-run     from the map with no name to the plant's sheet: the name is asked as the first thing is kept, and that goes on
  *   scales        a view names its run, says its sizes first, and leaves room for its words; one press goes one step
  *   zoom          the point under a hand stays there, one gesture opens one view, and in and out come back to the same place
+ *   map-passage   out past the fence to the project's point on the map, and in at that point to the sheet as it was left
  *   evidence-said a finding beside a drawing names the input its runs tried, their values, and where the open run stands
  *
  *   pnpm build && pnpm check:flowsheet          a service, a database and a data directory of its own, removed after
@@ -3703,6 +3704,103 @@ async function zoom(c: Case, g: Ground): Promise<void> {
   c.tell('the point under a hand stays within two pixels, ten times in and out come back, and one swipe crosses one view');
 }
 
+// ── [map-passage] ────────────────────────────────────────────────────
+/**
+ * Between the plant and its point on the map. Pushing outward past the fence brings the map with the project's own place
+ * in hand, the fence shrinking into it. Pushing on at that point opens the sheet again under the very camera it was left
+ * with. A person who turns back while the picture still moves has the sheet at once, with nothing left over it.
+ */
+async function mapPassage(c: Case, g: Ground): Promise<void> {
+  type At = { x: number; y: number };
+  const NEAR = 2;
+  const onMap = (v: View) => v.t('atlas-map').count();
+  const scale = (v: View) => v.page.evaluate(() => Number(JSON.parse(`{"k":${(document.querySelector<HTMLElement>('[data-testid=atlas-map]')?.dataset.cam ?? '0').split(/[ ,]+/).pop()}}`).k));
+  /** Swipes until `until`, and the frames of the last of them. */
+  const push = async (v: View, at: At, dy: number, until: () => Promise<boolean>, most = 14) => {
+    let frames: Turned[] = [];
+    for (let i = 0; i < most; i++) {
+      if (await until()) return { n: i, frames };
+      frames = (await v.page.evaluate(playWheel, [at, swipe(dy), 220] as [At, Pushed[], number])).frames;
+    }
+    return { n: (await until()) ? most : -1, frames };
+  };
+  const place = async (v: View) => {
+    await v.page.goto(`${ORIGIN}/#/p/${g.project}/map`);
+    await v.t('atlas-map').waitFor();
+    const give = v.t('place-this-study');
+    const held = v.page.locator('[data-testid=map-point][data-held=selected]');
+    await give.or(held).first().waitFor();
+    if (!(await give.count())) return;
+    await give.click();
+    await v.t('place-search').fill('12.5, 41.25');
+    await v.t('place-hits').getByRole('button').first().click();
+    await v.t('place-use').click();
+    await v.t('study-place-name').fill('A place for the check');
+    await v.page.keyboard.press('Enter');
+    await held.waitFor();
+  };
+  const camera = (v: View) => v.t('sheet-canvas').evaluate((e) => e.querySelector('svg > g')?.getAttribute('transform') ?? '');
+  const apart = (a: string, b: string) => {
+    const [x, y] = [a, b].map((t) => (t.match(/-?[\d.]+(?:e-?\d+)?/g) ?? []).map(Number));
+    return x.length && x.length === y.length ? Math.max(...x.map((n, i) => Math.abs(n - y[i]))) : Infinity;
+  };
+  const leaving = (v: View) => v.page.evaluate(() => document.querySelectorAll('.sc-leaves').length);
+
+  await c.scene('out to the map and back in', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    await place(v);
+    await openRun(v, g.project, g.base.run);
+    await find(v, g.exchanger.id);
+    await still(v);
+    const was = await camera(v);
+    const box = (await v.t('sheet-canvas').boundingBox())!;
+    const mid = { x: Math.round(box.x + box.width * 0.5), y: Math.round(box.y + box.height * 0.5) };
+    await v.t('look-wider').click();
+    await v.t('scale-glass').waitFor();
+    const { n } = await push(v, mid, 60, async () => (await onMap(v)) > 0);
+    const point = v.page.locator('[data-testid=map-point][data-held=selected]');
+    const at = n < 0 ? null : await point.boundingBox();
+    c.hold(!!at && at.x > 0 && at.x + at.width < SMALL.width && at.y > 0 && at.y + at.height < SMALL.height, 'outward past the fence', at ? `the map with the project's own point at ${Math.round(at.x)}, ${Math.round(at.y)}, after ${n} swipes` : 'the map did not come');
+    if (!at) return;
+    await v.page.waitForFunction(() => !document.querySelector('.sc-leaves'));
+    const k = await scale(v);
+    await v.page.evaluate(playWheel, [mid, swipe(40), 200] as [At, Pushed[], number]);
+    const wider = await scale(v);
+    c.hold(wider < k, 'the same hand goes on', `the map from ${k.toFixed(0)} to ${wider.toFixed(0)} px a world`);
+    const p = (await point.boundingBox())!;
+    const over = { x: Math.round(p.x + p.width / 2), y: Math.round(p.y + p.height / 2) };
+    const { n: m, frames } = await push(v, over, -60, async () => !(await onMap(v)), 20);
+    await v.t('sheet-canvas').waitFor();
+    // The frame it opens on: a hand that pushes on takes hold of the sheet a moment later.
+    const opens = frames.find((f) => f.where === 'sheet');
+    const off = opens ? apart(was, opens.cam.join(' ')) : Infinity;
+    c.hold(m >= 0 && off <= NEAR, 'inward at that point', m < 0 ? 'the sheet did not open' : `the sheet after ${m} swipes, its camera ${off.toFixed(2)} from where it was left`);
+    c.hold((await says(v.t('unit-panel'))).includes(g.exchanger.id), 'what was selected', `${g.exchanger.id} is still in hand`);
+    await v.page.waitForTimeout(400);
+    c.hold((await leaving(v)) === 0, 'after the passage', 'no picture of it is left on the page');
+  });
+
+  await c.scene('turned back on the way', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, g.base.run);
+    await still(v);
+    const was = await camera(v);
+    let worst = 0;
+    for (let i = 0; i < 5; i++) {
+      await v.t('look-wider').click();
+      await v.t('scale-glass').waitFor();
+      await v.page.locator('[data-testid=scale-stage]').getByRole('button', { name: /The map/ }).last().click();
+      await v.t('back-to-project').click();
+      await v.t('atlas').waitFor({ state: 'detached' });
+      worst = Math.max(worst, apart(was, await camera(v)));
+    }
+    await v.page.waitForTimeout(500);
+    c.hold(worst <= NEAR && (await leaving(v)) === 0 && !(await v.t('scale-stage').count()), 'five times out and straight back', `the camera of the sheet at most ${worst.toFixed(2)} away, with nothing left over it`);
+  });
+  c.tell('the plant shrinks into its point on the map, and that point opens the sheet as it was left');
+}
+
 interface Tried {
   verdict: { title: string };
   tested?: { input: { ref: string; label: string }; moved: string; leftOpen: string | null; here: string; why: string | null; runs: { runId: string; recordId: string; setTo: Value; gave: Value }[] } | null;
@@ -4161,6 +4259,7 @@ const CASES: Record<string, (c: Case, g: Ground) => Promise<void>> = {
   'first-run': firstRun,
   scales,
   zoom,
+  'map-passage': mapPassage,
   'evidence-said': evidenceSaid,
 };
 

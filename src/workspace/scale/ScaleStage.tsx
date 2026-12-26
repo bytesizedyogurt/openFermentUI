@@ -683,7 +683,7 @@ function Title({ stop, of, span, zoom, plant, slim, width, foot, children }: { s
     <div className="absolute z-[3] top-2 pointer-events-none" style={{ left: RULER + 14, maxWidth: Math.max(200, foot) }}>
       <div className="sc-plate px-2.5 py-1.5 w-fit max-w-full pointer-events-auto">
         <nav className="flex items-center gap-x-1 text-[12.5px] leading-[16px]" style={{ maxWidth: Math.max(150, width - 20) }} aria-label="Where this view stands">
-          <button type="button" className={crumb} onClick={close} title={`${plant}: back to the sheet as you left it`}>
+          <button type="button" className={crumb} onClick={() => close()} title={`${plant}: back to the sheet as you left it`}>
             <span className="truncate">{plant || 'The sheet'}</span>
           </button>
           {!ours && run}

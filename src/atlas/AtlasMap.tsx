@@ -79,7 +79,8 @@ export function AtlasMap(props: AtlasMapProps) {
     () => ({
       zoom: (by) => view.current?.step(by),
       showAll: () => view.current?.showAll(),
-      frame: (id) => view.current?.frame(id),
+      frame: (id, opts) => view.current?.frame(id, opts?.glide === false ? 0 : undefined),
+      holds: (id) => !!view.current?.holds(id),
       go: (cam, opts) => view.current?.go(cam, opts?.glide !== false),
       camera: () => view.current!.cam,
       focus: () => root.current?.focus({ preventScroll: true }),

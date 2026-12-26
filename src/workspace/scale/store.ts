@@ -17,7 +17,7 @@ import { begins, mayOpen, opened, type Turn } from '@/lib/gesture';
 import { traced } from '@/lib/gestureTrace';
 import { navigate } from '@/router';
 import { beside, boundsFor, crossed, edgeSpan, handRoute, hasPath, inwardPath, landing, lengthWords, MAP, nearestTo, pressed, routeOf, SCHEMATIC_IN, SCHEMATIC_OUT, whyNot } from './ladder';
-import { leavingFor } from './passage';
+import { leavesForMap, leavingFor } from './passage';
 import { withSite } from './outward/site';
 import { TALLEST, tallestOf } from './outward/tallest';
 import type { ScaleCam } from './types';
@@ -102,7 +102,8 @@ export interface ScaleState {
   setPath: (path: ScalePathKey) => void;
   setAuto: (auto: boolean) => void;
   back: () => void;
-  close: () => void;
+  /** Put the stage away: back to the sheet, or on to the map. */
+  close: (to?: 'map') => void;
   /** Leave for the sheet at one thing: a unit, a stream or a value. */
   show: (ref: string) => void;
   /** Magnify by hand round a place that stays where it is on the glass: in metres on a view with a size, in pixels from
@@ -236,7 +237,7 @@ const say = (e: unknown) => (e instanceof Error ? e.message : String(e));
  *  it was. */
 export const openMap = () => {
   const s = useScale.getState();
-  if (s.stop) s.close();
+  if (s.stop) s.close('map');
   else s.callOff();
   navigate('/map');
 };
@@ -411,12 +412,13 @@ export const useScale = create<ScaleState>((set, get) => {
       }
       set({ ...last, trail: get().trail.slice(0, -1), picked: null, landed: null, problem: null, move: moved('jump') });
     },
-    close: () => {
+    close: (to) => {
       takeOver();
       if (get().stop === null) return;
       const was = left;
       left = null;
-      leavingFor(get().ladder?.focus?.ref ?? null, stopOf(get())?.direction === 'out');
+      if (to === 'map') leavesForMap();
+      else leavingFor(get().ladder?.focus?.ref ?? null, stopOf(get())?.direction === 'out');
       set({ ...EMPTY, ...putAway(get()), move: moved('jump') });
       const s = useSheet.getState();
       if (!was || was.sheet !== s.sheet) return;

@@ -50,8 +50,10 @@ export interface AtlasMapHandle {
   zoom: (by: number) => void;
   /** Every point in the free map. */
   showAll: () => void;
-  /** Bring one point into the free map at the scale its precision allows. */
-  frame: (id: string) => void;
+  /** Bring one point into the free map at the scale its precision allows; at once with `glide: false`. */
+  frame: (id: string, opts?: { glide?: boolean }) => void;
+  /** Whether a point stands in the free map. */
+  holds: (id: string) => boolean;
   /** Move there; at once with `glide: false`. */
   go: (cam: MapCam, opts?: { glide?: boolean }) => void;
   camera: () => MapCam;

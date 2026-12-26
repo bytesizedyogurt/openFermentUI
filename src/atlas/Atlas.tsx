@@ -188,7 +188,8 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
 
   // In a project the address stays the project's, so the way back stays in the bar; a place chosen there is this page's.
   // The project's place is in hand from the start, or as soon as it has been read.
-  const [picked, setPicked] = useState<string | null>(null);
+  const [first] = useState(() => (project ? (project.enter?.id ?? project.points[project.points.length - 1]?.id ?? null) : null));
+  const [picked, setPicked] = useState<string | null>(first);
   const home = project ? (project.enter?.id ?? project.points[project.points.length - 1]?.id ?? null) : null;
   useEffect(() => setPicked(home), [project?.id, home]);
   const comparing = route.view === 'compare' ? siteOf(route.a) : null;
@@ -244,6 +245,13 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const framed = useRef<MapCam | 'coming' | null>(null);
   const stay = useRef(false);
   const choosing = !!comparing;
+  // A project's map opens on its own place, at once, or as the person left it while that place is in sight.
+  useLayoutEffect(() => {
+    if (!first || (was.current === first && map.current?.holds(first))) return;
+    was.current = first;
+    map.current?.frame(first, { glide: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     const key = choosing ? 'all' : chosen;
     if (key === was.current) return;
