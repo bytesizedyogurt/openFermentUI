@@ -4422,6 +4422,43 @@ async function names(c: Case, g: Ground): Promise<void> {
   c.tell('a held result, a view, a comparison, a draft’s run and a record round the plant each ask in the one dialog, lose nothing to a Cancel and go on with a name');
 }
 
+/** From a value on the sheet to the input that moved it, by the words in its own panel: asked there, and again when the
+ *  second end of a question comes back to the thing the value is of. */
+async function movedBy(c: Case, g: Ground): Promise<void> {
+  const x = g.exchanger;
+  await g.warm();
+  const cool = await g.cool();
+  await c.scene('asked where the value stands', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, cool.run);
+    await find(v, x.id);
+    await trace(v, x.dutyRef);
+    const ask = v.t('own-inputs').locator('button').first();
+    const asked = await says(ask);
+    c.hold(asked.includes(`Did an input of ${x.id} move this?`), 'the question', `“${asked}”`);
+    await ask.click();
+    const title = v.t('own-inputs').getByRole('heading');
+    await title.first().waitFor();
+    c.hold(/^Yes/.test(await says(title)), 'the answer', `“${await says(title)}”`);
+    await c.picture(v, 'asked');
+  });
+  await c.scene('a second end that is the first again', async (look) => {
+    const v = await look(SMALL);
+    await openRun(v, g.project, cool.run);
+    await find(v, x.id);
+    await trace(v, x.dutyRef);
+    await v.page.getByRole('button', { name: /How is this related to/ }).click();
+    c.hold(!(await v.t('probe-same').count()), 'a question that waits', 'nothing is refused before a second thing is chosen');
+    await v.page.locator(`[data-testid="sheet-unit"][data-unit="${x.id}"] .of-tag`).first().click();
+    await v.t('probe-same').waitFor();
+    const said = await says(v.t('probe-panel'));
+    const answer = v.t('own-inputs').getByRole('heading');
+    await answer.first().waitFor();
+    c.hold(/first one again/.test(said), 'the thing itself, pressed', `“${await says(v.t('probe-same'))}”, and then “${await says(answer)}”`);
+    await c.picture(v, 'the first again');
+  });
+}
+
 const CASES: Record<string, (c: Case, g: Ground) => Promise<void>> = {
   spacing,
   'late-zoom': lateZoom,
@@ -4441,6 +4478,7 @@ const CASES: Record<string, (c: Case, g: Ground) => Promise<void>> = {
   zoom,
   'map-passage': mapPassage,
   'evidence-said': evidenceSaid,
+  'moved-by': movedBy,
 };
 
 function freePort(): Promise<number> {
