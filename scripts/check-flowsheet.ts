@@ -2824,7 +2824,9 @@ async function keys(c: Case, g: Ground): Promise<void> {
  * own words, says what limits a conclusion, and opens the sheet on the loop, the lens and the selection it was kept
  * with. Opened again from Pins in another browser, the comparison says that it is kept. Whether one thing mattered to
  * the held result is read in the side panel, whole, while the held card keeps its size and both things stay in sight.
- * The faint words of an empty field have the contrast of the text round them.
+ * The faint words of an empty field have the contrast of the text round them. The stream table shows each stream's name
+ * beside the column it is sorted by, is one stop for Tab with the arrows between its rows, and lights the row in hand on
+ * the drawing. What a person presses in the lists is 24 px at the least. A lens that lists no difference names those that do.
  */
 async function lists(c: Case, g: Ground): Promise<void> {
   const x = g.exchanger;
@@ -2932,6 +2934,79 @@ async function lists(c: Case, g: Ground): Promise<void> {
       return { on, under, ratio: (a + 0.05) / (z + 0.05) };
     });
     c.hold(faint.ratio >= 4.5, 'the faint words of an empty field', `${faint.ratio.toFixed(2)}:1, ${faint.on} on ${faint.under}`);
+  });
+  await c.scene('the stream table', async (look) => {
+    const v = await look({ width: 1024, height: 640 });
+    await openRun(v, g.project, g.base.run);
+    await v.page.getByRole('button', { name: 'Streams', exact: true }).first().click();
+    const drawer = v.t('streams-drawer');
+    await drawer.waitFor();
+    await still(v);
+    /** The columns whose words are whole between the table's two edges, clear of the name that stays. */
+    const columns = () =>
+      drawer.evaluate((d) => {
+        const box = d.querySelector('table')!.parentElement!.getBoundingClientRect();
+        const heads = [...d.querySelectorAll('th')];
+        const name = heads[0].getBoundingClientRect();
+        const whole = heads.filter((h, i) => { const b = h.querySelector('button')!.getBoundingClientRect(); return b.left >= (i ? name.right : box.left) - 1 && b.right <= box.right + 1; });
+        return { whole: whole.map((h) => h.textContent!.replace(/[^\w ]/g, '').trim()), sorted: d.querySelector('[aria-sort]:not([aria-sort=none])')?.textContent?.replace(/[^\w ]/g, '').trim() ?? 'none' };
+      });
+    const first = await columns();
+    c.hold(first.whole.includes(first.sorted) && first.whole.includes('Temperature'), 'the columns in sight at 1024 px', `${first.whole.join(', ')}; sorted by ${first.sorted}`);
+    await drawer.getByRole('button', { name: /Volume flow/ }).click();
+    await still(v);
+    const far = await columns();
+    c.hold(far.whole[0] === 'Stream' && far.sorted === 'Volume flow' && far.whole.includes('Volume flow'), 'the far column, with the names beside it', far.whole.join(', '));
+    const stops = await drawer.evaluate((d) => [...d.querySelectorAll<HTMLElement>('tbody button')].filter((b) => b.tabIndex >= 0).length);
+    c.hold(stops === 1, 'the rows, for Tab', stops === 1 ? 'one stop' : `${stops} stops`);
+    const rowAt = (n: number) => drawer.locator('tbody tr').nth(n);
+    await rowAt(0).getByRole('button').focus();
+    const lit = () => v.page.evaluate(() => [...document.querySelectorAll('[data-testid=sheet-canvas] path')].filter((p) => (p.getAttribute('stroke') ?? '').includes('0.16')).length);
+    /** The row that holds the keyboard, by its place in the table. */
+    const held = () => drawer.evaluate((d) => [...d.querySelectorAll('tbody tr')].findIndex((r) => r.contains(document.activeElement)));
+    await v.page.keyboard.press('ArrowDown');
+    await v.page.keyboard.press('ArrowDown');
+    await v.page.keyboard.press('ArrowUp');
+    c.hold(await until(async () => (await held()) === 1, 3000), 'the arrows', `two down and one up are on row ${(await held()) + 1}`);
+    let lights = 0;
+    for (let n = 0; n < 12 && !lights; n += 1) {
+      await v.page.keyboard.press('ArrowDown');
+      await still(v, 4);
+      lights = await lit();
+    }
+    const on = await held();
+    const ref = on < 0 ? null : await rowAt(on).getAttribute('data-ref');
+    await v.page.keyboard.press('Escape');
+    await drawer.waitFor({ state: 'detached' });
+    const after = await until(async () => (await lit()) === 0, 3000);
+    await v.page.getByRole('button', { name: 'Streams', exact: true }).first().click();
+    await drawer.waitFor();
+    await drawer.locator(`tr[data-ref="${ref}"]`).getByRole('button').focus();
+    await v.page.keyboard.press('Enter');
+    const chosen = await until(async () => !!ref && (await v.page.locator(`[data-testid=stream-panel][data-stream="${ref.slice(7)}"]`).count()) === 1, 4000);
+    c.hold(lights > 0 && after && chosen, 'the row in hand', `${lights ? 'lights its line on the drawing' : 'lights nothing'}, ${after ? 'none stays lit with the table shut' : 'which stays lit with the table shut'}, and Enter ${chosen ? 'opens its stream' : 'opens nothing'}`);
+    const tiny = await v.page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('[data-testid=streams-drawer] :is(button, a, input), #sheet-panel :is(button, a, input)')]
+        .filter((e) => e.checkVisibility({ visibilityProperty: true }))
+        .map((e) => { const b = (e.matches('input[type=checkbox]') ? (e.closest('label') ?? e) : e).getBoundingClientRect(); return { is: (e.getAttribute('aria-label') ?? e.textContent ?? '').trim(), w: b.width, h: b.height }; })
+        .filter((b) => b.w > 0 && (b.w < 23.5 || b.h < 23.5)),
+    );
+    c.hold(!tiny.length, 'what a person presses in the table and the inspector', tiny.length ? `${tiny.length} under 24 px: ${tiny.slice(0, 4).map((b) => `“${b.is}” ${Math.round(b.w)} by ${Math.round(b.h)}`).join(', ')}` : '24 px at the least');
+    await c.picture(v, 'the stream table');
+  });
+  await c.scene('a lens that lists no difference', async (look) => {
+    const [warm, cool] = [await g.warm(), await g.cool()];
+    const v = await look();
+    await openRun(v, g.project, warm.run);
+    await compareWith(v, cool.run);
+    await v.t('lens-evidence').click();
+    await still(v);
+    const others = v.t('compare-panel').getByRole('button', { name: /, \d+ moved$/ });
+    const names = await others.allInnerTexts();
+    const duty = others.filter({ hasText: 'Duty' });
+    if (await duty.count()) await duty.click();
+    const now = await until(async () => (await lens(v)) === 'lens-duty', 3000);
+    c.hold(names.length > 0 && now, 'the Evidence lens over a comparison', `${names.map(squeeze).join('; ') || 'names no lens that holds a difference'}${now ? ', and Duty opens' : ''}`);
   });
   c.tell('a run goes by one name, and one press keeps a comparison that opens again from its page and from Pins');
 }

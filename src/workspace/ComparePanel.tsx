@@ -203,11 +203,11 @@ export function ComparePanel() {
   const loop = same ? s.scope.loop : null;
   const onLoop = useMemo(() => loopChange(c, loop), [c, loop]);
   const moved = useMemo(() => movedOn(c, s.lens, s.basis, loop), [c, s.lens, s.basis, loop]);
-  // The loop's own arithmetic lists the branches by their duty, so the list under it is for the other readings. Where the
-  // inputs came from is told by the inputs themselves.
-  const listed = same && s.lens !== 'evidence' && !(onLoop && ['process', 'duty'].includes(s.lens));
+  // The loop's own arithmetic lists the branches by their duty, so the list under it is for the other readings.
+  const listed = same && !(onLoop && ['process', 'duty'].includes(s.lens));
   const lensWords = s.lens === 'cost' ? 'installed cost' : s.lens === 'duty' ? 'heat' : s.lens === 'temperature' ? 'temperature' : loop || s.lens === 'flow' ? 'flow' : 'heat or flow';
-  const elsewhere = useMemo(() => (listed && !moved.length ? LENSES.filter((l) => l.id !== s.lens).map((l) => ({ ...l, n: movedOn(c, l.id, s.basis, loop).length })).filter((l) => l.n) : []), [listed, moved, c, s.lens, s.basis, loop]);
+  // The plain drawing's list is Flow's and Duty's together, so those two are named for it.
+  const elsewhere = useMemo(() => (listed && !moved.length ? LENSES.filter((l) => l.id !== s.lens && l.id !== 'process').map((l) => ({ ...l, n: movedOn(c, l.id, s.basis, loop).length })).filter((l) => l.n) : []), [listed, moved, c, s.lens, s.basis, loop]);
   const at = moved.findIndex((m) => m.ref === c.step);
   const go = (n: number) => {
     const m = moved[(n + moved.length) % moved.length];
@@ -355,10 +355,10 @@ export function ComparePanel() {
           <p className="text-[12px] leading-[17px] text-ink-soft mt-1.5">Each change is the alternative minus the baseline, with its share of the baseline. A heat duty and the heat of a utility are compared by their size. Values within one part in a hundred thousand count as the same.</p>
         </Section>
         {listed && (
-          <Section title={`Where ${lensWords.replace(' or ', ' and ')} moved`} count={moved.length}>
+          <Section title={s.lens === 'evidence' ? 'Where readings moved' : `Where ${lensWords.replace(' or ', ' and ')} moved`} count={s.lens === 'evidence' ? undefined : moved.length}>
             {moved.length === 0 ? (
               <div className="text-[13px] leading-[19px] text-ink-soft">
-                <p>{`No recorded ${lensWords} differs${elsewhere.length ? ', and these readings do:' : ', and no other lens holds a difference.'}`}</p>
+                <p>{s.lens === 'evidence' ? (elsewhere.length ? 'This lens shows what each value rests on. The readings that differ are under:' : 'No reading on the drawing differs.') : `No recorded ${lensWords} differs${elsewhere.length ? ', and these readings do:' : ', and no other lens holds a difference.'}`}</p>
                 {elsewhere.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
                     {elsewhere.map((l) => (

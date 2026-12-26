@@ -489,7 +489,7 @@ export function StatusBar({ sheet, plan, unsaid }: { sheet: FlowsheetSheet; plan
       {unsaid > 0 && <span className="truncate" title="Zoom in, or point at a pipe or a unit, to read it">{plural(unsaid, 'label')} hidden at this size</span>}
       <span className="flex-1" />
       {s.listProblem && <span className="text-signal-warn truncate">The service is not answering; the sheet is as last read.</span>}
-      <button type="button" className="hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.set({ units: s.units === 'plant' ? 'recorded' : 'plant' })} title="Values stay as recorded; this changes how they are written">
+      <button type="button" className="min-h-6 hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.set({ units: s.units === 'plant' ? 'recorded' : 'plant' })} title="Values stay as recorded; this changes how they are written">
         Units: {s.units === 'plant' ? 'plant' : 'as recorded'}
       </button>
     </div>

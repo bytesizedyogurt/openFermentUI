@@ -1,5 +1,5 @@
 // The drawers beside and below the drawing: streams, runs, sources and pins. The drawing stays in view with each.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowLeftRight, Download, Loader2, Search, X } from 'lucide-react';
 import { useStore } from '@/store';
 import { href } from '@/router';
@@ -10,6 +10,7 @@ import type { EngineRun } from '@/lib/studies';
 import { Reading, Section, Tag, passageAt, refWords } from './bits';
 import { day } from './Chrome';
 import { phaseWords, plural } from './format';
+import { keyOf } from './hands';
 import { runWords, useHeld } from './held';
 import { keepHeld, keepNow, whereWords } from './keepPin';
 import { inputName } from './inputs';
@@ -162,11 +163,11 @@ export function RunsDrawer() {
         </div>
       )}
       <p className="text-[12.5px] text-ink-soft mt-4">
-        <a className="underline" href={href('/proforma/studies')}>
+        <a className="inline-block py-1 -my-1 underline" href={href('/proforma/studies')}>
           Runs and studies
         </a>{' '}
         starts another plant.{' '}
-        <a className="underline" href={href('/flowsheets')}>
+        <a className="inline-block py-1 -my-1 underline" href={href('/flowsheets')}>
           Flowsheet files
         </a>{' '}
         imports a drawing.
@@ -177,15 +178,16 @@ export function RunsDrawer() {
 
 // ── Streams ──────────────────────────────────────────────────────────
 
+/** A stream by its name, its route and what a person asks of it first; a narrow table scrolls to the rest. */
 type Column = { id: string; label: string; field?: string; text?: (s: SheetStream) => string };
 const COLUMNS: Column[] = [
   { id: 'name', label: 'Stream', text: streamName },
   { id: 'from', label: 'From', text: (s) => s.from ?? 'outside' },
   { id: 'to', label: 'To', text: (s) => s.to ?? 'outside' },
-  { id: 'phase', label: 'Phase', text: (s) => phaseWords(s.phases) },
-  { id: 'temperature', label: 'Temperature', field: 'temperature' },
-  { id: 'pressure', label: 'Pressure', field: 'pressure' },
   { id: 'massFlow', label: 'Mass flow', field: 'massFlow' },
+  { id: 'temperature', label: 'Temperature', field: 'temperature' },
+  { id: 'phase', label: 'Phase', text: (s) => phaseWords(s.phases) },
+  { id: 'pressure', label: 'Pressure', field: 'pressure' },
   { id: 'molarFlow', label: 'Molar flow', field: 'molarFlow' },
   { id: 'volumetricFlow', label: 'Volume flow', field: 'volumetricFlow' },
 ];
@@ -223,9 +225,11 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
   useLayoutEffect(() => {
     const project = useSheet.getState().project;
     if (body.current) body.current.scrollTop = top.current;
+    // The column it is sorted by is in sight, however far along the table it stands.
+    body.current?.querySelector('[aria-sort]:not([aria-sort=none])')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     return () => {
       const now = useSheet.getState();
-      if (now.project === project) now.set({ table: { ...now.table, top: top.current } });
+      if (now.project === project) now.set({ table: { ...now.table, top: top.current }, pointed: [] });
     };
   }, []);
   useEffect(() => {
@@ -240,6 +244,18 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
     s.select(ref, { reveal: true });
     if (tool === 'probe' && !probing) s.probeFrom(ref);
   };
+  // The rows are one stop for Tab, at the row in hand or else the selected one, and the arrows walk them.
+  const [hand, setHand] = useState<string | null>(null);
+  const stop = rows.find((r) => r.key === hand) ?? rows.find((r) => streamRef(r.key) === s.sel) ?? rows[0];
+  const toRow = (e: KeyboardEvent<HTMLElement>) => {
+    const at = rows.findIndex((r) => r.key === stop?.key);
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, PageDown: at + 8, PageUp: at - 8, Home: 0, End: rows.length - 1 }[e.key];
+    if (to === undefined || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const next = rows[Math.max(0, Math.min(rows.length - 1, to))];
+    body.current?.querySelector<HTMLElement>(`[data-ref="${CSS.escape(streamRef(next.key))}"] button`)?.focus();
+  };
   const save = () => {
     const cell = (x: unknown) => `"${String(x ?? '').replace(/"/g, '""')}"`;
     const units = (f: string) => sheet.streams.map((x) => streamValue(x, f)?.unit).find(Boolean) ?? '';
@@ -251,31 +267,31 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
     URL.revokeObjectURL(a.href);
   };
   return (
-    <section ref={panel} tabIndex={-1} className="of-pane absolute bottom-0 right-0 bg-surface-1 border-t border-line z-[11] flex flex-col" style={{ left: 0, height }} aria-label="Stream table" data-testid="streams-drawer">
-      <div className="flex items-center gap-3 px-4 h-11 shrink-0">
+    <section ref={panel} tabIndex={-1} className="of-pane absolute bottom-0 right-0 bg-surface-1 border-t border-line z-[11] flex flex-col" style={{ left: 0, height }} aria-label="Stream table" data-testid="streams-drawer" onKeyDown={(e) => keyOf(e) === 'e' && !(e.ctrlKey || e.metaKey || e.altKey || e.repeat) && !(e.target as HTMLElement).closest('input') && save()}>
+      <div className="flex items-center gap-3 px-4 h-10 shrink-0 whitespace-nowrap">
         <h2 className="text-[15px] font-semibold">Streams</h2>
         <span className="text-[12.5px] text-ink-soft">{rows.length === sheet.streams.length ? rows.length : `${rows.length} of ${sheet.streams.length}`}</span>
-        <input className="input !h-8 w-[230px]" value={find} onChange={(e) => table({ find: e.target.value })} placeholder="Name, unit or component" aria-label="Find a stream" />
+        <input className="input !h-8 min-w-[90px] max-w-[230px] flex-[2_1_0%]" value={find} onChange={(e) => table({ find: e.target.value })} placeholder="Name, unit or component" aria-label="Find a stream" />
         {area && (
-          <label className="text-[12.5px] flex items-center gap-1.5">
+          <label className="text-[12.5px] flex items-center gap-1.5 min-h-6">
             <input type="checkbox" checked={here} onChange={(e) => table({ here: e.target.checked })} /> {area.label} alone
           </label>
         )}
         <span className="flex-1" />
-        <button type="button" className="btn btn-sm" onClick={save} title="The rows shown, in the record’s own units">
+        <button type="button" className="btn btn-sm" onClick={save} title="The rows shown, in the record’s own units (E)">
           <Download size={13} aria-hidden /> CSV
         </button>
         <button type="button" className="p-1.5 -mr-1.5 text-ink-soft hover:text-ink" aria-label="Close the stream table" onClick={() => s.set({ drawer: null })}>
           <X size={16} />
         </button>
       </div>
-      <div ref={body} className="flex-1 overflow-auto" onScroll={(e) => (top.current = e.currentTarget.scrollTop)}>
+      <div ref={body} className="flex-1 overflow-auto of-streams" onScroll={(e) => (top.current = e.currentTarget.scrollTop)}>
         <table className="w-full text-[12.5px] border-separate border-spacing-0">
-          <thead className="sticky top-0 bg-surface-1 z-[1]">
+          <thead className="sticky top-0 bg-surface-1 z-[2]">
             <tr>
               {cols.map((c) => (
-                <th key={c.id} className={cx('px-3 py-1.5 font-medium text-ink-soft border-y border-line whitespace-nowrap', c.field ? 'text-right' : 'text-left')} aria-sort={sort.id === c.id ? (sort.down ? 'descending' : 'ascending') : 'none'}>
-                  <button type="button" className="hover:text-ink" onClick={() => table({ sort: { id: c.id, down: sort.id === c.id ? !sort.down : !!c.field } })}>
+                <th key={c.id} className={cx('px-3 font-medium text-ink-soft border-y border-line whitespace-nowrap', c.field ? 'text-right' : 'text-left')} aria-sort={sort.id === c.id ? (sort.down ? 'descending' : 'ascending') : 'none'}>
+                  <button type="button" className="min-h-6 min-w-6 hover:text-ink" onClick={() => table({ sort: { id: c.id, down: sort.id === c.id ? !sort.down : !!c.field } })}>
                     {c.label}
                     {sort.id === c.id && <span aria-hidden>{sort.down ? ' ↓' : ' ↑'}</span>}
                   </button>
@@ -283,7 +299,7 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody onKeyDown={toRow}>
             {rows.map((r) => {
               const ref = streamRef(r.key);
               const on = s.sel === ref;
@@ -294,7 +310,7 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
                   data-ref={ref}
                   data-testid="stream-line"
                   aria-selected={on}
-                  className={cx('cursor-pointer', on ? 'bg-ink/10' : beside ? 'bg-ink/[0.045]' : 'hover:bg-ink/[0.03]')}
+                  className={cx('cursor-pointer', on ? 'is-on' : beside && 'is-beside')}
                   onClick={() => choose(ref)}
                   onMouseEnter={() => s.set({ pointed: [ref] })}
                   onMouseLeave={() => s.set({ pointed: [] })}
@@ -302,9 +318,24 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
                   {cols.map((c, i) => {
                     const v = c.field ? streamValue(r, c.field) : undefined;
                     return (
-                      <td key={c.id} className={cx('px-3 py-[5px] whitespace-nowrap border-b border-line/60', c.field && 'text-right')}>
+                      <td key={c.id} className={cx('px-3 py-[2px] whitespace-nowrap border-b border-line/60', c.field && 'text-right')}>
                         {i === 0 ? (
-                          <button type="button" className="font-num hover:underline scroll-mt-10" onClick={(e) => { e.stopPropagation(); choose(ref); }}>
+                          <button
+                            type="button"
+                            className="font-num min-h-6 min-w-6 max-w-full truncate block text-left hover:underline scroll-mt-10"
+                            title={streamName(r)}
+                            tabIndex={r === stop ? 0 : -1}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              choose(ref);
+                            }}
+                            // The row that holds the keyboard lights its stream on the drawing, as the row under the pointer does.
+                            onFocus={() => {
+                              setHand(r.key);
+                              s.set({ pointed: [ref] });
+                            }}
+                            onBlur={() => s.set({ pointed: [] })}
+                          >
                             {streamName(r)}
                           </button>
                         ) : c.field ? (
@@ -368,13 +399,13 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
       <p className="text-[13px] leading-[19px] mt-0.5 break-words">{sheet.source}</p>
       <p className="text-[12.5px] text-ink-soft mt-1">
         {[sheet.simulator, sheet.sffVersion && `format ${sheet.sffVersion}`, sheet.valid ? 'passes its format check' : 'does not pass its format check'].filter(Boolean).join(', ')}.{' '}
-        <a className="underline" href={href(`/flowsheets/${sheet.recordId}`)}>
+        <a className="inline-block py-1 -my-1 underline" href={href(`/flowsheets/${sheet.recordId}`)}>
           Its file
         </a>
         {sheet.runId && (
           <>
             {' and '}
-            <a className="underline" href={href(`/proforma/runs/${sheet.runId}`)}>
+            <a className="inline-block py-1 -my-1 underline" href={href(`/proforma/runs/${sheet.runId}`)}>
               its run’s report
             </a>
           </>
@@ -456,7 +487,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
             </>
           ) : docs && !docs.length ? (
             <p className="text-[12.5px]">
-              None yet. <a className="underline" href={href('/intake')}>Add papers in Intake</a>.
+              None yet. <a className="inline-block py-1 -my-1 underline" href={href('/intake')}>Add papers in Intake</a>.
             </p>
           ) : (
             (docs ?? []).slice(0, 30).map((d) => (
@@ -518,7 +549,7 @@ export function PinsDrawer({ sheet }: { sheet: FlowsheetSheet | null }) {
       }
     >
       {pins.length > 0 && sheet && (
-        <label className="flex items-center gap-1.5 text-[12.5px] mb-2">
+        <label className="flex items-center gap-1.5 text-[12.5px] min-h-6 mb-1.5">
           <input type="checkbox" checked={!all} onChange={(e) => setAll(!e.target.checked)} /> On this record alone
         </label>
       )}

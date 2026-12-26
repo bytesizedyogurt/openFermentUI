@@ -14,8 +14,8 @@ export function Tag({ to, children, quiet, keepProbe, keepReview }: { to: string
     <button
       type="button"
       className={cx(
-        'font-num text-[12px] leading-[18px] rounded px-1.5 py-px max-w-full truncate align-baseline',
-        quiet ? 'border border-line bg-surface-1 hover:border-ink/50' : 'bg-ink text-surface-1 hover:bg-ink/80',
+        'font-num text-[12px] leading-[18px] rounded px-1.5 -my-0.5 min-w-6 max-w-full truncate align-baseline',
+        quiet ? 'py-0.5 border border-line bg-surface-1 hover:border-ink/50' : 'py-[3px] bg-ink text-surface-1 hover:bg-ink/80',
       )}
       onClick={() => goTo(to, { keepProbe, keepReview })}
       onMouseEnter={() => set({ pointed: [to] })}

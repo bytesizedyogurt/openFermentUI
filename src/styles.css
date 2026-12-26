@@ -544,6 +544,40 @@ textarea::placeholder {
   color: rgb(var(--ink-soft));
   opacity: 1;
 }
+/* The stream table: the name stays in sight while the rest scrolls, over paper of its own that takes the row's tint. In a
+   narrow table a long name gives way to the columns beside it; its row and its button say it whole. */
+.of-streams {
+  container-type: inline-size;
+  scroll-padding: 32px 0 0 132px;
+}
+.of-streams tbody tr:hover {
+  --row: rgb(var(--ink) / 0.03);
+}
+.of-streams tbody tr.is-beside {
+  --row: rgb(var(--ink) / 0.045);
+}
+.of-streams tbody tr.is-on {
+  --row: rgb(var(--ink) / 0.1);
+}
+.of-streams :is(td, th) {
+  background: linear-gradient(var(--row, transparent), var(--row, transparent)) rgb(var(--surface-1));
+}
+.of-streams :is(td, th):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+@container (max-width: 940px) {
+  .of-streams :is(td, th) {
+    padding-inline: 7px;
+  }
+  .of-streams :is(td, th):first-child {
+    padding-left: 16px;
+  }
+  .of-streams tbody td:first-child {
+    max-width: calc(14ch + 23px);
+  }
+}
 .of-frame-bar {
   background: rgb(var(--frame));
   color: rgb(var(--frame-ink));

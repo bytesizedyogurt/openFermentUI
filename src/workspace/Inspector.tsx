@@ -154,7 +154,7 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
         tag={u.id}
         kind={
           area && (
-            <button type="button" className="hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.goScope({ area: area.id, grouped: s.scope.grouped }, { sel: ref, frame: 'focus' })} title={area.basisWords}>
+            <button type="button" className="min-h-6 -my-0.5 hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.goScope({ area: area.id, grouped: s.scope.grouped }, { sel: ref, frame: 'focus' })} title={area.basisWords}>
               {area.label}
             </button>
           )
