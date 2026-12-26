@@ -169,7 +169,7 @@ export interface Word {
 }
 
 /** The step a region's ground takes the world's place at, and a county's a region's. */
-export const TAKES = { region: 7, county: 10.4 };
+export const TAKES = { region: 7, county: 9.5 };
 const between = (a: number, b: number) => (z: number) => Math.max(0, Math.min(1, (z - a) / (b - a)));
 const grows = (a: number, wa: number, b: number, wb: number) => {
   const t = between(a, b);

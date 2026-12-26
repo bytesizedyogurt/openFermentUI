@@ -7,7 +7,7 @@ import { begins, inHand, opened, Pressure, type Turn } from '@/lib/gesture';
 import { traced } from '@/lib/gestureTrace';
 import { coarsen, draw, INKS, read, TAKES, wanted, type Ground, type Inks, type Sheet, type Word } from './ground';
 import { apart, meets, placeTags, placeWords, sideBox, wordBox, type Box, type GroundWord, type Side } from './place';
-import { allShown, boxHolds, closest, flight, framed, freeOf, held, leastMove, metresPer, middleOf, onGlass, panBy, placeOf, scaleBar, showing, stepOf, toEarth, underGlass, widest, within, zoomTo, type Flight, type Pt, type Size } from './project';
+import { boxHolds, closest, flight, framed, freeOf, held, leastMove, metresPer, middleOf, onGlass, panBy, placeOf, putAt, scaleBar, showing, stepOf, toEarth, underGlass, widest, within, zoomTo, type Flight, type Pt, type Size } from './project';
 
 /** What React shows beside the drawing; it changes seldom. */
 export interface Said {
@@ -54,6 +54,8 @@ export class MapView {
   /** Every point is shown, and no hand has moved the map since. */
   private all = true;
   private move: { path: Flight; from: number; frame?: string; anchor?: { ground: Pt; at: Pt; k0: number; k1: number }; by: string } | null = null;
+  /** The point framed last, and the camera that move ended at. */
+  private framed: { id: string; cam: MapCam; at: number } | null = null;
   private raf = 0;
   private soon = false;
   private rest: ReturnType<typeof setTimeout> | undefined;
@@ -117,7 +119,9 @@ export class MapView {
   /** The free map has another shape: a view of every point stays one, and a selected point that lost its place comes back by
    *  the least move. Nothing else goes anywhere. */
   private reroom() {
+    // A panel that opens for the point being framed is part of the same request.
     if (this.move?.frame) return this.frame(this.move.frame, Math.max(120, this.move.path.ms - (performance.now() - this.move.from)));
+    if (this.framed && this.framed.cam === this.cam && performance.now() - this.framed.at < 500) return this.frame(this.framed.id, 160);
     if (this.all) this.stand(this.whole(), 'room');
     const p = this.point(this.props.selected);
     if (p) this.reveal(p);
@@ -307,6 +311,7 @@ export class MapView {
     if (reduced()) {
       this.move = null;
       this.stand(to, by);
+      if (frame) this.framed = { id: frame, cam: this.cam, at: performance.now() };
       return this.paint();
     }
     const path = flight(this.cam, to, this.glass);
@@ -342,7 +347,12 @@ export class MapView {
   }
   focusPoint(id: string) {
     const p = this.point(id);
-    if (p) this.reveal(p);
+    if (!p) return;
+    const { free, cam, glass } = this;
+    const by = leastMove(onGlass(placeOf(p), cam, glass), free, EDGE);
+    // From far off it comes to the middle, where what is round it can be seen.
+    if (by && Math.hypot(by.x, by.y) > free.w / 2) this.fly(held(putAt(placeOf(p), middleOf(free), cam.k, glass), glass), 'focus');
+    else if (by) this.reveal(p);
   }
   /** One step of magnification round the point in hand while it is in sight, else round the middle of the free map. */
   step(by: number, at?: Pt) {
@@ -401,6 +411,7 @@ export class MapView {
         const k = t >= 1 ? k1 : k0 * Math.pow(k1 / k0, t * (2 - t));
         this.stand({ x: ground.x - (at.x - this.glass.w / 2) / k, y: ground.y - (at.y - this.glass.h / 2) / k, k }, m.by, { at, ground });
       } else this.stand(m.path.at(Math.max(0, t)), m.by);
+      if (t >= 1 && m.frame) this.framed = { id: m.frame, cam: this.cam, at: t0 };
     }
     const owed = draw(this.ctx, this.sheets, this.cam, this.glass, this.dpr, this.inks);
     this.rounds();
@@ -496,7 +507,7 @@ export class MapView {
 
   /** The ground's own names: chosen again when the map has moved enough to matter, and carried with the ground between. */
   private names(taken: Box[]) {
-    const { cam, glass } = this;
+    const { cam, glass, free } = this;
     const was = this.laidAt;
     const tags = [...this.sides].map(([id, s]) => `${id}${s}`).join();
     const again = !was || was.tags !== tags || was.words !== this.words.length || Math.abs(Math.log2(cam.k / was.cam.k)) > 0.2 || Math.hypot(near(cam.x - was.cam.x), cam.y - was.cam.y) * cam.k > 90;
@@ -527,9 +538,9 @@ export class MapView {
         // A town a closer sheet holds is named by that sheet.
         if (word.kind !== 'country' && word.kind !== 'state' && here.some((s) => s !== of && ORDER[s.kind] > ORDER[of.kind] && inBox(s, word.at))) continue;
         const [w, h] = [this.width(word), 15];
-        // A name the edge of the glass would cut waits until it is whole.
+        // A name the edge of the free map would cut waits until it is whole.
         const reach = word.kind === 'town' || word.kind === 'capital' ? [4, w + 8] : word.turn === undefined ? [w / 2, w / 2] : [0, 0];
-        if (at.x < reach[0] || at.x + reach[1] > glass.w) continue;
+        if (at.x < free.x + reach[0] || at.x + reach[1] > free.x + free.w || at.y < free.y + 10 || at.y > free.y + free.h - 8) continue;
         const a = ((word.turn ?? 0) * Math.PI) / 180;
         const size = word.turn === undefined ? { w, h } : { w: Math.abs(Math.cos(a)) * w + Math.abs(Math.sin(a)) * h, h: Math.abs(Math.sin(a)) * w + Math.abs(Math.cos(a)) * h };
         list.push({ id: word.id, at, ...size, beside: word.kind === 'town' || word.kind === 'capital', word });
@@ -610,10 +621,6 @@ export class MapView {
     if (JSON.stringify(next) === JSON.stringify(this.said)) return;
     this.said = next;
     this.tell(next);
-  }
-  /** Whether every point is in the free map, for a test. */
-  get showsAll() {
-    return allShown(this.props.points.map(placeOf), this.cam, this.glass, this.room);
   }
 }
 /** Half a mark's width, in px. */

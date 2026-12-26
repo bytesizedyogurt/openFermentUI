@@ -313,7 +313,7 @@
   display: grid;
   gap: 3px;
   max-width: min(420px, 100%);
-  padding: 0 0 8px 12px;
+  padding: 0 0 8px;
   font-size: 12px;
   line-height: 16px;
   color: var(--map-word);
