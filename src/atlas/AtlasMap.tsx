@@ -193,14 +193,15 @@ export function AtlasMap(props: AtlasMapProps) {
       onPointerMove={onMove}
       onPointerUp={onUp}
       onPointerCancel={onUp}
-      onLostPointerCapture={onUp}
+      // A finger's own hold passes from what it touched to the map, which is no end of it.
+      onLostPointerCapture={(e) => e.target === e.currentTarget && onUp(e)}
       onClickCapture={onClick}
       onDoubleClick={onDouble}
       onDragStart={(e) => e.preventDefault()}
     >
       <canvas ref={canvas} className="of-atlas-ground" aria-hidden="true" />
       <div ref={words} className="of-atlas-words" aria-hidden="true" />
-      <div className="of-atlas-foot" style={{ left: free.left, bottom: free.bottom }}>
+      <div className="of-atlas-foot" style={{ left: Math.max(12, free.left), bottom: free.bottom }}>
         {said.cover && <span data-testid="map-cover">{said.cover}</span>}
         <span className="of-atlas-bar" data-testid="map-scale">
           <i ref={bar} aria-hidden="true" />
@@ -225,7 +226,7 @@ export function AtlasMap(props: AtlasMapProps) {
           data-dim={p.dim ? '' : undefined}
           disabled={p.dim}
           aria-pressed={p.id === selected}
-          aria-label={`${p.name}, ${p.tag}, ${FAMILY[p.family]}. ${accuracy(p)}`}
+          aria-label={`${p.name}, ${p.tag}, ${FAMILY[p.family]}, ${accuracy(p)}`}
           onClick={() => onSelect(p.id)}
           onFocus={(e) => e.currentTarget.matches(':focus-visible') && view.current?.focusPoint(p.id)}
         >

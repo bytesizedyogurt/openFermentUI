@@ -4182,5 +4182,102 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('no screen sends a person to Settings for a name', !sends.length, sends.join(', '));
 }
 
+// ── the map ──────────────────────────────────────────────────────────
+{
+  const P = await import('../src/atlas/map/project');
+  const { apart, meets, placeTags, placeWords, sideBox } = await import('../src/atlas/map/place');
+  const { read: readGround, unpack } = await import('../src/atlas/map/ground');
+  const base = await import('../src/atlas/base');
+  type MapPoint = import('../src/atlas/contract').MapPoint;
+  type Ground = import('../src/atlas/map/ground').Ground;
+  const near = (a: number, b: number, by: number) => Math.abs(a - b) <= by;
+  const at = (id: string, latitude: number, longitude: number, uncertaintyKm: number | null = null): MapPoint => ({ id, kind: 'site', name: id, tag: '', family: 'grain', precision: 'facility point', uncertaintyKm, latitude, longitude });
+  const four = [at('a', 42.33, -93.66, 0.4), at('b', -22.64, -47.68, 1.1), at('c', 29.48, 76.89), at('d', -21.43, 149.22)];
+  const none = { top: 0, right: 0, bottom: 0, left: 0 };
+  const wide = { w: 1280, h: 800 };
+
+  // The projection.
+  const back = four.map((p) => P.toEarth(P.placeOf(p)));
+  check('the map: a place comes back from the projection where it was', back.every((e, i) => near(e.latitude, four[i].latitude, 1e-9) && near(e.longitude, four[i].longitude, 1e-9)), JSON.stringify(back));
+  check('the map: the equator and Greenwich cross in its middle, and 85.05 degrees north is its top edge', P.toMap(0, 0).x === 0.5 && near(P.toMap(0, 0).y, 0.5, 1e-15) && near(P.toMap(0, 85.0511287798).y, 0, 1e-9));
+  check('the map: a pixel is shorter ground at 60 degrees than on the equator, by half', near(P.metresPer(P.toMap(0, 60).y, 4096) / P.metresPer(0.5, 4096), 0.5, 1e-9));
+  const bars = [[0.5, 1280], [P.toMap(0, 42.33).y, 1.3e8], [P.toMap(0, 60).y, 4e5]].map(([y, k]) => ({ ...P.scaleBar(y, k, 110), per: P.metresPer(y, k) }));
+  check('the map: the scale bar is a round length, no longer than its room, and as long as it says', bars.every((b) => {
+    const [n, unit] = b.words.split(' ');
+    const metres = Number(n.replace(/,/g, '')) * (unit === 'km' ? 1000 : 1);
+    return b.px <= 110 && b.px >= 40 && near(metres / b.per, b.px, 1e-6) && /^[125]0*$/.test(String(metres));
+  }), JSON.stringify(bars));
+
+  // A hand.
+  let cam = P.putAt(P.placeOf(four[0]), { x: 400, y: 300 }, 5e6, wide);
+  const hand = { x: 933, y: 171 };
+  const under = P.underGlass(hand, cam, wide);
+  for (let i = 0; i < 400; i++) cam = P.zoomTo(cam, wide, hand, cam.k * Math.exp(Math.sin(i * 1.7) * 0.4));
+  const strayed = P.onGlass(under, cam, wide);
+  check('the map: four hundred zooms round one place leave its ground there', Math.hypot(strayed.x - hand.x, strayed.y - hand.y) < 1e-4, JSON.stringify(strayed));
+  const low = P.held({ x: 1.25, y: 0.01, k: 200 }, wide);
+  check('the map: at its widest the world fills the glass, side to side and top to foot', low.k === 1280 && low.x === 0.25 && low.y * low.k >= 400 - 1e-9, JSON.stringify(low));
+  const phone = { w: 390, h: 844 };
+  check('the map: a tall glass shows the whole world and keeps it on the glass', P.held({ x: 0.5, y: 3, k: 390 }, phone).k === 390 && P.held({ x: 0.5, y: 3, k: 390 }, phone).y * 390 <= 422 + 1e-9);
+
+  // How close it goes.
+  const across = (p: { x: number; y: number }, points: MapPoint[]) => (P.closest(p, 900, base.HELD, points) > 0 ? (900 * P.EQUATOR * Math.cos((P.latitudeOf(p.y) * Math.PI) / 180)) / P.closest(p, 900, base.HELD, points) : 0);
+  const [iowa, brazil, , sea] = four.map(P.placeOf);
+  const spans = [across(iowa, four), across(brazil, four), across(brazil, []), across(sea, four), across(P.toMap(10, 50), four)];
+  check('the map: it goes as close as its ground bears: streets, a point’s own circle three times over, roads, coasts', spans.map((v) => Math.round(v)).join() === '300,6600,20000,20000,100000', spans.join());
+  const off = P.toMap(-47.68, -22.8);
+  check('the map: a point’s circle lets the map in at the point alone', Math.round(across(off, four)) === 20000, String(across(off, four)));
+
+  // Showing every point.
+  const windows: [number, number, typeof none][] = [[1280, 800, { ...none, top: 60, bottom: 60 }], [1440, 900, { ...none, top: 60 }], [1024, 640, { top: 64, right: 12, bottom: 64, left: 12 }], [390, 844, { ...none, top: 100, bottom: 60 }]];
+  check('the map: every point stands in the free map at each window', windows.every(([w, h, room]) => P.allShown(four.map(P.placeOf), P.showing(four.map(P.placeOf), { w, h }, room), { w, h }, room, 20)));
+  const pacific = [at('e', 0, 170), at('f', 5, -170)];
+  check('the map: two places either side of the date line are shown the short way', P.showing(pacific.map(P.placeOf), wide, none).k > 3000, String(P.showing(pacific.map(P.placeOf), wide, none).k));
+
+  // A flight.
+  const [from, to] = [P.framed(four[0], wide, none, base.HELD, four), P.framed(four[2], wide, none, base.HELD, four)];
+  const path = P.flight(from, to, wide);
+  const steps = Array.from({ length: 121 }, (_, i) => path.at(i / 120));
+  const jumps = steps.slice(1).map((c, i) => Math.abs(Math.log(c.k / steps[i].k)));
+  const ends = [steps[0], steps[120]];
+  check('the map: a flight between continents starts and ends exactly, stays inside the world, never jumps, and lasts at most 600 ms',
+    path.ms <= 600 && near(ends[0].x, from.x, 1e-9) && near(ends[0].k / from.k, 1, 1e-6) && ends[1].x === to.x && ends[1].k === to.k && steps.every((c) => c.k >= 1280 - 1e-6) && Math.max(...jumps) < 0.35, `${path.ms} ${Math.max(...jumps)}`);
+  const short = P.leastMove({ x: 1000, y: 300 }, { x: 0, y: 0, w: 900, h: 800 }, 40);
+  check('the map: a covered point comes back by the least move', !!short && short.x === -140 && short.y === 0 && P.leastMove({ x: 500, y: 300 }, { x: 0, y: 0, w: 900, h: 800 }, 40) === null);
+
+  // Words.
+  const spots = [{ x: 100, y: 100 }, { x: 100, y: 100 }, { x: 118, y: 104 }, { x: 400, y: 90 }];
+  const stood = apart(spots, 30, 1);
+  check('the map: marks on one spot part until each can be pressed, the one in hand stays, and one with room is on its point',
+    stood.every((p, i) => stood.every((q, j) => i === j || Math.hypot(p.x - q.x, p.y - q.y) > 29)) && stood[1].x === 100 && stood[3].x === 400, JSON.stringify(stood));
+  const tags = [{ x: 60, y: 60 }, { x: 150, y: 62 }, { x: 860, y: 60 }].map((p, i) => ({ id: String(i), at: p, r: 14, w: 110, h: 36, first: i === 1 }));
+  const sides = placeTags(tags, { x: 0, y: 0, w: 900, h: 500 });
+  const said = tags.filter((t) => sides.get(t.id)).map((t) => sideBox(t, sides.get(t.id)!));
+  check('the map: words of points stand clear of each other, of every mark and of the edge', said.length === 3 && said.every((b, i) => b.x >= 0 && b.x + b.w <= 900 && said.every((c, j) => i === j || !meets(b, c))) && sides.get('2') === 'left', JSON.stringify([...sides]));
+  const ground = placeWords([{ x: 200, y: 62 }, { x: 500, y: 300 }, { x: 520, y: 304 }].map((p, i) => ({ id: String(i), at: p, w: 60, h: 15, beside: false })), said, 10);
+  check('the map: a name of the ground gives way to a point’s words, and to a weightier name', ground.map((g) => g.id).join() === '1', ground.map((g) => g.id).join());
+  check('the map: a point says what its coordinate is worth, and says so where nobody knows', P.accuracy(four[1]) === 'facility point, within 1.1 km' && /unknown/.test(P.accuracy(four[3])), four.map((p) => P.accuracy(p)).join(' | '));
+
+  // Its own ground, as scripts/atlas-base.mjs wrote it.
+  const folder = join(import.meta.dirname, '..', 'src', 'atlas', 'base');
+  const files = readdirSync(folder).filter((f) => f.endsWith('.json'));
+  const held = files.map((f) => ({ f, size: readFileSync(join(folder, f)).length, g: JSON.parse(readFileSync(join(folder, f), 'utf8')) as Ground }));
+  check('the map: every file of its ground names its source, version, licence, address and the day it was read',
+    held.every(({ g }) => g.about.length > 0 && g.about.every((a) => a.source && a.version && /public domain/i.test(a.licence) && a.url.startsWith('https://') && a.credit && /^\d{4}-\d\d-\d\d$/.test(a.read))));
+  check('the map: the world is under 450 KB and each closer file under 250 KB', held.every(({ f, size }) => size < (f === 'world.json' ? 450_000 : 250_000)), held.map(({ f, size }) => `${f} ${size}`).join());
+  check('the map: a file for each closer box, and a box round each file', base.HELD.length === files.length - 1 && base.HELD.every((b) => held.some(({ g }) => g.box.join() === b.box.join())));
+  const strays = held.filter(({ g }) => {
+    const lines = [...(g.states ?? []), ...(g.land ?? []).flat(), ...(g.roads ?? []).flatMap((r) => r.lines.map((l) => (typeof l === 'string' ? l : l[0])))];
+    return lines.some((l) => {
+      const xy = unpack(l, g.step);
+      return xy.some((v, i) => (i % 2 ? v < g.box[1] - 0.01 || v > g.box[3] + 0.01 : v < g.box[0] - 0.01 || v > g.box[2] + 0.01) || Number.isNaN(v));
+    });
+  });
+  check('the map: every line unpacks to places inside its own box', strays.length === 0, strays.map(({ f }) => f).join());
+  const world = held.find(({ f }) => f === 'world.json')!.g;
+  const names = new Set(readGround('world', world).words.map((w) => w.name));
+  check('the map: the world names its countries, states and towns', ['Brazil', 'India', 'Australia', 'Iowa', 'Queensland', 'São Paulo'].every((n) => names.has(n)) && world.words.every((w, i) => !i || w[4] >= world.words[i - 1][4]));
+}
+
 console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ The project rows are sent as the page changes them, and kept until the service answers; a refusal is never an outage.');
 process.exit(fails ? 1 : 0);

@@ -202,4 +202,4 @@ export function scaleBar(y: number, k: number, most: number): { px: number; word
 export const within = (km: number): string => (km < 1 ? `${Math.round(km * 1000)} m` : `${Number(km.toPrecision(3))} km`);
 const STANDS: Record<MapPoint['precision'], string> = { entrance: 'plant entrance', 'facility point': 'facility point', 'approximate locality': 'approximate locality', vicinity: 'vicinity only', assumed: 'assumed place' };
 /** What a point's coordinate is worth, for someone who hears it. */
-export const accuracy = (p: Pick<MapPoint, 'precision' | 'uncertaintyKm'>): string => `${STANDS[p.precision]}, ${p.uncertaintyKm === null ? 'how far off is unknown' : `within ${within(p.uncertaintyKm)}`}`;
+export const accuracy = (p: Pick<MapPoint, 'precision' | 'uncertaintyKm'>): string => `${STANDS[p.precision]}, ${p.uncertaintyKm === null ? 'accuracy unknown' : `within ${within(p.uncertaintyKm)}`}`;
