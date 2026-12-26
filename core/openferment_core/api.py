@@ -143,6 +143,7 @@ from .models import (
     Runbook,
     RunbookCreate,
     StudyComparison,
+    StudyPlace,
     LibraryShelf,
     PackageRegression,
     ReplayResult,
@@ -208,7 +209,7 @@ _OWN_NAMES = ", ".join(f"`{s}`" for s in guard.OWN_SUFFIXES[:-1]) + f" or `{guar
 DESCRIPTION = (
     "A request acts in the project its `X-OpenFerment-Project` header or `?project=` names (ADR-005): a project the "
     "database does not hold is a 404 in words, an id that is no project id a 422, and a request naming none is a 422 "
-    "in words at its first store call; `/api/health` and `/api/projects` act in no project. A request that changes "
+    "in words at its first store call; `/api/health`, `/api/projects` and `/api/places` act in no project. A request that changes "
     "something (POST, PUT, PATCH, DELETE) passes the guard when its Host is an IP address, a name with no dot, a "
     f"name ending {_OWN_NAMES}, or a name `OPENFERMENT_ALLOWED_HOSTS` lists, and its Origin, when it sends one, is "
     "that same host and port; a script sends none. A request that arrived through Tailscale Funnel changes nothing. "
@@ -217,9 +218,9 @@ DESCRIPTION = (
 app = FastAPI(title="openferment-core", version="0.1.0", description=DESCRIPTION)
 
 
-# What acts in no project: health, and the projects themselves. A page that
+# What acts in no project: health, the projects themselves, and where they stand on the map. A page that
 # remembers a project the database no longer holds can still ask these.
-UNSCOPED = ("/api/health", "/api/projects")
+UNSCOPED = ("/api/health", "/api/projects", "/api/places")
 # What a scoped operation answers for a project the database does not hold
 # (act_in_the_named_project), declared on each.
 NO_SUCH_PROJECT = "The project the request names is one the database does not hold, in words."
@@ -2945,6 +2946,16 @@ def projects_get(project_id: str) -> Project:
     if found is None:
         raise HTTPException(status_code=404, detail=f"no project named {project_id!r}")
     return found
+
+
+@app.get("/api/places", response_model=list[StudyPlace])
+def places_list() -> list[StudyPlace]:
+    """Where every project's study stands on the map: each site record a
+    person kept with its coordinates, and the reference site it was started
+    from (ADR-021). Needs no project of its own."""
+    from . import project_state
+
+    return project_state.places()
 
 
 # ── What a project keeps of its pages (stage 2, project_state.py) ──────

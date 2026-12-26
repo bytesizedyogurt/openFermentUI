@@ -6313,6 +6313,15 @@ class ContextReading(BaseModel):
         return v.strip()
 
 
+class SiteReference(BaseModel):
+    """The reference site a study was started from, and the edition of the
+    application's directory it was read in (ADR-021). The directory belongs to
+    the page: the service keeps the two words and looks neither up."""
+
+    site: str = Field(min_length=1, max_length=100, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+    edition: str = Field(min_length=1, max_length=40, pattern=r"\S")
+
+
 class ContextRecord(BaseModel):
     """Something that stands round a plant, as a person keeps it from a
     source they name: its site, a district, a city, a watershed, the weather,
@@ -6336,6 +6345,8 @@ class ContextRecord(BaseModel):
     readings: list[ContextReading] = Field(default_factory=list, max_length=60)
     note: str | None = Field(default=None, max_length=4000)
     standing: Literal["verified", "assumed"]
+    # The reference site a study's own site was started from; left out for a place a person chose.
+    reference: SiteReference | None = None
     by: str
     at: str
 
@@ -6358,6 +6369,29 @@ class ContextRecord(BaseModel):
         if (self.latitude is None) != (self.longitude is None):
             raise ValueError("a place is a latitude and a longitude, and this record gives one of them")
         return self
+
+    @model_validator(mode="after")
+    def _a_site_alone_refers(self) -> "ContextRecord":
+        if self.reference is not None and self.kind != "site":
+            raise ValueError("a reference site belongs to the study's own site, and this record is of another kind")
+        return self
+
+
+class StudyPlace(BaseModel):
+    """GET /api/places: where one project's study stands, from the site record
+    a person kept in it (`ContextRecord`): the project, the record, its
+    coordinates, whether a person verified the place or assumed it, and the
+    reference site it was started from."""
+
+    projectId: str
+    projectName: str
+    recordId: str
+    name: str
+    latitude: float
+    longitude: float
+    standing: Literal["verified", "assumed"]
+    reference: SiteReference | None = None
+    at: str
 
 
 class RefusedRow(BaseModel):

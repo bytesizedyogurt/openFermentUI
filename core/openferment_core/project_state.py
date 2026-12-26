@@ -88,6 +88,7 @@ from .models import (
     RefusedRow,
     Runbook,
     RunbookLock,
+    StudyPlace,
     TrainMade,
 )
 from .postdoc import conversations as _conversations
@@ -467,6 +468,32 @@ def state() -> ProjectState:
         depositedBy=held[MAKERS],
         refused=refused,
     )
+
+
+async def _places() -> list[StudyPlace]:
+    site = t.contexts.c.body["kind"].as_string() == "site"
+    async with db.session() as s:
+        found = (await s.execute(
+            select(t.projects.c.id, t.projects.c.name, t.contexts.c.body)
+            .join(t.contexts, t.contexts.c.project_id == t.projects.c.id).where(site)
+            .order_by(t.projects.c.created_at, t.projects.c.id, t.contexts.c.created_at, t.contexts.c.id))).all()
+    out = []
+    for pid, name, body in found:
+        try:
+            r = ContextRecord.model_validate(body)
+        except ValidationError:
+            continue
+        if r.latitude is not None and r.longitude is not None:
+            out.append(StudyPlace(projectId=pid, projectName=name, recordId=r.id, name=r.name, latitude=r.latitude,
+                                  longitude=r.longitude, standing=r.standing, reference=r.reference, at=r.at))
+    return out
+
+
+def places() -> list[StudyPlace]:
+    """Where every project's study stands: each site record that gives its
+    coordinates, the projects oldest first. It acts in no project. A row that
+    does not read is left out here and named where its own project loads."""
+    return db.run(_places())
 
 
 async def _kept(project_id: str, kind: str) -> list[Any]:

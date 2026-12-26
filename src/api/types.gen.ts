@@ -1825,6 +1825,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Places List
+         * @description Where every project's study stands on the map: each site record a
+         *     person kept with its coordinates, and the reference site it was started
+         *     from (ADR-021). Needs no project of its own.
+         */
+        get: operations["places_list_api_places_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice": {
         parameters: {
             query?: never;
@@ -4214,6 +4236,7 @@ export interface components {
             note?: string | null;
             /** Readings */
             readings?: components["schemas"]["ContextReading"][];
+            reference?: components["schemas"]["SiteReference"] | null;
             /** Scope */
             scope?: string | null;
             /** Source */
@@ -9742,6 +9765,18 @@ export interface components {
             status: "cold" | "starting" | "ready" | "failed";
         };
         /**
+         * SiteReference
+         * @description The reference site a study was started from, and the edition of the
+         *     application's directory it was read in (ADR-021). The directory belongs to
+         *     the page: the service keeps the two words and looks neither up.
+         */
+        SiteReference: {
+            /** Edition */
+            edition: string;
+            /** Site */
+            site: string;
+        };
+        /**
          * StateKept
          * @description PUT /api/state/{kind}/{id}: the row the project keeps now, under its
          *     kind and id: as the page sent it, or, for a scope's overrides sent with
@@ -9997,6 +10032,35 @@ export interface components {
             runIds: string[];
             /** Title */
             title: string;
+        };
+        /**
+         * StudyPlace
+         * @description GET /api/places: where one project's study stands, from the site record
+         *     a person kept in it (`ContextRecord`): the project, the record, its
+         *     coordinates, whether a person verified the place or assumed it, and the
+         *     reference site it was started from.
+         */
+        StudyPlace: {
+            /** At */
+            at: string;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Name */
+            name: string;
+            /** Projectid */
+            projectId: string;
+            /** Projectname */
+            projectName: string;
+            /** Recordid */
+            recordId: string;
+            reference: components["schemas"]["SiteReference"] | null;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "verified" | "assumed";
         };
         /**
          * StudyRequest
@@ -15369,6 +15433,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    places_list_api_places_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyPlace"][];
                 };
             };
         };
