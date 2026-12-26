@@ -223,15 +223,21 @@ export function endOf(s: Pick<ScaleState, 'ladder' | 'path' | 'stop' | 'cam' | '
   };
   if (!isMetric(stop)) {
     const [near, wide] = [beside(hands, stop.id, 1), beside(hands, stop.id, -1)];
-    return at(1, !near && s.flat.zoom >= FLAT_MOST * 0.99) ?? at(-1, !wide && s.flat.zoom <= FLAT_LEAST * 1.01);
+    return at(1, !near && s.flat.zoom >= flatMost(stop) * 0.99) ?? at(-1, !wide && s.flat.zoom <= FLAT_LEAST * 1.01);
   }
   const { least, most } = boundsFor(hands, stop.id, true);
   const near = beside(hands, stop.id, 1);
   const hidden = !!near && !inSight(stop, near, s.cam, s.glass) && s.cam.span <= edgeSpan(hands, stop.id, 1)! * 1.01;
   return at(1, near ? hidden : s.cam.span <= least * 1.01) ?? at(-1, !beside(hands, stop.id, -1) && s.cam.span >= most * 0.99);
 }
-/** How far a schematic goes where nothing takes over from it. */
-const FLAT_MOST = 6;
+/** How far a schematic goes where nothing takes over from it: a stream's areas give up their smallest names, a page of
+ *  words is read, and one that states nothing of its inside has nothing to come closer to. */
+const flatMost = (stop: ScaleStop): number => (stop.view !== 'stream' ? 3 : hasShares(stop) ? 6 : 1.5);
+/** Whether a stream's view holds any constituent to look into. */
+export const hasShares = (stop: ScaleStop): boolean => {
+  const parts = (stop.data as { parts?: unknown }).parts;
+  return Array.isArray(parts) && parts.length > 0;
+};
 const FLAT_LEAST = 0.6;
 
 const say = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -464,7 +470,7 @@ export const useScale = create<ScaleState>((set, get) => {
       if (!isMetric(stop)) {
         const { x, y, zoom } = s.flat;
         const [near, wide] = [beside(hands, stop.id, 1), beside(hands, stop.id, -1)];
-        const next = Math.max(s.auto ? (wide ? SCHEMATIC_OUT : FLAT_LEAST) : 0.2, Math.min(s.auto ? (near ? SCHEMATIC_IN : FLAT_MOST) : 24, zoom * by));
+        const next = Math.max(s.auto ? (wide ? SCHEMATIC_OUT : FLAT_LEAST) : 0.2, Math.min(s.auto ? (near ? SCHEMATIC_IN : flatMost(stop)) : 24, zoom * by));
         const r = next / zoom;
         set({ flat: { zoom: next, x: at.x - (at.x - x) * r, y: at.y - (at.y - y) * r } });
         const way = s.auto ? crossed(hands, stop.id, { zoom: next }) : 0;

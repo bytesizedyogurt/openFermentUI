@@ -23,7 +23,7 @@ import { OnItsWay } from './OnItsWay';
 import { Paths } from './Paths';
 import { RULER, Ruler } from './Ruler';
 import { calm, drawnOn, seatOf } from './passage';
-import { endOf, stopOf, useScale, type End, type Flat } from './store';
+import { endOf, hasShares, stopOf, useScale, type End, type Flat } from './store';
 import type { Metric, ScaleCam, Schematic } from './types';
 import { focusOf, homeOf, isMetric, nearOf, sameWorld, specOf, worldOf } from './views';
 import { across, heard, isGeneral, standingOf } from './words';
@@ -609,13 +609,13 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
 function EndHere({ end, stop, facing, at, go }: { end: End; stop: ScaleStop; facing: { name: string; enter: () => void } | null; at: { x: number; y: number }; go: () => void }) {
   const { next, why, way } = end;
   const general = !!next && isGeneral(next.standing);
+  const choose = stop.view === 'stream' && way > 0 && hasShares(stop);
   const words =
     why === 'away' ? `Nothing is drawn closer here.${next ? ` The next view is ${next.label}.` : ''}`
-    : stop.view === 'stream' && way > 0 ? (facing ? 'The mixture is drawn no closer.' : 'Choose a component to look closer.')
+    : choose ? (facing ? 'The mixture is drawn no closer.' : 'Choose a component to look closer.')
     : way < 0 ? (next ? 'This view ends here.' : 'Nothing wider is held.')
     : stop.standing === 'record' ? 'No finer detail in this record.'
     : 'No finer detail in this view.';
-  const choose = stop.view === 'stream' && way > 0;
   return (
     <div className="absolute z-[2] of-float px-3.5 py-2 text-[13px] leading-[18px] flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 -translate-x-1/2 -translate-y-full w-max max-w-[min(440px,86%)]" style={{ left: at.x, top: at.y - 6 }} role="status" data-testid="scale-end" data-why={why}>
       <span>

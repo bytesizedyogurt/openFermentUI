@@ -274,6 +274,29 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     return `three ways back, the drawing within ${Math.max(...moved).toFixed(2)} px each time, with its unit still chosen`;
   },
 
+  /** A record that states three tags and a flow has little to look into, and says so before the glass goes blank. */
+  async 'sparse-record'(page) {
+    const id = await drawn(page);
+    await page.goto(`/#/p/${id}`);
+    await t(page, 'sheet-canvas').waitFor();
+    await page.locator('[data-testid=sheet-unit][data-unit=A1] .of-tag').click();
+    await t(page, 'look-closer').click();
+    const glass = t(page, 'scale-glass');
+    await glass.waitFor();
+    const box = (await glass.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let i = 0; i < 24; i++) {
+      await page.mouse.wheel(0, -120);
+      await page.waitForTimeout(16);
+    }
+    await t(page, 'scale-end').waitFor();
+    const said = await t(page, 'scale-end').innerText();
+    need(/no finer detail in this record/i.test(said), `it says “${said}”`);
+    const words = (await page.locator('[data-testid=stream-cut] text', { hasText: 'states no shares' }).boundingBox())!;
+    need(words.x >= box.x && words.x + words.width <= box.x + box.width, 'what the record leaves out went off the glass');
+    return `three tags and a flow: “${said}”, with its one sentence still whole on the glass`;
+  },
+
   async 'place-a-project'(page) {
     const made = await page.request.post('/api/projects', { data: { name: `Unplaced ${one()}`, by: ADA } });
     const { id } = (await made.json()) as Project;

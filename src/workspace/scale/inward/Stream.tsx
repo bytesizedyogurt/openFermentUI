@@ -204,7 +204,7 @@ export function StreamCut(p: Schematic) {
           )),
         )}
       </g>
-      <Key y={h - (low ? 3 : 14)} w={w} parts={parts} moles={moles} within={level > 0} lit={parts.find((x) => x.component === over) ?? null} />
+      {tiles.length > 0 && <Key y={h - (low ? 3 : 14)} w={w} parts={parts} moles={moles} within={level > 0} lit={parts.find((x) => x.component === over) ?? null} />}
     </g>
   );
 }
