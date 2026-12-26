@@ -281,6 +281,9 @@
 }
 .at-rests {
   display: inline-block;
+  /* The words stay on their line, and what can be pressed reaches past them. */
+  padding: 8px 4px;
+  margin: -8px -4px;
   color: rgb(var(--accent));
   font-size: 13px;
   font-weight: 500;
@@ -640,8 +643,10 @@
     font-size: 16px;
   }
   .at-clear {
-    width: 42px;
-    height: 42px;
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
   }
   .at-bar .of-frame-btn {
     height: 44px;
@@ -660,7 +665,13 @@
     min-height: 44px;
   }
   .at-rests {
-    padding: 11px 4px;
+    padding: 12px 4px;
+    margin: -12px -4px;
+  }
+  .at-name,
+  .at-out {
+    display: inline-block;
+    padding: 11px 0;
     margin: -11px 0;
   }
   .at-top {

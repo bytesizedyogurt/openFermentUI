@@ -80,7 +80,7 @@ export function WorkspaceRail() {
   const none = useStore((s) => s.projects?.length === 0);
   return (
     <nav className="of-rail hidden md:flex flex-col w-[74px] shrink-0 px-1.5 py-2 gap-0.5 overflow-y-auto" aria-label="Primary">
-      <a className="of-rail-item" href={mapAddress(route.project)} title="Reference sites and your studies on the map (G then M)" data-testid="rail-map">
+      <a className="of-rail-item" href={mapAddress(route.project)} title="Reference sites and studies on the map (G then M)" data-testid="rail-map">
         <MapIcon size={19} aria-hidden />
         Map
       </a>
@@ -111,7 +111,7 @@ export function WorkspaceRail() {
         );
       })}
       {(none || (projectId && empty)) && (
-        <p className="px-1 pt-2 text-center text-[11.5px] leading-[15px]" data-testid="rail-waits">
+        <p className="px-1 pt-2 text-center text-[12px] leading-[15px]" data-testid="rail-waits">
           {none ? 'These open with your first project' : 'These open once a plant has run'}
         </p>
       )}

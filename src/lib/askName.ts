@@ -34,10 +34,20 @@ export async function askName(): Promise<string | null> {
   if (known) return known;
   if (asking || !mayAsk()) return null;
   asking = true;
+  let away = () => {};
   try {
     await kept();
-    return reviewerName() ?? (await new Promise<string | null>((answer) => useAsking.setState({ answer })));
+    return (
+      reviewerName() ??
+      (await new Promise<string | null>((answer) => {
+        // The question belongs to the page it was asked on, and goes when the address does.
+        away = () => answer(null);
+        window.addEventListener('hashchange', away);
+        useAsking.setState({ answer });
+      }))
+    );
   } finally {
+    window.removeEventListener('hashchange', away);
     asking = false;
     useAsking.setState({ answer: null });
   }

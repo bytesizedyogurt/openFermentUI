@@ -10,7 +10,10 @@ import { toEarth, toMap, underGlass } from './map/project';
 import { EDITION, SITES, find, howExact, plain, pointOf, siteOf } from './sites';
 import { askName } from '@/lib/askName';
 import { projectId, siteRecord, makeStudy, type Ground, type StudyPlan } from '@/lib/startStudy';
-import { positionIn, positionWords, readStudyPlaces } from '@/lib/studyPlaces';
+import { ServiceDown } from '@/lib/http';
+import type { ContextRecord } from '@/lib/contexts';
+import { useSettled } from '@/lib/settled';
+import { editionWords, placeName as nameOfPlace, positionIn, positionWords, readStudyPlaces } from '@/lib/studyPlaces';
 import { useStore } from '@/store';
 import { cx } from '@/components/ui';
 
@@ -28,6 +31,8 @@ interface Props {
   project?: { id: string; name: string };
   /** The study stands: where to go. Left out, its project opens. */
   onMade?: (project: string) => void;
+  /** The place the project has now, when it is moved. */
+  moves?: ContextRecord;
 }
 
 /** What a person typed for a study of one site, and how far its making came. This page keeps it while the dialog is closed. */
@@ -45,7 +50,14 @@ const tail = () => Math.random().toString(36).slice(2, 6).padEnd(4, '0');
 export function StartStudy(props: Props) {
   const { place, onClose } = props;
   const [chosen, setChosen] = useState<StudyPlace | null>(place.site || place.at ? place : null);
-  const [picked, setPicked] = useState<StudyPlace | null>(null);
+  // A study being moved starts from the place it has.
+  const { moves } = props;
+  const [picked, setPicked] = useState<StudyPlace | null>(() =>
+    !moves ? null : moves.reference && siteOf(moves.reference.site) ? { site: { id: moves.reference.site, edition: EDITION }, name: moves.name } : { name: moves.name, at: { latitude: moves.latitude!, longitude: moves.longitude! } },
+  );
+  /** What was typed for a point of the person's own, kept while another point is chosen. */
+  const typed = useRef<Draft>({});
+  const settled = useSettled(chosen ? 'form' : 'point');
   const box = useRef<HTMLDivElement>(null);
   const title = useId();
   // The dialog belongs to the address it was opened on, and goes when the address does. A study being made keeps it, so the
@@ -70,11 +82,15 @@ export function StartStudy(props: Props) {
     };
   }, []);
   useEffect(() => box.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }), [chosen]);
+  const back = chosen && !place.site && !place.at && !typed.current.stands ? () => setChosen(null) : null;
   const onKeyDown = (e: React.KeyboardEvent) => {
     e.stopPropagation();
     if (e.key === 'Escape' && !e.defaultPrevented) {
       e.preventDefault();
-      onClose();
+      // One layer at a time: the form gives back the choice of a point. A study being made holds the form until that ends.
+      if (making.current) return;
+      if (back) back();
+      else onClose();
     }
     if (e.key !== 'Tab') return;
     const all = [...box.current!.querySelectorAll<HTMLElement>('input, button, textarea, a[href], [tabindex="0"]')].filter((x) => !(x as HTMLButtonElement).disabled && x.offsetParent !== null);
@@ -86,7 +102,7 @@ export function StartStudy(props: Props) {
   const shared = { titleId: title, onClose };
   const kept = !props.project && chosen?.site?.id;
   return createPortal(
-    <div className={cx('fixed inset-0 z-[60] flex', chosen ? 'items-center justify-center p-4 bg-black/40 max-sm:items-end max-sm:p-0' : 'bg-surface-0')} data-testid="start-study-layer">
+    <div className={cx('fixed inset-0 z-[60] flex', chosen ? 'items-center justify-center p-4 bg-black/40 max-sm:items-end max-sm:p-0' : 'bg-surface-0')} data-testid="start-study-layer" onMouseDown={(e) => e.target === e.currentTarget && e.preventDefault()} onClickCapture={settled}>
       <div
         ref={box}
         role="dialog"
@@ -97,9 +113,9 @@ export function StartStudy(props: Props) {
         data-testid={chosen ? 'start-study-form' : 'place-study'}
       >
         {chosen ? (
-          <Form {...shared} {...props} place={chosen} back={place.site || place.at ? null : () => setChosen(null)} draftOf={kept || null} making={making} moved={moved} />
+          <Form {...shared} {...props} place={chosen} back={back} draftOf={kept || null} typed={typed.current} making={making} moved={moved} />
         ) : (
-          <Pick {...shared} project={props.project} picked={picked} onPick={setPicked} onUse={setChosen} />
+          <Pick {...shared} project={props.project} moving={!!moves} picked={picked} onPick={setPicked} onUse={setChosen} />
         )}
       </div>
     </div>,
@@ -114,13 +130,14 @@ interface FormProps extends Props {
   back: (() => void) | null;
   /** The site what is typed is kept for, while this page stands. */
   draftOf: string | null;
+  typed: Draft;
   /** Set from the press that makes the study until it stands, fails or is called off. */
   making: React.MutableRefObject<boolean>;
   /** The address has changed since the dialog opened. */
   moved: React.MutableRefObject<boolean>;
 }
-function Form({ place, project: given, onClose, onMade, back, titleId, draftOf, making: going, moved }: FormProps) {
-  const [draft] = useState<Draft>(() => (draftOf && drafts.get(draftOf)) || {});
+function Form({ place, project: given, moves, onClose, onMade, back, titleId, draftOf, typed, making: going, moved }: FormProps) {
+  const [draft] = useState<Draft>(() => (draftOf ? (drafts.get(draftOf) ?? {}) : typed));
   const keep = (part: Draft) => {
     Object.assign(draft, part);
     if (draftOf) drafts.set(draftOf, draft);
@@ -131,6 +148,8 @@ function Form({ place, project: given, onClose, onMade, back, titleId, draftOf, 
   const [notes, setNotes] = useState(draft.notes ?? '');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  /** The answer to the last press was lost on its way, so what it asked for may stand. */
+  const [lost, setLost] = useState(false);
   // Once the project stands, what is left goes into it.
   const [stands, setStands] = useState<{ id: string; name: string } | null>(given ?? draft.stands ?? null);
   const where = site?.position ?? place.at;
@@ -150,13 +169,15 @@ function Form({ place, project: given, onClose, onMade, back, titleId, draftOf, 
       }
       setBusy(true);
       setProblem(null);
-      const ids = draft.ids ?? { project: given?.id ?? projectId(name, tail()), record: `site-${tail()}${tail()}` };
+      setLost(false);
+      const ids = draft.ids ?? { project: given?.id ?? projectId(name, tail()), record: moves?.id ?? `site-${tail()}${tail()}` };
       keep({ ids });
       const plan: StudyPlan = {
         project: { id: ids.project, name, description: given ? '' : notes, made: !!stands },
         recordId: ids.record,
         ground,
         note: given ? notes : '',
+        moves,
       };
       await makeStudy(plan, by, (p) => {
         setStands({ id: p.id, name: p.name });
@@ -171,22 +192,33 @@ function Form({ place, project: given, onClose, onMade, back, titleId, draftOf, 
       onClose();
     } catch (err) {
       setProblem(err instanceof Error ? err.message : String(err));
+      setLost(err instanceof ServiceDown && err.kind === 'lost');
     } finally {
       going.current = false;
       setBusy(false);
     }
   };
+  const again = moves ? 'Move it here' : 'Try again';
+  const said = halfway
+    ? `The project ${stands!.name} was made. ${lost ? 'The answer about its place did not arrive, so the place may have been kept. Finish it goes on with the same one.' : `Its place was not kept: ${problem}`}`
+    : given
+      ? lost
+        ? `The service’s answer did not arrive, so the place may have been kept. ${again} goes on with the same one.`
+        : problem
+      : lost
+        ? 'The service’s answer did not arrive, so the study may have been made. Try again goes on with the same one.'
+        : `Nothing was made. ${problem}`;
   const preview = siteRecord({ recordId: 'x', ground, note: '' }, 'you', '');
   return (
     <form onSubmit={make} noValidate>
       <header className="flex items-start gap-2 pl-5 pr-2 pt-4">
         <div className="flex-1 min-w-0">
           <h2 id={titleId} className="text-[19px] leading-[25px] font-semibold">
-            {given ? 'Place this study on the map' : 'Start a study'}
+            {moves ? 'Move this study' : given ? 'Place this study on the map' : 'Start a study'}
           </h2>
           <p className="text-[13.5px] leading-[20px] text-ink-soft">{site ? `${site.name}, ${site.place}` : `At ${positionWords(where)}`}</p>
         </div>
-        <button type="button" className="of-tool -mt-1" onClick={onClose} aria-label="Close">
+        <button type="button" className="of-tool -mt-1" onClick={onClose} disabled={busy} aria-label="Close">
           <X size={17} aria-hidden />
         </button>
       </header>
@@ -194,7 +226,7 @@ function Form({ place, project: given, onClose, onMade, back, titleId, draftOf, 
         {!given && (
           <label className="block">
             <span className="block text-[13px] leading-[18px] font-semibold">Name of the study</span>
-            <input className="input w-full mt-1 !min-h-[44px] !text-[14.5px]" data-first={site ? '' : undefined} value={name} maxLength={120} disabled={halfway || busy} aria-invalid={!name.trim()} onChange={(e) => (setName(e.target.value), keep({ name: e.target.value }))} data-testid="study-name" />
+            <input className="input w-full mt-1 !min-h-[44px] !text-[14.5px]" data-first={site ? '' : undefined} value={name} maxLength={120} disabled={halfway || busy || lost} aria-invalid={!name.trim()} onChange={(e) => (setName(e.target.value), keep({ name: e.target.value }))} data-testid="study-name" />
           </label>
         )}
         {!site && (
@@ -203,16 +235,21 @@ function Form({ place, project: given, onClose, onMade, back, titleId, draftOf, 
             <input className="input w-full mt-1 !min-h-[44px] !text-[14.5px]" data-first="" value={placeName} maxLength={200} disabled={busy} onChange={(e) => setPlaceName(e.target.value)} data-testid="study-place-name" />
           </label>
         )}
-        <label className="block">
+        {!moves && <label className="block">
           <span className="block text-[13px] leading-[18px] font-semibold">
             Notes <span className="font-normal text-ink-soft">(optional)</span>
           </span>
-          <textarea className="input w-full mt-1 min-h-[60px] !text-[14px]" data-first={site && given ? '' : undefined} value={notes} maxLength={2000} disabled={halfway || busy} onChange={(e) => (setNotes(e.target.value), keep({ notes: e.target.value }))} placeholder="What you want to find out" data-testid="study-notes" />
-        </label>
-        <section className="rounded-lg border border-line p-3.5 text-[13.5px] leading-[20px]" aria-label="What this makes" data-testid="study-preview">
-          <h3 className="of-label">What this makes</h3>
+          <textarea className="input w-full mt-1 min-h-[60px] !text-[14px]" data-first={site && given ? '' : undefined} value={notes} maxLength={2000} disabled={halfway || busy || lost} onChange={(e) => (setNotes(e.target.value), keep({ notes: e.target.value }))} placeholder="What you want to find out" data-testid="study-notes" />
+        </label>}
+        <section className="rounded-lg border border-line p-3.5 text-[13.5px] leading-[20px]" aria-label={moves ? 'What this changes' : 'What this makes'} data-testid="study-preview">
+          <h3 className="of-label">{moves ? 'What this changes' : 'What this makes'}</h3>
           <ul className="mt-1.5 space-y-1.5">
-            {!given && <Line done={halfway}>A private project named {stands?.name ?? (name.trim() || 'New study')}, kept by this service.</Line>}
+            {!given && <Line done={halfway}>A project named {stands?.name ?? (name.trim() || 'New study')}, kept by this service. Anyone who opens this address can read it.</Line>}
+            {moves && (
+              <Line>
+                The place it has now, {nameOfPlace(moves)}, gives way to the one below. Its runs and results stay as they are.
+              </Line>
+            )}
             <Line>
               {site ? (
                 <>
@@ -234,7 +271,7 @@ function Form({ place, project: given, onClose, onMade, back, titleId, draftOf, 
             </Line>
             {site && (
               <Line>
-                A reference to {site.name} in the directory of <span className="font-num whitespace-nowrap">{place.site!.edition}</span>. A later directory leaves this study as it is.
+                A reference to {site.name} among the {editionWords(place.site!.edition)}. A later edition leaves this study as it is.
               </Line>
             )}
           </ul>
@@ -244,7 +281,7 @@ function Form({ place, project: given, onClose, onMade, back, titleId, draftOf, 
         </section>
         {problem && (
           <div className="text-[13.5px] leading-[20px]" role="alert" data-testid="study-problem">
-            <p className="text-signal-error">{halfway ? `The project ${stands!.name} was made. Its place was not kept: ${problem}` : `Nothing was made. ${problem}`}</p>
+            <p className="text-signal-error">{said}</p>
             {halfway && (
               <a
                 className="underline underline-offset-2"
@@ -262,7 +299,7 @@ function Form({ place, project: given, onClose, onMade, back, titleId, draftOf, 
         )}
         <div className="flex flex-wrap gap-2">
           <button type="submit" className="btn of-lime !min-h-[44px] !px-4 !text-[14px]" aria-disabled={busy || !name.trim()} data-testid="study-make">
-            {busy ? 'Making it' : halfway ? 'Finish it: keep the place' : problem ? 'Try again' : given ? 'Place it here' : 'Make the study'}
+            {busy ? (moves ? 'Moving it' : 'Making it') : halfway ? 'Finish it: keep the place' : problem && !moves ? 'Try again' : moves ? 'Move it here' : given ? 'Place it here' : 'Make the study'}
           </button>
           {back && !halfway && (
             <button type="button" className="btn !min-h-[44px] !px-4 !text-[14px]" onClick={back} disabled={busy}>
@@ -302,7 +339,7 @@ const KIND: Record<string, string> = { country: 'Country', state: 'State or prov
 const CLOSE: Record<string, number> = { country: 3000, state: 9000 };
 const NEAR = 60_000;
 
-function Pick({ picked, onPick, onUse, onClose, project, titleId }: { picked: StudyPlace | null; onPick: (p: StudyPlace | null) => void; onUse: (p: StudyPlace) => void; onClose: () => void; project?: { id: string; name: string }; titleId: string }) {
+function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { moving: boolean; picked: StudyPlace | null; onPick: (p: StudyPlace | null) => void; onUse: (p: StudyPlace) => void; onClose: () => void; project?: { id: string; name: string }; titleId: string }) {
   const [asked, setAsked] = useState('');
   const [words, setWords] = useState<Word[]>([]);
   const glass = useRef<HTMLDivElement>(null);
@@ -317,6 +354,12 @@ function Pick({ picked, onPick, onUse, onClose, project, titleId }: { picked: St
     return () => {
       gone = true;
     };
+  }, []);
+
+  // A study being moved is in sight from the start.
+  useEffect(() => {
+    if (moving) map.current?.frame('chosen', { glide: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const typed = positionIn(asked);
@@ -360,14 +403,14 @@ function Pick({ picked, onPick, onUse, onClose, project, titleId }: { picked: St
   };
   const points: MapPoint[] = [
     ...SITES.map((s) => pointOf(s)),
-    ...(at ? [{ id: 'chosen', kind: 'study' as const, name: picked!.name || 'Your study', tag: positionWords(at, 3), family: 'study' as const, precision: 'assumed' as const, uncertaintyKm: null, ...at }] : []),
+    ...(at ? [{ id: 'chosen', kind: 'study' as const, name: picked!.name || 'Your point', tag: positionWords(at, 3), family: 'study' as const, precision: 'assumed' as const, uncertaintyKm: null, ...at }] : []),
   ];
   return (
     <>
       <header className="of-frame-bar flex items-center gap-3 px-3 min-h-14 shrink-0">
         <div className="flex-1 min-w-0 py-1.5">
           <h2 id={titleId} className="text-[15.5px] leading-[20px] font-semibold truncate">
-            {project ? `Place ${project.name} on the map` : 'Place a study'}
+            {project ? (moving ? `Move ${project.name}` : `Place ${project.name} on the map`) : 'Place a study'}
           </h2>
           <p className="text-[12.5px] leading-[17px] text-[rgb(var(--frame-soft))]">Press the map where it stands, or look for a place.</p>
         </div>
@@ -456,7 +499,7 @@ function Pick({ picked, onPick, onUse, onClose, project, titleId }: { picked: St
           {site && (
             <>
               <p className="text-[15px] leading-[21px] font-semibold">{site.name}</p>
-              <p className="mt-1 text-[13.5px] leading-[20px]">A reference site. The study will name it and the edition of the directory it was read in.</p>
+              <p className="mt-1 text-[13.5px] leading-[20px]">A reference site. The study will name it and the edition it was read in.</p>
             </>
           )}
           {picked && (

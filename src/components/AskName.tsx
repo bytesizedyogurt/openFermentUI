@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { useStore } from '@/store';
 import { useAsking } from '@/lib/askName';
 import { settleDurable } from '@/lib/durable';
+import { useSettled } from '@/lib/settled';
 
 export function AskName() {
   const answer = useAsking((s) => s.answer);
@@ -24,6 +25,7 @@ function Dialog({ answer }: { answer: (name: string | null) => void }) {
   const [missing, setMissing] = useState(false);
   const box = useRef<HTMLFormElement>(null);
   const field = useRef<HTMLInputElement>(null);
+  const settled = useSettled('name');
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null;
     field.current?.focus();
@@ -46,7 +48,7 @@ function Dialog({ answer }: { answer: (name: string | null) => void }) {
     answer(name.trim());
   };
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/40" data-ask-name onMouseDown={(e) => e.target === e.currentTarget && e.preventDefault()}>
+    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/40" data-ask-name onMouseDown={(e) => e.target === e.currentTarget && e.preventDefault()} onClickCapture={settled}>
       <form
         ref={box}
         role="dialog"

@@ -482,6 +482,7 @@ function Start({ project }: { project: string }) {
         </button>
       </Middle>
     );
+  const notes = useStore.getState().projects?.find((p) => p.id === project)?.description;
   const some = (s.records?.length ?? 0) > 0;
   const ways = [
     some
@@ -496,6 +497,11 @@ function Start({ project }: { project: string }) {
       <p className="mt-2 text-[14px] leading-[21px] text-ink-soft">
         {s.astray ?? s.problem ?? (s.missing ? 'It is not in this project any more. Your drafts are still kept.' : some ? 'Its records are listed under Runs. The newest opens from here.' : 'Run the model plant, and its drawing opens here.')}
       </p>
+      {notes && (
+        <p className="mt-3 text-[14px] leading-[21px] max-w-[68ch] break-words" data-testid="study-notes-kept">
+          {notes}
+        </p>
+      )}
       <div className="mt-3">
         <StudySite project={project} />
       </div>

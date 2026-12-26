@@ -8,6 +8,7 @@ import type { ReferenceSite } from '@/atlas/sites/types';
 import type { ContextRecord } from './contexts';
 import { ServiceRefused, call } from './http';
 import { PROJECT_HEADER, type Project } from './project';
+import { placeName, placeOf } from './studyPlaces';
 
 const nowStamp = () => `${new Date().toISOString().slice(0, 19)}Z`;
 
@@ -21,6 +22,8 @@ export interface StudyPlan {
   ground: Ground;
   /** Notes for a project that stands already; a new one carries them as its description. */
   note: string;
+  /** The record of the place the study has now, when it is moved: the same record is kept at the new one. */
+  moves?: ContextRecord;
 }
 
 /** A project's id from its name: readable, and unlike any other. */
@@ -62,16 +65,32 @@ type Kept = components['schemas']['StateKept'];
 /** Makes what is left of the plan to make. `made` is called once the project stands, so a failure after it can say so. */
 export async function makeStudy(plan: StudyPlan, by: string, made: (p: Project) => void): Promise<void> {
   const { project } = plan;
+  const own = { [PROJECT_HEADER]: project.id };
   if (!project.made) made(await newProject(project, by));
+  else if (!plan.moves) {
+    // A project that stands may have been given its place in another window since this one read it.
+    const place = placeOf((await call<components['schemas']['ProjectState']>('/api/state', { headers: own })).contexts ?? []);
+    if (place && place.id !== plan.recordId) {
+      await seen(project.id);
+      throw new ServiceRefused(409, `This study has a place already: ${placeName(place)}, kept by ${place.by}. Close this to see it, and move it from there.`);
+    }
+  }
   const at = nowStamp();
   await call<Kept>(`/api/state/contexts/${encodeURIComponent(plan.recordId)}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', [PROJECT_HEADER]: project.id },
-    body: JSON.stringify({ value: siteRecord(plan, by, at), by }),
+    headers: { 'Content-Type': 'application/json', ...own },
+    body: JSON.stringify({ value: { ...siteRecord(plan, by, at), ...(plan.moves ? { note: plan.moves.note } : {}) }, by }),
   });
-  // The open project's own rows are held by the page.
-  if (useStore.getState().projectId === project.id) await useStore.getState().hydrateProjectState();
+  await seen(project.id);
 }
+
+/** The open project's own rows are held by the page, so it reads them again. */
+async function seen(project: string): Promise<void> {
+  if (useStore.getState().projectId === project) await useStore.getState().hydrateProjectState();
+}
+
+/** Whether a place can be moved as a whole: it was assumed, and nothing was read at it. */
+export const mayMove = (r: ContextRecord): boolean => r.kind === 'site' && r.standing === 'assumed' && !r.span && !r.readings?.length;
 
 async function newProject(p: StudyPlan['project'], by: string): Promise<Project> {
   try {

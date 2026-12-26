@@ -8,6 +8,14 @@ import { EDITION, siteOf } from '@/atlas/sites';
 import { readNumber } from './numbers';
 import type { ContextRecord } from './contexts';
 
+/** "reference sites of 26 December 2026": an edition of the directory in words, its number beside it when the day had several. */
+export function editionWords(edition: string): string {
+  const [day, nth] = edition.split('.');
+  const on = new Date(`${day}T00:00:00Z`);
+  const said = Number.isNaN(on.getTime()) ? day : on.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return `reference sites of ${said}${nth ? ` (edition ${nth} of that day)` : ''}`;
+}
+
 type Served = components['schemas']['StudyPlace'];
 export interface StudyPlace {
   projectId: string;
@@ -67,8 +75,8 @@ export function siteWords(r: Pick<ContextRecord, 'name' | 'reference' | 'standin
   if (!ref) return { says: r.standing === 'assumed' ? `${r.name}. The place is assumed.` : `${r.name}.`, newer: null };
   const site = siteOf(ref.site);
   return {
-    says: `Refers to ${site?.name ?? r.name}, as the directory of ${ref.edition} gives it. The place is assumed.`,
-    newer: !site || ref.edition >= EDITION ? null : 'The directory has a newer edition of this site. This study stays as it was.',
+    says: `Refers to ${site?.name ?? r.name}, among the ${editionWords(ref.edition)}. The place is assumed.`,
+    newer: !site || ref.edition >= EDITION ? null : 'The reference sites have a newer edition. This study stays as it was.',
   };
 }
 

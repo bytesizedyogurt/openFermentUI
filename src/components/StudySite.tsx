@@ -5,9 +5,10 @@ import { MapPin } from 'lucide-react';
 import { StartStudy } from '@/atlas/StartStudy';
 import { useStore } from '@/store';
 import type { ContextRecord } from '@/lib/contexts';
+import { mayMove } from '@/lib/startStudy';
 import { placeOf, positionWords, siteWords } from '@/lib/studyPlaces';
 
-export function PlaceWords({ record }: { record: ContextRecord }) {
+export function PlaceWords({ record, onMove }: { record: ContextRecord; onMove?: () => void }) {
   const { says, newer } = siteWords(record);
   return (
     <>
@@ -16,6 +17,11 @@ export function PlaceWords({ record }: { record: ContextRecord }) {
       </p>
       <p className="text-ink-soft">A plant run in this study is a general model and describes no facility.</p>
       {newer && <p className="text-ink-soft">{newer}</p>}
+      {onMove && mayMove(record) && (
+        <button type="button" className="underline underline-offset-2 min-h-[24px] max-md:min-h-[44px] text-left" onClick={onMove} data-testid="move-place">
+          Move this place
+        </button>
+      )}
     </>
   );
 }
@@ -30,14 +36,14 @@ export function StudySite({ project }: { project: string }) {
       <MapPin size={15} className="shrink-0 mt-[3px]" aria-hidden />
       <div className="min-w-0">
         {record ? (
-          <PlaceWords record={record} />
+          <PlaceWords record={record} onMove={() => setPlacing(true)} />
         ) : (
           <button type="button" className="underline underline-offset-2 min-h-[24px] text-left" onClick={() => setPlacing(true)} data-testid="place-this-study">
             Place this study on the map
           </button>
         )}
       </div>
-      {placing && <StartStudy place={{ name: '' }} project={{ id: project, name }} onMade={() => {}} onClose={() => setPlacing(false)} />}
+      {placing && <StartStudy place={{ name: '' }} project={{ id: project, name }} moves={record ?? undefined} onMade={() => {}} onClose={() => setPlacing(false)} />}
     </div>
   );
 }

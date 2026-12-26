@@ -5,6 +5,7 @@ import { ArrowLeft, FolderOpen, List, MapPin, Minus, Plus, X } from 'lucide-reac
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cx } from '@/components/ui';
 import { lastProject } from '@/lib/durable';
+import { useSettled } from '@/lib/settled';
 import { useStore } from '@/store';
 import { AtlasMap } from './AtlasMap';
 import type { AtlasMapHandle, MapCam, Room } from './contract';
@@ -16,6 +17,7 @@ import { ChooseSecond, OwnPanel, SitePanel } from './pages/Inspector';
 import type { AtlasProps } from './pages/props';
 import { SiteList } from './pages/SiteList';
 import { at, go } from './pages/words';
+import { OpenExample } from './OpenExample';
 import { EDITION, FAMILIES, SITES, find, pointOf, siteOf, type ReferenceSite } from './sites';
 import { StartStudy } from './StartStudy';
 
@@ -37,6 +39,7 @@ let before: MapCam | null = null;
 /** Where the choice put it, or that it is on its way there. It outlives the map, which leaves while a page is read. */
 const framed: { current: MapCam | 'coming' | null } = { current: null };
 
+const NONE: { id: string; name: string }[] = [];
 const EDGE = 12;
 /** One press of a zoom button. */
 const STEP = 2;
@@ -79,6 +82,8 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
   /** What the search found is on show, or that it found nothing. */
   const [finding, setFinding] = useState(false);
   const [starting, setStarting] = useState<string | null>(null);
+  const [example, setExample] = useState<string | null>(null);
+  const settled = useSettled(`${route.view} ${route.a ?? ''} ${route.b ?? ''}`);
   const [offlineSeen, setOfflineSeen] = useState(false);
   /** What a place found does on the map as it stands: choosing it, or taking it as the second of two. */
   const picker = useRef<((id: string) => void) | null>(null);
@@ -105,7 +110,7 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
   // The next thing to do is lime, one at a time: on the map with nothing chosen, going on with one's own work.
   const goOn = route.view === 'map' && !project;
   return (
-    <div className="at-root h-full flex flex-col" data-testid="atlas" data-view={route.view}>
+    <div className="at-root h-full flex flex-col" data-testid="atlas" data-view={route.view} onClickCapture={settled}>
       <header className="of-frame-bar at-bar">
         <a href={at.map} className="at-brand" aria-label="openFerment: the map" data-testid="atlas-home">
           <svg width={26} height={26} viewBox="0 0 26 26" aria-hidden>
@@ -116,6 +121,7 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
         </a>
         <Find
           query={query}
+          projects={projects ?? NONE}
           onQuery={(q) => {
             // A search looks through every plant.
             if (q) setFamily(null);
@@ -149,12 +155,13 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
       {lost ? (
         <NoSite id={lost} />
       ) : mapped ? (
-        <Stage {...{ route, project, studies, mine, onPlace, query, setQuery, family, setFamily, finding, onStart, picker, keyed }} busy={starting !== null} offline={!!projectsProblem && !offlineSeen} onOfflineSeen={() => setOfflineSeen(true)} />
+        <Stage {...{ route, project, studies, mine, onPlace, query, setQuery, family, setFamily, finding, onStart, picker, keyed }} busy={starting !== null || example !== null} offline={!!projectsProblem && !offlineSeen} onOfflineSeen={() => setOfflineSeen(true)} />
       ) : page ? (
-        <CasePage site={page} studies={studies.filter((s) => s.site === page.id)} onStart={() => onStart(page.id)} busy={starting !== null} />
+        <CasePage site={page} studies={studies.filter((s) => s.site === page.id)} onStart={() => onStart(page.id)} onExample={() => setExample(page.name)} busy={starting !== null || example !== null} />
       ) : (
         <ComparePage a={siteOf(route.a)!} b={siteOf(route.b)!} onChange={(kept) => go(at.compare(kept.id))} />
       )}
+      {example && <OpenExample from={example} onClose={() => setExample(null)} />}
       {started && (
         <Asked>
           <StartStudy place={{ site: { id: started.id, edition: EDITION }, name: started.name, at: { latitude: started.position.latitude, longitude: started.position.longitude } }} onClose={() => setStarting(null)} />

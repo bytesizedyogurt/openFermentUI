@@ -4,6 +4,7 @@ import type { Locator, Page } from 'playwright';
 import type { Project } from '../../src/lib/project';
 import type { ContextRecord } from '../../src/lib/contexts';
 import { EDITION, SITES } from '../../src/atlas/sites';
+import { editionWords } from '../../src/lib/studyPlaces';
 
 const ADA = 'Ada Atlas';
 const t = (page: Page, id: string) => page.getByTestId(id);
@@ -140,8 +141,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'ask-name').waitFor();
     await page.goBack();
     await at(`#/case/${one.id}`);
-    need(await form.isVisible(), 'a study being made lost its dialog');
-    await t(page, 'ask-name-cancel').click();
+    await t(page, 'ask-name').waitFor({ state: 'detached' });
     await form.waitFor({ state: 'detached' });
     // A save under way is left alone, and leads to what it made.
     await page.goForward();
@@ -169,6 +169,155 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'start-study').click();
     need((await t(page, 'study-notes').inputValue()) === '', 'the study made comes back as a draft');
     return 'Back closes the dialog, each site keeps what was typed for it, and a study being made goes on to its end';
+  },
+
+  /** What a person presses while a study is on its way, and what is said when only the answer is lost. */
+  async 'study-holds'(page) {
+    const called = `Held ${short()}`;
+    const form = t(page, 'start-study-form');
+    await page.goto(`/#/case/${SITES[2].id}`);
+    await t(page, 'start-study').click();
+    await t(page, 'study-name').fill(called);
+    let release = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    let posts = 0;
+    // The service makes the project, and its answer never comes.
+    await page.route('**/api/projects', async (r) => {
+      if (r.request().method() !== 'POST' || posts++) return r.fallback();
+      await held;
+      await r.fetch();
+      await r.abort();
+    });
+    await t(page, 'study-make').click();
+    await sign(page);
+    await form.getByText('Making it').waitFor();
+    await page.keyboard.press('Escape');
+    need(await form.isVisible(), 'Escape closed the form while its study was being made');
+    need(await form.getByRole('button', { name: 'Close' }).isDisabled(), 'the form can be closed while its study is being made');
+    release();
+    await t(page, 'study-problem').waitFor();
+    const said = await t(page, 'study-problem').innerText();
+    need((await named(page, called)).length === 1 && /may have been made/.test(said) && !/Nothing was made/.test(said), `the project stands, and it says “${said}”`);
+    need(await t(page, 'study-name').isDisabled(), 'the name can change while it may be kept');
+    await t(page, 'study-make').click();
+    const id = await opened(page);
+    need((await named(page, called)).length === 1 && (await siteOf(page, id)).reference?.site === SITES[2].id, 'the second press made another');
+    return `Escape and the close button wait for a study being made, and a lost answer reads “${said}”`;
+  },
+
+  /** Escape goes back one layer, and what was typed for a point outlives a change of the point. */
+  async 'point-again'(page) {
+    await page.goto('/#/');
+    await t(page, 'place-a-study').click();
+    await t(page, 'place-search').fill('lagos');
+    await t(page, 'place-hits').getByRole('button').first().click();
+    await t(page, 'place-use').click();
+    await t(page, 'study-name').fill('A field of cane');
+    await t(page, 'study-notes').fill('Its notes');
+    await page.keyboard.press('Escape');
+    await t(page, 'place-study').waitFor();
+    need(/\d° N/.test(await t(page, 'place-position').innerText()), 'the point chosen is gone');
+    await t(page, 'place-use').click();
+    need((await t(page, 'study-name').inputValue()) === 'A field of cane' && (await t(page, 'study-notes').inputValue()) === 'Its notes', 'what was typed is gone');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await t(page, 'start-study-layer').waitFor({ state: 'detached' });
+    return 'Escape gives back the point, then the map, and the words typed stand';
+  },
+
+  /** One place a study: a second window learns of the first one's, and moving it keeps the one record. */
+  async 'place-moves'(page) {
+    const made = await page.request.post('/api/projects', { data: { name: `Two windows ${short()}`, by: ADA } });
+    const { id } = (await made.json()) as Project;
+    const other = await page.context().newPage();
+    const choose = async (p: Page, words: string) => {
+      await t(p, 'place-search').fill(words);
+      await t(p, 'place-hits').getByRole('button').first().click();
+      await t(p, 'place-use').click();
+    };
+    for (const p of [page, other]) {
+      await p.goto(`/#/p/${id}/map`);
+      await t(p, 'place-this-study').click();
+    }
+    await choose(page, '-12.5, 130.25');
+    await t(page, 'study-place-name').fill('First place');
+    await t(page, 'study-make').click();
+    await sign(page);
+    await t(page, 'start-study-form').waitFor({ state: 'detached' });
+    await choose(other, '10, 20');
+    await t(other, 'study-make').click();
+    // The name was given in this browser a moment ago, and this window may have read it already.
+    await t(other, 'ask-name').or(t(other, 'study-problem')).first().waitFor();
+    if (await t(other, 'ask-name').isVisible()) await sign(other);
+    await t(other, 'study-problem').getByText(/has a place already: First place/).waitFor();
+    const first = await siteOf(page, id);
+    need(first.name === 'First place', `the second window wrote over it: ${first.name}`);
+    await other.close();
+    await t(page, 'own-panel').getByTestId('move-place').click();
+    await choose(page, '41, -93');
+    await t(page, 'study-place-name').fill('Second place');
+    await t(page, 'study-preview').getByText(/First place, gives way/).waitFor();
+    await t(page, 'study-make').click();
+    await t(page, 'start-study-form').waitFor({ state: 'detached' });
+    await t(page, 'own-panel').getByRole('heading', { name: 'Second place' }).waitFor();
+    const now = await siteOf(page, id);
+    need(now.id === first.id && now.latitude === 41 && now.longitude === -93, `it keeps ${JSON.stringify(now)}`);
+    const listed = ((await (await page.request.get('/api/places')).json()) as { projectId: string }[]).filter((p) => p.projectId === id);
+    need(listed.length === 1, `${listed.length} places for one study`);
+    return 'a second window is told of the place kept in the first, and the place moves within its one record';
+  },
+
+  async 'example-model'(page) {
+    const called = `Example ${short()}`;
+    await page.goto(`/#/case/${SITES[0].id}`);
+    await t(page, 'explore-example').click();
+    const form = t(page, 'open-example');
+    await form.getByText(new RegExp(`Nothing joins it to ${SITES[0].name}`)).waitFor();
+    await page.keyboard.press('Escape');
+    await form.waitFor({ state: 'detached' });
+    need(await t(page, 'explore-example').evaluate((e) => e === document.activeElement), 'the keyboard is not back on the button');
+    await t(page, 'explore-example').click();
+    await t(page, 'example-name').fill(called);
+    await t(page, 'example-open').click();
+    await sign(page);
+    const id = await opened(page);
+    await t(page, 'first-run-go').waitFor();
+    need((await named(page, called)).length === 1, 'the example made more than one project');
+    const kept = ((await (await page.request.get('/api/places')).json()) as { projectId: string }[]).some((p) => p.projectId === id);
+    need(!kept, 'the example was given a place');
+    // Its name finds it from the map.
+    await page.goto('/#/');
+    await t(page, 'atlas-find').fill(called);
+    await t(page, 'find-project').getByText(called).waitFor();
+    await page.keyboard.press('Enter');
+    need((await opened(page)) === id, 'the search opened another project');
+    return 'two presses from a plant’s page to the example, ready to run and tied to no place, and found by its name from the map';
+  },
+
+  /** A double press counts once where the first one brought something new under the finger. */
+  async 'double-press'(page) {
+    const twice = async (what: Locator) => {
+      const b = (await what.boundingBox())!;
+      await page.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2, { delay: 40 });
+    };
+    for (const size of [{ width: 390, height: 844 }, { width: 1024, height: 640 }]) {
+      await page.setViewportSize(size);
+      await page.goto('/#/site/sarina');
+      await settled(page, t(page, 'site-panel'));
+      await twice(page.getByRole('link', { name: 'Compare sites' }));
+      await page.waitForTimeout(500);
+      need(new URL(page.url()).hash === '#/compare/sarina', `at ${size.width} Compare sites led to ${new URL(page.url()).hash}`);
+      await page.goto('/#/');
+      await t(page, 'place-a-study').click();
+      await t(page, 'place-search').fill('lagos');
+      await t(page, 'place-hits').getByRole('button').first().click();
+      await settled(page, t(page, 'place-chosen'));
+      await twice(t(page, 'place-use'));
+      await page.waitForTimeout(500);
+      need(await t(page, 'start-study-form').isVisible(), `at ${size.width} the second press closed the form`);
+      await page.goto('/#/projects');
+    }
+    return 'a double press on Compare sites and on Use this point does what one does, on a phone and at 1024 by 640';
   },
 
   async 'study-unread'(page) {
@@ -215,7 +364,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'start-study').click();
     const preview = t(page, 'study-preview');
     await preview.getByText(/No facility model comes with it/).waitFor();
-    await preview.getByText(new RegExp(EDITION)).first().waitFor();
+    await preview.getByText(`among the ${editionWords(EDITION)}`).first().waitFor();
     await t(page, 'study-name').fill(called);
     await preview.getByText(new RegExp(called)).waitFor();
     await t(page, 'study-notes').fill('What the yield rests on');
@@ -264,7 +413,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const [x, y] = [glass.x + glass.width * 0.62, glass.y + glass.height * 0.3];
     await page.mouse.click(x, y);
     await page.waitForFunction((was) => document.querySelector('[data-testid=place-position]')?.textContent !== was, found);
-    const mark = await t(page, 'place-study').getByRole('button', { name: /Your study/ }).evaluate((e) => {
+    const mark = await t(page, 'place-study').getByRole('button', { name: /Your point/ }).evaluate((e) => {
       const r = (e.querySelector('svg') ?? e).getBoundingClientRect();
       return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     });

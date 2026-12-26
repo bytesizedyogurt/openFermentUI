@@ -62,13 +62,21 @@ export function placeTags(tags: Tag[], free: Box, taken: Box[] = []): Map<string
   const out = new Map<string, Side | null>();
   const placed: Box[] = [...taken];
   const marks = tags.map((t) => ({ id: t.id, box: { x: t.at.x - t.r, y: t.at.y - t.r, w: 2 * t.r, h: 2 * t.r } }));
+  /** How much of the words shows in the free map, and how many other marks they lie on: what settles it for the one in hand. */
+  const seen = (t: Tag, side: Side) => {
+    const b = sideBox(t, side);
+    const across = Math.min(b.x + b.w, free.x + free.w) - Math.max(b.x, free.x);
+    const down = Math.min(b.y + b.h, free.y + free.h) - Math.max(b.y, free.y);
+    return Math.round(Math.max(0, across) * Math.max(0, down));
+  };
+  const on = (t: Tag, side: Side) => marks.filter((m) => m.id !== t.id && meets(m.box, sideBox(t, side), 2)).length;
   for (const t of [...tags].sort((a, b) => Number(b.first) - Number(a.first) || Number(!!a.last) - Number(!!b.last))) {
     const clear = (side: Side, edge = true) => {
       const box = sideBox(t, side);
       return (!edge || inside(box, free)) && !placed.some((b) => meets(b, box, 3)) && !marks.some((m) => m.id !== t.id && meets(m.box, box, 2));
     };
     const order = t.was ? [t.was, ...SIDES.filter((s) => s !== t.was)] : SIDES;
-    const side = order.find((s) => clear(s)) ?? (t.first ? order.find((s) => clear(s, false)) ?? order[0] : null);
+    const side = order.find((s) => clear(s)) ?? (t.first ? [...order].sort((a, b) => seen(t, b) - seen(t, a) || on(t, a) - on(t, b))[0] : null);
     out.set(t.id, side);
     if (side) placed.push(sideBox(t, side));
   }

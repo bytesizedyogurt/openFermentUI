@@ -76,7 +76,7 @@ export function SitePanel({ site, studies, open, onOpen, onClose, onStart, box }
         <p className="text-ink-soft">{NO_MODEL}</p>
         {studies.length > 0 && (
           <div className="pt-2.5" data-testid="site-studies">
-            <h3 className="font-semibold">Your studies here</h3>
+            <h3 className="font-semibold">Studies here</h3>
             <ul>
               {studies.map((s) => (
                 <li key={s.id} className="flex items-center gap-2 min-h-9">
@@ -103,7 +103,7 @@ export function OwnPanel({ point, project, onClose, box }: { point: MapPoint; pr
       box={box}
       testid="own-panel"
       label={point.name}
-      over="Your study"
+      over="Study"
       title={point.name}
       onClose={onClose}
       closes={`Close ${point.name}`}

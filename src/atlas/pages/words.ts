@@ -6,7 +6,6 @@ export const EXAMPLE = {
   name: 'Corn stover to ethanol',
   feedstock: 'corn stover',
   says: 'A model plant composed from the BioSTEAM authors’ cellulosic ethanol design. It is tied to no real place.',
-  href: '#/projects',
 };
 /** What a reader should know before they open it from this site. */
 export const exampleFrom = (site: ReferenceSite) =>

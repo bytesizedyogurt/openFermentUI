@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronDown, ChevronRight, Loader2, Maximize, Search, SlidersHorizontal, Spline } from 'lucide-react';
 import { href } from '@/router';
+import { stampsIn } from '@/lib/proforma';
 import { useStore } from '@/store';
 import { searchLiterature, type SearchResponse } from '@/lib/literature';
 import type { FlowsheetSheet, SheetValue, ValueTrace } from '@/lib/sheet';
@@ -292,7 +293,7 @@ function Body({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet }) {
         </p>
         {trace.ends && (
           <p className="text-ink-soft" data-testid="trace-ends">
-            {inUnits(trace.ends, s.units)}
+            {stampsIn(inUnits(trace.ends, s.units))}
           </p>
         )}
       </div>

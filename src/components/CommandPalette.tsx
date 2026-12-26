@@ -184,7 +184,7 @@ export function CommandPalette() {
             { id: 'n-overview', group: 'Navigate' as const, label: 'Project overview', hint: 'conversations and the live trace', aliases: ['dashboard', 'home'], icon: FlaskConical, run: () => navigate(`/p/${encodeURIComponent(project)}/overview`) },
           ]
         : []),
-      { id: 'n-map', group: 'Navigate', label: 'Map', hint: 'reference sites and your studies', aliases: ['world', 'atlas', 'places', 'sites', 'home'], icon: MapIcon, run: () => { window.location.hash = '/'; } },
+      { id: 'n-map', group: 'Navigate', label: 'Map', hint: 'reference sites and studies', aliases: ['world', 'atlas', 'places', 'sites', 'home'], icon: MapIcon, run: () => { window.location.hash = '/'; } },
       ...(project ? [{ id: 'n-own-map', group: 'Navigate' as const, label: 'This study on the map', hint: 'its place, and what is kept round it', aliases: ['map', 'location', 'place'], icon: MapPin, run: () => navigate(mapAddress(project)) }] : []),
       ...RAIL.map((r) => ({
         id: `n-${r.label.toLowerCase()}`,

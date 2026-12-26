@@ -24,7 +24,7 @@ function Part({ title, note, children, id }: { title: string; note?: ReactNode; 
   );
 }
 
-export function CasePage({ site, studies, onStart, busy }: { site: ReferenceSite; studies: LinkedStudy[]; onStart: () => void; busy: boolean }) {
+export function CasePage({ site, studies, onStart, onExample, busy }: { site: ReferenceSite; studies: LinkedStudy[]; onStart: () => void; onExample: () => void; busy: boolean }) {
   const [open, setOpen] = useState<Open | null>(null);
   const panel = useRef<HTMLElement>(null);
   const from = useRef<HTMLElement | null>(null);
@@ -44,6 +44,8 @@ export function CasePage({ site, studies, onStart, busy }: { site: ReferenceSite
   useEffect(() => {
     setOpen(null);
     page.current?.scrollTo({ top: 0 });
+    // The keyboard comes onto the page, so Page Down reads on and Tab goes to its first control.
+    page.current?.focus({ preventScroll: true });
   }, [site.id]);
   useEffect(() => {
     if (!open || busy) return;
@@ -64,7 +66,7 @@ export function CasePage({ site, studies, onStart, busy }: { site: ReferenceSite
     );
   const p = site.position;
   return (
-    <div ref={page} className="flex-1 min-h-0 overflow-y-auto bg-surface-0" data-testid="case-page">
+    <div ref={page} tabIndex={-1} role="region" aria-label={site.name} className="flex-1 min-h-0 overflow-y-auto bg-surface-0 !outline-none" data-testid="case-page">
       <div className="at-case">
         <nav className="flex flex-wrap items-center gap-2 pt-4" aria-label="From this page">
           <a className="btn at-act" href={at.site(site.id)} data-testid="back-to-map">
@@ -261,10 +263,9 @@ export function CasePage({ site, studies, onStart, busy }: { site: ReferenceSite
                   <p className="text-ink-soft">
                     {EXAMPLE.says} {exampleFrom(site)}
                   </p>
-                  <a className="btn at-act mt-2.5" href={EXAMPLE.href}>
+                  <button type="button" className="btn at-act mt-2.5" onClick={onExample} data-testid="explore-example">
                     Explore an example model
-                  </a>
-                  <p className="mt-1.5 text-[12.5px] text-ink-soft">It opens in a project of yours, which needs the openFerment service.</p>
+                  </button>
                 </div>
               </section>
             </div>

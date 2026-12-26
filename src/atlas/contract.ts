@@ -15,7 +15,7 @@ export interface MapPoint extends LatLon {
   id: string;
   kind: 'site' | 'study';
   name: string;
-  /** The second line of its label: the feedstock of a site, "Your study" for a study. */
+  /** The second line of its label: the feedstock of a site, "Study" for a study. */
   tag: string;
   family: Family;
   precision: Precision;

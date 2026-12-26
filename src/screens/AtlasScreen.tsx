@@ -10,13 +10,15 @@ import { PlaceWords } from '@/components/StudySite';
 import { DESTINATIONS } from '@/data/nav';
 import type { ContextRecord } from '@/lib/contexts';
 import { leavesMap } from '@/workspace/scale/passage';
+import { lastProject } from '@/lib/durable';
+import { useSheet } from '@/workspace/state';
 import { acrossOf, placeOf, useStudyPlaces, type StudyPlace } from '@/lib/studyPlaces';
 
 const pointOf = (id: string, p: Pick<StudyPlace, 'name' | 'latitude' | 'longitude' | 'standing'>): MapPoint => ({
   id,
   kind: 'study',
   name: p.name,
-  tag: 'Your study',
+  tag: 'Study',
   family: 'study',
   precision: p.standing === 'verified' ? 'facility point' : 'assumed',
   uncertaintyKm: null,
@@ -30,10 +32,13 @@ const regionsOf = (records: ContextRecord[]): MapRegion[] =>
     return metres && r.latitude != null && r.longitude != null ? [{ id: r.id, name: r.name, latitude: r.latitude, longitude: r.longitude, metres }] : [];
   });
 
+/** The project this browser had open before this page read the list, where a service with one project opens that one. */
+const REMEMBERED = lastProject();
+
 /** The screen a person left, in the words of the rail. */
-function whereWords(from: Route | null): string {
+function whereWords(from: Route | null, drawn = true): string {
   const first = from?.segments[0];
-  if (!first || first === 'sheet') return 'the sheet';
+  if (!first || first === 'sheet') return drawn ? 'the sheet' : 'the study';
   return first === 'overview' ? 'the overview' : first === 'settings' ? 'Settings' : (DESTINATIONS.find((d) => d.to === `/${first}`)?.label ?? 'where you were');
 }
 
@@ -44,11 +49,13 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
   const records = useStore((s) => (s.stateSeen ? s.contexts : null));
   const places = useStudyPlaces();
   const [placing, setPlacing] = useState(false);
+  /** Whether the project has a flowsheet to go back to; so until its records say it has none. */
+  const drawn = useSheet((s) => s.project !== own || s.records?.length !== 0);
   const nameOf = (id: string) => projects?.find((p) => p.id === id)?.name ?? null;
 
   // The project is named once its list is read. A list that cannot be read leaves its id.
   const last = open && (projects ? nameOf(open) : unread ? open : null);
-  const resume = open && last ? { id: open, name: last } : null;
+  const resume = open && last && (from || open === REMEMBERED) ? { id: open, name: last } : null;
   const studies: LinkedStudy[] = places.flatMap((p) => (p.site ? [{ id: p.projectId, name: p.projectName, site: p.site.id, href: `#/p/${encodeURIComponent(p.projectId)}` }] : []));
 
   // A study of a reference site is listed with its site. One placed elsewhere has a point of its own.
@@ -60,7 +67,7 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
   const listed = own ? places.filter((p) => p.projectId === own) : [];
   const project = useMemo<OwnPlace | null>(() => {
     if (!own) return null;
-    const backLabel = from ? `Back to ${whereWords(from)}` : 'Open the sheet';
+    const backLabel = from ? `Back to ${whereWords(from, drawn)}` : drawn ? 'Open the sheet' : 'Open the study';
     const toSheet = !from || whereWords(from) === 'the sheet';
     const sheet = () => {
       leavesMap();
@@ -78,14 +85,18 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
       regions: held ? regionsOf(held) : [],
       back,
       backLabel,
-      enter: at ? { id: at, label: from && toSheet ? backLabel : 'Open the sheet', go: sheet } : null,
+      enter: at ? { id: at, label: from && toSheet ? backLabel : drawn ? 'Open the sheet' : 'Open the study', go: sheet } : null,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [own, from, held, places, projects]);
+  }, [own, from, held, places, projects, drawn]);
 
+  const notes = projects?.find((p) => p.id === own)?.description;
   // What there is to say of the project's place, or the way to give it one.
   const note = !own || !held ? undefined : site ? (
-    <PlaceWords record={site} />
+    <>
+      {notes && <p className="mb-1.5 break-words">{notes}</p>}
+      <PlaceWords record={site} onMove={() => setPlacing(true)} />
+    </>
   ) : (
     <>
       <p>
@@ -100,7 +111,7 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
   return (
     <>
       <Atlas route={route} project={project && { ...project, note }} resume={resume} studies={studies} mine={own ? undefined : mine} onPlace={own ? undefined : () => setPlacing(true)} />
-      {placing && <StartStudy place={{ name: '' }} {...(own ? { project: { id: own, name: nameOf(own) ?? own }, onMade: () => {} } : {})} onClose={() => setPlacing(false)} />}
+      {placing && <StartStudy place={{ name: '' }} {...(own ? { project: { id: own, name: nameOf(own) ?? own }, moves: site ?? undefined, onMade: () => {} } : {})} onClose={() => setPlacing(false)} />}
     </>
   );
 }

@@ -2,9 +2,13 @@
 import { Search, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { cx } from '@/components/ui';
-import { find } from '../sites';
+import { find, plain } from '../sites';
+import { at, go } from './words';
 
-export function Find({ query, onQuery, onPick, onOpen, chosen }: { query: string; onQuery: (q: string) => void; onPick: (id: string) => void; onOpen: (open: boolean) => void; chosen: string | null }) {
+/** How many projects a search lists under the plants. */
+const MOST = 5;
+
+export function Find({ query, projects, onQuery, onPick, onOpen, chosen }: { query: string; projects: { id: string; name: string }[]; onQuery: (q: string) => void; onPick: (id: string) => void; onOpen: (open: boolean) => void; chosen: string | null }) {
   const [open, setOpen] = useState(false);
   const [on, setOn] = useState(0);
   const list = useId();
@@ -12,6 +16,9 @@ export function Find({ query, onQuery, onPick, onOpen, chosen }: { query: string
   const box = useRef<HTMLDivElement>(null);
   const typed = query.trim() !== '';
   const found = typed ? find(query) : [];
+  const named = typed ? projects.filter((p) => plain(p.name).includes(plain(query))).slice(0, MOST) : [];
+  /** The plants first, then the projects of that name, as the arrows go through them. */
+  const ids = [...found.map((f) => f.site.id), ...named.map((p) => `project ${p.id}`)];
   const showing = open && typed;
   useEffect(() => onOpen(showing), [showing, onOpen]);
   const pick = (id: string) => {
@@ -19,6 +26,12 @@ export function Find({ query, onQuery, onPick, onOpen, chosen }: { query: string
     field.current?.blur();
     onPick(id);
   };
+  const openProject = (id: string) => {
+    setOpen(false);
+    onQuery('');
+    go(at.project(id));
+  };
+  const take = (i: number) => (i < found.length ? found[i] && pick(found[i].site.id) : named[i - found.length] && openProject(named[i - found.length].id));
   const clear = () => {
     onQuery('');
     setOn(0);
@@ -43,7 +56,7 @@ export function Find({ query, onQuery, onPick, onOpen, chosen }: { query: string
         aria-expanded={showing}
         aria-controls={list}
         aria-autocomplete="list"
-        aria-activedescendant={showing && found[on] ? `${list}-${found[on].site.id}` : undefined}
+        aria-activedescendant={showing && ids[on] ? `${list}-${ids[on].replace(/\s/g, '-')}` : undefined}
         autoComplete="off"
         spellCheck={false}
         className="at-field"
@@ -61,9 +74,9 @@ export function Find({ query, onQuery, onPick, onOpen, chosen }: { query: string
             if (!typed) return;
             e.preventDefault();
             if (!showing) return setOpen(true);
-            if (found.length) setOn((on + (e.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length);
+            if (ids.length) setOn((on + (e.key === 'ArrowDown' ? 1 : ids.length - 1)) % ids.length);
           } else if (e.key === 'Enter') {
-            if (found[on]) pick(found[on].site.id);
+            take(on);
           } else if (e.key === 'Escape') {
             // One thing at a time: the search first, then whatever is open under it.
             if (typed) clear();
@@ -81,8 +94,8 @@ export function Find({ query, onQuery, onPick, onOpen, chosen }: { query: string
       )}
       {showing && (
         <div className="at-results of-float" data-testid="find-results">
-          {found.length > 0 ? (
-            <ul id={list} role="listbox" aria-label="Plants found">
+          {ids.length > 0 ? (
+            <ul id={list} role="listbox" aria-label={named.length ? 'Plants and projects found' : 'Plants found'}>
               {found.map(({ site, by }, i) => (
                 <li
                   key={site.id}
@@ -103,6 +116,26 @@ export function Find({ query, onQuery, onPick, onOpen, chosen }: { query: string
                   </span>
                 </li>
               ))}
+              {named.map((p, n) => {
+                const i = found.length + n;
+                return (
+                  <li
+                    key={p.id}
+                    id={`${list}-project-${p.id}`}
+                    role="option"
+                    aria-selected={i === on}
+                    data-on={i === on || undefined}
+                    className={cx('at-result', n === 0 && found.length > 0 && 'border-t border-line')}
+                    data-testid="find-project"
+                    onPointerMove={() => setOn(i)}
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => openProject(p.id)}
+                  >
+                    <span className="block font-medium truncate">{p.name}</span>
+                    <span className="block text-[12.5px] text-ink-soft">Project</span>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <div className="px-3.5 py-3 text-[13px]" role="status">
