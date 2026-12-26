@@ -1,0 +1,133 @@
+// What stands beside the map: the place chosen, a person's own place, or the choice of a second plant to compare.
+import { ArrowLeft, X } from 'lucide-react';
+import type { ReactNode, Ref } from 'react';
+import type { MapPoint } from '../contract';
+import { SITES, familyWord, howExact, type ReferenceSite } from '../sites';
+import { Sourced } from './Evidence';
+import type { LinkedStudy, OwnPlace } from './props';
+import { SiteRow } from './SiteList';
+import { NO_MODEL, at } from './words';
+
+function Panel({ box, label, over, title, under, onClose, closes, children, foot, testid }: { box?: Ref<HTMLElement>; label: string; over: ReactNode; title: string; under?: ReactNode; onClose: () => void; closes: string; children: ReactNode; foot?: ReactNode; testid: string }) {
+  return (
+    <section ref={box} className="at-beside at-panel of-float" aria-label={label} data-testid={testid}>
+      <header className="flex items-start gap-2 pl-4 pr-1.5 pt-2.5 pb-2">
+        <div className="flex-1 min-w-0">
+          <div className="text-[12.5px] leading-[18px] text-ink-soft">{over}</div>
+          <h2 tabIndex={-1} className="text-[18px] leading-[23px] font-semibold outline-none" data-heading>
+            {title}
+          </h2>
+          {under && <div className="text-[13px] leading-[19px] text-ink-soft">{under}</div>}
+        </div>
+        <button type="button" className="of-tool -mt-1" onClick={onClose} aria-label={closes}>
+          <X size={17} aria-hidden />
+        </button>
+      </header>
+      <div className="overflow-y-auto min-h-0 px-1.5 pb-2">{children}</div>
+      {foot && <footer className="border-t border-line px-4 py-3">{foot}</footer>}
+    </section>
+  );
+}
+
+export function SitePanel({ site, studies, open, onOpen, onClose, onStart, box }: { site: ReferenceSite; studies: LinkedStudy[]; open: string | null; onOpen: (fact: string | null) => void; onClose: () => void; onStart: () => void; box?: Ref<HTMLElement> }) {
+  const row = (fact: string, label: string, words: ReactNode) => (
+    <Sourced site={site} fact={fact} label={label} open={open === fact} onToggle={() => onOpen(open === fact ? null : fact)} says>
+      {words}
+    </Sourced>
+  );
+  return (
+    <Panel
+      box={box}
+      testid="site-panel"
+      label={site.name}
+      over="Reference site"
+      title={site.name}
+      under={site.place}
+      onClose={onClose}
+      closes={`Close ${site.name}`}
+      foot={
+        <div className="grid grid-cols-2 gap-2">
+          <a className="btn of-lime at-act col-span-2" href={at.case(site.id)} data-testid="view-evidence">
+            View evidence
+          </a>
+          <a className="btn at-act" href={at.compare(site.id)} data-testid="compare-sites">
+            Compare sites
+          </a>
+          <button type="button" className="btn at-act" onClick={onStart} data-testid="start-study">
+            Start a study here
+          </button>
+        </div>
+      }
+    >
+      <p className="px-2.5 pb-2 text-[13.5px] leading-[20px]">{site.summary}</p>
+      {row('feedstock', 'Feedstock', site.feedstockShort)}
+      {row('route', 'Process', familyWord(site.family))}
+      {row('position', 'The point', howExact(site))}
+      <div className="px-2.5 pt-2.5 text-[13px] leading-[19px]">
+        <p className="text-ink-soft">{NO_MODEL}</p>
+        {studies.length > 0 && (
+          <div className="pt-2.5" data-testid="site-studies">
+            <h3 className="font-semibold">Your studies here</h3>
+            <ul>
+              {studies.map((s) => (
+                <li key={s.id} className="flex items-center gap-2 min-h-9">
+                  <span className="flex-1 min-w-0 truncate" title={s.name}>
+                    {s.name}
+                  </span>
+                  <a className="btn btn-sm at-act" href={s.href} aria-label={`Open study ${s.name}`}>
+                    Open study
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+/** A person's own place, from inside a project. */
+export function OwnPanel({ point, project, onClose, box }: { point: MapPoint; project: OwnPlace; onClose: () => void; box?: Ref<HTMLElement> }) {
+  return (
+    <Panel
+      box={box}
+      testid="own-panel"
+      label={point.name}
+      over="Your study"
+      title={point.name}
+      onClose={onClose}
+      closes={`Close ${point.name}`}
+      foot={
+        <div className="grid gap-2">
+          <button type="button" className="btn of-lime at-act" onClick={project.back}>
+            <ArrowLeft size={15} aria-hidden /> {project.backLabel}
+          </button>
+          {project.enter?.id === point.id && (
+            <button type="button" className="btn at-act" onClick={project.enter.go}>
+              {project.enter.label}
+            </button>
+          )}
+        </div>
+      }
+    >
+      <p className="px-2.5 pb-2 text-[13.5px] leading-[20px]">
+        {point.precision === 'assumed' ? 'Placed here by a person for this study. The place is an assumption, and nothing in the study was measured here.' : 'The place kept with this study. Nothing in the study was measured here.'}
+      </p>
+    </Panel>
+  );
+}
+
+/** Choosing the second plant of a comparison, here or on the map. */
+export function ChooseSecond({ first, second, onPick, onLook, onClose, box }: { first: ReferenceSite; second: string | null; onPick: (id: string) => void; onLook: (id: string | null) => void; onClose: () => void; box?: Ref<HTMLElement> }) {
+  return (
+    <Panel box={box} testid="choose-second" label="Choose a second plant" over={`Compare ${first.name} with`} title="Choose a second plant" under="Here, or on the map." onClose={onClose} closes="Stop comparing">
+      <ul className="divide-y divide-line">
+        {SITES.filter((s) => s.id !== first.id).map((s) => (
+          <SiteRow key={s.id} site={s} on={s.id === second} onPick={() => onPick(s.id)} onLook={(looking) => onLook(looking ? s.id : null)} />
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+

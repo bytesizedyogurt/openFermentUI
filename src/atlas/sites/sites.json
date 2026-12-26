@@ -1,0 +1,1847 @@
+{
+  "edition": "2026-12-26",
+  "sites": [
+    {
+      "id": "jewell",
+      "name": "POET Bioprocessing – Jewell",
+      "aliases": [
+        "Poet Biorefining - Jewell",
+        "POET Bioprocessing – Jewell LLC",
+        "POET BIOREFINING - JEWELL, LLC",
+        "Horizon Ethanol, LLC"
+      ],
+      "terms": [
+        "corn",
+        "maize",
+        "grain",
+        "starch",
+        "dry mill",
+        "sorghum",
+        "grain ethanol",
+        "first generation",
+        "1G",
+        "Hamilton County",
+        "Midwest",
+        "USA",
+        "US",
+        "America"
+      ],
+      "place": "Jewell, Iowa, United States",
+      "country": "United States",
+      "position": {
+        "latitude": 42.32698,
+        "longitude": -93.65943,
+        "datum": null,
+        "asWritten": "Latitude: 42.32698; Longitude: -93.65943",
+        "pointIs": "The plant entrance, as the Iowa Department of Natural Resources records it",
+        "precision": "entrance",
+        "uncertaintyKm": 0.4,
+        "uncertaintyWhy": "The record gives an accuracy of 20 m for the entrance, placed from a photograph, and names no datum. The distance from the entrance to the process buildings is unmeasured. The circle of 0.4 km takes in two other published points for the plant.",
+        "quote": "Location Accuracy: 20 m (Good) Reference Point: PLANT ENTRANCE (GENERAL) Collection Method: INTERPOLATION-PHOTO",
+        "source": "iowa-dnr-facility",
+        "locator": "Facility details panel: Latitude, Longitude, Location Accuracy, Reference Point, Collection Method",
+        "review": "read in the document",
+        "others": [
+          {
+            "latitude": 42.32836,
+            "longitude": -93.66268,
+            "asWritten": "445401(X)/4686447(Y)",
+            "pointIs": "The point on the state’s stormwater permit for the plant, read in the grid the state’s own map links use (NAD83, UTM zone 15N)",
+            "source": "iowa-dnr-stormwater",
+            "locator": "Permit header, File No. 10958",
+            "review": "read in the document"
+          },
+          {
+            "latitude": 42.3250174,
+            "longitude": -93.6594447,
+            "asWritten": "42.3250174, -93.6594447",
+            "pointIs": "The point on the Renewable Fuels Association’s map",
+            "source": "rfa-list",
+            "locator": "Map data in the page source, Jewell row",
+            "review": "read in the document"
+          }
+        ]
+      },
+      "operator": {
+        "name": "POET Bioprocessing – Jewell (POET)",
+        "asOf": "2026-12-22",
+        "source": "poet-jewell"
+      },
+      "feedstock": "Corn grain. The sugar comes from its starch. Two EPA letters also record grain sorghum.",
+      "feedstockShort": "Corn grain",
+      "family": "grain",
+      "route": "Dry mill: grain ground to meal, cooked with enzymes, fermented with yeast, distilled and dried",
+      "summary": "A dry mill that makes ethanol from the starch in corn grain, as the US Environmental Protection Agency described it in July 2025. The stalks, leaves and cobs of the same crop are a different feedstock.",
+      "scopes": {
+        "unit": "The Jewell plant",
+        "process-in-general": "The two processes in general"
+      },
+      "question": "What is the difference between using corn grain here and corn stover in the example model?",
+      "answer": [
+        {
+          "head": "Two parts of one crop",
+          "says": "Both feedstocks come from the corn plant, and each holds its sugar in a different material. EPA describes Jewell as a dry mill that uses corn starch. Stover is the rest of the plant: stalks, leaves, cobs and husks.",
+          "facts": [
+            "feedstock",
+            "stover"
+          ]
+        },
+        {
+          "head": "What that changes in the plant",
+          "says": "In the dry mill process POET certified it follows, the grain is ground, cooked with enzymes and fermented with yeast. NREL’s 2002 design for stover treats it with hot dilute acid first, then adds cellulase enzymes that free glucose from the cellulose. Both routes use enzymes. The acid step and the cellulase mark the stover route.",
+          "facts": [
+            "route",
+            "dry-mill",
+            "stover-route"
+          ]
+        },
+        {
+          "head": "One thing in between",
+          "says": "EPA adds that ethanol at Jewell may also come from the fibre of the corn kernel. That fibre is part of the grain, and stover is a separate material.",
+          "facts": [
+            "grain-scope",
+            "capacity"
+          ]
+        }
+      ],
+      "sideBySide": {
+        "heads": [
+          "Corn grain, at Jewell",
+          "Corn stover, in the example model"
+        ],
+        "rows": [
+          {
+            "label": "What it is",
+            "cells": [
+              {
+                "says": "The kernel. Its starch is the feedstock EPA names.",
+                "facts": [
+                  "feedstock"
+                ]
+              },
+              {
+                "says": "The stalks, leaves, cobs and husks of the corn plant.",
+                "facts": [
+                  "stover"
+                ]
+              }
+            ]
+          },
+          {
+            "label": "Where its sugar is held",
+            "cells": [
+              {
+                "says": "In starch.",
+                "facts": [
+                  "feedstock",
+                  "dry-mill"
+                ]
+              },
+              {
+                "says": "In cellulose, and in the part of the fibre that gives xylose.",
+                "facts": [
+                  "stover-route"
+                ]
+              }
+            ]
+          },
+          {
+            "label": "First step",
+            "cells": [
+              {
+                "says": "Ground to meal, then cooked with enzymes into a mash.",
+                "facts": [
+                  "dry-mill"
+                ]
+              },
+              {
+                "says": "Treated with dilute sulfuric acid at high temperature.",
+                "facts": [
+                  "stover-route"
+                ]
+              }
+            ]
+          },
+          {
+            "label": "Enzymes",
+            "cells": [
+              {
+                "says": "Added while the meal is cooked.",
+                "facts": [
+                  "dry-mill"
+                ]
+              },
+              {
+                "says": "Cellulase, added to free glucose from the cellulose.",
+                "facts": [
+                  "stover-route"
+                ]
+              }
+            ]
+          },
+          {
+            "label": "Then",
+            "cells": [
+              {
+                "says": "Yeast ferments the mash. Distillation and dehydration follow.",
+                "facts": [
+                  "dry-mill"
+                ]
+              },
+              {
+                "says": "Glucose and xylose are fermented together.",
+                "facts": [
+                  "stover-route"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "open": [
+        "The composition of the grain Jewell takes, and the yield it measures.",
+        "How much ethanol, if any, comes from corn kernel fibre. EPA allows it once it accepts a registration.",
+        "Whether Jewell cooks its mash as EPA’s general definition has it, or uses a process of POET’s own without cooking.",
+        "The year behind POET’s figures. Ethanol made and corn bought are both rounded, and corn bought may differ from corn processed, so one divided by the other gives no yield."
+      ],
+      "differ": [
+        {
+          "says": "The figure 90 stands for two quantities: POET’s page gives 90M gallons as ethanol made in a year, and the Renewable Fuels Association lists 90 million gallons as capacity. Neither names a year.",
+          "sources": [
+            "poet-jewell",
+            "rfa-list"
+          ]
+        },
+        {
+          "says": "EPA’s 2025 letter records corn and grain sorghum. The Renewable Fuels Association lists corn and cellulosic fibre. POET’s page names corn alone.",
+          "sources": [
+            "epa-jewell-2025",
+            "rfa-list",
+            "poet-jewell"
+          ]
+        }
+      ],
+      "nextQuestion": "Has Jewell registered and made ethanol from corn kernel fibre, and how much?",
+      "pathway": [
+        {
+          "id": "grain",
+          "role": "source",
+          "label": "Corn grain",
+          "words": "The kernels, bought by the bushel.",
+          "facts": [
+            "feedstock",
+            "corn-bought"
+          ]
+        },
+        {
+          "id": "cook",
+          "role": "step",
+          "label": "Grind and cook",
+          "words": "Meal and enzymes make a hot mash.",
+          "facts": [
+            "route",
+            "dry-mill"
+          ]
+        },
+        {
+          "id": "ferment",
+          "role": "step",
+          "label": "Ferment",
+          "words": "Yeast turns the mash to ethanol, carbon dioxide and solids.",
+          "facts": [
+            "dry-mill"
+          ]
+        },
+        {
+          "id": "distil",
+          "role": "step",
+          "label": "Distil and dry",
+          "words": "The ethanol is separated and its water taken out.",
+          "facts": [
+            "dry-mill"
+          ]
+        },
+        {
+          "id": "ethanol",
+          "role": "product",
+          "label": "Ethanol",
+          "words": "What was made in a year and what the plant can make are two figures.",
+          "facts": [
+            "production",
+            "capacity"
+          ]
+        },
+        {
+          "id": "fibre",
+          "role": "aside",
+          "label": "Kernel fibre",
+          "words": "A possible second source of ethanol inside the same grain.",
+          "facts": [
+            "grain-scope"
+          ],
+          "beside": {
+            "step": "grain",
+            "way": "in"
+          }
+        }
+      ],
+      "facts": [
+        {
+          "key": "feedstock",
+          "label": "Feedstock",
+          "says": "In July 2025 EPA described ethanol made at the Jewell plant by a dry mill process that uses corn starch as feedstock.",
+          "about": "unit",
+          "footing": "Regulator’s determination",
+          "quote": "The ethanol is produced through a dry mill process at your production facility located in Jewell, IA using corn starch as feedstock (the “Poet Jewell Corn Process”).",
+          "source": "epa-jewell-2025",
+          "locator": "Cover letter, PDF page 1, first paragraph",
+          "date": "2025-07-28",
+          "review": "read in the document"
+        },
+        {
+          "key": "grain-scope",
+          "label": "Other grain",
+          "says": "EPA’s July 2025 determination records POET’s certification that corn and grain sorghum are the only feedstocks for ethanol at Jewell, and adds that this may include ethanol from the starch or the kernel fibre of that grain.",
+          "about": "unit",
+          "footing": "Certified by the operator",
+          "quote": "Poet also certified that the only feedstocks they use to produce ethanol at the Poet Jewell facility are corn or grain sorghum. This may include the production of ethanol from the starch or kernel fiber […]",
+          "source": "epa-jewell-2025",
+          "locator": "Section II.B, PDF page 8 (printed page 6), continuing onto PDF page 9",
+          "date": "2025-07-28",
+          "review": "read in the document"
+        },
+        {
+          "key": "route",
+          "label": "Route",
+          "says": "POET certified to EPA that Jewell uses a dry mill process that fits EPA’s definition of one.",
+          "about": "unit",
+          "footing": "Certified by the operator",
+          "quote": "Poet has certified through its petition that it uses a dry mill production process that is consistent with the definition of “dry mill process” specified in section I.C.",
+          "source": "epa-jewell-2025",
+          "locator": "Section III, PDF page 11 (printed page 9)",
+          "date": "2025-07-28",
+          "review": "read in the document"
+        },
+        {
+          "key": "dry-mill",
+          "label": "Dry mill process",
+          "says": "EPA defines the dry mill process this way: the grain is ground to meal, cooked with enzymes into mash, and fermented with yeast to ethanol, carbon dioxide and solids; distillation and dehydration follow.",
+          "about": "process-in-general",
+          "footing": "Definition",
+          "quote": "the meal is cooked into a hot slurry with the addition of enzymes to produce a mixture commonly known as “mash”; the mash is fermented with the addition of yeast to produce ethanol, carbon dioxide and solids […]",
+          "source": "epa-jewell-2025",
+          "locator": "Section I.C, PDF page 7 (printed page 5)",
+          "date": "2025-07-28",
+          "review": "read in the document"
+        },
+        {
+          "key": "production",
+          "label": "Ethanol made",
+          "says": "POET’s page, stamped as published on 22 December 2026, gives bioethanol production at Jewell as 90M gallons annually and names no year for the figure.",
+          "about": "unit",
+          "footing": "Operator’s page",
+          "quote": "Bioethanol Production - 90M gallons annually",
+          "source": "poet-jewell",
+          "locator": "Bioprocessing panel at the top of the page",
+          "date": "2026-12-22",
+          "review": "read in the document",
+          "quantity": {
+            "kind": "production",
+            "measures": "Ethanol made in a year; the year is unnamed",
+            "value": 90,
+            "unit": "million US gallons a year",
+            "asWritten": "90M gallons annually",
+            "converted": {
+              "value": 340000,
+              "unit": "m³ a year",
+              "factor": 3785.4117840000004
+            }
+          }
+        },
+        {
+          "key": "corn-bought",
+          "label": "Corn bought",
+          "says": "POET’s page, stamped as published on 22 December 2026, gives corn purchased at Jewell as 26M bushels annually and names no year for the figure.",
+          "about": "unit",
+          "footing": "Operator’s page",
+          "quote": "Corn Purchased - 26M bushels annually",
+          "source": "poet-jewell",
+          "locator": "Bioprocessing panel at the top of the page",
+          "date": "2026-12-22",
+          "review": "read in the document",
+          "quantity": {
+            "kind": "purchase",
+            "measures": "Corn bought in a year; the year is unnamed",
+            "value": 26,
+            "unit": "million bushels a year",
+            "asWritten": "26M bushels annually"
+          }
+        },
+        {
+          "key": "capacity",
+          "label": "Capacity",
+          "says": "The Renewable Fuels Association’s table, read on 26 December 2026, lists the Jewell plant with an existing capacity of 90 million gallons a year and the feedstock entry ‘Corn, Cellulosic Fiber’.",
+          "about": "unit",
+          "footing": "Trade association’s list",
+          "quote": "POET Bioprocessing – Jewell LLC Jewell IA Corn, Cellulosic Fiber 90",
+          "source": "rfa-list",
+          "locator": "Table ‘Ethanol Production Capacity by Biorefinery’, Jewell row, column ‘Existing Capacity (MGY)’",
+          "date": null,
+          "review": "read in the document",
+          "quantity": {
+            "kind": "capacity",
+            "measures": "Ethanol the plant is listed as able to make",
+            "value": 90,
+            "unit": "million US gallons a year",
+            "asWritten": "90 (column heading: Existing Capacity (MGY))",
+            "converted": {
+              "value": 340000,
+              "unit": "m³ a year",
+              "factor": 3785.4117840000004
+            }
+          }
+        },
+        {
+          "key": "stover",
+          "label": "What stover is",
+          "says": "A June 2002 NREL design report describes corn stover as the stalks, leaves, cobs and husks of the corn plant.",
+          "about": "process-in-general",
+          "footing": "Design report",
+          "quote": "The feedstock, in this case corn stover (comprised of stalks, leaves, cobs, and husks), is delivered to the feed handling area (A100) for storage and size reduction.",
+          "source": "nrel-32438",
+          "locator": "Section I.2, Process Overview, PDF page 15 (printed page 5)",
+          "date": "2002-06",
+          "review": "read in the document"
+        },
+        {
+          "key": "stover-route",
+          "label": "The stover route",
+          "says": "In the same 2002 design, stover is first treated with dilute sulfuric acid at high temperature, and a cellulase enzyme preparation is then added to release glucose from the cellulose.",
+          "about": "process-in-general",
+          "footing": "Design report",
+          "quote": "[…] co-current dilute acid prehydrolysis of the lignocellulosic biomass with enzymatic saccharification of the remaining cellulose and co-fermentation of the resulting glucose and xylose to ethanol",
+          "source": "nrel-32438",
+          "locator": "Section I.2, Process Overview, PDF page 15 (printed page 5), with the two paragraphs that follow",
+          "date": "2002-06",
+          "review": "read in the document"
+        }
+      ],
+      "sources": [
+        {
+          "id": "epa-jewell-2025",
+          "title": "Poet Biorefining – Jewell Fuel Pathway Determination under the RFS Program, with cover letter",
+          "publisher": "US Environmental Protection Agency",
+          "url": "https://www.epa.gov/system/files/documents/2025-07/poet-jewell-ep3-sorghum-determination-ltr-2025-07.pdf",
+          "date": "2025-07-28",
+          "kind": "regulator",
+          "readOn": "2026-12-26"
+        },
+        {
+          "id": "iowa-dnr-facility",
+          "title": "Facility Details: Poet Biorefining – Jewell (State Facility ID 310784655)",
+          "publisher": "Iowa Department of Natural Resources",
+          "url": "https://facilityexplorer.iowadnr.gov/facilityexplorer/SiteDetail.aspx?facID=310784655",
+          "date": "2026-12-25",
+          "kind": "regulator",
+          "readOn": "2026-12-26",
+          "note": "The date is the record’s own ‘Last Updated’ field. The day the point was placed is unstated."
+        },
+        {
+          "id": "iowa-dnr-stormwater",
+          "title": "Stormwater permit detail, File No. 10958",
+          "publisher": "Iowa Department of Natural Resources",
+          "url": "https://programs.iowadnr.gov/stormwater/pages/permit?permitid=13660",
+          "date": null,
+          "kind": "regulator",
+          "readOn": "2026-12-26"
+        },
+        {
+          "id": "poet-jewell",
+          "title": "Jewell, IA",
+          "publisher": "POET",
+          "url": "https://poet.com/about/locations/jewell",
+          "date": "2026-12-22",
+          "kind": "operator",
+          "readOn": "2026-12-26",
+          "note": "The date is the stamp on the whole site’s publishing. The figures carry no year."
+        },
+        {
+          "id": "rfa-list",
+          "title": "Ethanol Production Capacity by Biorefinery",
+          "publisher": "Renewable Fuels Association",
+          "url": "https://ethanolrfa.org/resources/us-ethanol-biorefineries",
+          "date": null,
+          "kind": "other",
+          "readOn": "2026-12-26"
+        },
+        {
+          "id": "nrel-32438",
+          "title": "Lignocellulosic Biomass to Ethanol Process Design and Economics Utilizing Co-Current Dilute Acid Prehydrolysis and Enzymatic Hydrolysis for Corn Stover (NREL/TP-510-32438)",
+          "publisher": "National Renewable Energy Laboratory",
+          "url": "http://www1.eere.energy.gov/bioenergy/pdfs/32438.pdf",
+          "date": "2002-06",
+          "kind": "government",
+          "readOn": "2026-12-26"
+        },
+        {
+          "id": "nrel-47764",
+          "title": "NREL’s 2011 corn stover design report (NREL/TP-5100-47764)",
+          "publisher": "National Renewable Energy Laboratory",
+          "url": "https://docs.nrel.gov/docs/fy11osti/47764.pdf",
+          "date": null,
+          "kind": "government",
+          "readOn": null,
+          "note": "The connection failed. Nothing here rests on it."
+        }
+      ]
+    },
+    {
+      "id": "costa-pinto",
+      "name": "Raízen Costa Pinto",
+      "aliases": [
+        "Costa Pinto Bioenergy Park",
+        "Parque de Bioenergia Costa Pinto",
+        "Usina Costa Pinto",
+        "Us. Costa Pinto",
+        "Bioparque Costa Pinto",
+        "Plant 1 (E2G)"
+      ],
+      "terms": [
+        "sugarcane",
+        "sugar cane",
+        "cana-de-açúcar",
+        "bagasse",
+        "bagaço",
+        "cellulosic",
+        "second generation",
+        "2G",
+        "E2G",
+        "lignocellulose",
+        "Brasil",
+        "SP",
+        "mill"
+      ],
+      "place": "Piracicaba, São Paulo, Brazil",
+      "country": "Brazil",
+      "position": {
+        "latitude": -22.63571,
+        "longitude": -47.67492,
+        "datum": null,
+        "asWritten": "NumCoordNEmpreendimento -22,63570967; NumCoordEEmpreendimento -47,67492455",
+        "pointIs": "The electricity regulator’s approximate centre for the bagasse power plant named Costa Pinto. It stands in for the mill. The ethanol unit’s own point is unpublished in the documents read",
+        "precision": "approximate locality",
+        "uncertaintyKm": 1.1,
+        "uncertaintyWhy": "A working figure: this point and the one a 2017 thesis lists for the mill lie 1.06 km apart. Neither names a datum, and the distance from either to the ethanol unit is undocumented, so the true offset may be larger.",
+        "quote": "Latitude aproximada em grau decimal do ponto centróide de localização do empreendimento",
+        "translated": "Approximate latitude in decimal degrees of the centroid point of the project’s location",
+        "source": "aneel-siga",
+        "locator": "CSV row CodCEG UTE.AI.SP.028221-9.1; coordinate definitions in the data dictionary, version 1.2",
+        "review": "read in the document",
+        "others": [
+          {
+            "latitude": -22.63954,
+            "longitude": -47.6844,
+            "asWritten": "22º38’22.33\"S 47º41’3.851\"W",
+            "pointIs": "The point a 2017 agronomy thesis lists for ‘Us. Costa Pinto’, one of its sugarcane trial places. The thesis leaves open whether it marks a field, an office or the mill",
+            "source": "iac-santos-2017",
+            "locator": "Table 2, PDF page 35 (printed page 26)",
+            "review": "read in the document"
+          }
+        ]
+      },
+      "operator": {
+        "name": "Raízen",
+        "asOf": "2024-05",
+        "source": "raizen-4t24"
+      },
+      "feedstock": "Sugarcane bagasse: the fibre left when cane is processed for sugar and first-generation ethanol.",
+      "feedstockShort": "Sugarcane bagasse",
+      "family": "cellulosic",
+      "route": "Dilute acid pretreatment, enzymes on the cellulose, then fermentation with yeast",
+      "summary": "A cellulosic ethanol unit within the Costa Pinto sugarcane operation, fed with bagasse. In January 2025 its operator announced the end of recurring operation and a change to tests and development.",
+      "scopes": {
+        "unit": "The cellulosic ethanol unit",
+        "site": "The Costa Pinto mill and the site round it",
+        "company": "Raízen as a company",
+        "process-in-general": "Second-generation ethanol in general"
+      },
+      "question": "What makes bagasse a second-generation feedstock?",
+      "answer": [
+        {
+          "head": "What the words mean",
+          "says": "Its sugar is locked in cellulose. Raízen uses the words second generation for ethanol made from the woody matter of plants, reusing residues such as straw, leaves and bagasse. That sugar takes an acid pretreatment and cellulase enzymes to free before yeast can ferment it.",
+          "facts": [
+            "second-generation",
+            "route"
+          ]
+        },
+        {
+          "head": "Where sugar production comes in",
+          "says": "Bagasse comes out of the cane as sugar and first-generation ethanol are made. Raízen’s report places this unit within the Costa Pinto operation, and a power plant of the same name is registered as fuelled by bagasse. How bagasse is shared between ethanol and power is left open.",
+          "facts": [
+            "feedstock",
+            "production",
+            "bagasse-power"
+          ]
+        },
+        {
+          "head": "What has changed since",
+          "says": "On 17 January 2025 Raízen announced the end of recurring operation at this unit and its conversion to tests and development from April 2025. The capacity and the ethanol made, given here, are from before that.",
+          "facts": [
+            "status",
+            "capacity",
+            "production"
+          ]
+        }
+      ],
+      "open": [
+        "How much bagasse the unit took in, and its yield.",
+        "How the mill divides bagasse between its boilers and ethanol.",
+        "What the unit has done since 1 April 2025.",
+        "Where the unit stands within the mill site."
+      ],
+      "differ": [
+        {
+          "says": "Capacity of the unit: Raízen’s notice of May 2022 lists 34 thousand m³ under ‘capacity’, and its report of May 2024 lists 30 thousand m³ under ‘nominal capacity’.",
+          "sources": [
+            "raizen-notice-2022-05",
+            "raizen-4t24"
+          ]
+        },
+        {
+          "says": "Whose process it is: Iogen’s 2016 abstract says the plant uses Iogen’s process, and Raízen’s 2023/24 report describes a technology of its own.",
+          "sources": [
+            "iogen-sim-2016",
+            "raizen-ir-2324"
+          ]
+        },
+        {
+          "says": "State of the unit: Raízen’s 2023/24 report calls the plant fully operational. The announcement of January 2025 came later and calls it a pilot plant.",
+          "sources": [
+            "raizen-ir-2324",
+            "cosan-2026"
+          ]
+        }
+      ],
+      "nextQuestion": "What has the unit done since April 2025, when it was due to turn to tests, and where exactly does it stand within the mill?",
+      "pathway": [
+        {
+          "id": "cane",
+          "role": "source",
+          "label": "Sugarcane at the mill",
+          "words": "Processed for sugar and first-generation ethanol.",
+          "facts": [
+            "feedstock",
+            "mill-capacity"
+          ]
+        },
+        {
+          "id": "bagasse",
+          "role": "source",
+          "label": "Bagasse",
+          "words": "The fibre that is left. Its sugar is in cellulose.",
+          "facts": [
+            "feedstock",
+            "second-generation"
+          ]
+        },
+        {
+          "id": "acid",
+          "role": "step",
+          "label": "Dilute acid",
+          "words": "Pretreatment with dilute sulfuric acid.",
+          "facts": [
+            "route"
+          ]
+        },
+        {
+          "id": "enzymes",
+          "role": "step",
+          "label": "Cellulase enzymes",
+          "words": "They free sugar from the cellulose.",
+          "facts": [
+            "route"
+          ]
+        },
+        {
+          "id": "ferment",
+          "role": "step",
+          "label": "Ferment",
+          "words": "Yeast turns the sugar to ethanol.",
+          "facts": [
+            "route"
+          ]
+        },
+        {
+          "id": "ethanol",
+          "role": "product",
+          "label": "Second-generation ethanol",
+          "words": "Capacity and ethanol made, both from before 2025.",
+          "facts": [
+            "capacity",
+            "production",
+            "status"
+          ]
+        },
+        {
+          "id": "first",
+          "role": "aside",
+          "label": "First-generation ethanol",
+          "words": "Made by the mill, listed on its own.",
+          "facts": [
+            "mill-capacity"
+          ],
+          "beside": {
+            "step": "cane",
+            "way": "out"
+          }
+        },
+        {
+          "id": "power",
+          "role": "aside",
+          "label": "Power plant",
+          "words": "Of the same name, fuelled by bagasse too.",
+          "facts": [
+            "bagasse-power"
+          ],
+          "beside": {
+            "step": "bagasse",
+            "way": "out"
+          }
+        }
+      ],
+      "facts": [
+        {
+          "key": "feedstock",
+          "label": "Feedstock",
+          "says": "Raízen stated in October 2022 that its second-generation ethanol uses sugarcane bagasse, a biomass obtained from cane processing for first-generation ethanol and sugar.",
+          "about": "process-in-general",
+          "footing": "Operator’s press release",
+          "quote": "utilizando como insumo o bagaço da cana-de-açúcar, biomassa que é extraída do processamento da cana e produção do etanol de primeira geração (1G) e açúcar",
+          "translated": "using sugarcane bagasse as input, biomass extracted from cane processing and first-generation ethanol and sugar production",
+          "source": "raizen-barra-2022-10",
+          "locator": "PDF page 1, first paragraph",
+          "date": "2022-10",
+          "review": "read in the document"
+        },
+        {
+          "key": "second-generation",
+          "label": "Second generation",
+          "says": "Raízen explained in February 2023 that second-generation ethanol uses lignocellulosic plant biomass and reuses plant residues such as straw, leaves and bagasse.",
+          "about": "process-in-general",
+          "footing": "Operator’s page",
+          "quote": "O E2G utiliza biomassa vegetal lignocelulósica, reaproveitando resíduos vegetais, como palha, folhas, bagaço, cavaco, entre outros.",
+          "translated": "E2G uses lignocellulosic plant biomass, reusing plant residues such as straw, leaves, bagasse, wood chips, among others.",
+          "source": "raizen-blog-e2g",
+          "locator": "Section ‘Diferença entre etanol e etanol de segunda geração’",
+          "date": "2023-02-10",
+          "review": "read in the document"
+        },
+        {
+          "key": "route",
+          "label": "Route",
+          "says": "In an April 2016 conference abstract, Iogen described its process as dilute sulfuric acid pretreatment, hydrolysis of cellulose with cellulase enzymes, and yeast fermentation of the sugar to ethanol, and stated that Raízen’s Piracicaba plant uses it.",
+          "about": "unit",
+          "footing": "Technology supplier’s abstract",
+          "quote": "comprises pretreatment with dilute sulfuric acid, hydrolysis of the cellulose with cellulase enzymes, and fermentation of the sugar to ethanol with yeast. […] in Piracicaba, Brazil that uses Iogen’s process.",
+          "source": "iogen-sim-2016",
+          "locator": "Abstract 19-7",
+          "date": "2016-04-28",
+          "review": "read in the document"
+        },
+        {
+          "key": "status",
+          "label": "State of the unit",
+          "says": "Cosan’s 2026 shareholder document, which describes Raízen as jointly controlled by Cosan, records that on 17 January 2025 Raízen announced the end of recurring operation at the Costa Pinto cellulosic pilot plant and its conversion to a unit for biofuel tests and development from the crop season starting 1 April 2025.",
+          "about": "unit",
+          "footing": "Shareholder document",
+          "quote": "anunciou a descontinuação da operação recorrente na planta piloto de etanol de segunda geração (E2G) da Costa Pinto (Planta 1) […] será convertida em uma unidade para testes e desenvolvimentos futuros de biocombustíveis",
+          "translated": "announced the discontinuation of recurring operation at the Costa Pinto second-generation ethanol (E2G) pilot plant (Plant 1) […] will be converted into a unit for tests and future development of biofuels",
+          "source": "cosan-2026",
+          "locator": "PDF page 47, entry ‘17 de janeiro de 2025 (Raízen)’",
+          "date": "2025-01-17",
+          "review": "read in the document"
+        },
+        {
+          "key": "capacity",
+          "label": "Capacity",
+          "says": "Raízen’s plant table of May 2024 gives Costa Pinto, plant number 1, a nominal capacity of 30 thousand m³. The table states no period.",
+          "about": "unit",
+          "footing": "Operator’s results report",
+          "quote": "Costa Pinto Piracicaba/SP - Operacional - 30",
+          "source": "raizen-4t24",
+          "locator": "Page 28, table ‘Status das Plantas E2G (em maio de 2024)’, column ‘Capacidade Nominal (mil m³)’",
+          "date": "2024-05",
+          "review": "read in the document",
+          "quantity": {
+            "kind": "capacity",
+            "measures": "Second-generation ethanol, nominal; the period is unstated",
+            "value": 30,
+            "unit": "thousand m³",
+            "asWritten": "30 (column heading: Capacidade Nominal (mil m³))",
+            "converted": {
+              "value": 30000,
+              "unit": "m³",
+              "factor": 1000
+            }
+          }
+        },
+        {
+          "key": "production",
+          "label": "Ethanol made",
+          "says": "Raízen’s 2023/24 report places the cellulosic plant inside the Costa Pinto bioenergy operation in Piracicaba and reports that it produced 30,000 m³ in that crop year.",
+          "about": "unit",
+          "footing": "Operator’s annual report",
+          "quote": "one within the Costa Pinto bioenergy operation in Piracicaba (SP), which produced 30,000 m³ in the 2023/2024 crop year",
+          "source": "raizen-ir-2324",
+          "locator": "Page 25",
+          "date": "2024-07-31",
+          "review": "read in the document",
+          "quantity": {
+            "kind": "production",
+            "measures": "Second-generation ethanol made in the 2023/24 crop year",
+            "value": 30000,
+            "unit": "m³",
+            "asWritten": "30,000 m³"
+          }
+        },
+        {
+          "key": "mill-capacity",
+          "label": "The mill’s ethanol",
+          "says": "Brazil’s fuel regulator listed the Raízen Costa Pinto mill in February 2014 with capacities of 792 m³ per day of hydrous ethanol and 348 m³ per day of anhydrous ethanol, based on data declared by the companies.",
+          "about": "site",
+          "footing": "Regulator’s list, declared by the companies",
+          "quote": "08.070.508/0121-84 RAIZEN - COSTA PINTO PIRACICABA SP 348 792",
+          "source": "anp-boletim-2014",
+          "locator": "Row on PDF page 11; column headings ANIDRO (m3/d) and HIDRATADO (m3/d) on PDF page 4",
+          "date": "2014-02",
+          "review": "read in the document",
+          "quantity": {
+            "kind": "capacity",
+            "measures": "Hydrous ethanol, the whole mill",
+            "value": 792,
+            "unit": "m³ a day",
+            "asWritten": "792 (HIDRATADO, m3/d)"
+          },
+          "more": [
+            {
+              "kind": "capacity",
+              "measures": "Anhydrous ethanol, the whole mill",
+              "value": 348,
+              "unit": "m³ a day",
+              "asWritten": "348 (ANIDRO, m3/d)"
+            }
+          ]
+        },
+        {
+          "key": "bagasse-power",
+          "label": "Power from bagasse",
+          "says": "The electricity regulator’s register of 1 December 2026 lists an operating thermal power plant named Costa Pinto in Piracicaba, owned by Raízen Energia S.A., fuelled by sugarcane bagasse, with 75,000 kW of granted power.",
+          "about": "site",
+          "footing": "Regulator’s register",
+          "quote": "\"Costa Pinto\" […] \"UTE.AI.SP.028221-9.1\" […] \"Operação\" […] \"Bagaço de Cana de Açúcar\" […] \"75000,00\"",
+          "source": "aneel-siga",
+          "locator": "CSV row CodCEG UTE.AI.SP.028221-9.1, column MdaPotenciaOutorgadaKw",
+          "date": "2026-12-01",
+          "review": "read in the document",
+          "quantity": {
+            "kind": "capacity",
+            "measures": "Granted electric power of the bagasse power plant",
+            "value": 75000,
+            "unit": "kW",
+            "asWritten": "75000,00",
+            "converted": {
+              "value": 75,
+              "unit": "MW",
+              "factor": 0.001
+            }
+          }
+        },
+        {
+          "key": "thesis-point",
+          "label": "A second point",
+          "says": "A 2017 agronomy thesis lists ‘Us. Costa Pinto’ in Piracicaba as location 7 of the 30 where 79 sugarcane genotypes were evaluated, and states that three experiments were planted at each location from March to April 2011.",
+          "about": "site",
+          "footing": "Doctoral thesis",
+          "quote": "em cada local, foram plantados três experimentos diferentes em de março a abril de 2011",
+          "translated": "at each location, three different experiments were planted from March to April 2011",
+          "source": "iac-santos-2017",
+          "locator": "PDF pages 33 and 36 (printed pages 24 and 27); coordinates in Table 2, PDF page 35",
+          "date": "2017",
+          "review": "read in the document"
+        }
+      ],
+      "sources": [
+        {
+          "id": "raizen-ir-2324",
+          "title": "Raízen Integrated Report, Crop Year 23’24",
+          "publisher": "Raízen",
+          "url": "https://www.raizen.com.br/items-files/item-1212-relatrio-integrado-razen-2324-en.pdf",
+          "date": "2024-07-31",
+          "kind": "operator",
+          "readOn": "2026-12-26",
+          "note": "The date is the day the file was made. It covers the 2023/24 crop year."
+        },
+        {
+          "id": "raizen-4t24",
+          "title": "Relatório de Resultados, 4º Trimestre e Ano-Safra 2023’24",
+          "publisher": "Raízen",
+          "url": "https://api.mziq.com/mzfilemanager/v2/d/c016735f-1711-48ce-919f-a8c701b83c19/4e5f5422-ab9e-e96e-710c-7c37881c8c10?origin=2",
+          "date": "2024-05",
+          "kind": "operator",
+          "readOn": "2026-12-26"
+        },
+        {
+          "id": "raizen-notice-2022-05",
+          "title": "Comunicado ao Mercado: Construção da 3ª e 4ª Plantas de Etanol de Segunda Geração (E2G)",
+          "publisher": "Raízen",
+          "url": "https://api.mziq.com/mzfilemanager/v2/d/c016735f-1711-48ce-919f-a8c701b83c19/f00ad02b-b96c-0ae4-3c72-c43da57a0ac6?origin=1",
+          "date": "2022-05-11",
+          "kind": "operator",
+          "readOn": "2026-12-26"
+        },
+        {
+          "id": "raizen-barra-2022-10",
+          "title": "Raízen lança pedra fundamental de sua 4ª planta de Etanol de Segunda Geração (E2G), em Barra Bonita (SP)",
+          "publisher": "Raízen",
+          "url": "https://api.mziq.com/mzfilemanager/v2/d/6aa68515-2422-4cc4-bafa-8870ccdfedb0/7e4c9f2a-37e7-a996-004d-a5d5b766b490?origin=1",
+          "date": "2022-10",
+          "kind": "operator",
+          "readOn": "2026-12-26"
+        },
+        {
+          "id": "raizen-blog-e2g",
+          "title": "Etanol de segunda geração: potencial e oportunidades",
+          "publisher": "Raízen",
+          "url": "https://www.raizen.com.br/blog/etanol-de-segunda-geracao",
+          "date": "2023-02-10",
+          "kind": "operator",
+          "readOn": "2026-12-26"
+        },
+        {
+          "id": "cosan-2026",
+          "title": "Assembleia Geral Ordinária e Extraordinária: Proposta da Administração e Manual para Participação dos(as) Acionistas",
+          "publisher": "Cosan S.A.",
+          "url": "https://api.mziq.com/mzfilemanager/v2/d/6aa68515-2422-4cc4-bafa-8870ccdfedb0/61a36f9c-74d3-5723-ec22-81d7be952a69?origin=2",
+          "date": "2026-04-30",
+          "kind": "other",
+          "readOn": "2026-12-26",
+          "note": "The date is the day of the meeting. The file was made on 30 March 2026."
+        },
+        {
+          "id": "iogen-sim-2016",
+          "title": "Operation of Iogen’s process for commercial ethanol production from bagasse at Raizen’s Costa Pinto mill (abstract 19-7)",
+          "publisher": "Society for Industrial Microbiology and Biotechnology; authors from Iogen Corporation",
+          "url": "https://sim.confex.com/sim/38th/webprogram/Paper31312.html",
+          "date": "2016-04-28",
+          "kind": "other",
+          "readOn": "2026-12-26"
+        },
+        {
+          "id": "anp-boletim-2014",
+          "title": "Boletim do Etanol Nº 1",
+          "publisher": "Agência Nacional do Petróleo, Gás Natural e Biocombustíveis (ANP)",
+          "url": "https://www.gov.br/anp/pt-br/assuntos/producao-e-fornecimento-de-biocombustiveis/etanol/arquivos-etanol/boletim-etanol-fev-2014.pdf",
+          "date": "2014-02",
+          "kind": "regulator",
+          "readOn": "2026-12-26"
+        },
+        {
+          "id": "aneel-siga",
+          "title": "SIGA, register of power plants, with its data dictionary",
+          "publisher": "Agência Nacional de Energia Elétrica (ANEEL)",
+          "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel",
+          "date": "2026-12-01",
+          "kind": "regulator",
+          "readOn": "2026-12-26"
+        },
+        {
+          "id": "iac-santos-2017",
+          "title": "Uso de modelos mistos e GGE biplot na seleção de mega-ambientes e de genótipos de cana-de-açúcar",
+          "publisher": "Instituto Agronômico (IAC), Campinas",
+          "url": "https://www.iac.sp.gov.br/areadoinstituto/posgraduacao/repositorio/storage/teses_dissertacoes/pb1096013.pdf",
+          "date": "2017",
+          "kind": "thesis",
+          "readOn": "2026-12-26",
+          "note": "The table of places prints an impossible latitude for another place, so its coordinates call for care."
+        }
+      ]
+    },
+    {
+      "id": "panipat",
+      "name": "IndianOil Panipat 2G",
+      "aliases": [
+        "2G Ethanol Plant, IOCL, Panipat",
+        "2nd generation (2G) Ethanol Plant in Panipat",
+        "100 KLPD Ligno-Cellulosic 2G Ethanol Plant at Baholi",
+        "IOCL - Bohali, Panipat, Haryana",
+        "Indian Oil Corporation Limited"
+      ],
+      "terms": [
+        "rice straw",
+        "paddy straw",
+        "parali",
+        "stubble",
+        "cellulosic",
+        "second generation",
+        "2G",
+        "lignocellulose",
+        "refinery",
+        "Bharat",
+        "Dadlana"
+      ],
+      "place": "Baholi, Panipat district, Haryana, India",
+      "country": "India",
+      "position": {
+        "latitude": 29.48234,
+        "longitude": 76.8915,
+        "datum": null,
+        "asWritten": "29.48234, 76.89150 (±4m)",
+        "pointIs": "Plant vicinity: where an official visit photographed the plant’s drains",
+        "precision": "vicinity",
+        "uncertaintyKm": 0.5,
+        "uncertaintyWhy": "A working figure. The stamp on the photograph gives ±4 m for the camera and names no datum. The operator’s layout plan shows a plot about 550 m long, and where the camera stood within it is unknown. The refinery nearby has a point of its own elsewhere.",
+        "quote": "OA 411 03.10.2025 12:32 29.48234, 76.89150 (±4m) Altitude: 197m Unnamed Road, Dadlana",
+        "source": "ngt-committee",
+        "locator": "Annexure-3, Photograph 4, PDF page 21 (printed page 20); PDF page 13 ties Photographs 3 to 6 to the visit",
+        "review": "read in the document",
+        "others": [
+          {
+            "latitude": 29.3909,
+            "longitude": 76.9635,
+            "asWritten": "29.3909, 76.9635",
+            "pointIs": "The Panipat Refinery, on the map of refineries kept by the Centre for High Technology",
+            "source": "cht-map",
+            "locator": "Coordinates in the map page’s source",
+            "review": "read in the document"
+          },
+          {
+            "latitude": 29.5,
+            "longitude": 76.87,
+            "asWritten": "29.50, 76.87",
+            "pointIs": "A reference for the refinery, supplied from a report on another project at the complex. Nobody has read it for this edition",
+            "source": "eia-other-project",
+            "locator": "Page 106, as given in the supplied lead",
+            "review": "supplied lead, document unreachable"
+          }
+        ]
+      },
+      "operator": {
+        "name": "Indian Oil Corporation Limited",
+        "asOf": "2026-04-24",
+        "source": "iocl-affidavit"
+      },
+      "feedstock": "Rice straw, also called paddy straw or parali.",
+      "feedstockShort": "Rice straw",
+      "family": "cellulosic",
+      "route": "Enzymes free the sugar from the straw, then fermentation and distillation to fuel grade ethanol",
+      "summary": "A cellulosic ethanol plant built by Indian Oil for rice straw, announced as close to the Panipat Refinery. The announcement of August 2022 gives goals. Figures for what was made come from later filings.",
+      "scopes": {
+        "unit": "The 2G ethanol plant",
+        "site": "The refinery complex"
+      },
+      "question": "What does the public announcement establish about rice straw and the plant’s relationship to the refinery?",
+      "answer": [
+        {
+          "head": "Vicinity",
+          "says": "The release of 10 August 2022 says Indian Oil built the plant and that it is located close to the Panipat Refinery. It describes no exchange of water, steam or product between the two. The point on this map marks the plant’s own vicinity.",
+          "facts": [
+            "relationship",
+            "position"
+          ]
+        },
+        {
+          "head": "Stated goals",
+          "says": "The same release says the project will use about 2 lakh (200,000) tonnes of rice straw a year to generate around 3 crore (30 million) litres of ethanol. Those are aims, stated on the day of the opening.",
+          "facts": [
+            "goal"
+          ]
+        },
+        {
+          "head": "Observed operation",
+          "says": "The release gives no figure for ethanol made. Indian Oil swore in April 2026 that the plant had made 43.26 lac litres (4.3 million) from 61,812 tonnes of straw since April 2023, and had been running below its design capacity.",
+          "facts": [
+            "production",
+            "operating-level"
+          ]
+        },
+        {
+          "head": "What links the two",
+          "says": "Later filings describe what the announcement leaves out: process water taken from the refinery, and steam from it noted as a temporary arrangement in three of four quarters.",
+          "facts": [
+            "water",
+            "steam"
+          ]
+        }
+      ],
+      "open": [
+        "The yield of ethanol from straw at a steady load.",
+        "The usual split between the plant’s own steam and steam from the refinery.",
+        "Where the ethanol is blended.",
+        "A confirmation of the total made from somebody other than the operator."
+      ],
+      "differ": [
+        {
+          "says": "The start: the plant was dedicated on 10 August 2022, Indian Oil gives April 2023 for its commissioning, and the Centre for High Technology lists mechanical completion as July 2023.",
+          "sources": [
+            "pib-dedicated",
+            "iocl-refinery",
+            "cht-project"
+          ]
+        },
+        {
+          "says": "Where the refinery is: the Centre for High Technology’s map has it at 29.3909, 76.9635, about 12 km from the photograph point. The supplied lead, still unread, has it about 3 km away.",
+          "sources": [
+            "cht-map",
+            "eia-other-project"
+          ]
+        },
+        {
+          "says": "How the two are tied: the release says close to the refinery. Indian Oil’s affidavit says at the refinery, and the state’s consent names the plant as part of the refinery and petrochemical complex.",
+          "sources": [
+            "pib-dedicated",
+            "iocl-affidavit",
+            "ngt-committee"
+          ]
+        }
+      ],
+      "nextQuestion": "What share of the plant’s steam and power came from its own boilers in each quarter, and what yield from straw does it reach at a steady load?",
+      "pathway": [
+        {
+          "id": "straw",
+          "role": "source",
+          "label": "Rice straw",
+          "words": "Also called paddy straw or parali.",
+          "facts": [
+            "goal",
+            "permit"
+          ]
+        },
+        {
+          "id": "enzymes",
+          "role": "step",
+          "label": "Enzymatic hydrolysis",
+          "words": "Enzymes free sugar from the straw.",
+          "facts": [
+            "route"
+          ]
+        },
+        {
+          "id": "ferment",
+          "role": "step",
+          "label": "Ferment",
+          "words": "The sugar is fermented.",
+          "facts": [
+            "route"
+          ]
+        },
+        {
+          "id": "distil",
+          "role": "step",
+          "label": "Distil",
+          "words": "Fuel grade ethanol is separated.",
+          "facts": [
+            "route"
+          ]
+        },
+        {
+          "id": "ethanol",
+          "role": "product",
+          "label": "Fuel grade ethanol",
+          "words": "A goal, a permit and a sworn total are three figures.",
+          "facts": [
+            "goal",
+            "permit",
+            "production",
+            "operating-level"
+          ]
+        },
+        {
+          "id": "refinery",
+          "role": "aside",
+          "label": "Panipat Refinery",
+          "words": "Water, and steam as a temporary arrangement.",
+          "facts": [
+            "relationship",
+            "water",
+            "steam"
+          ],
+          "beside": {
+            "step": "enzymes",
+            "way": "in"
+          }
+        }
+      ],
+      "facts": [
+        {
+          "key": "goal",
+          "label": "Stated goal",
+          "says": "The government release of 10 August 2022 stated a project goal: the plant will use about 2 lakh tonnes of rice straw a year to generate around 3 crore litres of ethanol a year.",
+          "about": "unit",
+          "footing": "Stated goal",
+          "quote": "the project will turn a new chapter in India’s waste-to-wealth endeavours by utilising about 2 lakh tonnes of rice straw (parali) annually to generate around 3 crore litres of Ethanol annually.",
+          "source": "pib-dedicated",
+          "locator": "Background section, second paragraph",
+          "date": "2022-08-10",
+          "review": "read in the document",
+          "quantity": {
+            "kind": "goal",
+            "measures": "Ethanol the project aims to make in a year",
+            "value": 3,
+            "unit": "crore litres a year",
+            "asWritten": "around 3 crore litres of Ethanol annually",
+            "converted": {
+              "value": 30000,
+              "unit": "m³ a year",
+              "factor": 10000
+            }
+          },
+          "more": [
+            {
+              "kind": "goal",
+              "measures": "Rice straw the project aims to use in a year",
+              "value": 2,
+              "unit": "lakh tonnes a year",
+              "asWritten": "about 2 lakh tonnes of rice straw (parali) annually",
+              "converted": {
+                "value": 200000,
+                "unit": "t a year",
+                "factor": 100000
+              }
+            }
+          ]
+        },
+        {
+          "key": "relationship",
+          "label": "Place",
+          "says": "The release of 10 August 2022 said that Indian Oil Corporation Ltd. built the ethanol plant and that the plant is located close to the Panipat Refinery.",
+          "about": "unit",
+          "footing": "Government release",
+          "quote": "has been built at an estimated cost of over Rs. 900 crore by Indian Oil Corporation Ltd. (IOCL) and is located close to the Panipat Refinery.",
+          "source": "pib-dedicated",
+          "locator": "Background section, second paragraph",
+          "date": "2022-08-10",
+          "review": "read in the document"
+        },
+        {
+          "key": "permit",
+          "label": "Permitted",
+          "says": "The Haryana pollution control board’s consent of 21 July 2022 listed 100 kilolitres a day of fuel grade ethanol as the product and 426 tonnes a day of rice straw as the raw material.",
+          "about": "unit",
+          "footing": "Permit",
+          "quote": "Fuel Grade Ethanol 100 Kilo liters/Day […] Raw Material Details Rice Straw 426 Metric Tonnes/Day",
+          "source": "ngt-committee",
+          "locator": "Annexure-7, consent to operate, PDF page 37 (printed page 36)",
+          "date": "2022-07-21",
+          "review": "read in the document",
+          "quantity": {
+            "kind": "capacity",
+            "measures": "Fuel grade ethanol, as the state’s consent lists it",
+            "value": 100,
+            "unit": "kilolitres a day",
+            "asWritten": "100 Kilo liters/Day",
+            "converted": {
+              "value": 100,
+              "unit": "m³ a day",
+              "factor": 1
+            }
+          },
+          "more": [
+            {
+              "kind": "capacity",
+              "measures": "Rice straw, as the state’s consent lists it",
+              "value": 426,
+              "unit": "tonnes a day",
+              "asWritten": "426 Metric Tonnes/Day"
+            }
+          ]
+        },
+        {
+          "key": "route",
+          "label": "Route",
+          "says": "After a site visit on 26 December 2025, a tribunal-appointed committee described the unit as making fuel grade ethanol from rice straw by enzymatic hydrolysis, fermentation and distillation.",
+          "about": "unit",
+          "footing": "Official visit",
+          "quote": "engaged in the manufacturing of Fuel Grade Ethanol from Stubble/Rice Straw involving Enzymatic Hydrolysis, Fermentation and Distillation with capacity of 100 KLPD.",
+          "source": "ngt-committee",
+          "locator": "Section 2.2, item i, PDF page 4 (printed page 3)",
+          "date": "2025-12-26",
+          "review": "read in the document"
+        },
+        {
+          "key": "commissioned",
+          "label": "Commissioned",
+          "says": "Indian Oil’s page for the Panipat refinery complex gives April 2023 for the commissioning of the 2G ethanol plant.",
+          "about": "unit",
+          "footing": "Operator’s page",
+          "quote": "Commissioning of DEF plant in November, 2021, 3G ethanol plant in March, 2023 & 2G ethanol plant were carried out in April, 2023.",
+          "source": "iocl-refinery",
+          "locator": "Refinery description, list of highlights",
+          "date": "2023-04",
+          "review": "read in the document"
+        },
+        {
+          "key": "production",
+          "label": "Ethanol made",
+          "says": "Indian Oil stated in an affidavit of 24 April 2026 that the plant had produced 43.26 lac litres of ethanol from 61812 MT of paddy straw since commissioning in April 2023.",
+          "about": "unit",
+          "footing": "Operator’s sworn statement",
+          "quote": "since commissioning of the Plant in April 2023, the Plant has produced 43.26 lac litres of ethanol till date by using 61812 MT of Paddy Straw.",
+          "source": "iocl-affidavit",
+          "locator": "Paragraph 10, PDF page 5 (printed page 4)",
+          "date": "2026-04-24",
+          "review": "read in the document",
+          "quantity": {
+            "kind": "production",
+            "measures": "Ethanol made in all, April 2023 to 24 April 2026",
+            "value": 43.26,
+            "unit": "lac litres",
+            "asWritten": "43.26 lac litres of ethanol",
+            "converted": {
+              "value": 4326,
+              "unit": "m³",
+              "factor": 100
+            }
+          },
+          "more": [
+            {
+              "kind": "feed-rate",
+              "measures": "Paddy straw used in all, over the same time",
+              "value": 61812,
+              "unit": "t",
+              "asWritten": "61812 MT of Paddy Straw"
+            }
+          ]
+        },
+        {
+          "key": "operating-level",
+          "label": "How it ran",
+          "says": "Indian Oil stated on 24 April 2026 that the plant had been running below its design capacity of 100 KL a day.",
+          "about": "unit",
+          "footing": "Operator’s sworn statement",
+          "quote": "The design capacity of the Plant is 100 KL/day […] I say that the plant has been running at lower capacity compared to design.",
+          "source": "iocl-affidavit",
+          "locator": "Paragraph 9, PDF pages 4 and 5 (printed pages 3 and 4)",
+          "date": "2026-04-24",
+          "review": "read in the document"
+        },
+        {
+          "key": "water",
+          "label": "Water",
+          "says": "Indian Oil’s affidavit of 24 April 2026 said the plant takes its make-up process water from the refinery.",
+          "about": "unit",
+          "footing": "Operator’s sworn statement",
+          "quote": "I further say that the Plant sources water from the refinery, which is utilized as make-up process water.",
+          "source": "iocl-affidavit",
+          "locator": "Paragraph 2, PDF page 2 (printed page 1)",
+          "date": "2026-04-24",
+          "review": "read in the document"
+        },
+        {
+          "key": "steam",
+          "label": "Steam",
+          "says": "Water balance sheets in Indian Oil’s affidavit of 24 April 2026 note steam being taken from the refinery as a temporary arrangement in April to June 2025, July to September 2025 and January to March 2026.",
+          "about": "unit",
+          "footing": "Operator’s sworn statement",
+          "quote": "* Steam is being taken from refinery as temporary arrangement.",
+          "source": "iocl-affidavit",
+          "locator": "Notes under the quarterly water balances, PDF pages 21, 27 and 28",
+          "date": "2026-04-24",
+          "review": "read in the document"
+        }
+      ],
+      "sources": [
+        {
+          "id": "pib-dedicated",
+          "title": "PM dedicates 2G Ethanol Plant in Panipat",
+          "publisher": "Press Information Bureau, Government of India",
+          "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=1850585",
+          "date": "2022-08-10",
+          "kind": "government",
+          "readOn": "2026-12-26"
+        },
+        {
+          "id": "pib-announce",
+          "title": "PM to dedicate 2G Ethanol Plant in Panipat on 10th August",
+          "publisher": "Press Information Bureau, Government of India",
+          "url": "https://www.pib.gov.in/Pressreleaseshare.aspx?PRID=1849922&lang=2&reg=48",
+          "date": "2022-08-08",
+          "kind": "government",
+          "readOn": "2026-12-26",
+          "note": "Its paragraph on the project is almost the same as the one in the release of 10 August."
+        },
+        {
+          "id": "ngt-committee",
+          "title": "Final Report by Joint Committee in OA No. 411 of 2025, with annexures",
+          "publisher": "Joint Committee, published by the National Green Tribunal",
+          "url": "https://www.greentribunal.gov.in/sites/default/files/news_updates/FINAL%20REPORT%20BY%20JOINT%20COMMITTEE%20IN%20OA%20NO.%20411%20of%202025%20INDRAJEET%20VS%20STATE%20OF%20HARYANA.pdf",
+          "date": "2026-01-05",
+          "kind": "regulator",
+          "readOn": "2026-12-26",
+          "note": "Part of a contested case about drainage."
+        },
+        {
+          "id": "iocl-affidavit",
+          "title": "Additional Affidavit on behalf of Respondent No. 4 in OA No. 411 of 2025",
+          "publisher": "Indian Oil Corporation Limited, published by the National Green Tribunal",
+          "url": "https://www.greentribunal.gov.in/sites/default/files/news_updates/ADDITIONAL%20AFFIDAVIT%20BY%20R-4%20IN%20OA%20NO.%20411%20of%202025%20INDRAJEET%20VS%20STATE%20OF%20HARYANA.pdf",
+          "date": "2026-04-24",
+          "kind": "operator",
+          "readOn": "2026-12-26",
+          "note": "The operator’s own sworn statement in a contested case."
+        },
+        {
+          "id": "iocl-refinery",
+          "title": "Panipat Refinery & Petrochemical Complex",
+          "publisher": "Indian Oil Corporation Limited",
+          "url": "https://www.iocl.com/pages/panipat-refinery",
+          "date": null,
+          "kind": "operator",
+          "readOn": "2026-12-26"
+        },
+        {
+          "id": "cht-project",
+          "title": "IOCL - Bohali, Panipat, Haryana: 2G Ethanol Commercial project",
+          "publisher": "Centre for High Technology, Government of India",
+          "url": "https://cht.gov.in/iocl-bohali-panipat-haryana",
+          "date": "2024-02-29",
+          "kind": "government",
+          "readOn": "2026-12-26"
+        },
+        {
+          "id": "cht-map",
+          "title": "Refineries Location Map",
+          "publisher": "Centre for High Technology, Government of India",
+          "url": "https://cht.gov.in/refineries-location-map",
+          "date": null,
+          "kind": "government",
+          "readOn": "2026-12-26",
+          "note": "The same page puts the ethanol project about 108 km away from the plant, so its points call for care."
+        },
+        {
+          "id": "eia-other-project",
+          "title": "Environmental report on another project at the Panipat complex",
+          "publisher": "Ministry of Environment, Forest and Climate Change, Government of India",
+          "url": "https://environmentclearance.nic.in/writereaddata/modification/Amendment/Attach_file/08062019GDNXRY563GEIAReport.pdf#page=106",
+          "date": null,
+          "kind": "government",
+          "readOn": null,
+          "note": "The site’s security certificate failed, so the report stayed closed."
+        }
+      ]
+    },
+    {
+      "id": "sarina",
+      "name": "Wilmar Bioethanol, Sarina",
+      "aliases": [
+        "Sarina Distillery",
+        "Wilmar BioEthanol",
+        "Wilmar Bioethanol Distillery",
+        "Wilmar Sugar and Renewables"
+      ],
+      "terms": [
+        "molasses",
+        "sugarcane",
+        "sugar cane",
+        "distillery",
+        "sugar mill",
+        "Plane Creek",
+        "Mackay",
+        "QLD",
+        "Burdekin",
+        "first generation"
+      ],
+      "place": "Sarina, Queensland, Australia",
+      "country": "Australia",
+      "position": {
+        "latitude": -21.42979,
+        "longitude": 149.21547,
+        "datum": null,
+        "asWritten": "-21.42979, 149.21547",
+        "pointIs": "Reported as the facility point in a 2020 assessment for the Roundtable on Sustainable Biomaterials (RSB). The document could not be opened, so what the point marks is unknown",
+        "precision": "facility point",
+        "uncertaintyKm": null,
+        "uncertaintyWhy": "Unknown. The document it comes from could not be opened, so its datum, the thing it marks and how it was measured stay open. The documents that opened place the distillery at Sarina, beside Plane Creek Mill, and give no point to check it against.",
+        "quote": "",
+        "source": "rsb-2020",
+        "locator": "Page 6, as given in the supplied lead",
+        "review": "supplied lead, document unreachable",
+        "others": []
+      },
+      "operator": {
+        "name": "Wilmar Sugar and Renewables",
+        "asOf": "2025-06",
+        "source": "wilmar-factsheet-2025"
+      },
+      "feedstock": "Sugarcane molasses, a by-product of making raw sugar.",
+      "feedstockShort": "Sugarcane molasses",
+      "family": "molasses",
+      "route": "Molasses is fermented, then distilled",
+      "summary": "A distillery beside Plane Creek Mill that makes ethanol from molasses, a by-product of raw sugar. Its operator describes molasses arriving from mills as far as the Burdekin.",
+      "scopes": {
+        "unit": "The distillery",
+        "site": "Plane Creek Mill and the site round it",
+        "company": "Wilmar’s mills together"
+      },
+      "question": "Where does molasses enter this supply chain?",
+      "answer": [
+        {
+          "head": "Between the mill and the distillery",
+          "says": "After the raw sugar mills. Molasses is a by-product of milling raw sugar, and Wilmar says it is sourced ‘from the Burdekin to Sarina’ to ferment into ethanol. So the supply reaches beyond the mill next door.",
+          "facts": [
+            "feedstock",
+            "supply"
+          ]
+        },
+        {
+          "head": "What the mills bring",
+          "says": "Plane Creek Mill makes raw sugar and molasses, and supplies the neighbouring distillery with steam and power. Wilmar also says all its molasses is made within a five-month season, so some is exported to stay within its storage.",
+          "facts": [
+            "relationship",
+            "storage"
+          ]
+        },
+        {
+          "head": "What the dated documents give",
+          "says": "The 2020 assessment by the Roundtable on Sustainable Biomaterials could not be opened. One thing here is attributed to it: the point on the map. Everything else comes from the documents that opened, and the newest dated ones are from June 2025 and August 2026.",
+          "facts": [
+            "position",
+            "production",
+            "capacity"
+          ]
+        },
+        {
+          "head": "What to check again",
+          "says": "Three things call for a fresh look: the tonnes of molasses and the share sold for fuel, which carry no year; the capacity, whose own date is unstated; and the 2020 assessment itself.",
+          "facts": [
+            "feedstock",
+            "supply",
+            "capacity",
+            "product"
+          ]
+        }
+      ],
+      "open": [
+        "How the molasses divides between the mills.",
+        "How it travels to Sarina, and how much is stored after the season.",
+        "A point for the distillery from a document that opens.",
+        "What the 2020 assessment found, and whether it has been renewed."
+      ],
+      "differ": [
+        {
+          "says": "Molasses to the distillery: Wilmar’s distillery page says around 220,000 tonnes and its molasses page about 235,000 tonnes. Both pages are undated.",
+          "sources": [
+            "wilmar-distillery",
+            "wilmar-molasses"
+          ]
+        },
+        {
+          "says": "Ethanol: the Queensland Government gives 60 million litres a year as capacity. Wilmar’s distillery page gives about 60 million litres as made in a year, and its June 2025 fact sheet 55 megalitres as the average for 2020 to 2024.",
+          "sources": [
+            "qld-sustainability-criteria",
+            "wilmar-distillery",
+            "wilmar-factsheet-2025"
+          ]
+        }
+      ],
+      "nextQuestion": "How much molasses does each mill, Plane Creek included, send to the distillery in a named year, and how does it travel?",
+      "pathway": [
+        {
+          "id": "mills",
+          "role": "source",
+          "label": "Raw sugar mills",
+          "words": "Cane is milled to raw sugar.",
+          "facts": [
+            "feedstock",
+            "relationship"
+          ]
+        },
+        {
+          "id": "molasses",
+          "role": "source",
+          "label": "Molasses",
+          "words": "The by-product. This is where it enters.",
+          "facts": [
+            "feedstock",
+            "supply"
+          ]
+        },
+        {
+          "id": "ferment",
+          "role": "step",
+          "label": "Ferment",
+          "words": "At the Sarina distillery.",
+          "facts": [
+            "feedstock",
+            "supply"
+          ]
+        },
+        {
+          "id": "distil",
+          "role": "step",
+          "label": "Distil",
+          "words": "Ethanol is separated from the dunder.",
+          "facts": [
+            "by-products"
+          ]
+        },
+        {
+          "id": "ethanol",
+          "role": "product",
+          "label": "Ethanol",
+          "words": "An average made and a stated capacity are two figures.",
+          "facts": [
+            "production",
+            "capacity",
+            "product"
+          ]
+        },
+        {
+          "id": "export",
+          "role": "aside",
+          "label": "Molasses exported",
+          "words": "Some leaves through Townsville to stay within storage.",
+          "facts": [
+            "storage"
+          ],
+          "beside": {
+            "step": "molasses",
+            "way": "out"
+          }
+        },
+        {
+          "id": "steam",
+          "role": "aside",
+          "label": "Steam and power",
+          "words": "From Plane Creek Mill next door.",
+          "facts": [
+            "relationship"
+          ],
+          "beside": {
+            "step": "ferment",
+            "way": "in"
+          }
+        },
+        {
+          "id": "dunder",
+          "role": "aside",
+          "label": "Dunder",
+          "words": "Piped on for fertiliser and stockfeed.",
+          "facts": [
+            "by-products"
+          ],
+          "beside": {
+            "step": "distil",
+            "way": "out"
+          }
+        }
+      ],
+      "facts": [
+        {
+          "key": "feedstock",
+          "label": "Feedstock",
+          "says": "Wilmar’s undated distillery page says around 220,000 tonnes of molasses, a by-product of raw sugar milling, is ‘sourced from the Burdekin to Sarina’ to ferment into ethanol. The page states no period for the tonnage.",
+          "about": "unit",
+          "footing": "Operator’s page",
+          "quote": "Around 220,000 tonnes of molasses – a by-product of the raw sugar milling process – is sourced from the Burdekin to Sarina to ferment and turn into ethanol.",
+          "source": "wilmar-distillery",
+          "locator": "First paragraph under the heading Distillery",
+          "date": null,
+          "review": "read in the document",
+          "quantity": {
+            "kind": "feed-rate",
+            "measures": "Molasses to the distillery; the period is unstated",
+            "value": 220000,
+            "unit": "t",
+            "asWritten": "Around 220,000 tonnes"
+          }
+        },
+        {
+          "key": "supply",
+          "label": "Molasses supply",
+          "says": "Wilmar’s undated molasses page says its mills produce 500,000 tonnes of molasses a year on average, and about 235,000 tonnes of it is fermented at the Sarina Distillery.",
+          "about": "company",
+          "footing": "Operator’s page",
+          "quote": "On average, our mills produce 500,000 tonnes of molasses a year. About 235,000 tonnes of this is fermented in our Sarina Distillery to produce ethanol and agricultural products.",
+          "source": "wilmar-molasses",
+          "locator": "Second paragraph under the heading Molasses",
+          "date": null,
+          "review": "read in the document",
+          "quantity": {
+            "kind": "feed-rate",
+            "measures": "Molasses fermented at Sarina in a year, on average",
+            "value": 235000,
+            "unit": "t a year",
+            "asWritten": "About 235,000 tonnes"
+          },
+          "more": [
+            {
+              "kind": "production",
+              "measures": "Molasses made by all Wilmar’s mills in a year, on average",
+              "value": 500000,
+              "unit": "t a year",
+              "asWritten": "500,000 tonnes of molasses a year"
+            }
+          ]
+        },
+        {
+          "key": "storage",
+          "label": "Season and storage",
+          "says": "Wilmar’s undated molasses page says all of its molasses is made within the five-month crushing season, and some is exported through the Port of Townsville to stay within storage capacity.",
+          "about": "company",
+          "footing": "Operator’s page",
+          "quote": "Because all of our molasses is produced within the five-month crushing season, some molasses is exported through the Port of Townsville so that we stay within the limits of our storage capacity.",
+          "source": "wilmar-molasses",
+          "locator": "Last paragraph under the heading Molasses",
+          "date": null,
+          "review": "read in the document"
+        },
+        {
+          "key": "relationship",
+          "label": "The mill next door",
+          "says": "The June 2025 fact sheet says Plane Creek Mill makes raw sugar, molasses and renewable energy, and supplies steam and power to the neighbouring distillery, which started operating in 1927.",
+          "about": "site",
+          "footing": "Operator’s fact sheet",
+          "quote": "Plane Creek Mill was established in 1896 and produces raw sugar, molasses and renewable energy. It provides steam and power to the neighbouring bioethanol distillery, which started operating in 1927.",
+          "source": "wilmar-factsheet-2025",
+          "locator": "PDF page 1, second paragraph",
+          "date": "2025-06",
+          "review": "read in the document"
+        },
+        {
+          "key": "route",
+          "label": "Route",
+          "says": "Wilmar’s undated molasses page says molasses is fermented in the Sarina Distillery to produce ethanol, and its June 2025 fact sheet describes an ethanol distilling process there.",
+          "about": "unit",
+          "footing": "Operator’s page",
+          "quote": "About 235,000 tonnes of this is fermented in our Sarina Distillery to produce ethanol and agricultural products.",
+          "source": "wilmar-molasses",
+          "locator": "Second paragraph under the heading Molasses; the fact sheet’s fourth paragraph names distilling",
+          "date": null,
+          "review": "read in the document"
+        },
+        {
+          "key": "production",
+          "label": "Ethanol made",
+          "says": "A Wilmar fact sheet published in June 2025 gives 55 megalitres of bioethanol a year at Sarina, as an annual average for 2020 to 2024.",
+          "about": "unit",
+          "footing": "Operator’s fact sheet",
+          "quote": "We manufacture 55 MEGALITRES of bioethanol and 269 megalitres of dunder for use as liquid fertiliser and stockfeed* […] *Figures are annual average 2020-2024",
+          "source": "wilmar-factsheet-2025",
+          "locator": "PDF page 1, Sarina fast facts and footnote",
+          "date": "2025-06",
+          "review": "read in the document",
+          "quantity": {
+            "kind": "production",
+            "measures": "Bioethanol made in a year, average for 2020 to 2024",
+            "value": 55,
+            "unit": "megalitres a year",
+            "asWritten": "55 MEGALITRES",
+            "converted": {
+              "value": 55000,
+              "unit": "m³ a year",
+              "factor": 1000
+            }
+          }
+        },
+        {
+          "key": "capacity",
+          "label": "Capacity",
+          "says": "A Queensland Government page updated on 27 August 2026 lists Wilmar BioEthanol at Sarina with capacity to produce 60 million litres of ethanol each year. The page gives no date for the figure itself.",
+          "about": "unit",
+          "footing": "Government page",
+          "quote": "Australia’s largest producer of sugar-based ethanol with capacity to produce 60 million litres of ethanol each year.",
+          "source": "qld-sustainability-criteria",
+          "locator": "Section Certified biofuels producers, entry Wilmar BioEthanol (Wilmar Sugar Australia), Sarina",
+          "date": "2026-08-27",
+          "review": "read in the document",
+          "quantity": {
+            "kind": "capacity",
+            "measures": "Ethanol the distillery is said to be able to make",
+            "value": 60,
+            "unit": "million litres a year",
+            "asWritten": "60 million litres of ethanol each year",
+            "converted": {
+              "value": 60000,
+              "unit": "m³ a year",
+              "factor": 1000
+            }
+          }
+        },
+        {
+          "key": "product",
+          "label": "Where it goes",
+          "says": "Wilmar’s undated distillery page says a majority of what the distillery makes is sold to the renewable energy market, ‘with up to two thirds of it used in vehicle fuel’, and the remainder goes to Wilmar’s Yarraville processing and packing plant.",
+          "about": "unit",
+          "footing": "Operator’s page",
+          "quote": "A majority of what is made is sold to the renewable energy market with up to two thirds of it used in vehicle fuel. The remainder is transported to Wilmar’s Yarraville processing and packing plant.",
+          "source": "wilmar-distillery",
+          "locator": "Second paragraph under the heading Distillery",
+          "date": null,
+          "review": "read in the document"
+        },
+        {
+          "key": "by-products",
+          "label": "Dunder",
+          "says": "The June 2025 fact sheet says dunder is a co-product of the distilling and is piped to Wilmar’s Oonooie facility, where it is a base for liquid fertiliser and stockfeed.",
+          "about": "site",
+          "footing": "Operator’s fact sheet",
+          "quote": "The distillery also produces dunder as a co-product of the ethanol distilling process. The dunder is piped to our Oonooie facility, where it is used as a base for renewable liquid fertiliser and stockfeed products.",
+          "source": "wilmar-factsheet-2025",
+          "locator": "PDF page 1, fourth paragraph",
+          "date": "2025-06",
+          "review": "read in the document"
+        }
+      ],
+      "sources": [
+        {
+          "id": "wilmar-distillery",
+          "title": "Distillery",
+          "publisher": "Wilmar Sugar Australia",
+          "url": "https://www.wilmarsugar-anz.com/what-we-do/distillery",
+          "date": null,
+          "kind": "operator",
+          "readOn": "2026-12-26"
+        },
+        {
+          "id": "wilmar-molasses",
+          "title": "Molasses",
+          "publisher": "Wilmar Sugar Australia",
+          "url": "https://www.wilmarsugar-anz.com/what-we-do/molasses",
+          "date": null,
+          "kind": "operator",
+          "readOn": "2026-12-26"
+        },
+        {
+          "id": "wilmar-factsheet-2025",
+          "title": "Sarina Region: At a glance",
+          "publisher": "Wilmar Sugar and Renewables",
+          "url": "https://www.wilmarsugar-anz.com/media-centre/fact-sheets/1592-wilmar-a4-at-a-glance-sarina-2024-web-compressed/file",
+          "date": "2025-06",
+          "kind": "operator",
+          "readOn": "2026-12-26"
+        },
+        {
+          "id": "qld-sustainability-criteria",
+          "title": "Sustainability criteria for biofuels",
+          "publisher": "Business Queensland, Queensland Government",
+          "url": "https://www.business.qld.gov.au/industries/manufacturing-retail/retail-wholesale/selling-fuel-qld/qld-biofuels-mandates/sustainability-criteria",
+          "date": "2026-08-27",
+          "kind": "government",
+          "readOn": "2026-12-26",
+          "note": "The date is the day the page was last updated."
+        },
+        {
+          "id": "rsb-2020",
+          "title": "RSB assessment summary report, Wilmar Bioethanol",
+          "publisher": "Roundtable on Sustainable Biomaterials",
+          "url": "https://rsb.org/wp-content/uploads/2020/11/RSB_RPT_FullEvalReport_WilmarBioethanol_102320_SummaryReport.pdf#page=6",
+          "date": "2020",
+          "kind": "certifier",
+          "readOn": null,
+          "note": "The site refuses the request. The year is from the supplied lead."
+        }
+      ]
+    }
+  ]
+}

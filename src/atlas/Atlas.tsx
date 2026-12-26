@@ -1,8 +1,434 @@
-// The first screen: the map, the places on it, and what each one's documents say.
+// The first screen: the map, the places on it, and what each one's documents say. It paints from what ships with the
+// application, so it waits for no service, no name and no project. A study kept from a place, the projects and a new study
+// come from the service, and each says so where it stands when the service is out of reach.
+import { ArrowLeft, FolderOpen, List, Minus, Plus, X } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { cx } from '@/components/ui';
+import { lastProject } from '@/lib/durable';
+import { useStore } from '@/store';
+import { AtlasMap } from './AtlasMap';
+import type { AtlasMapHandle, MapCam, Room } from './contract';
+import './pages/atlas.css';
+import { CasePage, NoSite } from './pages/CasePage';
+import { ComparePage } from './pages/ComparePage';
+import { Find } from './pages/Find';
+import { ChooseSecond, OwnPanel, SitePanel } from './pages/Inspector';
 import type { AtlasProps } from './pages/props';
+import { SiteList } from './pages/SiteList';
+import { at, go } from './pages/words';
+import { EDITION, FAMILIES, SITES, find, pointOf, siteOf, type ReferenceSite } from './sites';
+import { StartStudy } from './StartStudy';
 
 export type { AtlasProps, AtlasRoute, LinkedStudy, OwnPlace } from './pages/props';
 
-export function Atlas({ route }: AtlasProps) {
-  return <div data-testid="atlas">{route.view}</div>;
+/** The hint is said once in a browser. */
+const HINT = 'of-map-hint';
+const hinted = () => {
+  try {
+    return localStorage.getItem(HINT) === 'seen';
+  } catch {
+    return false;
+  }
+};
+/** Where the map stood last on this page, so a case page or a comparison gives back the map it was opened from. */
+let left: { cam: MapCam; on: string | null } | null = null;
+/** The view a person chose a place from. Closing the place gives it back while the map still stands where the choice put it. */
+let before: MapCam | null = null;
+
+const EDGE = 12;
+const same = (a: MapCam, b: MapCam) => Math.abs(Math.log(a.k / b.k)) < 0.02 && Math.hypot(a.x - b.x, a.y - b.y) * b.k < 8;
+
+function useMedia(query: string): boolean {
+  const [on, setOn] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const say = () => setOn(m.matches);
+    say();
+    m.addEventListener('change', say);
+    return () => m.removeEventListener('change', say);
+  }, [query]);
+  return on;
+}
+
+/** Where a point stands on the glass, from the centre the map gives. */
+function onGlass(p: { latitude: number; longitude: number }, cam: MapCam, box: DOMRect, room: Room): boolean {
+  const s = Math.sin((p.latitude * Math.PI) / 180);
+  const y = 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
+  let dx = (p.longitude + 180) / 360 - cam.x;
+  dx -= Math.round(dx);
+  const [px, py] = [box.width / 2 + dx * cam.k, box.height / 2 + (y - cam.y) * cam.k];
+  return px > room.left && px < box.width - room.right && py > room.top && py < box.height - room.bottom;
+}
+
+export function Atlas({ route, project = null, resume, studies = [] }: AtlasProps) {
+  const projects = useStore((s) => s.projects);
+  const projectsProblem = useStore((s) => s.projectsProblem);
+  const last = useMemo(() => {
+    if (resume !== undefined) return resume;
+    const id = lastProject();
+    const held = projects?.find((p) => p.id === id);
+    return held ? { id: held.id, name: held.name } : null;
+  }, [resume, projects]);
+
+  const [query, setQuery] = useState('');
+  const [family, setFamily] = useState<ReferenceSite['family'] | null>(null);
+  const [starting, setStarting] = useState<string | null>(null);
+  const [offlineSeen, setOfflineSeen] = useState(false);
+  /** What a place found does on the map as it stands: choosing it, or taking it as the second of two. */
+  const picker = useRef<((id: string) => void) | null>(null);
+
+  const mapped = route.view === 'map' || route.view === 'site' || (route.view === 'compare' && !(siteOf(route.a) && siteOf(route.b) && route.a !== route.b));
+  const onStart = useCallback((id: string) => setStarting(id), []);
+  const started = siteOf(starting);
+  const page = mapped ? null : route.view === 'case' ? siteOf(route.a) : null;
+  const lost = (route.view === 'case' || route.view === 'site' || route.view === 'compare') && route.a !== undefined && !siteOf(route.a) ? route.a : route.view === 'compare' && route.b && !siteOf(route.b) ? route.b : null;
+
+  // The next thing to do is lime, one at a time: on the map with nothing chosen, going on with one's own work.
+  const goOn = route.view === 'map' && !project;
+  return (
+    <div className="at-root h-full flex flex-col" data-testid="atlas" data-view={route.view}>
+      <header className="of-frame-bar at-bar">
+        <a href={at.map} className="at-brand" aria-label="openFerment: the map" data-testid="atlas-home">
+          <svg width={26} height={26} viewBox="0 0 26 26" aria-hidden>
+            <path d="M9 3h8M10.5 3v6.2L5 19.4A2.6 2.6 0 0 0 7.3 23h11.4a2.6 2.6 0 0 0 2.3-3.6L15.5 9.2V3" fill="none" stroke="rgb(var(--lime))" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M8 17.5h10" stroke="rgb(var(--lime))" strokeWidth={1.9} strokeLinecap="round" />
+          </svg>
+          <span className="text-[16px] font-semibold tracking-[-0.01em]">openFerment</span>
+        </a>
+        <Find
+          query={query}
+          onQuery={setQuery}
+          chosen={route.view === 'site' ? (route.a ?? null) : null}
+          onPick={(id) => {
+            setQuery('');
+            setFamily(null);
+            if (mapped && picker.current) picker.current(id);
+            else go(at.site(id));
+          }}
+        />
+        <div className="at-bar-end">
+          {project && (
+            <button type="button" className={cx('of-frame-btn at-act', route.view === 'map' && 'of-lime')} onClick={project.back} data-testid="back-to-project">
+              <ArrowLeft size={15} aria-hidden /> <span className="truncate">{project.backLabel}</span>
+            </button>
+          )}
+          {!project && last && (
+            <a className={cx('of-frame-btn at-act at-resume', goOn && 'of-lime')} href={at.project(last.id)} title={`Resume ${last.name}`} data-testid="resume">
+              <span className="truncate">Resume {last.name}</span>
+            </a>
+          )}
+          <a className="of-frame-btn at-act" href={at.projects} data-testid="my-projects">
+            <FolderOpen size={15} aria-hidden /> My projects
+          </a>
+        </div>
+      </header>
+      {lost ? (
+        <NoSite id={lost} />
+      ) : mapped ? (
+        <Stage {...{ route, project, studies, query, setQuery, family, setFamily, onStart, picker }} busy={starting !== null} offline={!!projectsProblem && !offlineSeen} onOfflineSeen={() => setOfflineSeen(true)} />
+      ) : page ? (
+        <CasePage site={page} studies={studies.filter((s) => s.site === page.id)} onStart={() => onStart(page.id)} busy={starting !== null} />
+      ) : (
+        <ComparePage a={siteOf(route.a)!} b={siteOf(route.b)!} onChange={(kept) => go(at.compare(kept.id))} />
+      )}
+      {started && (
+        <Asked>
+          <StartStudy place={{ site: { id: started.id, edition: EDITION }, name: started.name, at: { latitude: started.position.latitude, longitude: started.position.longitude } }} onClose={() => setStarting(null)} />
+        </Asked>
+      )}
+    </div>
+  );
+}
+
+/** Whatever is opened over the page gives the keyboard back to where it was called from. */
+function Asked({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    const from = document.activeElement as HTMLElement | null;
+    return () => {
+      requestAnimationFrame(() => from?.isConnected && from.focus({ preventScroll: true }));
+    };
+  }, []);
+  return <>{children}</>;
+}
+
+interface StageProps extends Required<Pick<AtlasProps, 'route' | 'studies'>> {
+  project: NonNullable<AtlasProps['project']> | null;
+  query: string;
+  setQuery: (q: string) => void;
+  family: ReferenceSite['family'] | null;
+  setFamily: (f: ReferenceSite['family'] | null) => void;
+  onStart: (id: string) => void;
+  picker: React.MutableRefObject<((id: string) => void) | null>;
+  busy: boolean;
+  offline: boolean;
+  onOfflineSeen: () => void;
+}
+
+function Stage({ route, project, studies, query, setQuery, family, setFamily, onStart, picker, busy, offline, onOfflineSeen }: StageProps) {
+  const map = useRef<AtlasMapHandle>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
+  const beside = useRef<HTMLElement>(null);
+  const list = useRef<HTMLElement>(null);
+  const listButton = useRef<HTMLButtonElement>(null);
+  const narrow = useMedia('(max-width: 760px)');
+  const tight = useMedia('(max-width: 1100px)');
+  const touch = useMedia('(pointer: coarse)');
+
+  // In a project the address stays the project's, so the way back stays in the bar; a place chosen there is this page's.
+  const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => setPicked(null), [project?.id]);
+  const comparing = route.view === 'compare' ? siteOf(route.a) : null;
+  const chosen = comparing ? comparing.id : project ? picked : route.view === 'site' ? (route.a ?? null) : null;
+  const site = siteOf(chosen);
+  const own = project?.points.find((p) => p.id === chosen) ?? null;
+
+  const [open, setOpen] = useState<string | null>(null);
+  const [listed, setListed] = useState(false);
+  const [looking, setLooking] = useState<string | null>(null);
+  const [hint, setHint] = useState(() => !hinted());
+  const [cam, setCam] = useState<MapCam | null>(left?.cam ?? null);
+  const [room, setRoom] = useState<Room>({ top: 64, right: EDGE, bottom: 64, left: EDGE });
+
+  const shown = useMemo(() => find(query).map((f) => f.site).filter((s) => !family || s.family === family), [query, family]);
+  const kept = useMemo(() => new Set(shown.map((s) => s.id)), [shown]);
+  const filtered = !!family || query.trim() !== '';
+  const points = useMemo(() => [...SITES.map((s) => pointOf(s, !kept.has(s.id) && s.id !== chosen)), ...(project?.points ?? [])], [kept, chosen, project]);
+
+  const seen = useCallback(() => {
+    setHint(false);
+    try {
+      localStorage.setItem(HINT, 'seen');
+    } catch {
+      /* the hint is then said again next time */
+    }
+  }, []);
+
+  // What floats over the map is measured, so the free part of it is known wherever a panel stands.
+  useLayoutEffect(() => {
+    const measure = () => {
+      const s = stage.current?.getBoundingClientRect();
+      if (!s) return;
+      const of = (r: React.RefObject<HTMLElement>) => r.current?.getBoundingClientRect() ?? null;
+      const [t, f, b, l] = [of(top), of(foot), of(beside), of(list)];
+      const next: Room = {
+        top: Math.round(t && t.height ? t.bottom - s.top + EDGE : EDGE),
+        bottom: Math.round(narrow && (b ?? l) ? s.bottom - Math.min(b?.top ?? s.bottom, l?.top ?? s.bottom) + (f?.height ?? 0) + EDGE * 2 : f ? s.bottom - f.top + EDGE : EDGE),
+        right: Math.round(!narrow && b ? s.right - b.left + EDGE : EDGE),
+        left: Math.round(!narrow && l ? l.right - s.left + EDGE : EDGE),
+      };
+      setRoom((r) => ((Object.keys(next) as (keyof Room)[]).every((k) => Math.abs(r[k] - next[k]) < 2) ? r : next));
+    };
+    measure();
+    const eyes = new ResizeObserver(measure);
+    for (const r of [stage, top, foot, beside, list]) if (r.current) eyes.observe(r.current);
+    return () => eyes.disconnect();
+  }, [chosen, listed, narrow, comparing]);
+
+  // Choosing a place frames it. What a person chose it from is given back as it closes, while the map still stands where
+  // the choice put it; a map somebody has moved since stays where they left it.
+  const was = useRef<string | null>(left?.on ?? null);
+  const framed = useRef<MapCam | 'coming' | null>(null);
+  const stay = useRef(false);
+  const choosing = !!comparing;
+  useEffect(() => {
+    const key = choosing ? 'all' : chosen;
+    if (key === was.current) return;
+    const from = was.current;
+    was.current = key;
+    setOpen(null);
+    if (choosing) {
+      map.current?.showAll();
+      framed.current = null;
+    } else if (chosen) {
+      if (from === null) before = map.current?.camera() ?? null;
+      framed.current = 'coming';
+      map.current?.frame(chosen);
+    } else {
+      const stands = framed.current === 'coming' || (framed.current && map.current && same(map.current.camera(), framed.current));
+      if (before && stands && !stay.current) map.current?.go(before);
+      before = null;
+      framed.current = null;
+    }
+    stay.current = false;
+  }, [chosen, choosing]);
+
+  // A place reached by the keyboard puts the keyboard on what it says.
+  const keyed = useRef(false);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => (keyed.current = e.key === 'Enter' || e.key === ' ');
+    const p = () => (keyed.current = false);
+    window.addEventListener('keydown', k, true);
+    window.addEventListener('pointerdown', p, true);
+    return () => {
+      window.removeEventListener('keydown', k, true);
+      window.removeEventListener('pointerdown', p, true);
+    };
+  }, []);
+  useEffect(() => {
+    if (chosen && keyed.current) beside.current?.querySelector<HTMLElement>('[data-heading]')?.focus({ preventScroll: true });
+  }, [chosen, choosing]);
+
+  const pick = (id: string) => {
+    if (comparing) {
+      if (id !== comparing.id) go(at.compare(comparing.id, id));
+      return;
+    }
+    seen();
+    if (tight) setListed(false);
+    if (id === chosen) map.current?.frame(id);
+    else if (project) setPicked(id);
+    else go(siteOf(id) ? at.site(id) : at.map);
+  };
+  useEffect(() => {
+    picker.current = pick;
+    return () => {
+      picker.current = null;
+    };
+  });
+  const letGo = () => {
+    if (beside.current?.contains(document.activeElement)) map.current?.focus();
+    setOpen(null);
+    if (comparing) go(at.site(comparing.id));
+    else if (project) setPicked(null);
+    else go(at.map);
+  };
+  const closeList = () => {
+    setListed(false);
+    listButton.current?.focus({ preventScroll: true });
+  };
+  const everything = () => {
+    setQuery('');
+    setFamily(null);
+  };
+
+  useEffect(() => {
+    if (busy) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (open) setOpen(null);
+      else if (listed) closeList();
+      else if (chosen) letGo();
+      else if (filtered) everything();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
+
+  const target = points.find((p) => p.id === chosen);
+  const box = stage.current?.getBoundingClientRect();
+  const gone = !!(target && cam && box && !comparing && !onGlass(target, cam, box, room));
+  const nothing = (
+    <div role="status" data-testid="nothing-left">
+      <p>
+        No plant here matches{query.trim() && <b className="font-semibold break-words"> {query.trim()}</b>}
+        {family && ` in ${FAMILIES.find((f) => f.id === family)!.label.toLowerCase()} ethanol`}.
+      </p>
+      <button type="button" className="btn at-act mt-2.5" onClick={everything}>
+        Show all {SITES.length} plants
+      </button>
+    </div>
+  );
+
+  return (
+    <div ref={stage} className="at-stage relative flex-1 min-h-0 overflow-hidden" data-sheet={narrow && (chosen || listed) ? '' : undefined}>
+      <AtlasMap
+        points={points}
+        regions={project?.regions}
+        selected={chosen}
+        other={looking}
+        room={room}
+        opens={left?.cam ?? null}
+        handle={map}
+        next={project?.enter ? { id: project.enter.id, label: project.enter.label } : null}
+        onEnter={() => project?.enter?.go()}
+        onMoved={seen}
+        onSelect={(id) => {
+          if (id) return pick(id);
+          if (comparing || !chosen) return;
+          stay.current = true;
+          letGo();
+        }}
+        onRest={(c) => {
+          setCam(c);
+          left = { cam: c, on: was.current };
+          if (framed.current === 'coming') framed.current = c;
+        }}
+      />
+
+      <div ref={top} className="at-top" role="group" aria-label="Which plants to show">
+        <button ref={listButton} type="button" className="of-float of-tool at-listed" aria-expanded={listed} onClick={() => setListed(!listed)} data-testid="open-list">
+          <List size={16} aria-hidden /> List
+        </button>
+        <div className="of-float at-filters">
+          {FAMILIES.map((f) => (
+            <button key={f.id} type="button" className="of-tool" aria-pressed={family === f.id} title={f.says} onClick={() => setFamily(family === f.id ? null : f.id)} data-testid="family-filter" data-family={f.id}>
+              {f.label}
+            </button>
+          ))}
+          {filtered && (
+            <span className="flex items-center gap-1 pl-1.5 text-[13px]" data-testid="filter-count">
+              <span role="status">
+                {shown.length} of {SITES.length}
+              </span>
+              <button type="button" className="of-tool" onClick={everything} data-testid="filter-off">
+                Show all {SITES.length}
+              </button>
+            </span>
+          )}
+        </div>
+      </div>
+
+      {filtered && shown.length === 0 && !listed && <div className="at-nothing of-float">{nothing}</div>}
+
+      {listed && <SiteList box={list} sites={shown} all={SITES.length} chosen={chosen} onPick={pick} onClose={closeList} empty={nothing} />}
+
+      <div ref={foot} className="at-foot">
+        <div className="of-float flex" role="group" aria-label="Move the map">
+          <button type="button" className="of-tool" onClick={() => map.current?.zoom(-1)} aria-label="Zoom out" data-testid="zoom-out">
+            <Minus size={17} aria-hidden />
+          </button>
+          <button type="button" className="of-tool" onClick={() => map.current?.zoom(1)} aria-label="Zoom in" data-testid="zoom-in">
+            <Plus size={17} aria-hidden />
+          </button>
+          <button type="button" className="of-tool" onClick={() => map.current?.showAll()} data-testid="show-all">
+            Show all
+          </button>
+        </div>
+        {gone && (
+          <button type="button" className="of-float of-tool at-return" onClick={() => map.current?.frame(chosen!)} data-testid="back-to-selected">
+            <ArrowLeft size={15} className="shrink-0" aria-hidden /> <span className="truncate">Back to {target!.name}</span>
+          </button>
+        )}
+      </div>
+
+      {offline ? (
+        <div className="at-hint at-offline of-float" role="status" data-testid="offline-note">
+          <span>The openFerment service is out of reach. The map, the plants and what is quoted from their sources work without it. Your projects need it.</span>
+          <button type="button" className="of-tool" onClick={onOfflineSeen} aria-label="Close this note">
+            <X size={16} aria-hidden />
+          </button>
+        </div>
+      ) : (
+        hint &&
+        !chosen &&
+        !listed && (
+          <p className="at-hint of-float" data-testid="map-hint">
+            {touch ? 'Pinch to zoom' : 'Scroll or pinch to zoom'} · Select a plant
+          </p>
+        )
+      )}
+
+      {comparing ? (
+        <ChooseSecond box={beside} first={comparing} second={looking} onPick={pick} onLook={setLooking} onClose={letGo} />
+      ) : site ? (
+        <SitePanel key={site.id} box={beside} site={site} studies={studies.filter((s) => s.site === site.id)} open={open} onOpen={setOpen} onClose={letGo} onStart={() => onStart(site.id)} />
+      ) : own && project ? (
+        <OwnPanel box={beside} point={own} project={project} onClose={letGo} />
+      ) : null}
+    </div>
+  );
 }

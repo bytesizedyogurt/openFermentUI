@@ -1,0 +1,59 @@
+// Every place on the map as a list, for a person who would sooner read it: the same places, the same one chosen.
+import { X } from 'lucide-react';
+import type { Ref } from 'react';
+import { cx } from '@/components/ui';
+import { familyWord, howExact, type ReferenceSite } from '../sites';
+
+/** One place in a list: its name, where it is, what it takes, how, and how exact its point is. */
+export function SiteRow({ site, on, onPick, onLook }: { site: ReferenceSite; on?: boolean; onPick: () => void; onLook?: (looking: boolean) => void }) {
+  return (
+    <li>
+      <button
+        type="button"
+        className="at-site"
+        aria-current={on ? 'true' : undefined}
+        onClick={onPick}
+        onPointerEnter={() => onLook?.(true)}
+        onPointerLeave={() => onLook?.(false)}
+        onFocus={() => onLook?.(true)}
+        onBlur={() => onLook?.(false)}
+        data-testid="site-row"
+        data-site={site.id}
+      >
+        <span className={cx('block text-[14px] leading-[19px] font-semibold', on && 'text-violet')}>{site.name}</span>
+        <span className="block">{site.place}</span>
+        <span className="block">
+          {site.feedstockShort} · {familyWord(site.family)}
+        </span>
+        <span className="block text-ink-soft">{howExact(site)}</span>
+      </button>
+    </li>
+  );
+}
+
+export function SiteList({ sites, all, chosen, onPick, onClose, empty, box }: { sites: ReferenceSite[]; all: number; chosen: string | null; onPick: (id: string) => void; onClose: () => void; empty: React.ReactNode; box?: Ref<HTMLElement> }) {
+  return (
+    <section ref={box} className="at-list at-panel of-float" aria-label="All plants as a list" data-testid="site-list">
+      <header className="flex items-center gap-2 pl-4 pr-1.5 py-1.5 border-b border-line">
+        <h2 className="flex-1 text-[14px] font-semibold">
+          Reference sites{' '}
+          <span className="font-normal text-ink-soft" aria-live="polite">
+            {sites.length === all ? all : `${sites.length} of ${all}`}
+          </span>
+        </h2>
+        <button type="button" className="of-tool" onClick={onClose} aria-label="Close the list">
+          <X size={17} aria-hidden />
+        </button>
+      </header>
+      {sites.length ? (
+        <ul className="overflow-y-auto min-h-0 divide-y divide-line">
+          {sites.map((s) => (
+            <SiteRow key={s.id} site={s} on={s.id === chosen} onPick={() => onPick(s.id)} />
+          ))}
+        </ul>
+      ) : (
+        <div className="p-4 text-[13px]">{empty}</div>
+      )}
+    </section>
+  );
+}
