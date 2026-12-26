@@ -51,6 +51,8 @@ export function unpack(text: string, step: number): Float64Array {
 interface Shape {
   /** x and y on a world one wide. */
   xy: Float64Array;
+  /** How far the drawing would be off without each corner, in the same measure: what a scale leaves out. */
+  off: Float32Array | null;
   x0: number;
   y0: number;
   x1: number;
@@ -58,17 +60,58 @@ interface Shape {
 }
 function shape(text: string, step: number): Shape {
   const xy = unpack(text, step);
-  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
   for (let i = 0; i < xy.length; i += 2) {
     const p = toMap(xy[i], xy[i + 1]);
     xy[i] = p.x;
     xy[i + 1] = p.y;
-    if (p.x < x0) x0 = p.x;
-    if (p.x > x1) x1 = p.x;
-    if (p.y < y0) y0 = p.y;
-    if (p.y > y1) y1 = p.y;
   }
-  return { xy, x0, y0, x1, y1 };
+  return bounded(xy);
+}
+function bounded(xy: Float64Array): Shape {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < xy.length; i += 2) {
+    x0 = Math.min(x0, xy[i]);
+    x1 = Math.max(x1, xy[i]);
+    y0 = Math.min(y0, xy[i + 1]);
+    y1 = Math.max(y1, xy[i + 1]);
+  }
+  return { xy, off: null, x0, y0, x1, y1 };
+}
+/** Douglas and Peucker's rule, kept as a number for every corner: the most a line strays where the corner is left out, and
+ *  never more than the corner it hangs from. */
+function weigh(xy: Float64Array): Float32Array {
+  const last = xy.length / 2 - 1;
+  const off = new Float32Array(last + 1);
+  off[0] = off[last] = Infinity;
+  const todo = [0, last, Infinity];
+  while (todo.length) {
+    const top = todo.pop()!;
+    const b = todo.pop()!;
+    const a = todo.pop()!;
+    const [x0, y0] = [xy[2 * a], xy[2 * a + 1]];
+    const [dx, dy] = [xy[2 * b] - x0, xy[2 * b + 1] - y0];
+    const n = dx * dx + dy * dy;
+    let [far, at] = [-1, -1];
+    for (let i = a + 1; i < b; i++) {
+      const x = xy[2 * i] - x0;
+      const y = xy[2 * i + 1] - y0;
+      let t = n ? (x * dx + y * dy) / n : 0;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const ex = x - t * dx;
+      const ey = y - t * dy;
+      const d = ex * ex + ey * ey;
+      if (d > far) {
+        far = d;
+        at = i;
+      }
+    }
+    if (at < 0) continue;
+    const mine = Math.min(top, Math.sqrt(far));
+    off[at] = mine;
+    if (at - a > 1) todo.push(a, at, mine);
+    if (b - at > 1) todo.push(at, b, mine);
+  }
+  return off;
 }
 
 type Ink = 'land' | 'coast' | 'lake' | 'river' | 'border' | 'unsettled' | 'state' | 'urban' | 'main' | 'road' | 'rail';
@@ -86,6 +129,10 @@ interface Layer {
   /** A box whose sides are where the file was cut, which no coast follows. */
   cut?: { x0: number; y0: number; x1: number; y1: number };
   made?: Made;
+  /** The next one, as far as it has come. */
+  making?: Making;
+  /** The whole world, coarsely: what stands in for a stretch whose own path is still being made. */
+  coarse?: Made;
 }
 /** A path in pixels of scale `k`, measured from (x, y), good for the ground inside the box. */
 interface Made {
@@ -99,6 +146,8 @@ interface Made {
   x1: number;
   y1: number;
 }
+/** A path on its way: the shapes it has, and what is left of a ring too long for one frame. */
+type Making = Made & { next: number; rest: Float64Array | null; at: number };
 export interface Sheet {
   kind: 'world' | 'region' | 'county';
   box: { x0: number; y0: number; x1: number; y1: number };
@@ -113,7 +162,8 @@ export interface Word {
   at: Pt;
   from: number;
   to: number;
-  of: Sheet;
+  /** The file it came from; null for a name a person gave. */
+  of: Sheet | null;
   /** A road's name lies along it, as an angle in degrees. */
   turn?: number;
 }
@@ -137,7 +187,13 @@ export function read(kind: Sheet['kind'], g: Ground): { sheet: Sheet; words: Wor
     if (l[1]) names.push({ name: l[1], line: s, water });
     return s;
   };
-  const put = (ink: Ink, shapes: Shape[], from: number, whole: number, wide: Layer['wide'] = () => 0, fill = false) => shapes.length && sheet.layers.push({ ink, of: sheet, fill, shapes, from, whole, wide });
+  /** A long line as several, so each can be left out where it is off the glass. */
+  const parted = (list: Shape[]) => list.flatMap((l) => {
+    const n = l.xy.length / 2;
+    if (n <= 400) return [l];
+    return Array.from({ length: Math.ceil((n - 1) / 300) }, (_, i) => bounded(l.xy.subarray(i * 600, Math.min(n, i * 300 + 301) * 2)));
+  });
+  const put = (ink: Ink, shapes: Shape[], from: number, whole: number, wide: Layer['wide'] = () => 0, fill = false) => shapes.length && sheet.layers.push({ ink, of: sheet, fill, shapes: fill ? shapes : parted(shapes), from, whole, wide });
   const rings = (list: string[][]) => list.flat().map((r) => shape(r, g.step));
   const own = kind === 'world' ? 0 : TAKES[kind];
   const late = (z: number) => (kind === 'world' ? z : Math.max(own, z));
@@ -182,26 +238,24 @@ export function read(kind: Sheet['kind'], g: Ground): { sheet: Sheet; words: Wor
 // ── paths ────────────────────────────────────────────────────────────
 /** How much more ground a path covers than the glass, each way from its middle. */
 const COVERS = 1.7;
-/** Two corners closer than this, in pixels, are one. */
-const FINE = 0.6;
+/** A corner whose absence moves its line by less than this, in pixels, is left out. */
+const FINE = 0.45;
 let ax = new Float64Array(1 << 14);
 let bx = new Float64Array(1 << 14);
 const room = (n: number) => {
-  if (ax.length < n) [ax, bx] = [new Float64Array(n * 2), new Float64Array(n * 2)];
+  if (ax.length < n) ax = new Float64Array(n * 2);
 };
 
 /** The points of a shape in pixels round (ox, oy), without what is too fine to see. Returns how many numbers it wrote to `ax`. */
 function inPixels(s: Shape, shift: number, ox: number, oy: number, k: number): number {
   room(s.xy.length + 2);
   let n = 0;
-  let [px, py] = [Infinity, Infinity];
-  const end = s.xy.length - 2;
-  for (let i = 0; i <= end; i += 2) {
-    const x = (s.xy[i] + shift - ox) * k;
-    const y = (s.xy[i + 1] - oy) * k;
-    if (i && i < end && Math.abs(x - px) + Math.abs(y - py) < FINE) continue;
-    ax[n++] = px = x;
-    ax[n++] = py = y;
+  const least = FINE / k;
+  const off = (s.off ??= weigh(s.xy));
+  for (let i = 0; i < off.length; i++) {
+    if (off[i] < least) continue;
+    ax[n++] = (s.xy[2 * i] + shift - ox) * k;
+    ax[n++] = (s.xy[2 * i + 1] - oy) * k;
   }
   return n;
 }
@@ -212,7 +266,7 @@ function cutRing(n: number, w: number, h: number): number {
     const sign = side & 1 ? -1 : 1;
     const edge = axis ? h : w;
     let m = 0;
-    room(n * 2 + 8);
+    if (bx.length < n * 2 + 8) bx = new Float64Array(n * 4);
     let [qx, qy] = [ax[n - 2], ax[n - 1]];
     let was = sign * (axis ? qy : qx) <= edge;
     for (let i = 0; i < n; i += 2) {
@@ -236,24 +290,48 @@ function cutRing(n: number, w: number, h: number): number {
   return n;
 }
 
-function make(layer: Layer, cam: MapCam, glass: Size): Made {
-  const [hw, hh] = [(glass.w / 2 / cam.k) * COVERS, (glass.h / 2 / cam.k) * COVERS];
-  const [x0, y0, x1, y1] = [cam.x - hw, cam.y - hh, cam.x + hw, cam.y + hh];
-  const path = new Path2D();
-  let empty = true;
-  const [w, h] = [hw * cam.k, hh * cam.k];
-  for (const s of layer.shapes) {
+const begin = (cam: MapCam, hw: number, hh: number): Making => ({ path: new Path2D(), empty: true, k: cam.k, x: cam.x, y: cam.y, x0: cam.x - hw, y0: cam.y - hh, x1: cam.x + hw, y1: cam.y + hh, next: 0, rest: null, at: 0 });
+/** How many numbers of a ring go into a path between two looks at the clock. */
+const PIECE = 1600;
+/** Goes on with a path until it is whole or `until` has come. True when it is whole. */
+function make(layer: Layer, m: Making, until: number): boolean {
+  const { path, x0, y0, x1, y1, k } = m;
+  const cam = m;
+  const [w, h] = [((x1 - x0) / 2) * k, ((y1 - y0) / 2) * k];
+  let some = 0;
+  while (m.next < layer.shapes.length || m.rest) {
+    if (some > PIECE) {
+      if (performance.now() > until) return false;
+      some = 0;
+    }
+    if (m.rest) {
+      const end = Math.min(m.rest.length, m.at + PIECE);
+      for (; m.at < end; m.at += 2) path.lineTo(m.rest[m.at], m.rest[m.at + 1]);
+      some += PIECE + 1;
+      if (m.at === m.rest.length) {
+        path.closePath();
+        m.rest = null;
+      }
+      continue;
+    }
+    const s = layer.shapes[m.next++];
+    some += 8;
     if (s.y1 < y0 || s.y0 > y1) continue;
     for (let shift = Math.ceil(x0 - s.x1); shift <= x1 - s.x0; shift++) {
-      if ((s.x1 - s.x0) * cam.k < 0.8 && (s.y1 - s.y0) * cam.k < 0.8) continue;
-      let n = inPixels(s, shift, cam.x, cam.y, cam.k);
+      if ((s.x1 - s.x0) * k < 1 && (s.y1 - s.y0) * k < 1) continue;
+      let n = inPixels(s, shift, cam.x, cam.y, k);
+      some += n;
       if (layer.fill) {
         if (s.x0 + shift < x0 || s.x1 + shift > x1 || s.y0 < y0 || s.y1 > y1) n = cutRing(n, w, h);
         if (n < 6) continue;
         path.moveTo(ax[0], ax[1]);
+        if (n > PIECE && shift + 1 > x1 - s.x0) {
+          [m.rest, m.at, m.empty] = [ax.slice(2, n), 0, false];
+          break;
+        }
         for (let i = 2; i < n; i += 2) path.lineTo(ax[i], ax[i + 1]);
         path.closePath();
-        empty = false;
+        m.empty = false;
         continue;
       }
       // A line: only its runs near the glass, and never along the side its file was cut at.
@@ -272,11 +350,11 @@ function make(layer: Layer, cam: MapCam, glass: Size): Made {
         if (!down) path.moveTo(px, py);
         path.lineTo(x, y);
         down = true;
-        empty = false;
+        m.empty = false;
       }
     }
   }
-  return { path, empty, k: cam.k, x: cam.x, y: cam.y, x0, y0, x1, y1 };
+  return true;
 }
 
 // ── a frame ──────────────────────────────────────────────────────────
@@ -286,8 +364,23 @@ export const INKS: (keyof Inks)[] = ['sea', 'land', 'coast', 'lake', 'river', 'b
 /** The world a camera shows, in the copy a path was made for. */
 const same = (m: Made, cam: MapCam) => Math.round(m.x - cam.x);
 
-/** Draws every sheet at a camera. Returns whether some path is still coarser or finer than it should be, so a quiet frame
- *  may follow. */
+/** How long a frame may spend making paths, in ms. */
+const BUDGET = 3;
+/** The scale of the coarse world that stands in for a path still being made. */
+const COARSE = 1000;
+/** Makes the coarse world of a sheet, a few ms at a time. True when it is whole. */
+export function coarsen(sheet: Sheet, until: number): boolean {
+  for (const layer of sheet.layers) {
+    if (layer.coarse) continue;
+    const on = (layer.making ??= begin({ x: 0.5, y: 0.5, k: COARSE }, 1.5, 1.5));
+    if (!make(layer, on, until)) return false;
+    layer.coarse = on;
+    layer.making = undefined;
+  }
+  return true;
+}
+
+/** Draws every sheet at a camera. Returns whether some path is still being made, so another frame should follow. */
 export function draw(ctx: CanvasRenderingContext2D, sheets: Sheet[], cam: MapCam, glass: Size, dpr: number, inks: Inks): boolean {
   const z = stepOf(cam.k);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -296,8 +389,8 @@ export function draw(ctx: CanvasRenderingContext2D, sheets: Sheet[], cam: MapCam
   ctx.fillRect(0, 0, glass.w, glass.h);
   ctx.lineJoin = 'round';
   let owed = false;
-  /** Paths made again this frame because they are the wrong scale: one is enough. */
-  let spare = 1;
+  /** A frame gives this long to paths, so a hand never waits for one. */
+  const until = performance.now() + BUDGET;
   const rect = (b: Sheet['box']) => {
     const turn = Math.round((b.x0 + b.x1) / 2 - cam.x);
     return [glass.w / 2 + (b.x0 - turn - cam.x) * cam.k, glass.h / 2 + (b.y0 - cam.y) * cam.k, (b.x1 - b.x0) * cam.k, (b.y1 - b.y0) * cam.k] as const;
@@ -335,21 +428,24 @@ export function draw(ctx: CanvasRenderingContext2D, sheets: Sheet[], cam: MapCam
           ctx.clip('evenodd');
         });
       }
-      let m = layer.made;
-      const covers = () => {
-        if (!m) return false;
+      const covers = (m: Made) => {
         const turn = same(m, cam);
         const [hw, hh] = [glass.w / 2 / cam.k, glass.h / 2 / cam.k];
         return m.x0 - turn <= cam.x - hw && m.x1 - turn >= cam.x + hw && m.y0 <= cam.y - hh && m.y1 >= cam.y + hh;
       };
-      const off = m ? cam.k / m.k : 1;
-      if (!covers() || off > 2.4) m = layer.made = make(layer, cam, glass);
-      else if (off > 1.35 || off < 0.75) {
-        if (spare > 0) {
-          spare -= 1;
-          m = layer.made = make(layer, cam, glass);
+      const apt = (m: Made) => covers(m) && cam.k / m.k < 2.6;
+      const due = !layer.made || !apt(layer.made);
+      const off = layer.made ? cam.k / layer.made.k : 1;
+      if (due || off > 1.5 || off < 0.82) {
+        const hold = layer.making;
+        const on = hold && covers(hold) && cam.k / hold.k < 1.5 && cam.k / hold.k > 0.62 ? hold : (layer.making = begin(cam, (glass.w / 2 / cam.k) * COVERS, (glass.h / 2 / cam.k) * COVERS));
+        if (performance.now() < until && make(layer, on, until)) {
+          layer.made = on;
+          layer.making = undefined;
         } else owed = true;
       }
+      let m = layer.made;
+      if ((!m || !covers(m)) && sheet.kind === 'world') m = layer.coarse ?? m;
       if (!m || m.empty) continue;
       const by = cam.k / m.k;
       ctx.setTransform(dpr * by, 0, 0, dpr * by, dpr * (glass.w / 2 + (m.x - same(m, cam) - cam.x) * cam.k), dpr * (glass.h / 2 + (m.y - cam.y) * cam.k));

@@ -104,6 +104,11 @@
   font-style: italic;
   color: var(--map-water-word);
 }
+/* The ring a person keeps round a study. */
+.of-ground[data-kind='around'] {
+  font-weight: 600;
+  color: rgb(var(--ink));
+}
 .of-ground[data-kind='road'] {
   font-size: 11px;
 }
@@ -169,6 +174,7 @@
 .of-point-words {
   position: absolute;
   display: grid;
+  justify-items: start;
   gap: 1px;
   width: max-content;
   max-width: 230px;

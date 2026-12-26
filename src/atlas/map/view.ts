@@ -5,7 +5,7 @@ import type { AtlasMapProps, MapCam, MapPoint, Room } from '../contract';
 import { HELD, world, type Held } from '../base';
 import { begins, inHand, opened, Pressure, type Turn } from '@/lib/gesture';
 import { traced } from '@/lib/gestureTrace';
-import { draw, INKS, read, TAKES, wanted, type Ground, type Inks, type Sheet, type Word } from './ground';
+import { coarsen, draw, INKS, read, TAKES, wanted, type Ground, type Inks, type Sheet, type Word } from './ground';
 import { apart, meets, placeTags, placeWords, sideBox, wordBox, type Box, type GroundWord, type Side } from './place';
 import { allShown, boxHolds, closest, flight, framed, freeOf, held, leastMove, metresPer, middleOf, onGlass, panBy, placeOf, scaleBar, showing, stepOf, toEarth, underGlass, widest, within, zoomTo, type Flight, type Pt, type Size } from './project';
 
@@ -154,6 +154,16 @@ export class MapView {
   private add(kind: Sheet['kind'], g: Ground) {
     if (this.gone) return;
     const { sheet, words } = read(kind, g);
+    if (kind === 'world') return this.settle(sheet, words);
+    this.put(sheet, words);
+  }
+  /** The world is made ready a few ms at a time, and shown whole. */
+  private settle(sheet: Sheet, words: Word[]) {
+    if (this.gone) return;
+    if (coarsen(sheet, performance.now() + 8)) this.put(sheet, words);
+    else setTimeout(() => this.settle(sheet, words));
+  }
+  private put(sheet: Sheet, words: Word[]) {
     this.sheets = [...this.sheets, sheet].sort((a, b) => ORDER[a.kind] - ORDER[b.kind]);
     this.words = [...this.words, ...words].sort((a, b) => a.from - b.from);
     this.laidAt = null;
@@ -448,9 +458,11 @@ export class MapView {
       const size = this.tagSizes.get(p.id);
       const first = p.id === selected || p.id === other;
       const seen = at[i].x > -60 && at[i].x < glass.w + 60 && at[i].y > -60 && at[i].y < glass.h + 60;
-      return size && seen && !p.dim && (!narrow || first) ? [{ id: p.id, at: at[i], r: MARK, ...size, first, was: this.sides.get(p.id) }] : [];
+      return size && seen && !p.dim && (!narrow || first) ? [{ id: p.id, at: at[i], r: MARK, ...size, first, was: this.move ? null : this.sides.get(p.id) }] : [];
     });
-    const sides = placeTags(tags, { x: free.x + 4, y: free.y + 4, w: free.w - 8, h: free.h - 8 });
+    const corner = { x: free.x, y: free.y + free.h - 58, w: Math.min(330, free.w), h: 58 };
+    const sides = placeTags(tags, { x: free.x + 4, y: free.y + 4, w: free.w - 8, h: free.h - 8 }, [corner]);
+    taken.push(corner);
     points.forEach((p, i) => {
       const el = this.parts.mark(p.id);
       if (!el) return;
@@ -484,17 +496,23 @@ export class MapView {
 
   /** The ground's own names: chosen again when the map has moved enough to matter, and carried with the ground between. */
   private names(taken: Box[]) {
-    const { cam, glass, free } = this;
+    const { cam, glass } = this;
     const was = this.laidAt;
     const tags = [...this.sides].map(([id, s]) => `${id}${s}`).join();
     const again = !was || was.tags !== tags || was.words !== this.words.length || Math.abs(Math.log2(cam.k / was.cam.k)) > 0.2 || Math.hypot(near(cam.x - was.cam.x), cam.y - was.cam.y) * cam.k > 90;
-    const corner = { x: free.x, y: free.y + free.h - 58, w: Math.min(330, free.w), h: 58 };
     if (again) {
       this.laidAt = { cam, tags, words: this.words.length };
       const z = stepOf(cam.k);
       const here = this.sheets.filter((s) => s.kind !== 'world' && z >= TAKES[s.kind as 'region']);
       const inBox = (s: Sheet, p: Pt) => p.x >= s.box.x0 && p.x <= s.box.x1 && p.y >= s.box.y0 && p.y <= s.box.y1;
       const list: (GroundWord & { word: Word })[] = [];
+      // The ring a person keeps round a study is named at its top.
+      for (const r of this.props.regions ?? []) {
+        const p = placeOf(r);
+        if (r.metres / 2 / metresPer(p.y, cam.k) < 30) continue;
+        const word: Word = { id: `around:${r.id}`, kind: 'around', name: r.name, at: { x: p.x, y: p.y - r.metres / 2 / metresPer(p.y, 1) }, from: 0, to: 99, of: null };
+        list.push({ id: word.id, at: onGlass(word.at, cam, glass), w: this.width(word), h: 15, beside: false, word });
+      }
       for (const word of this.words) {
         const shift = word.kind === 'town' || word.kind === 'capital' ? 0.7 : word.kind === 'state' ? 0.2 : 0.3;
         if (word.from > z - (word.turn === undefined ? shift : 0)) {
@@ -504,16 +522,20 @@ export class MapView {
         if (word.to < z) continue;
         const at = onGlass(word.at, cam, glass);
         if (at.x < -40 || at.y < -20 || at.x > glass.w + 40 || at.y > glass.h + 20) continue;
-        if (word.of.kind !== 'world' && !here.includes(word.of)) continue;
+        const of = word.of!;
+        if (of.kind !== 'world' && !here.includes(of)) continue;
         // A town a closer sheet holds is named by that sheet.
-        if (word.kind !== 'country' && word.kind !== 'state' && here.some((s) => s !== word.of && ORDER[s.kind] > ORDER[word.of.kind] && inBox(s, word.at))) continue;
+        if (word.kind !== 'country' && word.kind !== 'state' && here.some((s) => s !== of && ORDER[s.kind] > ORDER[of.kind] && inBox(s, word.at))) continue;
         const [w, h] = [this.width(word), 15];
+        // A name the edge of the glass would cut waits until it is whole.
+        const reach = word.kind === 'town' || word.kind === 'capital' ? [4, w + 8] : word.turn === undefined ? [w / 2, w / 2] : [0, 0];
+        if (at.x < reach[0] || at.x + reach[1] > glass.w) continue;
         const a = ((word.turn ?? 0) * Math.PI) / 180;
         const size = word.turn === undefined ? { w, h } : { w: Math.abs(Math.cos(a)) * w + Math.abs(Math.sin(a)) * h, h: Math.abs(Math.sin(a)) * w + Math.abs(Math.cos(a)) * h };
         list.push({ id: word.id, at, ...size, beside: word.kind === 'town' || word.kind === 'capital', word });
         if (list.length > 400) break;
       }
-      const keep = placeWords(list, [...taken, corner], Math.max(12, Math.round((glass.w * glass.h) / 15000))) as typeof list;
+      const keep = placeWords(list, taken, Math.max(12, Math.round((glass.w * glass.h) / 15000))) as typeof list;
       const ids = new Set(keep.map((g) => g.id));
       for (const [id, s] of this.shown)
         if (!ids.has(id)) {
@@ -536,7 +558,7 @@ export class MapView {
     for (const { word, el, g } of this.shown.values()) {
       g.at = onGlass(word.at, cam, glass);
       const b = wordBox(g);
-      const hide = taken.some((t) => meets(t, b, 1)) || meets(corner, b);
+      const hide = taken.some((t) => meets(t, b, 1));
       if ((el.style.visibility === 'hidden') !== hide) el.style.visibility = hide ? 'hidden' : '';
       el.style.transform = `translate(${g.at.x.toFixed(2)}px, ${g.at.y.toFixed(2)}px)${word.turn === undefined ? '' : ` rotate(${word.turn.toFixed(1)}deg)`}`;
     }
@@ -560,15 +582,15 @@ export class MapView {
     const e = toEarth(middle);
     const on = this.sheets.filter((s) => s.kind !== 'world' && z >= TAKES[s.kind as 'region']);
     const at = (kind: Sheet['kind']) => HELD.some((b) => b.kind === kind && boxHolds(b.box, e));
-    const county = on.find((s) => s.kind === 'county' && at('county') && z >= 11.4);
+    const county = on.find((s) => s.kind === 'county' && at('county'));
     const wide = metresPer(middle.y, cam.k) * free.w;
-    const base = z < TAKES.region - 0.6 ? '' : county ? `Roads, streams and rail of ${county.says}` : at('region') ? 'Roads and towns here are drawn at 1:10 million' : 'Coasts and borders here are drawn at 1:50 million';
+    const base = z < TAKES.region - 0.6 ? '' : county ? (z < 11.6 ? `Main roads and rail of ${county.says}` : `Roads, streams and rail of ${county.says}`) : at('region') ? 'Roads and towns here are drawn at 1:10 million' : 'Coasts and borders here are drawn at 1:50 million';
     const finest = base && cam.k >= this.closestAt(middle) * 0.985;
     const near: Record<string, string> = {};
     this.props.points.forEach((p, i) => {
       if (p.dim) return;
       if (p.uncertaintyKm === null) {
-        if (wide < 40_000) near[p.id] = 'How far off this point may be is unknown';
+        if (wide < 40_000) near[p.id] = 'Accuracy of this point unknown';
         return;
       }
       const r = (p.uncertaintyKm * 1000) / metresPer(placeOf(p).y, cam.k);

@@ -54,9 +54,9 @@ export const sideBox = ({ at, r, w, h }: Pick<Tag, 'at' | 'r' | 'w' | 'h'>, side
   side === 'right' ? { x: at.x + r + 5, y: at.y - h / 2, w, h } : side === 'left' ? { x: at.x - r - 5 - w, y: at.y - h / 2, w, h } : { x: at.x - w / 2, y: side === 'below' ? at.y + r + 4 : at.y - r - 4 - h, w, h };
 /** The side of its mark each point's words stand on, clear of every other mark, of words already placed and of the edge of
  *  the free map; null where no side is clear. A side that still holds is kept. */
-export function placeTags(tags: Tag[], free: Box): Map<string, Side | null> {
+export function placeTags(tags: Tag[], free: Box, taken: Box[] = []): Map<string, Side | null> {
   const out = new Map<string, Side | null>();
-  const placed: Box[] = [];
+  const placed: Box[] = [...taken];
   const marks = tags.map((t) => ({ id: t.id, box: { x: t.at.x - t.r, y: t.at.y - t.r, w: 2 * t.r, h: 2 * t.r } }));
   for (const t of [...tags].sort((a, b) => Number(b.first) - Number(a.first))) {
     const clear = (side: Side, edge = true) => {

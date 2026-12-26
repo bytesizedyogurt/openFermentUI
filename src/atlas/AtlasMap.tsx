@@ -193,7 +193,8 @@ export function AtlasMap(props: AtlasMapProps) {
       onPointerMove={onMove}
       onPointerUp={onUp}
       onPointerCancel={onUp}
-      onLostPointerCapture={onUp}
+      // A finger's own hold passes from what it touched to the map, which is no end of it.
+      onLostPointerCapture={(e) => e.target === e.currentTarget && onUp(e)}
       onClickCapture={onClick}
       onDoubleClick={onDouble}
       onDragStart={(e) => e.preventDefault()}
