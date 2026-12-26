@@ -37,7 +37,8 @@ type Props = Pick<AtlasMapProps, 'points' | 'regions' | 'selected' | 'other' | '
 /** How near its edge a point may stand and still be in the free map, in px. */
 const EDGE = 44;
 const RESTS = 160;
-const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** The system's wish for less motion, or the person's own in Settings. */
+const reduced = () => document.documentElement.dataset.reducedMotion === 'true' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FONT: Record<string, string> = { country: '600 12px', state: '500 11.5px', capital: '600 12px', town: '500 12px', river: 'italic 500 11.5px', road: '500 11px', around: '600 12px' };
 
 export class MapView {
@@ -121,11 +122,12 @@ export class MapView {
   private reroom() {
     // A panel that opens for the point being framed is part of the same request.
     if (this.move?.frame) return this.frame(this.move.frame, Math.max(120, this.move.path.ms - (performance.now() - this.move.from)));
-    if (this.framed && this.framed.cam === this.cam && performance.now() - this.framed.at < 500) return this.frame(this.framed.id, this.framed.still ? 0 : 160);
+    if (!this.move && this.framed?.id === this.props.selected && this.framed?.cam === this.cam && performance.now() - this.framed.at < 500) return this.frame(this.framed.id, this.framed.still ? 0 : 160);
     // A flight to the whole map goes on to the whole of the map as it is free now.
     if (this.all) {
       if (this.move?.by === 'show all') return this.fly(this.whole(), 'show all');
       this.stand(this.whole(), 'room');
+      return;
     }
     const p = this.point(this.props.selected);
     if (p) this.reveal(p);
@@ -324,6 +326,7 @@ export class MapView {
   }
   go(cam: MapCam, glide = true) {
     this.all = false;
+    this.framed = null;
     this.release();
     if (glide) return this.fly(held(cam, this.glass), 'go');
     this.move = null;
@@ -331,6 +334,7 @@ export class MapView {
     this.paint();
   }
   showAll() {
+    this.framed = null;
     this.release();
     this.fly(this.whole(), 'show all');
     this.all = true;
@@ -469,7 +473,7 @@ export class MapView {
     const { points, selected, other } = this.props;
     const { cam, glass, free } = this;
     const own = points.map((p) => onGlass(placeOf(p), cam, glass));
-    const at = apart(own, 30, points.findIndex((p) => p.id === selected));
+    const at = apart(own, 30, points.findIndex((p) => p.id === selected), (i) => points[i].kind === 'study');
     const { ctx } = this;
     const taken: Box[] = [];
     const narrow = free.w < 520 && cam.k < 1600;

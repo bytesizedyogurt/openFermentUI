@@ -441,6 +441,26 @@ export default function App() {
     void projects.then(() => hydrateDurable()).then(() => hydrateProjectState());
   }, [hydrateDurable, hydrateOverlay, loadProjects, hydrateProjectState, hydrateCatalogues, hydrateProtocols]);
 
+  // A list that could not be read is asked for again: at once as another page opens, and every few seconds while the page
+  // waits. Once it comes, what the first load missed is read as well.
+  const unread = useStore((s) => s.projectsProblem !== null);
+  const missed = useRef(false);
+  useEffect(() => {
+    if (!unread) {
+      if (missed.current) for (const read of [hydrateOverlay, hydrateCatalogues, hydrateProtocols, hydrateProjectState]) void read();
+      missed.current = false;
+      return;
+    }
+    missed.current = true;
+    const again = () => void loadProjects();
+    window.addEventListener('hashchange', again);
+    const every = setInterval(() => document.visibilityState === 'visible' && again(), 6000);
+    return () => {
+      window.removeEventListener('hashchange', again);
+      clearInterval(every);
+    };
+  }, [unread, loadProjects, hydrateOverlay, hydrateCatalogues, hydrateProtocols, hydrateProjectState]);
+
   // Theme / density / motion applied at the document root.
   useEffect(() => {
     document.documentElement.dataset.theme = ui.theme;

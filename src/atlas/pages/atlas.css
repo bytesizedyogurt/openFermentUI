@@ -659,11 +659,14 @@
   }
   .at-top {
     right: 12px;
-    overflow-x: auto;
-    scrollbar-width: none;
+    flex-wrap: wrap;
   }
   .at-top > * {
     flex-shrink: 0;
+    max-width: 100%;
+  }
+  .at-top .at-filters {
+    flex-wrap: wrap;
   }
   .at-beside,
   .at-list {
@@ -825,5 +828,40 @@
     bottom: auto;
     left: 12px;
     right: auto;
+  }
+}
+
+/* A window as short as one at 200 per cent: the whole sheet scrolls, its buttons with it, and takes most of the window. */
+@media (max-width: 760px) and (max-height: 520px) {
+  .at-beside {
+    display: block;
+    overflow-y: auto;
+    max-height: min(76%, 300px);
+  }
+  .at-beside > div,
+  .at-beside > footer {
+    overflow: visible;
+  }
+  .at-beside > header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: rgb(var(--surface-1));
+  }
+  .at-hint:not(.at-offline),
+  .at-stage[data-sheet] .at-top,
+  .at-stage[data-sheet] .at-foot {
+    display: none;
+  }
+  .at-bar {
+    flex-wrap: nowrap;
+  }
+  .at-find {
+    order: 0;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .at-brand span {
+    display: none;
   }
 }

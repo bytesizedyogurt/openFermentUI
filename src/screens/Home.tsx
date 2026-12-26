@@ -485,7 +485,7 @@ export default function Home() {
   if (!projectId)
     return (
       <div className="max-w-[1000px]">
-        <PageHeader title="Open a project" subtitle="A project holds its plants, runs, papers and pins. Open one, or make a new one." />
+        <PageHeader title="Projects" subtitle="A project holds its plants, runs, papers and pins. Open one, or make a new one." />
         <HomeStart />
       </div>
     );
@@ -494,9 +494,8 @@ export default function Home() {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0">
         <PageHeader
-          eyebrow="openFerment"
-          title="Bioprocess literature you can operate on"
-          subtitle="Ask Postdoc about the documents your project holds, verify every extracted number against the span it came from, turn verified parameters into runnable protocols, and model what they cost at scale."
+          title="Projects"
+          subtitle="A project holds its plants, runs, papers and pins. Open one, or make a new one."
         />
 
         <HomeStart />
@@ -514,7 +513,7 @@ export default function Home() {
               </Explain>
             }
           >
-            <span id="home-vitals">Project vitals</span>
+            <span id="home-vitals">What {projects?.find((p) => p.id === projectId)?.name ?? 'the open project'} holds</span>
           </SectionTitle>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">

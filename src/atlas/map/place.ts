@@ -10,11 +10,11 @@ export interface Box {
 export const meets = (a: Box, b: Box, gap = 0): boolean => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
 const inside = (a: Box, b: Box): boolean => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
 
-/** Marks that would stand on each other move apart until each can be pressed. One in hand (`stays`) keeps its place. A mark
- *  with room stands exactly on its point. */
-export function apart(at: Pt[], gap: number, stays = -1): Pt[] {
+/** Marks that would stand on each other move apart until each can be pressed. One in hand (`stays`) keeps its place, and
+ *  one that `yields` gives way to one that does not. A mark with room stands exactly on its point. */
+export function apart(at: Pt[], gap: number, stays = -1, yields: (i: number) => boolean = () => false): Pt[] {
   const out = at.map((p) => ({ ...p }));
-  for (let round = 0; round < 24; round++) {
+  for (let round = 0; round < 120; round++) {
     let moved = false;
     for (let i = 0; i < out.length; i++)
       for (let j = i + 1; j < out.length; j++) {
@@ -23,9 +23,11 @@ export function apart(at: Pt[], gap: number, stays = -1): Pt[] {
         if (d >= gap - 0.01) continue;
         // Two on one spot part sideways, in the order they were given.
         if (d < 0.5) [dx, dy] = [1, 0];
+        // One held between two that push alike goes round them.
+        if (round > 12) [dx, dy] = [dx - 0.25 * dy, dy + 0.25 * dx];
         const n = Math.hypot(dx, dy);
         const push = gap - d;
-        const [a, b] = i === stays ? [0, 1] : j === stays ? [1, 0] : [0.5, 0.5];
+        const [a, b] = i === stays ? [0, 1] : j === stays ? [1, 0] : yields(i) === yields(j) ? [0.5, 0.5] : yields(i) ? [1, 0] : [0, 1];
         out[i].x -= (dx / n) * push * a;
         out[i].y -= (dy / n) * push * a;
         out[j].x += (dx / n) * push * b;

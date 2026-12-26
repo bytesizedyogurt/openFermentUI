@@ -22,6 +22,15 @@ export interface Route {
   project: string | null;
 }
 
+/** An id as an address writes it. One with a stray per cent sign is taken as it stands, and no project answers to it. */
+const idIn = (written: string): string => {
+  try {
+    return decodeURIComponent(written);
+  } catch {
+    return written;
+  }
+};
+
 const PREFIX = /^\/p\/([^/?]+)(\/[^?]*)?$/;
 
 /** Paths that belong to no project, whatever is open. */
@@ -38,7 +47,7 @@ export function parseHash(): Route {
     segments: path.split('/').filter(Boolean),
     query: new URLSearchParams(queryPart ?? ''),
     hash: raw,
-    project: named ? decodeURIComponent(named[1]) : null,
+    project: named ? idIn(named[1]) : null,
   };
 }
 

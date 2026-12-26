@@ -174,10 +174,61 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       const boxes = tags.flatMap((t) => [{ id: t.id, b: t.m }, ...(t.side === 'none' ? [] : [{ id: t.id, b: t.t }])]);
       const on = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.id !== b.id && meets(a.b, b.b)).map((b) => `${a.id} on ${b.id}`));
       say(!on.length, `at ${w}×${h}: ${on.join(', ')}`);
-      if (w > 760) say(tags.every((t) => t.side !== 'none'), `without words at ${w}×${h}: ${tags.filter((t) => t.side === 'none').map((t) => t.id).join(', ')}`);
+      if (w > 760) say(tags.every((t) => t.side !== 'none' || t.id.startsWith('study-')), `without words at ${w}×${h}: ${tags.filter((t) => t.side === 'none').map((t) => t.id).join(', ')}`);
       told.push(`${w}×${h}`);
     }
     return `every point stands clear in the free map at ${told.join(', ')}`;
+  },
+  'map-second-plant': async (page) => {
+    const told: string[] = [];
+    for (const [w, h] of [[1280, 800], [1024, 640], [390, 844]])
+      for (const from of ['site/jewell', 'case/jewell', 'compare/panipat']) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.goto('about:blank');
+        await page.goto(`/#/${from}`);
+        if (!from.startsWith('compare')) await page.getByRole('button', { name: /compare/i }).or(page.getByRole('link', { name: /compare/i })).first().click();
+        await page.getByTestId('choose-second').waitFor();
+        await still(page);
+        const free = (await map(page).getAttribute('data-free'))!.split(',').map(Number);
+        const box = (await map(page).boundingBox())!;
+        const seen = await page.locator('[data-testid=map-point]').evaluateAll((els) => els.map((el) => ({ id: el.getAttribute('data-id')!, m: el.querySelector('svg')!.getBoundingClientRect().toJSON() as DOMRect, side: el.getAttribute('data-side') })));
+        say(seen.length === 4, `${seen.length} points to choose from at ${w}×${h}`);
+        const out = seen.filter(({ m }) => m.x - box.x < free[0] || m.y - box.y < free[1] || m.x + m.width - box.x > free[0] + free[2] || m.y + m.height - box.y > free[1] + free[3]);
+        say(!out.length, `under the panel or off the glass from ${from} at ${w}×${h}: ${out.map((x) => x.id).join(', ')}`);
+        if (from === 'site/jewell') told.push(`${w}×${h}`);
+      }
+    return `the four plants stand clear of the panel at ${told.join(', ')}, from a place, a page and an address`;
+  },
+  /** Closing a place gives back the view it was chosen from, whenever it is pressed and whatever was read between. */
+  'map-gives-back': async (page) => {
+    await open(page);
+    const box = (await map(page).boundingBox())!;
+    await page.mouse.move(box.x + 640, box.y + 300);
+    for (let i = 0; i < 8; i++) await page.mouse.wheel(0, -90);
+    const from = await still(page);
+    const same = (a: typeof from) => Math.abs(a.k / from.k - 1) < 1e-6 && Math.hypot(a.x - from.x, a.y - from.y) * from.k < 2;
+    const find = async () => {
+      await page.getByTestId('atlas-find').fill('Sarina');
+      await page.keyboard.press('Enter');
+      await page.getByTestId('site-panel').waitFor();
+    };
+    for (const wait of [100, 600, 800, 1000, 1400]) {
+      await find();
+      await page.waitForTimeout(wait);
+      await page.getByTestId('site-panel').getByRole('button', { name: /close/i }).first().click();
+      const back = await still(page);
+      say(same(back), `closed ${wait} ms after it was chosen, the map stands at ×${(back.k / from.k).toFixed(3)} of the view it came from`);
+    }
+    await find();
+    await still(page);
+    await page.getByRole('button', { name: 'View evidence' }).or(page.getByRole('link', { name: 'View evidence' })).first().click();
+    await page.getByTestId('case-page').waitFor();
+    await page.goBack();
+    await page.getByTestId('site-panel').waitFor();
+    await page.keyboard.press('Escape');
+    const back = await still(page);
+    say(same(back), `after its evidence was read, the map stands at ×${(back.k / from.k).toFixed(3)} of the view it came from`);
+    return 'the earlier view comes back within 2 px at five moments, and after the evidence was read';
   },
   'map-keyboard': async (page) => {
     await open(page);

@@ -53,6 +53,8 @@ export function FirstProject() {
 export function HomeStart() {
   const projects = useStore((s) => s.projects);
   const projectId = useStore((s) => s.projectId);
+  const unread = useStore((s) => s.projectsProblem !== null);
+  const loadProjects = useStore((s) => s.loadProjects);
   const createProject = useStore((s) => s.createProject);
   const conversations = useStore((s) => s.liveConversations);
   const [name, setName] = useState('');
@@ -74,7 +76,20 @@ export function HomeStart() {
   return (
     <section className="mb-7 space-y-5" data-testid="home-start">
       <div>
-        <SectionTitle>Your projects</SectionTitle>
+        {projects === null && (
+          <div className="mb-3 text-[14px] leading-[21px]" role="status" data-testid="projects-unread">
+            {unread ? (
+              <>
+                <p>The projects could not be read: the openFerment service is out of reach. This page asks again every few seconds.</p>
+                <Button className="mt-2" onClick={() => void loadProjects()}>
+                  Try again
+                </Button>
+              </>
+            ) : (
+              <p className="text-ink-soft">Reading the projects</p>
+            )}
+          </div>
+        )}
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {(projects ?? []).map((p) => (
             <a key={p.id} href={`#/p/${encodeURIComponent(p.id)}`} data-testid="home-project" className="block">
@@ -84,7 +99,7 @@ export function HomeStart() {
               </Card>
             </a>
           ))}
-          <Card className="p-3">
+          {projects && <Card className="p-3">
             <form onSubmit={(e) => void make(e)} className="space-y-2" data-testid="new-project">
               <label className="text-caption uppercase tracking-wide text-ink-soft" htmlFor="new-project-name">
                 New project
@@ -98,13 +113,13 @@ export function HomeStart() {
               </div>
               {problem && <p className="text-caption text-signal-warn">{problem}</p>}
             </form>
-          </Card>
+          </Card>}
         </div>
       </div>
       {projectId && (
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="min-w-0 space-y-3">
-            <SectionTitle>Ask Postdoc</SectionTitle>
+            <SectionTitle>Ask Postdoc about {projects?.find((p) => p.id === projectId)?.name ?? 'the open project'}</SectionTitle>
             <form onSubmit={ask} className="flex gap-2" data-testid="home-ask">
               <input className="input min-h-[40px] flex-1" value={question} onChange={(e) => setQuestion(e.target.value)}
                 placeholder="A question about this project" aria-label="A question for Postdoc" />

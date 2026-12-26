@@ -34,6 +34,8 @@ const hinted = () => {
 let left: { cam: MapCam; on: string | null } | null = null;
 /** The view a person chose a place from. Closing the place gives it back while the map still stands where the choice put it. */
 let before: MapCam | null = null;
+/** Where the choice put it, or that it is on its way there. It outlives the map, which leaves while a page is read. */
+const framed: { current: MapCam | 'coming' | null } = { current: null };
 
 const EDGE = 12;
 /** One press of a zoom button. */
@@ -259,7 +261,6 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   // Choosing a place frames it. What a person chose it from is given back as it closes, while the map still stands where
   // the choice put it; a map somebody has moved since stays where they left it.
   const was = useRef<string | null>(left?.on ?? null);
-  const framed = useRef<MapCam | 'coming' | null>(null);
   const stay = useRef(false);
   const choosing = !!comparing;
   // A project's map opens on its own place, at once, or as the person left it while that place is in sight.
@@ -404,7 +405,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
                 {shown.length} of {SITES.length}
               </span>
               <button type="button" className="of-tool" onClick={everything} data-testid="filter-off">
-                Show all {SITES.length}
+                Clear filter
               </button>
             </span>
           )}
