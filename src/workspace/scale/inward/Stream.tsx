@@ -8,7 +8,7 @@ import { useScale } from '../store';
 import type { Schematic } from '../types';
 import { button, GROUND, DARK, HI, INK, LINE, LO, MID, mono, short, SOFT, VIOLET, WATER, wide } from './ink';
 import { list, nr, str } from './read';
-import { Plate, PLATE_H, useReadings } from './Plate';
+import { Plate, plateHeight, useReadings } from './Plate';
 import { pack } from './treemap';
 
 interface Part {
@@ -110,12 +110,33 @@ export function StreamCut(p: Schematic) {
   };
   const others = list(d.others).map((o) => ({ ref: str(o.ref) ?? '', label: str(o.label) ?? '', into: str(o.direction) === 'in' })).filter((o) => o.ref);
 
-  // The pipe: a flange at each end, its wall above and under the window.
-  const y0 = PLATE_H + (others.length || level ? 56 : 28);
-  const y1 = h - 50;
-  const [flange, band] = [15, 19];
-  const box = { x: flange + 24, y: y0 + band, w: w - 2 * (flange + 24), h: y1 - y0 - 2 * band };
-  const tiles = pack(parts, box.x, box.y, box.w, box.h);
+  // The pipe: a flange at each end, its wall above and under the window. On a low glass its wall and its air are thin.
+  const plate = plateHeight(readings, w);
+  const low = h - plate < 260;
+  const y0 = plate + (others.length || level ? (low ? 46 : 56) : low ? 14 : 28);
+  const [flange, band] = low ? [11, 8] : [15, 19];
+  const inset = flange + (low ? 10 : 24);
+  /** The pipe with `under` lines of names beneath it, and what those lines have to name. */
+  const cutOver = (under: number) => {
+    const y1 = h - (low ? 32 : 50) - under * 18;
+    const box = { x: inset, y: y0 + band, w: w - 2 * inset, h: y1 - y0 - 2 * band };
+    const tiles = pack(parts, box.x, box.y, box.w, box.h);
+    const left = tiles.filter(({ part, w: tw, h: th }) => { const f = fitOf(part, tw - 2.2, th - 2.2, 1); return !f.both && !f.row; });
+    return { y1, box, tiles, left, lines: nameLines(left.map((x) => x.part), w) };
+  };
+  // A name taken out of the pipe takes a line under it, which leaves the areas lower, so it is worked out until it stands.
+  let cut = cutOver(0);
+  for (let i = 0; i < 4 && cut.lines.length; i++) {
+    const next = cutOver(cut.lines.length);
+    if (next.lines.length <= cut.lines.length) {
+      cut = next;
+      break;
+    }
+    cut = next;
+  }
+  const { y1, box, tiles } = cut;
+  const rim = low ? 5 : 13;
+  const letters = new Map(cut.lines.flat().flatMap((x) => (x.letter ? [[x.part.component, x.letter] as const] : [])));
   return (
     <g data-testid="stream-cut" data-level={level} ref={here} opacity={loading ? 0.6 : 1}>
       <defs>
@@ -127,20 +148,20 @@ export function StreamCut(p: Schematic) {
       </defs>
       <Plate readings={readings} w={w} />
       {level ? (
-        <Back y={PLATE_H + 8} to={level === 1 ? `All of ${name}` : 'The larger ones'} go={() => setStepped(level - 1)}>
+        <Back y={plate + 8} to={level === 1 ? `All of ${name}` : 'The larger ones'} go={() => setStepped(level - 1)}>
           {`${plural(parts.reduce((n, x) => n + (x.gathered || 1), 0), 'constituent')}, ${percent(sum(parts))} of ${name} together`}
         </Back>
       ) : (
-        others.length > 0 && <Others list={others} y={PLATE_H + 8} w={w} />
+        others.length > 0 && <Others list={others} y={plate + 8} w={w} />
       )}
 
       <g stroke={LINE} strokeWidth={1.4} strokeLinejoin="round">
         <rect x={flange + 2} y={y0} width={w - 2 * flange - 4} height={y1 - y0} fill={`url(#${id}pipe)`} />
         {[0, w - flange].map((x) => (
           <g key={x}>
-            <rect x={x} y={y0 - 13} width={flange} height={y1 - y0 + 26} rx={2} fill={`url(#${id}flange)`} />
-            <path d={`M${x + flange / 2} ${y0 - 13}V${y1 + 13}`} strokeWidth={1} />
-            {[y0 - 11, y1 + 3].map((y) => (
+            <rect x={x} y={y0 - rim} width={flange} height={y1 - y0 + 2 * rim} rx={2} fill={`url(#${id}flange)`} />
+            <path d={`M${x + flange / 2} ${y0 - rim}V${y1 + rim}`} strokeWidth={1} />
+            {!low && [y0 - 11, y1 + 3].map((y) => (
               <rect key={y} x={x - 3} y={y} width={flange + 6} height={8} rx={1.5} fill={DARK} strokeWidth={1} />
             ))}
           </g>
@@ -156,6 +177,7 @@ export function StreamCut(p: Schematic) {
           zoom={p.zoom}
           basis={moles ? 'of the moles' : 'by mass'}
           many={`url(#${id}many)`}
+          letter={letters.get(part.component) ?? null}
           lit={over === part.component}
           light={(on) => setOver((o) => (on ? part.component : o === part.component ? null : o))}
           enter={part.gathered ? (small.length > level ? () => setStepped(level + 1) : null) : part.ref ? () => enter(part) : null}
@@ -167,7 +189,17 @@ export function StreamCut(p: Schematic) {
           <text x={w / 2} y={(y0 + y1) / 2 + 5} textAnchor="middle" fontSize={14} fill={INK}>The record states no shares of the whole stream.</text>
         </g>
       )}
-      <Key y={h - 14} parts={parts} moles={moles} within={level > 0} lit={parts.find((x) => x.component === over) ?? null} />
+      <g data-testid="stream-names">
+        {cut.lines.map((line, n) =>
+          line.map(({ part, x, letter, name: said }) => (
+            <text key={part.component} x={x} y={y1 + rim + 18 + n * 18} fontSize={12.5} fill={INK}>
+              {letter && <tspan fontWeight={700}>{`${letter} `}</tspan>}
+              {said} <tspan style={mono}>{percent(part.share)}</tspan>
+            </text>
+          )),
+        )}
+      </g>
+      <Key y={h - (low ? 3 : 14)} w={w} parts={parts} moles={moles} within={level > 0} lit={parts.find((x) => x.component === over) ?? null} />
     </g>
   );
 }
@@ -182,42 +214,75 @@ function Round({ id, at }: { id: string; at: [number, string][] }) {
   );
 }
 
-/** One constituent's area. Its letters keep their size on the glass while the area grows, so magnifying finds room for more. */
-function Cell({ part, box, zoom, basis, many, lit, light, enter }: { part: Part; box: { x: number; y: number; w: number; h: number }; zoom: number; basis: string; many: string; lit: boolean; light: (on: boolean) => void; enter: (() => void) | null }) {
-  const z = Math.max(1, zoom);
-  const { x, y, w, h } = box;
+/** How a name and a share stand in an area `w` by `h` at one magnification: one over the other, in a row, the name alone, or neither. */
+function fitOf(part: Part, w: number, h: number, z: number) {
   const [name, share] = [part.component, percent(part.share)];
   const pad = (Math.min(w, h) * z < 74 ? 6 : 10) / z;
   const small = (part.share > 0.3 ? 15 : 12.5) / z;
   // A name a little too long for its area is set a little smaller, down to 11 px.
   const full = (part.share > 0.3 ? 20 : 13) / z;
   const size = Math.max(11 / z, Math.min(full, h / 1.4, (full * (w - 2 * pad - 1 / z)) / wide(name, full, false, 600)));
-  // In a low area the line stands in the middle of its height.
-  const top = Math.min(pad, Math.max(0, (h - size * 1.15) / 2));
   const [nameW, shareW] = [wide(name, size, false, 600), wide(share, small, true)];
   const room = w - 2 * pad;
   const both = h > pad + size + small * 1.7 && Math.max(nameW, shareW) < room;
   const row = !both && h > size * 1.3 && nameW + shareW + 14 / z < room;
   const alone = !both && !row && h > size * 1.3 && nameW < room;
-  // A name too long at any size is cut, and stands whole in the key while the hand is on its area.
-  const cut = !both && !row && !alone && h > size * 1.3 && room > 34 / z;
+  return { name, share, pad, small, size, nameW, shareW, room, both, row, alone };
+}
+
+/** The constituents whose areas are too small for their words, in lines under the pipe: by a letter where the area has no
+ *  room for the name itself. */
+interface NameUnder {
+  part: Part;
+  letter: string | null;
+  name: string;
+  x: number;
+}
+function nameLines(left: Part[], w: number): NameUnder[][] {
+  const lines: NameUnder[][] = [];
+  let at = 0;
+  left.forEach((part, i) => {
+    const letter = String.fromCharCode(97 + (i % 26));
+    const long = wide(`${letter} `, 12.5, false, 700) + wide(`${part.component} `, 12.5) + wide(percent(part.share), 12.5, true);
+    if (!lines.length || at + long > w) {
+      lines.push([]);
+      at = 0;
+    }
+    lines[lines.length - 1].push({ part, letter, name: short(part.component, 12.5, w - 70), x: at });
+    at += long + 18;
+  });
+  return lines;
+}
+
+/** One constituent's area. Its letters keep their size on the glass while the area grows, so magnifying finds room for more. */
+function Cell({ part, box, zoom, basis, many, letter, lit, light, enter }: { part: Part; box: { x: number; y: number; w: number; h: number }; zoom: number; basis: string; many: string; /** What names it under the pipe. */ letter: string | null; lit: boolean; light: (on: boolean) => void; enter: (() => void) | null }) {
+  const z = Math.max(1, zoom);
+  const { x, y, w, h } = box;
+  const { name, share, pad, small, size, nameW, shareW, room, both, row, alone } = fitOf(part, w, h, z);
+  // In a low area the line stands in the middle of its height.
+  const top = Math.min(pad, Math.max(0, (h - size * 1.15) / 2));
   const said = part.gathered ? `${part.gathered} constituents, ${share} ${basis} together` : `${name}, ${share} ${basis}`;
   return (
-    <g {...(enter ? button(enter) : {})} aria-label={enter ? `${said}. ${part.gathered ? 'Open them.' : 'Look into it.'}` : said} data-gathered={part.gathered || undefined} onPointerEnter={() => light(true)} onPointerLeave={() => light(false)} onFocus={() => light(true)} onBlur={() => light(false)} data-part={name}>
+    <g {...(enter ? button(enter) : {})} aria-label={enter ? `${said}. ${part.gathered ? 'Open them.' : 'Look into it.'}` : said} data-testid="stream-part" data-gathered={part.gathered || undefined} onPointerEnter={() => light(true)} onPointerLeave={() => light(false)} onFocus={() => light(true)} onBlur={() => light(false)} data-part={name}>
       <title>{said}</title>
       <rect x={x} y={y} width={w} height={h} rx={1.5} fill={TONE[part.phases[0]] ?? GROUND} />
       {part.gathered > 0 && <rect x={x} y={y} width={w} height={h} fill={many} fillOpacity={0.8} />}
       {part.phases.length > 1 && <path d={`M${x} ${y + h}h${w}v${-Math.min(h * 0.3, 12)}z`} fill={TONE[part.phases[1]] ?? GROUND} />}
       {lit && enter && <rect x={x + 1} y={y + 1} width={Math.max(0, w - 2)} height={Math.max(0, h - 2)} rx={1.5} fill={VIOLET} fillOpacity={0.1} stroke={VIOLET} strokeWidth={2.4 / z} />}
-      {(both || row || alone || cut) && (
+      {!both && !row && letter && (
+        <text x={x + w / 2} y={y + h / 2 + 4.5 / z} fontSize={12.5 / z} fontWeight={700} textAnchor="middle" fill={INK} pointerEvents="none" style={part.gathered ? { paintOrder: 'stroke', stroke: GROUND, strokeWidth: 5 / z } : undefined}>
+          {letter}
+        </text>
+      )}
+      {(both || row || (alone && !letter)) && (
         <g pointerEvents="none" fill={INK}>
           {part.gathered > 0 && <rect x={x + pad - 4 / z} y={y + top - 3 / z} width={(both ? Math.max(nameW, shareW) : row ? room : nameW) + 8 / z} height={(both ? size + small * 1.9 : size * 1.4)} rx={3 / z} fill={GROUND} />}
-          <text x={x + pad} y={y + top + size * 0.86} fontSize={size} fontWeight={600}>{cut ? short(name, size, room, false, 600) : name}</text>
+          <text x={x + pad} y={y + top + size * 0.86} fontSize={size} fontWeight={600}>{name}</text>
           {both && <text x={x + pad} y={y + top + size + small * 1.25} fontSize={small} style={mono}>{share}</text>}
           {row && <text x={x + w - pad} y={y + top + size * 0.86} textAnchor="end" fontSize={small} style={mono}>{share}</text>}
         </g>
       )}
-      {part.structured && w > 58 / z && h > 58 / z && (
+      {part.structured && !letter && w > 58 / z && h > 58 / z && (
         <g transform={`translate(${x + w - pad - 14 / z} ${y + h - pad - 6 / z}) scale(${1 / z})`} pointerEvents="none">
           <Bonds x={0} y={0} />
         </g>
@@ -278,13 +343,17 @@ function Others({ list, y, w }: { list: { ref: string; label: string; into: bool
 }
 
 /** What an area and its tint say, or the whole of the one under the hand. */
-function Key({ y, parts, moles, within, lit }: { y: number; parts: Part[]; moles: boolean; within: boolean; lit: Part | null }) {
+function Key({ y, w, parts, moles, within, lit }: { y: number; w: number; parts: Part[]; moles: boolean; within: boolean; lit: Part | null }) {
   if (lit) {
     const what = lit.gathered ? `${lit.gathered} constituents, ${percent(lit.share)} together` : `${lit.component}, ${percent(lit.share)}${lit.phases.length ? `, ${phaseWords(lit.phases)}` : ''}`;
     return <text x={0} y={y} fontSize={13} fontWeight={600} fill={INK}>{what}</text>;
   }
   const phases = [...new Set(parts.flatMap((x) => x.phases))];
-  const start = `Each area is a share of the ${moles ? 'moles' : 'mass'}${within ? ' of these' : ''}.`;
+  const basis = `${moles ? 'moles' : 'mass'}${within ? ' of these' : ''}`;
+  const drawn = parts.some((x) => x.structured);
+  const marks = phases.reduce((n, q) => n + wide(phaseWords([q]), 12.5) + 42, 0) + (drawn ? 24 + wide('its molecule can be drawn', 12.5) : 0);
+  const whole = `Each area is a share of the ${basis}.`;
+  const start = wide(whole, 12.5) + 24 + marks < w ? whole : `Areas by ${basis}`;
   let at = wide(start, 12.5) + 24;
   return (
     <g fontSize={12.5} fill={SOFT}>
@@ -299,7 +368,7 @@ function Key({ y, parts, moles, within, lit }: { y: number; parts: Part[]; moles
           </g>
         );
       })}
-      {parts.some((x) => x.structured) && (
+      {drawn && (
         <>
           <Bonds x={at + 3} y={y - 5} stroke={SOFT} />
           <text x={at + 24} y={y}>its molecule can be drawn</text>

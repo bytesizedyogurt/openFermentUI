@@ -60,6 +60,8 @@ export interface ScaleState {
   focus: string | null;
   cam: ScaleCam;
   flat: Flat;
+  /** The clear glass in pixels, once the stage has measured it: a view's opening frame leaves its sizes room on it. */
+  glass: { w: number; h: number } | null;
   /** The feature a person picked: its size stands on the ruler. */
   picked: string | null;
   /** 1-2-5 ticks on the ruler. */
@@ -95,6 +97,8 @@ export interface ScaleState {
   show: (ref: string) => void;
   /** Move the glass by hand. With Auto on, a view that has gone past its own ground hands over to the next. */
   look: (cam: ScaleCam) => void;
+  /** The clear glass has a new size. A view still in its opening frame takes the frame for that size. */
+  sized: (glass: { w: number; h: number }) => void;
   slide: (flat: Flat) => void;
   fit: () => void;
   pick: (key: string | null) => void;
@@ -114,6 +118,7 @@ const EMPTY = {
   focus: null,
   cam: { cx: 0, cy: 0, span: 1 },
   flat: WHOLE,
+  glass: null,
   picked: null,
   loading: false,
   coming: null,
@@ -222,7 +227,7 @@ export const useScale = create<ScaleState>((set, get) => {
   /** Put a stop on the glass, whole, or with the glass as it stands. */
   const stand = (ladder: ScaleLadder, stop: ScaleStop, over: Partial<ScaleState> = {}) => {
     const path = stop.direction === 'in' ? stop.path : stop.direction === 'out' ? 'site' : get().path;
-    set({ ladder, stop: stop.id, path, cam: homeOf(stop), flat: WHOLE, picked: null, problem: null, landed: null, move: moved('jump'), ...over });
+    set({ ladder, stop: stop.id, path, cam: homeOf(stop, get().glass), flat: WHOLE, picked: null, problem: null, landed: null, move: moved('jump'), ...over });
   };
   /** The next view takes over under the hand: the glass keeps its width where both views have one. */
   const handOver = (way: -1 | 1) => {
@@ -242,7 +247,7 @@ export const useScale = create<ScaleState>((set, get) => {
     const last = trail[trail.length - 1];
     const back = last?.ladder === ladder && last.stop === next.id;
     const keepPath = next.direction === 'out' ? 'site' : next.path;
-    set({ stop: next.id, path: keepPath, cam: arrive(from, next, cam, way), flat: WHOLE, picked: null, landed: null, trail: back ? trail.slice(0, -1) : step(), move: moved('hand') });
+    set({ stop: next.id, path: keepPath, cam: arrive(from, next, cam, way, get().glass), flat: WHOLE, picked: null, landed: null, trail: back ? trail.slice(0, -1) : step(), move: moved('hand') });
   };
 
   return {
@@ -344,7 +349,7 @@ export const useScale = create<ScaleState>((set, get) => {
       stand(ladder, land.stop, {
         path,
         trail: step(),
-        ...(keep ? { cam: { ...homeOf(land.stop), span } } : { landed: `${label} opens on ${land.stop.label}.` }),
+        ...(keep ? { cam: { ...homeOf(land.stop, get().glass), span } } : { landed: `${label} opens on ${land.stop.label}.` }),
       });
     },
     setAuto: (auto) => {
@@ -395,6 +400,13 @@ export const useScale = create<ScaleState>((set, get) => {
       } else s.goTo(ref, { focus: true });
     },
 
+    sized: (glass) => {
+      const { cam, glass: was } = get();
+      const stop = stopOf(get());
+      const home = stop && homeOf(stop, was);
+      const still = home && cam.span === home.span && cam.cx === home.cx && cam.cy === home.cy;
+      set({ glass, ...(still ? { cam: homeOf(stop, glass) } : {}) });
+    },
     look: (cam) => {
       const { ladder, path, auto, cam: was } = get();
       const stop = stopOf(get());
@@ -429,7 +441,7 @@ export const useScale = create<ScaleState>((set, get) => {
     },
     fit: () => {
       const stop = stopOf(get());
-      if (stop) set({ cam: homeOf(stop), flat: WHOLE, move: moved('jump') });
+      if (stop) set({ cam: homeOf(stop, get().glass), flat: WHOLE, move: moved('jump') });
     },
     pick: (key) => set((s) => ({ picked: s.picked === key ? null : key })),
     setFine: (fine) => set({ fine }),

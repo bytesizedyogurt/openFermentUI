@@ -28,7 +28,7 @@ const COLOUR: Record<Side, string> = { feed: PIPE, product: PIPE, waste: WASTE }
 
 /** Rows down one side, each as tall as its band or its words, the widest first. The page is as long as it is, and what
  *  finds no row on it is counted; magnifying makes rows for more. */
-function lay(groups: { side: Side; list: FenceStream[] }[], per: number, pitch: number, top: number, room: number, head: number) {
+function lay(groups: { side: Side; list: FenceStream[] }[], per: number, pitch: number, top: number, room: number, head: number, close: boolean) {
   const rows: Row[] = [];
   const heads: { side: Side; y: number }[] = [];
   const more: { side: Side; list: FenceStream[]; y: number }[] = [];
@@ -41,11 +41,11 @@ function lay(groups: { side: Side; list: FenceStream[] }[], per: number, pitch: 
       y += head;
     }
     // Every group still to come keeps the room for its head, one row and its count.
-    const later = groups.slice(g + 1).filter((x) => x.list.length).reduce((n, x) => n + head + pitch * Math.min(3, x.list.length), 0);
+    const later = groups.slice(g + 1).filter((x) => x.list.length).reduce((n, x) => n + head + pitch * Math.min(close ? 2 : 3, x.list.length), 0);
     let i = 0;
     for (; i < list.length; i++) {
       const t = (list[i].mass ?? 0) * per;
-      const h = Math.max(pitch, t + pitch * 0.35);
+      const h = Math.max(pitch, t + pitch * (close ? 0.1 : 0.35));
       const left = list.length - i;
       if (y + h + (left > 1 ? pitch : 0) > last - later + 0.5) break;
       rows.push({ s: list[i], side, t, y: y + h / 2, at: 0 });
@@ -68,18 +68,24 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
   // Words keep one size on the glass however far it is magnified, so a closer look has room for more rows.
   const u = 1 / Math.max(1, zoom);
   const fs = 12.5 * u;
-  const pitch = 24 * u;
-  const head = 26 * u;
   const { w } = size;
+  const lead = { left: w * 0.345, right: w * 0.655 };
+  // Where a side is too narrow for a name and its flow in one line, the flow stands under the name.
+  const under = lead.left - 20 * u < 180 * u;
+  const pitch = (under ? 35 : 24) * u;
+  const head = (under ? 22 : 26) * u;
   const strip: Kept[] = [...d.utilities, ...d.within.map((x) => ({ key: x.ref, label: x.label.replace(/_/g, ' '), direction: 'within' as const, value: x.mass ?? 0, unit: x.unit, words: x.words ?? '' }))];
-  const power = strip.length ? 34 * u + Math.ceil(strip.length / (w > 760 ? 4 : 3)) * 44 * u : 0;
-  const room = size.h - power - (d.closure ? 40 * u : 0);
+  const rows = strip.length ? 34 * u + Math.ceil(strip.length / (w > 760 ? 4 : 3)) * 44 * u : 0;
+  // On a low glass the strip is one line that says where its figures stand, so the flows keep their rows.
+  const told = rows > 0.36 * size.h;
+  const power = told ? 14 * u : rows;
+  const room = size.h - power - (d.closure ? (told ? 24 : 40) * u : 0);
   const sides = useMemo(() => {
     const total = (list: FenceStream[]) => list.reduce((n, x) => n + (x.mass ?? 0), 0);
     // One width for a tonne on both sides, so the two can be set beside each other.
-    const per = (0.3 * size.h) / Math.max(total(d.feeds), total([...d.products, ...d.wastes]), 1e-9);
-    const L = lay([{ side: 'feed', list: d.feeds }], per, pitch, head, room - head, head);
-    const R = lay([{ side: 'product', list: d.products }, { side: 'waste', list: d.wastes }], per, pitch, 0, room, head);
+    const per = ((under ? 0.22 : 0.3) * size.h) / Math.max(total(d.feeds), total([...d.products, ...d.wastes]), 1e-9);
+    const L = lay([{ side: 'feed', list: d.feeds }], per, pitch, head, room - head, head, under);
+    const R = lay([{ side: 'product', list: d.products }, { side: 'waste', list: d.wastes }], per, pitch, 0, room, head, under);
     const mid = room / 2 + head / 4;
     for (const { rows } of [L, R]) {
       const gap = 1.5;
@@ -92,12 +98,20 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
     }
     const tall = Math.max(...[L, R].map(({ rows }) => (rows.length ? rows[rows.length - 1].at - rows[0].at + (rows[0].t + rows[rows.length - 1].t) / 2 : 0)));
     return { L, R, mid, tall };
-  }, [d, size.h, pitch, head, room]);
+  }, [d, size.h, pitch, head, room, under]);
 
   const plant = { w: w * 0.14, h: Math.max(130, sides.tall + 36), x: w * 0.43 };
   const box = { x: plant.x, y: sides.mid - plant.h / 2, w: plant.w, h: plant.h };
+  const named = plantName(title)
+    .split(' ')
+    .reduce<string[]>((rows, word) => {
+      const last = rows[rows.length - 1];
+      if (last && wide(`${last} ${word}`, 13) < box.w - 12) rows[rows.length - 1] = `${last} ${word}`;
+      else rows.push(word);
+      return rows;
+    }, [])
+    .slice(0, box.w > 80 ? 3 : 6);
   const fence = { x0: box.x - w * 0.03, x1: box.x + box.w + w * 0.03, y0: Math.max(4, box.y - 30), y1: Math.min(room - 2, box.y + box.h + 22) };
-  const lead = { left: w * 0.345, right: w * 0.655 };
   const say = (s: FenceStream) => (s.mass === null ? 'no flow stated' : words(showValue({ value: s.mass, unit: s.unit }, units)));
 
   const line = (r: Row) => {
@@ -112,7 +126,7 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
     const tag = r.s.label.replace(/_/g, ' ');
     const value = say(r.s);
     const [a, b] = inward ? [0, lead.left - 20 * u] : [lead.right + 20 * u, w];
-    const shown = cutToFit(tag, fs, b - a - wide(value, fs * 0.96, true) - 10 * u);
+    const shown = cutToFit(tag, fs, b - a - (under ? 4 * u : wide(value, fs * 0.96, true) + 10 * u));
     // Which way it goes, beside its words, where the arrows stand in one column.
     const [ax, s] = [inward ? lead.left - 9 * u : lead.right + 9 * u, 4.5 * u];
     return (
@@ -121,11 +135,11 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
         <path d={band} fill="none" stroke="transparent" strokeWidth={12 * u} />
         <path className="sc-ring" d={band} fill={c} fillOpacity={on ? 0.8 : 0.6} stroke={c} strokeOpacity={on ? 1 : 0.5} strokeWidth={0.8 * u} />
         <path d={`M${ax - s} ${r.y - s}L${ax + s} ${r.y}L${ax - s} ${r.y + s}z`} fill={on ? VIOLET : LINE} />
-        <text x={a + 2 * u} y={r.y + fs * 0.35} fontSize={fs} fontWeight={on ? 600 : 400} fill={on ? VIOLET : INK}>
+        <text x={a + 2 * u} y={r.y + (under ? -2.5 * u : fs * 0.35)} fontSize={fs} fontWeight={on ? 600 : 400} fill={on ? VIOLET : INK}>
           {shown}
           {shown !== tag && <title>{tag}</title>}
         </text>
-        <text x={b - 2 * u} y={r.y + fs * 0.35} fontSize={fs * 0.96} textAnchor="end" className="sc-mono" fill={on ? VIOLET : INK}>
+        <text x={under ? a + 2 * u : b - 2 * u} y={r.y + (under ? 12.5 * u : fs * 0.35)} fontSize={fs * 0.96} textAnchor={under ? 'start' : 'end'} className="sc-mono" fill={on ? VIOLET : INK}>
           {value}
         </text>
       </Pickable>
@@ -133,10 +147,10 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
   };
   const rest = ({ side, list, y }: { side: Side; list: FenceStream[]; y: number }) => {
     const x = side === 'feed' ? 2 * u : lead.right + 22 * u;
-    const many = `${list.length} smaller ${side === 'feed' ? 'feeds' : side === 'product' ? 'products' : 'wastes'}`;
+    const many = `${list.length} ${sides[side === 'feed' ? 'L' : 'R'].rows.some((r) => r.side === side) ? 'smaller ' : ''}${{ feed: 'feed', product: 'product', waste: 'waste' }[side]}${list.length === 1 ? '' : 's'}`;
     return (
-      <text key={side} x={x} y={y + fs * 0.35} fontSize={fs} fill={SOFT}>
-        {many}, in the panel
+      <text key={side} x={x} y={y + (under ? -2.5 * u : fs * 0.35)} fontSize={fs} fill={SOFT}>
+        {many}, {under ? <tspan x={x} dy={15 * u}>in the panel</tspan> : 'in the panel'}
         <title>{list.map((s) => `${s.label}: ${say(s)}`).join('\n')}</title>
       </text>
     );
@@ -161,24 +175,22 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
 
       <Pickable id="here" on={false} pick={() => here && go(here.id)} label={`${plantName(title)}. Go back to the sheet`}>
         <rect className="sc-ring" {...{ x: box.x, y: box.y, width: box.w, height: box.h }} rx={6} fill="rgb(var(--surface-1))" stroke={LINE} strokeWidth={1.6} />
-        <Skyline x={box.x + box.w / 2} y={sides.mid + 8} w={Math.min(96, box.w * 0.8)} />
-        {plantName(title)
-          .split(' ')
-          .reduce<string[]>((rows, word) => {
-            const last = rows[rows.length - 1];
-            if (last && wide(`${last} ${word}`, 13) < box.w - 12) rows[rows.length - 1] = `${last} ${word}`;
-            else rows.push(word);
-            return rows;
-          }, [])
-          .slice(0, 3)
-          .map((row, i) => (
-            <text key={i} x={box.x + box.w / 2} y={sides.mid + 30 + i * 16} textAnchor="middle" fontSize={13} fontWeight={600} fill={INK}>
+        {/* A box with room for a word a line holds the name alone. */}
+        {box.w > 80 && <Skyline x={box.x + box.w / 2} y={sides.mid + 8} w={Math.min(96, box.w * 0.8)} />}
+        {named.map((row, i) => (
+            <text key={i} x={box.x + box.w / 2} y={sides.mid + (box.w > 80 ? 30 : 13 - named.length * 8) + i * 16} textAnchor="middle" fontSize={13} fontWeight={600} fill={INK}>
               {row}
             </text>
-          ))}
+        ))}
       </Pickable>
 
-      {strip.length > 0 && <Power title={d.within.length ? 'Power, fuel, steam and the water that goes round inside' : 'Power, fuel and steam'} list={strip} y={room + 10 * u} w={w} u={u} fs={fs} picked={picked} pick={pick} say={(x) => words(showValue({ value: x.value, unit: x.unit }, units))} />}
+      {told && (
+        <text x={0} y={room + 10 * u} fontSize={fs} fill={SOFT}>
+          {d.within.length ? 'Power, fuel, steam and water: in the panel' : 'Power, fuel and steam: in the panel'}
+          <title>{strip.map((x) => `${x.label}: ${words(showValue({ value: x.value, unit: x.unit }, units))}`).join('\n')}</title>
+        </text>
+      )}
+      {strip.length > 0 && !told && <Power title={d.within.length ? 'Power, fuel, steam and the water that goes round inside' : 'Power, fuel and steam'} list={strip} y={room + 10 * u} w={w} u={u} fs={fs} picked={picked} pick={pick} say={(x) => words(showValue({ value: x.value, unit: x.unit }, units))} />}
       {d.closure && (
         <text x={0} y={size.h - 6 * u} fontSize={fs * 0.96} fill={SOFT}>
           {closes.length * fs * 0.5 > w ? closes.split(/(?<=\.)\s/)[0] : closes}

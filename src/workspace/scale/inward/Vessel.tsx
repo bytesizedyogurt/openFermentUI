@@ -371,7 +371,7 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
   const cutAt = cutSeen(g, s);
 
   if (s.lying) {
-    const above = Math.max(yt - REACH * g.k - 52, g.t + 24);
+    const above = Math.max(yt - REACH * g.k - 52, g.t + 38);
     const side = Math.max(xl - s.head * g.k - 40, g.l + 44);
     const x = xr - 60 > g.l && xr - 60 < g.r ? Math.max(xl + 40, xl + (xr - xl) * 0.42) : g.l + (g.r - g.l) * 0.6;
     return (
@@ -403,7 +403,7 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
   const names = bore(s) * g.k >= 3 ? Math.max(0, ...feeds.map((n) => wide(`${n.label} in`, 12) + REACH * g.k + 14)) : 0;
   const beside = xl - Math.max(44, names + 40);
   const heightAt = beside > g.l + 34 ? beside : g.l + 34;
-  const over = Math.max(yt - (s.head + REACH) * g.k - 50, g.t + 20);
+  const over = Math.max(yt - (s.head + REACH) * g.k - 50, g.t + 38);
   // The pair of trays nearest the middle of the clear glass carries the spacing.
   const middle = (g.t + g.b) / 2;
   const between = (i: number) => g.Y(s.up + (s.trays[i] + s.trays[i - 1]) / 2);

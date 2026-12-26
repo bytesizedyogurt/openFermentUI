@@ -12,7 +12,7 @@ export const specOf = (stop: ScaleStop): ScaleViewSpec => VIEWS[stop.view] ?? {}
 export const isMetric = (stop: ScaleStop): boolean => metresOf(stop) !== null && !!specOf(stop).metric;
 
 /** The glass that shows a stop whole, with a little room round it. */
-export const homeOf = (stop: ScaleStop): ScaleCam => specOf(stop).home?.(stop) ?? { cx: 0, cy: 0, span: (metresOf(stop) ?? 1) * 1.15 };
+export const homeOf = (stop: ScaleStop, glass: { w: number; h: number } | null = null): ScaleCam => specOf(stop).home?.(stop, glass) ?? { cx: 0, cy: 0, span: (metresOf(stop) ?? 1) * 1.15 };
 /** The point a closer view grows from; null where any place will do. */
 export const focusOf = (stop: ScaleStop): { x: number; y: number } | null => {
   const f = specOf(stop).focusFor;
@@ -29,8 +29,8 @@ export const sameWorld = (a: ScaleStop, b: ScaleStop): boolean => worldOf(a) !==
 
 /** Where the glass stands on arriving at `next` with `span` metres across. Two views of one world keep the camera where it
  *  is. Going wider, the new view opens round the point the closer one grew from; going closer, on the thing itself. */
-export function arrive(from: ScaleStop, next: ScaleStop, cam: ScaleCam, way: -1 | 1): ScaleCam {
-  const home = homeOf(next);
+export function arrive(from: ScaleStop, next: ScaleStop, cam: ScaleCam, way: -1 | 1, glass: { w: number; h: number } | null = null): ScaleCam {
+  const home = homeOf(next, glass);
   if (!isMetric(from) || !isMetric(next)) return home;
   if (sameWorld(from, next)) return cam;
   if (way > 0) return { ...home, span: cam.span };

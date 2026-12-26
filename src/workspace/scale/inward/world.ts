@@ -107,20 +107,31 @@ function build(vessel: Vessel | null): World | null {
 /** The clear glass of a laptop, near enough, for the pixels labels need beside a picture framed in metres: over the top
  *  the diameter and a stream's name, under the ground its hatching, at the left the height, at the right the column of sizes. */
 const GLASS = { w: 630, h: 486, over: 82, under: 20, sides: 290 };
+/** A smaller glass than that one leaves the words the same pixels and the drawing fewer. */
+interface Size {
+  w: number;
+  h: number;
+}
+const smaller = (glass: Size | null): Size => (glass ? { w: Math.min(GLASS.w, glass.w), h: Math.min(GLASS.h, glass.w, glass.h) } : GLASS);
 
-export function frameWhole(w: World): ScaleCam {
-  const tall = (w.top * GLASS.h) / (GLASS.h - GLASS.over - GLASS.under);
-  const across = ((w.right - w.left) * GLASS.h) / (GLASS.w - GLASS.sides);
+export function frameWhole(w: World, glass: Size | null): ScaleCam {
+  const { w: wide, h } = smaller(glass);
+  const [over, under] = [Math.min(GLASS.over, h * 0.32), Math.min(GLASS.under, h * 0.06)];
+  const tall = (w.top * h) / (h - over - under);
+  const across = ((w.right - w.left) * h) / Math.max(60, wide - GLASS.sides);
   const span = Math.max(tall, across);
-  const px = span / GLASS.h;
-  return { cx: (w.left + w.right) / 2 + px * 20, cy: -(w.top / 2 + ((GLASS.over - GLASS.under) / 2) * px), span };
+  const px = span / h;
+  return { cx: (w.left + w.right) / 2 + px * 20, cy: -(w.top / 2 + ((over - under) / 2) * px), span };
 }
 
 /** Across the shell at the height the wall's own look stands at, with the column of sizes at its right. */
-export function frameInside(w: World): ScaleCam {
+export function frameInside(w: World, glass: Size | null): ScaleCam {
   const s = mainShell(w);
   const at = wallSpot(s);
-  return { cx: s.x + s.radius * 0.23, cy: -at.up, span: Math.min(s.radius * 2.7, Math.max(s.b.spacing?.metres ?? 0, 0.1) * 12) };
+  const { w: wide, h } = smaller(glass);
+  // The sizes stand at the shell's right in 156 px and its height at the left in 66, so on a narrow glass the shell is smaller.
+  const span = Math.min(Math.max(s.radius * 2.7, (s.radius * h) / Math.max(40, (wide - 222) / 2)), Math.max(s.b.spacing?.metres ?? 0, 0.1) * 12);
+  return { cx: s.x + Math.max(s.radius * 0.23, s.radius - ((wide / 2 - 156) * span) / h), cy: -at.up, span };
 }
 
 /** The wall with as much again on either side of it. */

@@ -6,7 +6,7 @@ import { useSheet } from '../../state';
 import type { Schematic } from '../types';
 import { GROUND, CUSTOM, HI, INK, LINE, LO, MID, OUTSIDE, SOFT, wide, Words, wrap } from './ink';
 import { vesselOf, type Nozzle, type Vessel } from './read';
-import { Plate, PLATE_H, useReadings } from './Plate';
+import { Plate, plateHeight, useReadings } from './Plate';
 
 export function VesselSketch(p: Schematic) {
   const v = vesselOf(p.stop);
@@ -18,7 +18,7 @@ export function VesselSketch(p: Schematic) {
   const open = p.ladder.skipped.filter((s) => s.path === p.stop.path).map((s) => inUnits(s.why, units));
   const lines = open.flatMap((o) => wrap(o, 13, Math.min(w, 660), 2));
   const foot = h - lines.length * 19 - 26;
-  const top = readings.length ? PLATE_H + 26 : 10;
+  const top = readings.length ? plateHeight(readings, w) + 26 : 10;
   const box = { x: w / 2, y: (top + foot) / 2, w: Math.min(w * 0.6, 560), h: Math.max(90, foot - top - 30) };
   return (
     <g data-testid="vessel-sketch">

@@ -61,8 +61,9 @@ export interface Near {
 export interface ScaleViewSpec {
   metric?: (p: Metric) => ReactElement;
   schematic?: (p: Schematic) => ReactElement;
-  /** The camera that shows the stop whole. Left out, the stage centres the stop's own span on the origin. */
-  home?: (stop: ScaleStop) => ScaleCam;
+  /** The camera that shows the stop whole, with its sizes beside it, on a glass so large. Left out, the stage centres the
+   *  stop's own span on the origin. */
+  home?: (stop: ScaleStop, glass: { w: number; h: number } | null) => ScaleCam;
   /** The point a closer view grows from, in this view's metres. Left out, the origin; null where any place in
    *  the view will do, as the standard air stands over any place on Earth. */
   focusFor?: (stop: ScaleStop) => { x: number; y: number } | null;
