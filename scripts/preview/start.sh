@@ -501,7 +501,7 @@ start_preview_database() {
   # Two servers on one storage would harm it: a container that has it already is the one that is used.
   for id in $(docker ps -aq --filter volume="$VOLUME"); do
     owner="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$id")"
-    if [ "$owner" != openferment-preview ]; then
+    if [ "$owner" != openferment-launcher ]; then
       other="$id"
       [ "$(docker inspect -f '{{.State.Running}}' "$id")" != true ] || break
     fi
@@ -533,7 +533,7 @@ start_preview_database() {
   export OPENFERMENT_DATABASE_URL
   KEPT="the Docker volume $VOLUME"
 }
-compose_id() { docker ps -aq --filter label=com.docker.compose.project=openferment-preview --filter label=com.docker.compose.service=db | head -1; }
+compose_id() { docker ps -aq --filter label=com.docker.compose.project=openferment-launcher --filter label=com.docker.compose.service=db | head -1; }
 
 core_python() { (cd "$CORE" && PYTHONPATH="$CORE" exec "$CORE/.venv/bin/python" "$@"); }
 # Its answer in words, for a message.

@@ -3,7 +3,9 @@
 # The image, role and password are those of the developer's compose.yaml. Its storage has a name of its own, made
 # before this file is read and marked external, so it is the same storage from whichever folder a version is
 # started, and no Compose command makes, replaces or removes it. The port answers on loopback alone.
-name: openferment-preview
+# The project has a name no folder is likely to have: Compose names a project after its folder, and a checkout called
+# openFerment-preview would share its container with this file.
+name: openferment-launcher
 services:
   db:
     image: pgvector/pgvector:pg17
