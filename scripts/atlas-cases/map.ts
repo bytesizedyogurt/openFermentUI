@@ -171,8 +171,10 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       const out = tags.filter(({ m }) => m.x - box.x < free[0] || m.y - box.y < free[1] || m.x + m.w - box.x > free[0] + free[2] || m.y + m.h - box.y > free[1] + free[3]);
       say(!out.length, `outside the free map at ${w}×${h}: ${out.map((t) => t.id).join(', ')}`);
       const meets = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-      const boxes = tags.flatMap((t) => [{ id: t.id, b: t.m }, ...(t.side === 'none' ? [] : [{ id: t.id, b: t.t }])]);
-      const on = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.id !== b.id && meets(a.b, b.b)).map((b) => `${a.id} on ${b.id}`));
+      // Two marks stand clear of each other when their middles are a mark's width apart; words take up their whole box.
+      const boxes = tags.flatMap((t) => [{ id: t.id, b: t.m, mark: true }, ...(t.side === 'none' ? [] : [{ id: t.id, b: t.t, mark: false }])]);
+      const middles = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2);
+      const on = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.id !== b.id && (a.mark && b.mark ? middles(a.b, b.b) < Math.max(a.b.w, b.b.w) - 0.1 : meets(a.b, b.b))).map((b) => `${a.id} on ${b.id}`));
       say(!on.length, `at ${w}×${h}: ${on.join(', ')}`);
       if (w > 760) say(tags.every((t) => t.side !== 'none' || t.id.startsWith('study-')), `without words at ${w}×${h}: ${tags.filter((t) => t.side === 'none').map((t) => t.id).join(', ')}`);
       told.push(`${w}×${h}`);
