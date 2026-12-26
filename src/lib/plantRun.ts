@@ -4,7 +4,9 @@
 // The service computes one run once: an ask of a run that is under way joins it, and an ask of one it keeps is answered
 // from its row (engine/runs.py `_once`). So an answer lost on the way, a service that went quiet and a page that was
 // loaded again are each met by the same ask, which this browser keeps until the run has ended.
+import { useLayoutEffect } from 'react';
 import { create } from 'zustand';
+import { useSheet } from '@/workspace/state';
 import { postdocHealth } from './postdoc';
 import { StudiesDown, StudiesRefused, runPlant, type RunReport } from './studies';
 
@@ -82,7 +84,10 @@ export const usePlantRun = create<PlantRunState>((set, get) => {
     };
     while (mine()) {
       try {
-        return end({ report: await runPlant(run.plant, run.configuration, run.by, run.project) });
+        end({ report: await runPlant(run.plant, run.configuration, run.by, run.project) });
+        // The rail and the header open the places that wait for a first flowsheet, whichever screen is open.
+        if (useSheet.getState().project === run.project) void useSheet.getState().refreshLists();
+        return;
       } catch (e) {
         if (e instanceof StudiesDown && e.kind !== 'error' && Date.now() - run.at < STANDS_MS) {
           set({ silent: e.kind === 'silent' });
@@ -118,3 +123,17 @@ export const usePlantRun = create<PlantRunState>((set, get) => {
     clear: () => set({ report: null, problem: null }),
   };
 });
+
+/** Wait for the run this browser asked for in the project: before the page was loaded, or since then in another window. */
+export function useKeptRun(project: string | null): void {
+  const resume = usePlantRun((s) => s.resume);
+  useLayoutEffect(() => {
+    if (!project) return;
+    resume(project);
+    const look = (e: StorageEvent) => {
+      if (e.key === keyOf(project) && e.newValue) resume(project);
+    };
+    window.addEventListener('storage', look);
+    return () => window.removeEventListener('storage', look);
+  }, [project, resume]);
+}

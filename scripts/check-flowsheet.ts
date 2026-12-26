@@ -3290,13 +3290,31 @@ async function firstRun(c: Case): Promise<void> {
     await w.t('draft-name').fill(BY);
     await w.page.keyboard.press('Enter');
     c.hold(await until(async () => (await focused(w)) === 'first-run-go' && (await w.t('first-run-go').isEnabled()), 5000), 'and once it is given there', `the keyboard is on ${await focused(w)}`);
+    // An engine that refuses answers the same ask the same way, so the marked action is another plant.
+    w.allow(/422/, /\/api\//);
+    await w.page.route(
+      (url) => url.pathname.endsWith(`/library/${PLANT}/run`),
+      (route) => route.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify({ detail: 'Refused by this check.' }) }),
+    );
+    await w.page.keyboard.press('Enter');
+    await w.t('run-plant-problem').waitFor();
+    const instead = (await w.page.locator('.of-lime:visible').allInnerTexts()).map(squeeze);
+    c.hold(instead.join() === 'Choose another plant', 'a run the engine refused', `its marked actions: ${instead.join(', ')}`);
     await w.ctx.close();
+
+    // A second window of the same browser, open on the empty project before the run is asked for.
+    const other = await v.ctx.newPage();
+    await other.goto(v.page.url());
+    await other.getByTestId('first-run-go').waitFor();
 
     await go.focus();
     await v.page.keyboard.press('Enter');
     await v.t('run-progress').waitFor();
     const wait = squeeze(await v.t('run-progress').innerText());
     c.hold(wait.includes(PLANT) && /\d+ s\b/.test(wait) && /simulator loads/.test(wait), 'while it runs', `“${short(wait, 200)}”`);
+    c.hold(await until(() => other.getByTestId('run-progress').isVisible(), 5000), 'the browser’s other window', `${await other.getByTestId('first-run-go').count()} runs to press there`);
+    await other.getByRole('link', { name: 'Choose another plant' }).click();
+    await other.getByTestId('run-progress').waitFor();
     const started = await until(() => wire.said.some((e) => e.type === 'job.running'), 20_000);
     // The page's next ask of the run loses its answer.
     let cut = 0;
@@ -3320,6 +3338,9 @@ async function firstRun(c: Case): Promise<void> {
     const solves = wire.said.filter((e) => e.type === 'job.running').length;
     c.hold(cut === 1 && kept.length === 1 && solves === 1, 'with its answer cut on the way', `the sheet opened by itself; ${kept.length} run kept, ${solves} solve, ${cut} answer cut`);
     await c.picture(v, 'the sheet');
+    const railWaits = other.getByTestId('rail-waits');
+    c.hold(await until(async () => (await railWaits.count()) === 0, 5000), 'the other window, on Runs and studies when it ended', `${await railWaits.count()} notes that places wait for a run`);
+    await other.close();
     wire.close();
   });
 }

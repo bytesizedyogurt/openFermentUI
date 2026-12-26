@@ -7,7 +7,7 @@ import { href, navigate } from '@/router';
 import { RunProgress, RunTrouble } from '@/components/PlantRun';
 import { cx } from '@/components/ui';
 import { offered, runnable, type LibraryPlant } from '@/lib/library';
-import { usePlantRun } from '@/lib/plantRun';
+import { useKeptRun, usePlantRun } from '@/lib/plantRun';
 import { libraryShelf } from '@/lib/studies';
 import { parseRef, targetOf } from '@/lib/sheet';
 import { askAbout } from '@/workspace/bits';
@@ -366,7 +366,7 @@ function FirstRun({ project }: { project: string }) {
   const reviewer = useStore((x) => x.reviewer.trim());
   // Until this browser's own store has been read, a name may be on its way from it.
   const read = useStore((x) => x.guildHydrated);
-  const { asked, report, problem, ask, resume, clear } = usePlantRun();
+  const { asked, report, problem, ask, clear } = usePlantRun();
   const [plant, setPlant] = useState<LibraryPlant | null>(null);
   const [unread, setUnread] = useState<string | null>(null);
   const [again, setAgain] = useState(0);
@@ -374,7 +374,7 @@ function FirstRun({ project }: { project: string }) {
   const wait = useRef<HTMLDivElement>(null);
   const named = useRef(!!reviewer);
 
-  useLayoutEffect(() => resume(project), [project, resume]);
+  useKeptRun(project);
   useEffect(() => {
     const ctrl = new AbortController();
     setUnread(null);
@@ -447,14 +447,20 @@ function FirstRun({ project }: { project: string }) {
                   <NameHere lead />
                 </div>
               )}
-              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                <button ref={go} type="button" className={cx('btn !py-2 !px-4 !text-[14px]', reviewer && 'of-lime')} disabled={!plant || !reviewer} aria-describedby="first-run-says" onClick={press} data-testid="first-run-go">
-                  <Play size={15} aria-hidden /> {problem ? 'Run it again' : 'Run the plant'}
-                </button>
-                <span id="first-run-says" className="text-[13px] leading-[18px] text-ink-soft" data-testid="first-run-says">
-                  {read && !reviewer ? 'Enter your name first: a run is kept in a person’s name.' : 'A first run takes a minute or so, then the flowsheet opens here.'}
-                </span>
-              </div>
+              {problem?.kind === 'refused' ? (
+                <a className="btn of-lime !py-2 !px-4 !text-[14px] mt-4" href={href('/proforma/studies')} data-testid="first-run-other">
+                  <Factory size={15} aria-hidden /> Choose another plant
+                </a>
+              ) : (
+                <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <button ref={go} type="button" className={cx('btn !py-2 !px-4 !text-[14px]', reviewer && 'of-lime')} disabled={!plant || !reviewer} aria-describedby="first-run-says" onClick={press} data-testid="first-run-go">
+                    <Play size={15} aria-hidden /> {problem ? 'Run it again' : 'Run the plant'}
+                  </button>
+                  <span id="first-run-says" className="text-[13px] leading-[18px] text-ink-soft" data-testid="first-run-says">
+                    {read && !reviewer ? 'Enter your name first: a run is kept in a person’s name.' : 'A first run takes a minute or so, then the flowsheet opens here.'}
+                  </span>
+                </div>
+              )}
             </>
           )}
         </div>

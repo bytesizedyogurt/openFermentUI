@@ -36,7 +36,7 @@
 // Nothing here is typed as a number: a scenario's values are set on a run's
 // page, each a person's assumption or a deposition's reading, or by Postdoc,
 // each a labelled estimate.
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BookOpen, Download, GitCompare, Network, Play } from 'lucide-react';
 import type { EngineRun, RunReport, Runbook, StudyComparison, StudyScenario } from '@/lib/studies';
 import { href, navigate } from '@/router';
@@ -59,7 +59,7 @@ import {
   type EngineInfo,
 } from '@/lib/studies';
 import { offered, runnable, type LibraryPlant } from '@/lib/library';
-import { usePlantRun } from '@/lib/plantRun';
+import { useKeptRun, usePlantRun } from '@/lib/plantRun';
 import { NEW_TRAIN, builderCopyPath, builderPath, ranWhat } from '@/lib/pureos';
 import { RunProgress, RunTrouble } from '@/components/PlantRun';
 import { NameHere } from '@/workspace/DraftReview';
@@ -136,14 +136,11 @@ function BiosteamPlants({ onRan }: { onRan: () => void }) {
   const [plantId, setPlantId] = useState('');
   const [configuration, setConfiguration] = useState<string | null>(null);
   const project = useStore((s) => s.projectId);
-  const { asked, report: ran, problem: trouble, ask, resume, clear } = usePlantRun();
+  const { asked, report: ran, problem: trouble, ask, clear } = usePlantRun();
   const busy = !!asked;
   const [problem, setProblem] = useState<string | null>(null);
 
-  // A run asked for before this page was loaded is still the run a person waits for.
-  useLayoutEffect(() => {
-    if (project) resume(project);
-  }, [project, resume]);
+  useKeptRun(project);
   useEffect(() => {
     if (ran) onRan();
   }, [ran]); // eslint-disable-line react-hooks/exhaustive-deps
