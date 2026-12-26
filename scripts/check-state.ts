@@ -2792,6 +2792,14 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('and every view inside a unit, both ways', walk(down, 'vessel', 1).join() === 'vessel,internals,wall,metal,crystal' && walk(down, 'crystal', -1).join() === 'crystal,metal,wall,internals,vessel,sheet',
     `${walk(down, 'vessel', 1)} | ${walk(down, 'crystal', -1)}`);
 
+  // A hand goes only where views run on into each other. Everything else is a press.
+  const built = new Set(['vessel', 'internals', 'wall']);
+  const same = (a: Stop, b: Stop) => built.has(a.id) && built.has(b.id);
+  const byHand = (id: string, path: Stop['path'] = 'construction') => scale.handRoute(scale.routeOf(ladder, path), id, same).map((x) => x.id).join();
+  check('a hand on the fence or inside a unit goes along one unbroken way, from the map to the wall', byHand('fence') === 'the-map,fence,sheet,vessel,internals,wall' && byHand('wall') === byHand('fence'), `${byHand('fence')} | ${byHand('wall')}`);
+  check('the air, the planet, a crystal and a molecule open by a press alone', ['atmosphere', 'earth', 'yard', 'crystal', 'metal'].every((id) => byHand(id) === id) && byHand('stream', 'contents') === 'the-map,fence,sheet,stream' && byHand('molecule', 'contents') === 'molecule', ['atmosphere', 'crystal'].map((x) => byHand(x)).join(' | '));
+  check('past the fence a press goes to the map, and from the planet back towards the plant', scale.pressed(down, 'fence', -1)?.id === 'the-map' && scale.pressed(down, 'earth', 1)?.id === 'atmosphere' && scale.pressed(down, 'earth', -1) === null);
+
   const meets = down.flatMap((wide, i) => {
     const near = down[i + 1];
     return near && scale.metresOf(wide) !== null && scale.metresOf(near) !== null ? [{ wide, near, out: scale.edgeSpan(down, near.id, -1)!, back: scale.edgeSpan(down, wide.id, 1)! }] : [];
@@ -2866,13 +2874,19 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     const left = still();
     await Z().open({ ref: 'unit:V1', way: 'in', path: 'construction' });
     check('a look inside opens the first view of the path, asked for by its ref', Z().stop === 'vessel' && asked.length === 1 && asked[0].endsWith('/api/flowsheets/run-a/scales?ref=unit%3AV1'), `${Z().stop} ${asked}`);
-    Z().look({ ...Z().cam, span: 0.004 });
+    /** A hand that brings the glass to a width in one turn, a gesture of its own each time. */
+    let hand = 0;
+    const span = (metres: number, id = (hand -= 1)) => Z().zoom({ x: 0, y: 0 }, Z().cam.span / metres, { id, at: performance.now(), coasting: false });
+    // The placeholder draws nothing of its trays, so the hand holds there, and a press goes on.
+    span(0.004);
+    const unseen = Z().stop === 'vessel' && Z().cam.span > 1;
+    Z().to('internals');
     const [near, kept] = [Z().stop, Z().cam.span];
-    check('the glass hands over as it closes in, and the step is on the trail', near === 'internals' && Z().trail.length === 1, `${near} ${kept}`);
+    check('the glass goes on into nothing that is out of sight, a press goes there, and the step is on the trail', unseen && near === 'internals' && Z().trail.length === 1, `${near} ${kept}`);
     Z().setAuto(false);
-    for (const span of [1e-9, 1e6, 0.5]) Z().look({ cx: 0, cy: 0, span });
-    check('a held view stays through every size', Z().stop === 'internals' && Z().cam.span === 0.5);
-    Z().look({ cx: 0, cy: 0, span: 2e7 });
+    for (const m of [1e-9, 1e6, 0.5]) span(m);
+    check('a held view stays through every size', Z().stop === 'internals' && Math.abs(Z().cam.span - 0.5) < 1e-9);
+    span(2e7);
     Z().setAuto(true);
     check('Auto taken up again goes to the view that belongs at that width, and Back returns', Z().stop === 'earth' && Z().trail.length === 2, String(Z().stop));
     Z().back();
@@ -3038,25 +3052,65 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('the subscriber that sends the project’s rows compares its context records', readFileSync(join(import.meta.dirname, '../src/store.ts'), 'utf8').includes('s.contexts === prev.contexts'));
 }
 
+// ── a hand's gestures ──────────────────────────────────────────────────
+// One reading of the wheel, the trackpad and the fingers for every surface (src/lib/gesture.ts).
+{
+  const { readWheel, RESTING, Fingers, Pressure, THROUGH } = await import('../src/lib/gesture');
+  type Way = [dx: number, dy: number, at: number, pinch?: boolean, mode?: number];
+  const play = (turns: Way[]) => {
+    let run = RESTING;
+    return turns.map(([dx, dy, at, pinch = false, mode = 0]) => {
+      const r = readWheel(run, { dx, dy, at, pinch, mode });
+      run = r.run;
+      return r.turn;
+    });
+  };
+  const ids = (turns: Way[]) => new Set(play(turns).map((t) => t.id)).size;
+  const slant: Way[] = Array.from({ length: 24 }, (_, i) => [i % 2 ? 9 : 7, i % 2 ? 7 : 8, i * 16]);
+  check('a slide at a slant does one thing from where its way is settled', new Set(play(slant).slice(4).map((t) => t.way)).size === 1);
+  check('a slide that is all but sideways pans, though its first turns lean the other way', play([[-1, 2, 0], [-6, 5, 16], [-9, 4, 32], [-9, 10, 48], [-9, 12, 64]]).slice(2).every((t) => t.way === 'pan'));
+  check('a turn of the wheel after a rest sets out anew', play([[30, 0, 0], [0, 30, 100], [0, 30, 600]]).map((t) => t.way).join(' ') === 'pan pan zoom' && ids([[0, 30, 0], [0, 30, 600]]) === 2);
+  // Fingers leave the pad and the run dies away over half a second.
+  const fling: Way[] = [...[8, 24, 46, 60, 52], ...Array.from({ length: 30 }, (_, i) => 44 * Math.pow(0.9, i))].map((v, i) => [0, v, i * 16]);
+  const flung = play(fling);
+  check('a run that dies away is one gesture, and its tail is known for one', new Set(flung.map((t) => t.id)).size === 1 && !flung.slice(0, 5).some((t) => t.coasting) && flung.slice(14).every((t) => t.coasting));
+  const turnedBack = play([...fling.slice(0, 12), [0, -6, 12 * 16], [0, -20, 13 * 16]]);
+  check('a turn back is a new gesture in the event that makes it, and goes the other way at once', turnedBack[12].id === turnedBack[11].id + 1 && turnedBack[12].ln > 0 && !turnedBack[12].coasting);
+  check('a stray event of under a pixel turns nothing round', ids([...fling.slice(0, 12), [0, -0.4, 12 * 16], [0, 9, 13 * 16]]) === 1);
+  const again = play([...fling.slice(0, 20), [0, 40, 20 * 16], [0, 60, 21 * 16]]);
+  check('a fresh push in the middle of a run that dies away is a gesture of its own', again[20].id === again[19].id + 1 && !again[20].coasting);
+  const [px, line, pinch, small] = [play([[0, 32, 0]]), play([[0, 2, 0, false, 1]]), play([[0, -4, 0, true]]), play([[0, 0.25, 0]])];
+  check('lines and pixels turn alike, a pinch closes in, and a fraction of a pixel counts', px[0].ln === line[0].ln && pinch[0].ln > 0 && small[0].ln < 0 && small[0].ln > -0.001, `${px[0].ln} ${line[0].ln}`);
+  check('there and back is the same size again', Math.abs(play(Array.from({ length: 40 }, (_, i): Way => [0, i < 20 ? 17 : -17, i * 16])).reduce((n, t) => n + t.ln, 0)) < 1e-12);
+
+  const f = new Fingers();
+  f.press(1, { x: 100, y: 100 });
+  f.press(2, { x: 200, y: 100 });
+  const did = f.move(2, { x: 300, y: 120 })!;
+  check('two fingers are read by the place between them and how far apart they are', did.from.x === 150 && did.to.x === 200 && did.to.y === 110 && Math.abs(did.by - Math.hypot(200, 20) / 100) < 1e-12);
+  f.lift(1);
+  check('the finger that stays goes on as one, and a pointer that is up moves nothing', f.move(2, { x: 310, y: 120 })!.by === 1 && f.move(1, { x: 0, y: 0 }) === null);
+
+  const p = new Pressure();
+  const turn = (id: number, coasting = false) => ({ id, way: 'zoom' as const, ln: 0, dx: 0, dy: 0, coasting, at: 1e9 });
+  const [one_, two_] = [p.add('a', THROUGH * 0.6, turn(-5)), p.add('a', THROUGH * 0.6, turn(-5))];
+  p.clear();
+  p.add('a', THROUGH * 0.9, turn(-6));
+  const other = p.add('b', THROUGH * 0.6, turn(-6));
+  p.clear();
+  const tail = Array.from({ length: 40 }, () => p.add('a', THROUGH * 0.6, turn(-7, true))).some(Boolean);
+  check('an end gives way to a push towards one place, starts again for another, and never to a dying run', !one_ && two_ && !other && !tail);
+}
+
 // ── keys, presses and slides on the sheet ───────────────────────────────
 // What a hand means by what it does (src/workspace/hands.ts), and what Escape takes back (src/workspace/state.ts).
 {
-  const { goesOn, isDouble, keyOf, slideOn } = await import('../src/workspace/hands');
+  const { goesOn, isDouble, keyOf } = await import('../src/workspace/hands');
   const { useSheet } = await import('../src/workspace/state');
   const key = (k: string, shiftKey = false) => keyOf({ key: k, shiftKey });
   check('Caps Lock leaves every letter its own key, and Shift goes on making another', key('S') === 's' && key('s') === 's' && key('S', true) === 'S' && key('+', true) === '+' && key('Escape') === 'Escape' && key('ArrowUp', true) === 'ArrowUp');
   check('a key held down goes on zooming and moving, and does anything else once', ['+', '=', '-', 'ArrowLeft', 'ArrowDown'].every(goesOn) && !['s', 'i', 'd', 'b', '0', 'Escape', '['].some(goesOn));
 
-  type Turn = [number, number, number];
-  const ways = (turns: Turn[]) => {
-    let s: ReturnType<typeof slideOn> | null = null;
-    return turns.map(([dx, dy, at]) => (s = slideOn(s, dx, dy, at)).way);
-  };
-  const slant: Turn[] = Array.from({ length: 24 }, (_, i) => [i % 2 ? 9 : 7, i % 2 ? 7 : 8, i * 16]);
-  const settled = ways(slant).slice(4);
-  check('a slide at a slant does one thing from where its way is settled', new Set(settled).size === 1, settled.join(' '));
-  check('a slide that is all but sideways pans, though its first turns lean the other way', ways([[-1, 2, 0], [-6, 5, 16], [-9, 4, 32], [-9, 10, 48], [-9, 12, 64]]).slice(2).every((w) => w === 'pan'));
-  check('a turn of the wheel after a rest sets out anew', ways([[30, 0, 0], [0, 30, 100], [0, 30, 600]]).join(' ') === 'pan pan zoom');
   const one = { t: 0, x: 10, y: 10 };
   check('two presses close in time and place are one double press, and a finger has more room', isDouble(one, { t: 350, x: 12, y: 11 }) && !isDouble(one, { t: 700, x: 10, y: 10 }) && !isDouble(one, { t: 90, x: 10, y: 18 }) && isDouble(one, { t: 90, x: 10, y: 18 }, true));
 

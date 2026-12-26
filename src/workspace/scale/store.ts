@@ -13,11 +13,15 @@ import { useSheet, type SheetState } from '../state';
 import { realRef } from '../graph';
 import { givesWay, named } from '../held';
 import { num } from '../format';
-import { boundsFor, crossed, hasPath, inwardPath, landing, LEAST, lengthWords, nearestTo, routeOf, whyNot } from './ladder';
+import { begins, mayOpen, opened, type Turn } from '@/lib/gesture';
+import { traced } from '@/lib/gestureTrace';
+import { navigate } from '@/router';
+import { beside, boundsFor, crossed, edgeSpan, handRoute, hasPath, inwardPath, landing, lengthWords, MAP, nearestTo, pressed, routeOf, SCHEMATIC_IN, SCHEMATIC_OUT, whyNot } from './ladder';
+import { leavingFor } from './passage';
 import { withSite } from './outward/site';
 import { TALLEST, tallestOf } from './outward/tallest';
 import type { ScaleCam } from './types';
-import { arrive, focusOf, homeOf, isMetric, nearOf } from './views';
+import { arrive, homeOf, inSight, isMetric, kept, sameWorld, zoomed } from './views';
 
 /** A schematic's place on the glass: its magnification and how far it is moved, in pixels. */
 export interface Flat {
@@ -43,8 +47,14 @@ export interface OpenOpts {
   way?: 'out' | 'in';
   path?: ScalePathKey;
   stop?: string;
-  /** Opened by a wheel that is still turning. */
-  byHand?: boolean;
+}
+
+/** What stops a hand where it is, for the words on the glass: the view past this end opens by a press alone (`press`),
+ *  what comes closer is out of sight (`away`), or nothing lies past it (`none`). */
+export interface End {
+  way: -1 | 1;
+  why: 'press' | 'away' | 'none';
+  next: ScaleStop | null;
 }
 
 export interface ScaleState {
@@ -95,11 +105,13 @@ export interface ScaleState {
   close: () => void;
   /** Leave for the sheet at one thing: a unit, a stream or a value. */
   show: (ref: string) => void;
-  /** Move the glass by hand. With Auto on, a view that has gone past its own ground hands over to the next. */
-  look: (cam: ScaleCam) => void;
+  /** Magnify by hand round a place that stays where it is on the glass: in metres on a view with a size, in pixels from
+   *  the middle on a schematic. With Auto on, a view that has gone past its own ground hands over to the next. */
+  zoom: (at: { x: number; y: number }, by: number, turn: Pick<Turn, 'id' | 'at' | 'coasting'>) => void;
+  /** Move the glass by hand, by pixels of the clear glass. */
+  pan: (dx: number, dy: number) => void;
   /** The clear glass has a new size. A view still in its opening frame takes the frame for that size. */
   sized: (glass: { w: number; h: number }) => void;
-  slide: (flat: Flat) => void;
   fit: () => void;
   pick: (key: string | null) => void;
   setFine: (fine: boolean) => void;
@@ -192,22 +204,42 @@ export function homeWords(s: SheetState): { words: string; ref: string | null } 
   return s.sheet && ref ? { words: named(s.sheet, ref), ref } : { words: 'the sheet', ref: null };
 }
 
-let turned = { from: -Infinity, last: -Infinity };
-/** A wheel took a person from one drawing to the next. */
-export const turning = () => {
-  const now = performance.now();
-  turned = { from: now, last: now };
-};
-/** True for the rest of that wheel's own run, so the view it came to stands as it opened. A hand that goes on turning is
- *  followed again after a moment. */
-export const stillTurning = (): boolean => {
-  const now = performance.now();
-  if (now - turned.last > 260 || now - turned.from > 900) return false;
-  turned.last = now;
-  return true;
-};
+/** The hand's own part of the route from the stop on the glass. */
+const handsOf = (s: Pick<ScaleState, 'ladder' | 'path' | 'stop'>): ScaleStop[] => (s.ladder && s.stop ? handRoute(routeOf(s.ladder, s.path), s.stop, sameWorld) : []);
+
+/** Where a hand has come to an end on the glass, if it has. */
+export function endOf(s: Pick<ScaleState, 'ladder' | 'path' | 'stop' | 'cam' | 'flat' | 'glass' | 'auto'>): End | null {
+  const stop = stopOf(s);
+  if (!stop || !s.ladder || !s.auto) return null;
+  const [route, hands] = [routeOf(s.ladder, s.path), handsOf(s)];
+  const at = (way: -1 | 1, there: boolean): End | null => {
+    if (!there) return null;
+    const next = pressed(route, stop.id, way);
+    return beside(hands, stop.id, way) ? { way, why: 'away', next } : { way, why: next ? 'press' : 'none', next };
+  };
+  if (!isMetric(stop)) {
+    const [near, wide] = [beside(hands, stop.id, 1), beside(hands, stop.id, -1)];
+    return at(1, !near && s.flat.zoom >= FLAT_MOST * 0.99) ?? at(-1, !wide && s.flat.zoom <= FLAT_LEAST * 1.01);
+  }
+  const { least, most } = boundsFor(hands, stop.id, true);
+  const near = beside(hands, stop.id, 1);
+  const hidden = !!near && !inSight(stop, near, s.cam, s.glass) && s.cam.span <= edgeSpan(hands, stop.id, 1)! * 1.01;
+  return at(1, near ? hidden : s.cam.span <= least * 1.01) ?? at(-1, !beside(hands, stop.id, -1) && s.cam.span >= most * 0.99);
+}
+/** How far a schematic goes where nothing takes over from it. */
+const FLAT_MOST = 6;
+const FLAT_LEAST = 0.6;
 
 const say = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** The map with this project's own place on it. The sheet is given back first, so the way home from the map comes to it as
+ *  it was. */
+export const openMap = () => {
+  const s = useScale.getState();
+  if (s.stop) s.close();
+  else s.callOff();
+  navigate('/map');
+};
 
 export const useScale = create<ScaleState>((set, get) => {
   const here = (): Place | null => {
@@ -230,17 +262,19 @@ export const useScale = create<ScaleState>((set, get) => {
     set({ ladder, stop: stop.id, path, cam: homeOf(stop, get().glass), flat: WHOLE, picked: null, problem: null, landed: null, move: moved('jump'), ...over });
   };
   /** The next view takes over under the hand: the glass keeps its width where both views have one. */
-  const handOver = (way: -1 | 1) => {
-    const { ladder, path, cam, trail } = get();
+  const handOver = (next: ScaleStop, way: -1 | 1) => {
+    const { ladder, cam, trail } = get();
     const from = stopOf(get());
     if (!ladder || !from) return;
-    const route = routeOf(ladder, path);
-    const next = route[route.findIndex((s) => s.id === from.id) + way];
-    if (!next) return;
+    traced({ at: performance.now(), by: 'stage', crosses: next.id, from: from.id, span: cam.span });
     takeOver();
+    if (!sameWorld(from, next)) opened();
+    if (next.id === MAP.id) {
+      openMap();
+      return;
+    }
     if (next.direction === 'here') {
       get().close();
-      turning();
       return;
     }
     // Coming back to the view the hand has just left takes that step off the trail.
@@ -297,7 +331,6 @@ export const useScale = create<ScaleState>((set, get) => {
       const trail = entering ? [] : step();
       set({ loading: false, coming: null, focus, trail, ...(entering ? { home: homeWords(now) } : {}) });
       stand(ladder, stop);
-      if (opts.byHand) turning();
     },
 
     callOff: () => {
@@ -308,6 +341,11 @@ export const useScale = create<ScaleState>((set, get) => {
 
     to: (id) => {
       const { ladder, stop } = get();
+      begins();
+      if (id === MAP.id) {
+        openMap();
+        return;
+      }
       const next = ladder?.stops.find((s) => s.id === id);
       if (!ladder || !next) return;
       takeOver();
@@ -324,15 +362,13 @@ export const useScale = create<ScaleState>((set, get) => {
     wider: () => {
       const { ladder, path, stop } = get();
       if (!ladder || !stop) return;
-      const route = routeOf(ladder, path);
-      const next = route[route.findIndex((s) => s.id === stop) - 1];
+      const next = pressed(routeOf(ladder, path), stop, -1);
       if (next) get().to(next.id);
     },
     closer: () => {
       const { ladder, path, stop } = get();
       if (!ladder || !stop) return;
-      const route = routeOf(ladder, path);
-      const next = route[route.findIndex((s) => s.id === stop) + 1];
+      const next = pressed(routeOf(ladder, path), stop, 1);
       if (next) get().to(next.id);
     },
 
@@ -380,6 +416,7 @@ export const useScale = create<ScaleState>((set, get) => {
       if (get().stop === null) return;
       const was = left;
       left = null;
+      leavingFor(get().ladder?.focus?.ref ?? null, stopOf(get())?.direction === 'out');
       set({ ...EMPTY, ...putAway(get()), move: moved('jump') });
       const s = useSheet.getState();
       if (!was || was.sheet !== s.sheet) return;
@@ -407,37 +444,61 @@ export const useScale = create<ScaleState>((set, get) => {
       const still = home && cam.span === home.span && cam.cx === home.cx && cam.cy === home.cy;
       set({ glass, ...(still ? { cam: homeOf(stop, glass) } : {}) });
     },
-    look: (cam) => {
-      const { ladder, path, auto, cam: was } = get();
-      const stop = stopOf(get());
-      if (!ladder || !stop || !isMetric(stop)) return;
-      const route = routeOf(ladder, path);
-      // The closer view grows from one point, or from the nearest of many. While a lone point is off the glass, this view
-      // goes on by itself; a view with many keeps its own ground, since past it there is nothing drawn.
-      const near = nearOf(stop, { x: cam.cx, y: cam.cy });
-      const f = near ?? focusOf(stop);
-      const seen = !f || (Math.abs(f.x - cam.cx) <= cam.span * 0.8 && Math.abs(f.y - cam.cy) <= cam.span * 0.55);
-      const { least, most } = boundsFor(route, stop.id, auto);
-      const span = Math.max(seen || near ? least : Math.max(LEAST, least / 100), Math.min(most, cam.span));
-      // At its limit the glass stands still: the place moves only as far as the width does.
-      const part = cam.span === was.span ? 1 : Math.max(0, Math.min(1, (span - was.span) / (cam.span - was.span)));
-      const held = { span, cx: was.cx + (cam.cx - was.cx) * part, cy: was.cy + (cam.cy - was.cy) * part };
-      set({ cam: held });
-      if (!auto) return;
-      const way = crossed(route, stop.id, { span: held.span });
-      if (way < 0 || (way > 0 && seen)) handOver(way as -1 | 1);
+    zoom: (at, by, turn) => {
+      const s = get();
+      const stop = stopOf(s);
+      if (!s.ladder || !stop) return;
+      const hands = handsOf(s);
+      /** Whether the view on that side may take over now: a gesture opens one new view, and one that is out of sight waits. */
+      const opens = (way: -1 | 1, cam: ScaleCam | null): ScaleStop | null => {
+        const next = beside(hands, stop.id, way);
+        if (!next || !s.auto) return null;
+        if (!sameWorld(stop, next) && !mayOpen(turn)) return null;
+        return way > 0 && cam && !inSight(stop, next, cam, s.glass) ? null : next;
+      };
+      if (!isMetric(stop)) {
+        const { x, y, zoom } = s.flat;
+        const [near, wide] = [beside(hands, stop.id, 1), beside(hands, stop.id, -1)];
+        const next = Math.max(s.auto ? (wide ? SCHEMATIC_OUT : FLAT_LEAST) : 0.2, Math.min(s.auto ? (near ? SCHEMATIC_IN : FLAT_MOST) : 24, zoom * by));
+        const r = next / zoom;
+        set({ flat: { zoom: next, x: at.x - (at.x - x) * r, y: at.y - (at.y - y) * r } });
+        const way = s.auto ? crossed(hands, stop.id, { zoom: next }) : 0;
+        const to = way && opens(way, null);
+        if (to) handOver(to, way as -1 | 1);
+        return;
+      }
+      const { least, most } = boundsFor(hands, stop.id, s.auto);
+      let span = Math.max(least, Math.min(most, s.cam.span / by));
+      const way = s.auto ? crossed(hands, stop.id, { span }) : 0;
+      const to = way && opens(way, zoomed(s.cam, at, span));
+      // Where the next view may not take over, this one goes as far as its own ground and holds.
+      if (way && !to) span = way > 0 ? Math.max(span, Math.min(s.cam.span, edgeSpan(hands, stop.id, 1)!)) : Math.min(span, Math.max(s.cam.span, edgeSpan(hands, stop.id, -1)!));
+      const cam = zoomed(s.cam, at, span);
+      traced({ at: performance.now(), by: 'stage', stop: stop.id, by_: by, span, was: s.cam.span, held: way !== 0 && !to });
+      set({ cam });
+      if (to) handOver(to, way as -1 | 1);
     },
-    slide: (flat) => {
-      const { ladder, path, auto } = get();
-      const stop = stopOf(get());
-      if (!ladder || !stop) return;
-      const zoom = Math.max(auto ? 0.4 : 0.2, Math.min(auto ? 6 : 24, flat.zoom));
-      const was = get().flat;
-      const part = flat.zoom === was.zoom ? 1 : Math.max(0, Math.min(1, (zoom - was.zoom) / (flat.zoom - was.zoom)));
-      set({ flat: { zoom, x: was.x + (flat.x - was.x) * part, y: was.y + (flat.y - was.y) * part } });
-      if (!auto) return;
-      const way = crossed(routeOf(ladder, path), stop.id, { zoom });
-      if (way) handOver(way);
+    pan: (dx, dy) => {
+      const s = get();
+      const stop = stopOf(s);
+      if (!stop) return;
+      const short = s.glass ? Math.min(s.glass.w, s.glass.h) : 1;
+      if (isMetric(stop)) {
+        const k = s.cam.span / short;
+        const cam = { ...s.cam, cx: s.cam.cx - dx * k, cy: s.cam.cy - dy * k };
+        // Some of the view stays on the glass; one that was brought out of sight by another way may come back freely.
+        const [was, now] = [kept(s.cam, homeOf(stop, s.glass), s.glass), kept(cam, homeOf(stop, s.glass), s.glass)];
+        const free = was.cx !== s.cam.cx || was.cy !== s.cam.cy;
+        set({ cam: free ? cam : now });
+        return;
+      }
+      const { zoom } = s.flat;
+      const [w, h] = [s.glass?.w ?? 1, s.glass?.h ?? 1];
+      const hold = (v: number, side: number) => {
+        const most = (side * (1 + zoom)) / 2 - 0.15 * side * Math.min(1, zoom);
+        return Math.max(-most, Math.min(most, v));
+      };
+      set({ flat: { zoom, x: hold(s.flat.x + dx, w), y: hold(s.flat.y + dy, h) } });
     },
     fit: () => {
       const stop = stopOf(get());

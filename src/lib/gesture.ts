@@ -74,7 +74,7 @@ export function readWheel(was: Run, e: Wheel): { run: Run; turn: Turn } {
   if (back || again) on = null;
   const fading = on && size <= on.last * 1.02 ? on.fading + 1 : 0;
   const peak = Math.max(on?.peak ?? 0, size);
-  const run: Run = { id: on ? on.id : was.id + 1, at: e.at, way, x: on ? x : dx, y: on ? y : dy, dir: dir || on?.dir || 0, last: size, peak, fading, pinch: e.pinch };
+  const run: Run = { id: on ? on.id : was.id + 1, at: e.at, way, x: on ? x : dx, y: on ? y : dy, dir: (size >= 1 && dir) || on?.dir || dir, last: size < 1 && on ? on.last : size, peak, fading, pinch: e.pinch };
   const ln = way === 'zoom' ? -Math.max(-MOST, Math.min(MOST, dy)) * (e.pinch ? PINCH : WHEEL) : 0;
   return { run, turn: { id: run.id, way, ln, dx, dy, coasting: fading >= 4 && size < peak * 0.8, at: e.at } };
 }
@@ -114,8 +114,8 @@ export interface Hands {
   begin?: () => void;
 }
 
-/** A large step is taken in a few frames, a small one whole. */
-const WHOLE = 0.07;
+/** A mouse's notch is taken in a few frames; what a trackpad gives in one event is taken whole. */
+const WHOLE = 0.16;
 const SHARE = 0.45;
 
 /** Listen to the wheel, the trackpad and Safari's own pinch on `el`. `from` is the element their places are measured from.
@@ -123,7 +123,7 @@ const SHARE = 0.45;
 export function listen(el: HTMLElement, hands: Hands, { from = el, name, takes }: { from?: HTMLElement; name: string; /** Whether an event here is this surface's. */ takes?: (e: Event) => boolean }): () => void {
   let raf = 0;
   let seen = -1;
-  let due: { ln: number; dx: number; dy: number; turn: Turn; at: { x: number; y: number }; views: number } | null = null;
+  let due: { ln: number; dx: number; dy: number; turn: Turn; at: { x: number; y: number }; views: number; /** All of it at once. */ whole: boolean } | null = null;
   const flush = () => {
     raf = 0;
     const d = due;
@@ -133,21 +133,22 @@ export function listen(el: HTMLElement, hands: Hands, { from = el, name, takes }
       return;
     }
     if (d.dx || d.dy) hands.pan(-d.dx, -d.dy, d.turn);
-    const part = Math.abs(d.ln) <= WHOLE ? d.ln : d.ln * SHARE;
+    const part = d.whole || Math.abs(d.ln) <= WHOLE ? d.ln : d.ln * SHARE;
     due = Math.abs(d.ln - part) > 1e-6 ? { ...d, ln: d.ln - part, dx: 0, dy: 0 } : null;
     const share = part * residual(d.turn);
     if (share) hands.zoom(d.at, Math.exp(share), d.turn);
     if (due && !raf) raf = requestAnimationFrame(flush);
   };
   const take = (turn: Turn, clientX: number, clientY: number) => {
-    if (turn.id !== seen) {
+    const fresh = turn.id !== seen;
+    if (fresh) {
       seen = turn.id;
-      due = null;
       hands.begin?.();
     }
     const r = from.getBoundingClientRect();
+    // What the gesture before still owed is paid with the first step of this one, so there and back is the same place.
     const on = due?.views === views ? due : null;
-    due = { ln: (on?.ln ?? 0) + turn.ln, dx: (on?.dx ?? 0) + (turn.way === 'pan' ? turn.dx : 0), dy: (on?.dy ?? 0) + (turn.way === 'pan' ? turn.dy : 0), turn, at: { x: clientX - r.left, y: clientY - r.top }, views };
+    due = { ln: (on?.ln ?? 0) + turn.ln, dx: (on?.dx ?? 0) + (turn.way === 'pan' ? turn.dx : 0), dy: (on?.dy ?? 0) + (turn.way === 'pan' ? turn.dy : 0), turn, at: { x: clientX - r.left, y: clientY - r.top }, views, whole: !!on && (fresh || on.whole) };
     if (!raf) raf = requestAnimationFrame(flush);
   };
   const wheel = (e: WheelEvent) => {

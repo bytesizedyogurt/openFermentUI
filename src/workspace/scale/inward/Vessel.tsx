@@ -27,9 +27,11 @@ export function VesselWorld(p: Metric) {
   return (
     <g data-testid="vessel-world">
       <Ground g={g} left={w.left} right={w.right} />
-      {w.shells.map((s) => (
-        <ShellDrawing key={s.b.key} g={g} s={s} cut={cut} />
-      ))}
+      <g data-seat="">
+        {w.shells.map((s) => (
+          <ShellDrawing key={s.b.key} g={g} s={s} cut={cut} />
+        ))}
+      </g>
       {w.shells.map((s, i) => (
         <Nozzles key={s.b.key} g={g} s={s} list={nozzlesOf(w.vessel.nozzles, i, w.shells.length)} />
       ))}

@@ -1,4 +1,4 @@
-// What a hand means by what it does: which key was pressed, whether it is typing, which way two fingers slide, and
+// What a hand means by what it does: which key was pressed, whether it is typing, and
 // whether a press is the second half of the one before it.
 import { useRef, type PointerEvent as RPointerEvent, type MouseEvent as RMouseEvent } from 'react';
 
@@ -11,24 +11,6 @@ export const goesOn = (key: string) => /^([+=-]|Arrow.+)$/.test(key);
 /** Whether a key pressed here writes into a field. A box to tick takes no letters. */
 export const takesText = (el: EventTarget | null): el is HTMLElement =>
   el instanceof Element && (el.matches('textarea, select, input:not([type=checkbox], [type=radio], [type=button])') || (el as HTMLElement).isContentEditable);
-
-/** Two fingers sliding over a trackpad: how far they have gone, and what that does. */
-export interface Slide {
-  at: number;
-  x: number;
-  y: number;
-  way: 'pan' | 'zoom';
-}
-/** Turns further apart than this are two slides. */
-const PAUSE_MS = 200;
-/** How far a slide goes, in px, before its way is settled. */
-const SETTLES_PX = 24;
-/** The slide this turn belongs to. It pans or zooms by the way it set out, and keeps to that until the fingers rest. */
-export function slideOn(was: Slide | null, dx: number, dy: number, at: number): Slide {
-  const on = was && at - was.at < PAUSE_MS ? was : null;
-  const [x, y] = [(on?.x ?? 0) + dx, (on?.y ?? 0) + dy];
-  return { at, x, y, way: on && Math.hypot(on.x, on.y) >= SETTLES_PX ? on.way : Math.abs(x) > Math.abs(y) ? 'pan' : 'zoom' };
-}
 
 /** Two presses this close in time and place are one double press, as a desktop counts them; a finger comes down less exactly. */
 const DOUBLE_MS = 500;

@@ -9,18 +9,21 @@ import { cx } from '@/components/ui';
 import { useStore } from '@/store';
 import { plantName, targetOf, type FlowsheetSheet } from '@/lib/sheet';
 import type { ScaleStop } from '@/lib/scales';
+import { begins, Fingers, listen, type Turn } from '@/lib/gesture';
 import { goesOn, keyOf } from '../hands';
 import { named, runWords, useHeld } from '../held';
 import { askHere } from '../asking';
 import { LENSES } from '../Chrome';
 import { useSheet } from '../state';
-import { beside, emptyBetween, lengthWords, nearness, niceLength, routeOf } from './ladder';
+import { onePress, oneTurn } from './edge';
+import { emptyBetween, handRoute, lengthWords, MAP, nearness, niceLength, pressed, routeOf } from './ladder';
 import { glassOf, STRIP } from './inward/glass';
 import { Tiny, wide } from './inward/ink';
 import { OnItsWay } from './OnItsWay';
 import { Paths } from './Paths';
 import { RULER, Ruler } from './Ruler';
-import { stillTurning, stopOf, useScale, type Flat } from './store';
+import { calm, drawnOn, seatOf } from './passage';
+import { endOf, stopOf, useScale, type End, type Flat } from './store';
 import type { Metric, ScaleCam, Schematic } from './types';
 import { focusOf, homeOf, isMetric, nearOf, sameWorld, specOf, worldOf } from './views';
 import { across, heard, isGeneral, standingOf } from './words';
@@ -43,8 +46,6 @@ const SIDE = 22;
 const BAND = 9;
 /** The sheet's own keys, which have nothing to act on here. */
 const ON_SHEET: Record<string, string> = { v: 'Pick', p: 'Probe', r: 'Circle', u: 'The utility list', n: 'Neighbours', '[': 'Upstream', ']': 'Downstream', '0': 'Full size' };
-/** How near a mark a pointer counts as on it. */
-const NEAR_MARK = 34;
 
 interface Shown {
   stop: ScaleStop;
@@ -65,19 +66,23 @@ function between(a: ScaleCam, b: ScaleCam, t: number): ScaleCam {
 }
 
 /** The glass as it is drawn now: the store's own, or on its way there after a jump. */
-function useShown(target: Shown, move: { n: number; by: 'jump' | 'hand' }, still: boolean) {
+function useShown(target: Shown, move: { n: number; by: 'jump' | 'hand' }, still: boolean, seat: () => Pick<Shown, 'cam' | 'flat'> | null, ready: boolean) {
   const [mid, setMid] = useState<Shown | null>(null);
   const last = useRef<Shown | null>(null);
   const seen = useRef(-1);
   const raf = useRef(0);
   const goal = useRef(target);
   goal.current = target;
+  /** The frame on the glass while it is on its way; null while it rests. */
+  const flying = useRef<Shown | null>(null);
+  flying.current = mid;
   const halt = useCallback(() => {
     cancelAnimationFrame(raf.current);
+    flying.current = null;
     setMid(null);
   }, []);
   useLayoutEffect(() => {
-    if (seen.current === move.n) return;
+    if (!ready || seen.current === move.n) return;
     seen.current = move.n;
     cancelAnimationFrame(raf.current);
     const from = last.current;
@@ -91,7 +96,9 @@ function useShown(target: Shown, move: { n: number; by: 'jump' | 'hand' }, still
     // Closer or wider, for two views that share no coordinates: the one falls away as the other comes up.
     const wider = !from ? to.stop.direction === 'out' : mFrom && mTo ? to.cam.span > from.cam.span : to.stop.direction === 'out' && (from.stop.direction !== 'out' || !mFrom);
     const out = (from && focusOf(from.stop)) ?? { x: from?.cam.cx ?? 0, y: from?.cam.cy ?? 0 };
-    const long = join ? 420 : from ? 520 : 320;
+    const long = join ? 380 : from ? 460 : 300;
+    // The first view opens out of the place its thing has on the sheet.
+    const place = from ? null : seat();
     const cut = from ? 0.42 : 0;
     const t0 = performance.now();
     const ease = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -102,6 +109,13 @@ function useShown(target: Shown, move: { n: number; by: 'jump' | 'hand' }, still
         return;
       }
       const span = mFrom && mTo ? byRatio(from!.cam.span, to.cam.span, ease(t)) : to.span;
+      if (place) {
+        const e = ease(t);
+        const w = Math.abs(place.flat.zoom - to.flat.zoom) < 1e-6 ? e : (byRatio(place.flat.zoom, to.flat.zoom, e) - place.flat.zoom) / (to.flat.zoom - place.flat.zoom);
+        setMid({ stop: to.stop, cam: between(place.cam, to.cam, e), flat: { x: lerp(place.flat.x, to.flat.x, w), y: lerp(place.flat.y, to.flat.y, w), zoom: byRatio(place.flat.zoom, to.flat.zoom, e) }, fade: 1, span });
+        raf.current = requestAnimationFrame(frame);
+        return;
+      }
       if (join && from) setMid({ stop: t < 0.5 ? from.stop : to.stop, cam: between(from.cam, to.cam, ease(t)), flat: { x: lerp(from.flat.x, to.flat.x, ease(t)), y: lerp(from.flat.y, to.flat.y, ease(t)), zoom: byRatio(from.flat.zoom, to.flat.zoom, ease(t)) }, fade: 1, span });
       else if (from && t < cut) {
         const u = (t / cut) ** 2;
@@ -119,9 +133,9 @@ function useShown(target: Shown, move: { n: number; by: 'jump' | 'hand' }, still
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
   const shown = mid ?? target;
   useEffect(() => {
-    last.current = shown;
+    if (ready) last.current = shown;
   });
-  return { shown, halt };
+  return { shown, flying, halt };
 }
 
 export function ScaleStage({ sheet, right }: { sheet: FlowsheetSheet; right: number }) {
@@ -138,9 +152,10 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
   const root = useRef<HTMLDivElement>(null);
   const glass = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
-  const calm = useStore((x) => x.ui.reducedMotion);
-  const still = calm || (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useStore((x) => x.ui.reducedMotion);
+  const still = calm();
   const route = useMemo(() => routeOf(ladder, s.path), [ladder, s.path]);
+  const hands = useMemo(() => handRoute(route, stop.id, sameWorld), [route, stop.id]);
 
   useLayoutEffect(() => {
     const el = root.current;
@@ -165,6 +180,10 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
   }, []);
   // The keyboard comes to the glass as soon as the glass is there.
   const ready = size.w > 0;
+  // The sheet goes from sight as its part opens out of it.
+  useLayoutEffect(() => {
+    if (ready && !calm()) root.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+  }, [ready]);
   useLayoutEffect(() => {
     if (ready) glass.current?.focus({ preventScroll: true });
   }, [ready]);
@@ -189,8 +208,22 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
   useLayoutEffect(() => {
     if (ready) useScale.getState().sized({ w: clear.w, h: clear.h });
   }, [ready, clear.w, clear.h]);
+  const middle = useMemo(() => ({ x: clear.x + clear.w / 2, y: clear.y + clear.h / 2 }), [clear]);
+  /** The glass that puts the view where its thing stands on the sheet: what opens as the stage comes up. */
+  const seat = (): Pick<Shown, 'cam' | 'flat'> | null => {
+    const el = glass.current;
+    const [at, drawn] = [seatOf(stop.direction === 'out' ? null : ladder.focus?.ref ?? null), el && drawnOn(el)];
+    if (!at || !drawn) return null;
+    const r = el!.getBoundingClientRect();
+    const f = Math.max(0.04, Math.min(6, Math.min(at.w / drawn.w, at.h / drawn.h)));
+    // The middle of what is drawn goes to the middle of the seat, the rest of the glass with it.
+    const [dx, dy] = [drawn.x + drawn.w / 2 - r.x - middle.x, drawn.y + drawn.h / 2 - r.y - middle.y];
+    const [x, y] = [at.x + at.w / 2 - r.x - middle.x - dx * f, at.y + at.h / 2 - r.y - middle.y - dy * f];
+    const span = s.cam.span / f;
+    return { cam: { span, cx: s.cam.cx - (x * span) / short, cy: s.cam.cy - (y * span) / short }, flat: { x, y, zoom: s.flat.zoom * f } };
+  };
   const target: Shown = { stop, cam: s.cam, flat: s.flat, fade: 1, span: isMetric(stop) ? s.cam.span : null };
-  const { shown, halt } = useShown(target, s.move, still);
+  const { shown, flying, halt } = useShown(target, s.move, still, seat, ready);
   // Where a change of path came down is said for a moment, and the title goes on saying it.
   const landed = s.landed;
   useEffect(() => {
@@ -202,89 +235,61 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
   useEffect(() => {
     if (document.activeElement === document.body) glass.current?.focus({ preventScroll: true });
   }, [stop.id, shown.stop.id]);
-  const live = useRef(shown);
-  live.current = shown;
 
   // ── hands ──────────────────────────────────────────────────────────
   /** A hand takes the glass as it stands, also half way through a jump. */
+  const pressing = useRef(0);
   const take = useCallback(() => {
-    const now = live.current;
+    pressing.current += 1;
+    const now = flying.current;
+    if (!now) return;
     if (now.stop.id === stopOf(useScale.getState())?.id) {
       if (isMetric(now.stop)) useScale.setState({ cam: now.cam });
       else useScale.setState({ flat: now.flat });
     }
     halt();
-  }, [halt]);
-  const middle = useMemo(() => ({ x: clear.x + clear.w / 2, y: clear.y + clear.h / 2 }), [clear]);
-  /** Magnify by `by` round a place on the glass. A view drawn out past its own size comes back to its middle, so the way
-   *  out always ends on the whole thing. */
+  }, [halt, flying]);
+  /** Magnify by `by` round a place on the glass, which stays under the hand. */
   const zoomAt = useCallback(
-    (from: { x: number; y: number }, by: number) => {
+    (p: { x: number; y: number }, by: number, turn: Turn) => {
       const st = useScale.getState();
       const now = stopOf(st);
-      if (!now) return;
-      let p = from;
-      if (isMetric(now) && by > 1 && st.ladder && beside(routeOf(st.ladder, st.path), now.id, 1)) {
-        const spotOf = (f: { x: number; y: number }) => ({ x: middle.x + ((f.x - st.cam.cx) * short) / st.cam.span, y: middle.y + ((f.y - st.cam.cy) * short) / st.cam.span });
-        const by_ = (q: { x: number; y: number }) => Math.hypot(q.x - from.x, q.y - from.y) < NEAR_MARK;
-        const f = focusOf(now);
-        const near = nearOf(now, { x: st.cam.cx + ((from.x - middle.x) * st.cam.span) / short, y: st.cam.cy + ((from.y - middle.y) * st.cam.span) / short });
-        const [mark, edge] = [f && spotOf(f), near && spotOf(near)];
-        // A pointer on the mark of what comes next goes to its very middle, however many powers of ten lie between.
-        if (mark && by_(mark)) p = mark;
-        // On bare paper the glass closes in on the nearest thing drawn, so the way in never ends on nothing.
-        else if (edge && (by_(edge) || (near!.beyond && edge.x > clear.x && edge.x < clear.x + clear.w && edge.y > clear.y && edge.y < clear.y + clear.h))) p = edge;
-      }
-      if (!isMetric(now)) {
-        const { x, y, zoom } = st.flat;
-        // The pan is measured from the middle of the clear glass.
-        const [dx, dy] = [p.x - middle.x, p.y - middle.y];
-        const pull = by < 1 && zoom * by <= 1.02 ? 0 : 1;
-        st.slide({ zoom: zoom * by, x: pull * (dx - (dx - x) * by), y: pull * (dy - (dy - y) * by) });
-        return;
-      }
-      const { cam } = st;
-      const k = short / cam.span;
-      const span = cam.span / by;
-      const [mx, my] = [cam.cx + (p.x - middle.x) / k, cam.cy + (p.y - middle.y) / k];
-      let next = { span, cx: mx + (cam.cx - mx) / by, cy: my + (cam.cy - my) / by };
-      const home = homeOf(now, st.glass);
-      if (by < 1 && cam.span < home.span) {
-        // The middle moves as the width does, so what was in sight stays in sight on the way.
-        const share = Math.min(1, (span - cam.span) / (home.span - cam.span));
-        next = { ...next, cx: lerp(next.cx, home.cx, share), cy: lerp(next.cy, home.cy, share) };
-      }
-      st.look(next);
+      if (!now || by === 1) return;
+      const [x, y] = [p.x - middle.x, p.y - middle.y];
+      const k = st.cam.span / short;
+      st.zoom(isMetric(now) ? { x: st.cam.cx + x * k, y: st.cam.cy + y * k } : { x, y }, by, turn);
     },
-    [middle, short, clear],
+    [middle, short],
   );
-  /** Keys and buttons magnify round the spot the next view grows from while it is in sight, else round the middle. */
+  /** Keys and buttons magnify round what is picked or what comes next while it is in sight, else round the middle. */
   const step = useCallback(
     (by: number) => {
       take();
       const st = useScale.getState();
       const now = stopOf(st);
-      if (!now || !st.ladder) return;
+      if (!now) return;
       let p = middle;
-      if (isMetric(now) && by > 1 && beside(routeOf(st.ladder, st.path), now.id, 1)) {
+      if (isMetric(now) && by > 1) {
         const k = short / st.cam.span;
-        const seen = [focusOf(now) ?? { x: st.cam.cx, y: st.cam.cy }, nearOf(now, { x: st.cam.cx, y: st.cam.cy })]
+        const seen = [focusOf(now), nearOf(now, { x: st.cam.cx, y: st.cam.cy })]
           .map((f) => f && { x: middle.x + (f.x - st.cam.cx) * k, y: middle.y + (f.y - st.cam.cy) * k })
           .find((q) => q && q.x > clear.x && q.x < clear.x + clear.w && q.y > clear.y && q.y < clear.y + clear.h);
         if (seen) p = seen;
       }
+      const turn = onePress(by);
       if (still) {
-        zoomAt(p, by);
+        zoomAt(p, by, turn);
         return;
       }
       const t0 = performance.now();
       let done = 0;
       const id = now.id;
+      const n = (pressing.current += 1);
       const frame = (t: number) => {
-        // A view that took over in the middle of the step keeps the rest of it for the next press.
-        if (stopOf(useScale.getState())?.id !== id) return;
-        const f = Math.max(0, Math.min(1, (t - t0) / 150));
-        zoomAt(p, Math.pow(by, f - done));
+        // A view that took over in the middle of the step keeps the rest of it for the next press, and a newer hand ends it.
+        if (stopOf(useScale.getState())?.id !== id || pressing.current !== n) return;
+        const f = Math.max(0, Math.min(1, (t - t0) / 130));
+        zoomAt(p, Math.pow(by, f - done), turn);
         done = f;
         if (f < 1) requestAnimationFrame(frame);
       };
@@ -292,35 +297,25 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
     },
     [take, middle, short, clear, still, zoomAt],
   );
-  const pan = useCallback(
-    (dx: number, dy: number) => {
-      const st = useScale.getState();
-      const now = stopOf(st);
-      if (!now) return;
-      if (isMetric(now)) st.look({ ...st.cam, cx: st.cam.cx - (dx * st.cam.span) / short, cy: st.cam.cy - (dy * st.cam.span) / short });
-      else st.slide({ ...st.flat, x: st.flat.x + dx, y: st.flat.y + dy });
-    },
-    [short],
-  );
+  const pan = useCallback((dx: number, dy: number) => useScale.getState().pan(dx, dy), []);
 
   useEffect(() => {
     const el = glass.current;
     if (!el) return;
-    const wheel = (e: WheelEvent) => {
-      e.preventDefault();
-      if (stillTurning()) return;
-      take();
-      const r = el.getBoundingClientRect();
-      const unit = e.deltaMode === 1 ? 16 : 1;
-      if (!e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY)) pan(-e.deltaX * unit, 0);
-      else zoomAt({ x: e.clientX - r.left, y: e.clientY - r.top }, Math.exp(-Math.max(-120, Math.min(120, e.deltaY * unit)) * (e.ctrlKey ? 0.012 : 0.0034)));
+    const off = listen(el, { begin: take, pan: (dx, dy) => (take(), pan(dx, dy)), zoom: (at, by, turn) => (take(), zoomAt(at, by, turn)) }, { name: 'stage' });
+    const blur = () => {
+      fingers.current.clear();
+      press.current = null;
     };
-    el.addEventListener('wheel', wheel, { passive: false });
-    return () => el.removeEventListener('wheel', wheel);
+    window.addEventListener('blur', blur);
+    return () => {
+      off();
+      window.removeEventListener('blur', blur);
+    };
   }, [take, pan, zoomAt]);
 
-  const touches = useRef(new Map<number, { x: number; y: number }>());
-  const press = useRef<{ moved: boolean; pick: boolean } | null>(null);
+  const fingers = useRef(new Fingers());
+  const press = useRef<{ moved: boolean; pick: boolean; from: { x: number; y: number } } | null>(null);
   const at = (e: RPointerEvent) => {
     const r = glass.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -329,35 +324,36 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
     if (e.button === 2) return;
     glass.current?.setAttribute('data-by', 'pointer');
     take();
-    touches.current.set(e.pointerId, at(e));
-    press.current = { moved: false, pick: !!(e.target as Element).closest('[data-pick],[role=button],button,a') };
+    begins();
+    fingers.current.press(e.pointerId, at(e));
+    if (fingers.current.count > 1) {
+      glass.current?.setPointerCapture(e.pointerId);
+      if (press.current) press.current.moved = true;
+    } else press.current = { moved: false, pick: !!(e.target as Element).closest('[data-pick],[role=button],button,a'), from: at(e) };
   };
   const moveTo = (e: RPointerEvent) => {
-    const was = touches.current.get(e.pointerId);
-    if (!was) return;
     const p = at(e);
-    if (touches.current.size === 2) {
-      const [i, j] = [...touches.current.keys()];
-      const other = touches.current.get(e.pointerId === i ? j : i)!;
-      const [d0, d1] = [Math.hypot(was.x - other.x, was.y - other.y), Math.hypot(p.x - other.x, p.y - other.y)];
-      touches.current.set(e.pointerId, p);
-      if (d0 > 4) zoomAt({ x: (p.x + other.x) / 2, y: (p.y + other.y) / 2 }, d1 / d0);
-      pan((p.x - was.x) / 2, (p.y - was.y) / 2);
-      if (press.current) press.current.moved = true;
+    const did = fingers.current.move(e.pointerId, p);
+    const now = press.current;
+    if (!did || !now) return;
+    if (fingers.current.count > 1) {
+      pan(did.to.x - did.from.x, did.to.y - did.from.y);
+      zoomAt(did.to, did.by, oneTurn(did.by));
       return;
     }
-    if (!press.current?.moved) {
-      if (Math.hypot(p.x - was.x, p.y - was.y) < 4) return;
-      if (press.current) press.current.moved = true;
+    if (!now.moved) {
+      if (Math.hypot(p.x - now.from.x, p.y - now.from.y) < (e.pointerType === 'touch' ? 8 : 4)) return;
+      now.moved = true;
       glass.current?.setPointerCapture(e.pointerId);
+      pan(p.x - now.from.x, p.y - now.from.y);
+      return;
     }
-    touches.current.set(e.pointerId, p);
-    pan(p.x - was.x, p.y - was.y);
+    pan(did.to.x - did.from.x, did.to.y - did.from.y);
   };
   const lift = (e: RPointerEvent) => {
-    touches.current.delete(e.pointerId);
+    fingers.current.lift(e.pointerId);
     if (press.current && !press.current.moved && !press.current.pick && e.type === 'pointerup' && s.picked) s.pick(s.picked);
-    if (!touches.current.size) press.current = null;
+    if (!fingers.current.count) press.current = null;
   };
 
   // ── keys ───────────────────────────────────────────────────────────
@@ -431,7 +427,8 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
   const lost = whole && px(whole.span!.metres) < 14 ? whole : null;
   const general = isGeneral(stop.standing);
   const placeNow = metric ? { span: s.cam.span } : { zoom: s.flat.zoom };
-  const [wide, near] = [beside(route, stop.id, -1), beside(route, stop.id, 1)];
+  const [wide, near] = [pressed(route, stop.id, -1), pressed(route, stop.id, 1)];
+  const end = shown.stop.id === stop.id ? endOf(s) : null;
   const gap = metric ? emptyBetween(route, stop.id, s.cam.span) : null;
   // The thing the ladder was opened on, where the view is of a part of it.
   const thing = targetOf(ladder.focus?.ref);
@@ -454,7 +451,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
         <>
           <Ruler
             ladder={ladder}
-            route={route}
+            route={[MAP, ...route]}
             stop={stop}
             span={shown.span && broad(shown.span)}
             least={shown.span ? shown.span / short : null}
@@ -476,6 +473,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
             onPointerUp={lift}
             onPointerCancel={lift}
             data-testid="scale-glass"
+            data-cam={metric ? `${shown.cam.cx},${shown.cam.cy},${shown.cam.span}` : `${shown.flat.x},${shown.flat.y},${shown.flat.zoom}`}
           >
             <svg width={w} height={h} className="absolute inset-0 block overflow-hidden">
               {metric && <Squares k={k} w={w} h={h} at={place} />}
@@ -507,6 +505,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
                 </button>
               </div>
             )}
+            {end && !gap && !crowded && <EndHere end={end} stop={stop} at={{ x: middle.x, y: clear.y + clear.h }} go={end.way > 0 ? s.closer : s.wider} />}
             {gap && !crowded && (
               <div className="absolute z-[2] of-float px-3.5 py-3 text-[13px] leading-[18px] w-[256px] -translate-y-1/2" style={{ left: clear.x + Math.max(0, clear.w * 0.24 - 128), top: middle.y }} data-testid="scale-gap">
                 <p>
@@ -519,7 +518,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
             )}
           </div>
 
-          {metric && s.auto && near && <Out f={nearOf(stop, { x: shown.cam.cx, y: shown.cam.cy }) ?? focusOf(stop)} at={place} clear={clear} next={near} small={s.cam.span < homeOf(stop, s.glass).span * 0.7} go={s.closer} />}
+          {metric && s.auto && near && <Out f={nearOf(stop, { x: shown.cam.cx, y: shown.cam.cy }) ?? focusOf(stop)} at={place} clear={clear} next={near} small={s.cam.span < homeOf(stop, s.glass).span * 0.7} ends={end?.why === 'away'} go={s.closer} />}
           <Title stop={stop} span={metric && shown.span ? broad(shown.span) : null} zoom={shown.flat.zoom} plant={plantName(sheet.title)} of={of} slim={slim} width={w - (slim ? 30 : tight ? 236 : 424)} foot={w - (slim ? 30 : 190)}>
             {slim && <div className={cx('mt-1.5 -mx-1 flex gap-1.5', thin ? 'flex-col items-start' : 'items-center')}>{ways}</div>}
           </Title>
@@ -572,9 +571,9 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
               </button>
             </div>
             <div className={cx('of-float p-[3px] inline-flex items-center h-[46px] min-w-0 pointer-events-auto', slim && 'order-first mr-auto max-w-full')} role="group" aria-label="The next views">
-              <Step way={-1} next={wide} near={s.auto ? nearness(route, stop.id, placeNow, -1) : 0} go={s.wider} tight={tight} />
+              <Step way={-1} next={wide} near={s.auto ? nearness(hands, stop.id, placeNow, -1) : 0} go={s.wider} tight={tight} />
               <span className="w-px h-7 bg-line shrink-0" aria-hidden />
-              <Step way={1} next={near} near={s.auto ? nearness(route, stop.id, placeNow, 1) : 0} go={s.closer} tight={tight} />
+              <Step way={1} next={near} near={s.auto ? nearness(hands, stop.id, placeNow, 1) : 0} go={s.closer} tight={tight} />
             </div>
             <button type="button" className="sc-home shrink-0 pointer-events-auto" onClick={home} title={`${answer ? `Back to ${answer} on the sheet` : 'Back to the sheet'}, exactly as you left it (Esc)`} data-testid="scale-return">
               <ArrowLeftToLine size={17} aria-hidden className="shrink-0" />
@@ -606,12 +605,39 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
   );
 }
 
+/** What the glass says where a hand can go no further, with the one press that goes on from there. */
+function EndHere({ end, stop, at, go }: { end: End; stop: ScaleStop; at: { x: number; y: number }; go: () => void }) {
+  const { next, why, way } = end;
+  const general = !!next && isGeneral(next.standing);
+  const words =
+    why === 'away' ? `Nothing is drawn closer here. ${next?.label ?? 'It'} lies that way.`
+    : stop.view === 'stream' && way > 0 ? 'Choose a component to look closer.'
+    : way < 0 ? (next ? 'This view ends here.' : 'Nothing wider is held.')
+    : stop.standing === 'record' ? 'No finer detail in this record.'
+    : 'No finer detail in this view.';
+  const choose = stop.view === 'stream' && way > 0;
+  return (
+    <div className="absolute z-[2] of-float px-3.5 py-2 text-[13px] leading-[18px] flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 -translate-x-1/2 -translate-y-full w-max max-w-[min(440px,86%)]" style={{ left: at.x, top: at.y - 6 }} role="status" data-testid="scale-end" data-why={why}>
+      <span>
+        {words}
+        {general && !choose && <span className="text-ink-soft"> Past it: general reference.</span>}
+      </span>
+      {next && !choose && why !== 'away' && (
+        <button type="button" className="btn btn-sm" onClick={go} onPointerDown={(e) => e.stopPropagation()}>
+          Go to {next.label}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** The spot the next closer view grows from, when it has gone off the glass: its name at the edge it went past. */
-function Out({ f, at, clear, next, small, go }: { f: { x: number; y: number } | null; at: Metric['at']; clear: Metric['clear']; next: ScaleStop; small: boolean; go: () => void }) {
-  if (!f || !small) return null;
+function Out({ f, at, clear, next, small, ends, go }: { f: { x: number; y: number } | null; at: Metric['at']; clear: Metric['clear']; next: ScaleStop; small: boolean; /** The hand has come to an end here for want of it. */ ends: boolean; go: () => void }) {
+  if (!f || !(small || ends)) return null;
+  const by = ends ? 0 : 20;
   const [x, y] = at(f.x, f.y);
   const [x1, y1] = [clear.x + clear.w, clear.y + clear.h];
-  if (x > clear.x - 20 && x < x1 + 20 && y > clear.y - 20 && y < y1 + 20) return null;
+  if (x > clear.x - by && x < x1 + by && y > clear.y - by && y < y1 + by) return null;
   const [mx, my] = [(clear.x + x1) / 2, (clear.y + y1) / 2];
   const [dx, dy] = [x - mx, y - my];
   const t = Math.min(dx ? (clear.w / 2 - 62) / Math.abs(dx) : Infinity, dy ? (clear.h / 2 - 16) / Math.abs(dy) : Infinity);

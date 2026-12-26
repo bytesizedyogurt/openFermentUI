@@ -168,6 +168,18 @@ export function nearestWall(w: World, from: { x: number; up: number }): { x: num
   return { x: best.x, up: best.up, beyond };
 }
 
+/** Whether the metal of a wall, or the room inside a shell, comes into a part of the picture. Heights grow upwards. */
+export function meets(w: World, what: 'inside' | 'wall', part: { x0: number; x1: number; up0: number; up1: number }): boolean {
+  const cross = (a0: number, a1: number, b0: number, b1: number) => a0 < b1 && a1 > b0;
+  return w.shells.some((s) => {
+    const t = s.wall ?? 0;
+    const [o0, o1, a0, a1] = s.lying ? [part.up0 - s.up, part.up1 - s.up, part.x0 - s.x + s.length / 2, part.x1 - s.x + s.length / 2] : [part.x0 - s.x, part.x1 - s.x, part.up0 - s.up, part.up1 - s.up];
+    if (!cross(a0, a1, 0, s.length)) return false;
+    if (what === 'inside') return cross(o0, o1, -s.radius, s.radius);
+    return !!s.wall && (cross(o0, o1, s.radius, s.radius + t) || cross(o0, o1, -s.radius - t, -s.radius));
+  });
+}
+
 /** The spot between the two trays nearest the middle of the shell, by the wall a closer look goes into. */
 export function wallSpot(s: Shell): { x: number; up: number } {
   if (s.lying) return { x: s.x, up: s.up + s.radius };

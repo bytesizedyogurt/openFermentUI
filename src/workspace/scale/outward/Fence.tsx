@@ -174,7 +174,7 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
       {[...sides.L.more, ...sides.R.more].map(rest)}
 
       <Pickable id="here" on={false} pick={() => here && go(here.id)} label={`${plantName(title)}. Go back to the sheet`}>
-        <rect className="sc-ring" {...{ x: box.x, y: box.y, width: box.w, height: box.h }} rx={6} fill="rgb(var(--surface-1))" stroke={LINE} strokeWidth={1.6} />
+        <rect className="sc-ring" data-seat="" {...{ x: box.x, y: box.y, width: box.w, height: box.h }} rx={6} fill="rgb(var(--surface-1))" stroke={LINE} strokeWidth={1.6} />
         {/* A box with room for a word a line holds the name alone. */}
         {box.w > 80 && <Skyline x={box.x + box.w / 2} y={sides.mid + 8} w={Math.min(96, box.w * 0.8)} />}
         {named.map((row, i) => (

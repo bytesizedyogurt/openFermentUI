@@ -2,7 +2,7 @@
 // was worked out from. The stage (ScaleStage.tsx) puts them on the glass.
 import { createElement } from 'react';
 import type { CalculationData } from '@/lib/scales';
-import type { ScaleStop, ScaleViews, ScaleViewSpec } from '../types';
+import type { Part, ScaleStop, ScaleViews, ScaleViewSpec } from '../types';
 import { Calculation } from './Calculation';
 import { ConstituentCard } from './Constituent';
 import { CrystalWorld, crystalHome, MaterialEnd } from './Crystal';
@@ -10,10 +10,16 @@ import { moleculeHome, MoleculeSketch, MoleculeWorld } from './Molecule';
 import { VesselSketch } from './Sketch';
 import { StreamCut } from './Stream';
 import { VesselWorld } from './Vessel';
-import { frameInside, frameWall, frameWhole, mainShell, nearestWall, wallSpot, worldOf, type World } from './world';
+import { frameInside, frameWall, frameWhole, mainShell, meets, nearestWall, wallSpot, worldOf, type World } from './world';
 
 /** The shell, its trays and its wall are one world, so the camera goes from one to the next without a break. */
-const shell = (home: (w: World, glass: { w: number; h: number } | null) => ReturnType<typeof frameWhole>): ScaleViewSpec => ({
+const shell = (home: (w: World, glass: { w: number; h: number } | null) => ReturnType<typeof frameWhole>, draws: 'inside' | 'wall' | null = null): ScaleViewSpec => ({
+  ...(draws && {
+    within: (stop: ScaleStop, p: Part) => {
+      const w = worldOf(stop);
+      return !!w && meets(w, draws, { x0: p.x0, x1: p.x1, up0: -p.y1, up1: -p.y0 });
+    },
+  }),
   world: 'vessel',
   metric: (p) => createElement(VesselWorld, p),
   home: (stop: ScaleStop, glass) => {
@@ -34,8 +40,8 @@ const shell = (home: (w: World, glass: { w: number; h: number } | null) => Retur
 
 export const INWARD: ScaleViews = {
   vessel: { ...shell(frameWhole), schematic: (p) => createElement(VesselSketch, p) },
-  internals: shell(frameInside),
-  wall: shell(frameWall),
+  internals: shell(frameInside, 'inside'),
+  wall: shell(frameWall, 'wall'),
   material: { metric: (p) => createElement(CrystalWorld, p), schematic: (p) => createElement(MaterialEnd, p), home: crystalHome },
   stream: { schematic: (p) => createElement(StreamCut, p) },
   constituent: { schematic: (p) => createElement(ConstituentCard, p) },

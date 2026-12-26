@@ -49,6 +49,31 @@ export function beside(route: ScaleStop[], id: string, way: -1 | 1): ScaleStop |
   return i < 0 ? null : (route[i + way] ?? null);
 }
 
+/** The map lies past the plant's fence. It is a screen of its own (src/atlas), so the service names it on no ladder. */
+export const MAP: ScaleStop = {
+  id: 'the-map', path: 'site', direction: 'out', view: 'map', label: 'The map', standing: 'context', ref: null, parent: null, span: null, features: [], resolution: null,
+  facts: [], source: '', sourceUrl: null, date: null, scope: null, words: '', data: {} as ScaleStop['data'],
+};
+
+/** Every stop a person can press their way to from the route, with the map past the fence. */
+export function pressed(route: ScaleStop[], id: string, way: -1 | 1): ScaleStop | null {
+  return way < 0 && route.find((s) => s.id === id)?.view === 'fence' ? MAP : beside(route, id, way);
+}
+
+/** The part of a route a hand goes along from `id` without a press. Views that share one set of coordinates run on into
+ *  each other; the sheet joins the plant's fence and the first view inside a thing; the fence joins the map. The rest is
+ *  a choice a person makes: a constituent among many, a general reference, the air, the planet. */
+export function handRoute(route: ScaleStop[], id: string, same: (a: ScaleStop, b: ScaleStop) => boolean): ScaleStop[] {
+  const i = route.findIndex((s) => s.id === id);
+  if (i < 0) return [];
+  const joined = (a: ScaleStop, b: ScaleStop) => (a.direction === 'here' ? b.direction === 'in' : b.direction === 'here' ? a.view === 'fence' : same(a, b));
+  let [from, to] = [i, i + 1];
+  while (from > 0 && joined(route[from - 1], route[from])) from -= 1;
+  while (to < route.length && joined(route[to - 1], route[to])) to += 1;
+  const part = route.slice(from, to);
+  return part[0].view === 'fence' ? [MAP, ...part] : part;
+}
+
 /** The glass width, in metres, at which `stop` gives way to its neighbour on that side; null at the end of the route.
  *  Between two sizes it lies half way by ratio, moved on by half the lag, so the way out and the way back never meet. */
 export function edgeSpan(route: ScaleStop[], id: string, way: -1 | 1): number | null {

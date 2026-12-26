@@ -5,12 +5,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { parseRef, targetOf, type FlowsheetSheet } from '@/lib/sheet';
 import { cx } from '@/components/ui';
 import { useStore } from '@/store';
+import { begins, Fingers, listen } from '@/lib/gesture';
+import { traced } from '@/lib/gestureTrace';
 import { clampK, MAX_K, tooFar, type Insets } from './camera';
 import { AreaNode, Brackets, CalloutMark, CardMark, EndNode, Pipe, UnitNode, type Ports } from './Drawing';
 import { EquipmentDefs } from './Equipment';
 import { showValue, words } from './format';
 import { realRef } from './graph';
-import { slideOn, type Slide } from './hands';
 import { sayRef } from './heard';
 import { HoverCard, sayLine, type Pointed } from './HoverCard';
 import { caught, loopFrom } from './lasso';
@@ -24,8 +25,8 @@ import { mapBox, OverviewMap } from './OverviewMap';
 import { alongLeader, crowded, endDiffers, handScale, heldBoxes, labelBox, lineFor, namesShow, nearestPipe, overlap, pickOf, placeApart, placeCallouts, placeChips, placeLabels, speaks, type Label, type PipeChip, type Seats } from './place';
 import { FRAME_PAD, boundsOf, nodeFor, pipeFor, type Plan, type PlanNode, type PlanPipe } from './plan';
 import { useSheet, type Camera } from './state';
-import { pastTheEnd } from './scale/edge';
-import { stillTurning } from './scale/store';
+import { onePress, oneTurn, pastTheEnd } from './scale/edge';
+import { seatsAre } from './scale/passage';
 import { toRow } from './TracePanel';
 import { useCamera } from './useCamera';
 
@@ -48,6 +49,7 @@ interface Aim {
 }
 interface Drag {
   from: Pt;
+  /** Where the drawing stood, for Escape. */
   cam: Camera;
   aim: Aim | null;
   mode: 'maybe' | 'pan' | 'probe' | 'region';
@@ -106,6 +108,29 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     if (gesture.current.kind !== kind || now - gesture.current.t > 500) useSheet.getState().remember();
     gesture.current = { kind, t: now };
   }, []);
+  /** Where a thing stands on the glass, or the whole drawing. */
+  const boxOn = useCallback(
+    (ref: string | null) => {
+      const b = ref ? boundsOf(plan, [ref], areas) : { x: 0, y: 0, w: plan.w, h: plan.h };
+      const c = cam.current;
+      return b && { x: b.x * c.k + c.x, y: b.y * c.k + c.y, w: b.w * c.k, h: b.h * c.k };
+    },
+    [plan, areas, cam],
+  );
+  /** What is selected, while it is in sight: a closer look goes into nothing a person cannot see. */
+  const chosenInSight = useCallback(() => {
+    const ref = realRef(useSheet.getState().sel);
+    const b = ref ? boxOn(ref) : null;
+    const el = wrap.current;
+    return b && el && b.x < el.clientWidth && b.y < el.clientHeight && b.x + b.w > 0 && b.y + b.h > 0 ? ref : null;
+  }, [boxOn]);
+  useEffect(() => {
+    seatsAre((ref) => {
+      const [b, r] = [boxOn(ref && targetOf(ref)), wrap.current?.getBoundingClientRect()];
+      return b && r ? { ...b, x: b.x + r.left, y: b.y + r.top } : null;
+    });
+    return () => seatsAre(null);
+  }, [boxOn]);
   useEffect(() => {
     handle({
       fit: () => {
@@ -114,14 +139,14 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
       },
       zoom: (by) => {
         setOut('zoom');
-        zoomAt(zoomPoint(), pastTheEnd(by, { k: cam.current.k, whole: wholeK, most: MAX_K, under: realRef(useSheet.getState().sel) }), true);
+        zoomAt(zoomPoint(), pastTheEnd(by, { k: cam.current.k, whole: wholeK, most: MAX_K, under: chosenInSight() }, onePress(by)), true);
       },
       to: (k) => {
         setOut('size');
         zoomAt(zoomPoint(), k / cam.current.k, true);
       },
     });
-  }, [handle, glide, fitNow, zoomAt, zoomPoint, cam, wholeK, setOut]);
+  }, [handle, glide, fitNow, zoomAt, zoomPoint, cam, wholeK, setOut, chosenInSight]);
 
   // ── what is lit ────────────────────────────────────────────────────
   const lit = useMemo(() => {
@@ -259,7 +284,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
   }, [plan]);
 
   // ── hands ──────────────────────────────────────────────────────────
-  const pointers = useRef(new Map<number, Pt>());
+  const fingers = useRef(new Fingers());
   const drag = useRef<Drag | null>(null);
   /** The last two presses. The first of a double press may open the panel, so what it pressed on is what the pair names. */
   const presses = useRef<{ aim: Aim | null; p: Pt; t: number }[]>([]);
@@ -296,7 +321,8 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     wrap.current?.focus({ preventScroll: true });
     wrap.current?.setAttribute('data-by', 'pointer');
     const p = at(e);
-    pointers.current.set(e.pointerId, p);
+    fingers.current.press(e.pointerId, p);
+    begins();
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     stop();
     setTip(null);
@@ -306,7 +332,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     const pick = aim?.ref ?? null;
     const tool = st.tool;
     // A second finger makes a pinch of it, and what the first was drawing goes.
-    const pinch = pointers.current.size > 1;
+    const pinch = fingers.current.count > 1;
     if (pinch) {
       setLoop(null);
       setLoose(null);
@@ -318,22 +344,16 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
   const move = (e: RPointerEvent) => {
     const p = at(e);
     const d = drag.current;
-    if (pointers.current.size === 2 && pointers.current.has(e.pointerId)) {
-      const [i, j] = [...pointers.current.keys()];
-      const was = [pointers.current.get(i)!, pointers.current.get(j)!];
-      pointers.current.set(e.pointerId, p);
-      const now = [pointers.current.get(i)!, pointers.current.get(j)!];
-      const mid = (q: Pt[]) => ({ x: (q[0].x + q[1].x) / 2, y: (q[0].y + q[1].y) / 2 });
-      const dist = (q: Pt[]) => Math.hypot(q[0].x - q[1].x, q[0].y - q[1].y) || 1;
-      const [a, b] = [mid(was), mid(now)];
-      const k = clampK(cam.current.k * (dist(now) / dist(was)));
-      const w = inWorld(a);
+    const did = fingers.current.move(e.pointerId, p);
+    if (did && fingers.current.count > 1) {
       if (d && !d.moved) useSheet.getState().remember();
-      apply({ k, x: b.x - w.x * k, y: b.y - w.y * k });
       if (d) d.moved = true;
+      const c = cam.current;
+      const by = pastTheEnd(did.by, { k: c.k, whole: wholeK, most: MAX_K, under: aimAt({ clientX: e.clientX - p.x + did.to.x, clientY: e.clientY - p.y + did.to.y })?.ref ?? chosenInSight() }, oneTurn(did.by));
+      const k = clampK(c.k * by);
+      apply({ k, x: did.to.x - ((did.from.x - c.x) / c.k) * k, y: did.to.y - ((did.from.y - c.y) / c.k) * k });
       return;
     }
-    if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, p);
     if (!d) {
       if (st.tool === 'probe' && st.probing && !st.probing.b) setLoose(inWorld(p));
       if (e.pointerType === 'touch') return;
@@ -349,12 +369,14 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     }
     // A hand shakes a little over a click; a probe's press gives it more room than a pan's, and a finger slips the most.
     if (!d.moved && Math.hypot(p.x - d.from.x, p.y - d.from.y) < (e.pointerType === 'touch' ? 12 : d.mode === 'probe' ? 8 : 4)) return;
+    // The paper keeps the place it was taken by, the first few pixels of a drag among them.
+    const by = d.moved ? { x: did!.to.x - did!.from.x, y: did!.to.y - did!.from.y } : { x: p.x - d.from.x, y: p.y - d.from.y };
     if (!d.moved) {
       d.moved = true;
       if (d.mode === 'maybe') d.mode = 'pan';
       if (d.mode === 'pan') useSheet.getState().remember();
     }
-    if (d.mode === 'pan') apply({ k: d.cam.k, x: d.cam.x + p.x - d.from.x, y: d.cam.y + p.y - d.from.y });
+    if (d.mode === 'pan') apply({ ...cam.current, x: cam.current.x + by.x, y: cam.current.y + by.y });
     else if (d.mode === 'probe') {
       const live = useSheet.getState();
       const from = d.aim!.ref;
@@ -374,9 +396,10 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
   };
   const up = (e: RPointerEvent) => {
     const d = drag.current;
-    pointers.current.delete(e.pointerId);
-    if (pointers.current.size) {
-      if (d) d.moved = true;
+    fingers.current.lift(e.pointerId);
+    if (fingers.current.count) {
+      // The finger that stays goes on moving the paper.
+      if (d) [d.moved, d.mode] = [true, 'pan'];
       return;
     }
     drag.current = null;
@@ -421,7 +444,8 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     else choose(d.aim?.ref ?? null);
   };
   const cancel = (e: RPointerEvent) => {
-    pointers.current.delete(e.pointerId);
+    fingers.current.lift(e.pointerId);
+    if (drag.current?.mode === 'pan' || drag.current?.moved) stop();
     drag.current = null;
     setLoop(null);
     setLoose(null);
@@ -442,42 +466,55 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     useSheet.setState((x) => ({ ask: { n: x.ask.n + 1, frame: 'reveal', refs: [ref] } }));
   };
 
-  const aimRef = useRef<(e: WheelEvent) => string | null>(() => null);
-  aimRef.current = (e) => aimAt(e)?.ref ?? realRef(st.sel);
-  const slide = useRef<Slide | null>(null);
+  const aimRef = useRef<(e: { clientX: number; clientY: number }) => string | null>(() => null);
+  aimRef.current = (e) => aimAt(e)?.ref ?? chosenInSight();
   useEffect(() => {
     const el = wrap.current;
     const screen = el?.closest<HTMLElement>('[data-testid=sheet-screen]');
     if (!el || !screen) return;
-    const wheel = (e: WheelEvent) => {
-      e.preventDefault();
-      // The rest of a turn that has just come home from the scale stage.
-      if (stillTurning()) return;
-      setOut('wheel');
-      setTip(null);
-      stop();
-      const unit = e.deltaMode === 1 ? 16 : 1;
-      slide.current = e.ctrlKey ? null : slideOn(slide.current, e.deltaX * unit, e.deltaY * unit, performance.now());
-      if (slide.current?.way === 'pan') {
-        apply({ ...cam.current, x: cam.current.x - e.deltaX * unit, y: cam.current.y - e.deltaY * unit });
-        return;
-      }
-      const r = el.getBoundingClientRect();
-      const by = Math.exp(-Math.max(-120, Math.min(120, e.deltaY * unit)) * (e.ctrlKey ? 0.01 : 0.0022));
-      zoomAt({ x: e.clientX - r.left, y: e.clientY - r.top }, pastTheEnd(by, { k: cam.current.k, whole: wholeK, most: MAX_K, under: aimRef.current(e) }));
-    };
-    // A pinch belongs to the drawing, over the bars that float on it too. Over a panel it does nothing, and the page keeps its size.
-    const pinch = (e: WheelEvent) => {
-      if (!e.ctrlKey || e.defaultPrevented) return;
-      e.preventDefault();
+    // The wheel belongs to the drawing over the drawing itself and over the words at its end. A pinch belongs to it over
+    // the bars that float on it too; over a panel a pinch does nothing, and the page keeps its size.
+    const mine = (e: Event) => {
       const on = e.target as Element;
-      if (el.parentElement!.contains(on) && !on.closest('aside, section, [data-testid=scale-stage]')) wheel(e);
+      if (el.contains(on) || on.closest('[data-testid=scale-edge]')) return true;
+      if ((e instanceof WheelEvent && !e.ctrlKey) || on.closest('[data-testid=scale-stage]')) return false;
+      if (el.parentElement!.contains(on) && !on.closest('aside, section')) return true;
+      e.preventDefault();
+      return false;
     };
-    el.addEventListener('wheel', wheel, { passive: false });
-    screen.addEventListener('wheel', pinch, { passive: false });
+    const off = listen(
+      screen,
+      {
+        begin: () => {
+          stop();
+          setTip(null);
+        },
+        pan: (dx, dy) => {
+          setOut('wheel');
+          stop();
+          apply({ ...cam.current, x: cam.current.x + dx, y: cam.current.y + dy });
+        },
+        zoom: (p, by, turn) => {
+          setOut('wheel');
+          const r = el.getBoundingClientRect();
+          const was = cam.current;
+          zoomAt(p, pastTheEnd(by, { k: was.k, whole: wholeK, most: MAX_K, under: aimRef.current({ clientX: p.x + r.left, clientY: p.y + r.top }) }, turn));
+          const c = cam.current;
+          traced({ at: performance.now(), by: 'sheet', gesture: turn.id, k: c.k, was: was.k, off: Math.hypot(((p.x - was.x) / was.k) * c.k + c.x - p.x, ((p.y - was.y) / was.k) * c.k + c.y - p.y) });
+        },
+      },
+      { from: el, name: 'sheet', takes: mine },
+    );
+    const blur = () => {
+      fingers.current.clear();
+      drag.current = null;
+      setLoop(null);
+      setLoose(null);
+    };
+    window.addEventListener('blur', blur);
     return () => {
-      el.removeEventListener('wheel', wheel);
-      screen.removeEventListener('wheel', pinch);
+      off();
+      window.removeEventListener('blur', blur);
     };
   }, [apply, zoomAt, stop, cam, wholeK, setOut]);
 
