@@ -50,9 +50,9 @@ jobs:
 
       - name: PostgreSQL with pgvector
         run: |
-          brew install --quiet postgresql@17 pgvector
-          brew services start postgresql@17
-          bin="$(brew --prefix postgresql@17)/bin"
+          brew install --quiet postgresql@18 pgvector
+          brew services start postgresql@18
+          bin="$(brew --prefix postgresql@18)/bin"
           for i in $(seq 1 30); do "$bin/pg_isready" -h 127.0.0.1 && break; sleep 1; done
           "$bin/psql" -h 127.0.0.1 postgres -c "CREATE ROLE openferment SUPERUSER LOGIN PASSWORD 'openferment'" -c "CREATE DATABASE openferment_dev OWNER openferment"
           echo "OPENFERMENT_DATABASE_URL=postgresql://openferment:openferment@127.0.0.1:5432/openferment_dev" >> "$GITHUB_ENV"

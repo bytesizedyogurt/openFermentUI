@@ -58,7 +58,7 @@ class Mac:
         # Every command of the machine but the ones a clean Mac has none of.
         for folder in ("/usr/bin", "/bin"):
             for tool in Path(folder).iterdir():
-                if tool.name not in {"docker", "node", "uv", "brew", "pnpm"} and not (self.bin / tool.name).exists():
+                if tool.name not in {"docker", "node", "uv", "brew", "pnpm"} and not (self.bin / tool.name).is_symlink():
                     (self.bin / tool.name).symlink_to(tool)
         self.running: list[subprocess.Popen] = []
 
