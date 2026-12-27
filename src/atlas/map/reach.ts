@@ -33,6 +33,17 @@ export function pathOf(places: LatLon[]): Pt[] {
     return [...out, ...leg.slice(was ? 1 : 0).map((q) => ({ x: q.x + by, y: q.y }))];
   }, []);
 }
+/** A lane from country to country, which bows a little northward on the map. It says who traded with whom and no way between. */
+export function laneOf(a: LatLon, b: LatLon): Pt[] {
+  const [p, q] = [placeOf(a), placeOf(b)];
+  const far = Math.hypot(q.x - p.x, q.y - p.y);
+  const top = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 - far * 0.34 };
+  return Array.from({ length: 41 }, (_, i) => {
+    const t = i / 40;
+    const [u, v, w] = [(1 - t) ** 2, 2 * t * (1 - t), t * t];
+    return { x: u * p.x + v * top.x + w * q.x, y: u * p.y + v * top.y + w * q.y };
+  });
+}
 /** A path on the glass, by the copy of the world nearest its `anchor` end, so it stays whole beside the mark it belongs to. */
 export function seen(path: Pt[], anchor: Pt, cam: MapCam, glass: Size): Pt[] {
   const by = Math.round(cam.x - anchor.x);

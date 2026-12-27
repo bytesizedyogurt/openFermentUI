@@ -1046,7 +1046,7 @@
 }
 @media (min-width: 761px) {
   .at-hint:not(.at-offline) {
-    bottom: 60px;
+    bottom: 116px;
   }
 }
 
@@ -1057,4 +1057,66 @@
 .at-root .of-tool {
   border-radius: 6px;
   font-size: 13.5px;
+}
+
+/* ── what colours the ground ────────────────────────────────────────── */
+.at-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1px 8px;
+  pointer-events: auto;
+}
+.at-legend a,
+.at-legend button {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+.at-legend a:hover,
+.at-legend button:hover {
+  color: rgb(var(--ink));
+}
+.at-legend-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.at-legend-steps i {
+  display: inline-block;
+  width: 12px;
+  height: 9px;
+  margin-right: 3px;
+  border-radius: 2px;
+  vertical-align: -1px;
+  background: linear-gradient(color-mix(in srgb, var(--map-grown) calc(var(--s) * var(--grown, 1) * 100%), transparent) 0 0), var(--map-land);
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--map-grown) 70%, transparent);
+}
+.at-legend-lane {
+  width: 24px;
+  height: 0;
+  border-top: 3px dotted var(--map-trade);
+}
+.at-trade {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  width: min(320px, 86vw);
+  padding: 12px 14px;
+  font-size: 13.5px;
+  line-height: 19px;
+  color: rgb(var(--ink));
+  pointer-events: auto;
+}
+.at-trade table {
+  width: 100%;
+  margin: 8px 0;
+}
+.at-trade td {
+  padding: 3px 0;
+  border-top: 1px solid rgb(var(--line));
+}
+.at-trade td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }

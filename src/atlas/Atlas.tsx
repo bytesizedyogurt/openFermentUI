@@ -16,7 +16,9 @@ import { Find } from './pages/Find';
 import { ChooseSecond, OwnPanel, SitePanel } from './pages/Inspector';
 import type { AtlasProps } from './pages/props';
 import { placesOf, REACH, ReachWords } from './pages/reach';
+import { Legend, useTrade } from './pages/Legend';
 import { ShowMenu, useShows } from './pages/ShowMenu';
+import { LAND } from './land';
 import { SiteList } from './pages/SiteList';
 import { fliesOut, useFlight } from './site/flight';
 import { Lanes } from './site/Lanes';
@@ -286,6 +288,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const points = useMemo(() => [...SITES.map((s) => pointOf(s, !comparing && !kept.has(s.id) && s.id !== chosen)), ...(comparing ? [] : (project?.points ?? mine ?? []))], [kept, chosen, project, mine, comparing]);
 
   const shows = useShows();
+  const trade = useTrade();
   const reach = useMemo(() => (project ? [] : REACH.filter((r) => (r.way === 'in' ? shows.grows : shows.goes) && kept.has(r.point))), [project, shows, kept]);
 
   const seen = useCallback(() => {
@@ -528,6 +531,9 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         points={points}
         regions={project?.regions}
         reach={reach}
+        grows={!project && !comparing && shows.grows ? LAND : null}
+        trade={!project && !comparing && shows.goes ? trade.lane : null}
+        legend={(grows, trades) => <Legend grows={grows} trade={trades ? trade.file : null} />}
         reachWords={(id) => <ReachWords id={id} />}
         selected={chosen}
         other={looking}

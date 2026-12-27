@@ -700,3 +700,24 @@ Written as each phase closes.
 - **A fault found on the way.** On glass too short for the whole board, a turn back during a passage scrolled the board
   underneath, and the view stood still under the hand. While a hand holds a passage, each turn is the passage's
   (`SiteStage.tsx`). The case `pass-turns` now runs on glass 640 px high.
+
+### Phase 5: ground
+
+- The map has shaded relief, a shelf of lighter water along each coast, 298 ports, growing land for maize, sugarcane and
+  rice, and the United States' five largest destinations for fuel ethanol in 2025. The `Show` menu puts the land and the
+  trade away one by one. In a project and while two plants are compared, neither is drawn.
+- `scripts/atlas-land.py` cuts all of it. It runs by hand, with its three readers of its own, and checks the large file
+  against its publisher's hash. Relief takes 110 kB in all, growing land 62 kB, trade 1 kB, ports under 10 kB.
+- From the height of the world the three crops stand together in one green. Nearer, the crop of the plant in hand stands
+  alone, then fades as roads take over at the height of a town. The key's four greens fade with it, so key and ground agree
+  at every height.
+- A trade lane bows northward. The shortest way over the globe from the United States to India leaves this map at its top
+  edge.
+- **A cost found and paid.** Drawn afresh in every frame, relief, land and shelf tripled the frame time of a zoom into
+  Jewell. They are now printed together on a sheet a little larger than the glass, ahead of the hand, and a frame moves the
+  sheet without drawing it (`Plate` in `ground.ts`). At one pixel of the screen for one of the page, 95 frames in 100 take
+  17 ms, as before this phase. The longest took 50 to 67 ms, over the budget of 33. At two for one, on this container's
+  software renderer, 95 in 100 take 117 ms against 100 before. A machine with a graphics chip is unmeasured.
+- On a phone with a plant's panel open, the strip of map left has no room for the key and its credit, so the land waits
+  until the panel folds.
+- Brazil's lane stays out, as section 8.4 says.

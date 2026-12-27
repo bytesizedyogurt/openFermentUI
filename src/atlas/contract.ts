@@ -2,6 +2,7 @@
 // what the points are and what a press on one opens.
 import type { ReactNode, Ref } from 'react';
 import type { Turn } from '@/lib/gesture';
+import type { Land } from './land';
 
 export interface LatLon {
   latitude: number;
@@ -52,6 +53,12 @@ export interface MapReach {
   past?: boolean;
 }
 
+/** One country's trade with others, from one source, in one unit and for one year. */
+export interface MapTrade {
+  from: LatLon;
+  /** The line's width in px, in three steps by volume. */
+  to: { name: string; at: LatLon; wide: number }[];
+}
 /** What floats over the map at each edge, in pixels. The free part of the map is what these leave. */
 export interface Room {
   top: number;
@@ -91,6 +98,11 @@ export interface AtlasMapProps {
   regions?: MapRegion[];
   /** Where things come from and go to. Those of the point in hand stand at full ink. */
   reach?: MapReach[];
+  /** The land each crop grows on, laid under the roads and the words. */
+  grows?: Land | null;
+  trade?: MapTrade | null;
+  /** What the ground is coloured by, said at the foot of the map: the crop whose land lies there, and whether trade is drawn. */
+  legend?: (grows: string | null, trades: boolean) => ReactNode;
   /** What a far end rests on, opened beside it. */
   reachWords?: (id: string) => ReactNode;
   selected: string | null;

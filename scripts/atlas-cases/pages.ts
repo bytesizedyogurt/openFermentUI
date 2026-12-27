@@ -323,7 +323,8 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     need((await t(page, 'filter-count').count()) === 0 && !(await faint(page, 'jewell')), 'Show all left some out');
     // A search and a filter with nothing in common.
     await t(page, 'atlas-find').fill('rice straw');
-    await page.locator('body').click({ position: { x: 640, y: 780 } });
+    // Off the search, on a part of the bar that does nothing: the rail lies along the foot of the glass.
+    await page.locator('body').click({ position: { x: 800, y: 28 } });
     await family('molasses').click();
     await t(page, 'nothing-left').getByText(/No plant here matches rice straw in molasses ethanol/).waitFor();
     await t(page, 'nothing-left').getByRole('button', { name: /Show all/ }).click();

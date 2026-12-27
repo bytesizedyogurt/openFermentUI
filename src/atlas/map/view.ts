@@ -1,15 +1,17 @@
 // The map as it stands: one camera, whoever moves it. A hand moves it at once and exactly; a flight, a key and a button move
 // it along one path that any hand may stop at the frame on the glass. Nothing else moves it. React draws the words and the
 // points; this places them, and paints the ground, once a frame.
-import type { AtlasMapProps, LatLon, MapCam, MapPoint, MapReach, Room } from '../contract';
+import type { AtlasMapProps, LatLon, MapCam, MapPoint, MapReach, MapTrade, Room } from '../contract';
 import { HELD, world, type Held } from '../base';
+import { reliefOf, shape, type Shape } from '../base/shape';
 import { begins, inHand, opened, Pressure, type Turn } from '@/lib/gesture';
 import { traced } from '@/lib/gestureTrace';
 import { coasted, MOTION, soft, Speed, spring, STANDS, still } from '@/lib/motion';
-import { coarsen, draw, INKS, read, TAKES, wanted, type Ground, type Inks, type Sheet, type Word } from './ground';
-import { drawReach, pathOf, seen } from './reach';
+import { coarsen, draw, INKS, Plate, read, TAKES, wanted, type Ground, type Inks, type Sheet, type Word } from './ground';
+import { Cloths, strength } from './cloth';
+import { drawReach, laneOf, pathOf, seen } from './reach';
 import { apart, meets, placeTags, placeWords, sideBox, wordBox, type Box, type GroundWord, type Side } from './place';
-import { boxHolds, closest, flight, framed, freeOf, held, leastMove, metresPer, middleOf, onGlass, panBy, placeOf, putAt, scaleBar, scaleFor, showing, stepOf, toEarth, underGlass, widest, within, zoomTo, type Flight, type Pt, type Size } from './project';
+import { boxHolds, closest, flight, framed, freeOf, held, leastMove, metresPer, middleOf, onGlass, panBy, placeOf, putAt, scaleBar, scaleFor, showing, stepOf, toEarth, toMap, underGlass, widest, within, zoomTo, type Flight, type Pt, type Size } from './project';
 
 /** What React shows beside the drawing; it changes seldom. */
 export interface Said {
@@ -26,11 +28,17 @@ export interface Said {
   card: string | null;
   /** How far that card has unfolded: 0 from the height of a region, 1 and 2 closer. */
   unfolds: 0 | 1 | 2;
+  /** The crop whose land lies on the map, or `all` for the three together. */
+  grows: string | null;
+  /** A country's trade is drawn. */
+  trades: boolean;
 }
-export const SILENT: Said = { cover: '', credit: 'Made with Natural Earth', end: null, closer: null, near: {}, card: null, unfolds: 0 };
+export const SILENT: Said = { cover: '', credit: 'Made with Natural Earth', end: null, closer: null, near: {}, card: null, unfolds: 0, grows: null, trades: false };
 
 interface Parts {
   root: HTMLElement;
+  /** Where the sheets of ground lie, under the canvas of lines. */
+  plates: HTMLElement;
   canvas: HTMLCanvasElement;
   words: HTMLElement;
   bar: HTMLElement;
@@ -39,7 +47,7 @@ interface Parts {
   mark: (id: string) => HTMLElement | null;
   far: (id: string) => HTMLElement | null;
 }
-type Props = Pick<AtlasMapProps, 'points' | 'regions' | 'reach' | 'selected' | 'other' | 'room' | 'next' | 'door' | 'onRest' | 'onFrame' | 'onMoved' | 'onEnter'>;
+type Props = Pick<AtlasMapProps, 'points' | 'regions' | 'reach' | 'grows' | 'trade' | 'selected' | 'other' | 'room' | 'next' | 'door' | 'onRest' | 'onFrame' | 'onMoved' | 'onEnter'>;
 
 /** How near its edge a point may stand and still be in the free map, in px. */
 const EDGE = 44;
@@ -102,7 +110,8 @@ export class MapView {
   ) {
     this.props = props;
     this.room = props.room;
-    this.ctx = parts.canvas.getContext('2d', { alpha: false })!;
+    this.ctx = parts.canvas.getContext('2d')!;
+    this.plate = new Plate(parts.plates);
     this.readInks();
     this.size();
     if (opens) {
@@ -113,9 +122,29 @@ export class MapView {
     world()
       .then((m) => this.add('world', m.default as Ground))
       .catch(() => this.say({ cover: 'The drawing of the land did not load. The points stand where they belong.' }));
+    shape()
+      .then((m) => {
+        const { relief, ports } = m.default as Shape;
+        this.cloths.relief(relief, reliefOf);
+        this.ports = ports;
+        this.harbour();
+      })
+      .catch(() => undefined);
     this.ask();
     this.paint();
   }
+  /** The ports join the ground's own names from the height at which goods come and go. */
+  private ports: Shape['ports'] = [];
+  private harbour() {
+    const of = this.sheets.find((s) => s.kind === 'world');
+    if (!of || this.gone || !this.ports.length) return;
+    this.words = [...this.words, ...this.ports.map(([name, lon, lat], i): Word => ({ id: `port:${i}`, kind: 'port', name: `Port of ${name}`, at: toMap(lon, lat), from: PORTS, to: 30, of }))].sort((a, b) => a.from - b.from);
+    this.ports = [];
+    this.laidAt = null;
+    this.draw();
+  }
+  private plate!: Plate;
+  private cloths = new Cloths(() => this.draw());
   stop() {
     this.gone = true;
     cancelAnimationFrame(this.raf);
@@ -172,9 +201,19 @@ export class MapView {
   readInks() {
     const css = getComputedStyle(this.parts.root);
     for (const name of INKS) this.inks[name] = css.getPropertyValue(`--map-${name}`).trim() || '#888';
-    for (const name of ['around', 'violet', 'in', 'out'] as const) this.lines[name] = css.getPropertyValue(`--map-${name}`).trim() || '#666';
+    for (const name of ['around', 'violet', 'in', 'out', 'trade'] as const) this.lines[name] = css.getPropertyValue(`--map-${name}`).trim() || '#666';
+    const said = (name: string) => css.getPropertyValue(`--map-${name}`).trim();
+    this.cloths.dye({ grown: said('grown') || '#6f9a45', steps: [1, 2, 3, 4].map((i) => Number(css.getPropertyValue(`--grown-${i}`))), shade: Number(said('shade')), light: Number(said('light')) });
   }
-  private lines = { around: '#666', violet: '#6848c4', in: '#3a6b3e', out: '#8a4a16' };
+  private lines = { around: '#666', violet: '#6848c4', in: '#3a6b3e', out: '#8a4a16', trade: '#2a6378' };
+  /** The room the words at the foot of the map take. */
+  private foot = { w: 330, h: 58 };
+  footed(w: number, h: number) {
+    if (h === this.foot.h && w === this.foot.w) return;
+    this.foot = { w, h };
+    this.laidAt = null;
+    this.draw();
+  }
   measure(id: string, w: number, h: number) {
     const was = this.tagSizes.get(id);
     if (was && Math.abs(was.w - w) < 0.5 && Math.abs(was.h - h) < 0.5) return;
@@ -182,9 +221,9 @@ export class MapView {
     this.laidAt = null;
     this.draw();
   }
-  private add(kind: Sheet['kind'], g: Ground) {
+  private add(kind: Sheet['kind'], g: Ground, name?: string) {
     if (this.gone) return;
-    const { sheet, words } = read(kind, g);
+    const { sheet, words } = read(kind, g, name);
     if (kind === 'world') return this.settle(sheet, words);
     this.put(sheet, words);
   }
@@ -199,6 +238,7 @@ export class MapView {
     this.words = [...this.words, ...words].sort((a, b) => a.from - b.from);
     this.laidAt = null;
     this.parts.root.dataset.ground = 'in';
+    this.harbour();
     this.draw();
   }
   private ask(at = this.cam) {
@@ -206,7 +246,7 @@ export class MapView {
       if (this.asked.has(b)) continue;
       this.asked.add(b);
       b.load()
-        .then((m) => this.add(b.kind, m.default as Ground))
+        .then((m) => this.add(b.kind, m.default as Ground, b.name))
         .catch(() => this.asked.delete(b));
     }
   }
@@ -584,7 +624,21 @@ export class MapView {
     const stands = this.cam;
     // Past an end the glass shows a little more than the camera may hold, and the camera keeps its place.
     if (past) this.cam = this.beyond(past);
-    const owed = draw(this.ctx, this.sheets, this.cam, this.glass, this.dpr, this.inks);
+    this.cloths.land = this.props.grows ?? null;
+    const hand = this.point(this.props.selected) ?? this.point(this.said.card);
+    // Under an open panel on a phone the map keeps a strip. Its key and its credit have no room there, so the land waits too.
+    const tight = this.free.h < 220;
+    this.parts.root.toggleAttribute('data-tight', tight);
+    const crop = tight ? null : this.cloths.cropAt(hand ? placeOf(hand) : null, this.cam);
+    this.plate.dressed = `${crop}.${this.cloths.edition}`;
+    this.plate.instant = still();
+    this.plate.cloth = (pen, sheet, cam, size, thing) => this.cloths.lay(pen, sheet.name, cam, size, crop, thing);
+    const owed = draw(this.ctx, this.sheets, this.cam, this.glass, this.dpr, this.inks, this.plate);
+    // The key's own steps are as strong as those on the ground.
+    const grown = strength(stepOf(this.cam.k)).toFixed(2);
+    if (this.parts.root.style.getPropertyValue('--grown') !== grown) this.parts.root.style.setProperty('--grown', grown);
+    this.crop = crop && Number(grown) > 0.05 ? crop : null;
+    this.trades();
     this.rounds();
     const opening = this.reaches(t0);
     this.place();
@@ -640,6 +694,41 @@ export class MapView {
       if (q.uncertaintyKm === null || q.dim || (q.uncertaintyKm * 1000) / metresPer(p.y, this.cam.k) <= MARK) continue;
       ring(onGlass(p, this.cam, this.glass), q.uncertaintyKm * 1000, p.y, q.id === this.props.selected || q.id === this.props.other ? this.lines.violet : this.lines.around, [6, 4], 0.07);
     }
+  }
+
+  private crop: string | null = null;
+  private lanes: { of: MapTrade; paths: Pt[][] } | null = null;
+  /** How strong a country's trade stands: from the height of the world alone. */
+  private get trading() {
+    return this.props.trade ? Math.max(0, Math.min(1, 5.4 - stepOf(this.cam.k))) : 0;
+  }
+  /** One country's trade, in a dotted line of its own that no plant's arc has: three widths, by one source's volumes. */
+  private trades() {
+    const of = this.props.trade;
+    const share = this.trading;
+    if (!of || !share) return;
+    if (this.lanes?.of !== of) this.lanes = { of, paths: of.to.map((t) => laneOf(of.from, t.at)) };
+    const { ctx } = this;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.strokeStyle = ctx.fillStyle = this.lines.trade;
+    ctx.lineCap = 'round';
+    this.lanes.paths.forEach((path, i) => {
+      const wide = of.to[i].wide;
+      const line = seen(path, placeOf(of.from), this.cam, this.glass);
+      ctx.globalAlpha = 0.8 * share;
+      ctx.lineWidth = wide;
+      ctx.setLineDash([0.01, wide * 2.3]);
+      ctx.beginPath();
+      line.forEach((p, j) => (j ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      ctx.stroke();
+      const end = line[line.length - 1];
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(end.x, end.y, wide / 2 + 1.6, 0, 2 * Math.PI);
+      ctx.fill();
+    });
+    ctx.lineCap = 'butt';
+    ctx.globalAlpha = 1;
   }
 
   /** The arcs of every plant, faint, and those of the one in hand, which open from where they start. True while they move. */
@@ -740,7 +829,8 @@ export class MapView {
       const seen = at[i].x > -60 && at[i].x < glass.w + 60 && at[i].y > -60 && at[i].y < glass.h + 60;
       return size && seen && !p.dim && (!narrow || first || p.kind === 'site') ? [{ id: p.id, at: at[i], r: MARK, ...size, first, last: p.kind === 'study', was: this.move ? null : this.sides.get(p.id) }] : [];
     });
-    const corner = { x: free.x, y: free.y + free.h - 58, w: Math.min(330, free.w), h: 58 };
+    const foot = this.foot;
+    const corner = { x: free.x, y: free.y + free.h - Math.max(58, foot.h), w: Math.min(Math.max(330, foot.w), free.w), h: Math.max(58, foot.h) };
     // A mark that goes without its words is still no place for the words of another.
     const bare = points.flatMap((p, i) => (tags.some((t) => t.id === p.id) ? [] : [{ x: at[i].x - MARK, y: at[i].y - MARK, w: 2 * MARK, h: 2 * MARK }]));
     const sides = placeTags(tags, { x: free.x + 4, y: free.y + 4, w: free.w - 8, h: free.h - 8 }, [corner, ...bare]);
@@ -812,14 +902,14 @@ export class MapView {
         const of = word.of!;
         if (of.kind !== 'world' && !here.includes(of)) continue;
         // A town a closer sheet holds is named by that sheet.
-        if (word.kind !== 'country' && word.kind !== 'state' && here.some((s) => s !== of && ORDER[s.kind] > ORDER[of.kind] && inBox(s, word.at))) continue;
+        if (word.kind !== 'country' && word.kind !== 'state' && word.kind !== 'port' && here.some((s) => s !== of && ORDER[s.kind] > ORDER[of.kind] && inBox(s, word.at))) continue;
         const [w, h] = [this.width(word), 15];
         // A name the edge of the free map would cut waits until it is whole.
-        const reach = word.kind === 'town' || word.kind === 'capital' ? [4, w + 8] : word.turn === undefined ? [w / 2, w / 2] : [0, 0];
+        const reach = word.kind === 'town' || word.kind === 'capital' || word.kind === 'port' ? [4, w + 8] : word.turn === undefined ? [w / 2, w / 2] : [0, 0];
         if (at.x < free.x + reach[0] || at.x + reach[1] > free.x + free.w || at.y < free.y + 10 || at.y > free.y + free.h - 8) continue;
         const a = ((word.turn ?? 0) * Math.PI) / 180;
         const size = word.turn === undefined ? { w, h } : { w: Math.abs(Math.cos(a)) * w + Math.abs(Math.sin(a)) * h, h: Math.abs(Math.sin(a)) * w + Math.abs(Math.cos(a)) * h };
-        list.push({ id: word.id, at, ...size, beside: word.kind === 'town' || word.kind === 'capital', ...(word.kind === 'country' ? { give: 34 } : {}), word });
+        list.push({ id: word.id, at, ...size, beside: word.kind === 'town' || word.kind === 'capital' || word.kind === 'port', ...(word.kind === 'country' ? { give: 34 } : {}), word });
         if (list.length > 400) break;
       }
       const keep = placeWords(list, taken, Math.max(12, Math.round((glass.w * glass.h) / 15000))) as typeof list;
@@ -897,6 +987,8 @@ export class MapView {
       closer: door ? (by && across <= door.board.closes ? { id: by.id, label: door.label(by.id) } : null) : this.entrance(),
       card: card && card.id !== this.props.selected ? card.id : null,
       unfolds: this.unfolded(across),
+      grows: this.crop,
+      trades: this.trading > 0.3,
       near,
     });
   }
@@ -913,6 +1005,8 @@ export class MapView {
     this.tell(next);
   }
 }
+/** The step ports are named from. */
+const PORTS = 7.4;
 /** Half a mark's width, in px. */
 export const MARK = 14;
 const ORDER = { world: 0, region: 1, county: 2 };

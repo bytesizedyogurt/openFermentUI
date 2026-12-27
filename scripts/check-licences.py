@@ -571,7 +571,7 @@ def render(python: list[Package], javascript: list[Package], policy: Policy) -> 
             "",
             "## Map data",
             "",
-            "Cut by `scripts/atlas-base.mjs` into files the browser app carries, so the first screen draws its",
+            "Cut by `scripts/atlas-base.mjs` and `scripts/atlas-land.py` into files the browser app carries, so the first screen draws its",
             "ground with no network.",
             "",
             "| Data | Terms | Source | Edition | Files | What it draws |",

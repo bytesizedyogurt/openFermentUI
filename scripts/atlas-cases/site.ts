@@ -704,7 +704,9 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const s = SITES.find((x) => x.id === 'costa-pinto')!;
     say((await page.getByTestId('board-step').count()) === s.pathway.length, 'the board leaves a step out');
     const wait = page.locator('[data-testid=model-wait][data-status=silent]');
-    await wait.waitFor();
+    await wait.first().waitFor();
+    // The copy that carried the board in is gone a moment later.
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid=model-wait][data-status=silent]').length === 1);
     say(/service/.test(await wait.innerText()), `the wait reads ${await wait.innerText()}`);
     await page.getByTestId('board-step').nth(2).click();
     await page.getByTestId('step-fact').first().waitFor();

@@ -150,6 +150,8 @@ interface Made {
 type Making = Made & { next: number; rest: Float64Array | null; at: number };
 export interface Sheet {
   kind: 'world' | 'region' | 'county';
+  /** The relief that belongs to it. */
+  name: string;
   box: { x0: number; y0: number; x1: number; y1: number };
   layers: Layer[];
   credit: string;
@@ -177,9 +179,9 @@ const grows = (a: number, wa: number, b: number, wb: number) => {
 };
 
 /** One file as the layers the map draws and the words it says. */
-export function read(kind: Sheet['kind'], g: Ground): { sheet: Sheet; words: Word[] } {
+export function read(kind: Sheet['kind'], g: Ground, name: string = kind): { sheet: Sheet; words: Word[] } {
   const [a, b] = [toMap(g.box[0], g.box[3]), toMap(g.box[2], g.box[1])];
-  const sheet: Sheet = { kind, box: { x0: a.x, y0: a.y, x1: b.x, y1: b.y }, layers: [], credit: g.about.map((x) => x.credit).join(', '), says: g.says };
+  const sheet: Sheet = { kind, name, box: { x0: a.x, y0: a.y, x1: b.x, y1: b.y }, layers: [], credit: g.about.map((x) => x.credit).join(', '), says: g.says };
   const names: { name: string; line: Shape; water: boolean }[] = [];
   const one = (l: Line, water = false): Shape => {
     if (typeof l === 'string') return shape(l, g.step);
@@ -210,7 +212,7 @@ export function read(kind: Sheet['kind'], g: Ground): { sheet: Sheet; words: Wor
     put('river', x.lines.map((l) => one(l, true)), from, from + 0.6, kind === 'county' ? grows(11, 0.8, 16, 2.6) : grows(4, 0.7, 11, 1.8));
   });
   if (g.states) put('state', g.states.map((l) => one(l)), late(3), late(3.6), grows(3, 0.7, 8, 1.1));
-  g.rail && put('rail', g.rail.map((l) => one(l)), late(7), late(7.6), grows(7, 0.7, 14, 2));
+  g.rail && put('rail', g.rail.map((l) => one(l)), late(7), late(7.6), grows(7, 1, 12, 2));
   [...(g.roads ?? [])].reverse().forEach((x) => (x.kind === 'main' ? put('main', x.lines.map((l) => one(l)), late(7), late(7.4), grows(7, 0.9, 16, 7)) : put('road', x.lines.map((l) => one(l)), kind === 'county' ? 11.4 : late(7.4), kind === 'county' ? 12.2 : late(8), kind === 'county' ? grows(11.4, 0.6, 16, 5) : grows(7.4, 0.6, 12, 1.4))));
   g.borders?.forEach((x) => put(x.kind === 'agreed' ? 'border' : 'unsettled', x.lines.map((l) => one(l)), own, own, grows(2, 0.8, 8, 1.6)));
 
@@ -358,14 +360,16 @@ function make(layer: Layer, m: Making, until: number): boolean {
 }
 
 // ── a frame ──────────────────────────────────────────────────────────
-export type Inks = Record<Ink | 'sea' | 'edge' | 'casing', string>;
-export const INKS: (keyof Inks)[] = ['sea', 'land', 'coast', 'lake', 'river', 'border', 'unsettled', 'state', 'urban', 'main', 'road', 'rail', 'edge', 'casing'];
+export type Inks = Record<Ink | 'sea' | 'shelf' | 'edge' | 'casing', string>;
+export const INKS: (keyof Inks)[] = ['sea', 'shelf', 'land', 'coast', 'lake', 'river', 'border', 'unsettled', 'state', 'urban', 'main', 'road', 'rail', 'edge', 'casing'];
 
 /** The world a camera shows, in the copy a path was made for. */
 const same = (m: Made, cam: MapCam) => Math.round(m.x - cam.x);
 
 /** How long a frame may spend making paths, in ms. */
 const BUDGET = 3;
+/** How far out from its coast a sea stays light, in pixels at a step. */
+const SHELF = grows(1, 2.5, 7, 8);
 /** The scale of the coarse world that stands in for a path still being made. */
 const COARSE = 1000;
 /** Makes the coarse world of a sheet, a few ms at a time. True when it is whole. */
@@ -380,15 +384,222 @@ export function coarsen(sheet: Sheet, until: number): boolean {
   return true;
 }
 
+// ── the plate ────────────────────────────────────────────────────────
+/** How much larger than the glass a plate is, each way. */
+const OVER = 1.4;
+/** The grain of a plate under a moving hand, in its pixels for one of the glass. It is all soft shapes, and once the hand
+ *  rests for this long, in ms, it is printed at the grain of the screen. */
+const COARSER = 0.7;
+const SETTLED = 120;
+/** What a plate is printed for: a change of any of it needs another. */
+interface Print {
+  of: HTMLCanvasElement;
+  cam: MapCam;
+  size: Size;
+  key: string;
+  near: Sheet[];
+  /** Its pixels for one of the glass. */
+  grain: number;
+  /** Printed in one go from the coarse world, to be done again. */
+  rough: boolean;
+}
+/** Lays on a sheet's land what lies on it, one thing at a call: 0 its relief, 1 what grows there. */
+export type Cloth = (pen: CanvasRenderingContext2D, sheet: Sheet, cam: MapCam, size: Size, thing: 0 | 1) => void;
+/** Sea, shelf, land, relief and growing land as one picture. It is printed over several frames, a little larger than the
+ *  glass and ahead of the hand, and stands on a layer of its own under the lines, which a frame moves and stretches without
+ *  drawing it again. */
+export class Plate {
+  private front: Print | null = null;
+  private spare: HTMLCanvasElement | null = null;
+  private press: { to: Print; steps: Generator<void, void> } | null = null;
+  /** The plate before this one, while a change of what grows is crossing. */
+  private gone: { of: Print; at: number } | null = null;
+  constructor(private host: HTMLElement) {}
+  private last: MapCam | null = null;
+  private until = 0;
+  private moved = -Infinity;
+  /** What lies on the land, and what is said of it: another word there prints another plate. */
+  cloth: Cloth = () => {};
+  dressed = '';
+  /** A change of dress is seen at once. */
+  instant = false;
+
+  holds = (s: Sheet) => !!this.front?.near.includes(s);
+  private covers(p: Print, cam: MapCam, glass: Size, edge = 0) {
+    const [hw, hh] = [p.size.w / 2 / p.cam.k, p.size.h / 2 / p.cam.k];
+    const dx = Math.abs(p.cam.x - cam.x - Math.round(p.cam.x - cam.x));
+    return dx + (glass.w / 2 + edge) / cam.k <= hw + 1e-12 && Math.abs(p.cam.y - cam.y) + (glass.h / 2 + edge) / cam.k <= hh + 1e-12;
+  }
+  /** Puts the ground on the glass. True while a better plate is on its way. */
+  lay(sheets: Sheet[], near: Sheet[], cam: MapCam, glass: Size, dpr: number, inks: Inks): boolean {
+    const now = performance.now();
+    this.until = now + BUDGET;
+    const was = this.last ?? cam;
+    this.last = cam;
+    const turn = Math.round(cam.x - was.x);
+    const moves = { x: cam.x - turn - was.x, y: cam.y - was.y, ln: Math.log(cam.k / was.k) };
+    const still = !moves.x && !moves.y && !moves.ln;
+    if (!still) this.moved = now;
+    const rests = now - this.moved > SETTLED;
+    const world = sheets.find((s) => s.kind === 'world');
+    const key = [world ? 1 : 0, near.map((s) => s.name), this.dressed, INKS.map((i) => inks[i]), glass.w, glass.h, dpr].join('|');
+    const size = { w: Math.ceil(glass.w * OVER), h: Math.ceil(glass.h * OVER) };
+    // Ahead of a hand that goes out the plate holds more ground, and ahead of one that goes in more grain.
+    const lead = (d: number, room: number) => Math.max(-room, Math.min(room, d * cam.k * 6)) / cam.k;
+    const aim: MapCam = rests || still ? cam : { x: cam.x + lead(moves.x, glass.w * 0.12), y: cam.y + lead(moves.y, glass.h * 0.12), k: cam.k * Math.exp(Math.max(-0.3, Math.min(0.18, moves.ln * 5))) };
+    const start = (at: MapCam, rough: boolean) => {
+      const grain = rests ? dpr : COARSER;
+      const of = this.spare ?? this.host.appendChild(document.createElement('canvas'));
+      this.spare = null;
+      of.style.visibility = 'hidden';
+      const [w, h] = [Math.round(size.w * grain), Math.round(size.h * grain)];
+      if (of.width !== w || of.height !== h) Object.assign(of, { width: w, height: h });
+      const to: Print = { of, cam: at, size, key, near, grain, rough };
+      this.press = { to, steps: this.print(to, sheets, inks) };
+    };
+    const done = () => {
+      const { to } = this.press!;
+      this.press = null;
+      const old = this.front;
+      const crosses = old && !this.instant && !old.rough && old.key.split('|')[2] !== to.key.split('|')[2] && old.key.split('|')[2] !== '';
+      if (this.gone) {
+        this.gone.of.of.style.visibility = 'hidden';
+        this.gone.of.of.remove();
+      }
+      this.gone = crosses ? { of: old, at: now } : null;
+      if (old && !crosses) {
+        this.spare = old.of;
+        old.of.style.visibility = 'hidden';
+      }
+      this.front = to;
+    };
+    const f = this.front;
+    if (!f || !this.covers(f, cam, glass)) {
+      // Nothing to stretch over the glass: one plate at once.
+      if (!this.press || this.press.to.key !== key || !this.covers(this.press.to, cam, glass)) {
+        if (this.press) this.spare = this.press.to.of;
+        start(aim, true);
+      }
+      this.press!.to.rough = true;
+      this.until = Infinity;
+      while (!this.press!.steps.next().done);
+      done();
+    } else {
+      const off = cam.k / f.cam.k;
+      const poor = f.rough || f.key !== key || off > 1.35 || off < 0.86 || !this.covers(f, cam, glass, glass.w * 0.07) || (rests && (off !== 1 || f.grain !== dpr || !this.covers(f, cam, glass, glass.w * 0.15)));
+      const p = this.press;
+      const stale = p && (p.to.key !== key || !this.covers(p.to, cam, glass) || cam.k / p.to.cam.k > 1.7 || (rests && (p.to.cam.k !== cam.k || p.to.grain !== dpr)));
+      if (stale) {
+        this.spare = p.to.of;
+        this.press = null;
+      }
+      if (poor && !this.press) start(aim, false);
+      if (this.press && this.press.steps.next().done) done();
+    }
+    const t = this.gone ? Math.min(1, (now - this.gone.at) / 260) : 1;
+    if (this.gone && t < 1) this.stretch(this.gone.of, cam, glass, 1, 0);
+    else if (this.gone) {
+      this.spare ??= this.gone.of.of;
+      this.gone.of.of.style.visibility = 'hidden';
+      this.gone = null;
+    }
+    this.stretch(this.front!, cam, glass, t, 1);
+    return !!this.press || !!this.gone || this.front!.rough || this.front!.key !== key || cam.k !== this.front!.cam.k || this.front!.grain !== dpr;
+  }
+  private stretch(p: Print, cam: MapCam, glass: Size, alpha: number, above: number) {
+    const by = cam.k / p.cam.k;
+    const x = glass.w / 2 + (p.cam.x - Math.round(p.cam.x - cam.x) - cam.x) * cam.k - (p.size.w / 2) * by;
+    const y = glass.h / 2 + (p.cam.y - cam.y) * cam.k - (p.size.h / 2) * by;
+    const { style } = p.of;
+    style.transform = `translate(${x}px, ${y}px) scale(${by / p.grain})`;
+    style.opacity = String(alpha);
+    style.zIndex = String(above);
+    style.visibility = '';
+  }
+  private *path(layer: Layer | undefined, p: Print): Generator<void, Made | null> {
+    if (!layer) return null;
+    const [hw, hh] = [p.size.w / 2 / p.cam.k, p.size.h / 2 / p.cam.k];
+    const good = (m: Made | undefined) => {
+      if (!m) return false;
+      const turn = same(m, p.cam);
+      const off = p.cam.k / m.k;
+      return off < 1.6 && off > 0.6 && m.x0 - turn <= p.cam.x - hw && m.x1 - turn >= p.cam.x + hw && m.y0 <= p.cam.y - hh && m.y1 >= p.cam.y + hh;
+    };
+    if (good(layer.made)) return layer.made!;
+    if (p.rough && layer.coarse) return layer.coarse;
+    const m = begin(p.cam, hw * 1.25, hh * 1.25);
+    while (!make(layer, m, this.until)) yield;
+    if (layer.ink === 'land') layer.made = m;
+    return m;
+  }
+  /** One plate, in steps a frame has time for. */
+  private *print(p: Print, sheets: Sheet[], inks: Inks): Generator<void, void> {
+    const pen = p.of.getContext('2d')!;
+    const { cam, size, grain } = p;
+    const plain = () => pen.setTransform(grain, 0, 0, grain, 0, 0);
+    const lie = (m: Made) => {
+      const by = cam.k / m.k;
+      pen.setTransform(grain * by, 0, 0, grain * by, grain * (size.w / 2 + (m.x - same(m, cam) - cam.x) * cam.k), grain * (size.h / 2 + (m.y - cam.y) * cam.k));
+      return by;
+    };
+    pen.reset();
+    pen.lineJoin = 'round';
+    for (const sheet of sheets.filter((s) => s.kind === 'world' || p.near.includes(s))) {
+      const land = yield* this.path(sheet.layers.find((l) => l.ink === 'land'), p);
+      const coast = yield* this.path(sheet.layers.find((l) => l.ink === 'coast'), p);
+      pen.save();
+      plain();
+      if (sheet.kind === 'region') {
+        const b = sheet.box;
+        const turn = Math.round((b.x0 + b.x1) / 2 - cam.x);
+        pen.beginPath();
+        pen.rect(size.w / 2 + (b.x0 - turn - cam.x) * cam.k, size.h / 2 + (b.y0 - cam.y) * cam.k, (b.x1 - b.x0) * cam.k, (b.y1 - b.y0) * cam.k);
+        pen.clip();
+        pen.clearRect(0, 0, size.w, size.h);
+      }
+      if (land && !land.empty) {
+        lie(land);
+        pen.fillStyle = inks.land;
+        pen.fill(land.path, 'evenodd');
+        yield;
+        for (const thing of [0, 1] as const) {
+          plain();
+          pen.globalCompositeOperation = 'source-atop';
+          this.cloth(pen, sheet, cam, size, thing);
+          yield;
+        }
+      }
+      // The sea comes in underneath, and its shelf before it.
+      pen.globalCompositeOperation = 'destination-over';
+      if (coast && !coast.empty) {
+        const by = lie(coast);
+        pen.strokeStyle = inks.shelf;
+        pen.lineWidth = (2 * SHELF(stepOf(cam.k))) / by;
+        pen.stroke(coast.path);
+      }
+      plain();
+      pen.fillStyle = inks.sea;
+      pen.fillRect(0, 0, size.w, size.h);
+      pen.restore();
+      yield;
+    }
+    if (!sheets.length) {
+      plain();
+      pen.fillStyle = inks.sea;
+      pen.fillRect(0, 0, size.w, size.h);
+    }
+  }
+}
+
 /** Draws every sheet at a camera. Returns whether some path is still being made, so another frame should follow. */
-export function draw(ctx: CanvasRenderingContext2D, sheets: Sheet[], cam: MapCam, glass: Size, dpr: number, inks: Inks): boolean {
+export function draw(ctx: CanvasRenderingContext2D, sheets: Sheet[], cam: MapCam, glass: Size, dpr: number, inks: Inks, plate: Plate): boolean {
   const z = stepOf(cam.k);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.globalAlpha = 1;
-  ctx.fillStyle = inks.sea;
-  ctx.fillRect(0, 0, glass.w, glass.h);
+  ctx.clearRect(0, 0, glass.w, glass.h);
   ctx.lineJoin = 'round';
-  let owed = false;
+  const near = sheets.filter((s) => s.kind === 'region' && z >= TAKES.region);
+  let owed = plate.lay(sheets, near, cam, glass, dpr, inks);
   /** A frame gives this long to paths, so a hand never waits for one. */
   const until = performance.now() + BUDGET;
   const rect = (b: Sheet['box']) => {
@@ -399,25 +610,23 @@ export function draw(ctx: CanvasRenderingContext2D, sheets: Sheet[], cam: MapCam
     const [x, y, w, h] = rect(b);
     return x < glass.w && y < glass.h && x + w > 0 && y + h > 0;
   };
-  const closer = sheets.filter((s) => s.kind !== 'world' && z >= TAKES[s.kind as 'region' | 'county'] && inView(s.box));
+  const closer = sheets.filter((s) => s.kind !== 'world' && (s.kind === 'region' ? plate.holds(s) : z >= TAKES.county) && inView(s.box));
   for (const sheet of sheets) {
     if (sheet.kind !== 'world' && !closer.includes(sheet)) continue;
     ctx.save();
     if (sheet.kind === 'region') {
-      // Its own coast stands in place of the world's.
       ctx.beginPath();
       ctx.rect(...rect(sheet.box));
       ctx.clip();
-      ctx.fillStyle = inks.sea;
-      ctx.fillRect(0, 0, glass.w, glass.h);
     }
     // What a closer sheet draws is left to it.
     const over = closer.filter((c) => c.kind !== sheet.kind && !(c.kind === 'region' && sheet.kind === 'county'));
     let cut = false;
     for (const layer of sheet.layers) {
+      if (layer.ink === 'land') continue;
       const alpha = z < layer.from ? 0 : layer.whole > layer.from ? Math.min(1, 0.02 + (z - layer.from) / (layer.whole - layer.from)) : 1;
       if (alpha <= 0) continue;
-      if (over.length && !cut && layer.ink !== 'land' && layer.ink !== 'coast') {
+      if (over.length && !cut && (layer.ink !== 'coast' || over.some((c) => c.kind === 'region'))) {
         cut = true;
         // One box at a time: a county lies inside its region.
         over.forEach((c) => {

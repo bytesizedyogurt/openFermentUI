@@ -31,7 +31,7 @@ Option 3, under seven rules.
    about a time that has ended carries its years.
 3. **A figure appears as its source wrote it.** The width and the strength of a plant's arc carry no quantity.
 4. **The growing land is ground.** It comes from one named public dataset, CROPGRIDS 1.08 (CC BY 4.0, data year 2020), cut
-   and coarsened by `scripts/atlas-land.mjs` into `src/atlas/land/`, with its year and its credit on the map. It belongs to
+   and coarsened by `scripts/atlas-land.py` into `src/atlas/land/`, with its year and its credit on the map. It belongs to
    the map alone, as coasts and rivers do.
 5. **A country's trade stands apart from a plant's statements**, in a lane of its own, dotted, with its own key and year.
    The United States' fuel ethanol exports by destination come from the Energy Information Administration.

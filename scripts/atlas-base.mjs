@@ -386,11 +386,13 @@ export interface Held {
   box: Box;
   /** 'region' is drawn at 1:10 million, 'county' from a survey of streets. */
   kind: 'region' | 'county';
+  /** The file it stands in, and its relief beside it. */
+  name: string;
   load: () => Promise<{ default: unknown }>;
 }
 export const world = (): Promise<{ default: unknown }> => import('./world.json');
 export const HELD: Held[] = [
-${[...REGIONS.map((x) => ['region', x.file]), ...COUNTIES.map((x) => ['county', x.file])].map(([kind, file]) => `  { kind: '${kind}', box: ${JSON.stringify(boxOf(file)).replaceAll(',', ', ')}, load: () => import('./${file}.json') },`).join('\n')}
+${[...REGIONS.map((x) => ['region', x.file]), ...COUNTIES.map((x) => ['county', x.file])].map(([kind, file]) => `  { kind: '${kind}', name: '${file}', box: ${JSON.stringify(boxOf(file)).replaceAll(',', ', ')}, load: () => import('./${file}.json') },`).join('\n')}
 ];
 export type { Ground };
 `,

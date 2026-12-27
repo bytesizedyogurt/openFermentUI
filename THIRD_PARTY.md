@@ -236,10 +236,12 @@ Copied into the repository unmodified at a pinned commit, with its LICENSE besid
 
 ## Map data
 
-Cut by `scripts/atlas-base.mjs` into files the browser app carries, so the first screen draws its
+Cut by `scripts/atlas-base.mjs` and `scripts/atlas-land.py` into files the browser app carries, so the first screen draws its
 ground with no network.
 
 | Data | Terms | Source | Edition | Files | What it draws |
 |---|---|---|---|---|---|
-| natural-earth | public domain (naturalearthdata.com, terms of use); credited on the map as Made with Natural Earth | github.com/nvkelso/natural-earth-vector, geojson/ | 5.2.0-pre, read 26 December 2026 | `src/atlas/base/world.json, region-*.json` | Land, water, borders, towns, roads and rail: 1:50 million for the world and 1:10 million round each reference site. |
+| cropgrids | CC BY 4.0, allowed for this data alone on the owner's word of 27 December 2026 (ADR-023); credited on the map as CROPGRIDS, CC BY 4.0 | figshare, 10.6084/m9.figshare.22491997, Tang and others, Scientific Data 2024 | 1.08 (v9), data year 2020, read 27 December 2026 | `src/atlas/land/world-*.json, region-*.json` | The share of each cell of land that maize, sugarcane or rice covers, cut to five classes. |
+| eia | public domain, a work of the United States government (17 U.S.C. 105); credited on the map | www.eia.gov, US Energy Information Administration, Fuel Ethanol Exports by Destination | 2025, released 30 November 2026, read 27 December 2026 | `src/atlas/land/trade.json` | The five largest destinations of the United States' fuel ethanol, in a lane of their own. |
+| natural-earth | public domain (naturalearthdata.com, terms of use); credited on the map as Made with Natural Earth | github.com/nvkelso/natural-earth-vector, geojson/ | 5.2.0-pre, read 26 December 2026; shaded relief 3.2.0 and ports, read 27 December 2026 | `src/atlas/base/world.json, region-*.json, ports.json, relief-*.webp` | Land, water, borders, towns, roads, rail and ports: 1:50 million for the world and 1:10 million round each reference site, over shaded relief. |
 | tiger-line | public domain, a work of the United States government (17 U.S.C. 105); credited on the map | www2.census.gov/geo/tiger, US Census Bureau TIGER/Line Shapefiles | 2024 | `src/atlas/base/county-*.json` | The main roads and rail of Hamilton County, Iowa. |

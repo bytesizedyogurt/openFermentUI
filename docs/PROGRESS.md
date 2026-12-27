@@ -13,6 +13,10 @@ entirety"; cut from `claude/site-zoom` at `bff9dff`). `docs/FIELD-TO-MARKET-PLAN
 stays under the hand, graphics drawn from the record, and where each plant's feedstock grows and its products go. ADR-023
 holds the rules for land and market. The plan's §16 says how each phase came out, what was left and what is unproven.
 
+- Done: phases 0 to 5. Next: phase 6 (vessels, exchangers and pumps drawn from the record, the layout with height, flow), then
+  phase 7 (the tour, linked lanes, the audit, every gate, the hand-off).
+- Check it: `pnpm build && pnpm check:atlas`.
+
 **Before it: closer than the map, on `claude/site-zoom`** (27 December 2026, the owner's word to carry out
 `docs/SITE-ZOOM-PLAN.md`; cut from `claude/four-places`). Zooming in on one of the four plants opens its published process,
 then a step with what it rests on, then a general library model drawn, laid out at its recorded sizes, and down to a unit's

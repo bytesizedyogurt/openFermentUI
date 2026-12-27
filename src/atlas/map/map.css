@@ -2,7 +2,17 @@
    it, placed once a frame by map/view.ts. */
 .of-atlas {
   --map-sea: #dce5e9;
+  --map-shelf: #e8eff1;
   --map-land: #f5f6f3;
+  /* Growing land: one green, and how strong each of its four steps is. Then how dark a shaded slope is, and how light a lit one. */
+  --map-grown: #6f9a45;
+  --grown-1: 0.16;
+  --grown-2: 0.3;
+  --grown-3: 0.46;
+  --grown-4: 0.64;
+  --map-shade: 0.26;
+  --map-light: 0.6;
+  --map-trade: #1f6478;
   --map-coast: #9fb0b8;
   --map-lake: #d3dfe5;
   --map-river: #a9c2ce;
@@ -35,7 +45,16 @@
 }
 [data-theme='night'] .of-atlas {
   --map-sea: #10171b;
+  --map-shelf: #172126;
   --map-land: #1e272c;
+  --map-grown: #7fae5a;
+  --grown-1: 0.12;
+  --grown-2: 0.22;
+  --grown-3: 0.34;
+  --grown-4: 0.48;
+  --map-shade: 0.55;
+  --map-light: 0.13;
+  --map-trade: #7cc6da;
   --map-coast: #46565f;
   --map-lake: #131c21;
   --map-river: #33505e;
@@ -61,6 +80,19 @@
 .of-atlas:focus-visible {
   outline: 2px solid rgb(var(--accent));
   outline-offset: -3px;
+}
+.of-atlas-plates {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+.of-atlas-plates canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
 }
 .of-atlas-ground {
   position: absolute;
@@ -117,6 +149,7 @@
   font-size: 12px;
 }
 .of-ground[data-kind='town'],
+.of-ground[data-kind='port'],
 .of-ground[data-kind='capital'] {
   justify-content: flex-start;
 }
@@ -132,6 +165,21 @@
   margin: 0 4px 0 -2.5px;
   border-radius: 50%;
   background: var(--map-word);
+}
+.of-ground[data-kind='port'] {
+  color: var(--map-water-word);
+  font-weight: 600;
+}
+.of-ground[data-kind='port']::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 0 -4px;
+  border: 2px solid var(--map-water-word);
+  border-radius: 1px;
+  background: var(--map-halo);
+  rotate: 45deg;
 }
 .of-ground[data-kind='capital']::before {
   width: 6px;
@@ -418,8 +466,10 @@
 .of-atlas-foot {
   position: absolute;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 3px;
-  max-width: min(420px, 100%);
+  width: max-content;
+  max-width: min(640px, 100% - 24px);
   padding: 0 0 8px;
   font-size: 12px;
   line-height: 16px;
@@ -432,6 +482,9 @@
   padding: 0 4px;
   border-radius: 6px;
   background: color-mix(in srgb, var(--map-halo) 82%, transparent);
+}
+.of-atlas[data-tight] :is(.of-atlas-foot, .of-atlas-closer) {
+  visibility: hidden;
 }
 .of-atlas-bar {
   display: flex;

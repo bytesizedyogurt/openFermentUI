@@ -160,9 +160,23 @@ why = "Sci RAG Kit loads a domain pack from a directory, its prompts by name (`s
 [maps.natural-earth]
 terms = "public domain (naturalearthdata.com, terms of use); credited on the map as Made with Natural Earth"
 source = "github.com/nvkelso/natural-earth-vector, geojson/"
-revision = "5.2.0-pre, read 26 December 2026"
-path = "src/atlas/base/world.json, region-*.json"
-why = "Land, water, borders, towns, roads and rail: 1:50 million for the world and 1:10 million round each reference site."
+revision = "5.2.0-pre, read 26 December 2026; shaded relief 3.2.0 and ports, read 27 December 2026"
+path = "src/atlas/base/world.json, region-*.json, ports.json, relief-*.webp"
+why = "Land, water, borders, towns, roads, rail and ports: 1:50 million for the world and 1:10 million round each reference site, over shaded relief."
+
+[maps.cropgrids]
+terms = "CC BY 4.0, allowed for this data alone on the owner's word of 27 December 2026 (ADR-023); credited on the map as CROPGRIDS, CC BY 4.0"
+source = "figshare, 10.6084/m9.figshare.22491997, Tang and others, Scientific Data 2024"
+revision = "1.08 (v9), data year 2020, read 27 December 2026"
+path = "src/atlas/land/world-*.json, region-*.json"
+why = "The share of each cell of land that maize, sugarcane or rice covers, cut to five classes."
+
+[maps.eia]
+terms = "public domain, a work of the United States government (17 U.S.C. 105); credited on the map"
+source = "www.eia.gov, US Energy Information Administration, Fuel Ethanol Exports by Destination"
+revision = "2025, released 30 November 2026, read 27 December 2026"
+path = "src/atlas/land/trade.json"
+why = "The five largest destinations of the United States' fuel ethanol, in a lane of their own."
 
 [maps.tiger-line]
 terms = "public domain, a work of the United States government (17 U.S.C. 105); credited on the map"
