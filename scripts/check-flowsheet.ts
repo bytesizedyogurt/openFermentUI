@@ -3779,6 +3779,8 @@ async function mapPassage(c: Case, g: Ground): Promise<void> {
     await v.t('place-use').click();
     await v.t('study-place-name').fill('A place for the check');
     await v.page.keyboard.press('Enter');
+    // The first thing signed in a fresh browser asks who signs it.
+    await sign(v);
     await held.waitFor();
   };
   const camera = (v: View) => v.t('sheet-canvas').evaluate((e) => e.querySelector('svg > g')?.getAttribute('transform') ?? '');

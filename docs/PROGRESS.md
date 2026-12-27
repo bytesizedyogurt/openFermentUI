@@ -345,6 +345,10 @@ DOI or PMID. Each now reads the project's rows.
 
 ## Last green runs
 
+Closer than the map (2026-12-27, the commit after `e62e0ed`): every stage of `pnpm verify`, run stage by stage; `test:core` 3,662 passed,
+1 skipped, `test:sim` 150, `test:lit` 10; `pnpm prove` 104 checks in 251 s; `check:atlas` 60 cases on a fresh database;
+`check:flowsheet` 20 cases, `map-passage` on its corrected script; CI `verify` success on `4c5dafd`.
+
 Four places (2026-12-26, `4bee4ca`): `pnpm verify` exit 0 on sixteen stages; `pnpm prove` 104 checks in 197 s; `check:atlas` 42
 cases; `check:flowsheet` 20 cases; `test:core` 3,655 passed, `test:sim` 147, `test:lit` 10; CI `verify` success.
 
@@ -727,6 +731,7 @@ the line that records the decision and the decision record it stands under.
 
 | Debt | Paid by |
 |---|---|
+| On a phone, many studies on one spot can push a mark past the edge of the map: with 39 studies kept, five of them on one point, one mark of the five stood outside at 390×844 (`map-shows-all` on a worn database). `7f67d44` does the same | a group mark for studies that share a spot, or a bound on how far marks move apart (`src/atlas/map/place.ts`) |
 | Postdoc proposes no change of its own in an answer: the service has no field for one (`AnswerPlan` carries claims alone), so **Try a change** on an answer offers the settable inputs its values rest on, and the cards that would show a proposal are proved on a stand-in answer. The question's second end (`on`) and the influence verdict reach Postdoc as words in the question, with no tool of their own (ADR-020) | a session that builds the service side: `AnswerPlan.changes`, `on` in the ask context, and a tool over `sheet_influence.influence` |
 | Postdoc's answers on the sheet are proved with a stand-in: on 25 December 2026 the API rejected the key this container's session carries, and the panel says so and offers to ask again (ADR-020) | a working key in `core/.env`, then one question from a pinned duty |
 | A reload keeps a conversation and drops two things of a turn: its pinned end and its offered changes (ADR-020) | a field for each on the turn, with the first row |
@@ -4230,3 +4235,9 @@ On `claude/alpha-2-2-fixes`, cut from `claude/alpha-2-2-bughunt` at `fa8db4a`, i
     and a browser step that stops names what it waited for.
   - Left undone: Postdoc proposes no change in its own words and has no influence tool (Known debts), and no live answer was read, since the
     API rejects this container's key.
+- Closer than the map (27 December 2026), on `claude/site-zoom` from `7f67d44`: the plan's six phases (`docs/SITE-ZOOM-PLAN.md` §14, ADR-022).
+  - Commits: `dcd6eb2` the service's preview, `4c5dafd` the client, `e62e0ed` two faults the recording of the descent showed (a card out of sight
+    among studies, the trays opened off the middle by `Closer:`), each with a check that failed on the build before.
+  - `check:flowsheet`'s `map-passage` failed in two scenes, here and at `7f67d44` alike: placing a study now asks who signs it (ADR-021), and the
+    script gave no name. It signs now, and its nine checks hold.
+  - `test:core` in four parts dealt by measured time: under three minutes on this machine, from six.
