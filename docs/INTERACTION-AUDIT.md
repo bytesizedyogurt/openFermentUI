@@ -117,7 +117,7 @@ Added on 27 December 2026 with `docs/FIELD-TO-MARKET-PLAN.md`, read on the produ
 
 | Task | Path | Presses |
 | --- | --- | --- |
-| World to the inside of a unit, watched | the plant's marker, `Play the way down` | 2 |
+| World to the inside of a unit, watched | the plant's marker, `Take the tour` | 2 |
 | World to any depth | the stop on the rail | 1, and a plant in hand |
 | Where a plant's ethanol goes, and its source | the plant's marker, `Source` beside `To` | 2 |
 | One job at two plants | `Compare sites`, the second plant, `Compare the processes`, the step | 5 with the first marker |
@@ -136,13 +136,46 @@ Added on 27 December 2026 with `docs/FIELD-TO-MARKET-PLAN.md`, read on the produ
 | `Show details` | A plant's panel folded under a closer look | Unfolds the panel | The panel | × | `card-unfolds` |
 | `Recorded sizes alone` | The layout and a unit with a side a rule worked out | Puts away every side the record leaves out | The drawing, at once | The same box | `recorded-alone` |
 | Moving marks along streams | The model | Run the way each stream runs, at three speeds by mass | The key says what the marks stand for | They rest under a hand; still with motion reduced | `flows-rest`, `flows-yield` |
-| `Play the way down` | A plant's panel; the foot of the map near a plant | Plays nine stops from the world to the inside of a unit and back | One line a stop, and a count | ×, Escape, a press or a scroll anywhere | `tour-plays`, `tour-hands-over` |
+| `Take the tour` | A plant's panel; the foot of the map near a plant | Plays nine stops from the world to the inside of a unit and back | One line a stop, and a count | ×, Escape, a press or a scroll anywhere | `tour-plays`, `tour-hands-over` |
 | Pause, `Next`, Space, the arrows | While it plays | Hold it, or go a stop either way | The count | Play | `tour-hands-over`; with motion reduced `tour-stills` |
 | A step or a job in the two lanes | Two processes compared | Lit in both lanes under the pointer; a press or a push opens the job at both plants | The sheet unfolds from the job's column | `Both processes`, a push out, Escape | `lanes-linked`, `site-lanes` |
 | `Open this step at` and a plant's name | A job open at two plants | Opens that plant's step | The step | Back | None |
 | The tuning sheet | `/?tune` in the address | Changes how things move, in this browser | The next movement | `As shipped` | `tune-sheet` |
 
 What was found by looking and is settled: the tour's bar was hidden under the first closer view, its line for a column read "null high", it covered the map's credit on a phone, and a plant's outlined name could not be read in the dark theme, on the comparison too. The sheet of two plants cut its words on the left while it opened.
+
+## Industry map
+
+Added on 27 December 2026 with `docs/INDUSTRY-MAP-PLAN.md`, read on the production build at 1280 by 800 and at 390 by 844. A case named below is one of `pnpm check:atlas`. Five AI readers with no brief have used these screens for the reading test (§12 of the plan). No person has been watched using them.
+
+| Task | Path | Presses |
+| --- | --- | --- |
+| Where a plant's feedstock comes from | the plant's marker, `Comes from` | 2 |
+| Who else buys it there | the plant's marker, `Comes from`, then down the page | 2 |
+| Where its products go | the plant's marker, `Goes to` | 2 |
+| What a figure rests on | the figure | 1 |
+| Who makes and trades a good, anywhere | `Goods`, the good | 2 |
+
+| Control | When it shows | What it does | Feedback | Way out | Test |
+| --- | --- | --- | --- | --- | --- |
+| `Comes from`, `Made here`, `Goes to` | A plant's card | Opens Supply, Industry or Markets, and the map goes to that view's height | The page, its shapes on the map, the address | The link with the plant's name, Escape, Back | `card-three-lines`, `views-by-press` |
+| `9 questions nobody has answered in public` | A plant's card | Opens the list, each with what would settle it | The list under the line | The same press | `readers-stumbled` |
+| `Supply`, `Industry`, `Markets`, `Water` | At the top of each view | Changes the view, which opens at its top | The marked tab, the map, the address | Another tab, Back | `views-by-press`, `every-view-stands` |
+| Wheel or pinch over the map | The same | Goes from Supply through Industry to Markets by height | The tab and the address follow | The other way | `views-by-hand` |
+| `Ethanol`, `Feed` and the other products | Markets | Shows where that product goes | The page and the map | Another tab, the arrow keys | `product-tabs` |
+| Any number | Every view | Opens its row, its page or its arithmetic, with the sentences that rest on it | The figure's page | The link names the page it returns to; Escape | `supply-reads`, `rings-add-up`, `chain-keys` |
+| `Source` | Beside a line | Opens the statement or the figures under it | The quoted words with their document | The same | `supply-reads` |
+| A county, a dot, a road on the map | Where a view draws them | Opens its row in the public table | The figure's page | The same | `county-opens`, `plants-sized`, `withheld-shows` |
+| A bar, a row of the year, a month | Supply, Markets, Water | Opens the figure; a month also colours the basins | The figure's page, or the month in the address | The same | `product-tabs`, `water-by-month` |
+| `Show on the map` | A phone, and a page over the map | Folds the page away | The map | `Show details` opens it where it was left | `unfolds-where-it-was`, `chain-phone` |
+| `Open the model` | Water, at a plant with a library model | Opens the general model | Its page | Back | `water-model-apart` |
+| `Goods`, and a good, a country or a way in the search | The map's list; the search | Opens the good's page, the country's or the lane between two | A page and the map's lanes | Close, Back | `goods-list`, `finds-anything`, `way-opens`, `country-ledger` |
+| A good under `What would it take to make this here?` | A country's page | Opens `Making` that good in that country: what it would stand in for, what there is to start from, what is unknown | The page, with each assumption marked | Back | `make-it-here` opens it by address |
+| `Start a study with this question` | That page | Opens the study form with the question and the place filled in | The study's note leads back to the figures | `Cancel` | `make-it-here` |
+| `See this as it stood on an earlier day` | The foot of a view, a card and a case | Holds back what came out later, by a slider, a date or the document before and after | A count of what is held back, the day in the address and on the map | `Back to today` | `as-of-holds`, `as-of-link`, `as-of-map` |
+| `Raise a question`, `Keep it here` | A figure's page | Keeps a person's words beside the figure, in this browser until it moves to a study | The question under the figure, and a mark on the figure | `Cancel`, `Remove` | `question-kept` |
+| `Copy as a message`, `Open on GitHub`, `Keep in` a study | A kept question | Copies it, opens a filled-in issue, or keeps it in the study once a name is given | `Copied.`, a new tab, or the study's name | `Remove` | `question-kept`, `question-in-study` |
+| `Save this case` | A case page and a plant's card | Makes one file with every view, figure and table | `Making the file…`, then the download | None needed | `case-taken-away` |
 
 ## Starting a study
 

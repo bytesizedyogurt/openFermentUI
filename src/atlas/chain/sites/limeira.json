@@ -1375,6 +1375,12 @@
        ]
       },
       {
+       "says": "Peel reaches it by way of a drying plant of its own at Matão, {to-matao} away.",
+       "rests": [
+        "fact:drying"
+       ]
+      },
+      {
        "says": "Its documents name no mill the peel comes from, and give no amount.",
        "rests": [
         "fact:suppliers"

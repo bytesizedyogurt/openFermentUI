@@ -421,7 +421,7 @@ Every phase is built, 0 to 7, and the fifth case of decision 8 with them. The ow
 its entirety" (27 December 2026).
 
 - **What stands.** Five plants, each with Supply, Industry, Markets and Water. 282 figures and 96 quoted statements rest on 87
-  public tables, and 34 questions stand open with what would settle each. A page for any of 49 goods and any country, and
+  public tables, and 34 questions stand open with what would settle each. A page for any of 50 goods and any country, and
   "Making X in Y", which opens a study with the local figures beside it.
 - **Any figure opens** to its row, its page or its arithmetic, and lists the sentences that rest on it. A new edition is read
   with `uv run scripts/atlas-chain.py`, and `pnpm atlas:changed` names each sentence that rests on a cell the edition changed.

@@ -50,6 +50,11 @@ A project opens on its flowsheet: trace a value, probe two things, try a change 
 ([walkthrough](docs/runbooks/flowsheet-workspace.md)).
 Two builders who read the contract pages alone added an engine and an agent with no edit to the base: [`docs/BASE.md`](docs/BASE.md).
 
+The app opens on a **map** with five documented plants. For each one it shows where the feedstock comes from, who else buys
+it, where the products go and what water the region draws. The figures come from public tables and quoted statements, each open
+to its source, and they stay on the map: no run or record reads them. Zoom in on a plant to reach its published process, then,
+where the library has one of that kind, a general model down to the trays of a column ([the plan and how it came out](docs/INDUSTRY-MAP-PLAN.md)).
+
 ## What it is made of
 
 | Part | What it does |

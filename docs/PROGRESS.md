@@ -13,7 +13,7 @@ in its entirety", which answers the nine decisions of `docs/INDUSTRY-MAP-PLAN.md
 speak of its industry: Supply, Industry, Markets and Water. Public tables and quoted statements fill them, five marks say whose word a
 figure is, and every figure opens to its row, its page or its arithmetic. ADR-024 holds the rules.
 
-- Done: phases 0 to 4, on the first four plants, and phase 5: a page for any of 49 goods and any country, and "Making X in Y"
+- Done: phases 0 to 4, on the first four plants, and phase 5: a page for any of 50 goods and any country, and "Making X in Y"
   (`src/atlas/chain/world.ts`, `src/atlas/pages/useWorld.ts`, `scripts/atlas-cases/world.ts`). The data and its door (`src/atlas/chain/`), the script that reads the public files
   (`scripts/atlas-chain.py`, `scripts/atlas_chain/`), the three views (`src/atlas/pages/Chain.tsx`), the shapes on the map
   (`src/atlas/map/shapes.ts`), the rules as checks (`scripts/chain-checks.ts`, run by `pnpm check:state`). `From` and `To` on a
@@ -36,9 +36,10 @@ entirety"; cut from `claude/site-zoom` at `bff9dff`). `docs/FIELD-TO-MARKET-PLAN
 stays under the hand, graphics drawn from the record, and where each plant's feedstock grows and its products go. ADR-023
 holds the rules for land and market. The plan's §16 says how each phase came out, what was left and what is unproven.
 
-- Done: every phase, 0 to 7. The last: `Play the way down` (`src/atlas/site/Tour.tsx`, at `#/site/<id>/tour`), two processes
+- Done: every phase, 0 to 7. The last: the tour (`Take the tour`, `src/atlas/site/Tour.tsx`, at `#/site/<id>/tour`), two processes
   linked job by job (`src/atlas/site/Lanes.tsx`), the audit's section "Field to market".
-- The owner's to turn: CROPGRIDS under CC BY 4.0, the rail at the foot with the chips as its two ends, Brazil's trade left out.
+- Settled by the owner on 27 December 2026: CROPGRIDS under CC BY 4.0, the rail at the foot with the chips as its two ends, and Brazil's
+  trade brought back from EPE's table.
 - Check it: `pnpm build && pnpm check:atlas`.
 
 Before it, **closer than the map, on `claude/site-zoom`** (27 December 2026, the owner's word to carry out
@@ -377,6 +378,11 @@ its runbooks, and the review queue hid, and never posted, a decision on a docume
 DOI or PMID. Each now reads the project's rows.
 
 ## Last green runs
+
+The industry map (2026-12-27, `91ad5d1` with the words of the commit after it): `pnpm verify` exit 0 on sixteen stages; `test:core` 3,681
+passed, 1 skipped, `test:sim` 150, `test:lit` 10; `pnpm prove` 104 checks in 195 s; `check:atlas` 136 cases on a fresh database, `site-opens`
+run alone after a slow frame beside two other browsers; `check:flowsheet` 20 cases in 728 s; CI `verify` and the Mac launcher's
+`mac-preview` success on `91ad5d1` and `e30135b`.
 
 Field to market (2026-12-27, `265cd13`): `pnpm verify` exit 0 on sixteen stages; `test:core` 3,672 passed, 1 skipped, `test:sim` 150,
 `test:lit` 10; `pnpm prove` 104 checks in 217 s; `check:atlas` 99 cases; `check:flowsheet` 20 cases in 722 s; CI `verify` success.
