@@ -62,7 +62,7 @@ export function scriptOf(site: ReferenceSite, preview: Preview | null, green = t
   };
   const chain = (['markets', 'industry', 'supply'] as const).flatMap((id): Stop[] => {
     const v = book?.chain.views.find((x) => x.id === id);
-    return v ? [{ id, opens: v.opens, says: book!.line(v.tour).text }] : [];
+    return v?.tour ? [{ id, opens: v.opens, says: book!.line(v.tour).text }] : [];
   });
   return [
     ...(chain.length

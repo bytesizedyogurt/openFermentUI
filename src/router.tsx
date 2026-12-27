@@ -34,7 +34,7 @@ const idIn = (written: string): string => {
 const PREFIX = /^\/p\/([^/?]+)(\/[^?]*)?$/;
 
 /** Paths that belong to no project, whatever is open. */
-const OUTSIDE = new Set(['site', 'case', 'compare', 'projects']);
+const OUTSIDE = new Set(['site', 'case', 'compare', 'good', 'country', 'projects']);
 
 export function parseHash(): Route {
   const raw = window.location.hash.replace(/^#/, '') || '/';
@@ -90,6 +90,8 @@ export function atlasOf(route: Route): AtlasRoute | null {
   if (!a || a === 'map') return { view: 'map' };
   if (a === 'site') return b ? { view: a, a: b, deep: deepOf(route) } : { view: 'map' };
   if (a === 'case') return b ? { view: a, a: b } : { view: 'map' };
+  if (a === 'good') return { view: a, a: b && idIn(b), figure: route.query.get('figure') || undefined };
+  if (a === 'country') return b ? { view: a, a: idIn(b), b: c === 'make' && route.segments[3] ? idIn(route.segments[3]) : undefined, figure: route.query.get('figure') || undefined } : { view: 'good' };
   if (a === 'compare') return { view: 'compare', a: b, b: c, lanes: route.segments[3] === 'boards' ? { job: route.segments[4] } : undefined };
   return null;
 }

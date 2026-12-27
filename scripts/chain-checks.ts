@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { drawn, kmOf, placesIn, viewAt } from '../src/atlas/chain/layers';
 import type { Areas, Chain, Good, Paper, Table, Trade } from '../src/atlas/chain/types';
 import { Book, kmBetween, needsOf, type Figure } from '../src/atlas/chain/work';
+import { askKey, leadsOf, tablesFor, worldBook, type Ask } from '../src/atlas/chain/world';
 import { FigurePage, PartOf, StatementPage } from '../src/atlas/pages/ChainParts';
 import { SITES, type ReferenceSite } from '../src/atlas/sites';
 
@@ -24,6 +25,14 @@ export function bookOf(id: string): Book {
   return new Book(chain, SITES.find((s) => s.id === id)!, { tables: all<Table>('tables', needs.tables), areas: all<Areas>('areas', needs.areas), goods: read<Good[]>('goods.json') });
 }
 export const chained = () => names('sites');
+const shelf: Record<string, Table> = {};
+const lists = () => read<Good[]>('goods.json');
+/** The page of a good or a country, as the first screen would hold it. */
+function pageBook(ask: Ask): Book {
+  const goods = lists();
+  const tables = Object.fromEntries(tablesFor(ask, goods).map((t) => [t, (shelf[t] ??= read<Table>('tables', `${t}.json`))]));
+  return worldBook(ask, { goods, areas: {}, tables }, SITES);
+}
 
 const DAY = /^\d{4}(-\d\d(-\d\d)?)?$/;
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\s\u00a0\u202f]+/g, ' ');
@@ -101,7 +110,7 @@ export function bare(book: Book): string[] {
   return book.sentences().flatMap(({ line, where }) => {
     const said = book.line(line);
     const quotes = said.rests.map((r) => plain(`${r.read.quote} ${r.read.translated ?? ''}`)).join(' ');
-    const own = said.parts.flatMap((p) => ('text' in p ? [p.text] : [])).join(' _ ').replace(/\b(19|20)\d\d(\/\d\d)?\b/g, '').replace(/\b(\d+ to )?\d+ km\b/g, '').replace(/\b\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December)\b/g, '');
+    const own = said.parts.flatMap((p) => ('text' in p ? [p.text] : [])).join(' _ ').replace(/\b(19|20)\d\d(\/\d\d)?\b/g, '').replace(/\b(\d+ to )?\d+ km\b/g, '').replace(/\bvitamin B\d+\b/gi, '').replace(/\b\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December)\b/g, '');
     const loose = (own.match(/\d[\d,.]*\d|\d/g) ?? []).filter((n) => !quotes.includes(n));
     return [...(said.parts.some((p) => 'figure' in p) || said.rests.length ? [] : [`${where}: “${said.text}” rests on nothing`]), ...loose.map((n) => `${where}: ${n} in “${said.text}” has no source`)];
   });
@@ -208,9 +217,11 @@ export function chainChecks(check: (label: string, ok: boolean, extra?: string) 
   check('the chain: every table and outline arrives with its paper', !papers.length && paperless('x', { ...PAPER, terms: '' }).length === 1, papers.slice(0, 5).join(' | '));
   const loose = tables.flatMap(([n, t]) => untidy(n, t));
   check('the chain: a table has an id for each row, a number or a hole in each cell, and says what a hole is', !loose.length, loose.slice(0, 5).join(' | '));
-  const used = new Set(books.flatMap((b) => [...Object.keys(b.shelf.tables), ...Object.keys(b.shelf.areas)]));
+  const goodsHeld = lists();
+  const pages: Ask[] = [{ goods: true }, ...goodsHeld.map((g) => ({ good: g.id })), ...read<Table>('tables', 'world-countries.json').rows.filter((r) => [...read<Table>('tables', 'world-sent.json').rows, ...read<Table>('tables', 'world-brought.json').rows].some((x) => x.id === r.id)).map((r) => ({ country: r.id }))];
+  const used = new Set([...books.flatMap((b) => [...Object.keys(b.shelf.tables), ...Object.keys(b.shelf.areas)]), ...pages.flatMap((a) => tablesFor(a, goodsHeld))]);
   const unused = [...tables, ...areas].map(([n]) => n).filter((n) => !used.has(n));
-  check('the chain: every table and outline kept is read by a chain', !unused.length, unused.join());
+  check('the chain: every table and outline kept is read by a plant, a good or a country', !unused.length, unused.join());
   const unread = books.flatMap((b) => b.chain.sources.filter((s) => !s.url.startsWith('https://') || !s.readOn || !DAY.test(s.readOn)).map((s) => `${b.site.id}: ${s.id}`));
   check('the chain: every document quoted was read, on a day, at an address', !unread.length, unread.join());
   const trades = new Set(read<Trade[]>('trades.json').map((t) => t.id));
@@ -220,6 +231,29 @@ export function chainChecks(check: (label: string, ok: boolean, extra?: string) 
   const weigh = (list: string[]) => list.reduce((n, f) => n + gzipSync(readFileSync(join(HOME, f))).length, 0);
   const heavy = books.map((b) => [b.site.id, weigh([`sites/${b.site.id}.json`, 'goods.json', ...Object.keys(b.shelf.tables).map((t) => `tables/${t}.json`), ...Object.keys(b.shelf.areas).map((t) => `areas/${t}.json`)])] as const);
   check('the chain: a plant’s chain comes in under 120 KB compressed, and the outlines of one region under 60', heavy.every(([, n]) => n < 120_000) && areas.every(([n]) => weigh([`areas/${n}.json`]) < 60_000), heavy.map(([id, n]) => `${id} ${n}`).join());
+
+  // Any good, any country, and a good made in each: every page stands on the tables alone.
+  const made_: Ask[] = ['bra', 'usa', 'ind', 'ken', 'isl', 'chn', 'fji'].flatMap((country) => goodsHeld.map((g) => ({ country, make: g.id })));
+  const faults = [...pages, ...made_].flatMap((ask) => {
+    try {
+      const b = pageBook(ask);
+      const v = b.chain.views[0];
+      const at = drawn(b, v).layers.flatMap((l) => ('things' in l ? l.things : []));
+      const dead = [...v.parts.flatMap((p) => (p.as === 'leads' ? p.leads : [])), ...Object.keys(b.chain.figures).slice(0, 3).flatMap((f) => leadsOf(b, b.figure(f)))].filter((l) => /^#\/(good|country)\//.test(l.to) && !(goodsHeld.some((g) => l.to.endsWith(`/${g.id}`)) || /country\/[a-z]{3}$/.test(l.to)));
+      return [...rootless(b), ...miscounted(b), ...unsaid(b), ...bare(b), ...idle(b), ...at.filter((t) => !Number.isFinite(t.at.latitude) || t.share === null || !(t.share > 0 && t.share <= 1)).map((t) => `${t.id} has no place or size`), ...dead.map((l) => `${l.to} leads nowhere`), ...(v.parts.length ? [] : ['it says nothing'])].map((x) => `${askKey(ask)}: ${x}`);
+    } catch (e) {
+      return [`${askKey(ask)}: ${(e as Error).message}`];
+    }
+  });
+  check(`any good and any country: ${pages.length + made_.length} pages stand on public tables, each figure to its row`, !faults.length, `${faults.length}: ${faults.slice(0, 5).join(' | ')}`);
+  const share = (b: Book, f: string) => b.figure(f).value!;
+  const corn = pageBook({ good: 'corn' });
+  const citric = pageBook({ good: 'citric-acid' });
+  check('a good that feeds no ethanol plant reads as corn does', ['price', 'sender', 'buyer', 'paid'].every((f) => citric.figure(f).value! > 0 && corn.figure(f).value! > 0) && share(citric, 'sender-part') > 0 && share(citric, 'sender-part') <= 100 && citric.sentences().length >= 4);
+  const doubted = Object.values(shelf).flatMap((t) => t.rows.flatMap((r) => Object.entries(r.doubt ?? {}).map(([k, v]) => ({ t, r, k, v }))));
+  const one = doubted.find((d) => d.t.row === 'way')!;
+  const doubtPage = pageBook({ good: one.t.good! });
+  check('a weight at odds with its price says so on its own page', doubted.every((d) => d.v > 0 && d.t.columns.some((c) => c.key === d.k)) && renderToStaticMarkup(h(FigurePage, { book: doubtPage, of: doubtPage.open(`ways-${one.t.good}/${one.r.id}/tonnes`)!, onOpen: () => undefined, onView: () => undefined })).includes('Its weight is in doubt'));
 
   // The page draws what it is given: nothing here is ethanol, corn or a country anyone has heard of.
   const made = madeUp();

@@ -23,6 +23,8 @@ export interface StudyPlace {
   site?: { id: string; edition: string };
   name: string;
   at?: LatLon;
+  /** A question it starts from: the name and the notes the form opens with. */
+  asks?: { name: string; notes: string };
 }
 interface Props {
   place: StudyPlace;
@@ -144,9 +146,9 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
     if (draftOf) drafts.set(draftOf, draft);
   };
   const site = place.site ? siteOf(place.site.id) : null;
-  const [name, setName] = useState(draft.name ?? given?.name ?? (site ? `${site.name} study` : place.name ? `${place.name} study` : 'New study'));
+  const [name, setName] = useState(draft.name ?? given?.name ?? place.asks?.name ?? (site ? `${site.name} study` : place.name ? `${place.name} study` : 'New study'));
   const [placeName, setPlaceName] = useState(place.name || 'Study site');
-  const [notes, setNotes] = useState(draft.notes ?? '');
+  const [notes, setNotes] = useState(draft.notes ?? place.asks?.notes ?? '');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   /** The answer to the last press was lost on its way, so what it asked for may stand. */

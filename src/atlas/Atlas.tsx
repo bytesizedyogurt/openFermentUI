@@ -1,7 +1,7 @@
 // The first screen: the map, the places on it, and what each one's documents say. It paints from what ships with the
 // application, so it waits for no service, no name and no project. A study kept from a place, the projects and a new study
 // come from the service, and each says so where it stands when the service is out of reach.
-import { ArrowLeft, FolderOpen, List, MapPin, Minus, Play, Plus, X } from 'lucide-react';
+import { ArrowLeft, FolderOpen, List, MapPin, Minus, Package, Play, Plus, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cx } from '@/components/ui';
 import { lastProject } from '@/lib/durable';
@@ -15,13 +15,15 @@ import { CasePage, NoSite } from './pages/CasePage';
 import { ChainLegend, ChainPanel } from './pages/Chain';
 import { ComparePage } from './pages/ComparePage';
 import { Find } from './pages/Find';
-import { ChooseSecond, OwnPanel, SitePanel } from './pages/Inspector';
+import { ChooseSecond, OwnPanel, Panel, SitePanel } from './pages/Inspector';
 import type { AtlasProps } from './pages/props';
 import { REACH, ReachWords } from './pages/reach';
 import { Legend, useTrade } from './pages/Legend';
 import { ShowMenu, useShows } from './pages/ShowMenu';
 import { useChainView } from './pages/useChainView';
-import { hasChain } from './chain';
+import { askOf, useWorld } from './pages/useWorld';
+import { low, page as worldPage, pageOf, the } from './chain/world';
+import { hasChain, type Book } from './chain';
 import { LAND } from './land';
 import { SiteList } from './pages/SiteList';
 import { Lanes } from './site/Lanes';
@@ -39,7 +41,7 @@ import { Layers } from './site/SiteStage';
 import { at, go, leftAt } from './pages/words';
 import { OpenExample } from './OpenExample';
 import { EDITION, FAMILIES, SITES, apart, find, pointOf, siteOf, type ReferenceSite } from './sites';
-import { StartStudy } from './StartStudy';
+import { StartStudy, type StudyPlace } from './StartStudy';
 
 export type { AtlasProps, AtlasRoute, LinkedStudy, OwnPlace } from './pages/props';
 
@@ -84,6 +86,16 @@ function nearestTo(sites: ReferenceSite[], cam: MapCam): ReferenceSite {
   return sites.reduce((a, b) => (apart(b.position, here) < apart(a.position, here) ? b : a));
 }
 
+/** The study a country's page asks for: its question, and the way back to the figures beside it. No figure is copied. */
+function studyOf(book: Book, ask: { country: string; make?: string }): StudyPlace {
+  const land = book.countries().get(ask.country)!;
+  const good = book.shelf.goods.find((g) => g.id === ask.make)!;
+  return {
+    name: land.name,
+    at: { longitude: book.site.position.longitude, latitude: book.site.position.latitude },
+    asks: { name: `${good.name} in ${the(land.name)}`, notes: `What would it take to make ${low(good.name)} in ${the(land.name)}? The public figures are at ${pageOf({ country: ask.country, make: ask.make })}` },
+  };
+}
 /** A plant whose chain is written opens on the ground its feedstock comes from. */
 const near300 = (id: string) => (hasChain(id) ? { km: KM[AT.supply] } : undefined);
 /** Where a point stands on the glass, from the centre the map gives. */
@@ -110,10 +122,10 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
   const [family, setFamily] = useState<ReferenceSite['family'] | null>(null);
   /** What the search found is on show, or that it found nothing. */
   const [finding, setFinding] = useState(false);
-  const [starting, setStarting] = useState<string | null>(null);
+  const [starting, setStarting] = useState<string | StudyPlace | null>(null);
   const [example, setExample] = useState<string | null>(null);
   const [owning, setOwning] = useState<(OwnModel & { from: string }) | null>(null);
-  const settled = useSettled(`${route.view} ${route.a ?? ''} ${route.b ?? ''} ${route.lanes ? 'lanes' : ''} ${JSON.stringify(route.deep ?? '')}`);
+  const settled = useSettled(`${route.view} ${route.a ?? ''} ${route.b ?? ''} ${route.lanes ? 'lanes' : ''} ${route.figure ?? ''} ${JSON.stringify(route.deep ?? '')}`);
   const [offlineSeen, setOfflineSeen] = useState(false);
   /** What a place found does on the map as it stands: choosing it, or taking it as the second of two. */
   const picker = useRef<((id: string) => void) | null>(null);
@@ -131,9 +143,10 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
     };
   }, []);
 
-  const mapped = route.view === 'map' || route.view === 'site' || (route.view === 'compare' && !(siteOf(route.a) && siteOf(route.b) && route.a !== route.b));
-  const onStart = useCallback((id: string) => setStarting(id), []);
-  const started = siteOf(starting);
+  const mapped = route.view === 'map' || route.view === 'site' || askOf(route) !== null || (route.view === 'compare' && !(siteOf(route.a) && siteOf(route.b) && route.a !== route.b));
+  const onStart = useCallback((at: string | StudyPlace) => setStarting(at), []);
+  const at_ = typeof starting === 'string' ? siteOf(starting) : null;
+  const started: StudyPlace | null = at_ ? { site: { id: at_.id, edition: EDITION }, name: at_.name, at: { latitude: at_.position.latitude, longitude: at_.position.longitude } } : (starting as StudyPlace | null);
   const page = mapped ? null : route.view === 'case' ? siteOf(route.a) : null;
   const lost = (route.view === 'case' || route.view === 'site' || route.view === 'compare') && route.a !== undefined && !siteOf(route.a) ? route.a : route.view === 'compare' && route.b && !siteOf(route.b) ? route.b : null;
   // A project names the tab itself, on its map too.
@@ -205,7 +218,7 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
       {example && <OpenExample from={example} onClose={() => setExample(null)} />}
       {started && (
         <Asked>
-          <StartStudy place={{ site: { id: started.id, edition: EDITION }, name: started.name, at: { latitude: started.position.latitude, longitude: started.position.longitude } }} onClose={() => setStarting(null)} />
+          <StartStudy place={started} onClose={() => setStarting(null)} />
         </Asked>
       )}
     </div>
@@ -233,7 +246,7 @@ interface StageProps extends Required<Pick<AtlasProps, 'route' | 'studies'>>, Pi
   family: ReferenceSite['family'] | null;
   setFamily: (f: ReferenceSite['family'] | null) => void;
   finding: boolean;
-  onStart: (id: string) => void;
+  onStart: (at: string | StudyPlace) => void;
   onOwn: (model: OwnModel & { from: string }) => void;
   picker: React.MutableRefObject<((id: string) => void) | null>;
   keyed: React.MutableRefObject<boolean>;
@@ -280,7 +293,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const [listed, setListed] = useState(false);
   /** On a phone the panel folds to its head while the map shows where things come from and go. */
   const [folds, setFolds] = useState<string | null>(null);
-  const folded = narrow && folds !== null && folds === chosen;
+  const folded = narrow && folds !== null && folds === (chosen ?? (route.view === 'good' || route.view === 'country' ? `${route.a}/${route.b}` : null));
   const [looking, setLooking] = useState<string | null>(null);
   const [hint, setHint] = useState(() => !hinted());
   const [cam, setCam] = useState<MapCam | null>(left?.cam ?? null);
@@ -294,10 +307,16 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   }, []);
   const [room, setRoom] = useState<Room>({ top: 64, right: EDGE, bottom: 64, left: EDGE });
 
+  // A good or a country has the map and its panel to itself.
+  const world = useWorld(map, route, folded);
+  const asking = project ? null : world.ask;
+
   const shown = useMemo(() => find(query).map((f) => f.site).filter((s) => !family || s.family === family), [query, family]);
   const kept = useMemo(() => new Set(shown.map((s) => s.id)), [shown]);
   const filtered = !!family || query.trim() !== '';
-  const points = useMemo(() => [...SITES.map((s) => pointOf(s, !comparing && !kept.has(s.id) && s.id !== chosen)), ...(comparing ? [] : (project?.points ?? mine ?? []))], [kept, chosen, project, mine, comparing]);
+  // A good or a country keeps the plants it has to do with, and no study.
+  const told = asking && world.book ? new Set(world.book.chain.views[0].parts.flatMap((p) => (p.as === 'leads' ? p.leads : [])).flatMap((l) => /^#\/site\/([^/]+)/.exec(l.to)?.[1] ?? [])) : null;
+  const points = useMemo(() => (told ? SITES.filter((s) => told.has(s.id)).map((s) => pointOf(s, false)) : [...SITES.map((s) => pointOf(s, !comparing && !kept.has(s.id) && s.id !== chosen)), ...(comparing ? [] : (project?.points ?? mine ?? []))]), [kept, chosen, project, mine, comparing, asking, world.book]);
 
   const shows = useShows();
   const trade = useTrade();
@@ -306,16 +325,16 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const touring = useTour((s) => s.site);
   const inHand = project || comparing ? null : siteOf(chosen ?? touring ?? carded);
   const chain = useChainView({ map, site: inHand, viewing, covered: !!under, folded, hears });
-  const layers = useMemo(() => chain.layers?.filter((l) => (l.as === 'areas' ? shows.grows : l.as === 'bands' || l.as === 'rounds' ? shows.goes : true)), [chain.layers, shows]);
+  const layers = useMemo(() => (asking ? world.layers : chain.layers?.filter((l) => (l.as === 'areas' ? shows.grows : l.as === 'bands' || l.as === 'rounds' ? shows.goes : true))), [asking, world.layers, chain.layers, shows]);
   const coloured = !!layers?.some((l) => l.as === 'areas');
   const reach = useMemo(
     () =>
-      project
+      project || asking
         ? []
         : REACH.filter((r) => (r.way === 'in' ? shows.grows : shows.goes) && kept.has(r.point))
             // A view of a chain shows the plant's own lines on its own side, and no other plant's.
             .filter((r) => !chain.active || (r.point === inHand?.id && (r.way === 'in' ? chain.active === 'supply' : chain.active === 'markets'))),
-    [project, shows, kept, chain.active, inHand],
+    [project, asking, shows, kept, chain.active, inHand],
   );
 
   const seen = useCallback(() => {
@@ -350,7 +369,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     const eyes = new ResizeObserver(measure);
     for (const r of [stage, top, foot, beside, list]) if (r.current) eyes.observe(r.current);
     return () => eyes.disconnect();
-  }, [chosen, listed, narrow, comparing, folded]);
+  }, [chosen, listed, narrow, comparing, folded, !!asking, world.book]);
 
   // Choosing a place frames it. What a person chose it from is given back as it closes, while the map still stands where
   // the choice put it; a map somebody has moved since stays where they left it.
@@ -390,7 +409,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   // It is folded for that one look. The plant chosen again has its panel whole.
   useEffect(() => {
     if (!chosen) setFolds(null);
-  }, [chosen]);
+  }, [chosen, world.key]);
 
   // The address of the tour starts it on the map, and gives way to the address of each stop.
   const toured = useTour((s) => s.site);
@@ -504,6 +523,8 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
       if (open) setOpen(null);
       else if (listed) closeList();
       // One step at a time: the figure, then the view, then the plant.
+      else if (asking && route.figure) back(pageOf(asking));
+      else if (asking) back(at.map);
       else if (site && viewing?.figure) back(to.view(site.id, viewing.view, { tab: viewing.tab }));
       else if (site && viewing) out(at.site(site.id));
       else if (chosen) letGo();
@@ -515,7 +536,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     return () => window.removeEventListener('keydown', key);
   });
 
-  const world = () => {
+  const wholeWorld = () => {
     before = null;
     framed.current = null;
     go(at.map);
@@ -532,7 +553,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const box = stage.current?.getBoundingClientRect();
   const gone = !!(target && cam && box && !comparing && !onGlass(target, cam, box, room));
   // What the filter leaves, or the nearest plant, when none of it is in the free part of the map.
-  const unseen = !!(cam && box && !comparing && !project && !chosen && shown.length && !points.some((p) => !p.dim && onGlass(p, cam, box, room)));
+  const unseen = !!(cam && box && !comparing && !project && !asking && !chosen && shown.length && !points.some((p) => !p.dim && onGlass(p, cam, box, room)));
   const away = unseen && !filtered ? nearestTo(shown, cam!) : null;
   const nothing = (
     <div role="status" data-testid="nothing-left">
@@ -547,20 +568,20 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   );
 
   return (
-    <div ref={stage} className="at-stage relative flex-1 min-h-0 overflow-hidden" data-sheet={narrow && (chosen || listed) ? '' : undefined} data-choosing={comparing && !narrow ? '' : undefined} data-deep={under ? '' : undefined}>
+    <div ref={stage} className="at-stage relative flex-1 min-h-0 overflow-hidden" data-sheet={narrow && (chosen || listed || asking) ? '' : undefined} data-choosing={comparing && !narrow ? '' : undefined} data-deep={under ? '' : undefined}>
       <AtlasMap
         points={points}
         regions={project?.regions}
         reach={reach}
-        grows={!project && !comparing && shows.grows && !coloured && chain.active !== 'markets' ? LAND : null}
-        trade={!project && !comparing && shows.goes && !chain.active ? trade.lane : null}
+        grows={!project && !comparing && !asking && shows.grows && !coloured && chain.active !== 'markets' ? LAND : null}
+        trade={!project && !comparing && !asking && shows.goes && !chain.active ? trade.lane : null}
         layers={layers}
-        read={viewing?.figure ?? null}
-        onShape={project || comparing ? undefined : (figure) => inHand && chain.active && into(to.view(inHand.id, chain.active, { tab: viewing?.view === chain.active ? viewing.tab : undefined, figure }))}
+        read={viewing?.figure ?? route.figure ?? null}
+        onShape={project || comparing ? undefined : asking ? (figure) => into(pageOf(asking, figure)) : (figure) => inHand && chain.active && into(to.view(inHand.id, chain.active, { tab: viewing?.view === chain.active ? viewing.tab : undefined, figure }))}
         onCard={setCarded}
         legend={(grows, trades, on) => (
           <>
-            <ChainLegend keys={chain.keys} layers={on} />
+            <ChainLegend keys={asking ? world.keys : chain.keys} layers={on} />
             <Legend grows={grows} trade={trades ? trade.file : null} />
           </>
         )}
@@ -593,7 +614,12 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         <button ref={listButton} type="button" className="of-float of-tool at-listed" aria-expanded={listed} onClick={() => setListed(!listed)} data-testid="open-list">
           <List size={16} aria-hidden /> List
         </button>
-        <div className="of-float at-filters">
+        {!project && !comparing && (
+          <a className="of-float of-tool at-listed" href={worldPage.goods} aria-current={route.view === 'good' && !route.a ? 'page' : undefined} title="Any good: who grows or makes it, and who trades it" data-testid="open-goods">
+            <Package size={16} aria-hidden /> Goods
+          </a>
+        )}
+        {!asking && <div className="of-float at-filters">
           {FAMILIES.map((f) => (
             <button key={f.id} type="button" className="of-tool" aria-pressed={family === f.id} title={f.says} onClick={() => setFamily(family === f.id ? null : f.id)} data-testid="family-filter" data-family={f.id}>
               {f.label}
@@ -609,8 +635,8 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
               </button>
             </span>
           )}
-        </div>
-        {!project && <ShowMenu />}
+        </div>}
+        {!project && !asking && <ShowMenu />}
       </div>
 
       {filtered && shown.length === 0 && !listed && !finding && <div className="at-nothing of-float">{nothing}</div>}
@@ -634,7 +660,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
             <MapPin size={16} aria-hidden /> Place a study
           </button>
         )}
-        {!project && !comparing && !chosen && !toured && low && cam && box && onGlass(near.position, cam, box, room) && (
+        {!project && !comparing && !asking && !chosen && !toured && low && cam && box && onGlass(near.position, cam, box, room) && (
           <button type="button" className="of-float of-tool" onClick={() => playsTour(near.id)} title={`From the world to the inside of a unit, at ${near.name}`} data-testid="play-tour">
             <Play size={15} aria-hidden /> Play the way down
           </button>
@@ -661,6 +687,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
       ) : (
         hint &&
         !project &&
+        !asking &&
         !chosen &&
         !toured &&
         !listed && (
@@ -682,7 +709,8 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         <ChainPanel
           key={site.id}
           box={beside}
-          site={site}
+          name={site.name}
+          back={{ label: site.name, go: () => out(at.site(site.id)) }}
           book={chain.book}
           view={viewing.view}
           tab={viewing.tab}
@@ -694,7 +722,6 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
           onTab={(tab) => across(to.view(site.id, viewing.view, { tab }))}
           onOpen={(figure) => into(to.view(site.id, viewing.view, { tab: viewing.tab, figure }))}
           onBack={() => back(to.view(site.id, viewing.view, { tab: viewing.tab }))}
-          onCard={() => out(at.site(site.id))}
           onClose={letGo}
         />
       ) : site ? (
@@ -702,11 +729,42 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
           playsTour(site.id);
           go(at.map);
         }} />
+      ) : asking && world.book ? (
+        <ChainPanel
+          key={world.key}
+          box={beside}
+          name={world.book.site.name}
+          back={{ label: 'Back', go: () => back(at.map) }}
+          book={world.book}
+          view="industry"
+          figure={route.figure}
+          folded={folded}
+          narrow={narrow && !('goods' in asking)}
+          onFold={(f) => setFolds(f ? `${route.a}/${route.b}` : null)}
+          onView={() => back(pageOf(asking))}
+          onTab={() => undefined}
+          onOpen={(figure) => into(pageOf(asking, figure))}
+          onBack={() => back(pageOf(asking))}
+          onClose={letGo}
+          foot={
+            'country' in asking && asking.make ? (
+              <button type="button" className="btn of-lime at-act w-full" onClick={() => onStart(studyOf(world.book as Book, asking))} data-testid="start-here">
+                Start a study with this question
+              </button>
+            ) : undefined
+          }
+        />
+      ) : asking && world.book === false ? (
+        <Panel box={beside} label="Not found" over="openFerment" title="Nothing here goes by that name" onClose={letGo} closes="Close" testid="world-lost">
+          <p className="px-2.5 pb-2 text-[13.5px] leading-[20px]">
+            The list of <a href={worldPage.goods}>goods</a> has a page for each, and the search finds every country.
+          </p>
+        </Panel>
       ) : own && project ? (
         <OwnPanel box={beside} point={own} project={project} onClose={letGo} />
       ) : null}
       {!project && !comparing && !narrow && !(route.view === 'site' && !site && !under) && (
-        <Rail map={map} site={near} hears={hears} onBoard={(id) => enters(id, id === chosen ? 'site' : 'map')} onWorld={world} onView={site && chain.book ? (view) => (viewing ? across : into)(to.view(site.id, view)) : undefined} style={under ? { left: rail, right: rail } : { left: Math.max(clear.left + 16, clear.of / 2 - 235), right: Math.max(clear.right + 4, clear.of / 2 - 235) }} />
+        <Rail map={map} site={near} hears={hears} onBoard={(id) => enters(id, id === chosen ? 'site' : 'map')} onWorld={wholeWorld} onView={site && chain.book ? (view) => (viewing ? across : into)(to.view(site.id, view)) : undefined} style={under ? { left: rail, right: rail } : { left: Math.max(clear.left + 16, clear.of / 2 - 235), right: Math.max(clear.right + 4, clear.of / 2 - 235) }} />
       )}
       {!project && !comparing && <Tour map={map} />}
       {!project && !comparing && (
@@ -715,7 +773,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
           host={host}
           mark={mark}
           busy={busy}
-          onWorld={world}
+          onWorld={wholeWorld}
           onOwn={(m) => under && onOwn({ ...m, from: under.name })}
         />
       )}

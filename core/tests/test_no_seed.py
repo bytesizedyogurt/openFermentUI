@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import re
 import tomllib
+from fnmatch import fnmatch
 from pathlib import Path
 
 import pytest
@@ -249,7 +250,7 @@ def test_the_chain_holds_tables_with_their_papers_and_statements_with_their_word
     assert {p.parent.name for p in data} <= set(CHAIN_FOLDERS)
     assert {p.name for p in CHAIN.glob("*.json")} == {"goods.json", "trades.json"}
     ledger = tomllib.loads((ROOT / "core" / "licences.toml").read_text(encoding="utf-8"))["maps"]
-    listed = " ".join(entry["path"] for entry in ledger.values())
+    listed = [one.strip().removeprefix("src/atlas/chain/") for entry in ledger.values() for one in entry["path"].split(",")]
     for path in data:
         body = json.loads(path.read_text(encoding="utf-8"))
         if path.parent.name == "sites":
@@ -262,7 +263,7 @@ def test_the_chain_holds_tables_with_their_papers_and_statements_with_their_word
         terms = body["paper"]["terms"]
         assert re.match(r"Public domain|CC0|CC BY (?:3\.0|4\.0)|Etalab 2\.0|Licence Ouverte 2\.0", terms), f"{path.name}: {terms}"
         assert not re.search(r"share.?alike|BY-SA|NoDeriv|-ND|NonCommercial|-NC", terms, re.IGNORECASE), f"{path.name}: {terms}"
-        assert f"{path.parent.name}/{path.name}" in listed, f"{path.name} is absent from core/licences.toml"
+        assert any(fnmatch(f"{path.parent.name}/{path.name}", one) for one in listed), f"{path.name} is absent from core/licences.toml"
 
 
 def test_the_chain_is_read_by_the_map_s_one_door():

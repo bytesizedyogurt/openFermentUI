@@ -225,7 +225,7 @@ export class Shapes {
           ctx.stroke();
         }
       }
-      if (l.as === 'bands') for (const t of l.things) if (!t.home) this.band(ctx, k, l.from, t, g, inks, s, t.id === read);
+      if (l.as === 'bands') for (const t of l.things) if (!t.home) this.band(ctx, k, t.from ?? l.from, t, g, inks, s, t.id === read);
       if (l.as === 'dots' || l.as === 'rounds')
         for (const t of l.things) {
           const p = onGlass(placeOf(t.at), cam, glass);
@@ -326,7 +326,7 @@ export class Shapes {
       });
     }
     if (l.as === 'bands')
-      return l.things.map((t) => label(t.id, t.name, t.short, t.home ? at(t) : (() => { const line = this.lane(k, l.from, t, g); return line[line.length - 1]; })(), t.home ? 'on' : 6, true)).filter((x) => on(x.at));
+      return l.things.filter((t) => t.name).map((t) => label(t.id, t.name, t.short, t.home ? at(t) : (() => { const line = this.lane(k, t.from ?? l.from, t, g); return line[line.length - 1]; })(), t.home ? 'on' : 6, true)).filter((x) => on(x.at));
     if (l.as === 'places') return l.things.map((t) => label(t.id, t.name, t.short, at(t), 8, true)).filter((x) => on(x.at));
     if (l.as === 'dots') {
       const inSight = l.things.map((t) => ({ t, p: at(t) })).filter(({ p }) => on(p));
@@ -406,6 +406,9 @@ export class Shapes {
       }
   }
 
+  /** Whether a layer has written this name where it stands now. */
+  names = (name: string): boolean => this.labels.some((l) => l.name === name);
+
   // ── a pointer ──────────────────────────────────────────────────────
   /** What stands under a place on the glass, the smallest thing first. */
   at(p: Pt, g: Glass, slack = 4): Hit | null {
@@ -436,7 +439,7 @@ export class Shapes {
       const l = k.layer;
       if (l.as !== 'bands') continue;
       const near = l.things.filter((t) => !t.home).flatMap((t) => {
-        const line = this.lane(k, l.from, t, g);
+        const line = this.lane(k, t.from ?? l.from, t, g);
         const d = Math.min(...line.slice(1).map((b, i) => toLine(p, line[i], b)));
         return d <= sizeOf('bands', t.share ?? 0) / 2 + slack ? [{ t, d }] : [];
       });

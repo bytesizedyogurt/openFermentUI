@@ -6,10 +6,10 @@ import { numberOf, type Book } from './work';
 
 const at = ([longitude, latitude]: [number, number]): LatLon => ({ longitude, latitude });
 /** The rows of a layer that say something, each with its share of the largest. */
-function things(book: Book, table: string, column: string, show: Show, but?: string): (MapThing & { value: number | null })[] {
+function things(book: Book, table: string, column: string, show: Show, but?: string, only?: string[]): (MapThing & { value: number | null })[] {
   const t = book.table(table);
   const { column: c } = book.column(t, column);
-  const all = t.rows.filter((r) => !r.apart && r.at && r.id !== but).map((r) => ({ r, f: book.cell(table, r.id, column, show) }));
+  const all = t.rows.filter((r) => !r.apart && book.at(r) && r.id !== but && (!only || only.includes(r.id))).map((r) => ({ r, f: book.cell(table, r.id, column, show) }));
   const most = Math.max(...all.map(({ f }) => f.value ?? 0));
   // On the map a county goes by its name alone.
   const suffix = new RegExp(` ${t.row}$`, 'i');
@@ -18,7 +18,7 @@ function things(book: Book, table: string, column: string, show: Show, but?: str
     .map(({ r, f }) => ({
       id: f.id,
       name: r.name.replace(suffix, ''),
-      at: at(r.at!),
+      at: at(book.at(r)!),
       share: f.value === null ? null : f.value / most,
       value: f.value,
       short: f.value === null ? '' : f.number,
@@ -83,7 +83,7 @@ export function drawn(book: Book, view: View, tabId?: string): { layers: MapLaye
       if (l.key) keys.push({ id, as: l.as, says: l.key });
     }
     if (l.as === 'dots' || l.as === 'rounds') {
-      const rows = things(book, l.table, l.column, l.show, l.as === 'dots' && l.own ? l.own : undefined);
+      const rows = things(book, l.table, l.column, l.show, l.as === 'dots' ? l.own : undefined, l.as === 'rounds' ? l.rows : undefined);
       if (l.as === 'dots' && l.plain) {
         layers.push({ ...seen, as: l.as, things: rows.map((r) => ({ ...r, share: PLAIN, short: '' })) });
         keys.push({ id, as: l.as, says: l.key, by, size: { share: PLAIN, words: '' } });
@@ -103,6 +103,24 @@ export function drawn(book: Book, view: View, tabId?: string): { layers: MapLaye
       // A stretch from an area to itself has its number alone.
       layers.push({ ...seen, as: 'bands', from, things: rows.map((r) => (Math.hypot(r.at.latitude - from.latitude, r.at.longitude - from.longitude) < 1 ? { ...r, home: true, name: `Inside the ${l.from.name}` } : r)) });
       keys.push({ id, as: l.as, says: l.key, by, size: { share: one / most, words: `${numberOf(one)} ${l.show.unit}` } });
+    }
+    if (l.as === 'ways') {
+      const t = book.table(l.table);
+      const lands = book.countries();
+      const all = l.rows.flatMap((id) => {
+        const r = t.rows.find((x) => x.id === id);
+        const [a, b] = id.split('-').slice(-2).map((x) => lands.get(x));
+        return r && a?.at && b?.at ? [{ r, a, b, f: book.cell(l.table, id, l.column, l.show) }] : [];
+      });
+      const most = Math.max(...all.map(({ f }) => f.value ?? 0));
+      const one = round(most);
+      // Each country is named once, at the end of its widest way in, or where its ways start when none comes in.
+      const named = new Set<string>();
+      const once = (name: string) => (named.has(name) ? '' : (named.add(name), name));
+      all.sort((x, y) => (y.f.value ?? 0) - (x.f.value ?? 0));
+      layers.push({ ...seen, as: 'bands', from: at([0, 0]), things: all.map(({ r, a, b, f }) => ({ id: f.id, name: once(b.name), from: at(a.at!), at: at(b.at!), share: (f.value ?? 0) / most, short: '', says: `${r.of ? `${r.of}, ` : ''}${r.name}: ${f.words}, ${t.when}` })) });
+      for (const { a } of all) if (once(a.name)) layers.push({ id: `${id}.${a.id}`, over: l.over, under: l.under, as: 'outline', step: 1, rings: [], name: a.name, at: at(a.at!) });
+      keys.push({ id, as: 'bands', says: l.key, by, size: { share: one / most, words: `${numberOf(one)} ${l.show.unit}` } });
     }
     if (l.as === 'places') {
       layers.push({ ...seen, as: 'places', things: l.places.map((p) => ({ id: `say:${l.statement}#${p.name}`, name: p.name, at: at(p.at), share: 1, short: '', says: `${p.name}: ${l.what.toLowerCase()}` })) });

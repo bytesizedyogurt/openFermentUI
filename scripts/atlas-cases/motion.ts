@@ -293,10 +293,15 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       }, over);
     const got: string[] = [];
     await page.setViewportSize({ width: 390, height: 844 });
-    // The process sends the map to where the straw comes from, and the panel folds for that look.
-    await open(page, '/site/panipat/board');
-    await page.locator('.st-reach[data-way=in]').first().click();
-    await page.getByTestId('unfold').waitFor();
+    // The panel folds for the ground the straw comes from, and a hand goes a little closer.
+    await open(page, '/site/panipat/supply');
+    await page.getByTestId('show-on-map').click();
+    await page.waitForTimeout(900);
+    await page.mouse.move(195, 450);
+    for (let i = 0; i < 12 && !(await page.getByTestId('map-closer').isVisible()); i += 1) {
+      await page.mouse.wheel(0, -24);
+      await page.waitForTimeout(200);
+    }
     await page.getByTestId('map-closer').waitFor();
     await page.waitForTimeout(1500);
     const near = await clear('[data-testid=map-closer]');

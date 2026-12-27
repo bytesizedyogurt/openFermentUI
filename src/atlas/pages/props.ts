@@ -15,10 +15,13 @@ export type Deep =
   | { at: 'step'; step: string }
   | { at: 'model'; lens: 'process' | 'layout'; job?: string; area?: string; unit?: string };
 export interface AtlasRoute {
-  view: 'map' | 'site' | 'case' | 'compare';
+  /** A good and a country are the map's too: who grows it, who trades it, and what a country does of each. */
+  view: 'map' | 'site' | 'case' | 'compare' | 'good' | 'country';
   a?: string;
   b?: string;
   deep?: Deep;
+  /** What is opened over a good or a country. */
+  figure?: string;
   /** The processes of two sites, lane over lane, and the job looked at closely. */
   lanes?: { job?: string };
 }

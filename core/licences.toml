@@ -161,7 +161,7 @@ why = "Sci RAG Kit loads a domain pack from a directory, its prompts by name (`s
 terms = "public domain (naturalearthdata.com, terms of use); credited on the map as Made with Natural Earth"
 source = "github.com/nvkelso/natural-earth-vector, geojson/"
 revision = "5.2.0-pre, read 26 December 2026; shaded relief 3.2.0 and ports, read 27 December 2026"
-path = "src/atlas/base/world.json, region-*.json, ports.json, relief-*.webp"
+path = "src/atlas/base/world.json, region-*.json, ports.json, relief-*.webp, src/atlas/chain/tables/world-countries.json"
 why = "Land, water, borders, towns, roads, rail and ports: 1:50 million for the world and 1:10 million round each reference site, over shaded relief."
 
 [maps.cropgrids]
@@ -240,3 +240,17 @@ source = "apps.fas.usda.gov, USDA Foreign Agricultural Service, Biofuels Annual 
 revision = "AS2022-0029, BR2025-0030 and IN2024-0024, read 27 December 2026"
 path = "src/atlas/chain/tables/au-petrol-states.json, tables/au-fuel-ethanol.json, tables/br-cellulosic.json, tables/in-ethanol.json, tables/in-ethanol-feedstock.json"
 why = "Fuel ethanol made and burnt in three countries, and what it is made from (ADR-024)."
+
+[maps.baci]
+terms = "Etalab 2.0, the French Open Licence; credited on the map as CEPII, BACI"
+source = "www.cepii.fr, BACI, HS22 (Gaulier and Zignago 2010)"
+revision = "202601, 22 January 2026, years 2022 to 2024, read 27 December 2026"
+path = "src/atlas/chain/tables/world-sent.json, tables/world-brought.json, tables/world-traded.json, tables/world-paid.json, tables/world-ways.json, tables/world-codes.json, tables/ways-*.json"
+why = "Who sends each good abroad, who brings it in, and which ways between two countries carry most of it (ADR-024)."
+
+[maps.faostat]
+terms = "CC BY 4.0, Food and Agriculture Organization of the United Nations; credited on the map as FAO, FAOSTAT"
+source = "bulks-faostat.fao.org, Crops and livestock products"
+revision = "bulk file of 31 December 2025, year 2024, read 27 December 2026"
+path = "src/atlas/chain/tables/world-grown.json"
+why = "What each country grew of twelve crops, and made of raw sugar, molasses and beer (ADR-024)."

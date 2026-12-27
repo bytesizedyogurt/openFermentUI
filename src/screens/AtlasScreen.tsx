@@ -1,4 +1,5 @@
 // The map as the app shows it: what a person has of their own to put on it, and the way back to where they were (ADR-021).
+import { Noted } from '@/components/Noted';
 import { useMemo, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { useStore } from '@/store';
@@ -94,7 +95,7 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
   // What there is to say of the project's place, or the way to give it one.
   const note = !own || !held ? undefined : site ? (
     <>
-      {notes && <p className="mb-1.5 break-words">{notes}</p>}
+      {notes && <p className="mb-1.5 break-words"><Noted text={notes} /></p>}
       <PlaceWords record={site} onMove={() => setPlacing(true)} />
     </>
   ) : (

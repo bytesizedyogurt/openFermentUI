@@ -962,7 +962,8 @@ export class MapView {
     for (const { word, el, g } of this.shown.values()) {
       g.at = onGlass(word.at, cam, glass);
       const b = wordBox(g);
-      const hide = taken.some((t) => meets(t, b, 1));
+      // A country a layer names already is named once.
+      const hide = (word.kind === 'country' && this.shapes.names(word.name)) || taken.some((t) => meets(t, b, 1));
       if ((el.style.visibility === 'hidden') !== hide) el.style.visibility = hide ? 'hidden' : '';
       el.style.transform = `translate(${g.at.x.toFixed(2)}px, ${(g.at.y + (g.off ?? 0)).toFixed(2)}px)${word.turn === undefined ? '' : ` rotate(${word.turn.toFixed(1)}deg)`}`;
     }

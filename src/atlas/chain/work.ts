@@ -48,6 +48,8 @@ export interface Spoken {
   rests: { says: string; read: Extract<Read, { from: 'words' }> }[];
   since: string | null;
 }
+/** What a chain is told of: a plant of the directory, a good or a country. */
+export type Subject = Pick<ReferenceSite, 'id' | 'name' | 'facts' | 'sources'> & { position: { latitude: number; longitude: number } };
 export interface Shelf {
   tables: Record<string, Table>;
   areas: Record<string, Areas>;
@@ -81,7 +83,7 @@ export class Book {
   private going = new Set<string>();
   constructor(
     readonly chain: Chain,
-    readonly site: ReferenceSite,
+    readonly site: Subject,
     readonly shelf: Shelf,
   ) {}
 
@@ -101,6 +103,14 @@ export class Book {
     const row = this.table(p.table).rows.find((r) => r.id === p.row);
     if (!row?.at) throw new Error(`${p.table}/${p.row} has no place`);
     return row.at;
+  }
+  /** Where a row's area stands: its own place, or its country's. */
+  at(row: Row): [number, number] | undefined {
+    return row.at ?? this.countries().get(row.id)?.at;
+  }
+  private lands?: Map<string, Row>;
+  countries(): Map<string, Row> {
+    return (this.lands ??= new Map((this.shelf.tables['world-countries']?.rows ?? []).map((r) => [r.id, r])));
   }
   apart = (row: Row): number => (row.at ? kmBetween(this.placeOf('plant'), row.at) : Infinity);
   /** The rows a group holds, as its table orders them or the largest first. */
@@ -299,7 +309,7 @@ export class Book {
     const out: { line: Line; where: string; view: View['id'] | 'card' }[] = [];
     for (const [side, lines] of Object.entries(this.chain.card)) lines.forEach((line) => out.push({ line, view: 'card', where: { in: 'The card, where it comes from', made: 'The card, what is made here', out: 'The card, where it goes' }[side]! }));
     for (const v of this.chain.views) {
-      out.push({ line: v.tour, view: v.id, where: `The tour, ${v.title.toLowerCase()}` });
+      if (v.tour) out.push({ line: v.tour, view: v.id, where: `The tour, ${v.title.toLowerCase()}` });
       for (const [title, parts] of [[v.title, v.parts], ...(v.tabs ?? []).map((t) => [t.title, t.parts])] as [string, Part[]][])
         for (const p of parts) for (const line of linesOf(p)) out.push({ line, view: v.id, where: `${title}, ${p.head.toLowerCase()}` });
     }
@@ -344,7 +354,11 @@ export function needsOf(chain: Chain): { tables: string[]; areas: string[] } {
   }
   for (const v of chain.views)
     for (const of of [v, ...(v.tabs ?? [])]) {
-      for (const p of of.parts) if ('rows' in p) group(p.rows);
+      for (const p of of.parts) {
+        if ('rows' in p) group(p.rows);
+        if (p.as === 'ledger') p.columns.forEach((c) => tables.add(c.table));
+        if (p.as === 'codes') tables.add(p.table);
+      }
       for (const l of of.layers) {
         if ('table' in l) tables.add(l.table);
         if ('areas' in l) areas.add(l.areas);

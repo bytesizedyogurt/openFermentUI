@@ -19,9 +19,9 @@ BACI_PAGE = "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37"
 FAO = "https://bulks-faostat.fao.org/production/Production_Crops_Livestock_E_All_Data_(Normalized).zip"
 PLACES = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson"
 YEARS = [2022, 2023, 2024]
-#: How many ways are kept for a good, the heaviest first.
-WAYS = 14
-SHORT = {"USA": "United States", "TWN": "Taiwan and other Asia", "COD": "DR Congo", "COG": "Congo", "CZE": "Czechia", "GBR": "United Kingdom", "KOR": "South Korea", "PRK": "North Korea", "BIH": "Bosnia and Herzegovina", "CAF": "Central African Republic", "DOM": "Dominican Republic", "GNQ": "Equatorial Guinea", "MKD": "North Macedonia", "MHL": "Marshall Islands", "SLB": "Solomon Islands", "SSD": "South Sudan"}
+#: Of a good, the heaviest ways are kept, and the first few sellers and buyers of each country with a five-hundredth of its trade.
+WAYS, FEW, LEAST = 14, 3, 1 / 500
+SHORT = {"ATG": "Antigua and Barbuda", "CYM": "Cayman Islands", "COK": "Cook Islands", "FLK": "Falkland Islands", "FRO": "Faroe Islands", "KNA": "Saint Kitts and Nevis", "MNP": "Northern Mariana Islands", "PCN": "Pitcairn", "PYF": "French Polynesia", "TCA": "Turks and Caicos Islands", "VCT": "Saint Vincent", "VGB": "British Virgin Islands", "VIR": "Virgin Islands of the United States", "WLF": "Wallis and Futuna", "ESH": "Western Sahara", "SPM": "Saint Pierre and Miquelon", "IOT": "British Indian Ocean Territory", "ATF": "French Southern Lands", "SGS": "South Georgia", "HMD": "Heard Island", "CYN": "Northern Cyprus", "USA": "United States", "TWN": "Taiwan and other Asia", "COD": "DR Congo", "COG": "Congo", "CZE": "Czechia", "GBR": "United Kingdom", "KOR": "South Korea", "PRK": "North Korea", "BIH": "Bosnia and Herzegovina", "CAF": "Central African Republic", "DOM": "Dominican Republic", "GNQ": "Equatorial Guinea", "MKD": "North Macedonia", "MHL": "Marshall Islands", "SLB": "Solomon Islands", "SSD": "South Sudan"}
 #: Two of BACI's own country codes, and the outline that stands for each.
 OWN = {"S19": "TWN", "R20": "ROU"}
 
@@ -73,7 +73,7 @@ def flows(cache: Cache) -> tuple[pl.DataFrame, dict[int, str], object]:
 
 
 def baci(source: object, changes: str) -> dict:
-    return paper("BACI, international trade at the product level, HS22, version 202601", "CEPII", BACI_PAGE, "Version 202601, 22 January 2026", "2026-01-22", "Etalab Open Licence 2.0", "CEPII, BACI", [source], changes)
+    return paper("BACI, international trade at the product level, HS22, version 202601", "CEPII", BACI_PAGE, "Version 202601, 22 January 2026", "2026-01-22", "Etalab 2.0, the French Open Licence", "CEPII, BACI", [source], changes)
 
 
 def doubts(got: pl.DataFrame) -> dict[tuple[int, int, str], float]:
@@ -107,7 +107,7 @@ def rows_of(cells: dict[str, dict[str, float]], columns: list[str], known: dict[
     for iso in sorted(cells, key=lambda x: known.get(x, {}).get("name", names.get(x, x))):
         k = known.get(iso)
         doubt = {c: tidy(cells[iso][c] + by) for c in cells[iso] if cells[iso][c] > world[c] / 500 and abs(by := (fixed or {}).get((iso, c), 0)) > 0.1 * cells[iso][c]}
-        out.append({"id": iso.lower(), "name": k["name"] if k else names.get(iso, iso), **({"at": list(k["at"])} if k else {}), **({"doubt": doubt} if doubt else {}), "values": [tidy(cells[iso].get(c, 0)) for c in columns]})
+        out.append({"id": iso.lower(), "name": k["name"] if k else names.get(iso, iso), **({"doubt": doubt} if doubt else {}), "values": [tidy(cells[iso].get(c, 0)) for c in columns]})
     return [r for r in out if any(r["values"])]
 
 
@@ -140,13 +140,39 @@ def trade(cache: Cache) -> None:
     for file, col, says, tail, unit in (("world-traded", "q", "What crossed a border", "that crossed a border", "tonnes"), ("world-paid", "v", "What was paid for it", "that crossed a border, in money", "thousand US dollars")):
         sums = {(t, g): v for t, g, v in got.group_by("t", "good", maintain_order=True).agg(pl.col(col).sum()).iter_rows()}
         table(file, baci(source, f"Added up over every way between two countries, by year. {SAID}"), says, "year", f"{YEARS[0]} to {YEARS[-1]}", [{"key": g, "says": f"{named[g]} {tail}", "unit": unit} for g in ids], [{"id": str(y), "name": str(y), "values": [tidy(sums.get((y, g), 0)) for g in ids]} for y in YEARS])
-    ways = []
+    iso = {c: known_as for c, (known_as, _) in codes.items() if known_as in known}
+    two = [{"key": "tonnes", "says": "carried", "unit": "tonnes"}, {"key": "paid", "says": "paid for it", "unit": "thousand US dollars"}]
+    path = lambda i, j: f"{known[iso[i]]['name']} to {known[iso[j]]['name']}"  # noqa: E731
     for good in ids:
-        for _, i, j, _, q, v in last.filter((pl.col("good") == good) & (pl.col("q") > 0)).sort("q", descending=True).head(WAYS * 2).iter_rows():
-            a, b = (known.get(codes[c][0]) for c in (i, j))
-            if a and b and sum(w["in"] == good for w in ways) < WAYS:
-                ways.append({"id": f"{good}-{codes[i][0]}-{codes[j][0]}".lower(), "name": f"{a['name']} to {b['name']}", "in": good, "from": codes[i][0].lower(), "at": list(b["at"]), **({"doubt": {"tonnes": tidy(q * odd[(i, j, good)])}} if (i, j, good) in odd else {}), "values": [tidy(q), tidy(v)]})
-    table("world-ways", baci(source, f"The {WAYS} heaviest ways of each good between two countries in {YEARS[-1]}. {SAID}{ODDS}"), "The heaviest ways between two countries", "way", str(YEARS[-1]), [{"key": "tonnes", "says": "carried", "unit": "tonnes"}, {"key": "paid", "says": "paid for it", "unit": "thousand US dollars"}], ways)
+        mine = [(i, j, q, v) for _, i, j, _, q, v in last.filter((pl.col("good") == good) & (pl.col("q") > 0)).sort("q", descending=True).iter_rows() if i in iso and j in iso and tidy(q)]
+        whole = sum(q for _, _, q, _ in mine)
+        sums: dict[tuple[int, int], float] = {}
+        for i, j, q, _ in mine:
+            for at in ((0, i), (1, j)):
+                sums[at] = sums.get(at, 0) + q
+        seen: dict[tuple[int, int], int] = {}
+        rows = []
+        for n, (i, j, q, v) in enumerate(mine):
+            first = [at for at in ((0, i), (1, j)) if sums[at] >= LEAST * whole and seen.get(at, 0) < FEW]
+            for at in ((0, i), (1, j)):
+                seen[at] = seen.get(at, 0) + 1
+            if n < WAYS or first:
+                rows.append({"id": f"{iso[i]}-{iso[j]}".lower(), "name": path(i, j), "in": iso[j].lower(), **({"doubt": {"tonnes": tidy(q * odd[(i, j, good)])}} if tidy(q * odd.get((i, j, good), 0)) >= 1 else {}), "values": [tidy(q), tidy(v)]})
+        table(f"ways-{good}", baci(source, f"The {WAYS} heaviest ways in {YEARS[-1]}, and the first {FEW} sellers and buyers of each country with a five-hundredth of the trade. {SAID}{ODDS}"), f"{named[good].capitalize()} between two countries", "way", str(YEARS[-1]), two, rows, good=good)
+    # What each country's trade in these goods is mostly worth, whichever good it is.
+    kept, seen = [], {}
+    for _, i, j, good, q, v in last.filter(pl.col("v") > 0).sort("v", descending=True).iter_rows():
+        if i not in iso or j not in iso or not tidy(v):
+            continue
+        if any(seen.get(at, 0) < 4 for at in ((0, i), (1, j))):
+            kept.append({"id": f"{good}-{iso[i]}-{iso[j]}".lower(), "name": path(i, j), "of": next(g["name"] for g in goods() if g["id"] == good), "values": [tidy(q), tidy(v)]})
+        for at in ((0, i), (1, j)):
+            seen[at] = seen.get(at, 0) + 1
+    table("world-ways", baci(source, f"For each country, the four ways in and the four ways out worth most in {YEARS[-1]}, over the goods of the list. {SAID}"), "The ways worth most to each country", "way", str(YEARS[-1]), two, kept)
+    with zipfile.ZipFile(source) as z:
+        says = {r["code"]: r["description"] for r in pl.read_csv(z.read(next(n for n in z.namelist() if n.startswith("product_codes"))), schema_overrides={"code": pl.Utf8}).iter_rows(named=True)}
+    table("world-codes", baci(source, "The descriptions as BACI’s list of products has them, for the codes of the list."), "What each customs code holds", "code", "2022 edition of the Harmonized System", [], [{"id": c, "name": says[c], "in": g["id"], "values": []} for g in goods() if "like" not in g for c in g["hs"]])
+    table("world-countries", paper("Admin 0, countries, 1:50m", "Natural Earth", "https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/", "The map’s own edition", None, "Public domain", "Made with Natural Earth", [cache.get("world/ne_50m_admin_0_countries.geojson", PLACES)], "The name and the point it is written at. Some names are written out."), "Countries and territories, each at the point its name is written at", "country", "today", [], [{"id": i.lower(), "name": k["name"], "at": k["at"], "values": []} for i, k in sorted(known.items(), key=lambda x: x[1]["name"])])
 
 
 def grown(cache: Cache) -> None:

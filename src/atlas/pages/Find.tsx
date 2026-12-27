@@ -2,23 +2,40 @@
 import { Search, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { cx } from '@/components/ui';
+import { named as names } from '../chain';
+import { page, the } from '../chain/world';
 import { find, plain } from '../sites';
 import { at, go } from './words';
 
 /** How many projects a search lists under the plants. */
 const MOST = 5;
+/** Goods and countries whose name or other name begins a word with what was typed, the closest first. */
+function near<T extends { name: string; terms?: string[] }>(all: T[], typed: string): T[] {
+  const q = plain(typed);
+  const rank = (x: T) => {
+    const words = [x.name, ...(x.terms ?? [])].map(plain);
+    return words[0].startsWith(q) ? 0 : words.some((w) => w.startsWith(q)) ? 1 : words.some((w) => w.includes(` ${q}`)) ? 2 : 3;
+  };
+  return all.map((x) => ({ x, r: rank(x) })).filter(({ r }) => r < 3).sort((a, b) => a.r - b.r).slice(0, MOST).map(({ x }) => x);
+}
 
 export function Find({ query, projects, onQuery, onPick, onOpen, chosen }: { query: string; projects: { id: string; name: string }[]; onQuery: (q: string) => void; onPick: (id: string) => void; onOpen: (open: boolean) => void; chosen: string | null }) {
   const [open, setOpen] = useState(false);
   const [on, setOn] = useState(0);
+  const [lists, setLists] = useState<Awaited<ReturnType<typeof names>> | null>(null);
+  useEffect(() => {
+    // The lists come as the field is first used, and a search says what it has until then.
+    if (open && !lists) names().then(setLists, () => undefined);
+  }, [open, lists]);
   const list = useId();
   const field = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const typed = query.trim() !== '';
   const found = typed ? find(query) : [];
+  const pages = typed && lists ? [...near(lists.goods, query).map((g) => ({ key: `good-${g.id}`, to: page.good(g.id), name: g.name, says: 'Who grows or makes it, and who trades it' })), ...near(lists.countries, query).map((c) => ({ key: `country-${c.id}`, to: page.country(c.id), name: c.name, says: `What ${the(c.name)} grows, sends and brings in` }))] : [];
   const named = typed ? projects.filter((p) => plain(p.name).includes(plain(query))).slice(0, MOST) : [];
-  /** The plants first, then the projects of that name, as the arrows go through them. */
-  const ids = [...found.map((f) => f.site.id), ...named.map((p) => `project ${p.id}`)];
+  /** The plants first, then goods and countries, then the projects of that name, as the arrows go through them. */
+  const ids = [...found.map((f) => f.site.id), ...pages.map((p) => p.key), ...named.map((p) => `project ${p.id}`)];
   const showing = open && typed;
   useEffect(() => onOpen(showing), [showing, onOpen]);
   const pick = (id: string) => {
@@ -31,7 +48,18 @@ export function Find({ query, projects, onQuery, onPick, onOpen, chosen }: { que
     onQuery('');
     go(at.project(id));
   };
-  const take = (i: number) => (i < found.length ? found[i] && pick(found[i].site.id) : named[i - found.length] && openProject(named[i - found.length].id));
+  const openPage = (to: string) => {
+    setOpen(false);
+    onQuery('');
+    field.current?.blur();
+    go(to);
+  };
+  const take = (i: number) => {
+    const [p, n] = [i - found.length, i - found.length - pages.length];
+    if (i < found.length) pick(found[i].site.id);
+    else if (pages[p]) openPage(pages[p].to);
+    else if (named[n]) openProject(named[n].id);
+  };
   const clear = () => {
     onQuery('');
     setOn(0);
@@ -51,8 +79,8 @@ export function Find({ query, projects, onQuery, onPick, onOpen, chosen }: { que
         ref={field}
         type="text"
         role="combobox"
-        aria-label="Find a plant, place or feedstock"
-        placeholder="Find a plant, place or feedstock"
+        aria-label="Find a plant, a good or a country"
+        placeholder="Find a plant, good or country"
         aria-expanded={showing}
         aria-controls={list}
         aria-autocomplete="list"
@@ -95,7 +123,7 @@ export function Find({ query, projects, onQuery, onPick, onOpen, chosen }: { que
       {showing && (
         <div className="at-results of-float" data-testid="find-results">
           {ids.length > 0 ? (
-            <ul id={list} role="listbox" aria-label={named.length ? 'Plants and projects found' : 'Plants found'}>
+            <ul id={list} role="listbox" aria-label="What was found">
               {found.map(({ site, by }, i) => (
                 <li
                   key={site.id}
@@ -116,8 +144,28 @@ export function Find({ query, projects, onQuery, onPick, onOpen, chosen }: { que
                   </span>
                 </li>
               ))}
-              {named.map((p, n) => {
+              {pages.map((p, n) => {
                 const i = found.length + n;
+                return (
+                  <li
+                    key={p.key}
+                    id={`${list}-${p.key}`}
+                    role="option"
+                    aria-selected={i === on}
+                    data-on={i === on || undefined}
+                    className={cx('at-result', n === 0 && found.length > 0 && 'border-t border-line')}
+                    data-testid="find-page"
+                    onPointerMove={() => setOn(i)}
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => openPage(p.to)}
+                  >
+                    <span className="block font-medium">{p.name}</span>
+                    <span className="block text-[12px] text-ink-soft">{p.says}</span>
+                  </li>
+                );
+              })}
+              {named.map((p, n) => {
+                const i = found.length + pages.length + n;
                 return (
                   <li
                     key={p.id}
@@ -125,7 +173,7 @@ export function Find({ query, projects, onQuery, onPick, onOpen, chosen }: { que
                     role="option"
                     aria-selected={i === on}
                     data-on={i === on || undefined}
-                    className={cx('at-result', n === 0 && found.length > 0 && 'border-t border-line')}
+                    className={cx('at-result', n === 0 && i > 0 && 'border-t border-line')}
                     data-testid="find-project"
                     onPointerMove={() => setOn(i)}
                     onPointerDown={(e) => e.preventDefault()}
@@ -140,7 +188,7 @@ export function Find({ query, projects, onQuery, onPick, onOpen, chosen }: { que
           ) : (
             <div className="px-3.5 py-3 text-[13.5px]" role="status">
               <p>
-                No plant, place or feedstock here matches <b className="font-semibold break-words">{query.trim()}</b>.
+                No plant, good or country here matches <b className="font-semibold break-words">{query.trim()}</b>.
               </p>
               <button type="button" className="btn mt-2.5" onClick={clear}>
                 Clear the search

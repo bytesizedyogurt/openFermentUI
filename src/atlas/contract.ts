@@ -86,8 +86,9 @@ export type MapLayer = {
   | { as: 'rings'; about: LatLon; rings: { id: string | null; km: number; short: string; says: string }[] }
   /** Dots and circles whose area is the number. */
   | { as: 'dots' | 'rounds'; things: MapThing[] }
-  /** Stretches from one place to others, as wide as the number. One that ends where it starts has its words alone. */
-  | { as: 'bands'; from: LatLon; things: (MapThing & { home?: boolean })[] }
+  /** Stretches from one place to others, or each from a place of its own, as wide as the number. One that ends where it
+   *  starts has its words alone. */
+  | { as: 'bands'; from: LatLon; things: (MapThing & { home?: boolean; from?: LatLon })[] }
   | { as: 'places'; things: MapThing[] }
 );
 /** What floats over the map at each edge, in pixels. The free part of the map is what these leave. */

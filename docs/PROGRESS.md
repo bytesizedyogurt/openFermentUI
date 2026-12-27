@@ -13,11 +13,12 @@ in its entirety", which answers the nine decisions of `docs/INDUSTRY-MAP-PLAN.md
 speak of its industry: Supply, Industry and Markets. Public tables and quoted statements fill them, five marks say whose word a
 figure is, and every figure opens to its row, its page or its arithmetic. ADR-024 holds the rules.
 
-- Done: phases 0 to 4, on all four plants. The data and its door (`src/atlas/chain/`), the script that reads the public files
+- Done: phases 0 to 4, on all four plants, and phase 5: a page for any of 49 goods and any country, and "Making X in Y"
+  (`src/atlas/chain/world.ts`, `src/atlas/pages/useWorld.ts`, `scripts/atlas-cases/world.ts`). The data and its door (`src/atlas/chain/`), the script that reads the public files
   (`scripts/atlas-chain.py`, `scripts/atlas_chain/`), the three views (`src/atlas/pages/Chain.tsx`), the shapes on the map
   (`src/atlas/map/shapes.ts`), the rules as checks (`scripts/chain-checks.ts`, run by `pnpm check:state`). `From` and `To` on a
   plant's board open its Supply and its Markets.
-- Next: phases 5 to 7 of the plan's §6, then a pull request into `main` (decision 9; the merge is the owner's).
+- Next: phases 6 and 7 of the plan's §6, then a pull request into `main` (decision 9; the merge is the owner's).
 - Check it: `pnpm build && pnpm check:atlas`; the cases of this work are in `scripts/atlas-cases/chain.ts`.
 
 **Before it: field to market, on `claude/field-to-market`** (27 December 2026, the owner's word "Execute the plan in its

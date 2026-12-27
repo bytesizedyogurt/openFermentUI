@@ -125,7 +125,8 @@
 .at-top .at-listed {
   color: rgb(var(--ink));
 }
-.at-top .at-listed[aria-expanded='true'] {
+.at-top .at-listed[aria-expanded='true'],
+.at-top .at-listed[aria-current='page'] {
   background: rgb(var(--frame));
   color: rgb(var(--frame-ink));
 }

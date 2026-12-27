@@ -1,13 +1,13 @@
 // The panel of one view of a plant's chain: where its feedstock comes from, the industry it stands in, where its products go.
 // It says in words and lists what the map draws, so a person who never looks at the map loses nothing.
 import { ArrowLeft, ChevronRight, Map as MapIcon } from 'lucide-react';
-import { useEffect, useRef, type Ref } from 'react';
+import { useEffect, useRef, type ReactNode, type Ref } from 'react';
 import { plural } from '@/workspace/format';
 import type { Book } from '../chain';
 import type { Key } from '../chain/layers';
 import type { ViewId } from '../chain/types';
+import { page } from '../chain/world';
 import { sizeOf } from '../map/shapes';
-import type { ReferenceSite } from '../sites';
 import { FigurePage, MarkKey, PartOf, StatementPage, Swatch, Fig, type Opens } from './ChainParts';
 import { Panel } from './Inspector';
 
@@ -55,7 +55,10 @@ export function CardLines({ book, onView }: { book: Book; onView: (view: ViewId)
 }
 
 export interface ChainPanelProps {
-  site: ReferenceSite;
+  /** What it tells of, and where its own Back goes. */
+  name: string;
+  back: { label: string; go: () => void };
+  foot?: ReactNode;
   book: Book;
   view: ViewId;
   tab?: string;
@@ -66,15 +69,13 @@ export interface ChainPanelProps {
   onOpen: Opens;
   /** Back from what was opened last. */
   onBack: () => void;
-  /** Back to the plant's card. */
-  onCard: () => void;
   onClose: () => void;
   folded: boolean;
   onFold: (folded: boolean) => void;
   narrow: boolean;
   box?: Ref<HTMLElement>;
 }
-export function ChainPanel({ site, book, view: id, tab, figure, onView, onTab, onOpen, onBack, onCard, onClose, folded, onFold, narrow, box }: ChainPanelProps) {
+export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, onView, onTab, onOpen, onBack, onClose, folded, onFold, narrow, box }: ChainPanelProps) {
   const view = book.chain.views.find((v) => v.id === id)!;
   const on = view.tabs?.find((t) => t.id === tab) ?? view.tabs?.[0];
   const keys = figure?.startsWith('say:') ? figure.slice(4).split('#')[0].split('+') : null;
@@ -108,28 +109,29 @@ export function ChainPanel({ site, book, view: id, tab, figure, onView, onTab, o
     <Panel
       box={box}
       testid="chain-panel"
-      label={`${site.name}: ${title}`}
+      label={name === title ? title : `${name}: ${title}`}
+      foot={opened ? null : foot}
       over={
-        <button type="button" className="ch-back" onClick={opened ? onBack : onCard} data-testid={opened ? 'figure-back' : 'back-to-card'}>
-          <ArrowLeft size={13} aria-hidden /> {opened ? title : site.name}
+        <button type="button" className="ch-back" onClick={opened ? onBack : up.go} data-testid={opened ? 'figure-back' : 'back-to-card'}>
+          <ArrowLeft size={13} aria-hidden /> {opened ? title : up.label}
         </button>
       }
       title={opened ?? title}
       under={f ? f.says : undefined}
       onClose={onClose}
-      closes={`Close ${site.name}`}
+      closes={`Close ${name}`}
       folded={folded}
       onUnfold={() => onFold(false)}
       top={
         opened || folded ? null : (
           <>
-            <nav className="ch-views" aria-label="The chain round this plant">
+            {book.chain.views.length > 1 && <nav className="ch-views" aria-label="The chain round this plant">
               {VIEWS.filter((v) => book.chain.views.some((x) => x.id === v.id)).map((v) => (
                 <button key={v.id} type="button" aria-current={v.id === id ? 'page' : undefined} onClick={() => onView(v.id)} data-testid="chain-view" data-view={v.id}>
                   {v.label}
                 </button>
               ))}
-            </nav>
+            </nav>}
             {view.tabs && (
               <div className="ch-tabs" role="tablist" aria-label="Product">
                 {view.tabs.map((t) => (
@@ -168,7 +170,7 @@ export function ChainPanel({ site, book, view: id, tab, figure, onView, onTab, o
     >
       <div ref={pane} className="px-2.5" data-view={id} data-tab={on?.id}>
         {f ? (
-          <FigurePage key={f.id} book={book} of={f} onOpen={onOpen} onView={(v) => (v === 'card' ? onCard() : onView(v as ViewId))} />
+          <FigurePage key={f.id} book={book} of={f} onOpen={onOpen} onView={(v) => (v === 'card' ? up.go() : onView(v as ViewId))} />
         ) : keys ? (
           <StatementPage book={book} keys={keys} />
         ) : figure ? (
@@ -180,6 +182,7 @@ export function ChainPanel({ site, book, view: id, tab, figure, onView, onTab, o
             ))}
             <Differs book={book} view={id} onOpen={onOpen} />
             <Unknowns book={book} view={id} />
+            <Worldwide book={book} view={id} tab={on?.id} />
             <MarkKey />
           </>
         )}
@@ -188,6 +191,12 @@ export function ChainPanel({ site, book, view: id, tab, figure, onView, onTab, o
   );
 }
 
+/** The goods a view of a plant names, each on its own page. */
+function Worldwide({ book, view, tab }: { book: Book; view: ViewId; tab?: string }) {
+  const here = [`${book.site.id}/${view}`, `${book.site.id}/${view}/${tab}`];
+  const goods = book.shelf.goods.filter((g) => g.seen?.some((s) => here.includes(s)));
+  return goods.length ? <PartOf book={book} part={{ as: 'leads', head: 'Across the world', leads: goods.map((g) => ({ to: page.good(g.id), label: g.name, note: 'who grows, makes and trades it' })) }} onOpen={() => undefined} /> : null;
+}
 function Differs({ book, view, onOpen }: { book: Book; view: ViewId; onOpen: Opens }) {
   const all = book.chain.differ.filter((d) => d.views.includes(view));
   if (!all.length) return null;

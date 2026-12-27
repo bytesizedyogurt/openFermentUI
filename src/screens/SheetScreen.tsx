@@ -1,5 +1,6 @@
 // The project's first screen: one plant as a drawing, with everything the record says of it a selection away
 // (ADR-019). The drawing keeps its place while panels, lenses, traces and comparisons come and go over it.
+import { Noted } from '@/components/Noted';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Factory, FileUp, FlaskConical, Loader2, PanelRightClose, Play, Sheet as SheetIcon, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { useStore } from '@/store';
@@ -500,7 +501,7 @@ function Start({ project }: { project: string }) {
       </p>
       {notes && (
         <p className="mt-3 text-[14px] leading-[21px] max-w-[68ch] break-words" data-testid="study-notes-kept">
-          {notes}
+          <Noted text={notes} />
         </p>
       )}
       <div className="mt-3">

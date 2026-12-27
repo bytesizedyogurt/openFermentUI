@@ -95,7 +95,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     });
     // Nothing found is said, and one press undoes it.
     await field.fill('zebra');
-    await t(page, 'find-results').getByText(/No plant, place or feedstock/).waitFor();
+    await t(page, 'find-results').getByText(/No plant, good or country/).waitFor();
     await t(page, 'find-results').getByRole('button', { name: 'Clear the search' }).click();
     need((await field.inputValue()) === '' && !(await faint(page, 'jewell')), 'the search was not cleared');
     // Escape takes back the search first.

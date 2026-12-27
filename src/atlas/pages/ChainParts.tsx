@@ -4,8 +4,10 @@ import { ChevronRight, ExternalLink } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
 import type { Book, Figure, Spoken } from '../chain';
-import type { Line, Mark, Part, YearRow } from '../chain/types';
+import type { Lead, Line, Mark, Part, YearRow } from '../chain/types';
+import { leadsOf, page } from '../chain/world';
 import { dateWord } from '../sites';
+import { into } from '../site/ladder';
 import { SourceLine } from './Evidence';
 
 export const MARKS: Record<Mark, string> = { said: 'The plant or its owner says', record: 'Public record', worked: 'Worked out here', if: 'If', unknown: 'Unknown' };
@@ -32,10 +34,12 @@ export const MarkKey = () => (
   </ul>
 );
 
+/** The weight a row would come to at last year's price, where its weight and its price disagree. */
+const doubtOf = (f: Figure) => (f.read?.from === 'table' ? f.read.row.doubt?.[f.read.column.key] : undefined);
 /** What a press on a number or a source opens, by its key. */
 export type Opens = (key: string) => void;
 export const Fig = ({ of, bare, onOpen, children }: { of: Figure; bare?: boolean; onOpen: Opens; children?: ReactNode }) => (
-  <button type="button" className="ch-fig" onClick={() => onOpen(of.id)} data-testid="figure" data-figure={of.id} aria-label={`${bare ? of.number : of.words}: what this rests on`}>
+  <button type="button" className="ch-fig" onClick={() => onOpen(of.id)} data-testid="figure" data-figure={of.id} data-doubt={doubtOf(of) !== undefined || undefined} aria-label={`${bare ? of.number : of.words}${doubtOf(of) === undefined ? '' : ', in doubt'}: what this rests on`}>
     {children ?? (bare ? of.number : of.words)}
   </button>
 );
@@ -78,6 +82,75 @@ const Head = ({ head, note }: { head: string; note?: string }) => (
   </div>
 );
 
+/** Ways to other pages, the first few of a long list. */
+function Leads({ leads, fold }: { leads: Lead[]; fold?: number }) {
+  const [all, setAll] = useState(false);
+  return (
+    <>
+      <ul className="ch-leads">
+        {(fold && !all ? leads.slice(0, fold) : leads).map((l) => (
+          <li key={l.to}>
+            <a href={l.to} onClick={(e) => (e.metaKey || e.ctrlKey || e.shiftKey ? undefined : (e.preventDefault(), into(l.to)))} data-testid="lead">
+              <span>{l.label}</span>
+              {l.note && <span className="ch-soft">{l.note}</span>}
+              <ChevronRight size={14} aria-hidden />
+            </a>
+          </li>
+        ))}
+      </ul>
+      {fold && leads.length > fold && (
+        <button type="button" className="ch-more" onClick={() => setAll(!all)} aria-expanded={all}>
+          {all ? 'Show fewer' : `Show all ${leads.length}`}
+        </button>
+      )}
+    </>
+  );
+}
+const short = (v: number) => (v >= 1e6 ? `${(v / 1e6).toLocaleString('en-US', { maximumFractionDigits: v >= 1e8 ? 0 : 1 })} million` : v.toLocaleString('en-US', { maximumFractionDigits: v < 10 ? 1 : 0 }));
+/** What one country grew, sent and brought in, a row a good. A good's name leads to its page, and each number opens. */
+function Ledger({ book, part: p, onOpen }: { book: Book; part: Extract<Part, { as: 'ledger' }>; onOpen: Opens }) {
+  const [all, setAll] = useState(false);
+  const rows = p.fold && !all ? p.goods.slice(0, p.fold) : p.goods;
+  return (
+    <>
+      <table className="ch-ledger" data-testid="ledger">
+        <thead>
+          <tr>
+            <th scope="col">Good</th>
+            {p.columns.map((c) => (
+              <th key={c.table} scope="col">
+                {c.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((g) => (
+            <tr key={g}>
+              <th scope="row">
+                <a href={page.good(g)} onClick={(e) => (e.metaKey || e.ctrlKey || e.shiftKey ? undefined : (e.preventDefault(), into(page.good(g))))}>
+                  {book.shelf.goods.find((x) => x.id === g)?.name}
+                </a>
+              </th>
+              {p.columns.map((c) => {
+                const f = book.open(`${c.table}/${p.row}/${g}`);
+                // A table that counts the good and has no row for the country saw none of it.
+                return <td key={c.table}>{f?.value ? <Fig of={f} onOpen={onOpen}>{short(f.value)}</Fig> : <span className="ch-soft">{book.table(c.table).columns.some((x) => x.key === g) ? '0' : 'uncounted'}</span>}</td>;
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {p.fold && p.goods.length > p.fold && (
+        <button type="button" className="ch-more" onClick={() => setAll(!all)} aria-expanded={all}>
+          {all ? 'Show fewer' : `Show all ${p.goods.length}`}
+        </button>
+      )}
+      <p className="ch-soft">Uncounted: no open table says how much of it each country makes.</p>
+    </>
+  );
+}
+
 /** Rows by length, the number beside each. */
 function Bars({ rows, onOpen, fold, whole }: { rows: { figure: Figure; name: string; of?: string }[]; onOpen: Opens; fold?: number; whole?: number }) {
   const [all, setAll] = useState(false);
@@ -92,6 +165,7 @@ function Bars({ rows, onOpen, fold, whole }: { rows: { figure: Figure; name: str
               <span className="ch-bar-name">
                 {of ? `${of}, ` : ''}
                 {name}
+                {doubtOf(f) !== undefined && <span className="ch-doubt">in doubt</span>}
               </span>
               <span className="ch-bar-number tabular-nums">{f.value === null ? 'unpublished' : f.number}</span>
               <span className="ch-bar" aria-hidden style={{ '--share': (f.value ?? 0) / most } as React.CSSProperties} data-hole={f.value === null || undefined} />
@@ -199,8 +273,8 @@ export function PartOf({ book, part: p, onOpen }: { book: Book; part: Part; onOp
             return (
               <li key={figure}>
                 <button type="button" onClick={() => onOpen(f.id)} data-testid="stat" data-figure={f.id}>
-                  <b className="tabular-nums">{f.number}</b>
-                  <span>{f.unit}</span>
+                  <b className="tabular-nums">{f.unit === '%' ? f.words : f.number}</b>
+                  {f.unit !== '%' && <span>{f.unit}</span>}
                   <span>
                     <Swatch mark={f.mark} /> {under}
                   </span>
@@ -212,6 +286,27 @@ export function PartOf({ book, part: p, onOpen }: { book: Book; part: Part; onOp
       )}
       {p.as === 'bars' && <Bars rows={cells(p.rows, p.show)} fold={p.fold} onOpen={onOpen} />}
       {p.as === 'said' && <Bars rows={p.bars.map((b) => ({ figure: book.figure(b.figure), name: b.label }))} onOpen={onOpen} />}
+      {p.as === 'ledger' && <Ledger book={book} part={p} onOpen={onOpen} />}
+      {p.as === 'leads' && <Leads leads={p.leads} fold={p.fold} />}
+      {p.as === 'codes' && (
+        <>
+          <dl className="ch-codes">
+            {book.table(p.table).rows.filter((r) => r.in === p.good).map((r) => (
+              <div key={r.id}>
+                <dt className="tabular-nums">{`${r.id.slice(0, 4)}.${r.id.slice(4)}`}</dt>
+                <dd>{r.name}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="ch-soft">
+            {book.table(p.table).when}, as{' '}
+            <a href={book.table(p.table).paper.url} target="_blank" rel="noreferrer">
+              {book.table(p.table).paper.credit}
+            </a>{' '}
+            words it.
+          </p>
+        </>
+      )}
       {p.as === 'series' && <Series rows={cells(p.rows, p.show)} onOpen={onOpen} />}
       {p.as === 'split' &&
         (() => {
@@ -331,6 +426,8 @@ function Inputs({ of, onOpen }: { of: Figure[]; onOpen: Opens }) {
 export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Figure; onOpen: Opens; onView: (view: string) => void }) {
   const used = book.usedBy(f.id);
   const t = f.read?.from === 'table' ? f.read : null;
+  const doubt = doubtOf(f);
+  const leads = leadsOf(book, f);
   return (
     <div className="ch-figure" data-testid="figure-page" data-figure={f.id} data-mark={f.mark}>
       <p className="ch-figure-mark">
@@ -352,6 +449,12 @@ export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Fi
         {f.when && <Fact name="For">{f.when}</Fact>}
         {f.si && <Fact name="In SI">about {f.si}</Fact>}
       </dl>
+      {doubt !== undefined && (
+        <p className="ch-supposes" data-testid="doubt">
+          <b>Its weight is in doubt.</b> The weight and the price reported for {t!.table.row === 'way' ? 'this way' : 'some of its ways'} disagree. At the price of the year before, moved as the world’s price moved, it would be about {short(doubt)} {t!.column.unit}.
+        </p>
+      )}
+      {leads.length > 0 && <Leads leads={leads} />}
       {f.sum && (
         <section>
           <h3>How it was worked out</h3>

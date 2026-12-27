@@ -58,6 +58,8 @@ export interface Row {
   at?: [longitude: number, latitude: number];
   /** The wider area it lies in. */
   in?: string;
+  /** By column, what a figure at odds with the rest of its table would come to by the rule the paper names. */
+  doubt?: Record<string, number>;
   /** Left out of a sum over the table: the publisher's own total, or a rest nobody can place. */
   apart?: true;
   values: (number | null)[];
@@ -75,12 +77,20 @@ export interface Areas {
 export interface Good {
   id: string;
   name: string;
+  /** Grown, taken from a crop or left over by a works, or made by one. */
+  kind: 'crop' | 'part' | 'made';
   /** Codes of the Harmonized System it is traded under, six figures each. */
   hs: string[];
   /** What the code holds beside the good itself. */
   hsNote?: string;
   /** Other words a person may look for it by. */
   terms?: string[];
+  /** Its code in the food statistics of the United Nations, where they count it. */
+  fao?: string;
+  /** The good whose customs code it shares, for one that has no code of its own. */
+  like?: string;
+  /** The views of the plants whose chains name it. */
+  seen?: string[];
   /** What one of a unit comes to in SI, for the units its tables are counted in. */
   si?: Record<string, { value: number; unit: string }>;
 }
@@ -160,7 +170,9 @@ export type Layer = Seen & (
   /** From one area to others, as wide as their figures. */
   | { as: 'bands'; table: string; column: string; from: { name: string; at: [number, number] }; show: Show; key: string }
   /** A ring at each area, its size by the figure. */
-  | { as: 'rounds'; table: string; column: string; show: Show; key: string }
+  | { as: 'rounds'; table: string; column: string; show: Show; key: string; rows?: string[] }
+  /** From one country to another, each as wide as its figure. A row's name in the table ends in both. */
+  | { as: 'ways'; table: string; column: string; show: Show; key: string; rows: string[] }
   /** Places a statement names. */
   | { as: 'places'; statement: string; what: string; places: { name: string; at: [number, number]; note?: string }[]; key: string }
 );
@@ -178,7 +190,18 @@ export type Part =
   | { as: 'said'; head: string; note?: string; bars: { figure: string; label: string }[] }
   | { as: 'series'; head: string; note?: string; rows: Group & { column: string }; show: Show }
   | { as: 'split'; head: string; note?: string; whole: string; slices: { figure: string; label: string }[] }
+  /** One row a good, one column a table: what a country grew, sent and brought in. */
+  | { as: 'ledger'; head: string; note?: string; columns: { table: string; label: string }[]; row: string; goods: string[]; fold?: number }
+  /** What each customs code of a good holds, in its publisher's words. */
+  | { as: 'codes'; head: string; table: string; good: string; note?: string }
+  | { as: 'leads'; head: string; note?: string; leads: Lead[]; fold?: number }
   | { as: 'steps'; head: string; note?: string; steps: { trade: string; name: string; lines: Line[] }[]; year?: YearRow[] };
+/** A way to another page of the map. */
+export interface Lead {
+  to: string;
+  label: string;
+  note?: string;
+}
 export type Opens = { km: number } | { box: Box };
 export interface View {
   id: ViewId;
@@ -188,8 +211,8 @@ export interface View {
   layers: Layer[];
   parts: Part[];
   tabs?: { id: string; label: string; title: string; opens?: Opens; layers: Layer[]; parts: Part[] }[];
-  /** One line of the tour. */
-  tour: Line;
+  /** One line of the tour, for a plant. */
+  tour?: Line;
 }
 export interface Unknown {
   id: string;

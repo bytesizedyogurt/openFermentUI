@@ -54,6 +54,14 @@ refuses is left alone.
 **The other plants of an industry** stand as small dots with a name and a capacity. They have no page, and the directory of
 ADR-021 keeps its own rule.
 
+**Any good, any country** (phase 5). `#/good/<id>` says who grows, sells and buys a good and draws its heaviest ways;
+`#/country/<iso>` is a ledger of what a country grows, sends and brings in; `#/country/<iso>/make/<good>` sets out what a works
+there would stand in for, what there is to start from, and what nobody has published, and starts a study with the question and
+the place. `src/atlas/chain/world.ts` makes every one of these pages from the trade record (CEPII, BACI) and the harvest
+record (FAOSTAT), and `pnpm check:state` opens every good and every country. Where the weight and the price reported for a way
+disagree by more than 1.8 times the world's own change, the number stays as published, is marked "in doubt", and its page
+gives the weight last year's price would imply.
+
 ## Consequences
 
 - The three nearest heights of the map become Supply, Industry and Markets, each with an address, and a plant's card carries its
