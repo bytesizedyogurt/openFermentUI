@@ -1,14 +1,21 @@
 // The parts a view of a chain is made of, and the page a figure opens. Each sentence carries the mark of who stands behind
 // it, each number in it is a button, and a chart is a list of the same buttons with their lengths drawn.
 import { ChevronRight, ExternalLink } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { useContext, useId, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
 import type { Book, Figure, Spoken } from '../chain';
+import { monthName, MONTHS } from '../chain/layers';
 import type { Lead, Line, Mark, Part, YearRow } from '../chain/types';
+import { partAsOf, sift, stands } from '../chain/asof';
+import { numberOf } from '../chain/work';
 import { leadsOf, page } from '../chain/world';
 import { dateWord } from '../sites';
 import { into } from '../site/ladder';
+import { After, Held, useAsked } from './AsOf';
+import { useDay } from './day';
+import { Asked, Questions } from './Questions';
 import { SourceLine } from './Evidence';
+import { ModelDraws } from './ModelDraws';
 
 export const MARKS: Record<Mark, string> = { said: 'The plant or its owner says', record: 'Public record', worked: 'Worked out here', if: 'If', unknown: 'Unknown' };
 const MEANS: Record<Mark, string> = {
@@ -38,19 +45,23 @@ export const MarkKey = () => (
 const doubtOf = (f: Figure) => (f.read?.from === 'table' ? f.read.row.doubt?.[f.read.column.key] : undefined);
 /** What a press on a number or a source opens, by its key. */
 export type Opens = (key: string) => void;
-export const Fig = ({ of, bare, onOpen, children }: { of: Figure; bare?: boolean; onOpen: Opens; children?: ReactNode }) => (
-  <button type="button" className="ch-fig" onClick={() => onOpen(of.id)} data-testid="figure" data-figure={of.id} data-doubt={doubtOf(of) !== undefined || undefined} aria-label={`${bare ? of.number : of.words}${doubtOf(of) === undefined ? '' : ', in doubt'}: what this rests on`}>
-    {children ?? (bare ? of.number : of.words)}
-  </button>
-);
+export function Fig({ of, bare, onOpen, children }: { of: Figure; bare?: boolean; onOpen: Opens; children?: ReactNode }) {
+  const asked = useContext(Asked).get(of.id)?.length;
+  return (
+    <button type="button" className="ch-fig" data-asked={asked || undefined} onClick={() => onOpen(of.id)} data-testid="figure" data-figure={of.id} data-doubt={doubtOf(of) !== undefined || undefined} aria-label={`${bare ? of.number : of.words}${doubtOf(of) === undefined ? '' : ', in doubt'}: what this rests on${asked ? `, and ${asked === 1 ? 'a question' : `${asked} questions`}` : ''}`}>
+      {children ?? (bare ? of.number : of.words)}
+    </button>
+  );
+}
 export function Says({ said, onOpen, keys }: { said: Spoken; onOpen: Opens; keys?: string[] }) {
+  const asked = useContext(Asked);
   return (
     <>
       {said.parts.map((p, i) => ('text' in p ? <span key={i}>{p.text}</span> : <Fig key={i} of={p.figure} bare={p.bare} onOpen={onOpen} />))}
       {keys && keys.length > 0 && (
         <>
           {' '}
-          <button type="button" className="ch-rests" onClick={() => onOpen(`say:${keys.join('+')}`)} data-testid="line-source" data-rests={keys.join('+')}>
+          <button type="button" className="ch-rests" data-asked={asked.get(`say:${keys.join('+')}`)?.length} onClick={() => onOpen(`say:${keys.join('+')}`)} data-testid="line-source" data-rests={keys.join('+')}>
             Source
           </button>
         </>
@@ -214,19 +225,21 @@ function Series({ rows, onOpen }: { rows: { figure: Figure; name: string }[]; on
   );
 }
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DAYS = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
 const ofYear = (d: string) => (DAYS[Number(d.slice(0, 2)) - 1] + Number(d.slice(3)) - 1) / 365;
 const dayWord = (d: string) => `${Number(d.slice(3))} ${MONTHS[Number(d.slice(0, 2)) - 1]}`;
 /** Twelve months from left to right: when each thing is done in a usual year. */
-export function Year({ rows, onOpen }: { rows: YearRow[]; onOpen: Opens }) {
+export function Year({ rows, onOpen, under }: { rows: YearRow[]; onOpen: Opens; under?: boolean }) {
   return (
     <div className="ch-year" data-testid="year-strip">
-      <div className="ch-months" aria-hidden>
-        {MONTHS.map((m) => (
-          <span key={m}>{m[0]}</span>
-        ))}
-      </div>
+      {/* Beneath a chart that names its months already, the rows stand alone. */}
+      {!under && (
+        <div className="ch-months" aria-hidden>
+          {MONTHS.map((m) => (
+            <span key={m}>{m[0]}</span>
+          ))}
+        </div>
+      )}
       <ul>
         {rows.map((r) => {
           const said = r.spans ? r.spans.map((s) => `${dayWord(s.from)} to ${dayWord(s.to)}${s.most ? `, mostly ${dayWord(s.most[0])} to ${dayWord(s.most[1])}` : ''}`).join(', and ') : (r.ticks ?? []).map(dayWord).join(', ');
@@ -257,7 +270,53 @@ const pieces = (from: string, to: string): [number, number][] => {
   return a <= b ? [[a, b]] : [[a, 1], [0, b]];
 };
 
-export function PartOf({ book, part: p, onOpen }: { book: Book; part: Part; onOpen: Opens }) {
+/** From twice what a month renews on, a share of it reads better as so many times. */
+const TWICE = 200;
+/** Twelve months of one place. The one pressed is said in a sentence, and the map takes its colours from it. */
+function Months({ book, part: p, month, onMonth, onOpen }: { book: Book; part: Extract<Part, { as: 'months' }>; month: string; onMonth?: (month: string) => void; onOpen: Opens }) {
+  const all = MONTHS.map((name, i) => {
+    const key = `m${String(i + 1).padStart(2, '0')}`;
+    return { key, name, figure: book.cell(p.table, p.row, key) };
+  });
+  const most = Math.max(...all.map((m) => m.figure.value ?? 0));
+  const { figure: f } = all.find((m) => m.key === month)!;
+  const many = f.value !== null && f.value >= TWICE;
+  return (
+    <div data-testid="months" data-month={month}>
+      <div className="ch-series ch-by-month">
+        <p role="status">
+          {p.says.split(/(\{\w+\})/).map((w, i) => (w === '{month}' ? <b key={i}>{monthName(month)}</b> : w === '{drawn}' ? <span key={i}><Fig of={f} onOpen={onOpen}>{many ? `${numberOf(f.value! / 100, 0)} times` : f.words}</Fig>{many ? '' : ' of'}</span> : w))}
+        </p>
+        <ol>
+          {all.map((m) => (
+            <li key={m.key}>
+              <button type="button" aria-label={`${m.name}: ${m.figure.words}`} title={`${m.name}: ${m.figure.words}`} aria-pressed={m.key === month} data-on={m.key === month || undefined} onClick={() => onMonth?.(m.key)} data-testid="month" data-key={m.key}>
+                <i style={{ '--share': (m.figure.value ?? 0) / most } as React.CSSProperties} />
+                <span aria-hidden>{m.name[0]}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+      {p.year && <Year rows={p.year} onOpen={onOpen} under />}
+      {book.table(p.table).note && <p className="ch-soft">{book.table(p.table).note}</p>}
+    </div>
+  );
+}
+
+export function PartOf(props: { book: Book; part: Part; month?: string; onMonth?: (month: string) => void; onOpen: Opens }) {
+  const { day, ask } = useAsked();
+  const { shown, ...held } = partAsOf(props.book, props.part, day);
+  if (shown) return <Shown {...props} part={shown} foot={<Held of={held} onShow={ask} />} />;
+  return (
+    <section className="ch-part" data-testid="chain-part" data-as={props.part.as} data-held>
+      <Head head={props.part.head} />
+      <Held of={held} what={props.part.as === 'lines' || props.part.as === 'steps' ? 'sentence' : 'figure'} onShow={ask} />
+    </section>
+  );
+}
+function Shown({ book, part: p, month, onMonth, onOpen, foot }: { book: Book; part: Part; month?: string; onMonth?: (month: string) => void; onOpen: Opens; foot?: ReactNode }) {
+  const asked = useContext(Asked);
   const cells = (rows: Extract<Part, { as: 'bars' }>['rows'], show: Extract<Part, { as: 'bars' }>['show']) => {
     const t = book.table(rows.table);
     return book.rows(rows).map((r) => ({ figure: book.cell(rows.table, r.id, rows.column, show, `${r.name}: ${book.column(t, rows.column).column.says}`), name: r.name, of: r.of }));
@@ -272,7 +331,7 @@ export function PartOf({ book, part: p, onOpen }: { book: Book; part: Part; onOp
             const f = book.figure(figure);
             return (
               <li key={figure}>
-                <button type="button" onClick={() => onOpen(f.id)} data-testid="stat" data-figure={f.id}>
+                <button type="button" onClick={() => onOpen(f.id)} data-testid="stat" data-figure={f.id} data-asked={asked.get(f.id)?.length}>
                   <b className="tabular-nums">{f.unit === '%' ? f.words : f.number}</b>
                   {f.unit !== '%' && <span>{f.unit}</span>}
                   <span>
@@ -287,6 +346,8 @@ export function PartOf({ book, part: p, onOpen }: { book: Book; part: Part; onOp
       {p.as === 'bars' && <Bars rows={cells(p.rows, p.show)} fold={p.fold} onOpen={onOpen} />}
       {p.as === 'said' && <Bars rows={p.bars.map((b) => ({ figure: book.figure(b.figure), name: b.label }))} onOpen={onOpen} />}
       {p.as === 'ledger' && <Ledger book={book} part={p} onOpen={onOpen} />}
+      {p.as === 'months' && <Months book={book} part={p} month={month!} onMonth={onMonth} onOpen={onOpen} />}
+      {p.as === 'model' && <ModelDraws site={book.site.id} part={p} />}
       {p.as === 'leads' && <Leads leads={p.leads} fold={p.fold} />}
       {p.as === 'codes' && (
         <>
@@ -356,6 +417,7 @@ export function PartOf({ book, part: p, onOpen }: { book: Book; part: Part; onOp
           </ol>
         </>
       )}
+      {foot}
     </section>
   );
 }
@@ -423,8 +485,36 @@ function Inputs({ of, onOpen }: { of: Figure[]; onOpen: Opens }) {
   );
 }
 
+/** What was opened on a day it had not yet come out. */
+function Late({ of }: { of: { since: string | null; undated: boolean } }) {
+  const day = useDay((s) => s.day);
+  const s = stands(of, day);
+  return day && s !== 'out' ? <After day={day} date={s === 'later' ? of.since : null} /> : null;
+}
+/** The documents a figure rests on, each once. */
+const evidenceOf = (f: Figure): string[] => {
+  const out = new Set<string>();
+  const walk = (x: Figure) => {
+    if (x.read?.from === 'table') out.add(`${x.read.table.paper.title}, ${x.read.table.paper.publisher}, ${x.read.table.paper.edition}: ${x.read.table.paper.url}`);
+    if (x.read?.from === 'words' && x.read.source) out.add(`${x.read.source.title}, ${x.read.source.publisher}: ${x.read.source.url}`);
+    x.inputs.forEach(walk);
+  };
+  walk(f);
+  return [...out].slice(0, 8);
+};
+const papersOf = (book: Book, keys: string[]): string[] => [
+  ...new Set(
+    keys.flatMap((k) => {
+      const s = book.rest(k).read.source;
+      return s ? [`${s.title}, ${s.publisher}: ${s.url}`] : [];
+    }),
+  ),
+];
 export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Figure; onOpen: Opens; onView: (view: string) => void }) {
-  const used = book.usedBy(f.id);
+  const { day, ask } = useAsked();
+  const all = book.usedBy(f.id);
+  const { shown: sentences, ...held } = sift(all.sentences, (s) => s, day);
+  const used = { sentences, figures: all.figures.filter((x) => stands(x, day) === 'out') };
   const t = f.read?.from === 'table' ? f.read : null;
   const doubt = doubtOf(f);
   const leads = leadsOf(book, f);
@@ -433,6 +523,7 @@ export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Fi
       <p className="ch-figure-mark">
         <Swatch mark={f.mark} says={false} /> <b>{MARKS[f.mark]}</b> <span className="ch-soft">{MEANS[f.mark]}</span>
       </p>
+      <Late of={f} />
       {f.supposes && (
         <p className="ch-supposes" data-testid="supposes">
           <b>It supposes this.</b> {f.supposes}
@@ -508,7 +599,8 @@ export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Fi
           {t.table.note && <p className="ch-soft">{t.table.note}</p>}
         </section>
       )}
-      {(used.sentences.length > 0 || used.figures.length > 0) && (
+      <Questions of={{ subject: book.site.id, page: book.site.name, figure: f.id, about: `${f.says}: ${f.words}${f.when ? `, ${f.when}` : ''}`, evidence: evidenceOf(f) }} />
+      {(all.sentences.length > 0 || used.figures.length > 0) && (
         <section data-testid="used-by">
           <h3>Used by</h3>
           <ul className="ch-used">
@@ -521,6 +613,7 @@ export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Fi
               </li>
             ))}
           </ul>
+          <Held of={held} onShow={ask} />
           {used.figures.length > 0 && <Inputs of={used.figures} onOpen={onOpen} />}
         </section>
       )}
@@ -538,10 +631,12 @@ export function StatementPage({ book, keys }: { book: Book; keys: string[] }) {
             <p className="ch-figure-mark">
               <Swatch mark={r.mark} says={false} /> <b>{MARKS[r.mark]}</b>
             </p>
+            <Late of={{ since: r.read.date, undated: r.read.date === null }} />
             <Words read={r.read} says={r.says} />
           </div>
         );
       })}
+      <Questions of={{ subject: book.site.id, page: book.site.name, figure: `say:${keys.join('+')}`, about: keys.map((k) => book.rest(k).says).join(' '), evidence: papersOf(book, keys) }} />
     </div>
   );
 }

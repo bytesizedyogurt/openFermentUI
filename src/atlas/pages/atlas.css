@@ -202,7 +202,9 @@
   white-space: nowrap;
   pointer-events: none;
 }
+/* It stands clear of the rail at the foot. */
 .at-offline {
+  bottom: 64px;
   height: auto;
   width: max-content;
   max-width: min(520px, calc(100% - 520px));
@@ -1091,14 +1093,18 @@
   gap: 5px;
 }
 .at-legend-steps i {
+  --ink-here: var(--map-grown);
   display: inline-block;
   width: 12px;
   height: 9px;
   margin-right: 3px;
   border-radius: 2px;
   vertical-align: -1px;
-  background: linear-gradient(color-mix(in srgb, var(--map-grown) calc(var(--s) * var(--grown, 1) * 100%), transparent) 0 0), var(--map-land);
-  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--map-grown) 70%, transparent);
+  background: linear-gradient(color-mix(in srgb, var(--ink-here) calc(var(--s) * var(--grown, 1) * 100%), transparent) 0 0), var(--map-land);
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--ink-here) 70%, transparent);
+}
+.at-legend-steps i[data-ink='drawn'] {
+  --ink-here: var(--map-drawn);
 }
 .at-legend-lane {
   width: 24px;

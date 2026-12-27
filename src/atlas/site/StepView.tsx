@@ -7,7 +7,7 @@ import { factOf, quantitiesOf, type PathwayStep, type ReferenceSite } from '../s
 import { Evidence } from '../pages/Evidence';
 import { Glyph } from './Glyph';
 import { across, jobsUnder, to, unitsFor } from './ladder';
-import { Waiting } from './Board';
+import { Waiting } from './Waiting';
 import { JOB_WORDS, type BesideModel } from './models';
 import type { Held } from './previews';
 

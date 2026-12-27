@@ -7,11 +7,14 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { drawn, kmOf, placesIn, viewAt } from '../src/atlas/chain/layers';
+import { endOf, partAsOf, stands } from '../src/atlas/chain/asof';
+import { caseFile } from '../src/atlas/chain/casefile';
+import { drawn, kmOf, monthOf, placesIn, viewAt } from '../src/atlas/chain/layers';
 import type { Areas, Chain, Good, Paper, Table, Trade } from '../src/atlas/chain/types';
 import { Book, kmBetween, needsOf, type Figure } from '../src/atlas/chain/work';
 import { askKey, leadsOf, tablesFor, worldBook, type Ask } from '../src/atlas/chain/world';
 import { FigurePage, PartOf, StatementPage } from '../src/atlas/pages/ChainParts';
+import type { Ground } from '../src/atlas/map/ground';
 import { SITES, type ReferenceSite } from '../src/atlas/sites';
 
 const HOME = join(import.meta.dirname, '..', 'src', 'atlas', 'chain');
@@ -148,6 +151,35 @@ const unlisted = (book: Book): string[] =>
     return said.parts.flatMap((p) => ('figure' in p && !book.usedBy(p.figure.id).sentences.some((s) => s.text === said.text) ? [p.figure.id] : []));
   });
 
+// ── a case as of a day, and a case taken away ────────────────────────
+const taken = (book: Book, day: string | null, grounds: Ground[] = []) => caseFile({ site: book.site as ReferenceSite, book, made: '2026-01-01', edition: '1', day, questions: [], preview: null, grounds });
+const slugs = (page: string, kind: string) => new Set([...page.matchAll(new RegExp(` id="${kind}-([^"]+)"`, 'g'))].map((m) => m[1]));
+const kept = (page: string) => JSON.parse(page.slice(page.indexOf('id="case">') + 10, page.lastIndexOf('</script><script>'))) as { tables: Record<string, Table>; chain?: Chain };
+/** What a file as of a day holds that came out later or stands on a page without a date. */
+export function early(book: Book, day: string): string[] {
+  const page = taken(book, day);
+  const figures = slugs(page, 'f');
+  const words = slugs(page, 'w');
+  return [
+    ...Object.keys(book.chain.figures).filter((id) => figures.has(id) && stands(book.figure(id), day) !== 'out').map((id) => `${day}: ${id}`),
+    ...book.chain.statements.filter((s) => words.has(s.key) && stands({ since: s.date, undated: s.date === null }, day) !== 'out').map((s) => `${day}: the words of ${s.key}`),
+    ...Object.entries(kept(page).tables).filter(([, t]) => t.paper.released === null || endOf(t.paper.released) > day).map(([id]) => `${day}: the table ${id}`),
+    ...(kept(page).chain ? [`${day}: the whole chain`] : []),
+  ];
+}
+/** A link inside the file with nowhere to go, an id given twice, or a word of the machine's own. */
+export function broken(page: string): string[] {
+  const ids = [...page.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  const has = new Set(ids);
+  const text = page.slice(0, page.indexOf('<script type="application/json"'));
+  return [
+    ...[...text.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]).filter((x) => !has.has(x)).map((x) => `#${x} leads nowhere`),
+    ...ids.filter((x, i) => ids.indexOf(x) !== i).map((x) => `${x} stands twice`),
+    ...(text.match(/\bNaN\b|undefined|\[object|Infinity/g) ?? []),
+    ...[...page.matchAll(/<(?:img|link|iframe|script)[^>]*(?:src|href)=/g)].map(() => 'it calls out'),
+  ];
+}
+
 // ── an industry nobody has drawn ─────────────────────────────────────
 const PAPER: Paper = { title: 'Sand pits', publisher: 'The Bureau of Pits', url: 'https://example.org/pits', edition: 'The first', released: '2025-02', readOn: '2025-03-01', terms: 'Public domain', credit: 'Bureau of Pits', sha256: '0'.repeat(64), changes: 'None.' };
 const source = { id: 'maker', kind: 'operator', title: 'A page', publisher: 'The glassworks', url: 'https://example.org/glass', date: '2024', readOn: '2025-03-01' };
@@ -156,6 +188,7 @@ export function madeUp(change?: (c: Chain, t: Record<string, Table>) => void): B
   const tables: Record<string, Table> = {
     pits: { paper: PAPER, says: 'Sand dug, by parish', row: 'parish', when: '2024', blank: 'withheld', columns: [{ key: 'dug', says: 'sand dug', unit: 'thousand tonnes' }], rows: [{ id: 'a', name: 'Ash parish', at: [20.2, 10.1], values: [40] }, { id: 'b', name: 'Birch parish', at: [20.1, 10.3], values: [60] }, { id: 'c', name: 'Cedar parish', at: [20.3, 10.2], values: [null] }, { id: 'far', name: 'Far parish', at: [40, 10], values: [900] }] },
     sent: { paper: PAPER, says: 'Bottles sent', row: 'country', when: '2024', columns: [{ key: 'n', says: 'bottles sent', unit: 'million bottles' }], rows: [{ id: 'x', name: 'Xland', at: [60, 20], values: [4] }, { id: 'y', name: 'Yland', at: [-10, 40], values: [1] }] },
+    dust: { paper: PAPER, says: 'Dust in the air', row: 'parish', when: 'a usual year', blank: 'unmeasured', columns: Array.from({ length: 12 }, (_, i) => ({ key: `m${String(i + 1).padStart(2, '0')}`, says: 'of the limit', unit: '%' })), rows: [{ id: 'a', name: 'Ash parish', at: [20.2, 10.1], values: [5, 10, 20, 40, 80, 900, 80, 40, 20, 10, 5, 1] }, { id: 'c', name: 'Cedar parish', at: [20.3, 10.2], values: Array(12).fill(null) }] },
   };
   const square = 'AAUAAUTAAT';
   const chain: Chain = {
@@ -232,6 +265,32 @@ export function chainChecks(check: (label: string, ok: boolean, extra?: string) 
   const heavy = books.map((b) => [b.site.id, weigh([`sites/${b.site.id}.json`, 'goods.json', ...Object.keys(b.shelf.tables).map((t) => `tables/${t}.json`), ...Object.keys(b.shelf.areas).map((t) => `areas/${t}.json`)])] as const);
   check('the chain: a plant’s chain comes in under 120 KB compressed, and the outlines of one region under 60', heavy.every(([, n]) => n < 120_000) && areas.every(([n]) => weigh([`areas/${n}.json`]) < 60_000), heavy.map(([id, n]) => `${id} ${n}`).join());
 
+  // A case as it stood on a day, and a case to take away.
+  const DAYS = ['2014-06-30', '2020-01-01', '2024-12-31', '2025-11-15', '2026-08-01'];
+  check('a date means its last day', endOf('2025') === '2025-12-31' && endOf('2024-02') === '2024-02-29' && endOf('2026-07-04') === '2026-07-04' && stands({ since: '2025', undated: false }, '2025-12-30') === 'later' && stands({ since: '2025', undated: false }, '2025-12-31') === 'out' && stands({ since: null, undated: true }, '2030-01-01') === 'undated' && stands({ since: '2025', undated: true }, null) === 'out');
+  const soon = books.flatMap((b) => DAYS.flatMap((d) => early(b, d).map((x) => `${b.site.id} ${x}`)));
+  const grows = books.flatMap((b) => {
+    const n = [...DAYS, null].map((d) => slugs(taken(b, d), 'f').size);
+    return n.every((x, i) => !i || x >= n[i - 1]) && n[5] > n[0] ? [] : [`${b.site.id} ${n.join()}`];
+  });
+  check('a case as of a day rests on nothing that came later or carries no date, and holds more as the days pass', !soon.length && !grows.length, [...soon, ...grows].slice(0, 5).join(' | '));
+  const dayed = madeUp((c, t) => {
+    t.sent.paper = { ...PAPER, title: 'Bottles', released: '2025-06' };
+    c.views[0].parts[0] = { as: 'lines', head: 'Near by', lines: [{ says: 'It melts {takes}.' }, { says: 'The parishes within 50 km dug {near}.' }] };
+  });
+  const asOf = (day: string | null) => {
+    const { shown, later, undated } = partAsOf(dayed, dayed.chain.views[0].parts[0], day);
+    return `${shown?.as === 'lines' ? shown.lines.length : 0} ${later} ${undated} ${drawn(dayed, dayed.chain.views[1], undefined, day).layers.length}`;
+  };
+  check('a part keeps what had come out, counts what it holds back, and the map draws no later table', [asOf('2024-06-01'), asOf('2024-12-31'), asOf('2025-03-01'), asOf('2025-06-30'), asOf(null)].join('; ') === '0 2 0 0; 1 1 0 0; 2 0 0 0; 2 0 0 1; 2 0 0 1', [asOf('2024-06-01'), asOf('2024-12-31'), asOf('2025-03-01'), asOf('2025-06-30'), asOf(null)].join('; '));
+  const files = books.map((b) => [b, taken(b, null)] as const);
+  const amiss = files.flatMap(([b, page]) => [...broken(page), ...Object.keys(kept(page).tables).filter((id) => !b.shelf.tables[id]), ...(b.chain.views.every((v) => page.includes(`id="v-${v.id}"`)) ? [] : ['a view is missing'])].map((x) => `${b.site.id}: ${x}`));
+  check('a case taken away holds every view, each figure’s own entry and its tables, and leads nowhere outside itself', files.length > 0 && !amiss.length, amiss.slice(0, 5).join(' | '));
+  const sly = '</script><img src=x onerror=alert(1)>';
+  const slyly = madeUp((c, t) => ((c.views[0].title = sly), void (t.pits.rows[0].name = sly)));
+  const slyFile = caseFile({ site: { ...(slyly.site as ReferenceSite), name: sly }, book: slyly, made: '2026-01-01', edition: '1', day: null, questions: [{ id: 'q', subject: 'made-up', figure: 'near', address: '#/', about: sly, words: sly, at: '2026-01-01T00:00:00Z' }], preview: null, grounds: [] });
+  check('a name is a word and never markup in a case taken away', !slyFile.includes('<img') && broken(slyFile).length === 0 && kept(slyFile).tables.pits.rows[0].name === sly, broken(slyFile).join(' | '));
+
   // Any good, any country, and a good made in each: every page stands on the tables alone.
   const made_: Ask[] = ['bra', 'usa', 'ind', 'ken', 'isl', 'chn', 'fji'].flatMap((country) => goodsHeld.map((g) => ({ country, make: g.id })));
   const faults = [...pages, ...made_].flatMap((ask) => {
@@ -274,6 +333,21 @@ export function chainChecks(check: (label: string, ok: boolean, extra?: string) 
   check('a cell opens to its table, its row, its publisher, its terms and the figures that use it', ['Sand pits', 'Birch parish', 'The Bureau of Pits', 'Public domain', '60 thousand tonnes', 'Used by', 'The parishes within 50 km'].every((w) => page.includes(w)), page.slice(0, 200));
   check('a sentence without a figure opens to the words it rests on', renderToStaticMarkup(h(StatementPage, { book: made, keys: ['takes'] })).includes('We melt 30,000 tonnes'));
   const views = made.chain.views;
+  const byMonth = madeUp((c) =>
+    void c.views.push({
+      id: 'water', title: 'By month', opens: { km: 200 }, month: 'm06',
+      layers: [{ as: 'areas', areas: 'parishes', table: 'dust', column: 'm01', each: true, ink: 'drawn', nameless: true, show: { unit: '%' }, steps: [10, 50], key: 'Dust in {month}' }],
+      parts: [{ as: 'months', head: 'Month by month', table: 'dust', row: 'a', says: 'In {month} the air holds {drawn} the limit.' }],
+    }),
+  );
+  const water = byMonth.chain.views[2];
+  const levels = (tab?: string) => drawn(byMonth, water, tab).layers.flatMap((l) => (l.as === 'areas' ? l.things.map((x) => `${x.level} ${x.name}${x.short}`) : [])).join();
+  const said = (month: string) => renderToStaticMarkup(h(PartOf, { book: byMonth, part: water.parts[0], month, onOpen: () => undefined })).replace(/<[^>]+>/g, '');
+  check('a view that goes by the month opens on its own, takes the one its address names, and colours, keys and says that one',
+    monthOf(water) === 'm06' && monthOf(water, 'm13') === 'm06' && monthOf(water, 'm03') === 'm03' && monthOf(views[0], 'm03') === undefined &&
+      levels() === '2 900 %,null ' && levels('m02') === '1 10 %,null ' && drawn(byMonth, water, 'm02').keys[0].says === 'Dust in February' &&
+      said('m06').includes('In June the air holds 9 times the limit') && said('m02').includes('In February the air holds 10 % of the limit'),
+    `${levels()} | ${levels('m02')} | ${said('m06').slice(0, 90)}`);
   const middle = Math.sqrt(kmOf(views[0].opens) * kmOf(views[1].opens));
   check('a height belongs to the nearest view, and the view that stands gives way past the middle', viewAt(views, 100, null) === 'supply' && viewAt(views, 20_000, null) === 'markets' && viewAt(views, middle * 1.05, 'supply') === 'supply' && viewAt(views, middle * 1.05, 'markets') === 'markets' && viewAt(views, middle * 1.2, 'supply') === 'markets');
   const wide = placesIn([100, -10, 45, 60]).map((p) => p.longitude);

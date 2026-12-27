@@ -58,6 +58,25 @@
    "date": "2025-01-17",
    "kind": "operator",
    "readOn": "2026-12-27"
+  },
+  {
+   "id": "w-raizen",
+   "title": "Caderno de Indicadores, safra 24’25",
+   "publisher": "Raízen",
+   "url": "https://raizen.com.br/items-files/item-1339-raizen-cadernodeindicadores-2425.pdf",
+   "date": "2025",
+   "kind": "operator",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "w-cronista",
+   "title": "Gana impulso cobro por uso de agua en ingenios",
+   "publisher": "El Cronista",
+   "url": "https://www.cronista.com/valor/gana-impulso-cobro-por-uso-de-agua-en-ingenios/",
+   "date": "2011-07-21",
+   "kind": "other",
+   "readOn": "2026-12-27",
+   "note": "A press report."
   }
  ],
  "statements": [
@@ -356,6 +375,86 @@
      "measures": "Cane’s part of the power fed into Brazil’s grid, 2025"
     }
    ]
+  },
+  {
+   "key": "w-drew",
+   "says": "The company’s works in Brazil drew 85.7 million cubic metres of water in the season 2024/25: 62.7 from rivers, 13.7 from wells and 9.3 out of the cane itself.",
+   "of": "the company in Brazil",
+   "quote": "Captação de água por fonte (mil m³) […] Safra 24’25 Brasil […] Fontes superficiais 62.743 […] Fontes subterrâneas 13.651 […] Água produzida 9.349 […] TOTAL 85.743",
+   "translated": "Water drawn by source (thousand m³), season 2024/25, Brazil: surface sources 62,743; underground sources 13,651; water produced 9,349; total 85,743.",
+   "source": "w-raizen",
+   "locator": "Water drawn and used, page 20",
+   "date": "2025",
+   "figures": [
+    {
+     "value": 85743,
+     "unit": "thousand m³",
+     "asWritten": "85.743",
+     "measures": "Water the company’s works in Brazil drew"
+    },
+    {
+     "value": 13651,
+     "unit": "thousand m³",
+     "asWritten": "13.651",
+     "measures": "Of it, from wells"
+    },
+    {
+     "value": 9349,
+     "unit": "thousand m³",
+     "asWritten": "9.349",
+     "measures": "Of it, out of the cane"
+    },
+    {
+     "value": 62743,
+     "unit": "thousand m³",
+     "asWritten": "62.743",
+     "measures": "Of it, from rivers"
+    }
+   ]
+  },
+  {
+   "key": "w-short",
+   "says": "The company says none of its works stands where water is short. It judged that by Aqueduct, the public map that colours the ground here.",
+   "of": "the company",
+   "quote": "nenhuma de nossas unidades opera em áreas de estresse hídrico, pois todas estão localizadas em regiões com um nível mínimo de captação de água.",
+   "translated": "none of our units operates in areas of water stress, since all are located in regions with a minimal level of water withdrawal.",
+   "source": "w-raizen",
+   "locator": "Notes on water drawn, page 20",
+   "date": "2025"
+  },
+  {
+   "key": "w-goal",
+   "says": "In 2011 a newspaper wrote that the company’s mills drew about one cubic metre of water for a tonne of cane, and that a project to bring it to 0.3 had begun at Costa Pinto.",
+   "of": "the company",
+   "quote": "Raízen, joint venture entre Cosan y Shell, inició un proyecto para reducir la captación promedio de sus ingenios de los actuales 1 metro cúbico por tonelada de caña procesada por hora a 0,3 metro cúbico. Ese proyecto […] se está desarrollando inicialmente en el ingenio Costa Pinto, de Piracicaba",
+   "translated": "Raízen, a joint venture of Cosan and Shell, began a project to cut the average draw of its mills from today’s 1 cubic metre for each tonne of cane processed to 0.3 cubic metres. The project […] is being developed first at the Costa Pinto mill in Piracicaba",
+   "source": "w-cronista",
+   "locator": "Article text",
+   "date": "2011-07-21",
+   "figures": [
+    {
+     "value": 1,
+     "unit": "m³",
+     "asWritten": "1 metro cúbico",
+     "measures": "Water the company’s mills drew for a tonne of cane, 2011"
+    },
+    {
+     "value": 0.3,
+     "unit": "m³",
+     "asWritten": "0,3 metro cúbico",
+     "measures": "What the project aimed for"
+    }
+   ]
+  },
+  {
+   "key": "w-pays",
+   "says": "Costa Pinto and four more of the company’s works pay for the river water they use, under the scheme of the Piracicaba, Capivari and Jundiaí basin.",
+   "of": "the plant",
+   "quote": "Costa Pinto, de Piracicaba, el más antiguo del grupo, y que, junto con otras cuatro unidades de la empresa está inserido en el sistema de cobro por el uso de agua en la cuenca de Piracicaba, Capivari y Jundiaí (PCJ).",
+   "translated": "Costa Pinto, in Piracicaba, the oldest of the group, which with four other units of the company is part of the system of charging for the use of water in the basin of the Piracicaba, Capivari and Jundiaí.",
+   "source": "w-cronista",
+   "locator": "Article text",
+   "date": "2011-07-21"
   }
  ],
  "figures": {
@@ -830,6 +929,90 @@
     "digits": 1
    },
    "when": "2025"
+  },
+  "w-all": {
+   "says": "Water the company’s works in Brazil drew",
+   "statement": "w-drew",
+   "n": 0,
+   "show": {
+    "unit": "million m³",
+    "digits": 1
+   },
+   "when": "season 2024/25"
+  },
+  "w-rivers": {
+   "says": "From rivers",
+   "statement": "w-drew",
+   "n": 3,
+   "show": {
+    "unit": "million m³",
+    "digits": 1
+   },
+   "when": "season 2024/25"
+  },
+  "w-ground": {
+   "says": "From wells",
+   "statement": "w-drew",
+   "n": 1,
+   "show": {
+    "unit": "million m³",
+    "digits": 1
+   },
+   "when": "season 2024/25"
+  },
+  "w-cane": {
+   "says": "Out of the cane itself",
+   "statement": "w-drew",
+   "n": 2,
+   "show": {
+    "unit": "million m³",
+    "digits": 1
+   },
+   "when": "season 2024/25"
+  },
+  "w-was": {
+   "says": "Water the company’s mills drew for a tonne of cane",
+   "statement": "w-goal",
+   "n": 0,
+   "show": {
+    "unit": "m³",
+    "digits": 0
+   },
+   "when": "2011"
+  },
+  "w-aim": {
+   "says": "What the project aimed for",
+   "statement": "w-goal",
+   "n": 1,
+   "show": {
+    "unit": "m³",
+    "digits": 1
+   },
+   "when": "2011"
+  },
+  "w-sep": {
+   "says": "Drawn from the basin in September",
+   "cell": [
+    "water-br",
+    "642786",
+    "m09"
+   ],
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "w-jan": {
+   "says": "Drawn from the basin in January",
+   "cell": [
+    "water-br",
+    "642786",
+    "m01"
+   ],
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
   }
  },
  "card": {
@@ -1390,6 +1573,128 @@
      ]
     }
    ]
+  },
+  {
+   "id": "water",
+   "title": "The water round it",
+   "opens": {
+    "km": 360
+   },
+   "month": "m09",
+   "layers": [
+    {
+     "as": "areas",
+     "areas": "water-br",
+     "table": "water-br",
+     "column": "m01",
+     "each": true,
+     "ink": "drawn",
+     "nameless": true,
+     "show": {
+      "unit": "%"
+     },
+     "steps": [
+      10,
+      20,
+      40,
+      80
+     ],
+     "key": "Drawn in {month}, % of the water the month renews"
+    },
+    {
+     "as": "outline",
+     "areas": "water-br",
+     "only": [
+      "642786"
+     ],
+     "says": "The river basin the plant stands in"
+    }
+   ],
+   "parts": [
+    {
+     "as": "lines",
+     "head": "This plant",
+     "lines": [
+      {
+       "says": "Costa Pinto and four more of the company’s works pay for the river water they use, a newspaper wrote in 2011.",
+       "rests": [
+        "w-pays"
+       ]
+      },
+      {
+       "says": "The company’s mills then drew about {w-was} for a tonne of cane, and a project to bring it to {w-aim} had begun at Costa Pinto."
+      }
+     ]
+    },
+    {
+     "as": "months",
+     "head": "Month by month",
+     "note": "in a usual year",
+     "table": "water-br",
+     "row": "642786",
+     "says": "In {month}, farms, towns and works in the river basin round the plant draw {drawn} the water the month renews."
+    },
+    {
+     "as": "lines",
+     "head": "When it is short",
+     "lines": [
+      {
+       "says": "September asks most of the basin, {w-sep} of what the month renews, and January least, {w-jan}. Mills run through September: {season-part} of Brazil’s cane ethanol is made from April to November."
+      }
+     ]
+    },
+    {
+     "as": "lines",
+     "head": "The company",
+     "lines": [
+      {
+       "says": "It says none of its works stands where water is short. It judged that by Aqueduct, the public map that colours the ground here.",
+       "rests": [
+        "w-short"
+       ]
+      }
+     ]
+    },
+    {
+     "as": "split",
+     "head": "Where its water in Brazil comes from",
+     "note": "all its works, season 2024/25",
+     "whole": "w-all",
+     "slices": [
+      {
+       "figure": "w-rivers",
+       "label": "Rivers"
+      },
+      {
+       "figure": "w-ground",
+       "label": "Wells"
+      },
+      {
+       "figure": "w-cane",
+       "label": "The cane itself"
+      }
+     ]
+    },
+    {
+     "as": "model",
+     "head": "What a general model draws",
+     "says": "The model cleans its waste water and uses it again. This is what it still brings in.",
+     "streams": [
+      {
+       "id": "makeup_process_water",
+       "says": "Fresh water"
+      },
+      {
+       "id": "recycled_process_water",
+       "says": "Water it uses again"
+      },
+      {
+       "id": "ethanol",
+       "says": "Ethanol it makes"
+      }
+     ]
+    }
+   ]
   }
  ],
  "unknown": [
@@ -1432,6 +1737,14 @@
    "settles": "The grid operator’s record for the mill’s power plant.",
    "views": [
     "markets"
+   ]
+  },
+  {
+   "id": "w-draw",
+   "asks": "How much water did the plant draw for its ethanol, and under which permit?",
+   "settles": "The state’s water permits for Costa Pinto, with the amounts they allow.",
+   "views": [
+    "water"
    ]
   }
  ],

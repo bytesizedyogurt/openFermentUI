@@ -241,6 +241,20 @@ revision = "AS2022-0029, BR2025-0030 and IN2024-0024, read 27 December 2026"
 path = "src/atlas/chain/tables/au-petrol-states.json, tables/au-fuel-ethanol.json, tables/br-cellulosic.json, tables/in-ethanol.json, tables/in-ethanol-feedstock.json"
 why = "Fuel ethanol made and burnt in three countries, and what it is made from (ADR-024)."
 
+[maps.aqueduct]
+terms = "CC BY 4.0, World Resources Institute; credited on the map as WRI, Aqueduct 4.0"
+source = "files.wri.org, Aqueduct 4.0 (Kuzma and others 2023)"
+revision = "version 4.0, data of 5 July 2023, read 27 December 2026"
+path = "src/atlas/chain/tables/water-*.json, src/atlas/chain/areas/water-*.json"
+why = "How much of the water a month renews is drawn in each river basin round the four plants (ADR-024)."
+
+[maps.usgs-water]
+terms = "CC0 1.0 and public domain, works of the United States government (17 U.S.C. 105); credited on the map as USGS"
+source = "doi.org/10.5066/P14WTLVD, Industrial water use for 2020; hydro.nationalmap.gov, Watershed Boundary Dataset"
+revision = "data release of 22 April 2026, and the boundaries as served, read 27 December 2026"
+path = "src/atlas/chain/tables/us-industrial-water.json, tables/us-watershed.json"
+why = "What factories draw for themselves in the counties round Jewell, and the land that drains past it (ADR-024)."
+
 [maps.baci]
 terms = "Etalab 2.0, the French Open Licence; credited on the map as CEPII, BACI"
 source = "www.cepii.fr, BACI, HS22 (Gaulier and Zignago 2010)"

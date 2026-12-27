@@ -2,6 +2,7 @@
 // what it rests on. The map learns no good, no country and no unit here.
 import type { LatLon, MapLayer, MapThing } from '../contract';
 import type { Layer, Opens, Show, View, ViewId } from './types';
+import { dateOf, stands, type Dated } from './asof';
 import { numberOf, type Book } from './work';
 
 const at = ([longitude, latitude]: [number, number]): LatLon => ({ longitude, latitude });
@@ -25,6 +26,11 @@ function things(book: Book, table: string, column: string, show: Show, but?: str
       says: f.value === null ? `${r.of ? `${r.of}, ${r.name}` : r.name}: ${t.blank ?? 'unpublished'}` : `${r.of ? `${r.of}, ${r.name}` : r.name}: ${f.words}, ${c.when ?? t.when}`,
     }));
 }
+/** Which month a view that goes by the month shows: the one its address names, else the one it opens on. */
+export const monthOf = (view: View, tab?: string): string | undefined => view.month && (/^m(0[1-9]|1[0-2])$/.test(tab ?? '') ? tab : view.month);
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const monthName = (key: string) => MONTHS[Number(key.slice(1)) - 1];
+
 export interface Key {
   id: string;
   as: Layer['as'];
@@ -36,6 +42,7 @@ export interface Key {
   holes?: string;
   /** What one drawn size stands for: the largest of the layer, or a round number near it. */
   size?: { share: number; words: string };
+  ink?: 'drawn';
 }
 /** A round number not above the largest, for the key. */
 const round = (v: number) => {
@@ -44,33 +51,40 @@ const round = (v: number) => {
 };
 const layerId = (view: string, tab: string | undefined, i: number) => [view, tab, i].filter((x) => x !== undefined).join('.');
 
-/** Every layer of a view, with its key. */
 /** The size of a dot that says where a works stands and nothing of how large it is. */
 const PLAIN = 0.16;
 
-export function drawn(book: Book, view: View, tabId?: string): { layers: MapLayer[]; keys: Key[] } {
+/** Every layer of a view, with its key. */
+/** What a layer rests on. The outlines of areas, railways and rivers are ground, and stand on every day. */
+const restsOf = (book: Book, l: Layer): Dated[] =>
+  'table' in l ? [dateOf(book.table(l.table).paper.released)] : l.as === 'rings' ? (l.sums?.figures ?? []).map((f) => book.figure(f)) : l.as === 'places' ? [dateOf(book.statement(l.statement).date)] : [];
+/** A view's shapes and their key. With a day, those whose evidence had come out by then. */
+export function drawn(book: Book, view: View, tabId?: string, day: string | null = null): { layers: MapLayer[]; keys: Key[] } {
   const tab = view.tabs?.find((t) => t.id === tabId) ?? view.tabs?.[0];
+  const month = monthOf(view, tabId);
   const all = [...view.layers.map((l, i) => ({ l, id: layerId(view.id, undefined, i) })), ...(tab?.layers ?? []).map((l, i) => ({ l, id: layerId(view.id, tab!.id, i) }))];
   const layers: MapLayer[] = [];
   const keys: Key[] = [];
   for (const { l, id } of all) {
+    if (day && restsOf(book, l).some((x) => stands(x, day) !== 'out')) continue;
     const seen = { id, over: l.over, under: l.under };
     const by = 'table' in l ? { name: book.table(l.table).paper.credit, url: book.table(l.table).paper.url } : 'areas' in l ? { name: book.shelf.areas[l.areas].paper.credit, url: book.shelf.areas[l.areas].paper.url } : undefined;
     if (l.as === 'areas') {
       const { step, areas } = book.shelf.areas[l.areas];
-      const rows = things(book, l.table, l.column, l.show);
+      const rows = things(book, l.table, l.each ? month! : l.column, l.show).map((t) => (l.nameless ? { ...t, name: '', short: t.value === null ? '' : `${t.short} ${l.show.unit}` } : t));
       const shown = areas.flatMap((a) => {
         const t = rows.find((r) => r.id.startsWith(`${l.table}/${a.id}/`));
         return t ? [{ ...t, at: at(a.at), rings: a.rings, level: t.value === null ? null : l.steps.filter((s) => t.value! >= s).length }] : [];
       });
-      layers.push({ ...seen, as: 'areas', step, things: shown });
-      keys.push({ id, as: l.as, says: l.key, by, steps: l.steps.map((s, i) => (i < l.steps.length - 1 ? `${s} to ${l.steps[i + 1]}` : `${s} or more`)), holes: shown.some((t) => t.level === null) ? (book.table(l.table).blank ?? 'unpublished') : undefined });
+      layers.push({ ...seen, as: 'areas', ink: l.ink, step, things: shown });
+      keys.push({ id, as: l.as, ink: l.ink, says: l.each ? l.key.replace('{month}', monthName(month!)) : l.key, by, steps: l.steps.map((s, i) => (i < l.steps.length - 1 ? `${s} to ${l.steps[i + 1]}` : `${s} or more`)), holes: shown.some((t) => t.level === null) ? (book.table(l.table).blank ?? 'unpublished') : undefined });
     }
     if (l.as === 'outline') {
       const { step, areas } = book.shelf.areas[l.areas];
       const on = areas.filter((a) => !l.only || l.only.includes(a.id));
-      layers.push({ ...seen, as: 'outline', step, rings: on.flatMap((a) => a.rings) });
-      if (l.says) keys.push({ id, as: l.as, says: l.says, by });
+      layers.push({ ...seen, as: 'outline', strong: !!l.only, step, rings: on.flatMap((a) => a.rings) });
+      // One file is credited once.
+      if (l.says) keys.push({ id, as: l.as, says: l.says, by: keys.some((k) => k.by?.url === by?.url) ? undefined : by });
     }
     if (l.as === 'lines') {
       const { step, lines = [] } = book.shelf.areas[l.areas];

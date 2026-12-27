@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["openpyxl", "polars", "pyshp", "shapely>=2.1", "xlrd"]
+# dependencies = ["openpyxl", "polars", "pyogrio", "pyshp", "shapely>=2.1", "xlrd"]
 # ///
 """The public tables and outlines a plant's chain rests on (src/atlas/chain/tables, src/atlas/chain/areas; ADR-024).
 
@@ -19,7 +19,7 @@ from pathlib import Path
 
 from atlas_chain.common import CHANGED, ROOT, Cache
 
-COUNTRIES = ["us", "au", "br", "india", "world"]
+COUNTRIES = ["us", "au", "br", "india", "world", "water"]
 
 if __name__ == "__main__":
     cache = Cache(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / ".cache" / "atlas-chain")

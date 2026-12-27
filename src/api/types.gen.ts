@@ -5309,6 +5309,31 @@ export interface components {
             text: string;
         };
         /**
+         * FigureQuestion
+         * @description A question a person raised beside a figure on the map (ADR-024): the
+         *     page it was raised on, the figure by its key there, how the figure read
+         *     at that moment, and the question in their words. It is a person's note,
+         *     and no run reads one.
+         */
+        FigureQuestion: {
+            /** About */
+            about: string;
+            /** Address */
+            address: string;
+            /** At */
+            at: string;
+            /** By */
+            by: string;
+            /** Figure */
+            figure: string;
+            /** Id */
+            id: string;
+            /** Subject */
+            subject: string;
+            /** Words */
+            words: string;
+        };
+        /**
          * FitFeed
          * @description What one fermOS artifact gives one input of a flowsheet: the value in
          *     the input's unit, with the 5th and 95th percentile of the forecast's band
@@ -7998,6 +8023,8 @@ export interface components {
             };
             /** Pins */
             pins: components["schemas"]["Pin"][];
+            /** Questions */
+            questions: components["schemas"]["FigureQuestion"][];
             /** Refused */
             refused: components["schemas"]["RefusedRow"][];
             /** Runbooklocks */
@@ -10180,7 +10207,7 @@ export interface components {
          * @description GET /api/places: where one project's study stands, from the site record
          *     a person kept in it (`ContextRecord`): the project, the record, its
          *     coordinates, whether a person verified the place or assumed it, and the
-         *     reference site it was started from.
+         *     reference site it was started from, with the questions the study keeps.
          */
         StudyPlace: {
             /** At */
@@ -10195,6 +10222,8 @@ export interface components {
             projectId: string;
             /** Projectname */
             projectName: string;
+            /** Questions */
+            questions: components["schemas"]["FigureQuestion"][];
             /** Recordid */
             recordId: string;
             reference: components["schemas"]["SiteReference"] | null;

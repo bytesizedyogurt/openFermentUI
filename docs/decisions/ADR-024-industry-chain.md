@@ -62,6 +62,30 @@ record (FAOSTAT), and `pnpm check:state` opens every good and every country. Whe
 disagree by more than 1.8 times the world's own change, the number stays as published, is marked "in doubt", and its page
 gives the weight last year's price would imply.
 
+**Water** (phase 6). A fourth view, `#/site/<id>/water/m05`, colours each river basin round a plant by the part of a month's
+renewed water that is drawn there (WRI, Aqueduct 4.0), and twelve bars choose the month, which the address keeps. It opens on
+the plant's hardest month. What a permit, a sworn balance or a company's report says of the plant's own water stands beside it.
+The library's general model has a box of its own, in its own colour: its flows are read from the model's sheet as it stands and
+are no figures of the chain, so none of them opens, adds up or shares a bar with a published one (ADR-022).
+
+**As of a day** (phase 7). A case can be seen as it stood on any day, and an address carries the day (`?asof=2026-01-31`). A
+document of a year or a month counts from its last day. What came later is held back and counted, a page without a date is held
+back and named apart, a table goes whole, and a list keeps what had come out; a person can ask any one part for what it holds.
+The map draws no later table. The ground, the process board and the general model stay as they are today, and the control says
+so. The rule is `src/atlas/chain/asof.ts`, and the check builds every plant's case on five days and looks for a later source.
+
+**A question beside a figure** (phase 7). A question is a person's words beside one figure, with the figure as it read then. It
+stays in the browser until its writer moves it into a study of that plant, where it is a row of kind `questions`
+(migration 0013) that the map reads back with the study's place. No run, record or module reads one. It leaves as a message
+its writer copies, or as a GitHub issue filled in for them to submit; the app sends nothing, and the message leaves out the
+writer's name.
+
+**A case to take away** (phase 7). "Save this case" makes one HTML file in the page: every view with its picture, every figure
+linked to its row, its quotation or its arithmetic, the tables whole with their publishers' terms, the questions raised, and
+the general model's record in a section and a colour of its own. It opens from a disk with no network, calls out to nothing,
+and holds the same data at its end for a program to read. On a chosen day it holds what had come out by then. The questions in
+it leave out who asked (`src/atlas/chain/casefile.ts`, `picture.ts`).
+
 ## Consequences
 
 - The three nearest heights of the map become Supply, Industry and Markets, each with an address, and a plant's card carries its

@@ -64,13 +64,13 @@ SITE = {"id": "ctx-1", "kind": "site", "name": "A placeholder site", "span": {"v
 WEATHER = {"id": "ctx-2", "kind": "weather", "name": "A placeholder station", "source": "A placeholder source", "standing": "verified", "by": "Ada Moreno", "at": AT,
            "readings": [{"label": "A placeholder reading", "value": 7.5, "unit": "degC", "period": "a placeholder month"}]}
 EMPTY = {"depositions": [], "measuredEvidence": [], "runbooks": [], "runbookLocks": {}, "overrides": {}, "fits": {},
-         "scenarios": [], "trains": {}, "conversations": [], "pins": [], "contexts": [], "depositedBy": {}, "refused": []}
+         "scenarios": [], "trains": {}, "conversations": [], "pins": [], "contexts": [], "questions": [], "depositedBy": {}, "refused": []}
 
 
 def test_a_new_project_keeps_nothing_and_says_so_by_kind():
     kept = project_state.load()
     assert kept == {"depositions": [], "measuredEvidence": [], "runbooks": [], "fits": {}, "scenarios": [],
-                    "trains": {}, "conversations": [], "pins": [], "contexts": [], "runbookLocks": {}, "overrides": {}, "depositedBy": {}}
+                    "trains": {}, "conversations": [], "pins": [], "contexts": [], "questions": [], "runbookLocks": {}, "overrides": {}, "depositedBy": {}}
     assert client().get("/api/state").json() == EMPTY == project_state.state().model_dump(mode="json")
 
 
@@ -593,6 +593,33 @@ def test_a_reference_that_does_not_read_is_refused_in_words(value, says):
     r = c.put("/api/state/contexts/ctx-1", json={"by": "Ada Moreno", "value": value})
     assert r.status_code == 422 and says in r.json()["detail"]
     assert c.get("/api/state").json()["contexts"] == []
+
+
+QUESTION = {"id": "q-1", "subject": "a-placeholder-site", "figure": "a-figure", "address": "#/site/a-placeholder-site/supply?figure=a-figure",
+            "about": "A placeholder figure as it read", "words": "Whose count is this?", "by": "Ada Moreno", "at": AT}
+
+
+def test_a_question_beside_a_figure_is_kept_in_a_study_and_read_with_its_place():
+    """A person's note (ADR-024): kept and taken back like a pin, served with the study's place, and no other project's."""
+    c = client()
+    assert c.put("/api/state/contexts/ctx-1", json={"by": "Ada Moreno", "value": {**SITE, "reference": REFERENCE}}).status_code == 200
+    assert c.put("/api/state/questions/q-1", json={"by": "Ada Moreno", "value": QUESTION}).status_code == 200
+    assert c.get("/api/state").json()["questions"] == [QUESTION]
+    assert [p["questions"] for p in c.get("/api/places").json()] == [[QUESTION]]
+    assert c.post("/api/projects", json={"id": "elsewhere", "name": "Elsewhere", "by": "Ada Moreno"}).status_code < 300
+    assert c.get("/api/state", headers={"X-OpenFerment-Project": "elsewhere"}).json()["questions"] == []
+    assert c.delete("/api/state/questions/q-1", params={"by": "Ada Moreno"}).json()["removed"] is True
+    assert [p["questions"] for p in c.get("/api/places").json()] == [[]]
+
+
+@pytest.mark.parametrize("wrong, says", [
+    ({"words": " "}, "has words"), ({"figure": ""}, "figure"), ({"address": "https://elsewhere.example/"}, "address"), ({"value": 3}, "value"),
+])
+def test_a_question_that_does_not_read_is_refused_in_words(wrong, says):
+    c = client()
+    r = c.put("/api/state/questions/q-1", json={"by": "Ada Moreno", "value": {**QUESTION, **wrong}})
+    assert r.status_code == 422 and "does not read as a question beside a figure" in r.json()["detail"] and says in r.json()["detail"]
+    assert c.get("/api/state").json()["questions"] == []
 
 
 def test_every_projects_places_are_read_without_opening_one():

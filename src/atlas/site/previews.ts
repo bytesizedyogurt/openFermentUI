@@ -57,6 +57,8 @@ export function ask(plant: string): Promise<void> {
   }
   return on;
 }
+/** A plant as it stands here now, where it has come. */
+export const previewHeld = (plant: string): Preview | null => usePreviews.getState().held[plant]?.preview ?? null;
 export function usePreview(plant: string | null): Held | null {
   const held = usePreviews((s) => (plant ? (s.held[plant] ?? null) : null));
   useEffect(() => {

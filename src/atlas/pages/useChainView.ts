@@ -8,6 +8,7 @@ import type { AtlasMapHandle } from '../contract';
 import type { ReferenceSite } from '../sites';
 import { across, to } from '../site/ladder';
 import { usePair } from '../site/passage';
+import { useDay } from './day';
 import type { Deep } from './props';
 
 /** How far a hand zooms from where a view opened before another may take its place. */
@@ -98,9 +99,10 @@ export function useChainView({ map, site, viewing, covered, folded, hears }: { m
   }, [map]);
 
   const active = !book ? null : (viewing?.view ?? height ?? viewAt(book.chain.views, map.current?.across() ?? Infinity, null));
+  const day = useDay((s) => s.day);
   const shows = useMemo(() => {
     const of = book && active ? book.chain.views.find((v) => v.id === active) : undefined;
-    return book && of ? { of, ...drawn(book, of, viewing?.view === active ? viewing.tab : undefined) } : null;
-  }, [book, active, viewing?.view, viewing?.tab]);
+    return book && of ? { of, ...drawn(book, of, viewing?.view === active ? viewing.tab : undefined, day) } : null;
+  }, [book, active, viewing?.view, viewing?.tab, day]);
   return { book, active, layers: shows?.layers, keys: shows?.keys ?? [], rests };
 }

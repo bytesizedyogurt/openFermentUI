@@ -1,15 +1,19 @@
 // The panel of one view of a plant's chain: where its feedstock comes from, the industry it stands in, where its products go.
 // It says in words and lists what the map draws, so a person who never looks at the map loses nothing.
 import { ArrowLeft, ChevronRight, Map as MapIcon } from 'lucide-react';
-import { useEffect, useRef, type ReactNode, type Ref } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode, type Ref } from 'react';
+import { useQuestions } from '@/lib/questions';
 import { plural } from '@/workspace/format';
 import type { Book } from '../chain';
-import type { Key } from '../chain/layers';
+import { documentsOf, sift, stands } from '../chain/asof';
+import { monthOf, type Key } from '../chain/layers';
 import type { ViewId } from '../chain/types';
 import { page } from '../chain/world';
 import { sizeOf } from '../map/shapes';
+import { AsOf, AsOfOpener, Held, useAsked } from './AsOf';
 import { FigurePage, MarkKey, PartOf, StatementPage, Swatch, Fig, type Opens } from './ChainParts';
 import { Panel } from './Inspector';
+import { AllQuestions, Asked, byFigure } from './Questions';
 
 const VIEWS: { id: ViewId; label: string }[] = [
   { id: 'supply', label: 'Supply' },
@@ -26,21 +30,20 @@ export function CardLines({ book, onView }: { book: Book; onView: (view: ViewId)
     { side: 'out', label: 'Goes to', view: 'markets', goes: 'where it goes' },
   ];
   const n = book.unknowns().length;
+  const { day } = useAsked();
   return (
     <div data-testid="card-lines">
-      {rows.map((r) => (
-        <button key={r.side} type="button" className="ch-card" onClick={() => onView(r.view)} data-testid="card-line" data-side={r.side} aria-label={`${r.label}: ${book.chain.card[r.side].map((l) => book.line(l).text).join(' ')} See ${r.goes}`}>
+      {rows.map((r) => ({ ...r, kept: sift(book.chain.card[r.side].map((l) => ({ ...book.line(l), says: l.says })), (l) => l, day) })).map((r) => (
+        <button key={r.side} type="button" className="ch-card" onClick={() => onView(r.view)} data-testid="card-line" data-side={r.side} aria-label={`${r.label}: ${r.kept.shown.map((l) => l.text).join(' ')} See ${r.goes}`}>
           <span className="at-label">{r.label}</span>
           <span className="ch-card-lines">
-            {book.chain.card[r.side].map((l) => {
-              const said = book.line(l);
-              return (
-                <span key={l.says} data-mark={said.mark}>
-                  <Swatch mark={said.mark} />
-                  <span>{said.text}</span>
-                </span>
-              );
-            })}
+            {r.kept.shown.map((said) => (
+              <span key={said.says} data-mark={said.mark}>
+                <Swatch mark={said.mark} />
+                <span>{said.text}</span>
+              </span>
+            ))}
+            {r.kept.later + r.kept.undated > 0 && <Held of={r.kept} />}
           </span>
           <ChevronRight size={16} aria-hidden />
         </button>
@@ -78,6 +81,7 @@ export interface ChainPanelProps {
 export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, onView, onTab, onOpen, onBack, onClose, folded, onFold, narrow, box }: ChainPanelProps) {
   const view = book.chain.views.find((v) => v.id === id)!;
   const on = view.tabs?.find((t) => t.id === tab) ?? view.tabs?.[0];
+  const month = monthOf(view, tab);
   const keys = figure?.startsWith('say:') ? figure.slice(4).split('#')[0].split('+') : null;
   const f = figure && !keys ? book.open(figure) : null;
   const title = on?.title ?? view.title;
@@ -105,7 +109,9 @@ export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, 
     if (root?.contains(document.activeElement) || document.activeElement === document.body) (back || root?.querySelector<HTMLElement>('[data-heading]'))?.focus({ preventScroll: true });
   }, [figure]);
   const opened = f ? f.words : keys ? 'What this rests on' : null;
-  return (
+  const questions = useQuestions(book.site.id);
+  const asked = useMemo(() => byFigure(questions), [questions]);
+  const panel = (
     <Panel
       box={box}
       testid="chain-panel"
@@ -177,18 +183,22 @@ export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, 
           <p className="ch-soft">Nothing here goes by that name.</p>
         ) : (
           <>
+            <AsOf documents={() => documentsOf(book.site, book)} />
             {[...view.parts, ...(on?.parts ?? [])].map((p) => (
-              <PartOf key={`${on?.id}${p.head}${p.as}`} book={book} part={p} onOpen={onOpen} />
+              <PartOf key={`${on?.id}${p.head}${p.as}`} book={book} part={p} month={month} onMonth={onTab} onOpen={onOpen} />
             ))}
             <Differs book={book} view={id} onOpen={onOpen} />
             <Unknowns book={book} view={id} />
+            <AllQuestions onOpen={onOpen} />
             <Worldwide book={book} view={id} tab={on?.id} />
             <MarkKey />
+            <AsOfOpener />
           </>
         )}
       </div>
     </Panel>
   );
+  return <Asked.Provider value={asked}>{panel}</Asked.Provider>;
 }
 
 /** The goods a view of a plant names, each on its own page. */
@@ -198,8 +208,14 @@ function Worldwide({ book, view, tab }: { book: Book; view: ViewId; tab?: string
   return goods.length ? <PartOf book={book} part={{ as: 'leads', head: 'Across the world', leads: goods.map((g) => ({ to: page.good(g.id), label: g.name, note: 'who grows, makes and trades it' })) }} onOpen={() => undefined} /> : null;
 }
 function Differs({ book, view, onOpen }: { book: Book; view: ViewId; onOpen: Opens }) {
-  const all = book.chain.differ.filter((d) => d.views.includes(view));
-  if (!all.length) return null;
+  const { day, ask } = useAsked();
+  const { shown: all, ...held } = sift(
+    book.chain.differ.filter((d) => d.views.includes(view)),
+    // Two sides stand against each other, so a disagreement begins when the second comes out.
+    (d) => { const sides = d.sides.map((s) => book.figure(s.figure)); return sides.find((s) => stands(s, day) === 'later') ?? sides.find((s) => s.undated) ?? sides[0]; },
+    day,
+  );
+  if (!all.length && !held.later && !held.undated) return null;
   return (
     <section className="ch-part" data-testid="differs">
       <div className="ch-head">
@@ -223,6 +239,7 @@ function Differs({ book, view, onOpen }: { book: Book; view: ViewId; onOpen: Ope
           </ul>
         </div>
       ))}
+      <Held of={held} what="difference" onShow={ask} />
     </section>
   );
 }
@@ -268,14 +285,14 @@ export function ChainLegend({ keys, layers }: { keys: Key[]; layers: string[] })
               <span className="at-legend-steps tabular-nums">
                 {k.steps.map((s, i) => (
                   <span key={s}>
-                    <i aria-hidden style={{ '--s': `var(--grown-${i + 1})`, '--grown': 1 } as React.CSSProperties} />
+                    <i aria-hidden data-ink={k.ink} style={{ '--s': `var(--grown-${i + 1})`, '--grown': 1 } as React.CSSProperties} />
                     {s}
                   </span>
                 ))}
                 {k.holes && (
                   <span title={k.holes}>
                     <i aria-hidden data-hole />
-                    unpublished
+                    {k.ink ? k.holes : 'unpublished'}
                   </span>
                 )}
               </span>

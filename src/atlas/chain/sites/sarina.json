@@ -66,6 +66,15 @@
    "date": "2022-12-15",
    "kind": "government",
    "readOn": "2026-12-27"
+  },
+  {
+   "id": "w-plane",
+   "title": "Plane: key messages of each subcatchment",
+   "publisher": "Queensland Government, WetlandInfo",
+   "url": "https://wetlandinfo.detsi.qld.gov.au/wetlands/ecology/processes-systems/water/catchment-stories/plane/subcatchment-key-messages",
+   "date": null,
+   "kind": "government",
+   "readOn": "2026-12-27"
   }
  ],
  "statements": [
@@ -425,6 +434,15 @@
      "measures": "Plants making fuel ethanol in Australia, 2021"
     }
    ]
+  },
+  {
+   "key": "w-creek",
+   "says": "Plane Creek runs past the sugar mill at Sarina, and a series of small weirs holds its water. The town drinks from Middle Creek Dam.",
+   "of": "Sarina",
+   "quote": "Plane Creek has a series of small weirs that regulate flow […] There is a sugar mill on Plane Creek at Sarina. […] Water supply to the Sarina Township is from Middle Creek Dam.",
+   "source": "w-plane",
+   "locator": "Upper and lower Plane subcatchments",
+   "date": null
   }
  ],
  "figures": {
@@ -975,6 +993,30 @@
     "unit": "million litres",
     "digits": 0
    }
+  },
+  "w-oct": {
+   "says": "Drawn from the basin in October",
+   "cell": [
+    "water-au",
+    "563300",
+    "m10"
+   ],
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "w-mar": {
+   "says": "Drawn from the basin in March",
+   "cell": [
+    "water-au",
+    "563300",
+    "m03"
+   ],
+   "show": {
+    "unit": "%",
+    "digits": 1
+   }
   }
  },
  "card": {
@@ -1519,6 +1561,107 @@
      ]
     }
    ]
+  },
+  {
+   "id": "water",
+   "title": "The water round it",
+   "opens": {
+    "km": 300
+   },
+   "month": "m10",
+   "layers": [
+    {
+     "as": "areas",
+     "areas": "water-au",
+     "table": "water-au",
+     "column": "m01",
+     "each": true,
+     "ink": "drawn",
+     "nameless": true,
+     "show": {
+      "unit": "%"
+     },
+     "steps": [
+      10,
+      20,
+      40,
+      80
+     ],
+     "key": "Drawn in {month}, % of the water the month renews"
+    },
+    {
+     "as": "outline",
+     "areas": "water-au",
+     "only": [
+      "563300"
+     ],
+     "says": "The river basin the plant stands in"
+    }
+   ],
+   "parts": [
+    {
+     "as": "lines",
+     "head": "This plant",
+     "lines": [
+      {
+       "says": "Plane Creek runs past the sugar mill at Sarina, and a series of small weirs holds its water. The town drinks from Middle Creek Dam.",
+       "rests": [
+        "w-creek"
+       ]
+      },
+      {
+       "says": "The distillery sends out {dunder} of dunder a year, {dunder-ml} its ethanol."
+      }
+     ]
+    },
+    {
+     "as": "months",
+     "head": "Month by month",
+     "note": "in a usual year",
+     "table": "water-au",
+     "row": "563300",
+     "says": "In {month}, farms, towns and works in the river basin round the plant draw {drawn} the water the month renews.",
+     "year": [
+      {
+       "name": "Mills crush, and make molasses",
+       "spans": [
+        {
+         "from": "06-01",
+         "to": "11-30"
+        }
+       ],
+       "rests": [
+        "eight",
+        "over"
+       ]
+      }
+     ]
+    },
+    {
+     "as": "lines",
+     "head": "When it is short",
+     "lines": [
+      {
+       "says": "October asks most of the basin, {w-oct} of what the month renews, and the mills still crush then. March asks least, {w-mar}."
+      }
+     ]
+    },
+    {
+     "as": "model",
+     "head": "What a general model draws",
+     "says": "The model takes in cane and mills it, so its water covers a mill and a distillery together.",
+     "streams": [
+      {
+       "id": "makeup_RO_water",
+       "says": "Fresh water, for its boiler and cooling towers"
+      },
+      {
+       "id": "ethanol",
+       "says": "Ethanol it makes"
+      }
+     ]
+    }
+   ]
   }
  ],
  "unknown": [
@@ -1560,6 +1703,14 @@
    "settles": "The Yarraville plant’s sales by product.",
    "views": [
     "markets"
+   ]
+  },
+  {
+   "id": "w-draw",
+   "asks": "How much water does the distillery draw, and from which creek, dam or bore?",
+   "settles": "A water licence in Queensland’s register under the distillery’s name.",
+   "views": [
+    "water"
    ]
   }
  ],

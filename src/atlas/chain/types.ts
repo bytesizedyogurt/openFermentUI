@@ -161,7 +161,9 @@ export interface Seen {
 }
 export type ViewId = 'supply' | 'industry' | 'markets' | 'water';
 export type Layer = Seen & (
-  | { as: 'areas'; areas: string; table: string; column: string; show: Show; steps: number[]; key: string }
+  /** `each` colours by the month chosen in the view, a column of the table for each, and `{month}` in the key is its name.
+   *  `drawn` is the ink of water drawn, and `nameless` writes the number alone where a row's name is a code. */
+  | { as: 'areas'; areas: string; table: string; column: string; each?: true; ink?: 'drawn'; nameless?: true; show: Show; steps: number[]; key: string }
   | { as: 'outline'; areas: string; only?: string[]; says?: string }
   | { as: 'lines'; areas: string; key: string }
   | { as: 'rings'; km: number[]; sums?: { figures: string[] }; key?: string }
@@ -195,6 +197,10 @@ export type Part =
   /** What each customs code of a good holds, in its publisher's words. */
   | { as: 'codes'; head: string; table: string; good: string; note?: string }
   | { as: 'leads'; head: string; note?: string; leads: Lead[]; fold?: number }
+  /** Twelve months of one row, each pressed to colour the map by it. `says` holds {month} and {drawn}. */
+  | { as: 'months'; head: string; note?: string; table: string; row: string; says: string; year?: YearRow[] }
+  /** What the library's general model draws, read from its sheet as it stands: its own flows in its own colour. */
+  | { as: 'model'; head: string; note?: string; says: string; streams: { id: string; says: string }[] }
   | { as: 'steps'; head: string; note?: string; steps: { trade: string; name: string; lines: Line[] }[]; year?: YearRow[] };
 /** A way to another page of the map. */
 export interface Lead {
@@ -211,6 +217,8 @@ export interface View {
   layers: Layer[];
   parts: Part[];
   tabs?: { id: string; label: string; title: string; opens?: Opens; layers: Layer[]; parts: Part[] }[];
+  /** The month a view that goes by the month opens on: "m05". */
+  month?: string;
   /** One line of the tour, for a plant. */
   tour?: Line;
 }

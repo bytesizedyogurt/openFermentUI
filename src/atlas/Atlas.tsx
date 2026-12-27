@@ -1,7 +1,7 @@
 // The first screen: the map, the places on it, and what each one's documents say. It paints from what ships with the
 // application, so it waits for no service, no name and no project. A study kept from a place, the projects and a new study
 // come from the service, and each says so where it stands when the service is out of reach.
-import { ArrowLeft, FolderOpen, List, MapPin, Minus, Package, Play, Plus, X } from 'lucide-react';
+import { ArrowLeft, Clock, FolderOpen, List, MapPin, Minus, Package, Play, Plus, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cx } from '@/components/ui';
 import { lastProject } from '@/lib/durable';
@@ -17,7 +17,9 @@ import { ComparePage } from './pages/ComparePage';
 import { Find } from './pages/Find';
 import { ChooseSecond, OwnPanel, Panel, SitePanel } from './pages/Inspector';
 import type { AtlasProps } from './pages/props';
-import { REACH, ReachWords } from './pages/reach';
+import { dateOf, stands } from './chain/asof';
+import { setDay, useDay } from './pages/day';
+import { REACH, ReachWords, reachDate } from './pages/reach';
 import { Legend, useTrade } from './pages/Legend';
 import { ShowMenu, useShows } from './pages/ShowMenu';
 import { useChainView } from './pages/useChainView';
@@ -40,7 +42,7 @@ import { Tune } from './site/Tune';
 import { Layers } from './site/SiteStage';
 import { at, go, leftAt } from './pages/words';
 import { OpenExample } from './OpenExample';
-import { EDITION, FAMILIES, SITES, apart, find, pointOf, siteOf, type ReferenceSite } from './sites';
+import { EDITION, FAMILIES, SITES, apart, dateWord, find, pointOf, siteOf, type ReferenceSite } from './sites';
 import { StartStudy, type StudyPlace } from './StartStudy';
 
 export type { AtlasProps, AtlasRoute, LinkedStudy, OwnPlace } from './pages/props';
@@ -314,9 +316,10 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const shown = useMemo(() => find(query).map((f) => f.site).filter((s) => !family || s.family === family), [query, family]);
   const kept = useMemo(() => new Set(shown.map((s) => s.id)), [shown]);
   const filtered = !!family || query.trim() !== '';
-  // A good or a country keeps the plants it has to do with, and no study.
+  // A good or a country keeps the plants it has to do with, and no study. A person's studies step aside while a plant's
+  // supply or its markets are read, so the places its documents name keep their words.
   const told = asking && world.book ? new Set(world.book.chain.views[0].parts.flatMap((p) => (p.as === 'leads' ? p.leads : [])).flatMap((l) => /^#\/site\/([^/]+)/.exec(l.to)?.[1] ?? [])) : null;
-  const points = useMemo(() => (told ? SITES.filter((s) => told.has(s.id)).map((s) => pointOf(s, false)) : [...SITES.map((s) => pointOf(s, !comparing && !kept.has(s.id) && s.id !== chosen)), ...(comparing ? [] : (project?.points ?? mine ?? []))]), [kept, chosen, project, mine, comparing, asking, world.book]);
+  const points = useMemo(() => (told ? SITES.filter((s) => told.has(s.id)).map((s) => pointOf(s, false)) : [...SITES.map((s) => pointOf(s, !comparing && !kept.has(s.id) && s.id !== chosen)), ...(comparing || viewing ? [] : (project?.points ?? mine ?? []))]), [kept, chosen, project, mine, comparing, !viewing, asking, world.book]);
 
   const shows = useShows();
   const trade = useTrade();
@@ -327,14 +330,15 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const chain = useChainView({ map, site: inHand, viewing, covered: !!under, folded, hears });
   const layers = useMemo(() => (asking ? world.layers : chain.layers?.filter((l) => (l.as === 'areas' ? shows.grows : l.as === 'bands' || l.as === 'rounds' ? shows.goes : true))), [asking, world.layers, chain.layers, shows]);
   const coloured = !!layers?.some((l) => l.as === 'areas');
+  const day = useDay((s) => s.day);
   const reach = useMemo(
     () =>
       project || asking
         ? []
-        : REACH.filter((r) => (r.way === 'in' ? shows.grows : shows.goes) && kept.has(r.point))
+        : REACH.filter((r) => (r.way === 'in' ? shows.grows : shows.goes) && kept.has(r.point) && stands(dateOf(reachDate(r.id)), day) === 'out')
             // A view of a chain shows the plant's own lines on its own side, and no other plant's.
             .filter((r) => !chain.active || (r.point === inHand?.id && (r.way === 'in' ? chain.active === 'supply' : chain.active === 'markets'))),
-    [project, asking, shows, kept, chain.active, inHand],
+    [project, asking, shows, kept, chain.active, inHand, day],
   );
 
   const seen = useCallback(() => {
@@ -573,8 +577,8 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         points={points}
         regions={project?.regions}
         reach={reach}
-        grows={!project && !comparing && !asking && shows.grows && !coloured && chain.active !== 'markets' ? LAND : null}
-        trade={!project && !comparing && !asking && shows.goes && !chain.active ? trade.lane : null}
+        grows={!project && !comparing && !asking && !day && shows.grows && !coloured && chain.active !== 'markets' && chain.active !== 'water' ? LAND : null}
+        trade={!project && !comparing && !asking && !day && shows.goes && !chain.active ? trade.lane : null}
         layers={layers}
         read={viewing?.figure ?? route.figure ?? null}
         onShape={project || comparing ? undefined : asking ? (figure) => into(pageOf(asking, figure)) : (figure) => inHand && chain.active && into(to.view(inHand.id, chain.active, { tab: viewing?.view === chain.active ? viewing.tab : undefined, figure }))}
@@ -655,6 +659,11 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
             Show all
           </button>
         </div>
+        {day && !project && (
+          <button type="button" className="of-float of-tool at-day" onClick={() => setDay(null)} aria-label={`As of ${dateWord(day)}. Back to today`} data-testid="map-day">
+            <Clock size={15} aria-hidden /> As of {dateWord(day)} <X size={14} aria-hidden />
+          </button>
+        )}
         {onPlace && !comparing && (
           <button type="button" className="of-float of-tool" onClick={onPlace} title="Choose a point on the map for a study of your own" data-testid="place-a-study">
             <MapPin size={16} aria-hidden /> Place a study

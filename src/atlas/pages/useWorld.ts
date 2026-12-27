@@ -4,6 +4,7 @@ import { useWorldBook } from '../chain';
 import { drawn, placesIn } from '../chain/layers';
 import { askKey, type Ask } from '../chain/world';
 import type { AtlasMapHandle } from '../contract';
+import { useDay } from './day';
 import type { AtlasRoute } from './props';
 
 export function askOf(route: AtlasRoute): Ask | null {
@@ -45,6 +46,7 @@ export function useWorld(map: RefObject<AtlasMapHandle>, route: AtlasRoute, fold
   useEffect(() => {
     if (book) document.title = `${view!.title} · openFerment`;
   }, [book, view]);
-  const shows = useMemo(() => (book && view ? drawn(book, view) : null), [book, view]);
+  const day = useDay((s) => s.day);
+  const shows = useMemo(() => (book && view ? drawn(book, view, undefined, day) : null), [book, view, day]);
   return { ask, key, book, layers: shows?.layers, keys: shows?.keys ?? [] };
 }

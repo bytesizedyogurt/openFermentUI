@@ -385,6 +385,99 @@
      "measures": "Ethanol the United States sent India in 2023"
     }
    ]
+  },
+  {
+   "key": "w-cap",
+   "says": "The plant’s environmental clearance caps its fresh water at 109 cubic metres an hour, from a canal of the Yamuna.",
+   "of": "the plant",
+   "quote": "Total fresh water requirement shall not exceed 109 cum/hr, proposed to be met from Munak Regulator on Western Yamuna Canal.",
+   "source": "ngt-committee",
+   "locator": "Annexure 5, the environmental clearance, condition ix, PDF page 28",
+   "date": "2026-01-05",
+   "figures": [
+    {
+     "value": 109,
+     "unit": "m³ an hour",
+     "asWritten": "109 cum/hr",
+     "measures": "Fresh water the clearance allows"
+    }
+   ]
+  },
+  {
+   "key": "w-balance",
+   "says": "Its water balances give the raw water taken in and the rain caught and used again, quarter by quarter.",
+   "of": "the plant",
+   "quote": "2G Ethanol Plant : Operation data & water balance […] in (MT) […] (April'25-June\"25) […] Raw Water in 51369 […] Rain Water recycle 18355 […] (July -Sept'25) […] Raw Water in 24935 […] Rain Water recycle 59286 […] (Oct-Dec'25) […] Raw Water in 64622 […] Rain Water recycle 1459 […] (Jan-March'26) […] Raw Water in 80168 […] Rain Water recycle 6753",
+   "source": "iocl-affidavit",
+   "locator": "Annexure 2, the quarterly water balances, PDF pages 21, 28, 29 and 27",
+   "date": "2026-04-24",
+   "figures": [
+    {
+     "value": 51369,
+     "unit": "tonnes",
+     "asWritten": "51369",
+     "measures": "Raw water in, April to June 2025"
+    },
+    {
+     "value": 18355,
+     "unit": "tonnes",
+     "asWritten": "18355",
+     "measures": "Rain used again, April to June 2025"
+    },
+    {
+     "value": 24935,
+     "unit": "tonnes",
+     "asWritten": "24935",
+     "measures": "Raw water in, July to September 2025"
+    },
+    {
+     "value": 59286,
+     "unit": "tonnes",
+     "asWritten": "59286",
+     "measures": "Rain used again, July to September 2025"
+    },
+    {
+     "value": 64622,
+     "unit": "tonnes",
+     "asWritten": "64622",
+     "measures": "Raw water in, October to December 2025"
+    },
+    {
+     "value": 1459,
+     "unit": "tonnes",
+     "asWritten": "1459",
+     "measures": "Rain used again, October to December 2025"
+    },
+    {
+     "value": 80168,
+     "unit": "tonnes",
+     "asWritten": "80168",
+     "measures": "Raw water in, January to March 2026"
+    },
+    {
+     "value": 6753,
+     "unit": "tonnes",
+     "asWritten": "6753",
+     "measures": "Rain used again, January to March 2026"
+    }
+   ]
+  },
+  {
+   "key": "w-again",
+   "says": "Another balance in the same affidavit gives other amounts for July to September 2025.",
+   "of": "the plant",
+   "quote": "Raw Water in 25608 […] Rain Water recycle 58596",
+   "source": "iocl-affidavit",
+   "locator": "Water balance for the same quarter, PDF page 51",
+   "date": "2026-04-24",
+   "figures": [
+    {
+     "value": 25608,
+     "unit": "tonnes",
+     "asWritten": "25608",
+     "measures": "Raw water in, July to September 2025, by another page"
+    }
+   ]
   }
  ],
  "figures": {
@@ -825,6 +918,261 @@
     "digits": 0
    },
    "when": "2023"
+  },
+  "w-raw-0": {
+   "says": "Raw water taken in, April to June 2025",
+   "statement": "w-balance",
+   "n": 0,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "w-rain-0": {
+   "says": "Rain caught and used again, April to June 2025",
+   "statement": "w-balance",
+   "n": 1,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "w-raw-1": {
+   "says": "Raw water taken in, July to September 2025",
+   "statement": "w-balance",
+   "n": 2,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "w-rain-1": {
+   "says": "Rain caught and used again, July to September 2025",
+   "statement": "w-balance",
+   "n": 3,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "w-raw-2": {
+   "says": "Raw water taken in, October to December 2025",
+   "statement": "w-balance",
+   "n": 4,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "w-rain-2": {
+   "says": "Rain caught and used again, October to December 2025",
+   "statement": "w-balance",
+   "n": 5,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "w-raw-3": {
+   "says": "Raw water taken in, January to March 2026",
+   "statement": "w-balance",
+   "n": 6,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "w-rain-3": {
+   "says": "Rain caught and used again, January to March 2026",
+   "statement": "w-balance",
+   "n": 7,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "w-again": {
+   "says": "Raw water taken in, July to September 2025, by another page",
+   "statement": "w-again",
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "w-raw": {
+   "says": "Raw water taken in over the year",
+   "work": {
+    "sum": [
+     "w-raw-0",
+     "w-raw-1",
+     "w-raw-2",
+     "w-raw-3"
+    ]
+   },
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 0
+   },
+   "when": "April 2025 to March 2026"
+  },
+  "w-cap": {
+   "says": "Fresh water the clearance allows",
+   "statement": "w-cap",
+   "show": {
+    "unit": "m³ an hour",
+    "digits": 0
+   }
+  },
+  "w-cap-year": {
+   "says": "Fresh water the clearance allows over a year",
+   "work": {
+    "product": [
+     "w-cap",
+     {
+      "is": 8760,
+      "says": "hours in a year"
+     }
+    ]
+   },
+   "show": {
+    "unit": "m³",
+    "digits": 0
+   }
+  },
+  "w-raw-m3": {
+   "says": "The same as a volume",
+   "work": {
+    "product": [
+     "w-raw",
+     {
+      "is": 1,
+      "says": "cubic metre to a tonne of water"
+     }
+    ]
+   },
+   "show": {
+    "unit": "m³",
+    "digits": 0
+   },
+   "when": "April 2025 to March 2026"
+  },
+  "w-of-cap": {
+   "says": "Raw water taken in over what the clearance allows",
+   "work": {
+    "share": [
+     "w-raw-m3",
+     "w-cap-year"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   },
+   "when": "April 2025 to March 2026"
+  },
+  "w-rain-times": {
+   "says": "Rain used again over raw water taken in",
+   "work": {
+    "ratio": [
+     "w-rain-1",
+     "w-raw-1"
+    ]
+   },
+   "show": {
+    "unit": "times",
+    "digits": 1
+   },
+   "when": "July to September 2025"
+  },
+  "w-raw-nine": {
+   "says": "Raw water taken in over nine months",
+   "work": {
+    "sum": [
+     "w-raw-0",
+     "w-raw-1",
+     "w-raw-2"
+    ]
+   },
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 0
+   },
+   "when": "April to December 2025"
+  },
+  "w-made-nine": {
+   "says": "Ethanol made over the same nine months",
+   "work": {
+    "sum": [
+     "q6",
+     "q7",
+     "q8"
+    ]
+   },
+   "show": {
+    "unit": "thousand litres",
+    "by": 1,
+    "digits": 0,
+    "why": "a kilolitre is a thousand litres"
+   },
+   "when": "April to December 2025"
+  },
+  "w-each": {
+   "says": "Raw water taken in for a litre of ethanol",
+   "work": {
+    "ratio": [
+     "w-raw-nine",
+     "w-made-nine"
+    ]
+   },
+   "show": {
+    "unit": "litres",
+    "by": 1,
+    "digits": 0,
+    "why": "a tonne of water is a thousand litres, and so is a kilolitre of ethanol"
+   },
+   "when": "April to December 2025"
+  },
+  "w-cap-day": {
+   "says": "Fresh water the clearance allows in a day",
+   "work": {
+    "product": [
+     "w-cap",
+     {
+      "is": 24,
+      "says": "hours in a day"
+     }
+    ]
+   },
+   "show": {
+    "unit": "m³",
+    "digits": 0
+   }
+  },
+  "w-each-cap": {
+   "says": "Fresh water for a litre of ethanol, at the cap and at full size",
+   "work": {
+    "ratio": [
+     "w-cap-day",
+     "a-day"
+    ]
+   },
+   "show": {
+    "unit": "litres",
+    "by": 1,
+    "digits": 0,
+    "why": "a cubic metre is a kilolitre"
+   }
   }
  },
  "card": {
@@ -1313,6 +1661,168 @@
      }
     }
    ]
+  },
+  {
+   "id": "water",
+   "title": "The water it runs on",
+   "opens": {
+    "km": 420
+   },
+   "month": "m05",
+   "layers": [
+    {
+     "as": "areas",
+     "areas": "water-in",
+     "table": "water-in",
+     "column": "m01",
+     "each": true,
+     "ink": "drawn",
+     "nameless": true,
+     "show": {
+      "unit": "%"
+     },
+     "steps": [
+      10,
+      20,
+      40,
+      80
+     ],
+     "key": "Drawn in {month}, % of the water the month renews"
+    },
+    {
+     "as": "outline",
+     "areas": "water-in",
+     "only": [
+      "452498"
+     ],
+     "says": "The river basin the plant stands in"
+    }
+   ],
+   "parts": [
+    {
+     "as": "lines",
+     "head": "This plant",
+     "lines": [
+      {
+       "says": "Its make-up water comes from the refinery beside it.",
+       "rests": [
+        "fact:water"
+       ]
+      },
+      {
+       "says": "Its clearance allows it {w-cap} of fresh water, from a canal of the Yamuna."
+      },
+      {
+       "says": "Over the year to March 2026 it took in {w-raw} of raw water, {w-of-cap} of what that allows."
+      }
+     ]
+    },
+    {
+     "as": "said",
+     "head": "Raw water taken in",
+     "note": "thousand tonnes",
+     "bars": [
+      {
+       "figure": "w-raw-0",
+       "label": "April to June 2025"
+      },
+      {
+       "figure": "w-raw-1",
+       "label": "July to September 2025"
+      },
+      {
+       "figure": "w-raw-2",
+       "label": "October to December 2025"
+      },
+      {
+       "figure": "w-raw-3",
+       "label": "January to March 2026"
+      }
+     ]
+    },
+    {
+     "as": "said",
+     "head": "Rain caught and used again",
+     "note": "thousand tonnes",
+     "bars": [
+      {
+       "figure": "w-rain-0",
+       "label": "April to June 2025"
+      },
+      {
+       "figure": "w-rain-1",
+       "label": "July to September 2025"
+      },
+      {
+       "figure": "w-rain-2",
+       "label": "October to December 2025"
+      },
+      {
+       "figure": "w-rain-3",
+       "label": "January to March 2026"
+      }
+     ]
+    },
+    {
+     "as": "lines",
+     "head": "Water and ethanol",
+     "lines": [
+      {
+       "says": "From July to September 2025 it used {w-rain-1} of rain, {w-rain-times} the raw water it took in."
+      },
+      {
+       "says": "From April to December 2025 it took in {w-each} of raw water for each litre of ethanol it made, while it ran below its size.",
+       "rests": [
+        "fact:operating-level"
+       ]
+      },
+      {
+       "says": "What its clearance allows, over a day at full size, is {w-each-cap} for each litre."
+      }
+     ]
+    },
+    {
+     "as": "months",
+     "head": "Month by month",
+     "note": "in a usual year",
+     "table": "water-in",
+     "row": "452498",
+     "says": "In {month}, farms, towns and works in the river basin round the plant draw {drawn} the water the month renews.",
+     "year": [
+      {
+       "name": "Rice cut",
+       "spans": [
+        {
+         "from": "09-20",
+         "to": "11-15"
+        }
+       ],
+       "rests": [
+        "window"
+       ]
+      }
+     ]
+    },
+    {
+     "as": "model",
+     "head": "What a general model draws",
+     "says": "The model cleans its waste water and uses it again. This is what it still brings in.",
+     "streams": [
+      {
+       "id": "makeup_process_water",
+       "says": "Fresh water"
+      },
+      {
+       "id": "recycled_process_water",
+       "says": "Water it uses again"
+      },
+      {
+       "id": "ethanol",
+       "says": "Ethanol it makes"
+      }
+     ]
+    }
+   ]
   }
  ],
  "unknown": [
@@ -1364,6 +1874,14 @@
    "views": [
     "markets"
    ]
+  },
+  {
+   "id": "w-draw",
+   "asks": "Where does the refinery take the water it passes to the plant, month by month?",
+   "settles": "The refinery’s own record of what it draws from the canal and from wells.",
+   "views": [
+    "water"
+   ]
   }
  ],
  "differ": [
@@ -1382,6 +1900,23 @@
    ],
    "views": [
     "supply"
+   ]
+  },
+  {
+   "id": "w-quarter",
+   "says": "The affidavit holds two water balances for July to September 2025.",
+   "sides": [
+    {
+     "figure": "w-raw-1",
+     "who": "in the annexure to its main text"
+    },
+    {
+     "figure": "w-again",
+     "who": "on a later page"
+    }
+   ],
+   "views": [
+    "water"
    ]
   }
  ]

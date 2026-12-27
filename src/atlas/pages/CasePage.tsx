@@ -3,8 +3,12 @@ import { ArrowLeft, GitCompareArrows, MapPin, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
 import { ABOUT, OPERATOR, POSITION, aboutWord, apart, dateWord, dated, distance, howExact, operatorWords, sourceOf, type Drawn, type ReferenceSite } from '../sites';
+import { dateOf, documentsOf, latest, sift, stands, type Dated } from '../chain/asof';
+import { AsOf, AsOfOpener, Held, useAsked } from './AsOf';
 import { EvidencePanel, SourceLine, type Asked } from './Evidence';
 import { Pathway } from './Pathway';
+import { TakeAway } from './TakeAway';
+import { useDay } from './day';
 import type { LinkedStudy } from './props';
 import { EXAMPLE, NO_MODEL, at, exampleFrom } from './words';
 
@@ -12,6 +16,27 @@ interface Open {
   key: string;
   title: string;
   facts: Asked[];
+}
+
+/** When what a statement rests on came out: the last of its documents, and whether one of them carries no date. */
+function datedBy(site: ReferenceSite, asked: Asked[]): Dated {
+  const of = (a: Asked): string | null => {
+    if (typeof a === 'string') return a === OPERATOR ? site.operator.asOf : a === POSITION ? (sourceOf(site, site.position.source)?.date ?? null) : (site.facts.find((f) => f.key === a)?.date ?? null);
+    return 'fact' in a ? of(a.fact) : (sourceOf(site, 'point' in a ? a.point : a.source)?.date ?? null);
+  };
+  const all = asked.map(of);
+  return { since: all.reduce(latest, null), undated: all.includes(null) };
+}
+/** A list as of the day, with what it holds back under it. */
+function AsOfDay<T>({ all, of, what, children }: { all: T[]; of: (x: T) => Dated; what?: string; children: (shown: T[]) => ReactNode }) {
+  const { day, ask } = useAsked();
+  const { shown, ...held } = sift(all, of, day);
+  return (
+    <>
+      {shown.length > 0 && children(shown)}
+      <Held of={held} what={what} onShow={ask} />
+    </>
+  );
 }
 
 function Part({ title, note, children, id }: { title: string; note?: ReactNode; children: ReactNode; id?: string }) {
@@ -65,6 +90,7 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
       </button>
     );
   const p = site.position;
+  const { day } = useDay();
   return (
     <div ref={page} tabIndex={-1} role="region" aria-label={site.name} className="flex-1 min-h-0 overflow-y-auto bg-surface-0 !outline-none" data-testid="case-page">
       <div className="at-case">
@@ -76,6 +102,7 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
           <a className="btn at-act" href={at.compare(site.id)}>
             <GitCompareArrows size={15} aria-hidden /> Compare sites
           </a>
+          <TakeAway site={site} />
           <button type="button" className="btn of-lime at-act" onClick={onStart} data-testid="start-study">
             Start a study here
           </button>
@@ -88,19 +115,27 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
           <p className="mt-1.5 text-[13.5px] leading-[20px] text-ink-soft" data-testid="case-operator">
             Operator: {operatorWords(site)} {rests({ says: '', facts: [OPERATOR] }, OPERATOR, 'Operator')}
           </p>
+          <div className="max-w-[520px] pt-2">
+            <AsOf documents={() => documentsOf(site)} />
+            <AsOfOpener />
+          </div>
         </header>
 
         <div className="at-columns">
           <div className="min-w-0">
             <div className="space-y-4" data-testid="case-answer">
-              {site.answer.map((d, i) => (
-                <div key={d.head ?? i} className="max-w-[70ch]">
-                  {d.head && <h2 className="text-[15px] leading-[21px] font-semibold">{d.head}</h2>}
-                  <p className="text-[15px] leading-[23px]">
-                    {d.says} {rests(d, `answer-${i}`, d.head ?? site.question)}
-                  </p>
-                </div>
-              ))}
+              <AsOfDay all={site.answer} of={(d) => datedBy(site, d.facts)} what="answer">
+                {(shown) =>
+                  shown.map((d) => (
+                    <div key={d.head ?? d.says} className="max-w-[70ch]">
+                      {d.head && <h2 className="text-[15px] leading-[21px] font-semibold">{d.head}</h2>}
+                      <p className="text-[15px] leading-[23px]">
+                        {d.says} {rests(d, `answer-${site.answer.indexOf(d)}`, d.head ?? site.question)}
+                      </p>
+                    </div>
+                  ))
+                }
+              </AsOfDay>
             </div>
 
             {site.sideBySide && (
@@ -121,7 +156,13 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
                       </span>
                       {r.cells.map((c, j) => (
                         <span key={j} role="cell" data-head={site.sideBySide!.heads[j]}>
-                          {c.says} {rests(c, `side-${i}-${j}`, `${r.label}: ${site.sideBySide!.heads[j]}`)}
+                          {stands(datedBy(site, c.facts), day) === 'out' ? (
+                            <>
+                              {c.says} {rests(c, `side-${i}-${j}`, `${r.label}: ${site.sideBySide!.heads[j]}`)}
+                            </>
+                          ) : (
+                            <span className="text-ink-soft">Held back</span>
+                          )}
                         </span>
                       ))}
                     </div>
@@ -131,7 +172,10 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
             )}
 
             <Part title="Conceptual pathway" note="A concept drawn from the documents. It gives the order of the steps and leaves out equipment, pipes and sizes. Select any part to read what it rests on.">
-              <Pathway site={site} open={open?.key.startsWith('step-') ? open.key.slice(5) : null} onOpen={(s) => show({ key: `step-${s.id}`, title: s.label, facts: s.facts })} />
+              {/* One drawing on all of its documents: it is shown whole or held back whole. */}
+              <AsOfDay all={[site]} of={() => datedBy(site, site.pathway.flatMap((s) => s.facts))} what="drawing">
+                {() => <Pathway site={site} open={open?.key.startsWith('step-') ? open.key.slice(5) : null} onOpen={(s) => show({ key: `step-${s.id}`, title: s.label, facts: s.facts })} />}
+              </AsOfDay>
             </Part>
 
             <Part title="What each statement is about" note="A figure for one of these says nothing about the others.">
@@ -139,10 +183,10 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
                 {ABOUT.filter((a) => site.facts.some((f) => f.about === a)).map((a) => (
                   <div key={a}>
                     <h3 className="at-scope">{aboutWord(site, a)}</h3>
+                    <AsOfDay all={site.facts.filter((f) => f.about === a)} of={(f) => dateOf(f.date)} what="statement">
+                      {(shown) => (
                     <ul className="at-facts">
-                      {site.facts
-                        .filter((f) => f.about === a)
-                        .map((f) => (
+                      {shown.map((f) => (
                           <li key={f.key}>
                             <button type="button" className="at-fact" aria-expanded={open?.key === `fact-${f.key}`} data-on={open?.key === `fact-${f.key}` || undefined} onClick={() => show({ key: `fact-${f.key}`, title: f.label, facts: [f.key] })} data-testid="case-fact" data-fact={f.key}>
                               <span className="at-fact-label">{f.label}</span>
@@ -155,6 +199,8 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
                           </li>
                         ))}
                     </ul>
+                      )}
+                    </AsOfDay>
                   </div>
                 ))}
               </div>
@@ -162,8 +208,10 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
 
             {site.differ.length > 0 && (
               <Part title="Where the documents differ">
+                <AsOfDay all={site.differ.map((d, i) => ({ d, i }))} of={({ d }) => datedBy(site, d.sides)} what="difference">
+                  {(shown) => (
                 <ul className="at-lines max-w-[74ch]">
-                  {site.differ.map((d, i) => (
+                  {shown.map(({ d, i }) => (
                     <li key={i}>
                       {d.says}{' '}
                       <button type="button" className="at-rests" aria-expanded={open?.key === `differ-${i}`} onClick={() => show({ key: `differ-${i}`, title: 'Where the documents differ', facts: d.sides })} data-testid="differ">
@@ -172,6 +220,8 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
                     </li>
                   ))}
                 </ul>
+                  )}
+                </AsOfDay>
               </Part>
             )}
 
@@ -188,13 +238,17 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
             </Part>
 
             <Part title="All sources">
-              <ul className="divide-y divide-line max-w-[74ch]" data-testid="case-sources">
-                {site.sources.map((s) => (
-                  <li key={s.id} className="py-2.5">
-                    <SourceLine source={s} />
-                  </li>
-                ))}
-              </ul>
+              <AsOfDay all={site.sources} of={(s) => dateOf(s.date)} what="document">
+                {(shown) => (
+                  <ul className="divide-y divide-line max-w-[74ch]" data-testid="case-sources">
+                    {shown.map((s) => (
+                      <li key={s.id} className="py-2.5">
+                        <SourceLine source={s} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </AsOfDay>
               <p className="pt-3 text-[12px] text-ink-soft">These records were last changed on {dateWord(site.sources.reduce((d, s) => (s.readOn && s.readOn > d ? s.readOn : d), ''))}. Nothing here is a live reading.</p>
             </Part>
           </div>

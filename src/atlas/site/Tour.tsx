@@ -9,14 +9,16 @@ import { still } from '@/lib/motion';
 import { plural } from '@/workspace/format';
 import { lengthWords } from '@/workspace/scale/ladder';
 import { hasChain, useChain, type Book } from '../chain';
+import { stands } from '../chain/asof';
 import { placesIn } from '../chain/layers';
 import type { Opens } from '../chain/types';
 import type { AtlasMapHandle } from '../contract';
 import { LAND, LAND_SAYS } from '../land';
+import { useDay } from '../pages/day';
 import { placesOf, sideSaid } from '../pages/reach';
 import { useShows } from '../pages/ShowMenu';
 import { at } from '../pages/words';
-import { howExact, siteOf, type ReferenceSite } from '../sites';
+import { dateWord, howExact, siteOf, type ReferenceSite } from '../sites';
 import { drawingOf } from './draw/alone';
 import { into, opensFrom, out, placeAt, to } from './ladder';
 import { chiefStep, chiefUnit, KM, useInside } from './level';
@@ -62,7 +64,9 @@ export function scriptOf(site: ReferenceSite, preview: Preview | null, green = t
   };
   const chain = (['markets', 'industry', 'supply'] as const).flatMap((id): Stop[] => {
     const v = book?.chain.views.find((x) => x.id === id);
-    return v?.tour ? [{ id, opens: v.opens, says: book!.line(v.tour).text }] : [];
+    const said = v?.tour && book!.line(v.tour);
+    const { day } = useDay.getState();
+    return said ? [{ id, opens: v!.opens, says: stands(said, day) === 'out' ? said.text : `What this map says of ${v!.title.toLowerCase()} came out after ${dateWord(day)}.` }] : [];
   });
   return [
     ...(chain.length

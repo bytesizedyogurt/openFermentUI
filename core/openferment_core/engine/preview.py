@@ -163,9 +163,13 @@ def preview(plant: str, configuration: str | None = None) -> LibraryPreview:
             return LibraryPreview(**said, status="unavailable", words=f"The simulator could not build this plant here: {failed[1]}")
         _FAILED.pop(key, None)
         begun = _BUILDING.get(key)
-        if begun is None:
+        # A build keeps its file before it leaves `_BUILDING`, so a file that stands here now came after `_held` looked.
+        ended = begun is None and (root() / f"{_name(key)}.json").exists()
+        if begun is None and not ended:
             _BUILDING[key] = begun = now
             threading.Thread(target=_build, args=(key,), name=f"preview-{plant}", daemon=True).start()
+    if ended or begun is None:
+        return preview(plant, configuration)
     return LibraryPreview(**said, status="building", words="The simulator is building this plant. The first build on a machine takes up to a minute.",
                           forSeconds=round(now - begun, 1), mayTakeSeconds=MAY_TAKE_S)
 

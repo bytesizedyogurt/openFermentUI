@@ -20,7 +20,7 @@ pnpm prove --keep          # some four minutes, no key, no network; prints the a
 
 Open the address it prints and choose the project. It works on a database of its own, and your own projects stay as they are.
 
-To walk your own project instead: `pnpm db:migrate` (0011 adds pins, 0012 adds context records), start the service, make a
+To walk your own project instead: `pnpm db:migrate` (0011 adds pins, 0012 context records, 0013 questions raised on the map), start the service, make a
 project, and choose **Run a plant**.
 
 ```bash

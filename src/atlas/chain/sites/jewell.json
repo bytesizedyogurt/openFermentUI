@@ -84,6 +84,16 @@
    "date": null,
    "kind": "operator",
    "readOn": "2026-12-27"
+  },
+  {
+   "id": "w-permit",
+   "title": "Water use permit 8796, POET Biorefining – Iowa Falls",
+   "publisher": "Iowa Department of Natural Resources",
+   "url": "https://programs.iowadnr.gov/wacop/Home/PermitSearch",
+   "date": null,
+   "kind": "regulator",
+   "readOn": "2026-12-27",
+   "note": "The state’s register opens on a search: ask it for permit 8796."
   }
  ],
  "statements": [
@@ -286,6 +296,29 @@
    "source": "poet-co2",
    "locator": "Bulk liquid bioCO2 transport",
    "date": null
+  },
+  {
+   "key": "w-falls",
+   "says": "POET’s works at Iowa Falls may draw 525 million gallons of water a year from a deep aquifer, the Jordan. It reported 293.78 million gallons in 2024.",
+   "of": "POET’s works at Iowa Falls",
+   "quote": "Business Name/Permit Holder: Poet Biorefining - Iowa Falls Llc […] County Hardin […] Use Type: Ethanol Production […] Jordan 525.00 Million Gallons Per Year (MGY) […] 2024 Water Usage Reported: 293.78 MGY",
+   "source": "w-permit",
+   "locator": "Permit details, sources and water use reported",
+   "date": null,
+   "figures": [
+    {
+     "value": 525,
+     "unit": "million gallons a year",
+     "asWritten": "525.00 Million Gallons Per Year",
+     "measures": "Water the works may draw in a year"
+    },
+    {
+     "value": 293.78,
+     "unit": "million gallons a year",
+     "asWritten": "293.78 MGY",
+     "measures": "Water the works reported for 2024"
+    }
+   ]
   }
  ],
  "figures": {
@@ -957,6 +990,171 @@
    },
    "show": {
     "unit": "million short tons",
+    "digits": 1
+   }
+  },
+  "w-land": {
+   "says": "Land that drains to the South Skunk River",
+   "cell": [
+    "us-watershed",
+    "07080105",
+    "km2"
+   ],
+   "show": {
+    "unit": "km²",
+    "digits": 0
+   }
+  },
+  "w-far": {
+   "says": "From Jewell to the works at Iowa Falls",
+   "work": {
+    "apart": [
+     "plant",
+     {
+      "table": "us-ethanol-plants",
+      "row": "poet-biorefining-iowa-falls-llc-iowa-falls"
+     }
+    ]
+   },
+   "show": {
+    "unit": "km",
+    "digits": 0
+   }
+  },
+  "w-may": {
+   "says": "Water the works at Iowa Falls may draw",
+   "statement": "w-falls",
+   "n": 0,
+   "show": {
+    "unit": "million gallons a year",
+    "digits": 0
+   }
+  },
+  "w-used": {
+   "says": "Water the works at Iowa Falls reported",
+   "statement": "w-falls",
+   "n": 1,
+   "show": {
+    "unit": "million gallons a year",
+    "digits": 0
+   },
+   "when": "2024"
+  },
+  "w-falls-size": {
+   "says": "Ethanol the works at Iowa Falls can make",
+   "cell": [
+    "us-ethanol-plants",
+    "poet-biorefining-iowa-falls-llc-iowa-falls",
+    "capacity"
+   ],
+   "show": {
+    "unit": "million gallons a year",
+    "digits": 0
+   }
+  },
+  "w-size": {
+   "says": "Ethanol the plant at Jewell can make",
+   "cell": [
+    "us-ethanol-plants",
+    "poet-biorefining-jewell-llc-jewell",
+    "capacity"
+   ],
+   "show": {
+    "unit": "million gallons a year",
+    "digits": 0
+   }
+  },
+  "w-each": {
+   "says": "Water for each gallon of ethanol the works at Iowa Falls can make",
+   "work": {
+    "ratio": [
+     "w-used",
+     "w-falls-size"
+    ]
+   },
+   "show": {
+    "unit": "gallons",
+    "digits": 1
+   },
+   "when": "2024"
+  },
+  "w-if": {
+   "says": "Water Jewell would draw in a year",
+   "work": {
+    "product": [
+     "w-each",
+     "w-size"
+    ]
+   },
+   "if": "Jewell draws as much water for each gallon it can make as the works at Iowa Falls reported for 2024.",
+   "show": {
+    "unit": "million gallons a year",
+    "digits": 0
+   }
+  },
+  "w-if-day": {
+   "says": "Water Jewell would draw in a day",
+   "work": {
+    "ratio": [
+     "w-if",
+     {
+      "is": 365,
+      "says": "days in a year"
+     }
+    ]
+   },
+   "show": {
+    "unit": "million gallons a day",
+    "digits": 2
+   }
+  },
+  "w-county": {
+   "says": "Water factories in Hamilton County draw for themselves",
+   "cell": [
+    "us-industrial-water",
+    "19079",
+    "year"
+   ],
+   "show": {
+    "unit": "million gallons a day",
+    "digits": 2
+   }
+  },
+  "w-county-wells": {
+   "says": "Of it, from wells",
+   "cell": [
+    "us-industrial-water",
+    "19079",
+    "wells"
+   ],
+   "show": {
+    "unit": "million gallons a day",
+    "digits": 2
+   }
+  },
+  "w-wells": {
+   "says": "The part of it from wells",
+   "work": {
+    "share": [
+     "w-county-wells",
+     "w-county"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "w-if-times": {
+   "says": "That over what the survey’s model gives the county’s factories",
+   "work": {
+    "ratio": [
+     "w-if-day",
+     "w-county"
+    ]
+   },
+   "show": {
+    "unit": "times",
     "digits": 1
    }
   }
@@ -1746,6 +1944,110 @@
      ]
     }
    ]
+  },
+  {
+   "id": "water",
+   "title": "The water it draws on",
+   "opens": {
+    "km": 430
+   },
+   "month": "m01",
+   "layers": [
+    {
+     "as": "areas",
+     "areas": "water-us",
+     "table": "water-us",
+     "column": "m01",
+     "each": true,
+     "ink": "drawn",
+     "nameless": true,
+     "show": {
+      "unit": "%"
+     },
+     "steps": [
+      10,
+      20,
+      40,
+      80
+     ],
+     "key": "Drawn in {month}, % of the water the month renews"
+    },
+    {
+     "as": "outline",
+     "areas": "water-us",
+     "only": [
+      "742850"
+     ],
+     "says": "The river basin the plant stands in"
+    }
+   ],
+   "parts": [
+    {
+     "as": "lines",
+     "head": "This plant",
+     "lines": [
+      {
+       "says": "The plant stands on land that drains to the South Skunk River: {w-land} in all."
+      },
+      {
+       "says": "Factories in Hamilton County, round the plant, drew {w-county} for themselves, {w-wells} of it from wells, by a model of the Geological Survey for 2020."
+      }
+     ]
+    },
+    {
+     "as": "months",
+     "head": "Month by month",
+     "note": "in a usual year",
+     "table": "water-us",
+     "row": "742850",
+     "says": "In {month}, farms, towns and works in the river basin round the plant draw {drawn} the water the month renews."
+    },
+    {
+     "as": "lines",
+     "head": "A sister works that says",
+     "lines": [
+      {
+       "says": "POET’s works at Iowa Falls, {w-far} away, may draw {w-may} from a deep aquifer, the Jordan. It reported {w-used:n} million gallons for 2024."
+      },
+      {
+       "says": "That comes to {w-each} of water for each gallon of ethanol it can make."
+      },
+      {
+       "says": "If Jewell drew as much for each gallon, it would take {w-if}, or {w-if-day}. That is {w-if-times} what the survey’s model gives all the county’s factories together."
+      }
+     ]
+    },
+    {
+     "as": "bars",
+     "head": "What factories draw for themselves",
+     "note": "by county within 90 km, 2020",
+     "rows": {
+      "table": "us-industrial-water",
+      "column": "year",
+      "top": 17
+     },
+     "show": {
+      "unit": "million gallons a day",
+      "digits": 2
+     },
+     "fold": 6
+    },
+    {
+     "as": "model",
+     "head": "What a general model draws",
+     "says": "This model leaves its water open. What goes into the mash equals what leaves as waste water, and it names no fresh draw.",
+     "streams": [
+      {
+       "id": "recycled_process_water",
+       "says": "Water into the mash"
+      },
+      {
+       "id": "wastewater",
+       "says": "Waste water out"
+      }
+     ]
+    }
+   ]
   }
  ],
  "unknown": [
@@ -1796,6 +2098,14 @@
    "views": [
     "markets",
     "industry"
+   ]
+  },
+  {
+   "id": "w-draw",
+   "asks": "How much water does the plant draw, and from where?",
+   "settles": "A permit in the state’s register of water use. Read on 27 December 2026, it lists eight other works of POET’s in Iowa with a permit of their own, and none at Jewell.",
+   "views": [
+    "water"
    ]
   }
  ],

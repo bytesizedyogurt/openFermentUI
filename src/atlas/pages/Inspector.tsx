@@ -5,10 +5,14 @@ import { hasChain, type Book } from '../chain';
 import type { ViewId } from '../chain/types';
 import type { MapPoint } from '../contract';
 import { OPERATOR, SITES, familyWord, howExact, marks, operatorWords, type ReferenceSite } from '../sites';
+import { documentsOf } from '../chain/asof';
+import { AsOf, AsOfOpener } from './AsOf';
 import { CardLines } from './Chain';
+import { useDay } from './day';
 import { Sourced } from './Evidence';
 import type { LinkedStudy, OwnPlace } from './props';
 import { SiteRow } from './SiteList';
+import { TakeAway } from './TakeAway';
 import { NO_MODEL, at } from './words';
 
 export function Panel({ box, label, over, title, under, top, onClose, closes, children, foot, testid, folded, onUnfold }: { box?: Ref<HTMLElement>; label: string; over: ReactNode; title: string; under?: ReactNode; top?: ReactNode; onClose: () => void; closes: string; children: ReactNode; foot?: ReactNode; testid: string; folded?: boolean; onUnfold?: () => void }) {
@@ -40,6 +44,7 @@ export function Panel({ box, label, over, title, under, top, onClose, closes, ch
 }
 
 export function SitePanel({ site, book, onView, studies, open, onOpen, onClose, onStart, onProcess, onTour, box, folded, onUnfold }: { site: ReferenceSite; book: Book | null | false; onView: (view: ViewId) => void; studies: LinkedStudy[]; open: string | null; onOpen: (fact: string | null) => void; onClose: () => void; onStart: () => void; onProcess: () => void; onTour?: () => void; box?: Ref<HTMLElement>; folded: boolean; onUnfold: () => void }) {
+  const day = useDay((s) => s.day);
   const row = (fact: string, label: string, words: ReactNode) => (
     <Sourced site={site} fact={fact} label={label} open={open === fact} onToggle={() => onOpen(open === fact ? null : fact)} says>
       {words}
@@ -72,14 +77,19 @@ export function SitePanel({ site, book, onView, studies, open, onOpen, onClose, 
             Start a study here
           </button>
           {onTour && (
-            <button type="button" className="btn at-act col-span-2" onClick={onTour} data-testid="panel-tour">
+            <button type="button" className="btn at-act" onClick={onTour} data-testid="panel-tour">
               <Play size={15} aria-hidden /> Play the way down
             </button>
           )}
+          {hasChain(site.id) && <TakeAway site={site} className={onTour ? undefined : 'col-span-2'} />}
         </div>
       }
     >
-      <p className="px-2.5 pb-2 text-[13.5px] leading-[20px]">{site.summary}</p>
+      <div className="px-2.5">
+        <AsOf documents={() => documentsOf(site, book || null)} />
+      </div>
+      {/* The summary was written on all the documents of today. */}
+      {!day && <p className="px-2.5 pb-2 text-[13.5px] leading-[20px]">{site.summary}</p>}
       {book ? (
         <CardLines book={book} onView={onView} />
       ) : hasChain(site.id) && book === null ? (
@@ -116,6 +126,9 @@ export function SitePanel({ site, book, onView, studies, open, onOpen, onClose, 
         </>,
       )}
       {row(OPERATOR, 'Operator', operatorWords(site))}
+      <div className="px-2.5">
+        <AsOfOpener />
+      </div>
       <div className="px-2.5 pt-2.5 text-[13.5px] leading-[19px]">
         <p className="text-ink-soft">{NO_MODEL}</p>
         {studies.length > 0 && (

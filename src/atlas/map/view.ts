@@ -220,9 +220,9 @@ export class MapView {
     const grown = said('grown') || '#6f9a45';
     const steps = [1, 2, 3, 4].map((i) => Number(css.getPropertyValue(`--grown-${i}`)));
     this.cloths.dye({ grown, steps, shade: Number(said('shade')), light: Number(said('light')) });
-    this.dyes = { grown, steps, halo: said('halo') || '#fff' };
+    this.dyes = { grown, drawn: said('drawn') || '#a5552a', steps, halo: said('halo') || '#fff' };
   }
-  private dyes = { grown: '#6f9a45', steps: [0.16, 0.3, 0.46, 0.64], halo: '#fff' };
+  private dyes = { grown: '#6f9a45', drawn: '#a5552a', steps: [0.16, 0.3, 0.46, 0.64], halo: '#fff' };
   private lines = { around: '#666', violet: '#6848c4', in: '#3a6b3e', out: '#8a4a16', trade: '#2a6378' };
   /** The room the words at the foot of the map take. */
   private foot = { w: 330, h: 58 };

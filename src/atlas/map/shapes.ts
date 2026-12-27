@@ -21,6 +21,7 @@ const ROOMY = 62;
 
 export interface Inks {
   grown: string;
+  drawn: string;
   steps: number[];
   around: string;
   violet: string;
@@ -176,11 +177,11 @@ export class Shapes {
         if (!this.path(ctx, this.ringsOf(k, a.id, a.rings, l.step), g)) continue;
         // What is drawn first lies on top here, so the line comes before its ground.
         ctx.globalAlpha = 0.45 * s;
-        ctx.strokeStyle = inks.grown;
+        ctx.strokeStyle = inks[l.ink ?? 'grown'];
         ctx.lineWidth = 0.8;
         ctx.stroke();
         ctx.globalAlpha = s * (a.level === null ? 0.35 : a.level ? inks.steps[Math.min(a.level, inks.steps.length) - 1] : 0.05);
-        ctx.fillStyle = a.level === null ? this.lined(ctx, inks.around) : inks.grown;
+        ctx.fillStyle = a.level === null ? this.lined(ctx, inks.around) : inks[l.ink ?? 'grown'];
         ctx.fill('evenodd');
       }
     }
@@ -208,9 +209,10 @@ export class Shapes {
       if (l.as === 'outline' || l.as === 'lines') {
         ctx.beginPath();
         if (!this.path(ctx, this.ringsOf(k, 'all', l.as === 'outline' ? l.rings : l.packed, l.step), g, l.as === 'outline')) continue;
-        ctx.globalAlpha = 0.55 * s;
+        const strong = l.as === 'outline' && l.strong;
+        ctx.globalAlpha = (strong ? 0.9 : 0.55) * s;
         ctx.strokeStyle = inks.around;
-        ctx.lineWidth = l.as === 'outline' ? 1.1 : 1.6;
+        ctx.lineWidth = strong ? 1.9 : l.as === 'outline' ? 1.1 : 1.6;
         ctx.stroke();
       }
       if (l.as === 'rings') {
@@ -361,7 +363,7 @@ export class Shapes {
     };
     for (const l of want) {
       if (!l.else && !dotted) dots();
-      const two = l.off === 'on' && !l.strong && l.number;
+      const two = l.off === 'on' && !l.strong && l.name && l.number;
       const [w, h] = two ? [Math.max(this.wide(l.name, false), this.wide(l.number, true)) + 6, 29] : [l.w, 16];
       const box = (side: Side): Box => {
         const d = l.off === 'on' ? 0 : l.off;
@@ -394,6 +396,7 @@ export class Shapes {
       if (number.textContent !== l.number) number.textContent = l.number;
       el.toggleAttribute('data-strong', l.strong);
       el.toggleAttribute('data-two', !!two);
+      el.toggleAttribute('data-bare', !l.name);
       el.toggleAttribute('data-ring', l.strong && l.off === 'on');
       el.dataset.id = l.id ?? '';
       el.style.transform = `translate(${(b.x + b.w / 2).toFixed(2)}px, ${(b.y + b.h / 2).toFixed(2)}px)`;

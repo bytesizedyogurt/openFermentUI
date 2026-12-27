@@ -26,6 +26,8 @@ export interface StudyPlace {
   longitude: number;
   name: string;
   standing: Served['standing'];
+  /** What was asked beside figures of the map and kept in this study. */
+  questions: Served['questions'];
 }
 
 const read = (p: Served): StudyPlace => ({
@@ -36,6 +38,7 @@ const read = (p: Served): StudyPlace => ({
   longitude: p.longitude,
   name: p.name,
   standing: p.standing,
+  questions: p.questions,
 });
 
 /** `places` null until the service has answered once. */

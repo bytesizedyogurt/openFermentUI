@@ -6436,11 +6436,38 @@ class ContextRecord(BaseModel):
         return self
 
 
+class FigureQuestion(BaseModel):
+    """A question a person raised beside a figure on the map (ADR-024): the
+    page it was raised on, the figure by its key there, how the figure read
+    at that moment, and the question in their words. It is a person's note,
+    and no run reads one."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(min_length=1, max_length=200)
+    # The reference site, or the good or the country, whose page it was raised on.
+    subject: str = Field(min_length=1, max_length=200)
+    figure: str = Field(min_length=1, max_length=600)
+    # The address of the page, so the question opens where it stands.
+    address: str = Field(min_length=1, max_length=1200, pattern=r"^#/")
+    about: str = Field(min_length=1, max_length=2000)
+    words: str = Field(min_length=1, max_length=4000)
+    by: str
+    at: str
+
+    @field_validator("words", "by")
+    @classmethod
+    def _says_something(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("a question has words, and says who asks it")
+        return v
+
+
 class StudyPlace(BaseModel):
     """GET /api/places: where one project's study stands, from the site record
     a person kept in it (`ContextRecord`): the project, the record, its
     coordinates, whether a person verified the place or assumed it, and the
-    reference site it was started from."""
+    reference site it was started from, with the questions the study keeps."""
 
     projectId: str
     projectName: str
@@ -6451,6 +6478,7 @@ class StudyPlace(BaseModel):
     standing: Literal["verified", "assumed"]
     reference: SiteReference | None = None
     at: str
+    questions: list[FigureQuestion] = Field(default_factory=list)
 
 
 class RefusedRow(BaseModel):
@@ -6488,6 +6516,8 @@ class ProjectState(BaseModel):
     pins: list[Pin]
     # What stands round the plant, as a person keeps it.
     contexts: list[ContextRecord]
+    # What a person asked beside a figure on the map.
+    questions: list[FigureQuestion]
     # Who deposited each deposition, by id: its row's maker, which no page sends.
     depositedBy: dict[str, str]
     refused: list[RefusedRow]

@@ -167,6 +167,12 @@ looks neither up. `GET /api/places` acts in no project and answers a `StudyPlace
 that gives its coordinates: its project's id and name, the record's id, name, coordinates and standing, its
 `reference`, and when it was kept. A row that does not read is left out there and named by `GET /api/state`.
 
+What a person asks beside a figure of the map is kept as a `FigureQuestion` (kind `questions`, migration 0013): the `subject` (a
+plant, a good or a country), the `figure`'s key, the `address` it stands at, `about` (the figure as it read then), the person's
+`words`, `by` and `at`. Write one with `PUT /api/state/questions/{id}` and take it back with `DELETE`; an address is one of the
+map's own (`#/…`), and an extra field is refused. No run, record or module reads one. `GET /api/places` serves a study's questions
+with its place, so the map shows them beside their figures in any browser (ADR-024).
+
 A scope's overrides are one row a key (bug hunt H7-04). A page writes a scope with
 `PUT /api/state/overrides/{scope}`, `{by, value, base}`: `value` the scope's list as the page now
 holds it, `base` the list the page's view stood on (`[]` for a scope it held none of). The service

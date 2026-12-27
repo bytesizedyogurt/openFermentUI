@@ -1,6 +1,7 @@
 // The arithmetic of a chain, and nothing else: which rows a group holds, what a figure comes to, what it was worked out from,
 // and which sentences rest on it. Pure, so the page, the file a person takes away and the checks all read one answer.
 import type { ReferenceSite, SiteSource } from '../sites/types';
+import { latest } from './asof';
 import type { Areas, Chain, Column, FigureDef, Good, Group, Line, Mark, Paper, Part, Place, Ref, Row, Show, Statement, Table, Unknown, View } from './types';
 
 /** Kilometres between two points over a round Earth. */
@@ -34,8 +35,9 @@ export interface Figure {
   /** Rows of its group that its publisher left empty, by name. */
   holes: string[];
   supposes?: string;
-  /** The last day on which something it rests on was published. Null where a source names no date. */
+  /** The last date on which something it rests on was published, and whether something it rests on carries none. */
   since: string | null;
+  undated: boolean;
   /** The same in SI, where the good's own unit has a fixed one. */
   si?: string;
 }
@@ -47,6 +49,7 @@ export interface Spoken {
   /** The statements a sentence without a figure rests on. */
   rests: { says: string; read: Extract<Read, { from: 'words' }> }[];
   since: string | null;
+  undated: boolean;
 }
 /** What a chain is told of: a plant of the directory, a good or a country. */
 export type Subject = Pick<ReferenceSite, 'id' | 'name' | 'facts' | 'sources'> & { position: { latitude: number; longitude: number } };
@@ -72,7 +75,6 @@ export const numberOf = (v: number, digits?: number): string => {
 };
 /** A percentage and a multiple stand close to their numbers. */
 const wordsOf = (n: string, unit: string) => (unit === '' ? n : unit === 'times' ? `${n} times` : `${n} ${unit}`);
-const later = (a: string | null, b: string | null) => (a === null ? b : b === null ? a : a > b ? a : b);
 /** Who speaks decides how a sentence is marked: the plant's owner, or anyone else on the public record. */
 const markOf = (source: SiteSource | null): 'said' | 'record' => (source?.kind === 'operator' ? 'said' : 'record');
 const HEAVY: Mark[] = ['said', 'record', 'worked', 'if', 'unknown'];
@@ -158,7 +160,7 @@ export class Book {
     const { column: c, at } = this.column(t, column);
     const raw = row.values[at];
     const read: Read = { from: 'table', table: t, id: table, row, column: c, cell: raw };
-    const f = this.shown({ id: `${table}/${rowId}/${column}`, mark: 'record', says: says ?? `${row.name}: ${c.says}`, when: c.when ?? t.when, read, inputs: [], holes: [], since: t.paper.released }, raw, c.unit, show, t.good);
+    const f = this.shown({ id: `${table}/${rowId}/${column}`, mark: 'record', says: says ?? `${row.name}: ${c.says}`, when: c.when ?? t.when, read, inputs: [], holes: [], since: t.paper.released, undated: t.paper.released === null }, raw, c.unit, show, t.good);
     if (show || !this.cells.has(f.id)) this.cells.set(f.id, f);
     return f;
   }
@@ -175,23 +177,23 @@ export class Book {
       const q = [f.quantity, ...(f.more ?? [])][def.n ?? 0] ?? fail(`${def.fact} has no quantity ${def.n ?? 0}`);
       const source = this.site.sources.find((s) => s.id === f.source) ?? null;
       const read: Read = { from: 'words', says: f.says, of: q.measures, quote: f.quote, translated: f.translated, asWritten: q.asWritten, source, locator: f.locator, date: f.date, opened: f.review === 'read in the document' };
-      return this.shown({ ...base, mark: markOf(source), when: def.when ?? null, read, since: f.date }, q.value, q.unit, def.show);
+      return this.shown({ ...base, mark: markOf(source), when: def.when ?? null, read, since: f.date, undated: f.date === null }, q.value, q.unit, def.show);
     }
     if ('statement' in def) {
       const s = this.statement(def.statement);
       const q = s.figures?.[def.n ?? 0] ?? fail(`${def.statement} has no figure ${def.n ?? 0}`);
       const read = this.words(s);
-      return this.shown({ ...base, mark: markOf(read.source), when: def.when ?? null, read: { ...read, of: q.measures, asWritten: q.asWritten }, since: s.date }, q.value, q.unit, def.show);
+      return this.shown({ ...base, mark: markOf(read.source), when: def.when ?? null, read: { ...read, of: q.measures, asWritten: q.asWritten }, since: s.date, undated: s.date === null }, q.value, q.unit, def.show);
     }
     return this.work(base, def);
   }
   private work(base: Pick<Figure, 'id' | 'says' | 'inputs' | 'holes'>, def: Extract<FigureDef, { work: unknown }>): Figure {
     const w = def.work;
     const done = (inputs: Figure[], value: number | null, unit: string, sum: string, holes: string[] = []): Figure => {
-      const since = inputs.reduce<string | null>((a, f) => later(a, f.since), null);
+      const since = inputs.reduce<string | null>((a, f) => latest(a, f.since), null);
       const whens = [...new Set(inputs.flatMap((f) => f.when ?? []))];
       const mark: Mark = def.if || inputs.some((f) => f.mark === 'if') ? 'if' : 'worked';
-      return this.shown({ ...base, mark, when: def.when ?? (whens.length === 1 ? whens[0] : null), inputs, holes, sum, since, supposes: def.if ?? inputs.find((f) => f.supposes)?.supposes }, value, unit, def.show);
+      return this.shown({ ...base, mark, when: def.when ?? (whens.length === 1 ? whens[0] : null), inputs, holes, sum, since, undated: inputs.some((f) => f.undated), supposes: def.if ?? inputs.find((f) => f.supposes)?.supposes }, value, unit, def.show);
     };
     if ('count' in w) {
       const t = this.table(w.count.table);
@@ -199,6 +201,7 @@ export class Book {
       const inputs = rows.map((r) => this.cell(w.count.table, r.id, w.count.column ?? t.columns[0].key));
       const f = done(inputs, rows.length, '', `${rows.length} of the table’s ${t.rows.filter((r) => !r.apart).length} rows${this.rule(w.count)}`);
       f.since = t.paper.released;
+      f.undated = t.paper.released === null;
       return f;
     }
     if ('apart' in w) {
@@ -241,7 +244,7 @@ export class Book {
   }
   private refs(r: Ref): Figure[] {
     if (typeof r === 'string') return [this.figure(r)];
-    if ('is' in r) return [this.shown({ id: `=${r.is}`, mark: 'worked', says: r.says, when: null, read: { from: 'given', says: r.says }, inputs: [], holes: [], since: null }, r.is, '')];
+    if ('is' in r) return [this.shown({ id: `=${r.is}`, mark: 'worked', says: r.says, when: null, read: { from: 'given', says: r.says }, inputs: [], holes: [], since: null, undated: false }, r.is, '')];
     const t = this.table(r.table);
     return this.rows(r).map((row) => this.cell(r.table, row.id, r.column ?? t.columns[0].key));
   }
@@ -299,8 +302,8 @@ export class Book {
     const figures = parts.flatMap((p) => ('figure' in p ? [p.figure] : []));
     const rests = (l.rests ?? []).map((k) => this.rest(k));
     const mark = l.mark ?? heavier([...figures.map((f) => f.mark), ...rests.map((r) => r.mark)]);
-    const since = [...figures.map((f) => f.since), ...rests.map((r) => r.read.date)].reduce(later, null);
-    return { mark, parts, rests, since, text: parts.map((p) => ('text' in p ? p.text : p.bare ? p.figure.number : p.figure.words)).join('') };
+    const since = [...figures.map((f) => f.since), ...rests.map((r) => r.read.date)].reduce(latest, null);
+    return { mark, parts, rests, since, undated: figures.some((f) => f.undated) || rests.some((r) => r.read.date === null), text: parts.map((p) => ('text' in p ? p.text : p.bare ? p.figure.number : p.figure.words)).join('') };
   }
 
   // ── who rests on what ──────────────────────────────────────────────
@@ -319,11 +322,11 @@ export class Book {
     return f.id === id || f.inputs.some((x) => this.uses(x, id));
   }
   /** What depends on a figure: the sentences that say it or something worked out from it, and the figures between. */
-  usedBy(id: string): { sentences: { text: string; where: string; view: View['id'] | 'card' }[]; figures: Figure[] } {
+  usedBy(id: string): { sentences: { text: string; where: string; view: View['id'] | 'card'; since: string | null; undated: boolean }[]; figures: Figure[] } {
     const figures = Object.keys(this.chain.figures).map((k) => this.figure(k)).filter((f) => f.id !== id && f.inputs.some((x) => this.uses(x, id)));
     const sentences = this.sentences().flatMap(({ line, where, view }) => {
       const said = this.line(line);
-      return said.parts.some((p) => 'figure' in p && this.uses(p.figure, id)) ? [{ text: said.text, where, view }] : [];
+      return said.parts.some((p) => 'figure' in p && this.uses(p.figure, id)) ? [{ text: said.text, where, view, since: said.since, undated: said.undated }] : [];
     });
     return { sentences, figures };
   }
@@ -357,7 +360,7 @@ export function needsOf(chain: Chain): { tables: string[]; areas: string[] } {
       for (const p of of.parts) {
         if ('rows' in p) group(p.rows);
         if (p.as === 'ledger') p.columns.forEach((c) => tables.add(c.table));
-        if (p.as === 'codes') tables.add(p.table);
+        if (p.as === 'codes' || p.as === 'months') tables.add(p.table);
       }
       for (const l of of.layers) {
         if ('table' in l) tables.add(l.table);

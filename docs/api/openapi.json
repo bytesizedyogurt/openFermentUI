@@ -6043,6 +6043,69 @@
         "title": "FetchedSection",
         "type": "object"
       },
+      "FigureQuestion": {
+        "additionalProperties": false,
+        "description": "A question a person raised beside a figure on the map (ADR-024): the\npage it was raised on, the figure by its key there, how the figure read\nat that moment, and the question in their words. It is a person's note,\nand no run reads one.",
+        "properties": {
+          "about": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "About",
+            "type": "string"
+          },
+          "address": {
+            "maxLength": 1200,
+            "minLength": 1,
+            "pattern": "^#/",
+            "title": "Address",
+            "type": "string"
+          },
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "figure": {
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Figure",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "subject": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Subject",
+            "type": "string"
+          },
+          "words": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "subject",
+          "figure",
+          "address",
+          "about",
+          "words",
+          "by",
+          "at"
+        ],
+        "title": "FigureQuestion",
+        "type": "object"
+      },
       "FitFeed": {
         "description": "What one fermOS artifact gives one input of a flowsheet: the value in\nthe input's unit, with the 5th and 95th percentile of the forecast's band\nfor readings, or why it gives nothing, in words naming the parameter.",
         "properties": {
@@ -13528,6 +13591,13 @@
             "title": "Pins",
             "type": "array"
           },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/FigureQuestion"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
           "refused": {
             "items": {
               "$ref": "#/components/schemas/RefusedRow"
@@ -13576,6 +13646,7 @@
           "conversations",
           "pins",
           "contexts",
+          "questions",
           "depositedBy",
           "refused"
         ],
@@ -19351,7 +19422,7 @@
         "type": "object"
       },
       "StudyPlace": {
-        "description": "GET /api/places: where one project's study stands, from the site record\na person kept in it (`ContextRecord`): the project, the record, its\ncoordinates, whether a person verified the place or assumed it, and the\nreference site it was started from.",
+        "description": "GET /api/places: where one project's study stands, from the site record\na person kept in it (`ContextRecord`): the project, the record, its\ncoordinates, whether a person verified the place or assumed it, and the\nreference site it was started from, with the questions the study keeps.",
         "properties": {
           "at": {
             "title": "At",
@@ -19376,6 +19447,13 @@
           "projectName": {
             "title": "Projectname",
             "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/FigureQuestion"
+            },
+            "title": "Questions",
+            "type": "array"
           },
           "recordId": {
             "title": "Recordid",
@@ -19409,7 +19487,8 @@
           "longitude",
           "standing",
           "reference",
-          "at"
+          "at",
+          "questions"
         ],
         "title": "StudyPlace",
         "type": "object"

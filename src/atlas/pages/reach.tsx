@@ -30,6 +30,13 @@ export const reachOf = (site: ReferenceSite): MapReach[] =>
     }));
   });
 export const REACH: MapReach[] = SITES.flatMap(reachOf);
+/** The day the statement behind a shape came out. */
+export const reachDate = (id: string): string | null => {
+  const [siteId, reachId] = id.split('/');
+  const site = siteOf(siteId);
+  const r = site?.reach.find((x) => reachId.replace(/\d+$/, '') === x.id);
+  return site?.facts.find((f) => f.key === r?.fact)?.date ?? null;
+};
 /** The plant and every place its statements name on one side. */
 export const placesOf = (site: ReferenceSite, way: Reach['way']) => [site.position, ...reachOf(site).filter((r) => r.way === way).map((r) => r.at)];
 

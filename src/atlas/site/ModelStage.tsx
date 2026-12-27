@@ -7,7 +7,7 @@ import { plural, showValue, words } from '@/workspace/format';
 import { lengthWords } from '@/workspace/scale/ladder';
 import type { Deep } from '../pages/props';
 import type { ReferenceSite } from '../sites';
-import { Waiting } from './Board';
+import { Waiting } from './Waiting';
 import { across, cameByStep, into, out, to, wayOut, type Place, type Way } from './ladder';
 import { drawingOf, useAlone } from './draw/alone';
 import { Layout } from './Layout';

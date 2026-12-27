@@ -79,8 +79,9 @@ export type MapLayer = {
   under?: number;
 } & (
   /** Ground coloured in steps, the lowest at 0. Null is hatched. Rings are packed as the map's ground is (map/ground.ts). */
-  | { as: 'areas'; step: number; things: (MapThing & { level: number | null; rings: string[] })[] }
-  | { as: 'outline'; step: number; rings: string[]; name?: string; at?: LatLon }
+  | { as: 'areas'; ink?: 'drawn'; step: number; things: (MapThing & { level: number | null; rings: string[] })[] }
+  /** `strong` for the one a page is about, among others. */
+  | { as: 'outline'; strong?: boolean; step: number; rings: string[]; name?: string; at?: LatLon }
   | { as: 'lines'; step: number; packed: string[] }
   /** Circles of a true size round a place. */
   | { as: 'rings'; about: LatLon; rings: { id: string | null; km: number; short: string; says: string }[] }

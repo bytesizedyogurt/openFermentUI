@@ -82,6 +82,21 @@ def test_the_first_request_begins_one_build_and_answers_at_once(client, monkeypa
     assert ready["package"].startswith("biorefineries ") and ready["simulator"].startswith("biosteam ") and ready["builtAt"]
 
 
+def test_a_build_that_ends_while_a_request_is_looking_serves_that_request(client, monkeypatch):
+    worker = Worker()
+    monkeypatch.setattr(simulator, "call", worker)
+    until(client, "ready")
+    held, looks = preview._held, []
+
+    def late(key):
+        looks.append(key)
+        return None if len(looks) == 1 else held(key)
+
+    monkeypatch.setattr(preview, "_held", late)
+    assert client.get(ROUTE).json()["status"] == "ready"
+    assert len(looks) == 2 and len(worker.asked) == 1
+
+
 def test_the_kept_file_serves_another_process_and_a_new_version_builds_anew(client, monkeypatch):
     worker = Worker()
     monkeypatch.setattr(simulator, "call", worker)
