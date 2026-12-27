@@ -17,7 +17,7 @@ const DRAG = { mouse: 4, touch: 8 };
 const TWICE = 240;
 
 export function AtlasMap(props: AtlasMapProps) {
-  const { points, regions, selected, other, room, onSelect, onRest, onMoved, next, onEnter, handle } = props;
+  const { points, regions, selected, other, room, onSelect, onRest, onMoved, next, onEnter, door, handle } = props;
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const words = useRef<HTMLDivElement>(null);
@@ -57,8 +57,8 @@ export function AtlasMap(props: AtlasMapProps) {
   }, []);
 
   useLayoutEffect(() => {
-    view.current?.update({ points, regions, selected, other, room, next, onRest, onMoved, onEnter });
-  }, [points, regions, selected, other, room, next, onRest, onMoved, onEnter]);
+    view.current?.update({ points, regions, selected, other, room, next, door, onRest, onMoved, onEnter });
+  }, [points, regions, selected, other, room, next, door, onRest, onMoved, onEnter]);
 
   // How much room each point's words take, as they are set.
   useLayoutEffect(() => {
@@ -72,7 +72,7 @@ export function AtlasMap(props: AtlasMapProps) {
     return () => {
       on = false;
     };
-  }, [points, said.near, selected, other]);
+  }, [points, said.near, said.card, selected, other]);
 
   useImperativeHandle(
     handle,
@@ -118,6 +118,8 @@ export function AtlasMap(props: AtlasMapProps) {
     }
   };
   const onMove = (e: Press) => {
+    // On the way in itself the pointer is over no ground, and the way keeps the name it has.
+    if (e.pointerType !== 'touch' && !press.current && !(e.target as Element).closest('.of-atlas-closer')) view.current?.over(placeOf(e));
     const p = press.current;
     if (!p || !down.current.has(e.pointerId)) return;
     const to = placeOf(e);
@@ -225,15 +227,17 @@ export function AtlasMap(props: AtlasMapProps) {
           data-family={p.family}
           data-held={p.id === selected ? 'selected' : p.id === other ? 'other' : undefined}
           data-dim={p.dim ? '' : undefined}
+          data-card={said.card === p.id ? '' : undefined}
           aria-pressed={p.id === selected}
           aria-label={`${p.name}, ${p.tag}, ${FAMILY[p.family]}, ${accuracy(p)}`}
-          onClick={() => onSelect(p.id)}
+          // The card is the way into the site, and the mark the way to what its documents say.
+          onClick={(e) => (door && (e.target as Element).closest('[data-testid=site-card]') ? view.current?.enter(p.id) : onSelect(p.id))}
           onFocus={(e) => e.currentTarget.matches(':focus-visible') && view.current?.focusPoint(p.id)}
         >
           <Mark family={p.family} />
           <span className="of-point-words" aria-hidden="true">
             <span className="of-point-name">{p.name}</span>
-            <span className="of-point-tag">{p.tag}</span>
+            {door && said.card === p.id ? door.words(p.id) : <span className="of-point-tag">{p.tag}</span>}
             {said.near[p.id] && <span className="of-point-near">{said.near[p.id]}</span>}
           </span>
         </button>

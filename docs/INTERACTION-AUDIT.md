@@ -78,6 +78,39 @@ The last path ended on the calculation it began from, on the same run.
 | `Source` | A cell with a published value | Opens its quote | The quote in the cell | `Source` again, Escape | A `compare` |
 | `Back to` and the first plant | Comparison | Returns to the first plant | Its panel on the map | Back | A `compare` |
 
+## Closer than the map
+
+Added on 27 December 2026 with `docs/SITE-ZOOM-PLAN.md`, read on the production build at 1280 by 800 and at 390 by 844 with touch. A case named below is one of `pnpm check:atlas`. The readings are of a script and of the person who wrote it; no one else has been watched using it.
+
+| Task | Path | Presses |
+| --- | --- | --- |
+| World to a plant's process | its marker, `See the process` | 2 |
+| World to a plant's process, by wheel | wheel in on the marker | 23 notches; the card shows at 10 |
+| Process to one step | the step | 1 |
+| Step to the units that do the same job | `Open the model here` | 1 |
+| A unit's trays from the drawing | the unit, `Look inside` | 2 |
+| Any closer view to the world | `World` in the path | 1 |
+
+| Control | When it shows | What it does | Feedback | Way out | Test |
+| --- | --- | --- | --- | --- | --- |
+| Wheel or pinch in, on a plant | Closer than 120 km across | Opens the process; one push goes one level | The chip fills as the hand pushes; the view grows from the marker | Wheel or pinch out, Escape, Back, `Wider:` | `site-opens`, `site-one-push`, `site-rest`, `site-phone` |
+| The card beside a marker | Closer than 2,500 km across, until 3,500 | Says the feedstock, the capacity as written and the steps; a press opens the process | The process | Zoom out | `site-card` |
+| `See the process` | A plant's panel | Opens the process | The same | Escape returns to the panel and to this button | `site-keys`, `site-address` |
+| `Wider:` and `Closer:` | Every closer view | Name the next view each way and go there | They fill under a push | Each other | `site-glass`, `site-offline` |
+| The path (`World › Iowa › …`) | Every closer view | Goes to any level above | The level | `Closer:` | `site-address` by Back; by press, none |
+| `Published`, `Example model`, `Layout` | Process and model | Trade what is looked at | The pressed one is dark | The other two | `site-model`, `site-model-wait` |
+| `Ground` | The process | Shows the ground round the plant with nothing over it | The map, close | `Show all`, Back | `map-ends` by address; by press, none |
+| A step of the process | The process | Opens the step | What it rests on, what is open, which units do its job | Escape, `Wider:` | `site-step` |
+| `?` and a count on a step | A step with open questions | Counts them; the step lists them | "Still open" | Escape | `site-pins` |
+| Left, Right, or the two buttons under a step | A step | The neighbouring step | The strip of steps marks it | The other way | `site-keys` |
+| A unit of the drawing | The model | Selects it | Its card, with values as recorded | × or Escape | `site-model` |
+| `Process`, `Temperature`, `Flow`, `Heat`, `Cost` | The model | What the drawing reads | The pressed one is dark | `Process` | `site-model` |
+| `Look inside` | A unit's card | The unit at its size, its trays, its wall | A stop for each scale | `Wider:`, Escape | `site-model`, `site-keys` |
+| `Open as my own study` | The model | Asks for the study's name, and for yours where none is known; makes the project and runs the plant there | The project, open on the same unit | `Cancel`, Escape | `site-own` |
+| `Compare the processes` | Comparison | Two processes, lane over lane, a job in each column | The two lanes | `Back to`, Escape | `site-lanes` |
+
+What was found by looking and is settled: a passage from a step to the model used to show the bare map for a tenth of a second, a pinch on a step used to magnify the whole page, and Escape from a process opened by the keyboard used to leave the keyboard nowhere. Each has a case.
+
 ## Starting a study
 
 | Control | When it shows | What it does | Feedback | Way out | Test |

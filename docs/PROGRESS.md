@@ -8,7 +8,17 @@ session continues from this file and `git log` alone.
 
 ## Resume
 
-**Newest work: four places, one engineering workspace, on `claude/four-places`** (26 December 2026, the owner's 24-hour brief). The
+**Newest work: closer than the map, on `claude/site-zoom`** (27 December 2026, the owner's word to carry out
+`docs/SITE-ZOOM-PLAN.md`; cut from `claude/four-places`). Zooming in on one of the four plants opens its published process,
+then a step with what it rests on, then a general library model drawn, laid out at its recorded sizes, and down to a unit's
+trays. Two processes stand lane over lane. The plan's §14 has the measurements, the departures and what stays unproven.
+
+- Done: `src/atlas/site/` (the client), `core/openferment_core/engine/{preview,sheet_jobs}.py` with its two unscoped routes
+  (the service), ADR-022, a note on ADR-021.
+- Check it: `pnpm build && pnpm check:atlas`, whose eighteen `site-*` cases are this work's.
+- Its fallback is `claude/four-places` at `7f67d44`, green in CI.
+
+Before it, four places, one engineering workspace, on `claude/four-places` (26 December 2026, the owner's 24-hour brief). The
 bare address is a map with four documented plants; a person reads a case, compares two, keeps a private study, opens its sheet
 and comes back to the same point. `docs/FOUR-PLACES.md` is this work's own note: the clock, the last tested commit, the next
 command, what is measured and what is open. Read it before anything else here.
@@ -529,6 +539,7 @@ USD and an ask's 8 USD (`core/.env`, the prompt's §4).
 | [019](decisions/ADR-019-flowsheet-workspace.md) | The project opens on its flowsheet | accepted, the design brief of December 2026 (the owner may reverse it) |
 | [020](decisions/ADR-020-one-continuous-view.md) | One continuous view: utility loops, the influence ladder, and scales | accepted, the owner's holiday brief of December 2026 (the owner may reverse it) |
 | [021](decisions/ADR-021-map-first-screen.md) | The map is the first screen, with a directory of four reference sites | accepted, the owner's brief of 26 December 2026 (the owner may reverse it) |
+| [022](decisions/ADR-022-model-previews.md) | A library plant can be drawn before any project, as a cached preview | accepted, 27 December 2026, on the owner's word to carry out `docs/SITE-ZOOM-PLAN.md` (the owner may reverse it) |
 
 ## Departures from the execution prompt
 

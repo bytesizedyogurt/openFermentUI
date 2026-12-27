@@ -303,3 +303,38 @@ None of these touches a stop condition in `CLAUDE.md`.
 
 Real plot plans, imagery, a fifth site, a verified model of any of the four, site facts feeding a run, and any change
 to Postdoc.
+
+## 14. How it came out
+
+Built on `claude/site-zoom`, 27 December 2026. All six phases are in.
+
+**Phase 0, the go or no-go: go.** All three plants build through the sheet code and draw. On a fresh service `corn` was
+ready 34 s after it was first asked for, with the simulator's own start in that time, and `sugarcane` and `cornstover` took
+about a second each. In a second trial all three stood 22 s after the first request. A kept preview answers in 26 to 40 ms and
+is 400 to 580 kB.
+
+| Budget | Set | Measured |
+|---|---|---|
+| Frame time, 95th percentile, map to board | 20 ms | 17 ms (longest frame 33 ms) |
+| A kept preview | 150 ms | 26 to 40 ms |
+| Script and style added, compressed | 40 kB | 28 kB: 15 in the page's script, 3 in its style, 10 in the model's own part |
+| Ink on the glass in a passage | 60 % of the emptier view | 94 % at the least, over six passages |
+
+The longest frame, 33 ms, is one over the 32 ms asked for the board's first frame.
+
+**Where it departs from this plan**
+
+- The model matches stand in the directory, one `model` for each site. The plan put them in `src/atlas/site/models.ts`, and
+  `test_no_seed.py` holds that no file beside the directory names a site.
+- The map's camera holds still under a closer view, so one push out returns exactly the view a person left. The plan let it
+  follow. `site-anchor` reads ten cycles at 0 px.
+- `#/site/<id>/ground` was added: the ground close to a plant, with no board over it.
+- The model's address also carries `?job=` and `?area=`, so a model opened from a step comes up lit and Back returns to
+  the step.
+- A step, the board's own model lane and the model each say "The model has no such step" where that is so. For the two
+  cellulosic plants the badge is the plan's; each says which feedstock the model was built on.
+- Most units of the three models state no diameter, so most tokens of a layout are hatched. The layout says so in its key.
+  It is the weakest of the views for that reason: of 71 units at Jewell, two are drawn to a recorded size and one to a size its record leaves in doubt.
+
+**What no script can say.** Every gesture above was made by a script in Chromium, trackpad flicks and two-finger pinches
+among them. No trackpad, phone or tablet has been in a hand, and nobody but its maker has been watched using it.

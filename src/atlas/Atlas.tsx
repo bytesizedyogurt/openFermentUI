@@ -8,7 +8,7 @@ import { lastProject } from '@/lib/durable';
 import { useSettled } from '@/lib/settled';
 import { useStore } from '@/store';
 import { AtlasMap } from './AtlasMap';
-import type { AtlasMapHandle, MapCam, Room } from './contract';
+import type { AtlasMapHandle, Door, MapCam, Room } from './contract';
 import './pages/atlas.css';
 import { CasePage, NoSite } from './pages/CasePage';
 import { ComparePage } from './pages/ComparePage';
@@ -16,6 +16,13 @@ import { Find } from './pages/Find';
 import { ChooseSecond, OwnPanel, SitePanel } from './pages/Inspector';
 import type { AtlasProps } from './pages/props';
 import { SiteList } from './pages/SiteList';
+import { Lanes } from './site/Lanes';
+import { BOARD, CARD, into, openedFrom, opensFrom, to } from './site/ladder';
+import { modelOf } from './site/models';
+import { OpenOwn, type OwnModel } from './site/OpenOwn';
+import { ask } from './site/previews';
+import { SiteCard } from './site/SiteCard';
+import { SiteStage } from './site/SiteStage';
 import { at, go, leftAt } from './pages/words';
 import { OpenExample } from './OpenExample';
 import { EDITION, FAMILIES, SITES, apart, find, pointOf, siteOf, type ReferenceSite } from './sites';
@@ -90,7 +97,8 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
   const [finding, setFinding] = useState(false);
   const [starting, setStarting] = useState<string | null>(null);
   const [example, setExample] = useState<string | null>(null);
-  const settled = useSettled(`${route.view} ${route.a ?? ''} ${route.b ?? ''}`);
+  const [owning, setOwning] = useState<(OwnModel & { from: string }) | null>(null);
+  const settled = useSettled(`${route.view} ${route.a ?? ''} ${route.b ?? ''} ${route.lanes ? 'lanes' : ''} ${JSON.stringify(route.deep ?? '')}`);
   const [offlineSeen, setOfflineSeen] = useState(false);
   /** What a place found does on the map as it stands: choosing it, or taking it as the second of two. */
   const picker = useRef<((id: string) => void) | null>(null);
@@ -98,7 +106,7 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
   // can be what brings the map.
   const keyed = useRef(false);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => (keyed.current = e.key === 'Enter' || e.key === ' ');
+    const k = (e: KeyboardEvent) => (keyed.current = ['Enter', ' ', 'Escape', '-'].includes(e.key));
     const p = () => (keyed.current = false);
     window.addEventListener('keydown', k, true);
     window.addEventListener('pointerdown', p, true);
@@ -169,12 +177,15 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
       {lost ? (
         <NoSite id={lost} />
       ) : mapped ? (
-        <Stage {...{ route, project, studies, mine, onPlace, query, setQuery, family, setFamily, finding, onStart, picker, keyed }} busy={starting !== null || example !== null} offline={!!projectsProblem && !offlineSeen} onOfflineSeen={() => setOfflineSeen(true)} />
+        <Stage {...{ route, project, studies, mine, onPlace, query, setQuery, family, setFamily, finding, onStart, picker, keyed }} busy={starting !== null || example !== null || owning !== null} onOwn={setOwning} offline={!!projectsProblem && !offlineSeen} onOfflineSeen={() => setOfflineSeen(true)} />
       ) : page ? (
         <CasePage site={page} studies={studies.filter((s) => s.site === page.id)} onStart={() => onStart(page.id)} onExample={() => setExample(page.name)} busy={starting !== null || example !== null} />
+      ) : route.lanes ? (
+        <Lanes a={siteOf(route.a)!} b={siteOf(route.b)!} job={route.lanes.job} />
       ) : (
         <ComparePage a={siteOf(route.a)!} b={siteOf(route.b)!} onChange={(kept) => go(at.compare(kept.id))} />
       )}
+      {owning && <OpenOwn model={owning} from={owning.from} onClose={() => setOwning(null)} />}
       {example && <OpenExample from={example} onClose={() => setExample(null)} />}
       {started && (
         <Asked>
@@ -204,6 +215,7 @@ interface StageProps extends Required<Pick<AtlasProps, 'route' | 'studies'>>, Pi
   setFamily: (f: ReferenceSite['family'] | null) => void;
   finding: boolean;
   onStart: (id: string) => void;
+  onOwn: (model: OwnModel & { from: string }) => void;
   picker: React.MutableRefObject<((id: string) => void) | null>;
   keyed: React.MutableRefObject<boolean>;
   busy: boolean;
@@ -211,7 +223,7 @@ interface StageProps extends Required<Pick<AtlasProps, 'route' | 'studies'>>, Pi
   onOfflineSeen: () => void;
 }
 
-function Stage({ route, project, studies, mine, onPlace, query, setQuery, family, setFamily, finding, onStart, picker, keyed, busy, offline, onOfflineSeen }: StageProps) {
+function Stage({ route, project, studies, mine, onPlace, query, setQuery, family, setFamily, finding, onStart, onOwn, picker, keyed, busy, offline, onOfflineSeen }: StageProps) {
   const map = useRef<AtlasMapHandle>(null);
   const stage = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -230,7 +242,10 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const home = project ? (project.enter?.id ?? project.points[project.points.length - 1]?.id ?? null) : null;
   useEffect(() => setPicked(home), [project?.id, home]);
   const comparing = route.view === 'compare' ? siteOf(route.a) : null;
-  const chosen = comparing ? comparing.id : project ? (siteOf(picked) || project.points.some((p) => p.id === picked) ? picked : null) : route.view === 'site' ? (route.a ?? null) : null;
+  // A closer view of a site stands over the map, which keeps its camera and its choice beneath.
+  const deep = !project && route.view === 'site' && route.deep && route.deep.at !== 'ground' ? route.deep : null;
+  const under = deep && siteOf(route.a);
+  const chosen = comparing ? comparing.id : project ? (siteOf(picked) || project.points.some((p) => p.id === picked) ? picked : null) : route.view === 'site' && !(under && openedFrom() === 'map') ? (route.a ?? null) : null;
   const site = siteOf(chosen);
   const own = project?.points.find((p) => p.id === chosen) ?? null;
   useEffect(() => {
@@ -316,6 +331,48 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     stay.current = false;
   }, [chosen, choosing]);
 
+  // An address that opens a closer view lays the site's own ground under it, for the way back.
+  useLayoutEffect(() => {
+    if (under && !left) map.current?.frame(under.id, { glide: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // What the closer view covers is out of reach until it goes.
+  useEffect(() => {
+    if (!under) return;
+    const rest = [...stage.current!.children].filter((e) => !e.matches('.st-root, [data-leaves]'));
+    const focused = document.activeElement instanceof HTMLElement && document.activeElement.closest('[data-testid=map-point]')?.getAttribute('data-id');
+    rest.forEach((e) => e.setAttribute('inert', ''));
+    return () => {
+      rest.forEach((e) => e.removeAttribute('inert'));
+      // The keyboard goes back to where it came from: the button of the plant's panel, or its mark.
+      if (focused || keyed.current)
+        requestAnimationFrame(() => (stage.current?.querySelector<HTMLElement>('[data-testid=open-process]') ?? stage.current?.querySelector<HTMLElement>(`[data-testid=map-point][data-id="${under.id}"]`))?.focus({ preventScroll: true }));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [under?.id]);
+  // The models are asked for one after another once the map has been still a moment, the one beside the nearest site first.
+  useEffect(() => {
+    if (project || offline) return;
+    const t = setTimeout(async () => {
+      const near = nearestTo(SITES, map.current?.camera() ?? { x: 0.5, y: 0.45, k: 1 });
+      const plants = [near, ...SITES].flatMap((s) => modelOf(s.id)?.plant ?? []);
+      for (const p of new Set(plants)) await ask(p);
+    }, 2000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!project, offline]);
+  const mark = useCallback(() => stage.current?.querySelector(`[data-testid=map-point][data-id="${route.a}"]`)?.getBoundingClientRect() ?? null, [route.a]);
+  const host = useCallback(() => stage.current, []);
+  const enters = useCallback(
+    (id: string, how: 'map' | 'site') => {
+      opensFrom(how);
+      into(to.board(id));
+    },
+    [],
+  );
+  const grounded = route.deep?.at === 'ground';
+  const door = useMemo<Door | null>(() => (project || comparing || grounded ? null : { card: CARD, board: BOARD, label: (id) => `the process at ${siteOf(id)!.name}`, words: (id) => <SiteCard site={siteOf(id)!} />, onOpen: (id) => enters(id, id === chosen ? 'site' : 'map') }), [project, comparing, grounded, chosen, enters]);
+
   // A place reached by the keyboard puts the keyboard on what it says.
   useEffect(() => {
     if (chosen && keyed.current) beside.current?.querySelector<HTMLElement>('[data-heading]')?.focus({ preventScroll: true });
@@ -358,7 +415,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   };
 
   useEffect(() => {
-    if (busy) return;
+    if (busy || under) return;
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (open) setOpen(null);
@@ -391,7 +448,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   );
 
   return (
-    <div ref={stage} className="at-stage relative flex-1 min-h-0 overflow-hidden" data-sheet={narrow && (chosen || listed) ? '' : undefined} data-choosing={comparing && !narrow ? '' : undefined}>
+    <div ref={stage} className="at-stage relative flex-1 min-h-0 overflow-hidden" data-sheet={narrow && (chosen || listed) ? '' : undefined} data-choosing={comparing && !narrow ? '' : undefined} data-deep={under ? '' : undefined}>
       <AtlasMap
         points={points}
         regions={project?.regions}
@@ -402,6 +459,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         handle={map}
         next={project?.enter ? { id: project.enter.id, label: project.enter.label } : null}
         onEnter={() => project?.enter?.go()}
+        door={door}
         onMoved={seen}
         onSelect={(id) => {
           if (id) return pick(id);
@@ -499,10 +557,26 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
       {comparing ? (
         <ChooseSecond box={beside} first={comparing} second={looking} onPick={pick} onLook={setLooking} onClose={letGo} />
       ) : site ? (
-        <SitePanel key={site.id} box={beside} site={site} studies={studies.filter((s) => s.site === site.id)} open={open} onOpen={setOpen} onClose={letGo} onStart={() => onStart(site.id)} />
+        <SitePanel key={site.id} box={beside} site={site} studies={studies.filter((s) => s.site === site.id)} open={open} onOpen={setOpen} onClose={letGo} onStart={() => onStart(site.id)} onProcess={() => enters(site.id, 'site')} />
       ) : own && project ? (
         <OwnPanel box={beside} point={own} project={project} onClose={letGo} />
       ) : null}
+      {under && deep && (
+        <SiteStage
+          site={under}
+          deep={deep}
+          host={host}
+          mark={mark}
+          busy={busy}
+          onWorld={() => {
+            before = null;
+            framed.current = null;
+            go(at.map);
+            map.current?.showAll();
+          }}
+          onOwn={(m) => onOwn({ ...m, from: under.name })}
+        />
+      )}
     </div>
   );
 }

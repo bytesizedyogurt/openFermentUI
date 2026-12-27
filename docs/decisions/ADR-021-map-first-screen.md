@@ -75,3 +75,16 @@ Option 4.
 The owner declines it or asks for a fifth site; a site's own operator asks for a change; a verified model
 of one of the four exists; a study's place is asked to feed a run; or accounts (ADR-005) decide who sees
 which study's place.
+
+## Note, 27 December 2026: closer than the map
+
+Zooming in on a plant now opens its published process, one step of it, and a general library model beside it
+(`docs/SITE-ZOOM-PLAN.md`; the model's side is ADR-022). The rules above stand:
+
+- `#/site/<id>/board`, `/step/<step>`, `/model` and `/model/unit/<unit>` join the map's addresses, with
+  `#/compare/<a>/<b>/boards`. None asks for a name or a project.
+- Each step of a pathway carries `does`, one of nine jobs, and `asks`, the open questions it bears on. `model` names the library
+  plant that stands beside the site and how near it comes. All three are openFerment's own marks on what the directory
+  already says, read by the client alone. No fact was added. The edition is `2026-12-27`.
+- A request for a model carries the library's own name for its plant, and nothing the documents say of a site. A study opened
+  from a model carries the same name and the title a person gives it.

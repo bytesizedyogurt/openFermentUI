@@ -2,10 +2,19 @@
 import type { ReactNode } from 'react';
 import type { MapPoint, MapRegion } from '../contract';
 
+/** What stands closer than the map at a site (src/atlas/site/). `ground` is the map itself, which then opens nothing. */
+export type Deep =
+  | { at: 'ground' }
+  | { at: 'board' }
+  | { at: 'step'; step: string }
+  | { at: 'model'; lens: 'process' | 'layout'; job?: string; area?: string; unit?: string };
 export interface AtlasRoute {
   view: 'map' | 'site' | 'case' | 'compare';
   a?: string;
   b?: string;
+  deep?: Deep;
+  /** The processes of two sites, lane over lane, and the job looked at closely. */
+  lanes?: { job?: string };
 }
 /** The map opened from inside a project: its own places, and the way back to where the person was in it. */
 export interface OwnPlace {

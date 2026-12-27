@@ -383,8 +383,15 @@ function FirstRun({ project }: { project: string }) {
   const drawn = !!report?.run.sff;
   useEffect(() => {
     if (!drawn) return;
+    const ref = usePlantRun.getState().opens;
     clear();
-    void useSheet.getState().enter(project);
+    void useSheet
+      .getState()
+      .enter(project)
+      .then(() => {
+        const { sheet, goTo } = useSheet.getState();
+        if (ref && sheet && exists(sheet, ref)) goTo(ref);
+      });
   }, [drawn, clear, project]);
   const press = async () => {
     if (!plant) return;

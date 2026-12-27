@@ -18,6 +18,8 @@ export interface AskedRun {
   by: string;
   /** When it was asked for, in milliseconds since 1970. */
   at: number;
+  /** The thing on its sheet to open on, where the person was looking at one as they asked. */
+  opens?: string;
 }
 
 /** Why no run came of it. `refused`: the engine's words on these values. `failed`: the service could not run it, and kept nothing. */
@@ -33,6 +35,8 @@ interface PlantRunState {
   /** The service does not answer, so the ask waits for it. */
   silent: boolean;
   report: RunReport | null;
+  /** The thing the finished run opens on. */
+  opens: string | null;
   problem: RunProblem | null;
   ask: (run: Omit<AskedRun, 'at'>) => void;
   /** Go on waiting for the run this browser asked for in the project before the page was loaded, if there is one. */
@@ -63,6 +67,8 @@ function forget(project: string): void {
     /* as above */
   }
 }
+/** Keep an ask for the page that opens next in its project. */
+export const keepRun = (asked: Omit<AskedRun, 'at'>): void => keep({ ...asked, at: Date.now() });
 /** The ask this browser kept for the project, while it stands. */
 export function keptRun(project: string, now = Date.now()): AskedRun | null {
   try {
@@ -84,7 +90,7 @@ export const usePlantRun = create<PlantRunState>((set, get) => {
     };
     while (mine()) {
       try {
-        end({ report: await runPlant(run.plant, run.configuration, run.by, run.project) });
+        end({ opens: run.opens ?? null, report: await runPlant(run.plant, run.configuration, run.by, run.project) });
         // The rail and the header open the places that wait for a first flowsheet, whichever screen is open.
         if (useSheet.getState().project === run.project) void useSheet.getState().refreshLists();
         return;
@@ -109,6 +115,7 @@ export const usePlantRun = create<PlantRunState>((set, get) => {
     asked: null,
     silent: false,
     report: null,
+    opens: null,
     problem: null,
     ask: (asked) => {
       if (get().asked) return;

@@ -32,7 +32,8 @@ const HOST = '127.0.0.1';
 const SERVER = process.env.OPENFERMENT_TEST_DATABASE_URL?.trim() || 'postgresql://openferment:openferment@127.0.0.1:5432/openferment_test';
 /** Chromium's own noise. A request a case refuses is one the case speaks of itself. */
 const IGNORE = [/Download the React DevTools/i, /favicon/i, /Failed to load resource/i];
-const CASE_MS = 60_000;
+/** A case may wait for a library plant's first build, up to a minute on a slow machine. */
+const CASE_MS = 150_000;
 
 type Cases = Record<string, (page: Page) => Promise<string>>;
 

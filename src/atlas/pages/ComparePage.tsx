@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { OPERATOR, dateWord, dated, evidenceSpan, factOf, howExact, marks, operatorWords, quantityRows, type ReferenceSite, type SiteFact } from '../sites';
 import { Quantity, Sourced } from './Evidence';
 import { NO_MODEL, at, go } from './words';
+import { to } from '../site/ladder';
 
 const NOTHING = 'Nothing given in the documents read';
 
@@ -113,6 +114,9 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
         <nav className="flex flex-wrap items-center gap-2 pt-4" aria-label="From this comparison">
           <a className="btn at-act" href={at.site(a.id)} data-testid="compare-back">
             <ArrowLeft size={15} aria-hidden /> Back to {a.name}
+          </a>
+          <a className="btn at-act" href={to.lanes(a.id, b.id)} data-testid="compare-lanes">
+            Compare the processes
           </a>
           <span className="flex-1" />
           <button type="button" className="btn at-act" onClick={() => go(at.compare(b.id, a.id))} data-testid="compare-swap">

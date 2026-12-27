@@ -1,6 +1,6 @@
 // What the map and the pages round it agree on. The map draws points and moves; it knows no site by name. The pages choose
 // what the points are and what a press on one opens.
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 export interface LatLon {
   latitude: number;
@@ -77,5 +77,17 @@ export interface AtlasMapProps {
   /** What lies closer than the map's last scale at a point: pushing on there, or its button, opens it. */
   next?: { id: string; label: string } | null;
   onEnter?: (id: string) => void;
+  /** What stands closer than the map at a site: where a hand that comes near one goes in, and what is said of it on the way. */
+  door?: Door | null;
   handle?: Ref<AtlasMapHandle>;
+}
+export interface Door {
+  /** The ground across the free map, in km, at which each opens, and the wider one at which it closes. */
+  card: { opens: number; closes: number };
+  board: { opens: number; closes: number };
+  /** What the way in is called. */
+  label: (id: string) => string;
+  /** The words of a site from the height of its region. */
+  words: (id: string) => ReactNode;
+  onOpen: (id: string) => void;
 }

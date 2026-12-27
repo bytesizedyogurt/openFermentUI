@@ -3,7 +3,7 @@
 // points; this places them, and paints the ground, once a frame.
 import type { AtlasMapProps, MapCam, MapPoint, Room } from '../contract';
 import { HELD, world, type Held } from '../base';
-import { begins, inHand, opened, Pressure, type Turn } from '@/lib/gesture';
+import { begins, inHand, mayOpen, opened, Pressure, type Turn } from '@/lib/gesture';
 import { traced } from '@/lib/gestureTrace';
 import { coarsen, draw, INKS, read, TAKES, wanted, type Ground, type Inks, type Sheet, type Word } from './ground';
 import { apart, meets, placeTags, placeWords, sideBox, wordBox, type Box, type GroundWord, type Side } from './place';
@@ -20,8 +20,10 @@ export interface Said {
   closer: { id: string; label: string } | null;
   /** The third line of a point's words. */
   near: Record<string, string>;
+  /** The site whose card is open. */
+  card: string | null;
 }
-export const SILENT: Said = { cover: '', credit: 'Made with Natural Earth', end: null, closer: null, near: {} };
+export const SILENT: Said = { cover: '', credit: 'Made with Natural Earth', end: null, closer: null, near: {}, card: null };
 
 interface Parts {
   root: HTMLElement;
@@ -32,7 +34,7 @@ interface Parts {
   push: () => HTMLElement | null;
   mark: (id: string) => HTMLElement | null;
 }
-type Props = Pick<AtlasMapProps, 'points' | 'regions' | 'selected' | 'other' | 'room' | 'next' | 'onRest' | 'onMoved' | 'onEnter'>;
+type Props = Pick<AtlasMapProps, 'points' | 'regions' | 'selected' | 'other' | 'room' | 'next' | 'door' | 'onRest' | 'onMoved' | 'onEnter'>;
 
 /** How near its edge a point may stand and still be in the free map, in px. */
 const EDGE = 44;
@@ -65,6 +67,8 @@ export class MapView {
   private moved = false;
   private gone = false;
   private pressure = new Pressure();
+  /** A hand that comes in from outside goes through a site's door at once. One that came back out pushes again. */
+  private armed = true;
   private endTimer: ReturnType<typeof setTimeout> | undefined;
   private said: Said = SILENT;
   private tagSizes = new Map<string, { w: number; h: number }>();
@@ -230,6 +234,12 @@ export class MapView {
     if (this.move) traced({ at: performance.now(), by: 'map.stop', how: this.move.by, cam: this.cam });
     this.move = null;
   }
+  /** Where a pointer rests on the map, which is what a push would go into. */
+  pointer: Pt | null = null;
+  over(at: Pt | null) {
+    this.pointer = at;
+    if (this.props.door && this.across() <= this.props.door.card.closes) this.draw();
+  }
   hold(fingers: number) {
     this.fingers = fingers;
   }
@@ -249,6 +259,7 @@ export class MapView {
       this.stand(zoomTo(this.cam, this.glass, at, k), 'zoom', { at, ground, turn });
     }
     if (by < 1) this.release();
+    if (by > 1 && this.goesIn(at, Math.log(by), turn)) return this.now();
     if (Math.abs(short) > 1e-9) this.atEnd(short, turn);
     this.now();
   }
@@ -269,12 +280,53 @@ export class MapView {
     this.stand(k === this.cam.k ? moved : zoomTo(moved, this.glass, to, k), by === 1 ? 'drag' : 'pinch', { at: to, ground });
     const short = Math.log(by) - Math.log(k / moved.k);
     if (by < 1) this.release();
-    if (Math.abs(short) > 1e-9) this.atEnd(short, { id: inHand(), way: 'zoom', ln: short, dx: 0, dy: 0, coasting: false, at: performance.now() });
+    const turn: Turn = { id: inHand(), way: 'zoom', ln: Math.log(by), dx: 0, dy: 0, coasting: false, at: performance.now() };
+    if (by > 1 && this.goesIn(to, turn.ln, turn)) return this.draw();
+    if (Math.abs(short) > 1e-9) this.atEnd(short, { ...turn, ln: short });
     this.draw();
   }
   /** The scale a zoom may go to round a place. A view already closer than the place bears holds still. */
   private scaleTo(ground: Pt, by: number, from = this.cam.k): number {
     return by >= 1 ? Math.min(from * by, Math.max(from, this.closestAt(ground))) : Math.max(from * by, widest(this.glass));
+  }
+
+  // ── a site's own door ──────────────────────────────────────────────
+  /** The ground across the free map, in km. */
+  private across = (cam = this.cam) => (metresPer(underGlass(middleOf(this.free), cam, this.glass).y, cam.k) * this.free.w) / 1000;
+  /** The site a hand at a place on the glass means: the nearest within a third of the free map. */
+  private siteBy(at: Pt, cam = this.cam): MapPoint | null {
+    let best: { p: MapPoint; d: number } | null = null;
+    for (const p of this.props.points) {
+      if (p.kind !== 'site' || p.dim) continue;
+      const g = onGlass(placeOf(p), cam, this.glass);
+      const d = Math.hypot(g.x - at.x, g.y - at.y);
+      if (d <= Math.max(this.free.w, this.free.h) / 3 && (!best || d < best.d)) best = { p, d };
+    }
+    return best?.p ?? null;
+  }
+  /** Whether a zoom in at a place goes into the site there: at once on the way in, and by a push from inside the band. */
+  private goesIn(at: Pt, ln: number, turn: Turn): boolean {
+    const door = this.props.door;
+    if (!door) return false;
+    const wide = this.across();
+    if (wide > door.board.closes) this.armed = true;
+    if (wide > (this.armed ? door.board.opens : door.board.closes)) return false;
+    const p = this.siteBy(at);
+    if (!p) return false;
+    if (this.armed ? mayOpen(turn) : this.pressure.add(p.id, ln, turn)) {
+      this.goIn(p.id);
+      return true;
+    }
+    this.fill();
+    return false;
+  }
+  private goIn(id: string) {
+    opened();
+    this.armed = false;
+    this.move = null;
+    this.pressure.clear();
+    this.fill();
+    this.props.door?.onOpen(id);
   }
 
   // ── an end of the map ──────────────────────────────────────────────
@@ -307,6 +359,7 @@ export class MapView {
     this.fill();
   }
   enter(id: string) {
+    if (this.props.door) return this.goIn(id);
     opened();
     this.pressure.clear();
     this.fill();
@@ -319,6 +372,7 @@ export class MapView {
       this.move = null;
       this.stand(to, by);
       if (frame) this.framed = { id: frame, cam: this.cam, at: performance.now(), still: true };
+      if (this.props.door && this.across() <= this.props.door.board.closes) this.armed = false;
       return this.paint();
     }
     const path = flight(this.cam, to, this.glass);
@@ -379,6 +433,13 @@ export class MapView {
     begins();
     if (by < 1) this.release();
     this.byHand();
+    const door = this.props.door;
+    const p1 = by > 1 && door ? this.siteBy(round, zoomTo(this.cam, this.glass, round, k)) : null;
+    if (door && p1) {
+      const [wide, then] = [this.across(), (this.across() * this.cam.k) / k];
+      if (wide > door.board.closes) this.armed = true;
+      if (wide <= door.board.opens || (then <= door.board.opens && this.armed)) return this.goIn(p1.id);
+    }
     if (Math.abs(Math.log(k / from)) < 1e-9) {
       if (by < 1 || !this.entrance()) this.end(by < 1 ? 'This is the whole map' : 'No finer detail in this map');
       return this.draw();
@@ -424,6 +485,8 @@ export class MapView {
         const k = t >= 1 ? k1 : k0 * Math.pow(k1 / k0, t * (2 - t));
         this.stand({ x: ground.x - (at.x - this.glass.w / 2) / k, y: ground.y - (at.y - this.glass.h / 2) / k, k }, m.by, { at, ground });
       } else this.stand(m.path.at(Math.max(0, t)), m.by);
+      // A flight that ends beside a site leaves its door for a push: nothing opens that nobody asked for.
+      if (t >= 1 && this.props.door && this.across() <= this.props.door.board.closes) this.armed = false;
       if (t >= 1 && m.frame) this.framed = { id: m.frame, cam: this.cam, at: t0 };
     }
     const owed = draw(this.ctx, this.sheets, this.cam, this.glass, this.dpr, this.inks);
@@ -624,10 +687,17 @@ export class MapView {
       const far = Math.max(...[free.x, free.x + free.w].flatMap((x) => [free.y, free.y + free.h].map((y) => Math.hypot(x - own[i].x, y - own[i].y))));
       near[p.id] = r >= far ? `Somewhere within ${within(p.uncertaintyKm)} of here` : `Within ${within(p.uncertaintyKm)} of this point`;
     });
+    const door = this.props.door;
+    const across = wide / 1000;
+    const by = door ? this.siteBy(this.pointer ?? middleOf(free)) : null;
+    const carded = door ? (this.props.points.find((p) => p.id === this.said.card && p.kind === 'site' && !p.dim && this.isFree(p)) ?? null) : null;
+    // The card stands from the height of a region down to the ground of a town, and gives way to the panel of a chosen site.
+    const card = door && across <= door.card.closes && across > 24 ? (carded ?? (across <= door.card.opens && by && this.isFree(by) ? by : null)) : null;
     this.say({
       cover: base ? `${base}${finest ? '. This map holds no finer detail here.' : ''}` : this.sheets.length ? '' : this.said.cover,
       credit: ['Made with Natural Earth', ...(county ? [county.credit] : [])].join(' · '),
-      closer: this.entrance(),
+      closer: door ? (by && across <= door.board.closes ? { id: by.id, label: door.label(by.id) } : null) : this.entrance(),
+      card: card && card.id !== this.props.selected ? card.id : null,
       near,
     });
   }

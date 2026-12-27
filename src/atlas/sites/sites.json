@@ -322,6 +322,12 @@
           ]
         }
       ],
+      "model": {
+        "library": "corn",
+        "name": "corn dry-grind",
+        "fit": "Same process family",
+        "why": "The model is a conventional dry-grind corn ethanol plant."
+      },
       "facts": [
         {
           "key": "feedstock",
@@ -798,6 +804,18 @@
           ]
         }
       ],
+      "model": {
+        "library": "cornstover",
+        "name": "corn stover to ethanol",
+        "fit": "Same route, another feedstock",
+        "why": "The model takes corn stover through dilute acid and enzymes. Costa Pinto feeds bagasse.",
+        "under": {
+          "cane": [],
+          "bagasse": [
+            "feed"
+          ]
+        }
+      },
       "facts": [
         {
           "key": "feedstock",
@@ -1315,6 +1333,12 @@
           ]
         }
       ],
+      "model": {
+        "library": "cornstover",
+        "name": "corn stover to ethanol",
+        "fit": "Analogue",
+        "why": "The model makes ethanol from a field residue with enzymes. Panipat feeds rice straw, and its pretreatment is unpublished."
+      },
       "facts": [
         {
           "key": "feedstock",
@@ -1822,6 +1846,19 @@
           "does": "coproduct"
         }
       ],
+      "model": {
+        "library": "sugarcane",
+        "name": "sugarcane to ethanol",
+        "fit": "Part of the model",
+        "why": "The model starts at the cane. The distillery at Sarina starts at molasses, so the model’s milling belongs to the mills that supply it.",
+        "under": {
+          "mills": [
+            "feed",
+            "prepare"
+          ],
+          "molasses": []
+        }
+      },
       "facts": [
         {
           "key": "feedstock",

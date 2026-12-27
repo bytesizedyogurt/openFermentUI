@@ -85,6 +85,7 @@
 - C: A project opens on its flowsheet: the service reads the SFF record into a sheet, a trace and a probe (`engine/sheet*.py`), one ref names a thing everywhere, `src/workspace/` draws it, pins are project rows, and drafts and views are the browser's (ADR-019).
 - C: The sheet reads utility loops, answers whether one thing affected another in three steps (a connection, an input the model used, an effect two solved runs show), and builds a ladder of scales from what the record, a person's context records and cited references hold; code computes each verdict and says each gap in words (`engine/sheet_loops.py`, `sheet_influence.py`, `scales.py`, ADR-020).
 - C: The bare address is the map (`src/atlas/`), with four reference sites and a person's studies on it; the projects stand at `/projects`; a name is asked as something is first signed (`src/lib/askName.ts`); a study is a private project with one site record, which names the reference site and its edition (ADR-021).
+- C: Closer than the map stand a plant's published process, one step of it, and a general library model drawn, laid out and opened to its trays (`src/atlas/site/`); the model is a cached preview outside every project, and a published figure and a modelled one never share a number, a bar or an axis (`engine/preview.py`, ADR-022).
 
 ## Communication contracts
 
@@ -137,6 +138,7 @@
 - C: ADR-019: the owner declines it, a plant outgrows an SVG drawing, a record states positions of its own, or accounts give drafts a home on the service.
 - C: ADR-020: the owner declines it, a record begins to state pipes, a plot plan or a site, or a context record is asked to feed a run.
 - C: ADR-021: the owner declines it or asks for a fifth site, a verified model of one of the four exists, or a study's place is asked to feed a run.
+- C: ADR-022: the owner declines it, a verified model of a site exists, an operator publishes a plot plan, or a preview is asked to take an input or to feed a run.
 
 ## Stop conditions (ask the owner first; execution prompt §11.1)
 
@@ -153,4 +155,4 @@
 - R: Tag `alpha-1.0` marks `d19224f`, the tree before this build, and a deleted piece returns from it (ADR-010); the tag's push waits on the owner (`docs/PROGRESS.md`, Blockers).
 - C: `docs/handoff/2026-10/` holds the owner's handoff documents (white paper, development plan, reference atlas), with extracted text in `txt/`.
 - C: A citation such as OF-BLD-012 §2.3, OF-DES or OF-COR-001 in code or tests names an alpha 1.0 document; those kept are in `docs/history/`, and none carries authority.
-- C: `docs/decisions/` holds ADR-000 to ADR-021; `docs/PROGRESS.md` holds the log of every stage, the departures, the debts and the blockers; `docs/reports/` holds measured reports.
+- C: `docs/decisions/` holds ADR-000 to ADR-022; `docs/PROGRESS.md` holds the log of every stage, the departures, the debts and the blockers; `docs/reports/` holds measured reports.

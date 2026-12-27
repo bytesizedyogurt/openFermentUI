@@ -29,7 +29,7 @@ function Panel({ box, label, over, title, under, onClose, closes, children, foot
   );
 }
 
-export function SitePanel({ site, studies, open, onOpen, onClose, onStart, box }: { site: ReferenceSite; studies: LinkedStudy[]; open: string | null; onOpen: (fact: string | null) => void; onClose: () => void; onStart: () => void; box?: Ref<HTMLElement> }) {
+export function SitePanel({ site, studies, open, onOpen, onClose, onStart, onProcess, box }: { site: ReferenceSite; studies: LinkedStudy[]; open: string | null; onOpen: (fact: string | null) => void; onClose: () => void; onStart: () => void; onProcess: () => void; box?: Ref<HTMLElement> }) {
   const row = (fact: string, label: string, words: ReactNode) => (
     <Sourced site={site} fact={fact} label={label} open={open === fact} onToggle={() => onOpen(open === fact ? null : fact)} says>
       {words}
@@ -47,7 +47,10 @@ export function SitePanel({ site, studies, open, onOpen, onClose, onStart, box }
       closes={`Close ${site.name}`}
       foot={
         <div className="grid grid-cols-2 gap-2">
-          <a className="btn of-lime at-act col-span-2" href={at.case(site.id)} data-testid="view-evidence">
+          <button type="button" className="btn of-lime at-act" onClick={onProcess} data-testid="open-process">
+            See the process
+          </button>
+          <a className="btn at-act" href={at.case(site.id)} data-testid="view-evidence">
             View evidence
           </a>
           <a className="btn at-act" href={at.compare(site.id)} data-testid="compare-sites">

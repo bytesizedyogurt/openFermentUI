@@ -86,6 +86,19 @@ export interface PathwayStep {
   /** For an aside: which way it goes, and the step it joins or leaves. With no step it serves the plant as a whole. */
   beside?: { step?: string; way: 'in' | 'out' };
 }
+/** The plant of the BioSTEAM library that stands beside a site, and how near it comes. The choice and its words are openFerment's
+ *  own judgement: no source makes either, and the model describes no facility. */
+export interface BesideModel {
+  /** The library's own name for that plant. */
+  library: string;
+  /** What it is, as the band over the drawing says it. */
+  name: string;
+  /** How near it comes, in a few words, and why. */
+  fit: string;
+  why: string;
+  /** The jobs that stand under a step, where the step's own word leaves them open. */
+  under?: Record<string, Job[]>;
+}
 /** Another published coordinate for the same place, or for one its documents name. */
 export interface OtherPoint extends LatLon {
   asWritten: string;
@@ -145,6 +158,7 @@ export interface ReferenceSite {
   differ: { says: string; sides: Side[] }[];
   nextQuestion: string;
   pathway: PathwayStep[];
+  model: BesideModel;
   facts: SiteFact[];
   sources: SiteSource[];
 }

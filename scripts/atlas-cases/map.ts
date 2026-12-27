@@ -292,6 +292,8 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     // In on Jewell as far as the streets of its county bear.
     await point(page, 'jewell').click();
     await still(page);
+    // The ground itself, where no board opens over it.
+    await page.goto('/#/site/jewell/ground');
     for (let i = 0; i < 4; i++) {
       const m = (await point(page, 'jewell').locator('svg').boundingBox())!;
       await wheels(page, { x: m.x + m.width / 2 - box.x, y: m.y + m.height / 2 - box.y }, Array.from({ length: 14 }, () => ({ dy: -120 })), 20);

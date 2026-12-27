@@ -828,7 +828,7 @@ interface OFState {
   /** Open another project. The page reloads, so nothing of the last one is left showing. */
   openProject: (id: string, opts?: { remember?: boolean }) => void;
   /** Make a project, signed with the reviewer name, and open it. */
-  createProject: (asked: { name: string; description?: string }) => Promise<Project>;
+  createProject: (asked: { name: string; description?: string }, before?: (project: string) => void) => Promise<Project>;
   /**
    * What the open project holds of its pages, as last loaded or sent: the
    * base the next change is compared with (lib/projectState.ts). Null until
@@ -1212,7 +1212,7 @@ export const useStore = create<OFState>()((set, get) => ({
     if (there) setTimeout(() => window.history.replaceState(window.history.state, '', was), 0);
   },
 
-  createProject: async (asked) => {
+  createProject: async (asked, before) => {
     const by = reviewerName();
     if (!by) throw new Error('A project is made in a person’s name: give yours first.');
     const made = await call<Project>('/api/projects', {
@@ -1220,6 +1220,8 @@ export const useStore = create<OFState>()((set, get) => ({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: asked.name, description: asked.description ?? '', by }),
     });
+    // What a person asked of the project before it was there is kept for the page that opens in it.
+    before?.(made.id);
     // The page loads again in the project, and the name just typed has to be there when it does.
     await settleDurable();
     get().openProject(made.id);

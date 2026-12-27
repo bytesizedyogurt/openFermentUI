@@ -11,7 +11,7 @@
 // are the map's, and belong to no project; so is the list of projects.
 // `/p/:project/map` is the map with that project's own place on it.
 import { createContext, useContext, useEffect, useState } from 'react';
-import type { AtlasRoute } from '@/atlas/pages/props';
+import type { AtlasRoute, Deep } from '@/atlas/pages/props';
 
 export interface Route {
   path: string; // "/biorepo/paper/SP-004", the project's prefix read off
@@ -72,13 +72,24 @@ if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', () => listeners.forEach((l) => l()));
 }
 
+/** What stands closer than the map at a site: its board, one step, the example model and one unit of it. */
+function deepOf(route: Route): Deep | undefined {
+  const [, , c, d, e] = route.segments.map(idIn);
+  const asked = (k: string) => route.query.get(k) || undefined;
+  if (c === 'ground' || c === 'board') return { at: c };
+  if (c === 'step' && d) return { at: 'step', step: d };
+  if (c === 'model') return { at: 'model', lens: asked('lens') === 'layout' ? 'layout' : 'process', job: asked('job'), area: asked('area'), unit: d === 'unit' ? e : undefined };
+  return undefined;
+}
+
 /** What the map shows at an address, or null where the address is another screen's. */
 export function atlasOf(route: Route): AtlasRoute | null {
   const [a, b, c] = route.segments;
   if (route.project) return a === 'map' && !b ? { view: 'map' } : null;
   if (!a || a === 'map') return { view: 'map' };
-  if (a === 'site' || a === 'case') return b ? { view: a, a: b } : { view: 'map' };
-  if (a === 'compare') return { view: 'compare', a: b, b: c };
+  if (a === 'site') return b ? { view: a, a: b, deep: deepOf(route) } : { view: 'map' };
+  if (a === 'case') return b ? { view: a, a: b } : { view: 'map' };
+  if (a === 'compare') return { view: 'compare', a: b, b: c, lanes: route.segments[3] === 'boards' ? { job: route.segments[4] } : undefined };
   return null;
 }
 
