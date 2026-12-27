@@ -269,6 +269,27 @@
   flex-direction: column;
   gap: 10px;
 }
+/* The steps of the published lane are one height, and what hangs from them stands in a row of its own beneath. */
+.st-under {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.st-under:empty {
+  display: none;
+}
+@media (min-width: 761px) {
+  .st-lane[data-lane='published'] .st-row {
+    grid-template-rows: auto auto;
+    row-gap: 10px;
+  }
+  .st-lane[data-lane='published'] .st-row > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+  }
+}
 /* The way from one step to the next. */
 .st-lane[data-lane='published'] .st-row > li:not([data-first])::before {
   content: '';
@@ -339,6 +360,8 @@
 }
 .st-figure {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
   padding-top: 3px;
 }
 .st-figure b {
@@ -1247,4 +1270,37 @@
 }
 .st-tune p[role='status'] {
   white-space: pre-wrap;
+}
+
+/* ── from and to ── */
+.st-reach {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  padding: 7px 10px 8px;
+  text-align: left;
+  font-size: 12.5px;
+  line-height: 17px;
+  border-radius: 8px;
+  border-left: 3px solid var(--reach);
+  background: color-mix(in srgb, var(--reach) 7%, rgb(var(--surface-1)));
+}
+.st-reach[data-way='in'] {
+  --reach: #2f6b38;
+}
+.st-reach[data-way='out'] {
+  --reach: #8a4410;
+}
+[data-theme='night'] .st-reach[data-way='in'] {
+  --reach: #8fce94;
+}
+[data-theme='night'] .st-reach[data-way='out'] {
+  --reach: #f0b27a;
+}
+.st-reach b {
+  font-size: 13px;
+  color: var(--reach);
+}
+.st-reach:hover {
+  background: color-mix(in srgb, var(--reach) 14%, rgb(var(--surface-1)));
 }

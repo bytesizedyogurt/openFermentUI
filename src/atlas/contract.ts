@@ -32,6 +32,26 @@ export interface MapRegion extends LatLon {
   metres: number;
 }
 
+/** One statement of where something comes from or goes to, drawn from place to place (map/reach.ts). */
+export interface MapReach {
+  id: string;
+  /** The point it belongs to. */
+  point: string;
+  way: 'in' | 'out';
+  /** Its far end, as a person would say it: "To Melbourne". */
+  name: string;
+  /** What travels, how, and when: "Ethanol, by sea". */
+  says: string;
+  /** From where to where, over any place the statement goes by. */
+  path: LatLon[];
+  /** Its far end. */
+  at: LatLon;
+  /** Ground named by its two ends, drawn as a wide stretch. */
+  band?: boolean;
+  /** It tells of a time that has ended, or of one day's report: a broken line. */
+  past?: boolean;
+}
+
 /** What floats over the map at each edge, in pixels. The free part of the map is what these leave. */
 export interface Room {
   top: number;
@@ -57,12 +77,18 @@ export interface AtlasMapHandle {
   holds: (id: string) => boolean;
   /** Move there; at once with `glide: false`. */
   go: (cam: MapCam, opts?: { glide?: boolean }) => void;
+  /** Show a point together with places round it. */
+  around: (places: LatLon[]) => void;
   camera: () => MapCam;
   focus: () => void;
 }
 export interface AtlasMapProps {
   points: MapPoint[];
   regions?: MapRegion[];
+  /** Where things come from and go to. Those of the point in hand stand at full ink. */
+  reach?: MapReach[];
+  /** What a far end rests on, opened beside it. */
+  reachWords?: (id: string) => ReactNode;
   selected: string | null;
   /** A second point in hand, while two places are compared. */
   other?: string | null;

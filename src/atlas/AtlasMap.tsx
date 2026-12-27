@@ -17,7 +17,7 @@ const DRAG = { mouse: 4, touch: 8 };
 const TWICE = 240;
 
 export function AtlasMap(props: AtlasMapProps) {
-  const { points, regions, selected, other, room, onSelect, onRest, onMoved, next, onEnter, door, handle } = props;
+  const { points, regions, reach, reachWords, selected, other, room, onSelect, onRest, onMoved, next, onEnter, door, handle } = props;
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const words = useRef<HTMLDivElement>(null);
@@ -25,6 +25,7 @@ export function AtlasMap(props: AtlasMapProps) {
   const barWords = useRef<HTMLElement>(null);
   const push = useRef<HTMLButtonElement>(null);
   const marks = useRef(new Map<string, HTMLButtonElement>());
+  const fars = useRef(new Map<string, HTMLDivElement>());
   const view = useRef<MapView | null>(null);
   const live = useRef(props);
   live.current = props;
@@ -32,7 +33,7 @@ export function AtlasMap(props: AtlasMapProps) {
 
   useLayoutEffect(() => {
     const el = root.current!;
-    const v = new MapView({ root: el, canvas: canvas.current!, words: words.current!, bar: bar.current!, barWords: barWords.current!, push: () => push.current, mark: (id) => marks.current.get(id) ?? null }, live.current, live.current.opens, setSaid);
+    const v = new MapView({ root: el, canvas: canvas.current!, words: words.current!, bar: bar.current!, barWords: barWords.current!, push: () => push.current, mark: (id) => marks.current.get(id) ?? null, far: (id) => fars.current.get(id) ?? null }, live.current, live.current.opens, setSaid);
     view.current = v;
     const off = listen(el, { zoom: (at, by, turn) => v.zoomAt(at, by, turn), pan: (dx, dy) => v.pan(dx, dy), begin: () => v.begin() }, { name: 'map' });
     const sized = new ResizeObserver(() => v.size());
@@ -57,8 +58,8 @@ export function AtlasMap(props: AtlasMapProps) {
   }, []);
 
   useLayoutEffect(() => {
-    view.current?.update({ points, regions, selected, other, room, next, door, onRest, onMoved, onEnter });
-  }, [points, regions, selected, other, room, next, door, onRest, onMoved, onEnter]);
+    view.current?.update({ points, regions, reach, selected, other, room, next, door, onRest, onMoved, onEnter });
+  }, [points, regions, reach, selected, other, room, next, door, onRest, onMoved, onEnter]);
 
   useEffect(() => door?.hears((p) => push.current?.style.setProperty('--push', String(p))), [door, said.closer?.id]);
 
@@ -84,6 +85,7 @@ export function AtlasMap(props: AtlasMapProps) {
       frame: (id, opts) => view.current?.frame(id, opts?.glide === false ? 0 : undefined),
       holds: (id) => !!view.current?.holds(id),
       go: (cam, opts) => view.current?.go(cam, opts?.glide !== false),
+      around: (places) => view.current?.around(places),
       camera: () => view.current!.cam,
       focus: () => root.current?.focus({ preventScroll: true }),
     }),
@@ -101,7 +103,7 @@ export function AtlasMap(props: AtlasMapProps) {
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
   const onDown = (e: Press) => {
-    if (e.button !== 0 || (e.target as Element).closest('.of-atlas-closer')) return;
+    if (e.button !== 0 || (e.target as Element).closest('.of-atlas-closer, .of-far-words')) return;
     if (e.isPrimary) {
       down.current.clear();
       dragged.current = false;
@@ -152,12 +154,13 @@ export function AtlasMap(props: AtlasMapProps) {
       return;
     }
     const at = e.target as Element;
-    if (at.closest('button')) return;
+    if (at.closest('button, .of-far-words')) return;
+    setTold(null);
     clearTimeout(waits.current);
     if (e.detail < 2) waits.current = setTimeout(() => live.current.onSelect(null), TWICE);
   };
   const onDouble = (e: React.MouseEvent) => {
-    if ((e.target as Element).closest('button')) return;
+    if ((e.target as Element).closest('button, .of-far-words')) return;
     clearTimeout(waits.current);
     view.current?.step(STEP, placeOf(e));
   };
@@ -181,6 +184,16 @@ export function AtlasMap(props: AtlasMapProps) {
     if (!does[e.key]) return;
     e.preventDefault();
     does[e.key]();
+  };
+
+  // A far end says what it rests on under a pointer that rests on it, to a press and to Enter.
+  const [told, setTold] = useState<{ id: string; pressed: boolean } | null>(null);
+  const tells = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(tells.current), []);
+  useEffect(() => setTold(null), [selected]);
+  const over = (id: string, on: boolean) => {
+    clearTimeout(tells.current);
+    tells.current = setTimeout(() => setTold((t) => (on ? (t?.pressed ? t : { id, pressed: false }) : t?.pressed ? t : null)), on ? 120 : 220);
   };
 
   const free = { top: room.top, right: room.right, bottom: room.bottom, left: room.left };
@@ -214,6 +227,40 @@ export function AtlasMap(props: AtlasMapProps) {
           <span data-testid="map-credit">{said.credit}</span>
         </span>
       </div>
+      {reach?.map((r) => (
+        <div
+          key={r.id}
+          ref={(el) => {
+            if (el) fars.current.set(r.id, el);
+            else fars.current.delete(r.id);
+          }}
+          className="of-far"
+          data-testid="reach-end"
+          data-id={r.id}
+          data-way={r.way}
+          data-side="right"
+          data-opens="down"
+          onPointerEnter={(e) => e.pointerType === 'mouse' && over(r.id, true)}
+          onPointerLeave={(e) => e.pointerType === 'mouse' && over(r.id, false)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape' || told?.id !== r.id) return;
+            e.preventDefault();
+            e.stopPropagation();
+            setTold(null);
+            e.currentTarget.querySelector('button')?.focus();
+          }}
+        >
+          <button type="button" aria-expanded={told?.id === r.id} aria-label={`${r.name}. ${r.says}. What this rests on`} onClick={() => setTold((t) => (t?.id === r.id && t.pressed ? null : { id: r.id, pressed: true }))}>
+            <b>{r.name}</b>
+            <span>{r.says}</span>
+          </button>
+          {told?.id === r.id && (
+            <div className="of-far-words of-float" data-testid="reach-words" onWheel={(e) => e.stopPropagation()}>
+              {reachWords?.(r.id)}
+            </div>
+          )}
+        </div>
+      ))}
       {points.map((p) => (
         <button
           key={p.id}

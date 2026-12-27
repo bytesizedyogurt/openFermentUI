@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-27",
+  "edition": "2026-12-27.2",
   "sites": [
     {
       "id": "jewell",
@@ -211,7 +211,8 @@
         "The composition of the grain Jewell takes, and the yield it measures.",
         "How much ethanol, if any, comes from corn kernel fibre. EPA allows it once it accepts a registration.",
         "Whether Jewell cooks its mash as EPA’s general definition has it, or uses a process of POET’s own without cooking.",
-        "The year behind POET’s figures. Ethanol made and corn bought are both rounded, and corn bought may differ from corn processed, so one divided by the other gives no yield."
+        "The year behind POET’s figures. Ethanol made and corn bought are both rounded, and corn bought may differ from corn processed, so one divided by the other gives no yield.",
+        "Where Jewell’s ethanol goes, and how far its corn comes. Its documents name no destination and no place of origin."
       ],
       "differ": [
         {
@@ -249,7 +250,8 @@
           "words": "The kernels, bought by the bushel.",
           "facts": [
             "feedstock",
-            "corn-bought"
+            "corn-bought",
+            "arrives"
           ],
           "does": "feed",
           "asks": [
@@ -297,11 +299,13 @@
           "words": "What was made in a year and what the plant can make are two figures.",
           "facts": [
             "production",
-            "capacity"
+            "capacity",
+            "leaves"
           ],
           "does": "product",
           "asks": [
-            3
+            3,
+            4
           ]
         },
         {
@@ -319,6 +323,36 @@
           "does": "feed",
           "asks": [
             1
+          ]
+        }
+      ],
+      "reach": [
+        {
+          "id": "grain",
+          "way": "in",
+          "what": "corn",
+          "fact": "arrives",
+          "short": "Corn by road and by rail",
+          "draw": {
+            "as": "words"
+          },
+          "by": [
+            "road",
+            "rail"
+          ]
+        },
+        {
+          "id": "ethanol",
+          "way": "out",
+          "what": "ethanol",
+          "fact": "leaves",
+          "short": "Ethanol by road and by rail",
+          "draw": {
+            "as": "words"
+          },
+          "by": [
+            "road",
+            "rail"
           ]
         }
       ],
@@ -470,6 +504,30 @@
           "locator": "Section I.2, Process Overview, PDF page 15 (printed page 5), with the two paragraphs that follow",
           "date": "2002-06",
           "review": "read in the document"
+        },
+        {
+          "key": "arrives",
+          "label": "How the grain arrives",
+          "says": "The state’s air permit of August 2019 lists three pits that receive grain by truck and by rail. It names no place the grain comes from.",
+          "about": "unit",
+          "footing": "Permit",
+          "quote": "Three Grain Receiving Pits via Truck and Rail",
+          "source": "iowa-dnr-title-v",
+          "locator": "Equipment List, PDF page 4, unit EU1",
+          "date": "2019-08-26",
+          "review": "read in the document"
+        },
+        {
+          "key": "leaves",
+          "label": "How the ethanol leaves",
+          "says": "The same permit sets a limit on the ethanol loaded to rail, 70 million gallons in any twelve months, beside loading to trucks. It names no destination.",
+          "about": "unit",
+          "footing": "Permit",
+          "quote": "The maximum amount of ethanol loaded through the rail loading shall not exceed 70 million gallons (on an undenatured basis) per 12-month rolling period.",
+          "source": "iowa-dnr-title-v",
+          "locator": "PDF pages 57 and 58, operating limits, item F",
+          "date": "2019-08-26",
+          "review": "read in the document"
         }
       ],
       "sources": [
@@ -540,6 +598,15 @@
           "kind": "government",
           "readOn": null,
           "note": "The connection failed. Nothing here rests on it."
+        },
+        {
+          "id": "iowa-dnr-title-v",
+          "title": "Title V operating permit 18-TV-004-M001, POET Biorefining – Jewell",
+          "publisher": "Iowa Department of Natural Resources",
+          "url": "https://www.iowadnr.gov/media/2684/download",
+          "date": "2019-08-26",
+          "kind": "regulator",
+          "readOn": "2026-12-27"
         }
       ]
     },
@@ -765,7 +832,9 @@
           "facts": [
             "capacity",
             "production",
-            "status"
+            "status",
+            "exports",
+            "exports-company"
           ],
           "does": "product",
           "asks": [
@@ -802,6 +871,59 @@
           "asks": [
             1
           ]
+        }
+      ],
+      "reach": [
+        {
+          "id": "bagasse",
+          "way": "in",
+          "what": "bagasse",
+          "fact": "feedstock",
+          "short": "Bagasse from cane milled for sugar and ethanol",
+          "draw": {
+            "as": "words"
+          }
+        },
+        {
+          "id": "europe",
+          "way": "out",
+          "what": "ethanol",
+          "fact": "exports",
+          "short": "Ethanol to Europe",
+          "draw": {
+            "as": "places",
+            "places": [
+              {
+                "name": "Europe",
+                "kind": "continent",
+                "latitude": 50.0,
+                "longitude": 8.0,
+                "note": "The document says Europeans and names no country or port, so the dot stands inside the continent at a place of openFerment’s choosing."
+              }
+            ]
+          },
+          "past": "from 2016 to June 2024"
+        },
+        {
+          "id": "us",
+          "way": "out",
+          "what": "ethanol",
+          "fact": "exports-company",
+          "short": "Ethanol to the United States",
+          "draw": {
+            "as": "places",
+            "places": [
+              {
+                "name": "United States",
+                "kind": "country",
+                "onGround": "United States of America",
+                "latitude": 39.54,
+                "longitude": -97.48,
+                "note": "The document names the country alone, so the dot stands at its middle."
+              }
+            ]
+          },
+          "past": "by August 2021"
         }
       ],
       "model": {
@@ -981,6 +1103,31 @@
           "locator": "PDF pages 33 and 36 (printed pages 24 and 27); coordinates in Table 2, PDF page 35",
           "date": "2017",
           "review": "read in the document"
+        },
+        {
+          "key": "exports",
+          "label": "Where its ethanol went",
+          "says": "A trade paper wrote in June 2024 that the Costa Pinto plant had made and exported 30 million litres of ethanol a year to Europeans since 2016.",
+          "about": "unit",
+          "footing": "Press report",
+          "quote": "A primeira usina, do Parque de Bionergia Costa Pinto, já está produzindo e exportando 30 milhões de litros de etanol por ano para os europeus, desde 2016.",
+          "translated": "The first plant, at the Costa Pinto bioenergy park, has been producing and exporting 30 million litres of ethanol a year to Europeans since 2016.",
+          "source": "agfeed-2024",
+          "locator": "Body of the article",
+          "date": "2024-06-19",
+          "review": "read in the document"
+        },
+        {
+          "key": "exports-company",
+          "label": "The company’s exports",
+          "says": "Raízen’s share prospectus of August 2021 says the company had by then exported more than 78 million litres of second-generation ethanol to Europe and the United States.",
+          "about": "company",
+          "quote": "Além disso, já chegamos a exportar mais de 78 milhões de litros de E2G para a Europa e Estados Unidos.",
+          "translated": "In addition, we have already exported more than 78 million litres of second-generation ethanol to Europe and the United States.",
+          "source": "raizen-prospecto-2021",
+          "locator": "PDF page 23, on second-generation ethanol",
+          "date": "2021-08-03",
+          "review": "read in the document"
         }
       ],
       "sources": [
@@ -1076,6 +1223,24 @@
           "kind": "thesis",
           "readOn": "2026-12-26",
           "note": "The table of places prints an impossible latitude for another place, so its coordinates call for care."
+        },
+        {
+          "id": "raizen-prospecto-2021",
+          "title": "Prospecto definitivo da oferta pública de ações preferenciais da Raízen S.A.",
+          "publisher": "Raízen",
+          "url": "https://api.mziq.com/mzfilemanager/v2/d/c016735f-1711-48ce-919f-a8c701b83c19/37b57678-9dd0-55f8-9255-0e1de152e072?origin=1",
+          "date": "2021-08-03",
+          "kind": "operator",
+          "readOn": "2026-12-27"
+        },
+        {
+          "id": "agfeed-2024",
+          "title": "Com prêmio super bom, Raízen faz primeira exportação de E2G a partir de nova planta",
+          "publisher": "AgFeed",
+          "url": "https://agfeed.com.br/negocios/com-premio-super-bom-raizen-faz-primeira-exportacao-de-e2g-a-partir-de-nova-planta/",
+          "date": "2024-06-19",
+          "kind": "other",
+          "readOn": "2026-12-27"
         }
       ]
     },
@@ -1197,7 +1362,7 @@
       "open": [
         "The yield of ethanol from straw at a steady load.",
         "The usual split between the plant’s own steam and steam from the refinery.",
-        "Where the ethanol is blended.",
+        "Where the ethanol goes and where it is blended. Its documents name no destination.",
         "A confirmation of the total made from somebody other than the operator."
       ],
       "differ": [
@@ -1262,7 +1427,9 @@
           "words": "Also called paddy straw or parali.",
           "facts": [
             "feedstock",
-            "permit"
+            "permit",
+            "gathered",
+            "farmers"
           ],
           "does": "feed"
         },
@@ -1331,6 +1498,39 @@
           "asks": [
             1
           ]
+        }
+      ],
+      "reach": [
+        {
+          "id": "karnal",
+          "way": "in",
+          "what": "rice straw",
+          "fact": "gathered",
+          "short": "Rice straw from yards in Karnal district",
+          "draw": {
+            "as": "places",
+            "places": [
+              {
+                "name": "Karnal district",
+                "kind": "district",
+                "onGround": "Karnal",
+                "latitude": 29.6804,
+                "longitude": 76.97,
+                "note": "The report names five villages of the district. The dot stands at Karnal, its town."
+              }
+            ]
+          },
+          "past": "in November 2023"
+        },
+        {
+          "id": "farmers",
+          "way": "in",
+          "what": "rice straw",
+          "fact": "farmers",
+          "short": "Rice straw from farmers in the vicinity",
+          "draw": {
+            "as": "words"
+          }
         }
       ],
       "model": {
@@ -1524,6 +1724,29 @@
           "locator": "Notes under the quarterly water balances, PDF pages 21, 27 and 28",
           "date": "2026-04-24",
           "review": "read in the document"
+        },
+        {
+          "key": "gathered",
+          "label": "Where straw is gathered",
+          "says": "A newspaper wrote in November 2023 that Indian Oil had set up collection yards at five villages, in a report on what the farmers of Karnal district would supply.",
+          "about": "unit",
+          "footing": "Press report",
+          "quote": "It has set up collection yards at Bhamberehri, Jamalpur, Agondh, Amupur, and Bandrala villages",
+          "source": "tribune-2023",
+          "locator": "Summary under the headline",
+          "date": "2023-11-01",
+          "review": "read in the document"
+        },
+        {
+          "key": "farmers",
+          "label": "Who supplies it",
+          "says": "Indian Oil told the tribunal in 2026 that the straw is collected from 89,000 farmers in the vicinity of the plant. It gives no distance.",
+          "about": "unit",
+          "quote": "The said 2 lakh tonnes of rice straw, which is used as feedstock in the said plant, is collected from 89,000 farmers in the vicinity of the Plant.",
+          "source": "iocl-reply-2026",
+          "locator": "Paragraph 3, PDF page 3 (printed page 1)",
+          "date": "2026",
+          "review": "read in the document"
         }
       ],
       "sources": [
@@ -1603,6 +1826,25 @@
           "kind": "government",
           "readOn": null,
           "note": "The site’s security certificate failed, so the report stayed closed."
+        },
+        {
+          "id": "tribune-2023",
+          "title": "Karnal district farmers to provide 1 LMT of paddy straw to IOCL",
+          "publisher": "The Tribune",
+          "url": "https://www.tribuneindia.com/news/haryana/karnal-district-farmers-to-provide-1-lmt-of-paddy-straw-to-iocl-558325",
+          "date": "2023-11-01",
+          "kind": "other",
+          "readOn": "2026-12-27"
+        },
+        {
+          "id": "iocl-reply-2026",
+          "title": "Reply on behalf of respondent no. 4 to the final joint committee report, Original Application 411 of 2025",
+          "publisher": "Indian Oil Corporation, before the National Green Tribunal",
+          "url": "https://www.greentribunal.gov.in/sites/default/files/news_updates/REPLY%20BY%20R-4%20TO%20JOINT%20COMMITTEE%20REPORT%20IN%20OA%20NO.%20411%20of%202025%20INDRAJEET%20VS%20STATE%20OF%20HARYANA.pdf",
+          "date": "2026",
+          "kind": "operator",
+          "readOn": "2026-12-27",
+          "note": "The reply answers a report of 5 January 2026. The file was made on 18 February 2026."
         }
       ]
     },
@@ -1800,7 +2042,9 @@
           "facts": [
             "production",
             "capacity",
-            "product"
+            "product",
+            "ships",
+            "fuel-sold"
           ],
           "does": "product"
         },
@@ -1844,6 +2088,110 @@
             "way": "out"
           },
           "does": "coproduct"
+        }
+      ],
+      "reach": [
+        {
+          "id": "burdekin",
+          "way": "in",
+          "what": "molasses",
+          "fact": "feedstock",
+          "short": "Molasses from the Burdekin",
+          "draw": {
+            "as": "between",
+            "places": [
+              {
+                "name": "The Burdekin",
+                "kind": "district",
+                "onGround": "Burdekin",
+                "latitude": -19.5702,
+                "longitude": 147.3995,
+                "note": "The Burdekin is a sugar district round the river of that name. The stretch starts at Ayr, the town by its mouth."
+              }
+            ]
+          }
+        },
+        {
+          "id": "melbourne",
+          "way": "out",
+          "what": "ethanol",
+          "fact": "ships",
+          "short": "Ethanol to Melbourne",
+          "draw": {
+            "as": "places",
+            "places": [
+              {
+                "name": "Melbourne",
+                "kind": "port",
+                "onGround": "Melbourne",
+                "latitude": -37.832778,
+                "longitude": 144.917197
+              }
+            ],
+            "via": {
+              "name": "Mackay",
+              "kind": "port",
+              "onGround": "Mackay",
+              "latitude": -21.108333,
+              "longitude": 149.223734
+            }
+          },
+          "by": [
+            "sea"
+          ]
+        },
+        {
+          "id": "kwinana",
+          "way": "out",
+          "what": "ethanol",
+          "fact": "ships",
+          "short": "Ethanol to Kwinana",
+          "draw": {
+            "as": "places",
+            "places": [
+              {
+                "name": "Kwinana",
+                "kind": "port",
+                "onGround": "Fremantle",
+                "latitude": -32.0475,
+                "longitude": 115.738104,
+                "note": "Kwinana lies on the coast south of Fremantle. The dot stands at Fremantle, the nearest port this ground has."
+              }
+            ],
+            "via": {
+              "name": "Mackay",
+              "kind": "port",
+              "onGround": "Mackay",
+              "latitude": -21.108333,
+              "longitude": 149.223734
+            }
+          },
+          "by": [
+            "sea"
+          ]
+        },
+        {
+          "id": "queensland",
+          "way": "out",
+          "what": "ethanol",
+          "fact": "fuel-sold",
+          "short": "Fuel ethanol to petrol stations in Queensland",
+          "draw": {
+            "as": "words"
+          }
+        },
+        {
+          "id": "dunder",
+          "way": "out",
+          "what": "dunder",
+          "fact": "by-products",
+          "short": "Dunder to Oonooie by pipe",
+          "draw": {
+            "as": "words"
+          },
+          "by": [
+            "pipe"
+          ]
         }
       ],
       "model": {
@@ -2019,6 +2367,28 @@
           "locator": "PDF page 1, fourth paragraph",
           "date": "2025-06",
           "review": "read in the document"
+        },
+        {
+          "key": "ships",
+          "label": "Ethanol by sea",
+          "says": "Wilmar told an inquiry in February 2022 that it moves 20,000 tonnes of bioethanol a year from Mackay to Melbourne and Kwinana.",
+          "about": "company",
+          "quote": "Wilmar also moves 20,000mt of bioethanol from Mackay to Melbourne and Kwinana annually.",
+          "source": "wilmar-maritime-2022",
+          "locator": "Section 2, page 3",
+          "date": "2022-02-11",
+          "review": "read in the document"
+        },
+        {
+          "key": "fuel-sold",
+          "label": "Where the fuel goes",
+          "says": "Wilmar’s undated page on fuel ethanol says the majority of what it sells goes to petrol stations in Queensland.",
+          "about": "company",
+          "quote": "We sell our ethanol to major fuel wholesalers and retailers, with the majority going to petrol stations in Queensland.",
+          "source": "wilmar-fuel",
+          "locator": "Body of the page",
+          "date": null,
+          "review": "read in the document"
         }
       ],
       "sources": [
@@ -2069,6 +2439,24 @@
           "kind": "certifier",
           "readOn": null,
           "note": "The site refuses the request. The year is from the supplied lead."
+        },
+        {
+          "id": "wilmar-maritime-2022",
+          "title": "Submission to the Productivity Commission’s inquiry into Australia’s maritime logistics system",
+          "publisher": "Wilmar Sugar Australia",
+          "url": "https://assets.pc.gov.au/__data/assets/pdf_file/0005/336587/sub028-maritime-logistics.pdf",
+          "date": "2022-02-11",
+          "kind": "operator",
+          "readOn": "2026-12-27"
+        },
+        {
+          "id": "wilmar-fuel",
+          "title": "Ethanol for fuel",
+          "publisher": "Wilmar Sugar and Renewables",
+          "url": "https://www.wilmarsugar-anz.com/what-we-do/ethanol-for-fuel",
+          "date": null,
+          "kind": "operator",
+          "readOn": "2026-12-27"
         }
       ]
     }

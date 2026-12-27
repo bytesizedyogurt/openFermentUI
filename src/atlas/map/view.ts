@@ -1,12 +1,13 @@
 // The map as it stands: one camera, whoever moves it. A hand moves it at once and exactly; a flight, a key and a button move
 // it along one path that any hand may stop at the frame on the glass. Nothing else moves it. React draws the words and the
 // points; this places them, and paints the ground, once a frame.
-import type { AtlasMapProps, MapCam, MapPoint, Room } from '../contract';
+import type { AtlasMapProps, LatLon, MapCam, MapPoint, MapReach, Room } from '../contract';
 import { HELD, world, type Held } from '../base';
 import { begins, inHand, opened, Pressure, type Turn } from '@/lib/gesture';
 import { traced } from '@/lib/gestureTrace';
 import { coasted, MOTION, soft, Speed, spring, STANDS, still } from '@/lib/motion';
 import { coarsen, draw, INKS, read, TAKES, wanted, type Ground, type Inks, type Sheet, type Word } from './ground';
+import { drawReach, pathOf, seen } from './reach';
 import { apart, meets, placeTags, placeWords, sideBox, wordBox, type Box, type GroundWord, type Side } from './place';
 import { boxHolds, closest, flight, framed, freeOf, held, leastMove, metresPer, middleOf, onGlass, panBy, placeOf, putAt, scaleBar, showing, stepOf, toEarth, underGlass, widest, within, zoomTo, type Flight, type Pt, type Size } from './project';
 
@@ -34,8 +35,9 @@ interface Parts {
   barWords: HTMLElement;
   push: () => HTMLElement | null;
   mark: (id: string) => HTMLElement | null;
+  far: (id: string) => HTMLElement | null;
 }
-type Props = Pick<AtlasMapProps, 'points' | 'regions' | 'selected' | 'other' | 'room' | 'next' | 'door' | 'onRest' | 'onMoved' | 'onEnter'>;
+type Props = Pick<AtlasMapProps, 'points' | 'regions' | 'reach' | 'selected' | 'other' | 'room' | 'next' | 'door' | 'onRest' | 'onMoved' | 'onEnter'>;
 
 /** How near its edge a point may stand and still be in the free map, in px. */
 const EDGE = 44;
@@ -84,6 +86,10 @@ export class MapView {
   private shown = new Map<string, { word: Word; el: HTMLElement; g: GroundWord }>();
   private laidAt: { cam: MapCam; tags: string; words: number } | null = null;
   private widths = new Map<string, number>();
+  /** How far each point's arcs have opened, 0 to 1, and where they are going. */
+  private lit = new Map<string, { from: number; to: number; at: number }>();
+  private paths = new Map<string, { of: MapReach; path: Pt[] }>();
+  private farWide = new Map<string, number>();
   private pen = document.createElement('canvas').getContext('2d')!;
 
   constructor(
@@ -164,9 +170,9 @@ export class MapView {
   readInks() {
     const css = getComputedStyle(this.parts.root);
     for (const name of INKS) this.inks[name] = css.getPropertyValue(`--map-${name}`).trim() || '#888';
-    for (const name of ['around', 'violet'] as const) this.lines[name] = css.getPropertyValue(`--map-${name}`).trim() || '#666';
+    for (const name of ['around', 'violet', 'in', 'out'] as const) this.lines[name] = css.getPropertyValue(`--map-${name}`).trim() || '#666';
   }
-  private lines = { around: '#666', violet: '#6848c4' };
+  private lines = { around: '#666', violet: '#6848c4', in: '#3a6b3e', out: '#8a4a16' };
   measure(id: string, w: number, h: number) {
     const was = this.tagSizes.get(id);
     if (was && Math.abs(was.w - w) < 0.5 && Math.abs(was.h - h) < 0.5) return;
@@ -454,6 +460,15 @@ export class MapView {
     this.fly(this.whole(), 'show all');
     this.all = true;
   }
+  /** A point together with places round it, in the free map. */
+  around(places: LatLon[]) {
+    this.all = false;
+    this.framed = null;
+    this.release();
+    const to = showing(places.map(placeOf), this.glass, this.room, 160_000);
+    this.ask(to);
+    this.fly(to, 'around');
+  }
   frame(id: string, most?: number) {
     const p = this.point(id);
     if (!p) return;
@@ -556,6 +571,7 @@ export class MapView {
     if (past) this.cam = this.beyond(past);
     const owed = draw(this.ctx, this.sheets, this.cam, this.glass, this.dpr, this.inks);
     this.rounds();
+    const opening = this.reaches(t0);
     this.place();
     this.cam = stands;
     const { x, y, k } = this.cam;
@@ -563,7 +579,7 @@ export class MapView {
     const f = this.free;
     this.parts.root.dataset.free = `${f.x},${f.y},${f.w},${f.h}`;
     traced({ at: t0, by: 'map.frame', ms: performance.now() - t0, k, moving: !!m });
-    if (this.move || this.coast || past || owed) this.draw();
+    if (this.move || this.coast || past || owed || opening) this.draw();
   };
   private glide(c: NonNullable<MapView['coast']>, now: number) {
     const ms = Math.max(0, now - c.from);
@@ -608,6 +624,83 @@ export class MapView {
       if (q.uncertaintyKm === null || q.dim || (q.uncertaintyKm * 1000) / metresPer(p.y, this.cam.k) <= MARK) continue;
       ring(onGlass(p, this.cam, this.glass), q.uncertaintyKm * 1000, p.y, q.id === this.props.selected || q.id === this.props.other ? this.lines.violet : this.lines.around, [6, 4], 0.07);
     }
+  }
+
+  /** The arcs of every plant, faint, and those of the one in hand, which open from where they start. True while they move. */
+  private reaches(now: number): boolean {
+    const { reach = [], selected, other, points } = this.props;
+    let moves = false;
+    const hand = new Set([selected, other, this.said.card].filter(Boolean));
+    for (const p of points) {
+      const to = hand.has(p.id) ? 1 : 0;
+      const was = this.lit.get(p.id) ?? { from: 0, to: 0, at: 0 };
+      if (was.to !== to) this.lit.set(p.id, { from: this.open(p.id, now), to, at: now });
+    }
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    for (const r of reach) {
+      const p = this.point(r.point);
+      if (!p || p.dim) continue;
+      const share = this.open(r.point, now);
+      if (share !== this.lit.get(r.point)?.to) moves = true;
+      let held = this.paths.get(r.id);
+      if (held?.of !== r) this.paths.set(r.id, (held = { of: r, path: pathOf(r.path) }));
+      drawReach(this.ctx, seen(held.path, placeOf(p), this.cam, this.glass), this.lines[r.way], { share, band: r.band, past: r.past });
+    }
+    return moves;
+  }
+  private open(id: string, now: number): number {
+    const l = this.lit.get(id);
+    if (!l) return 0;
+    if (still()) return l.to;
+    const x = spring(MOTION.drift, l.from, 0, l.to, (now - l.at) / 1000).x;
+    return Math.abs(x - l.to) < 0.004 ? l.to : Math.max(0, Math.min(1, x));
+  }
+  /** The far ends of the plant in hand: a dot with its words, clear of the plant's own mark. */
+  private ends(own: Pt[], taken: Box[]) {
+    const now = performance.now();
+    for (const r of this.props.reach ?? []) {
+      const el = this.parts.far(r.id);
+      const i = this.props.points.findIndex((p) => p.id === r.point);
+      const held = this.paths.get(r.id);
+      if (!el || i < 0 || !held) continue;
+      const line = seen(held.path, placeOf(this.props.points[i]), this.cam, this.glass);
+      const at = r.way === 'out' ? line[line.length - 1] : line[0];
+      const share = this.open(r.point, now);
+      const shows = share > 0.5 && !this.props.points[i].dim && Math.hypot(at.x - own[i].x, at.y - own[i].y) > 44 && at.x > this.free.x && at.x < this.free.x + this.free.w && at.y > this.free.y && at.y < this.free.y + this.free.h;
+      if ((el.dataset.on === '') !== shows) {
+        if (shows) el.dataset.on = '';
+        else delete el.dataset.on;
+      }
+      if (share > 0 || r.way === 'in') this.dot(at, this.lines[r.way], share);
+      if (!shows) continue;
+      el.style.transform = `translate(${at.x}px, ${at.y}px)`;
+      let w = this.farWide.get(r.id);
+      if (!w) this.farWide.set(r.id, (w = el.firstElementChild!.getBoundingClientRect().width));
+      // Its words stand on the far side of the arc where they fit and meet nothing, else under the dot.
+      const box = (side: 'left' | 'right', under: boolean): Box => ({ x: side === 'left' ? at.x - w! : at.x - 12, y: at.y + (under ? 6 : -18), w: w! + 12, h: 36 });
+      const far: ('left' | 'right')[] = at.x < own[i].x ? ['left', 'right'] : ['right', 'left'];
+      const ways = [...far.map((side) => ({ side, under: false })), ...far.map((side) => ({ side, under: true }))].map((v) => ({ ...v, box: box(v.side, v.under) }));
+      const inside = (b: Box) => b.x > this.free.x && b.x + b.w < this.free.x + this.free.w;
+      const cost = (v: (typeof ways)[number], n: number) => (inside(v.box) ? 0 : 100) + taken.filter((t) => meets(t, v.box, 1)).length * 10 + (v.side === far[1] && !v.under ? 5 : 0) + n * 0.1;
+      const best = ways.map((v, n) => ({ v, c: cost(v, n) })).reduce((a, b) => (b.c < a.c ? b : a)).v;
+      if (el.dataset.side !== best.side) el.dataset.side = best.side;
+      if ((el.dataset.under === '') !== best.under) {
+        if (best.under) el.dataset.under = '';
+        else delete el.dataset.under;
+      }
+      const down = at.y < this.free.y + this.free.h / 2 ? 'down' : 'up';
+      if (el.dataset.opens !== down) el.dataset.opens = down;
+      taken.push(best.box);
+    }
+  }
+  private dot(at: Pt, ink: string, share: number) {
+    const { ctx } = this;
+    ctx.globalAlpha = 0.35 + 0.65 * share;
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.arc(at.x, at.y, 3 + 1.5 * share, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.globalAlpha = 1;
   }
 
   /** Puts the points, their words and the ground's names where this frame has them. */
@@ -655,6 +748,7 @@ export class MapView {
       if (side && tag) taken.push(sideBox(tag, side));
     });
     this.sides = sides;
+    this.ends(own, taken);
     this.names(taken);
     this.sayPlace(own);
     const bar = scaleBar(underGlass(middleOf(free), cam, glass).y, cam.k, 110);

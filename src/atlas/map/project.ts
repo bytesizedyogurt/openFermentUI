@@ -122,7 +122,7 @@ export function framed(point: MapPoint, glass: Size, room: Room, boxes: HeldBox[
 
 /** The camera that shows every place in the free map, with the Atlantic in the middle unless the other way round the world
  *  is clearly closer. */
-export function showing(places: Pt[], glass: Size, room: Room): MapCam {
+export function showing(places: Pt[], glass: Size, room: Room, least = 400_000): MapCam {
   const free = freeOf(glass, room);
   if (!places.length) return held({ x: 0.5, y: 0.42, k: widest(glass) }, glass);
   const pad = { x: Math.max(28, Math.min(130, free.w * 0.1)), y: Math.max(28, Math.min(80, free.h * 0.1)) };
@@ -133,7 +133,7 @@ export function showing(places: Pt[], glass: Size, room: Room): MapCam {
   const fit = (span: number) => Math.min((free.w - 2 * pad.x) / Math.max(1e-9, span), (free.h - 2 * pad.y) / Math.max(1e-9, foot - top));
   const best = cuts.reduce((a, b) => (fit(b.to - b.from) > fit(a.to - a.from) * 1.15 ? b : a));
   const mid = { x: (best.from + best.to) / 2, y: (top + foot) / 2 };
-  const k = Math.max(widest(glass), Math.min(fit(best.to - best.from), scaleFor(mid.y, 400_000, free.w)));
+  const k = Math.max(widest(glass), Math.min(fit(best.to - best.from), scaleFor(mid.y, least, free.w)));
   return held(putAt(mid, middleOf(free), k, glass), glass);
 }
 export const allShown = (places: Pt[], cam: MapCam, glass: Size, room: Room, edge = 8): boolean => {

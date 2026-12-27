@@ -4193,8 +4193,25 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('the lines on feedstock and route rest on statements that exist, and an operator is named with a document that was read', !summed.length && SITES.every((s) => s.rests.feedstock.length && s.rests.route.length && s.sources.some((x) => x.id === s.operator.source && x.readOn && x.date === s.operator.asOf) && operatorWords(s).startsWith(`${s.operator.name}, `)), bad(summed));
   const stood = facts.filter(([, f]) => f.state !== undefined && (f.about !== 'unit' || !/\b20\d\d\b.*\.$/.test(f.state)));
   check('a statement of how a unit stood is about the unit and says when', !stood.length && facts.some(([, f]) => f.state), bad(stood));
-  const many = each((s) => (s.facts.length < 6 || s.facts.length > 9 || new Set(s.facts.map((f) => f.key)).size !== s.facts.length || !['feedstock', 'route'].every((k) => s.facts.some((f) => f.key === k)) ? [s.facts.length] : []));
-  check('a site has six to nine statements, each under a key of its own, its feedstock and its route among them', !many.length, bad(many));
+  const many = each((s) => (s.facts.length < 6 || s.facts.length > 12 || new Set(s.facts.map((f) => f.key)).size !== s.facts.length || !['feedstock', 'route'].every((k) => s.facts.some((f) => f.key === k)) ? [s.facts.length] : []));
+  check('a site has six to twelve statements, each under a key of its own, its feedstock and its route among them', !many.length, bad(many));
+  // Where things come from and go to (ADR-023): each rests on a statement, and each dot stands where the ground has its name.
+  const reaches = each((s) => s.reach);
+  const [baseWorld, ...baseParts] = ['world', 'region-a', 'region-b', 'region-c', 'region-d'].map((n) => JSON.parse(readFileSync(join(import.meta.dirname, '..', 'src', 'atlas', 'base', `${n}.json`), 'utf8')) as { words: [string, string, number, number, ...unknown[]][] });
+  const groundWords = [baseWorld, ...baseParts].flatMap((g) => g.words);
+  const adriftReach = reaches.filter(([s, r]) => !factOf(s, r.fact) || !r.short || !['in', 'out'].includes(r.way) || (r.draw.as !== 'words' && !r.draw.places.length) || !s.pathway.some((p) => p.facts.includes(r.fact)));
+  check('what a plant takes in and sends out rests on a statement the plant’s pathway opens, and a plant with no way out keeps that among its open questions', reaches.length > 0 && SITES.every((s) => s.reach.some((r) => r.way === 'in') && (s.reach.some((r) => r.way === 'out') || s.open.some((o) => /name no destination/.test(o)))) && !adriftReach.length, bad(adriftReach));
+  const spots = reaches.flatMap(([s, r]) => (r.draw.as === 'words' ? [] : [...r.draw.places, ...(r.draw.as === 'places' && r.draw.via ? [r.draw.via] : [])].map((p) => [s, p] as const)));
+  const kmTo = (p: { latitude: number; longitude: number }, lon: number, lat: number) => Math.hypot((p.longitude - lon) * Math.cos((lat * Math.PI) / 180), p.latitude - lat) * 111.3;
+  const unmoored = spots.filter(([, p]) => {
+    const on = groundWords.filter(([, name]) => name === p.onGround);
+    // A country's dot stands at the country's own word, a town's within a town's breadth, a river's district along the river.
+    const near = on.some(([, , lon, lat]) => kmTo(p, lon, lat) < (p.kind === 'country' ? 700 : p.kind === 'district' ? 120 : 40));
+    return !near && !p.note;
+  });
+  check('each place stands where the map’s ground has its name, or says where its dot stands and why', spots.length > 0 && !unmoored.length, bad(unmoored));
+  const overlong = reaches.filter(([, r]) => r.short.length > 60 || /\d/.test(r.short));
+  check('a line of reach is short and carries no figure', !overlong.length, bad(overlong));
   const long = each((s) => [...s.facts, s.position].flatMap((f) => [f.quote, f.translated ?? '']).filter((q) => q.split(/\s+/).length >= 40));
   check('a quotation stays under forty words', !long.length, bad(long));
   const sources = each((s) => s.sources);
@@ -4245,8 +4262,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('the unit’s own figures stand before the mill’s and the company’s', !mixed.length, mixed.join());
   const span = evidenceSpan(SITES.find((s) => s.id === 'sarina')!);
   const cane = evidenceSpan(SITES.find((s) => s.id === 'costa-pinto')!);
-  check('the dates of the evidence are those of documents on the unit: a register beside it widens nothing', cane.first === '2016-04-28' && cane.last === '2026-04-30' && cane.read === 10, JSON.stringify(cane));
-  check('the span of the evidence counts what has no date and what stayed closed', span.closed === 1 && span.undated === 2 && span.read === 4 && span.first === '2025-06' && span.last === '2026-08-27' && dateWord(null) === 'no date stated' && dateWord('2025-06') === 'June 2025' && dateWord('2022-08-10') === '10 August 2022', JSON.stringify(span));
+  check('the dates of the evidence are those of documents on the unit: a register beside it widens nothing', cane.first === '2016-04-28' && cane.last === '2026-04-30' && cane.read === 12, JSON.stringify(cane));
+  check('the span of the evidence counts what has no date and what stayed closed', span.closed === 1 && span.undated === 3 && span.read === 6 && span.first === '2025-06' && span.last === '2026-08-27' && dateWord(null) === 'no date stated' && dateWord('2025-06') === 'June 2025' && dateWord('2022-08-10') === '10 August 2022', JSON.stringify(span));
 }
 
 // ── a study and its place, an address and what it shows, and a name asked as something is signed (ADR-021) ──

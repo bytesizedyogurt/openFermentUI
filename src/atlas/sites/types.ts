@@ -86,6 +86,29 @@ export interface PathwayStep {
   /** For an aside: which way it goes, and the step it joins or leaves. With no step it serves the plant as a whole. */
   beside?: { step?: string; way: 'in' | 'out' };
 }
+/** A place a statement names. The map's ground has it by the name in `onGround`; `note` says where the dot stands and why,
+ *  wherever that is openFerment's own choice. */
+export interface ReachPlace extends LatLon {
+  name: string;
+  kind: 'continent' | 'country' | 'state' | 'district' | 'town' | 'port' | 'mill';
+  onGround?: string;
+  note?: string;
+}
+/** What the map draws for one statement of where things come from or go to (ADR-023). A shape is as wide as the words: a
+ *  named place, the stretch between one and the plant, or nothing at all where the statement names no place. */
+export interface Reach {
+  id: string;
+  way: 'in' | 'out';
+  /** What travels: "corn", "ethanol", "dunder". */
+  what: string;
+  /** The statement that says so: a key of `facts`. */
+  fact: string;
+  short: string;
+  draw: { as: 'places'; places: ReachPlace[]; via?: ReachPlace } | { as: 'between'; places: ReachPlace[] } | { as: 'words' };
+  by?: ('road' | 'rail' | 'sea' | 'pipe' | 'belt')[];
+  /** The time the statement tells of, where that is over or was one day's report. */
+  past?: string;
+}
 /** The plant of the BioSTEAM library that stands beside a site, and how near it comes. The choice and its words are openFerment's
  *  own judgement: no source makes either, and the model describes no facility. */
 export interface BesideModel {
@@ -158,6 +181,8 @@ export interface ReferenceSite {
   differ: { says: string; sides: Side[] }[];
   nextQuestion: string;
   pathway: PathwayStep[];
+  /** Where its feedstock comes from and where its products go, as far as its documents say. */
+  reach: Reach[];
   model: BesideModel;
   facts: SiteFact[];
   sources: SiteSource[];

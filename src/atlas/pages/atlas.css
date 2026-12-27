@@ -133,6 +133,55 @@
   display: flex;
   align-items: center;
 }
+.at-shows {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  z-index: 3;
+  width: 272px;
+  padding: 6px;
+  display: grid;
+}
+.at-show {
+  display: flex;
+  gap: 10px;
+  min-height: 44px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  text-align: left;
+  font-size: 13.5px;
+  line-height: 18px;
+}
+.at-show:hover {
+  background: rgb(var(--ink) / 0.06);
+}
+.at-show i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid rgb(var(--ink) / 0.55);
+}
+.at-show[aria-checked='true'] i {
+  border-color: rgb(var(--frame));
+  background: rgb(var(--frame));
+  color: rgb(var(--frame-ink));
+}
+[data-theme='night'] .at-show[aria-checked='true'] i {
+  border-color: rgb(var(--frame-ink));
+  background: rgb(var(--frame-ink));
+  color: rgb(13 18 21);
+}
+.at-show b {
+  display: block;
+  font-weight: 600;
+}
+.at-show span span {
+  font-size: 12.5px;
+  color: rgb(var(--ink-soft));
+}
 .at-foot .at-return {
   color: rgb(var(--violet));
   max-width: 300px;
@@ -847,7 +896,7 @@
 /* Placing a study stands with the zoom at the foot, so the hint stands under the filters. */
 @media (max-width: 760px) {
   .at-foot:has([data-testid='place-a-study']) ~ .at-hint:not(.at-offline) {
-    top: 68px;
+    top: 122px;
     bottom: auto;
     left: 12px;
     right: auto;

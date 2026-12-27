@@ -652,3 +652,32 @@ run. Any change to Postdoc.
 ## 16. How it came out
 
 Written as each phase closes.
+
+### Phases 0 to 2: motion
+
+- Views open and close under the hand (`src/atlas/site/passage.ts`), with one set of springs (`src/lib/motion.ts`). Things
+  that stand in two views travel between them, and a unit goes from its place on the flowsheet to its place on the ground
+  (`carry.ts`).
+- The modules `twins.ts` and `posters.ts` named above became part of `passage.ts` and `UnitView.tsx`.
+- The tuning sheet's address is `/?tune#/`, since the part after `#` belongs to the views.
+- Soft ends stand on the map. The sheet and the layout hand their ends to the passage. Coasting works on all three.
+- **A fault found on the way.** One flick crossed two levels in about half of the runs. The page paused for more than 200 ms
+  while a view mounted, and the rest of the flick then read as a new one. A run is now timed by its events' own clock, and a
+  run that dwindles after it opened a view stays one run (`src/lib/gesture.ts`). The case `site-one-push` holds it.
+
+### Phase 3: where things come from and go
+
+- Each site has a `reach` list in the directory, edition 2026-12-27.2, and each entry names one of the site's statements.
+  What the documents gave:
+
+| Plant | Comes in | Goes out |
+|---|---|---|
+| Jewell | Corn, by road and by rail. Said in words | Ethanol, by road and by rail. Where it goes is an open question |
+| Costa Pinto | Bagasse from cane milled for sugar and ethanol. Said in words | Ethanol to Europe, 2016 to June 2024, and to the United States, by August 2021 |
+| Panipat | Rice straw from yards in Karnal district, November 2023, and from farmers in the vicinity | No destination named, an open question |
+| Sarina | Molasses from the Burdekin, a stretch on the map | Ethanol to Melbourne and Kwinana by sea. Fuel ethanol to petrol stations in Queensland and dunder to Oonooie, both in words |
+
+- A place's point stands in the directory with `onGround` where the map's own ground names it, and with a `note` where the
+  dot is openFerment's choice. `pnpm check:state` holds each entry to one of the two.
+- On a phone the plant's panel folds to its head while the map shows the routes.
+- Ports move to phase 5, with the rest of the ground.

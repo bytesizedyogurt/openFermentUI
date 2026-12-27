@@ -15,7 +15,10 @@ import { ComparePage } from './pages/ComparePage';
 import { Find } from './pages/Find';
 import { ChooseSecond, OwnPanel, SitePanel } from './pages/Inspector';
 import type { AtlasProps } from './pages/props';
+import { placesOf, REACH, ReachWords } from './pages/reach';
+import { ShowMenu, useShows } from './pages/ShowMenu';
 import { SiteList } from './pages/SiteList';
+import { fliesOut, useFlight } from './site/flight';
 import { Lanes } from './site/Lanes';
 import { BOARD, CARD, into, MAP, openedFrom, opensFrom, placeOf, to } from './site/ladder';
 import { modelOf } from './site/models';
@@ -260,6 +263,9 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
 
   const [open, setOpen] = useState<string | null>(null);
   const [listed, setListed] = useState(false);
+  /** On a phone the panel folds to its head while the map shows where things come from and go. */
+  const [folds, setFolds] = useState<string | null>(null);
+  const folded = narrow && folds !== null && folds === chosen;
   const [looking, setLooking] = useState<string | null>(null);
   const [hint, setHint] = useState(() => !hinted());
   const [cam, setCam] = useState<MapCam | null>(left?.cam ?? null);
@@ -269,6 +275,9 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const kept = useMemo(() => new Set(shown.map((s) => s.id)), [shown]);
   const filtered = !!family || query.trim() !== '';
   const points = useMemo(() => [...SITES.map((s) => pointOf(s, !comparing && !kept.has(s.id) && s.id !== chosen)), ...(comparing ? [] : (project?.points ?? mine ?? []))], [kept, chosen, project, mine, comparing]);
+
+  const shows = useShows();
+  const reach = useMemo(() => (project ? [] : REACH.filter((r) => (r.way === 'in' ? shows.grows : shows.goes) && kept.has(r.point))), [project, shows, kept]);
 
   const seen = useCallback(() => {
     setHint(false);
@@ -301,7 +310,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     const eyes = new ResizeObserver(measure);
     for (const r of [stage, top, foot, beside, list]) if (r.current) eyes.observe(r.current);
     return () => eyes.disconnect();
-  }, [chosen, listed, narrow, comparing]);
+  }, [chosen, listed, narrow, comparing, folded]);
 
   // Choosing a place frames it. What a person chose it from is given back as it closes, while the map still stands where
   // the choice put it; a map somebody has moved since stays where they left it.
@@ -327,7 +336,8 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     } else if (chosen) {
       if (from === null) before = map.current?.camera() ?? null;
       framed.current = 'coming';
-      map.current?.frame(chosen);
+      // A board's own line asked for the plant and what is round it, which comes once the board has folded away.
+      if (useFlight.getState().site !== chosen) map.current?.frame(chosen);
     } else {
       const stands = framed.current === 'coming' || (framed.current && map.current && same(map.current.camera(), framed.current));
       if (before && stands && !stay.current) map.current?.go(before);
@@ -336,6 +346,29 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     }
     stay.current = false;
   }, [chosen, choosing]);
+
+  const flight = useFlight();
+  useEffect(() => {
+    if (flight.site) setFolds(flight.site);
+  }, [flight]);
+  useEffect(() => {
+    const s = siteOf(flight.site);
+    if (!s || under || chosen !== s.id) return;
+    const go = () => {
+      framed.current = null;
+      map.current?.around(placesOf(s, flight.way));
+      fliesOut(null);
+    };
+    if (!usePair.getState().pair) {
+      const t = setTimeout(() => !usePair.getState().pair && go(), 60);
+      const off = usePair.subscribe(({ pair }) => !pair && go());
+      return () => {
+        clearTimeout(t);
+        off();
+      };
+    }
+    return usePair.subscribe(({ pair }) => !pair && go());
+  }, [flight, under, chosen]);
 
   // An address that opens a closer view lays the site's own ground under it, for the way back.
   useLayoutEffect(() => {
@@ -471,6 +504,8 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
       <AtlasMap
         points={points}
         regions={project?.regions}
+        reach={reach}
+        reachWords={(id) => <ReachWords id={id} />}
         selected={chosen}
         other={looking}
         room={room}
@@ -514,6 +549,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
             </span>
           )}
         </div>
+        {!project && <ShowMenu />}
       </div>
 
       {filtered && shown.length === 0 && !listed && !finding && <div className="at-nothing of-float">{nothing}</div>}
@@ -576,7 +612,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
       {comparing ? (
         <ChooseSecond box={beside} first={comparing} second={looking} onPick={pick} onLook={setLooking} onClose={letGo} />
       ) : site ? (
-        <SitePanel key={site.id} box={beside} site={site} studies={studies.filter((s) => s.site === site.id)} open={open} onOpen={setOpen} onClose={letGo} onStart={() => onStart(site.id)} onProcess={() => enters(site.id, 'site')} />
+        <SitePanel key={site.id} box={beside} site={site} folded={folded} onUnfold={() => setFolds(null)} studies={studies.filter((s) => s.site === site.id)} open={open} onOpen={setOpen} onClose={letGo} onStart={() => onStart(site.id)} onProcess={() => enters(site.id, 'site')} />
       ) : own && project ? (
         <OwnPanel box={beside} point={own} project={project} onClose={letGo} />
       ) : null}

@@ -11,6 +11,7 @@ import { Glyph } from './Glyph';
 import { cellsOf, into, to, type Cell } from './ladder';
 import { JOB_WORDS, type BesideModel } from './models';
 import type { Held } from './previews';
+import { fliesOut } from './flight';
 import { figureOf, sourcesOf, wholeAsks } from './says';
 
 export function Board({ site, model, held, children }: { site: ReferenceSite; model: BesideModel | null; held: Held | null; children: ReactNode }) {
@@ -62,11 +63,14 @@ export function Board({ site, model, held, children }: { site: ReferenceSite; mo
           {main.map((s, i) => (
             <li key={s.id} data-first={i === 0 || undefined}>
               <Block site={site} step={s} />
-              {asides
-                .filter((a) => a.beside?.step === s.id)
-                .map((a) => (
-                  <Aside key={a.id} site={site} step={a} />
-                ))}
+              <div className="st-under">
+                {asides
+                  .filter((a) => a.beside?.step === s.id)
+                  .map((a) => (
+                    <Aside key={a.id} site={site} step={a} />
+                  ))}
+                {(s.role === 'source' && i === 0) || (s.role === 'product' && i === main.length - 1) ? <Reaches site={site} step={s} way={i === 0 ? 'in' : 'out'} /> : null}
+              </div>
             </li>
           ))}
         </ol>
@@ -158,6 +162,25 @@ function Block({ site, step }: { site: ReferenceSite; step: PathwayStep }) {
         </span>
       )}
       <span className="st-sources">{plural(sourcesOf(site, step), 'source')}</span>
+    </button>
+  );
+}
+
+/** Where the feedstock comes from, or where the product goes, each as its statement has it. One that names a place opens
+ *  the map on it, and one that names none opens the statement. */
+function Reaches({ site, step, way }: { site: ReferenceSite; step: PathwayStep; way: 'in' | 'out' }) {
+  const mine = site.reach.filter((r) => r.way === way && step.facts.includes(r.fact));
+  const drawn = mine.some((r) => r.draw.as !== 'words');
+  const sources = new Set(mine.map((r) => site.facts.find((f) => f.key === r.fact)?.source)).size;
+  const hash = to.step(site.id, step.id);
+  const label = way === 'in' ? 'From' : 'To';
+  return (
+    <button type="button" className="st-reach" data-way={way} onClick={() => (drawn ? fliesOut({ site: site.id, way }) : into(hash))} data-testid={`board-${way === 'in' ? 'from' : 'to'}`} data-drawn={drawn || undefined}>
+      <b>{label}</b>
+      {mine.length ? mine.map((r) => <span key={r.id}>{r.short}{r.past ? `, ${r.past}` : ''}</span>) : <span>Its documents name no place.</span>}
+      <span className="st-sources">
+        {mine.length ? `${plural(sources, 'source')} · ${drawn ? 'Show on the map' : 'Names no place'}` : 'An open question'}
+      </span>
     </button>
   );
 }

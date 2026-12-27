@@ -17,6 +17,8 @@
   --map-casing: #ffffff;
   --map-around: #3c4a52;
   --map-violet: rgb(var(--violet));
+  --map-in: #2f6b38;
+  --map-out: #8a4410;
   --map-halo: #f5f6f3;
   --map-word: #55626a;
   --map-water-word: #55798a;
@@ -47,6 +49,8 @@
   --map-edge: #54636b;
   --map-casing: #1e272c;
   --map-around: #aebdc6;
+  --map-in: #8fce94;
+  --map-out: #f0b27a;
   --map-halo: #1a2227;
   --map-word: #a3b0b7;
   --map-water-word: #7ba3b6;
@@ -303,6 +307,110 @@
   }
   .of-point[data-side='above'] .of-point-words {
     bottom: 40px;
+  }
+}
+
+/* ── the far ends of what a plant takes in and sends out ────────────── */
+.of-far {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 160ms;
+}
+.of-far[data-on] {
+  visibility: visible;
+  opacity: 1;
+}
+.of-far:has([aria-expanded='true']) {
+  z-index: 4;
+}
+.of-far > button {
+  position: absolute;
+  top: -18px;
+  display: grid;
+  gap: 0;
+  width: max-content;
+  max-width: 240px;
+  min-height: 36px;
+  align-content: center;
+  text-align: left;
+  color: rgb(var(--ink));
+  text-shadow: 0 0 3px var(--map-halo), 0 0 3px var(--map-halo), 0 0 5px var(--map-halo);
+  cursor: pointer;
+}
+.of-far[data-side='right'] > button {
+  left: -10px;
+  padding: 0 6px 0 22px;
+}
+.of-far[data-side='left'] > button {
+  right: -10px;
+  padding: 0 22px 0 6px;
+  text-align: right;
+}
+.of-far[data-under] > button {
+  top: 6px;
+}
+.of-far[data-under][data-side='right'] > button {
+  padding-left: 6px;
+}
+.of-far[data-under][data-side='left'] > button {
+  padding-right: 6px;
+}
+.of-far[data-under][data-opens='down'] .of-far-words {
+  top: 44px;
+}
+.of-far b {
+  font-size: 13px;
+  line-height: 17px;
+  font-weight: 600;
+}
+.of-far[data-way='in'] b {
+  color: var(--map-in);
+}
+.of-far[data-way='out'] b {
+  color: var(--map-out);
+}
+.of-far > button span {
+  font-size: 12px;
+  line-height: 15px;
+}
+.of-far > button:hover b {
+  text-decoration: underline;
+}
+.of-far > button:focus-visible {
+  outline: 2px solid rgb(var(--violet));
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+.of-far-words {
+  position: absolute;
+  width: min(320px, 76vw);
+  padding: 12px 14px;
+  max-height: 340px;
+  overflow-y: auto;
+  cursor: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.of-far[data-side='right'] .of-far-words {
+  left: -4px;
+}
+.of-far[data-side='left'] .of-far-words {
+  right: -4px;
+}
+.of-far[data-opens='down'] .of-far-words {
+  top: 20px;
+}
+.of-far[data-opens='up'] .of-far-words {
+  bottom: 20px;
+}
+@media (pointer: coarse) {
+  .of-far > button {
+    min-height: 44px;
+    top: -22px;
   }
 }
 
