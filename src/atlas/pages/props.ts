@@ -5,6 +5,8 @@ import type { MapPoint, MapRegion } from '../contract';
 /** What stands closer than the map at a site (src/atlas/site/). `ground` is the map itself, which then opens nothing. */
 export type Deep =
   | { at: 'ground' }
+  /** The way down at the site, played (site/Tour.tsx). It stands at the address of each stop as it goes. */
+  | { at: 'tour' }
   | { at: 'board' }
   | { at: 'step'; step: string }
   | { at: 'model'; lens: 'process' | 'layout'; job?: string; area?: string; unit?: string };

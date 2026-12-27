@@ -76,7 +76,7 @@ if (typeof window !== 'undefined') {
 function deepOf(route: Route): Deep | undefined {
   const [, , c, d, e] = route.segments.map(idIn);
   const asked = (k: string) => route.query.get(k) || undefined;
-  if (c === 'ground' || c === 'board') return { at: c };
+  if (c === 'ground' || c === 'board' || c === 'tour') return { at: c };
   if (c === 'step' && d) return { at: 'step', step: d };
   if (c === 'model') return { at: 'model', lens: asked('lens') === 'layout' ? 'layout' : 'process', job: asked('job'), area: asked('area'), unit: d === 'unit' ? e : undefined };
   return undefined;

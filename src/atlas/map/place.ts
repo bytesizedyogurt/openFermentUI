@@ -14,6 +14,12 @@ const inside = (a: Box, b: Box): boolean => a.x >= b.x && a.y >= b.y && a.x + a.
  *  one that `yields` gives way to one that does not. A mark with room stands exactly on its point. */
 export function apart(at: Pt[], gap: number, stays = -1, yields: (i: number) => boolean = () => false): Pt[] {
   const out = at.map((p) => ({ ...p }));
+  // The third on one spot and those after it start a pixel off it, each its own way, so that many part into a cluster. In a
+  // row they would leave a narrow glass.
+  at.forEach((p, i) => {
+    const under = at.slice(0, i).filter((q) => Math.hypot(q.x - p.x, q.y - p.y) < 0.5).length;
+    if (under > 1 && i !== stays) out[i] = { x: p.x + Math.cos(2.4 * under), y: p.y + Math.sin(2.4 * under) };
+  });
   for (let round = 0; round < 120; round++) {
     let moved = false;
     for (let i = 0; i < out.length; i++)

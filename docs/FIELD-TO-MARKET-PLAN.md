@@ -743,3 +743,30 @@ Written as each phase closes.
   workspace, which does, stays as it is.
 - **A cost.** The first two frames of the way from process to layout take 50 to 66 ms on this container's software
   renderer, over the budget of 33. They took 33 and 18 with the flat layout. The rest run at 17.
+
+### Phase 7: the way down, and the finish
+
+- **The tour** plays nine stops in about 35 s: the world with every place the documents name for the plant's ethanol, the
+  region with its growing land, the supply, the process, its best-sourced step, the model lit for that step's job, a unit
+  at its recorded size, its inside, and the process again. Each stop is an ordinary address, so a person who takes over
+  stands where they are (`tour-plays`, `tour-hands-over`). With motion reduced it is nine stills (`tour-stills`).
+- **Its lines are made from the directory and the model's record.** Where a plant's documents name no destination, the line
+  says so. No line is written for one plant.
+- **A departure.** The regional card is one large button, so the tour's own button stands at the foot of the map beside it,
+  and in the plant's panel. While the tour plays, its bar takes the place of the rail and of the chips.
+- **Two plants, linked.** A job under the hand is lit in both lanes. A push or a press opens it at both plants side by side,
+  each with its own documents, out of the job's own column and under the hand. A push out returns (`lanes-linked`). A press
+  on a step used to leave for one plant; that way on now stands beside each side, as `Open this step at` and its name.
+- **Found on the way.** A plant's outlined name could not be read in the dark theme, on the comparison too. Many studies at
+  one point stood in a row and ran off a phone's edge; they now part into a cluster.
+- **One notch opened a whole level.** A mouse's notch is taken in a few frames, and the speed read across those frames made a
+  flick of it. One notch now shows what is next and gives it back, and two open it (`pass-notch`). A busy machine found
+  this: its notches arrived one at a time.
+- **The audit** has a section for this work, `docs/INTERACTION-AUDIT.md`, "Field to market".
+
+### What stays unproven
+
+- No trackpad, phone or tablet was in reach. Every gesture here was played by a script in Chromium. How it feels is the
+  owner's to say, with the tuning sheet at `/?tune`.
+- Safari and Firefox were not tried.
+- The longest frames stay over the budget of 33 ms on this container, which draws without a graphics card.

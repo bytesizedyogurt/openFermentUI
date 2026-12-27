@@ -25,7 +25,7 @@ export const to = {
   lanes: (a: string, b: string, job?: string) => `#/compare/${id(a)}/${id(b)}/boards${job ? `/${id(job)}` : ''}`,
 };
 export const addressOf = (site: string, d: Deep): string =>
-  d.at === 'ground' ? to.ground(site) : d.at === 'board' ? to.board(site) : d.at === 'step' ? to.step(site, d.step) : d.unit ? to.unit(site, d.unit) : to.model(site, d);
+  d.at === 'ground' || d.at === 'tour' ? to.ground(site) : d.at === 'board' ? to.board(site) : d.at === 'step' ? to.step(site, d.step) : d.unit ? to.unit(site, d.unit) : to.model(site, d);
 
 // ── the way in and the way out ───────────────────────────────────────
 /** The addresses a person came in by, the last on top. */

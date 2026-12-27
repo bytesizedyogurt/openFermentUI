@@ -88,3 +88,10 @@ Zooming in on a plant now opens its published process, one step of it, and a gen
   already says, read by the client alone. No fact was added. The edition is `2026-12-27`.
 - A request for a model carries the library's own name for its plant, and nothing the documents say of a site. A study opened
   from a model carries the same name and the title a person gives it.
+
+## Note, 27 December 2026: the way down, played
+
+`#/site/<id>/tour` joins the addresses (`docs/FIELD-TO-MARKET-PLAN.md`, 6.8). It plays the map and the closer views in turn,
+gives way to the address of each stop, and starts when a person asks. Its lines are made from what the directory and the
+model's record hold, and no line is written for one plant. In `#/compare/<a>/<b>/boards` a job opens at both plants at once,
+and each side keeps its own documents.

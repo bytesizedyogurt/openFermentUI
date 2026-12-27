@@ -117,6 +117,31 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     return 'a small push let go came back to the board, and a long one went on to the step and stood';
   },
 
+  // One notch of a mouse's wheel shows what is next and gives it back. Two go there, also on a page five times slower.
+  'pass-notch': async (page) => {
+    const slow = await page.context().newCDPSession(page);
+    for (const rate of [1, 5]) {
+      await slow.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+      await overStep(page);
+      await slow.send('Emulation.setCPUThrottlingRate', { rate });
+      await page.mouse.wheel(0, -100);
+      await page.waitForTimeout(300);
+      const p = await come(page);
+      say(p !== null && p > 0.1 && p < 0.5, `one notch stands at ${p}`);
+      await page.waitForTimeout(900);
+      await settle(page);
+      say((await hash(page)).endsWith('/board'), `one notch, ${rate} times slower, went to ${await hash(page)}`);
+      for (let i = 0; i < 2; i++) {
+        await page.mouse.wheel(0, -100);
+        await page.waitForTimeout(250);
+      }
+      await page.waitForFunction(() => window.location.hash.endsWith('/step/ferment'));
+      await settle(page);
+    }
+    await slow.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    return 'one notch shows the step and gives it back, and two open it, at the page\'s own speed and five times slower';
+  },
+
   'pass-interrupts': async (page) => {
     await overStep(page);
     await page.locator(FERMENT).click();
@@ -173,7 +198,8 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await overStep(page);
     await watch(page, `() => [...document.querySelectorAll('.st-view')].some((e) => /scale|translate/.test(e.style.transform)) || !!document.querySelector('.st-leaf')`);
-    await turns(page, rep(36, -7));
+    // A hand pushes until the view opens. On a busy machine a stall between two turns reads as a hand let go.
+    for (let i = 0; i < 12 && !(await hash(page)).endsWith('/step/ferment'); i++) await turns(page, rep(12, -7));
     await page.waitForFunction(() => window.location.hash.endsWith('/step/ferment'));
     await settle(page);
     await page.keyboard.press('Escape');

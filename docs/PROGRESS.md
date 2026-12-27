@@ -13,7 +13,9 @@ entirety"; cut from `claude/site-zoom` at `bff9dff`). `docs/FIELD-TO-MARKET-PLAN
 stays under the hand, graphics drawn from the record, and where each plant's feedstock grows and its products go. ADR-023
 holds the rules for land and market. The plan's §16 says how each phase came out, what was left and what is unproven.
 
-- Done: phases 0 to 6. Next: phase 7 (the tour, linked lanes, the audit, every gate, the hand-off).
+- Done: every phase, 0 to 7. The last: `Play the way down` (`src/atlas/site/Tour.tsx`, at `#/site/<id>/tour`), two processes
+  linked job by job (`src/atlas/site/Lanes.tsx`), the audit's section "Field to market".
+- The owner's to turn: CROPGRIDS under CC BY 4.0, the rail at the foot with the chips as its two ends, Brazil's trade left out.
 - Check it: `pnpm build && pnpm check:atlas`.
 
 **Before it: closer than the map, on `claude/site-zoom`** (27 December 2026, the owner's word to carry out

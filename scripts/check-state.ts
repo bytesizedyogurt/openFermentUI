@@ -3109,6 +3109,11 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const hand = new Speed();
   for (let i = 0; i <= 6; i++) hand.add(i * 16, 8);
   check('motion: a hand let go in motion has the speed of its last moments, and one that rested has none', Math.abs(hand.read(96).x - 0.5) < 0.05 && hand.read(300).x === 0);
+  const notch = new Speed();
+  for (const part of [0.11, 0.06, 0.05, 0.03]) notch.add(40, part);
+  const lone = notch.read(40).x;
+  notch.add(100, 0.25);
+  check('motion: a notch of a wheel, taken in several frames, has no speed of its own, and two close together have', lone === 0 && Math.abs(notch.read(100).x - 0.25 / 60) < 1e-9);
   check('motion: a kept sheet gives only numbers that can be used', JSON.stringify(sound({ coast: 1.2, travel: 3, settle: { response: -1, damping: 1 }, restMs: Number.NaN })) === '{"travel":3}' && MOTION.travel === SHIPPED.travel);
 }
 

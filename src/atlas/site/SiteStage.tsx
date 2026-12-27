@@ -58,7 +58,7 @@ export interface FrameProps {
 }
 
 /** Whether something under the pointer still has room to scroll that way. */
-function scrolls(e: Event, dy: number, within: HTMLElement): boolean {
+export function scrolls(e: Event, dy: number, within: HTMLElement): boolean {
   for (let el = e.target as HTMLElement | null; el && el !== within; el = el.parentElement) {
     if (el.scrollHeight <= el.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(el).overflowY)) continue;
     if (dy > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0) return true;
@@ -133,7 +133,7 @@ export function Frame({ view, place, live: isLive, crumbs, wider, hands, busy, t
   // A person who came by the keyboard goes on from the view itself, or from the thing they come back out of.
   useEffect(() => {
     const el = root.current;
-    if (!isLive || !el || document.activeElement?.matches('[data-rail]') || (document.activeElement && document.activeElement !== document.body && el.contains(document.activeElement))) return;
+    if (!isLive || !el || document.activeElement?.closest('[data-rail], [data-tour]') || (document.activeElement && document.activeElement !== document.body && el.contains(document.activeElement))) return;
     (el.querySelector<HTMLElement>('[data-heading]') ?? el).focus({ preventScroll: true });
   }, [view, isLive]);
 
@@ -361,7 +361,7 @@ function Lenses({ site, on }: { site: ReferenceSite; on: 'board' | 'process' | '
 
 export interface SiteStageProps {
   site: ReferenceSite;
-  deep: Exclude<Deep, { at: 'ground' }>;
+  deep: Exclude<Deep, { at: 'ground' | 'tour' }>;
   live: boolean;
   host: () => HTMLElement | null;
   busy: boolean;

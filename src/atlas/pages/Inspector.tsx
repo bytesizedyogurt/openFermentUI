@@ -1,5 +1,5 @@
 // What stands beside the map: the place chosen, a person's own place, or the choice of a second plant to compare.
-import { X } from 'lucide-react';
+import { Play, X } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
 import type { MapPoint } from '../contract';
 import { OPERATOR, SITES, familyWord, howExact, marks, operatorWords, type ReferenceSite } from '../sites';
@@ -35,7 +35,7 @@ function Panel({ box, label, over, title, under, onClose, closes, children, foot
   );
 }
 
-export function SitePanel({ site, studies, open, onOpen, onClose, onStart, onProcess, box, folded, onUnfold }: { site: ReferenceSite; studies: LinkedStudy[]; open: string | null; onOpen: (fact: string | null) => void; onClose: () => void; onStart: () => void; onProcess: () => void; box?: Ref<HTMLElement>; folded: boolean; onUnfold: () => void }) {
+export function SitePanel({ site, studies, open, onOpen, onClose, onStart, onProcess, onTour, box, folded, onUnfold }: { site: ReferenceSite; studies: LinkedStudy[]; open: string | null; onOpen: (fact: string | null) => void; onClose: () => void; onStart: () => void; onProcess: () => void; onTour?: () => void; box?: Ref<HTMLElement>; folded: boolean; onUnfold: () => void }) {
   const row = (fact: string, label: string, words: ReactNode) => (
     <Sourced site={site} fact={fact} label={label} open={open === fact} onToggle={() => onOpen(open === fact ? null : fact)} says>
       {words}
@@ -67,6 +67,11 @@ export function SitePanel({ site, studies, open, onOpen, onClose, onStart, onPro
           <button type="button" className="btn at-act" onClick={onStart} data-testid="start-study">
             Start a study here
           </button>
+          {onTour && (
+            <button type="button" className="btn at-act col-span-2" onClick={onTour} data-testid="panel-tour">
+              <Play size={15} aria-hidden /> Play the way down
+            </button>
+          )}
         </div>
       }
     >

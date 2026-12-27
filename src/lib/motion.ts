@@ -117,7 +117,12 @@ export function unsoft(shown: number, size: number): number {
 export class Speed {
   private seen: { at: number; x: number; y: number }[] = [];
   add(at: number, dx: number, dy = 0) {
-    this.seen.push({ at, x: dx, y: dy });
+    // A mouse's notch is taken in a few frames, all of them one moment of the hand. Read apart they would make a flick of it.
+    const last = this.seen[this.seen.length - 1];
+    if (last?.at === at) {
+      last.x += dx;
+      last.y += dy;
+    } else this.seen.push({ at, x: dx, y: dy });
     while (this.seen.length && at - this.seen[0].at > 100) this.seen.shift();
   }
   clear() {

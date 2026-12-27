@@ -98,7 +98,7 @@ export function Rail({ map, site, hears, onBoard, onWorld, style }: RailProps) {
       const mine = ++trip.current;
       begins();
       const from = performance.now();
-      passage.brisk = true;
+      passage.pace = 'snap';
       try {
         for (let i = 0; i < 12 && mine === trip.current; i++) {
           const now = here();
@@ -131,7 +131,7 @@ export function Rail({ map, site, hears, onBoard, onWorld, style }: RailProps) {
           await until(() => !usePair.getState().pair);
         }
       } finally {
-        if (mine === trip.current) passage.brisk = false;
+        if (mine === trip.current) passage.pace = 'settle';
       }
     },
     [map],
@@ -141,7 +141,7 @@ export function Rail({ map, site, hears, onBoard, onWorld, style }: RailProps) {
     const stops = (e: Event) => {
       if (root.current?.contains(e.target as Node) && e.type !== 'wheel') return;
       trip.current++;
-      passage.brisk = false;
+      if (passage.pace === 'snap') passage.pace = 'settle';
     };
     const kinds = ['pointerdown', 'wheel', 'keydown'] as const;
     kinds.forEach((k) => window.addEventListener(k, stops, { capture: true, passive: true }));
@@ -216,7 +216,13 @@ export function Rail({ map, site, hears, onBoard, onWorld, style }: RailProps) {
     if (moved) return passage.lift();
     if (e.type === 'pointerup') void go(Math.round(valueAt(e.clientX)));
   };
-  useEffect(() => () => void (passage.holding = passage.brisk = false), []);
+  useEffect(
+    () => () => {
+      passage.holding = false;
+      if (passage.pace === 'snap') passage.pace = 'settle';
+    },
+    [],
+  );
 
   const key = (e: KeyboardEvent) => {
     const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];

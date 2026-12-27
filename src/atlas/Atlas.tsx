@@ -1,7 +1,7 @@
 // The first screen: the map, the places on it, and what each one's documents say. It paints from what ships with the
 // application, so it waits for no service, no name and no project. A study kept from a place, the projects and a new study
 // come from the service, and each says so where it stands when the service is out of reach.
-import { ArrowLeft, FolderOpen, List, MapPin, Minus, Plus, X } from 'lucide-react';
+import { ArrowLeft, FolderOpen, List, MapPin, Minus, Play, Plus, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cx } from '@/components/ui';
 import { lastProject } from '@/lib/durable';
@@ -22,12 +22,13 @@ import { LAND } from './land';
 import { SiteList } from './pages/SiteList';
 import { fliesOut, useFlight } from './site/flight';
 import { Lanes } from './site/Lanes';
-import { BOARD, CARD, UNFOLDS, into, MAP, openedFrom, opensFrom, placeOf, to } from './site/ladder';
+import { across, BOARD, CARD, UNFOLDS, into, MAP, openedFrom, opensFrom, placeOf, to } from './site/ladder';
 import { modelOf } from './site/models';
 import { OpenOwn, type OwnModel } from './site/OpenOwn';
 import { ask } from './site/previews';
 import { Rail } from './site/Rail';
 import { SiteCard } from './site/SiteCard';
+import { playsTour, Tour, useTour } from './site/Tour';
 import { LEVEL, passage, usePair } from './site/passage';
 import { Tune } from './site/Tune';
 import { Layers } from './site/SiteStage';
@@ -255,9 +256,9 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   useEffect(() => setPicked(home), [project?.id, home]);
   const comparing = route.view === 'compare' ? siteOf(route.a) : null;
   // A closer view of a site stands over the map, which keeps its camera and its choice beneath.
-  const deep = !project && route.view === 'site' && route.deep && route.deep.at !== 'ground' ? route.deep : null;
+  const deep = !project && route.view === 'site' && route.deep && route.deep.at !== 'ground' && route.deep.at !== 'tour' ? route.deep : null;
   const under = deep && siteOf(route.a);
-  const chosen = comparing ? comparing.id : project ? (siteOf(picked) || project.points.some((p) => p.id === picked) ? picked : null) : route.view === 'site' && !(under && openedFrom() === 'map') ? (route.a ?? null) : null;
+  const chosen = comparing ? comparing.id : project ? (siteOf(picked) || project.points.some((p) => p.id === picked) ? picked : null) : route.view === 'site' && route.deep?.at !== 'tour' && !(under && openedFrom() === 'map') ? (route.a ?? null) : null;
   const site = siteOf(chosen);
   const own = project?.points.find((p) => p.id === chosen) ?? null;
   useEffect(() => {
@@ -383,6 +384,15 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     return usePair.subscribe(({ pair }) => !pair && go());
   }, [flight, under, chosen]);
 
+  // The address of the tour starts it on the map, and gives way to the address of each stop.
+  const toured = useTour((s) => s.site);
+  const asksTour = !project && route.view === 'site' && route.deep?.at === 'tour' && siteOf(route.a) ? route.a! : null;
+  useEffect(() => {
+    if (!asksTour) return;
+    playsTour(asksTour);
+    across(at.map);
+  }, [asksTour]);
+  useEffect(() => () => void useTour.setState({ site: null }), []);
   // An address that opens a closer view lays the site's own ground under it, for the way back.
   useLayoutEffect(() => {
     if (under && !left) map.current?.frame(under.id, { glide: false });
@@ -391,13 +401,13 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   // What the closer view covers is out of reach until it goes.
   useEffect(() => {
     if (!under) return;
-    const rest = [...stage.current!.children].filter((e) => !e.matches('.st-root, [data-carry], [data-rail]'));
+    const rest = [...stage.current!.children].filter((e) => !e.matches('.st-root, [data-carry], [data-rail], [data-tour]'));
     const focused = document.activeElement instanceof HTMLElement && document.activeElement.closest('[data-testid=map-point]')?.getAttribute('data-id');
     rest.forEach((e) => e.setAttribute('inert', ''));
     return () => {
       rest.forEach((e) => e.removeAttribute('inert'));
       // The keyboard goes back to where it came from: the button of the plant's panel, or its mark.
-      if ((focused || keyed.current) && !document.activeElement?.matches('[data-rail]'))
+      if ((focused || keyed.current) && !document.activeElement?.closest('[data-rail], [data-tour]'))
         requestAnimationFrame(() => (stage.current?.querySelector<HTMLElement>('[data-testid=open-process]') ?? stage.current?.querySelector<HTMLElement>(`[data-testid=map-point][data-id="${under.id}"]`))?.focus({ preventScroll: true }));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -536,7 +546,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         legend={(grows, trades) => <Legend grows={grows} trade={trades ? trade.file : null} />}
         reachWords={(id) => <ReachWords id={id} />}
         selected={chosen}
-        other={looking}
+        other={looking ?? toured}
         room={room}
         opens={left?.cam ?? null}
         handle={map}
@@ -603,6 +613,11 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
             <MapPin size={16} aria-hidden /> Place a study
           </button>
         )}
+        {!project && !comparing && !chosen && !toured && low && cam && box && onGlass(near.position, cam, box, room) && (
+          <button type="button" className="of-float of-tool" onClick={() => playsTour(near.id)} title={`From the world to the inside of a unit, at ${near.name}`} data-testid="play-tour">
+            <Play size={15} aria-hidden /> Play the way down
+          </button>
+        )}
         {unseen && (
           <button type="button" className="of-float of-tool at-return" onClick={() => (filtered && shown.length > 1 ? map.current?.showAll() : map.current?.frame((away ?? shown[0]).id))} data-testid="show-nearest">
             <MapPin size={15} className="shrink-0" aria-hidden /> <span className="truncate">{filtered && shown.length > 1 ? `Show the ${shown.length} plants` : `Go to ${(away ?? shown[0]).name}`}</span>
@@ -626,6 +641,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         hint &&
         !project &&
         !chosen &&
+        !toured &&
         !listed && (
           <p className="at-hint of-float" data-testid="map-hint">
             {touch ? 'Pinch to zoom' : 'Scroll or pinch to zoom'} · Select a plant
@@ -642,13 +658,17 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
       {comparing ? (
         <ChooseSecond box={beside} first={comparing} second={looking} onPick={pick} onLook={setLooking} onClose={letGo} />
       ) : site ? (
-        <SitePanel key={site.id} box={beside} site={site} folded={folded} onUnfold={() => setFolds(null)} studies={studies.filter((s) => s.site === site.id)} open={open} onOpen={setOpen} onClose={letGo} onStart={() => onStart(site.id)} onProcess={() => enters(site.id, 'site')} />
+        <SitePanel key={site.id} box={beside} site={site} folded={folded} onUnfold={() => setFolds(null)} studies={studies.filter((s) => s.site === site.id)} open={open} onOpen={setOpen} onClose={letGo} onStart={() => onStart(site.id)} onProcess={() => enters(site.id, 'site')} onTour={() => {
+          go(at.map);
+          playsTour(site.id);
+        }} />
       ) : own && project ? (
         <OwnPanel box={beside} point={own} project={project} onClose={letGo} />
       ) : null}
       {!project && !comparing && !narrow && !(route.view === 'site' && !site && !under) && (
         <Rail map={map} site={near} hears={hears} onBoard={(id) => enters(id, id === chosen ? 'site' : 'map')} onWorld={world} style={under ? { left: rail, right: rail } : { left: Math.max(clear.left + 16, clear.of / 2 - 235), right: Math.max(clear.right + 4, clear.of / 2 - 235) }} />
       )}
+      {!project && !comparing && <Tour map={map} />}
       {!project && !comparing && (
         <Layers
           now={under && deep ? { site: under, deep } : null}

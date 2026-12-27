@@ -111,6 +111,39 @@ Added on 27 December 2026 with `docs/SITE-ZOOM-PLAN.md`, read on the production 
 
 What was found by looking and is settled: a passage from a step to the model used to show the bare map for a tenth of a second, a pinch on a step used to magnify the whole page, and Escape from a process opened by the keyboard used to leave the keyboard nowhere. The recording of the descent then showed two more: a card stayed out of sight where studies crowded its plant, and `Closer:` opened the trays beside the glass. Each has a case.
 
+## Field to market
+
+Added on 27 December 2026 with `docs/FIELD-TO-MARKET-PLAN.md`, read on the production build at 1440 by 900 and at 390 by 844. A case named below is one of `pnpm check:atlas`. The readings are of a script and of the program that wrote it; no one else has been watched using it, and no trackpad or phone has been held to it.
+
+| Task | Path | Presses |
+| --- | --- | --- |
+| World to the inside of a unit, watched | the plant's marker, `Play the way down` | 2 |
+| World to any depth | the stop on the rail | 1, and a plant in hand |
+| Where a plant's ethanol goes, and its source | the plant's marker, the end of a line | 2 |
+| One job at two plants | `Compare sites`, the second plant, `Compare the processes`, the step | 5 with the first marker |
+
+| Control | When it shows | What it does | Feedback | Way out | Test |
+| --- | --- | --- | --- | --- | --- |
+| Pinch or wheel between any two views | Everywhere from the map to a unit | The next view opens out of its place under the hand and follows it both ways | The view itself, at every size between | Turn back, Escape, Back | `pass-tracks`, `pass-turns`, `pass-settles`, `pass-interrupts` |
+| Escape, `+`, `-` | The same | The same passage without a hand | The same | Each other | `pass-keys`; with motion reduced `pass-reduced` |
+| The rail, eight stops | The foot of the map and of every closer view, on a wide screen | Shows the depth; a press, a drag or an arrow goes there | The thumb moves with the view, and names show under a hand | Another stop, Escape | `rail-reads`, `rail-flies`, `rail-keys` |
+| Eight dots | A phone, in place of the rail | Show the depth | The lit dot | None needed | None by itself |
+| The end of a line, `To Europe` | A plant with a stated destination or supply | Opens the statement with its source | The document's words | Escape, a press elsewhere | `arcs-open` |
+| `From` and `To` beside the process | The process | Say what the documents say of supply and sale, or that they name none | `Show on the map` moves the map to hold every place | `Closer:`, Back | `from-and-to`, `reach-silent` |
+| `Show`, with `Where it grows` and `Where it goes` | On the map | Turns supply and growing land, or sales and trade, on or off | The map, at once | The same box, Escape | `land-shows` |
+| `The United States, fuel ethanol, 2025, EIA` | The world, with trade shown | Opens the figures the lines stand for | A table with its source | Escape, a second press | `land-credit` |
+| `CROPGRIDS, CC BY 4.0` | Growing land in view | Opens the source | A new tab | It is a link | `land-credit` reads the address |
+| `Show details` | A plant's panel folded under a closer look | Unfolds the panel | The panel | × | `card-unfolds` |
+| `Recorded sizes alone` | The layout and a unit with a side a rule worked out | Puts away every side the record leaves out | The drawing, at once | The same box | `recorded-alone` |
+| Moving marks along streams | The model | Run the way each stream runs, at three speeds by mass | The key says what the marks stand for | They rest under a hand; still with motion reduced | `flows-rest`, `flows-yield` |
+| `Play the way down` | A plant's panel; the foot of the map near a plant | Plays nine stops from the world to the inside of a unit and back | One line a stop, and a count | ×, Escape, a press or a scroll anywhere | `tour-plays`, `tour-hands-over` |
+| Pause, `Next`, Space, the arrows | While it plays | Hold it, or go a stop either way | The count | Play | `tour-hands-over`; with motion reduced `tour-stills` |
+| A step or a job in the two lanes | Two processes compared | Lit in both lanes under the pointer; a press or a push opens the job at both plants | The sheet unfolds from the job's column | `Both processes`, a push out, Escape | `lanes-linked`, `site-lanes` |
+| `Open this step at` and a plant's name | A job open at two plants | Opens that plant's step | The step | Back | None |
+| The tuning sheet | `/?tune` in the address | Changes how things move, in this browser | The next movement | `As shipped` | `tune-sheet` |
+
+What was found by looking and is settled: the tour's bar was hidden under the first closer view, its line for a column read "null high", it covered the map's credit on a phone, and a plant's outlined name could not be read in the dark theme, on the comparison too. The sheet of two plants cut its words on the left while it opened.
+
 ## Starting a study
 
 | Control | When it shows | What it does | Feedback | Way out | Test |

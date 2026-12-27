@@ -6,7 +6,7 @@
 // is live. The other is a picture: nothing in it can be pressed, heard or found.
 import { create } from 'zustand';
 import { mayOpen, opened, type Turn } from '@/lib/gesture';
-import { carry, MOTION, Speed, still, type At } from '@/lib/motion';
+import { carry, MOTION, Speed, still, type At, type Named } from '@/lib/motion';
 import type { Place } from './ladder';
 import { carries, type Carried } from './carry';
 
@@ -69,8 +69,8 @@ class Passage {
   private eyes = new Set<() => void>();
   /** A thumb holds the change where it is, however long it rests. */
   holding = false;
-  /** On a way through several views each change is quicker. */
-  brisk = false;
+  /** How a change goes that no hand is making: quicker on a way through several views, and slower as the tour plays. */
+  pace: Named = 'settle';
 
   on(stage: Stage) {
     this.stage = stage;
@@ -253,7 +253,7 @@ class Passage {
     this.halt();
     if (still()) return to ? this.finish() : this.end();
     const steps = carry(
-      this.brisk ? 'snap' : 'settle',
+      this.pace,
       from,
       to,
       ({ x }) => {

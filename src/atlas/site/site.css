@@ -1,6 +1,6 @@
 /* What stands closer than the map at a site. What is published is ink with a solid edge. What is modelled is violet with a
    dashed one. The map's own ground shows faintly through the board. */
-.at-stage[data-deep]:not([data-passing='map']) > :not(.of-atlas, .st-root, [data-carry], [data-rail]) {
+.at-stage[data-deep]:not([data-passing='map']) > :not(.of-atlas, .st-root, [data-carry], [data-rail], [data-tour]) {
   visibility: hidden;
 }
 .at-stage[data-deep]:not([data-passing='map']) .of-point-words,
@@ -10,7 +10,7 @@
 }
 /* While a plant's own view comes over the map or leaves it, what lies on the map goes with the hand, and the words of the
    plant itself last (passage.ts). */
-.at-stage[data-passing='map'] > :not(.of-atlas, .st-root, [data-carry], [data-rail]),
+.at-stage[data-passing='map'] > :not(.of-atlas, .st-root, [data-carry], [data-rail], [data-tour]),
 .at-stage[data-passing='map'] :is(.of-atlas-words, .of-atlas-foot, .of-atlas-over, .of-point:not([style*='--gone'])) {
   opacity: var(--veil, 1);
 }
@@ -941,6 +941,43 @@
   height: 15px;
   accent-color: rgb(var(--violet));
 }
+/* ── the way down, played ── */
+@media (max-width: 700px) {
+  .at-stage:has(> [data-tour]) .of-atlas-foot {
+    margin-bottom: 54px;
+  }
+}
+/* Its bar stands in the place of the rail and of the chips at the foot. */
+.at-stage:has(> [data-tour]) > [data-rail],
+.at-stage:has(> [data-tour]) .st-ways,
+.at-stage:has(> [data-tour]) > .at-foot {
+  visibility: hidden;
+}
+.st-tour {
+  position: absolute;
+  z-index: 44;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(780px, calc(100% - 24px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  font-size: 15px;
+  line-height: 21px;
+  outline: none;
+}
+.st-tour p {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+}
+.st-tour > span {
+  font-size: 12px;
+  color: rgb(var(--ink-soft));
+}
 .st-flow {
   position: absolute;
   inset: 0;
@@ -1258,8 +1295,16 @@
 }
 
 /* ── two boards ── */
+.st-both {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
 .st-lanes {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow-y: auto;
   padding: 16px 24px 32px;
@@ -1338,12 +1383,32 @@
 .st-table [data-lane='model'] th {
   color: rgb(var(--violet));
 }
+.st-table [data-lit] {
+  box-shadow: 0 0 0 4px rgb(var(--ink) / 0.09);
+  border-radius: 6px;
+  background: rgb(var(--ink) / 0.09);
+}
+.st-edge {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  border: 1px solid rgb(var(--ink) / 0.45);
+  box-shadow: 0 12px 36px rgb(0 0 0 / 0.22);
+}
 .st-closely {
-  margin-top: 18px;
-  padding: 14px 16px 18px;
-  border: 1px solid rgb(var(--ink) / 0.4);
-  border-radius: 10px;
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 16px 24px 32px;
   background: rgb(var(--surface-1));
+  font-size: 13.5px;
+  line-height: 20px;
+}
+.st-each > .of-tool {
+  margin: 4px 0 0 -10px;
+}
+.st-each + .st-each {
+  margin-top: 22px;
 }
 .st-closely > header {
   display: flex;
