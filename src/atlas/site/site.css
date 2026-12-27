@@ -852,6 +852,118 @@
 .st-token[data-on] rect {
   stroke-width: 3;
 }
+.st-token[data-ruled] circle,
+.st-token[data-ruled] rect {
+  fill: url(#st-hatch-ruled);
+}
+/* Standing up, it is drawn in metres, and its lines keep their width on the glass. */
+.st-stands path,
+.st-stands circle {
+  vector-effect: non-scaling-stroke;
+}
+.st-pad {
+  fill: rgb(var(--surface-1));
+  stroke: rgb(var(--ink) / 0.2);
+}
+.st-pad-side {
+  fill: color-mix(in srgb, rgb(var(--ink)) 20%, rgb(var(--sheet)));
+}
+.st-shadow {
+  fill: rgb(var(--ink) / 0.07);
+}
+[data-theme='night'] .st-shadow {
+  fill: rgb(0 0 0 / 0.3);
+}
+.st-side {
+  fill: color-mix(in srgb, rgb(var(--violet)) 22%, rgb(var(--surface-1)));
+  stroke: rgb(var(--violet));
+  stroke-width: 1.2;
+}
+.st-shade {
+  fill: url(#st-round);
+  pointer-events: none;
+}
+.st-top {
+  fill: color-mix(in srgb, rgb(var(--violet)) 9%, rgb(var(--surface-1)));
+  stroke: rgb(var(--violet));
+  stroke-width: 1;
+}
+.st-top-hatch {
+  fill: url(#st-hatch-ruled-m);
+}
+.st-stands [data-as='unsized'] .st-side,
+.st-stands [data-as='unsized'] .st-top {
+  fill: color-mix(in srgb, rgb(var(--ink)) 10%, rgb(var(--surface-1)));
+  stroke: rgb(var(--ink-soft) / 0.6);
+  stroke-width: 0.8;
+}
+.st-stands [data-as='unsized'] .st-top-hatch {
+  fill: url(#st-hatch-m);
+}
+.st-stands [data-as='unsure'] .st-side {
+  stroke-dasharray: 6 4;
+}
+.st-stands .st-token:hover path,
+.st-stands .st-token[data-on] path {
+  stroke-width: 2.4;
+}
+.st-man {
+  fill: rgb(var(--ink));
+}
+.st-tag,
+.st-tag text {
+  font-size: 12px;
+  font-weight: 600;
+  fill: rgb(var(--ink));
+  paint-order: stroke;
+  stroke: rgb(var(--sheet));
+  stroke-width: 3px;
+  pointer-events: none;
+}
+.st-tag path {
+  fill: none;
+  stroke: rgb(var(--ink) / 0.5);
+  stroke-width: 1;
+}
+.st-hit {
+  fill: transparent;
+  stroke: none;
+  cursor: pointer;
+}
+.st-alone {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.st-alone input {
+  width: 15px;
+  height: 15px;
+  accent-color: rgb(var(--violet));
+}
+.st-flow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.st-head {
+  fill: none;
+  stroke: rgb(var(--ink));
+  stroke-width: 1.8;
+}
+.st-flow-key {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+  box-sizing: border-box;
+  max-width: calc(100% - 24px);
+  padding: 7px 12px;
+  font-size: 13px;
+  color: rgb(var(--ink-soft));
+  pointer-events: none;
+}
 .st-arranged,
 .st-key {
   position: absolute;
@@ -884,6 +996,10 @@
 .st-key i[data-as='circle'] {
   border-radius: 50%;
 }
+.st-key i[data-as='ruled'] {
+  border-radius: 50%;
+  background: repeating-linear-gradient(45deg, rgb(var(--violet) / 0.6) 0 1.5px, transparent 1.5px 5px);
+}
 .st-key i[data-as='unsized'] {
   border: 1px solid rgb(var(--ink-soft) / 0.7);
   border-radius: 6px;
@@ -893,6 +1009,77 @@
   height: 6px;
   border: 1.5px solid rgb(var(--ink));
   border-top: 0;
+}
+
+/* ── a unit drawn from its record by a rule ── */
+.sd-body {
+  fill: color-mix(in srgb, rgb(var(--violet)) 12%, rgb(var(--surface-1)));
+  stroke: rgb(var(--violet));
+  stroke-width: 1.5;
+}
+.sd-line {
+  fill: none;
+  stroke: rgb(var(--violet));
+  stroke-width: 1.5;
+}
+.sd-liquid {
+  fill: rgb(var(--violet) / 0.16);
+}
+.sd-level {
+  stroke: rgb(var(--violet));
+  stroke-dasharray: 5 4;
+}
+.sd-edge {
+  fill: url(#sd-hatch);
+}
+.sd-tubes {
+  fill: none;
+  stroke: rgb(var(--violet) / 0.55);
+  stroke-width: 1;
+}
+.sd-bores {
+  fill: none;
+  stroke: rgb(var(--violet) / 0.8);
+  stroke-width: 0.7;
+}
+.sd-many {
+  fill: rgb(var(--violet) / 0.3);
+}
+.sd-leg {
+  stroke: rgb(var(--violet));
+  stroke-width: 5;
+}
+.sd-ground {
+  stroke: rgb(var(--ink) / 0.45);
+  stroke-width: 1.5;
+}
+.sd-measure path {
+  fill: none;
+  stroke: rgb(var(--ink));
+  stroke-width: 1.2;
+}
+.sd-measure[data-ruled] path {
+  stroke-dasharray: 5 3;
+}
+.sd-drawn text {
+  font-size: 13.5px;
+  font-weight: 600;
+  fill: rgb(var(--ink));
+}
+.sd-drawn .sd-small {
+  font-size: 12px;
+  font-weight: 400;
+}
+.sd-pump:not([data-on]) {
+  opacity: 0.5;
+}
+.sd-pump:not([data-on]) .sd-body {
+  fill: rgb(var(--surface-1));
+}
+.st-rule {
+  padding: 8px 10px;
+  border-left: 3px solid rgb(var(--violet));
+  background: rgb(var(--violet-wash));
 }
 
 /* ── one unit ── */
@@ -1318,7 +1505,7 @@
     flex-shrink: 0;
   }
   .st-facts {
-    max-height: 84px;
+    max-height: 132px;
   }
 }
 @media (pointer: coarse) {

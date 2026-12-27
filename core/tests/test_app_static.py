@@ -114,9 +114,10 @@ def test_the_app_as_imported_mounts_last_and_every_api_route_answers(tmp_path):
     }
     out = subprocess.run(
         [sys.executable, "-c", PROBE], env=env, cwd=Path(__file__).parents[1],
-        capture_output=True, text=True, check=True,
-    ).stdout.strip().splitlines()[-1]
-    seen = json.loads(out)
+        capture_output=True, text=True, check=False,
+    )
+    assert out.returncode == 0, out.stderr[-4000:]
+    seen = json.loads(out.stdout.strip().splitlines()[-1])
     assert seen["mounts"] == [seen["last"]], "the build must be mounted, and last"
     assert max(seen["api"]) < seen["last"]
     # What the static mount answers a path it does not serve, or a method it

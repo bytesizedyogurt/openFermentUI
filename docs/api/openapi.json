@@ -12022,8 +12022,102 @@
         "title": "Prediction",
         "type": "object"
       },
+      "PreviewDrawing": {
+        "description": "The outline a drawing rule gives a unit whose record leaves it out\n(engine/drawings.py), in metres. `derived` names the sides the rule worked\nout, `refs` the recorded values it started from, and `words` says the rule.\nIt is a picture's proportion: no run, scenario or record reads it.",
+        "properties": {
+          "count": {
+            "default": 1,
+            "title": "Count",
+            "type": "integer"
+          },
+          "derived": {
+            "items": {
+              "enum": [
+                "diameter",
+                "length"
+              ],
+              "type": "string"
+            },
+            "title": "Derived",
+            "type": "array"
+          },
+          "diameter": {
+            "title": "Diameter",
+            "type": "number"
+          },
+          "family": {
+            "enum": [
+              "vessel",
+              "exchanger",
+              "pump"
+            ],
+            "title": "Family",
+            "type": "string"
+          },
+          "length": {
+            "title": "Length",
+            "type": "number"
+          },
+          "lying": {
+            "title": "Lying",
+            "type": "boolean"
+          },
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Refs",
+            "type": "array"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "enum": [
+                  "small",
+                  "middle",
+                  "large"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
+          "tubes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tubes"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "family",
+          "diameter",
+          "length",
+          "lying",
+          "derived",
+          "tubes",
+          "size",
+          "count",
+          "refs",
+          "words"
+        ],
+        "title": "PreviewDrawing",
+        "type": "object"
+      },
       "PreviewSize": {
-        "description": "The one body of a unit that a layout draws to size, in metres. A\nlength the file leaves out is null. `lying` says that its length runs\nalong the ground; null where the file states no way it stands.",
+        "description": "The one body of a unit that a layout draws to size, in metres. A\nlength the file leaves out is null. `lying` says that its length runs\nalong the ground; null where the file states no way it stands. `drawing`\nis the outline a rule gives a unit whose record states none.",
         "properties": {
           "count": {
             "anyOf": [
@@ -12040,6 +12134,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/ScaleLength"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "drawing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviewDrawing"
               },
               {
                 "type": "null"
@@ -12082,7 +12186,8 @@
           "diameter",
           "length",
           "lying",
-          "count"
+          "count",
+          "drawing"
         ],
         "title": "PreviewSize",
         "type": "object"

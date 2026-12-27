@@ -15,8 +15,8 @@ function seats(view: HTMLElement, o: DOMRect): { units: Map<string, R & { round:
   };
   const units = new Map<string, R & { round: boolean; area: string }>();
   view.querySelectorAll<SVGGElement>('[data-testid=sheet-unit], [data-testid=token]').forEach((e) => {
-    const shape = e.dataset.testid === 'token' ? (e.querySelector('circle, rect') ?? e) : e;
-    units.set(e.dataset.unit!, { ...read(shape), round: shape.tagName === 'circle', area: e.dataset.area ?? '' });
+    const shape = e.dataset.testid === 'token' ? (e.querySelector('[data-body]') ?? e) : e;
+    units.set(e.dataset.unit!, { ...read(shape), round: e.dataset.as === 'circle', area: e.dataset.area ?? '' });
   });
   const areas = new Map<string, R>();
   view.querySelectorAll<SVGGElement>('[data-testid=sheet-area], [data-testid=plot]').forEach((e) => areas.set(e.dataset.area!, read(e)));

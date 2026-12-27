@@ -9,6 +9,7 @@ import type { Marks } from '@/workspace/marks';
 import { crowded, heldBoxes, namesShow, placeLabels } from '@/workspace/place';
 import { FRAME_PAD, opensGrouped, planOf, type PlanNode } from '@/workspace/plan';
 import { useShape } from '@/workspace/shape';
+import { carries, Flow, heads, useFlow } from './draw/Flow';
 import { useFingers } from './fingers';
 import { jobOfArea, placeAt, to, type Way } from './ladder';
 import type { Give } from './ModelStage';
@@ -172,6 +173,8 @@ export function ReadSheet({ site, preview, sheet, area, lens, lit, sel, onSel, g
 
   const chosen = plan.nodes.find((n) => (sel ? n.unit?.id === sel : card !== null && n.area?.id === card));
   const pipes = useMemo(() => [...plan.pipes].sort((a, b) => Number(a.main) - Number(b.main)), [plan]);
+  const [flow, slows] = useFlow();
+  const marked = useMemo(() => (lens === 'flow' || lens === 'process' ? carries(plan.pipes, lens === 'flow') : []), [plan, lens]);
   return (
     <div
       ref={box}
@@ -199,6 +202,7 @@ export function ReadSheet({ site, preview, sheet, area, lens, lit, sel, onSel, g
           {pipes.map((p) => (
             <Pipe key={p.id} pipe={p} view={view} label={laid.labels.get(p.id)} s={s} far={far} />
           ))}
+          {flow !== 'runs' && !far && marked.flatMap(({ p }) => heads(p, 70 * s).map((h, i) => <path key={`${p.id}:${i}`} className="st-head" data-testid="flow-head" d="M-4 -4L3 0L-4 4" transform={`translate(${h.x} ${h.y}) rotate(${h.turn}) scale(${s})`} />))}
           {plan.nodes.map((n) => {
             const own = laid.seats.size.get(n.id) ?? s;
             const quiet = laid.seats.quiet;
@@ -219,6 +223,13 @@ export function ReadSheet({ site, preview, sheet, area, lens, lit, sel, onSel, g
           {chosen && <Brackets box={chosen.box} s={s} violet />}
         </g>
       </svg>
+      {flow === 'runs' && marked.length > 0 && size.w > 0 && <Flow pipes={marked} view={view} s={s} cam={cam} size={size} onSlow={slows} />}
+      {marked.length > 0 && (
+        <p className="of-float st-flow-key" data-testid="flow-key" data-state={flow}>
+          {flow === 'runs' ? 'Marks' : 'Arrowheads'} {lens === 'flow' ? 'go the way each stream goes' : 'follow the main route'}
+          {flow === 'runs' && ', at three speeds by mass'}
+        </p>
+      )}
       <p className="sr-only" aria-live="polite">
         {chosen?.unit ? `${chosen.unit.id}, ${chosen.unit.type}` : (chosen?.area?.label ?? '')}
       </p>

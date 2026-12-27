@@ -10,6 +10,9 @@ import { beside, crossed, lengthWords, metresOf, niceLength, SCHEMATIC_IN, whyNo
 import '@/workspace/scale/scale.css';
 import type { ScaleCam } from '@/workspace/scale/types';
 import { isGeneral, standingOf } from '@/workspace/scale/words';
+import { AloneSwitch } from './draw/AloneSwitch';
+import type { Drawing } from './draw/alone';
+import { Drawn, extent } from './draw/Drawn';
 import { LOOK, useFingers } from './fingers';
 import type { Way } from './ladder';
 import { useInside } from './level';
@@ -19,13 +22,13 @@ import { ladderHeld, ladderOf } from './previews';
 
 type Unit = FlowsheetSheet['units'][number];
 const specOf = (s: ScaleStop) => INWARD[s.view] ?? {};
-const drawn = (s: ScaleStop) => metresOf(s) !== null && !!specOf(s).metric;
 const worldOf = (s: ScaleStop) => {
   const w = specOf(s).world;
   return (typeof w === 'function' ? w(s) : w) ?? null;
 };
 
-export function UnitView({ plant, unit, give }: { plant: string; unit: Unit; give: Give }) {
+/** `rule` is the outline a drawing rule gives the unit, and `ruled` whether one exists that the person has put away. */
+export function UnitView({ plant, unit, give, rule, ruled }: { plant: string; unit: Unit; give: Give; rule: Drawing | null; ruled: boolean }) {
   const [ladder, setLadder] = useState<ScaleLadder | null>(() => ladderHeld(plant, `unit:${unit.id}`));
   const [problem, setProblem] = useState<string | null>(null);
   const [again, setAgain] = useState(0);
@@ -40,7 +43,11 @@ export function UnitView({ plant, unit, give }: { plant: string; unit: Unit; giv
       live = false;
     };
   }, [plant, unit.id, again]);
-  const route = useMemo(() => ladder?.stops.filter((s) => s.path === 'construction' && s.direction === 'in') ?? [], [ladder]);
+  const route = useMemo(() => {
+    const own = ladder?.stops.filter((s) => s.path === 'construction' && s.direction === 'in') ?? [];
+    // A unit whose record names no build, or its metal alone, still has its drawing to open on.
+    return ladder && rule && !own.some((s) => s.view === 'vessel') ? [drawnAlone(unit, rule), ...own] : own;
+  }, [ladder, rule, unit]);
   give.current = null;
   if (problem)
     return (
@@ -72,11 +79,19 @@ export function UnitView({ plant, unit, give }: { plant: string; unit: Unit; giv
           {unit.id}, {unit.type}
         </h2>
         <p>{whyNot(ladder, 'construction')}</p>
+        {ruled && <AloneSwitch />}
         <Values unit={unit} />
       </div>
     );
-  return <Scales unit={unit} ladder={ladder} route={route} give={give} />;
+  return <Scales key={route[0].id === ALONE ? ALONE : unit.id} unit={unit} ladder={ladder} route={route} give={give} rule={rule} ruled={ruled} />;
 }
+const ALONE = 'drawn';
+/** The first stop of a unit whose build is known by a drawing rule alone. */
+const drawnAlone = (unit: Unit, rule: Drawing): ScaleStop => ({
+  id: ALONE, path: 'construction', label: unit.id, direction: 'in', view: 'vessel', standing: 'record', ref: `unit:${unit.id}`, span: null, features: [], resolution: null,
+  facts: unit.values.flatMap((v) => (v.value === null || typeof v.value === 'object' ? [] : [{ label: v.label, value: words(showValue(v)), ref: v.ref }])),
+  source: '', sourceUrl: null, date: null, scope: null, words: rule.words, parent: null, data: { view: 'vessel', shape: 'other', bodies: [] } as unknown as ScaleStop['data'],
+});
 
 const Values = ({ unit }: { unit: Unit }) => (
   <dl className="st-values">
@@ -91,7 +106,7 @@ const Values = ({ unit }: { unit: Unit }) => (
   </dl>
 );
 
-function Scales({ unit, ladder, route, give }: { unit: Unit; ladder: ScaleLadder; route: ScaleStop[]; give: Give }) {
+function Scales({ unit, ladder, route, give, rule, ruled }: { unit: Unit; ladder: ScaleLadder; route: ScaleStop[]; give: Give; rule: Drawing | null; ruled: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [id, setId] = useState(route[0].id);
@@ -99,6 +114,9 @@ function Scales({ unit, ladder, route, give }: { unit: Unit; ladder: ScaleLadder
   const [flat, setFlat] = useState({ x: 0, y: 0, zoom: 1 });
   const [picked, setPicked] = useState<string | null>(null);
   const stop = route.find((s) => s.id === id)!;
+  /** Drawn by a rule from the record, where the record leaves the outline out. */
+  const byRule = (s: ScaleStop) => !!rule && s.view === 'vessel';
+  const drawn = (s: ScaleStop) => !byRule(s) && metresOf(s) !== null && !!specOf(s).metric;
   useLayoutEffect(() => {
     const el = box.current!;
     const read = () => setSize({ w: el.clientWidth, h: el.clientHeight });
@@ -205,7 +223,11 @@ function Scales({ unit, ladder, route, give }: { unit: Unit; ladder: ScaleLadder
   const at = (x: number, y: number): [number, number] => [mid.x + (x - now.cx) * k, mid.y + (y - now.cy) * k];
   const go = (to: string) => ((s) => s && open(s))(route.find((s) => s.id === to));
   const spec = specOf(stop);
-  const bar = drawn(stop) ? niceLength(130 / k) : 0;
+  const plan = rule && byRule(stop) ? extent(rule) : null;
+  const kr = plan ? Math.min(clear.w / plan.w, (clear.h - 60) / plan.h) * flat.zoom : 0;
+  const per = plan ? kr : k;
+  const bar = plan || drawn(stop) ? niceLength(130 / per) : 0;
+  const share = plan ? unit.values.find((v) => v.ref.endsWith(':input.V_wf'))?.value : null;
   const general = isGeneral(stop.standing);
   return (
     <div className="st-unit" data-testid="unit-view" data-stop={id} data-unit={unit.id}>
@@ -228,7 +250,13 @@ function Scales({ unit, ladder, route, give }: { unit: Unit; ladder: ScaleLadder
           <p className={names('st-standing', general && 'is-general')} data-testid="unit-standing">
             {stop.standing === 'record' ? 'The model’s own record' : standingOf(stop)}
           </p>
-          {stop.span && <p>{stop.span.words}</p>}
+          {plan && (
+            <p className="st-rule" data-testid="drawn-says">
+              {rule!.words}
+            </p>
+          )}
+          {ruled && (stop.view === 'vessel' || !route.some((s) => s.view === 'vessel')) && <AloneSwitch />}
+          {stop.span && !plan && <p>{stop.span.words}</p>}
           <dl className="st-values">
             {stop.facts.slice(0, thin ? 4 : 12).map((f) => (
               <div key={f.label}>
@@ -243,7 +271,16 @@ function Scales({ unit, ladder, route, give }: { unit: Unit; ladder: ScaleLadder
       <div ref={box} className={names('st-glass st-scale sc-glass', general && 'is-general')} {...hands} data-testid="unit-glass" data-cam={`${now.cx},${now.cy},${now.span}`}>
         {size.w > 0 && (
           <svg width={size.w} height={size.h} className="block" role="img" aria-label={`${unit.id}: ${stop.label}. ${stop.span?.words ?? ''}`}>
-            {drawn(stop) ? (
+            <defs>
+              <pattern id="sd-hatch" width={5} height={5} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <path d="M0 0V5" stroke="rgb(var(--violet))" strokeWidth={1.3} />
+              </pattern>
+            </defs>
+            {plan ? (
+              <g transform={`translate(${mid.x + flat.x - (plan.x + plan.w / 2) * kr} ${mid.y - 30 + flat.y - (plan.y + plan.h / 2) * kr})`}>
+                <Drawn d={rule!} k={kr} level={typeof share === 'number' && share > 0 && share < 1 ? share : null} />
+              </g>
+            ) : drawn(stop) ? (
               createElement(spec.metric!, { stop, ladder, cam: now, size, clear, px: (m: number) => m * k, at, picked, pick: setPicked, go })
             ) : spec.schematic ? (
               <g transform={`translate(${mid.x + flat.x} ${mid.y + flat.y}) scale(${flat.zoom}) translate(${-clear.w / 2} ${-clear.h / 2})`}>
@@ -251,9 +288,9 @@ function Scales({ unit, ladder, route, give }: { unit: Unit; ladder: ScaleLadder
               </g>
             ) : null}
             {bar > 0 && (
-              <g transform={`translate(${size.w - 24 - bar * k} ${size.h - 66})`} data-testid="unit-bar">
-                <path d={`M0 -5V0H${bar * k}V-5`} fill="none" stroke="rgb(var(--ink))" strokeWidth={1.5} />
-                <text x={(bar * k) / 2} y={-6} textAnchor="middle" fontSize={12} fill="rgb(var(--ink))">
+              <g transform={`translate(${size.w - 24 - bar * per} ${size.h - 66})`} data-testid="unit-bar">
+                <path d={`M0 -5V0H${bar * per}V-5`} fill="none" stroke="rgb(var(--ink))" strokeWidth={1.5} />
+                <text x={(bar * per) / 2} y={-6} textAnchor="middle" fontSize={12} fill="rgb(var(--ink))">
                   {lengthWords(bar)}
                 </text>
               </g>

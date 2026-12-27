@@ -307,8 +307,9 @@ def test_through_a_service_the_server_reads_the_project_alone_from_core_env(monk
         return dict(held)
 
     monkeypatch.setattr(mcp_server, "dotenv_values", values)
-    monkeypatch.delenv(db.URL_SETTING, raising=False)
-    monkeypatch.delenv(projects.ENV, raising=False)
+    for name in (db.URL_SETTING, projects.ENV):
+        monkeypatch.setenv(name, "")  # Set first, so that what _settings writes is taken back after the test.
+        monkeypatch.delenv(name)
     mcp_server._settings(service=True, project_named=True)
     assert read == [] and projects.ENV not in os.environ, "with --project named, core/.env is read for nothing"
     mcp_server._settings(service=True, project_named=False)

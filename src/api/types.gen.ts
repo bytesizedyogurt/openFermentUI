@@ -7474,15 +7474,52 @@ export interface components {
             value: number;
         };
         /**
+         * PreviewDrawing
+         * @description The outline a drawing rule gives a unit whose record leaves it out
+         *     (engine/drawings.py), in metres. `derived` names the sides the rule worked
+         *     out, `refs` the recorded values it started from, and `words` says the rule.
+         *     It is a picture's proportion: no run, scenario or record reads it.
+         */
+        PreviewDrawing: {
+            /**
+             * Count
+             * @default 1
+             */
+            count: number;
+            /** Derived */
+            derived: ("diameter" | "length")[];
+            /** Diameter */
+            diameter: number;
+            /**
+             * Family
+             * @enum {string}
+             */
+            family: "vessel" | "exchanger" | "pump";
+            /** Length */
+            length: number;
+            /** Lying */
+            lying: boolean;
+            /** Refs */
+            refs: string[];
+            /** Size */
+            size: ("small" | "middle" | "large") | null;
+            /** Tubes */
+            tubes: number | null;
+            /** Words */
+            words: string;
+        };
+        /**
          * PreviewSize
          * @description The one body of a unit that a layout draws to size, in metres. A
          *     length the file leaves out is null. `lying` says that its length runs
-         *     along the ground; null where the file states no way it stands.
+         *     along the ground; null where the file states no way it stands. `drawing`
+         *     is the outline a rule gives a unit whose record states none.
          */
         PreviewSize: {
             /** Count */
             count: number | null;
             diameter: components["schemas"]["ScaleLength"] | null;
+            drawing: components["schemas"]["PreviewDrawing"] | null;
             /** Label */
             label: string;
             length: components["schemas"]["ScaleLength"] | null;

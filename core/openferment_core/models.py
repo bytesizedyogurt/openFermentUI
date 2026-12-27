@@ -5498,10 +5498,29 @@ class LibraryParameters(BaseModel):
 ProcessJob = Literal["feed", "prepare", "pretreat", "hydrolyse", "ferment", "separate", "product", "coproduct", "supply"]
 
 
+class PreviewDrawing(BaseModel):
+    """The outline a drawing rule gives a unit whose record leaves it out
+    (engine/drawings.py), in metres. `derived` names the sides the rule worked
+    out, `refs` the recorded values it started from, and `words` says the rule.
+    It is a picture's proportion: no run, scenario or record reads it."""
+
+    family: Literal["vessel", "exchanger", "pump"]
+    diameter: float
+    length: float
+    lying: bool
+    derived: list[Literal["diameter", "length"]]
+    tubes: int | None = None
+    size: Literal["small", "middle", "large"] | None = None
+    count: int = 1
+    refs: list[str] = Field(default_factory=list)
+    words: str
+
+
 class PreviewSize(BaseModel):
     """The one body of a unit that a layout draws to size, in metres. A
     length the file leaves out is null. `lying` says that its length runs
-    along the ground; null where the file states no way it stands."""
+    along the ground; null where the file states no way it stands. `drawing`
+    is the outline a rule gives a unit whose record states none."""
 
     unitId: str
     label: str
@@ -5509,6 +5528,7 @@ class PreviewSize(BaseModel):
     length: ScaleLength | None = None
     lying: bool | None = None
     count: int | None = None
+    drawing: PreviewDrawing | None = None
 
 
 class LibraryPreview(BaseModel):

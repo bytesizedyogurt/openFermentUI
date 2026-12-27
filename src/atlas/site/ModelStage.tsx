@@ -8,6 +8,7 @@ import type { Deep } from '../pages/props';
 import type { ReferenceSite } from '../sites';
 import { Waiting } from './Board';
 import { across, cameByStep, into, out, to, wayOut, type Place, type Way } from './ladder';
+import { drawingOf, useAlone } from './draw/alone';
 import { Layout } from './Layout';
 import { JOB_WORDS, type BesideModel } from './models';
 import type { Held, Preview } from './previews';
@@ -40,6 +41,7 @@ export default function ModelStage({ site, model, held, deep, place, live, busy,
   const given = useRef<Hands | null>(null);
   const [lens, setLens] = useState<(typeof READS)[number]['id']>('process');
   const [sel, setSel] = useState<string | null>(null);
+  const alone = useAlone((s) => s.on);
   const board = to.board(site.id);
   const whole = to.model(site.id, { lens: deep.lens });
 
@@ -96,7 +98,7 @@ export default function ModelStage({ site, model, held, deep, place, live, busy,
               <Waiting held={held} />
             </div>
           ) : unit ? (
-            <UnitView plant={model.plant} unit={unit} give={given} />
+            <UnitView plant={model.plant} unit={unit} give={given} rule={drawingOf(preview, unit.id, alone)} ruled={!!drawingOf(preview, unit.id, false)} />
           ) : deep.lens === 'layout' ? (
             <Layout site={site.id} preview={preview} give={given} sel={sel} onSel={setSel} onUnit={openUnit} />
           ) : (
@@ -171,6 +173,7 @@ function UnitCard({ preview, id, onClose, onOpen }: { preview: Preview; id: stri
       <dl data-scrolls="">
         {size?.diameter && <Row label={`${size.label} diameter`} value={size.diameter.words ?? ''} />}
         {size?.length && <Row label={`${size.label} ${size.lying === false ? 'height' : 'length'}`} value={size.length.words ?? ''} />}
+        {size?.drawing && <Row label="Drawn size" value={size.drawing.words} />}
         {!size && <Row label="Size" value="The record states none" />}
         {said.map((v) => (
           <Row key={v.ref} label={v.label} value={words(showValue(v))} />

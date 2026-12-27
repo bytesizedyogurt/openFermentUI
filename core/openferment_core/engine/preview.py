@@ -30,7 +30,7 @@ from typing import Any
 
 from ..models import LibraryPreview, PreviewSize, ScaleLadder, SFFFlowsheet
 from ..workers import WorkerCrashed, WorkerError, WorkerTimeout
-from . import library, scales, sff, sheet, simulator
+from . import drawings, library, scales, sff, sheet, simulator
 from .scale_sizes import sizes_of
 from .sheet_jobs import jobs_of
 
@@ -126,17 +126,21 @@ def _held(key: Key) -> tuple[sheet.Read, str] | None:
 
 
 def _sizes(held: sheet.Read) -> list[PreviewSize]:
-    """The body of each unit that a plan view draws, where the file gives one a diameter or a length."""
+    """The body of each unit that a plan view draws, where the file gives one a diameter or a length, and the outline a
+    drawing rule gives the others."""
     out = []
     for u in held.sheet.units:
         s = sizes_of(held, u.id)
         body = s.main
+        rule = drawings.drawing(held, u.id, s)
         if body is None or not (body.diameter or body.length):
+            if rule is not None:
+                out.append(PreviewSize(unitId=u.id, label=rule.family.capitalize(), count=1, drawing=rule))
             continue
         lying = None if s.data.orientation is None else s.data.orientation == "horizontal"
         # A column stands: that is what makes it one.
         out.append(PreviewSize(unitId=u.id, label=body.label, diameter=body.diameter, length=body.length,
-                               lying=False if s.data.shape == "column" else lying, count=max(1, len(s.data.bodies))))
+                               lying=False if s.data.shape == "column" else lying, count=max(1, len(s.data.bodies)), drawing=rule))
     return out
 
 

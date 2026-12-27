@@ -46,6 +46,12 @@ Option 3.
 - **The layout is openFerment's arrangement.** It draws each unit at the diameter and length its record states, hatches
   what states none, and says that no plot plan of the plant is published.
 
+**Note of 27 December 2026 (field to market, phase 6).** A drawing rule may give a unit an outline its record leaves out:
+a vessel from its volume, an exchanger from its tubes and area, a pump as one of three pictures
+(`engine/drawings.py`). Such a side is hatched, the drawing prints the rule in words, and `Recorded sizes alone` puts every
+one of them away. The rule's metres serve the picture. No run, record or tool reads them. Where at least 40 % of a model's
+units have an outline the layout stands up, seen from above and to one side; it stays openFerment's arrangement.
+
 ## Consequences
 
 - The first look at a model after an install or an upgrade waits for a build: 34 s for `corn` with the simulator's own

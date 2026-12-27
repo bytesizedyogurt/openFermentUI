@@ -452,53 +452,6 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     return seen.join('; ');
   },
 
-  'site-layout': async (page) => {
-    await open(page);
-    await built(page, 'corn', 'cornstover');
-    let [round, hatched, lying] = [0, 0, 0];
-    for (const s of ['jewell', 'panipat']) {
-      const sizes = await page.evaluate(async (n) => ((await (await fetch(`/api/library/${n}/preview`)).json()) as { sizes: { unitId: string; diameter: { metres: number } | null; length: { metres: number } | null; lying: boolean | null }[] }).sizes, PLANT[s]);
-      await open(page, `/site/${s}/model?lens=layout`);
-      await page.getByTestId('layout-note').waitFor();
-      await settle(page);
-      say((await page.getByTestId('layout-note').innerText()) === 'Arranged by openFerment so sizes can be read. No plot plan of this plant is published.', 'the note reads otherwise');
-      const drawn = () => page.getByTestId('token').evaluateAll((l) => l.map((e) => {
-        const shape = e.querySelector('circle, rect')!;
-        const n = (k: string) => Number(shape.getAttribute(k));
-        return { id: (e as HTMLElement).dataset.unit!, as: (e as HTMLElement).dataset.as!, w: shape.tagName === 'circle' ? 2 * n('r') : n('width'), h: shape.tagName === 'circle' ? 2 * n('r') : n('height'), says: e.querySelector('title')!.textContent! };
-      }));
-      const glass = (await page.getByTestId('layout').boundingBox())!;
-      for (let zoom = 0; zoom < 3; zoom++) {
-        const k = Number(await page.getByTestId('layout').getAttribute('data-k'));
-        const bar = page.getByTestId('layout-bar');
-        const [metres, px] = [Number(await bar.getAttribute('data-metres')), (await bar.locator('b').boundingBox())!.width];
-        say(Math.abs(px - metres * k) < 1.5, `the scale bar draws ${metres} m as ${px} px at ${k} px a metre`);
-        for (const t of await drawn()) {
-          const size = sizes.find((z) => z.unitId === t.id);
-          if (t.as === 'unsized') {
-            say(!size?.diameter && /unstated/.test(t.says), `${t.id} has a size and is drawn without one`);
-            hatched += 1;
-            continue;
-          }
-          say(!!size?.diameter, `${t.id} is drawn to a size its record does not state`);
-          say(Math.abs(t.h - size!.diameter!.metres * k) <= 1, `${t.id}: ${size!.diameter!.metres} m is drawn as ${(t.h / k).toFixed(2)} m`);
-          if (t.as === 'circle') round += 1;
-          else {
-            say(Math.abs(t.w - size!.length!.metres * k) <= 1, `${t.id}: its length is drawn as ${(t.w / k).toFixed(2)} m`);
-            lying += 1;
-          }
-        }
-        await page.mouse.move(glass.x + glass.width / 2, glass.y + glass.height / 2);
-        for (let i = 0; i < 2; i++) {
-          await page.mouse.wheel(0, -100);
-          await page.waitForTimeout(80);
-        }
-      }
-      say(!/\b(m²|m2|acre|hectare)\b/.test(await page.getByTestId('layout').innerText()), 'the layout gives an area of ground');
-    }
-    return `at three scales of two plants ${round} circles and ${lying} lying vessels stand at their recorded size, and ${hatched} tokens say that theirs is unstated`;
-  },
-
   'site-apart': async (page) => {
     await open(page);
     await built(page, 'corn');

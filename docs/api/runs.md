@@ -303,7 +303,7 @@ has no row, no id and no maker, and nothing reads it but the two routes below, w
 
 | Route | What it does |
 |---|---|
-| `GET /api/library/{plant}/preview` | `LibraryPreview`: `status` is `ready`, `building` or `unavailable`, with the reason in `words`. While it is building, `forSeconds` and `mayTakeSeconds` say how the wait stands. Once ready: `sheet` (the same `FlowsheetSheet` a run's sheet is), `jobs` (each unit's job), `sizes` (each unit's recorded diameter and length, and whether it lies or stands), `changes` (what openFerment changes so that the plant builds here), the package and the simulator. `?configuration=` names one the plant has. An unknown plant is a 404 |
+| `GET /api/library/{plant}/preview` | `LibraryPreview`: `status` is `ready`, `building` or `unavailable`, with the reason in `words`. While it is building, `forSeconds` and `mayTakeSeconds` say how the wait stands. Once ready: `sheet` (the same `FlowsheetSheet` a run's sheet is), `jobs` (each unit's job), `sizes` (each unit's recorded diameter and length, and whether it lies or stands; `drawing` is the outline a drawing rule gives a unit whose record states a volume, a tube length with an area, or a pump's motor, with the rule in `words` and the sides it worked out in `derived`: a picture's proportion that no run reads), `changes` (what openFerment changes so that the plant builds here), the package and the simulator. `?configuration=` names one the plant has. An unknown plant is a 404 |
 | `GET /api/library/{plant}/preview/scales?ref=unit:{id}` | `ScaleLadder`: one unit of a ready preview, wider and closer, as a run's scales are answered |
 
 A person's own copy is an ordinary run: `POST /api/library/{plant}/run` in a project of theirs.

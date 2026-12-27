@@ -721,3 +721,25 @@ Written as each phase closes.
 - On a phone with a plant's panel open, the strip of map left has no room for the key and its credit, so the land waits
   until the panel folds.
 - Brazil's lane stays out, as section 8.4 says.
+
+### Phase 6: drawn from the record
+
+- **The rules** stand in one file, `core/openferment_core/engine/drawings.py`, each with its note, and travel with the
+  preview as `sizes[].drawing`. A vessel stands at one and a half times its width, an exchanger's shell holds its recorded
+  area in tubes of 19 mm, and a pump is one of three pictures. Each drawing prints its sentence and hatches the side a
+  rule worked out (`cutaway-says`).
+- **What the records gave.** `corn` sizes 52 of 71 units: 3 as recorded, 22 vessels, 8 exchangers and 19 pumps.
+  `sugarcane` sizes 28 of 54, 19 of them without the pumps. Section 7.4 expected 32. `cornstover` sizes 17 of 68.
+- **Go for two, as section 7.4 set it.** `corn` (73 %) and `sugarcane` (52 %) stand up. `cornstover` (25 %) lies flat with
+  its worked-out sizes. Turning the plan 18 degrees keeps heights and widths true to one scale bar, so a ruler works on
+  the picture (`layout-sizes`).
+- `Recorded sizes alone` is one switch for the layout and the unit. It gives back the views of `ADR-022` as they were
+  (`recorded-alone`).
+- **Flow.** Marks run along every stream with a mass in the Flow reading and along the main route in the Process reading,
+  at three speeds by thirds of the mass flow in view, at most 40 at a time. They rest under a hand, during a passage, in
+  a hidden tab and with motion reduced, where arrowheads stand (`flows-rest`). Frames above 22 ms on average for half a
+  second stop them for the session (`flows-yield`).
+- **Left out.** The pulse round a utility loop in the Heat reading: the model's sheet draws no loops, and the project's
+  workspace, which does, stays as it is.
+- **A cost.** The first two frames of the way from process to layout take 50 to 66 ms on this container's software
+  renderer, over the budget of 33. They took 33 and 18 with the flat layout. The rest run at 17.
