@@ -72,6 +72,7 @@ The engine (execution prompt §7.2; ADR-003, ADR-004, ADR-015): every engine beh
 | `contract.py` | The engine contract (docs/api/engines.md; ADR-015). |
 | `library.py` | The library plant runner (ADR-004; execution prompt §4.4, §8.4). |
 | `molecule.py` | A structural formula from a SMILES string (docs/api/sff.md, Scales). |
+| `preview.py` | A library plant before any project: its flowsheet at the library's own values, kept as a file beside the service (ADR-022; docs/api/runs.md, A model before any project). |
 | `registry.py` | The engines this service found (docs/api/engines.md, What the service does with an engine; ADR-015). |
 | `runs.py` | Engine runs (execution prompt §7.4; ADR-004, ADR-003, ADR-006, ADR-015). |
 | `sample.py` | The engine contract's own sample engine (docs/api/engines.md; ADR-015). |
@@ -81,6 +82,7 @@ The engine (execution prompt §7.2; ADR-003, ADR-004, ADR-015): every engine beh
 | `sff.py` | SFF flowsheet records (ADR-003; execution prompt §8.3). |
 | `sheet.py` | The sheet of a flowsheet record: a kept SFF file as the workspace draws and reads it, from the record alone. Nothing here starts a worker or simulates. |
 | `sheet_influence.py` | Whether one thing affected one value of a run (docs/api/sff.md, Influence). |
+| `sheet_jobs.py` | What job each unit of a sheet does in making the product, in one word of a short fixed list, so a drawing can stand it under a plant's published step that does the same job (docs/api/runs.md, A model before any project). |
 | `sheet_loops.py` | The heating and cooling loops of a sheet (docs/api/sff.md, The loops). |
 | `sheet_probe.py` | How two things on the sheet relate (docs/api/sff.md, The probe): along the streams, in a loop, on parallel branches, through a utility or an input both rest on, or by nothing the record shows. The streams the file lists are the only pipes read; a utility is a duty written on a unit, and what the record leaves out is said in `limits`. Two units on one heating or cooling loop have it named in `loop`, whatever else joins them, and so do two whose heat meets there because a supplier hands its own loop's heat on. Two equal numbers are never a relation. |
 | `sheet_symbols.py` | Which drawing symbol a unit operation takes on the sheet, read from the simulator's class, the unit's type in words and its cost items; `unknown` when none of them says. A symbol says what kind of equipment a unit is and nothing of its construction. |

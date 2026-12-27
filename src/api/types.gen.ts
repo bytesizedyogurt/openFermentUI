@@ -1616,6 +1616,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/{plant}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Library Preview
+         * @description A plant of the shelf at the library's own values, drawn before any
+         *     project (engine/preview.py, ADR-022): its sheet, the job of each unit and
+         *     the sizes a layout draws. The first request begins one build in the
+         *     background and answers `building` at once; the file it leaves serves every
+         *     later one. It keeps no row, acts in no project, and no run reads it.
+         */
+        get: operations["library_preview_api_library__plant__preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/{plant}/preview/scales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Library Preview Scales
+         * @description The views that hold something for one thing on a plant's preview, as
+         *     `GET /api/flowsheets/{id}/scales` gives them for a kept record, with no
+         *     context record beside them. 404 until the preview is built.
+         */
+        get: operations["library_preview_scales_api_library__plant__preview_scales_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/library/{plant}/regression": {
         parameters: {
             query?: never;
@@ -6130,6 +6176,47 @@ export interface components {
             title: string | null;
         };
         /**
+         * LibraryPreview
+         * @description GET /api/library/{plant}/preview: a library plant at the library's own
+         *     values, drawn before any project (ADR-022). `building` while the first
+         *     build is under way, with how long it has taken and how long one may take;
+         *     `unavailable` with the reason in `words`. It is a cache of software output:
+         *     no row, in no project, and no run reads it. `jobs` says in one word what
+         *     each unit does, a reading by openFerment that no record states.
+         */
+        LibraryPreview: {
+            /** Builtat */
+            builtAt: string | null;
+            /** Changes */
+            changes: string[];
+            /** Configuration */
+            configuration: string | null;
+            /** Forseconds */
+            forSeconds: number | null;
+            /** Jobs */
+            jobs: {
+                [key: string]: "feed" | "prepare" | "pretreat" | "hydrolyse" | "ferment" | "separate" | "product" | "coproduct" | "supply";
+            };
+            /** Maytakeseconds */
+            mayTakeSeconds: number | null;
+            /** Package */
+            package: string;
+            /** Plant */
+            plant: string;
+            sheet: components["schemas"]["FlowsheetSheet"] | null;
+            /** Simulator */
+            simulator: string;
+            /** Sizes */
+            sizes: components["schemas"]["PreviewSize"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "building" | "unavailable";
+            /** Words */
+            words: string;
+        };
+        /**
          * LibraryRunRequest
          * @description POST /api/library/{plant}/run: the configuration (None: the plant's
          *     default, as the biosteam engine names it), the values set for the run,
@@ -7385,6 +7472,24 @@ export interface components {
             unit: string;
             /** Value */
             value: number;
+        };
+        /**
+         * PreviewSize
+         * @description The one body of a unit that a layout draws to size, in metres. A
+         *     length the file leaves out is null. `lying` says that its length runs
+         *     along the ground; null where the file states no way it stands.
+         */
+        PreviewSize: {
+            /** Count */
+            count: number | null;
+            diameter: components["schemas"]["ScaleLength"] | null;
+            /** Label */
+            label: string;
+            length: components["schemas"]["ScaleLength"] | null;
+            /** Lying */
+            lying: boolean | null;
+            /** Unitid */
+            unitId: string;
         };
         /**
          * PriorTurn
@@ -15052,6 +15157,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    library_preview_api_library__plant__preview_get: {
+        parameters: {
+            query?: {
+                configuration?: string | null;
+            };
+            header?: never;
+            path: {
+                plant: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryPreview"];
+                };
+            };
+            /** @description The library's shelf holds no plant of that id, or its preview is not built yet: in words. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description The plant cannot be built: it offers no plant, takes another configuration, or names no such thing on its sheet. In words. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    library_preview_scales_api_library__plant__preview_scales_get: {
+        parameters: {
+            query?: {
+                configuration?: string | null;
+                ref?: string;
+            };
+            header?: never;
+            path: {
+                plant: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScaleLadder"];
+                };
+            };
+            /** @description The library's shelf holds no plant of that id, or its preview is not built yet: in words. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description The plant cannot be built: it offers no plant, takes another configuration, or names no such thing on its sheet. In words. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };

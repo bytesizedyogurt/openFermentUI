@@ -1,7 +1,10 @@
 // The directory of reference sites (ADR-021): four public places, curated by hand from public documents, read-only, and
 // shipped with the application by the owner's decision. Everything here is said by a source and carries it. A run reads
 // none of it, and a study keeps the edition it was started from.
+import type { components } from '@/api/types.gen';
 import type { Family, LatLon, Precision } from '../contract';
+
+type S = components['schemas'];
 
 export interface SiteSource {
   id: string;
@@ -67,6 +70,8 @@ export interface Drawn {
   says: string;
   facts: string[];
 }
+/** The job an element of a process does, in the one list a library model's units are sorted into too (engine/sheet_jobs.py). */
+export type Job = S['LibraryPreview']['jobs'][string];
 /** One element of the diagram: what goes in, what is done to it, what comes out. It opens the facts it names. */
 export interface PathwayStep {
   id: string;
@@ -74,6 +79,10 @@ export interface PathwayStep {
   label: string;
   words: string;
   facts: string[];
+  /** The job it does. A tag of the directory's own, so that a model's units can stand beside it. */
+  does: Job;
+  /** The open questions that concern it, by their place in the site's list. One that no element names is about the whole plant. */
+  asks?: number[];
   /** For an aside: which way it goes, and the step it joins or leaves. With no step it serves the plant as a whole. */
   beside?: { step?: string; way: 'in' | 'out' };
 }

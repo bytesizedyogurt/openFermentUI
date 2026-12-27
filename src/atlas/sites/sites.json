@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-26.2",
+  "edition": "2026-12-27",
   "sites": [
     {
       "id": "jewell",
@@ -250,6 +250,10 @@
           "facts": [
             "feedstock",
             "corn-bought"
+          ],
+          "does": "feed",
+          "asks": [
+            0
           ]
         },
         {
@@ -260,6 +264,10 @@
           "facts": [
             "route",
             "dry-mill"
+          ],
+          "does": "prepare",
+          "asks": [
+            2
           ]
         },
         {
@@ -269,7 +277,8 @@
           "words": "Yeast turns the mash to ethanol, carbon dioxide and solids.",
           "facts": [
             "dry-mill"
-          ]
+          ],
+          "does": "ferment"
         },
         {
           "id": "distil",
@@ -278,7 +287,8 @@
           "words": "The ethanol is separated and its water taken out.",
           "facts": [
             "dry-mill"
-          ]
+          ],
+          "does": "separate"
         },
         {
           "id": "ethanol",
@@ -288,6 +298,10 @@
           "facts": [
             "production",
             "capacity"
+          ],
+          "does": "product",
+          "asks": [
+            3
           ]
         },
         {
@@ -301,7 +315,11 @@
           "beside": {
             "step": "grain",
             "way": "in"
-          }
+          },
+          "does": "feed",
+          "asks": [
+            1
+          ]
         }
       ],
       "facts": [
@@ -686,7 +704,8 @@
           "facts": [
             "feedstock",
             "mill-capacity"
-          ]
+          ],
+          "does": "feed"
         },
         {
           "id": "bagasse",
@@ -696,6 +715,10 @@
           "facts": [
             "feedstock",
             "second-generation"
+          ],
+          "does": "feed",
+          "asks": [
+            0
           ]
         },
         {
@@ -705,7 +728,8 @@
           "words": "Pretreatment with dilute sulfuric acid.",
           "facts": [
             "route"
-          ]
+          ],
+          "does": "pretreat"
         },
         {
           "id": "enzymes",
@@ -714,7 +738,8 @@
           "words": "They free sugar from the cellulose.",
           "facts": [
             "route"
-          ]
+          ],
+          "does": "hydrolyse"
         },
         {
           "id": "ferment",
@@ -723,7 +748,8 @@
           "words": "Yeast turns the sugar to ethanol.",
           "facts": [
             "route"
-          ]
+          ],
+          "does": "ferment"
         },
         {
           "id": "ethanol",
@@ -734,6 +760,10 @@
             "capacity",
             "production",
             "status"
+          ],
+          "does": "product",
+          "asks": [
+            2
           ]
         },
         {
@@ -747,7 +777,8 @@
           "beside": {
             "step": "cane",
             "way": "out"
-          }
+          },
+          "does": "coproduct"
         },
         {
           "id": "power",
@@ -760,7 +791,11 @@
           "beside": {
             "step": "bagasse",
             "way": "out"
-          }
+          },
+          "does": "supply",
+          "asks": [
+            1
+          ]
         }
       ],
       "facts": [
@@ -1210,7 +1245,8 @@
           "facts": [
             "feedstock",
             "permit"
-          ]
+          ],
+          "does": "feed"
         },
         {
           "id": "enzymes",
@@ -1219,7 +1255,8 @@
           "words": "Enzymes free sugar from the straw.",
           "facts": [
             "route"
-          ]
+          ],
+          "does": "hydrolyse"
         },
         {
           "id": "ferment",
@@ -1228,7 +1265,8 @@
           "words": "The sugar is fermented.",
           "facts": [
             "route"
-          ]
+          ],
+          "does": "ferment"
         },
         {
           "id": "distil",
@@ -1237,7 +1275,8 @@
           "words": "Fuel grade ethanol is separated.",
           "facts": [
             "route"
-          ]
+          ],
+          "does": "separate"
         },
         {
           "id": "ethanol",
@@ -1249,6 +1288,12 @@
             "permit",
             "production",
             "operating-level"
+          ],
+          "does": "product",
+          "asks": [
+            0,
+            2,
+            3
           ]
         },
         {
@@ -1263,7 +1308,11 @@
           ],
           "beside": {
             "way": "in"
-          }
+          },
+          "does": "supply",
+          "asks": [
+            1
+          ]
         }
       ],
       "facts": [
@@ -1678,6 +1727,10 @@
           "facts": [
             "feedstock",
             "relationship"
+          ],
+          "does": "prepare",
+          "asks": [
+            0
           ]
         },
         {
@@ -1688,6 +1741,10 @@
           "facts": [
             "feedstock",
             "supply"
+          ],
+          "does": "feed",
+          "asks": [
+            1
           ]
         },
         {
@@ -1698,7 +1755,8 @@
           "facts": [
             "feedstock",
             "supply"
-          ]
+          ],
+          "does": "ferment"
         },
         {
           "id": "distil",
@@ -1707,7 +1765,8 @@
           "words": "Ethanol is separated from the dunder.",
           "facts": [
             "by-products"
-          ]
+          ],
+          "does": "separate"
         },
         {
           "id": "ethanol",
@@ -1718,7 +1777,8 @@
             "production",
             "capacity",
             "product"
-          ]
+          ],
+          "does": "product"
         },
         {
           "id": "export",
@@ -1731,7 +1791,8 @@
           "beside": {
             "step": "molasses",
             "way": "out"
-          }
+          },
+          "does": "feed"
         },
         {
           "id": "steam",
@@ -1743,7 +1804,8 @@
           ],
           "beside": {
             "way": "in"
-          }
+          },
+          "does": "supply"
         },
         {
           "id": "dunder",
@@ -1756,7 +1818,8 @@
           "beside": {
             "step": "distil",
             "way": "out"
-          }
+          },
+          "does": "coproduct"
         }
       ],
       "facts": [

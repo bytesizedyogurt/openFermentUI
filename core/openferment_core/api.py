@@ -21,6 +21,7 @@ import json
 import logging
 import os
 import queue
+import re
 import threading
 from pathlib import Path
 from typing import Any
@@ -126,6 +127,7 @@ from .models import (
     Project,
     ProjectCreate,
     LibraryParameters,
+    LibraryPreview,
     LibraryRunRequest,
     RunReport,
     EngineInfo,
@@ -221,6 +223,15 @@ app = FastAPI(title="openferment-core", version="0.1.0", description=DESCRIPTION
 # What acts in no project: health, the projects themselves, and where they stand on the map. A page that
 # remembers a project the database no longer holds can still ask these.
 UNSCOPED = ("/api/health", "/api/projects", "/api/places")
+# So does a library plant drawn before any project (ADR-022), whose siblings under /api/library act in one.
+_PREVIEW = re.compile(r"/api/library/[^/]+/preview(/|$)")
+
+
+def unscoped(path: str) -> bool:
+    """Whether a path, a route's or a request's, acts in no project."""
+    return path.startswith(UNSCOPED) or _PREVIEW.match(path) is not None
+
+
 # What a scoped operation answers for a project the database does not hold
 # (act_in_the_named_project), declared on each.
 NO_SUCH_PROJECT = "The project the request names is one the database does not hold, in words."
@@ -323,7 +334,7 @@ def _scoped_openapi() -> dict[str, Any]:
     _required_as_written(schema)
     refusal = {"application/json": {"schema": {"$ref": "#/components/schemas/Refusal"}}}
     for path, item in schema.get("paths", {}).items():
-        scoped = not path.startswith(UNSCOPED)
+        scoped = not unscoped(path)
         for method, operation in item.items():
             if method not in ("get", "post", "put", "patch", "delete"):
                 continue
@@ -395,7 +406,7 @@ async def act_in_the_named_project(request: Request, call_next):
     if not request.url.path.startswith(("/api/", "/rag/")):
         return await call_next(request)
     named = request.headers.get(projects.HEADER) or request.query_params.get(projects.QUERY)
-    if named is None or request.url.path.startswith(UNSCOPED):
+    if named is None or unscoped(request.url.path):
         with projects.using(None):
             return await call_next(request)
     named = named.strip()
@@ -1440,6 +1451,43 @@ def library_regression(plant: str, configuration: str | None = None) -> PackageR
     the installed file; null when it has none. A read."""
     _library_plant(plant)
     return _library.regression(plant, configuration)
+
+
+_PREVIEW_REFUSALS: dict[int | str, dict[str, Any]] = {
+    404: {"model": Refusal, "description": "The library's shelf holds no plant of that id, or its preview is not built yet: in words."},
+    422: {"model": Refusal, "description": "The plant cannot be built: it offers no plant, takes another configuration, or names no such thing on its sheet. In words."}}
+
+
+@app.get("/api/library/{plant}/preview", response_model=LibraryPreview, responses=_PREVIEW_REFUSALS)
+def library_preview(plant: str, configuration: str | None = None) -> LibraryPreview:
+    """A plant of the shelf at the library's own values, drawn before any
+    project (engine/preview.py, ADR-022): its sheet, the job of each unit and
+    the sizes a layout draws. The first request begins one build in the
+    background and answers `building` at once; the file it leaves serves every
+    later one. It keeps no row, acts in no project, and no run reads it."""
+    from .engine import preview
+
+    _library_plant(plant)
+    try:
+        return preview.preview(plant, configuration)
+    except _library.LibraryRefused as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@app.get("/api/library/{plant}/preview/scales", response_model=ScaleLadder, responses=_PREVIEW_REFUSALS)
+def library_preview_scales(plant: str, configuration: str | None = None, ref: str = Query("", max_length=400)) -> ScaleLadder:
+    """The views that hold something for one thing on a plant's preview, as
+    `GET /api/flowsheets/{id}/scales` gives them for a kept record, with no
+    context record beside them. 404 until the preview is built."""
+    from .engine import preview, sheet
+
+    _library_plant(plant)
+    try:
+        return preview.ladder(plant, configuration, ref)
+    except preview.NotBuilt as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except (_library.LibraryRefused, sheet.RefRefused) as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
 
 
 @app.post("/api/library/{plant}/run", response_model=RunReport, responses={

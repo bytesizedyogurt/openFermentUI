@@ -8395,6 +8395,139 @@
         "title": "LibraryPlant",
         "type": "object"
       },
+      "LibraryPreview": {
+        "description": "GET /api/library/{plant}/preview: a library plant at the library's own\nvalues, drawn before any project (ADR-022). `building` while the first\nbuild is under way, with how long it has taken and how long one may take;\n`unavailable` with the reason in `words`. It is a cache of software output:\nno row, in no project, and no run reads it. `jobs` says in one word what\neach unit does, a reading by openFerment that no record states.",
+        "properties": {
+          "builtAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Builtat"
+          },
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "configuration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configuration"
+          },
+          "forSeconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forseconds"
+          },
+          "jobs": {
+            "additionalProperties": {
+              "enum": [
+                "feed",
+                "prepare",
+                "pretreat",
+                "hydrolyse",
+                "ferment",
+                "separate",
+                "product",
+                "coproduct",
+                "supply"
+              ],
+              "type": "string"
+            },
+            "title": "Jobs",
+            "type": "object"
+          },
+          "mayTakeSeconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maytakeseconds"
+          },
+          "package": {
+            "title": "Package",
+            "type": "string"
+          },
+          "plant": {
+            "title": "Plant",
+            "type": "string"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlowsheetSheet"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "simulator": {
+            "title": "Simulator",
+            "type": "string"
+          },
+          "sizes": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewSize"
+            },
+            "title": "Sizes",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "building",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plant",
+          "configuration",
+          "status",
+          "words",
+          "package",
+          "simulator",
+          "changes",
+          "builtAt",
+          "forSeconds",
+          "mayTakeSeconds",
+          "sheet",
+          "jobs",
+          "sizes"
+        ],
+        "title": "LibraryPreview",
+        "type": "object"
+      },
       "LibraryRunRequest": {
         "additionalProperties": false,
         "description": "POST /api/library/{plant}/run: the configuration (None: the plant's\ndefault, as the biosteam engine names it), the values set for the run,\nand who asks for the run. It holds these fields alone: a field it does\nnot name is refused.",
@@ -11887,6 +12020,71 @@
           "basis"
         ],
         "title": "Prediction",
+        "type": "object"
+      },
+      "PreviewSize": {
+        "description": "The one body of a unit that a layout draws to size, in metres. A\nlength the file leaves out is null. `lying` says that its length runs\nalong the ground; null where the file states no way it stands.",
+        "properties": {
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "diameter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleLength"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "length": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleLength"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lying": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lying"
+          },
+          "unitId": {
+            "title": "Unitid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unitId",
+          "label",
+          "diameter",
+          "length",
+          "lying",
+          "count"
+        ],
+        "title": "PreviewSize",
         "type": "object"
       },
       "PriorTurn": {
@@ -29255,6 +29453,151 @@
         },
         "summary": "Library Parameters",
         "x-openferment-scope": "project"
+      }
+    },
+    "/api/library/{plant}/preview": {
+      "get": {
+        "description": "A plant of the shelf at the library's own values, drawn before any\nproject (engine/preview.py, ADR-022): its sheet, the job of each unit and\nthe sizes a layout draws. The first request begins one build in the\nbackground and answers `building` at once; the file it leaves serves every\nlater one. It keeps no row, acts in no project, and no run reads it.",
+        "operationId": "library_preview_api_library__plant__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plant",
+            "required": true,
+            "schema": {
+              "title": "Plant",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "configuration",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Configuration"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The library's shelf holds no plant of that id, or its preview is not built yet: in words."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The plant cannot be built: it offers no plant, takes another configuration, or names no such thing on its sheet. In words."
+          }
+        },
+        "summary": "Library Preview",
+        "x-openferment-scope": "none"
+      }
+    },
+    "/api/library/{plant}/preview/scales": {
+      "get": {
+        "description": "The views that hold something for one thing on a plant's preview, as\n`GET /api/flowsheets/{id}/scales` gives them for a kept record, with no\ncontext record beside them. 404 until the preview is built.",
+        "operationId": "library_preview_scales_api_library__plant__preview_scales_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plant",
+            "required": true,
+            "schema": {
+              "title": "Plant",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "configuration",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Configuration"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ref",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 400,
+              "title": "Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScaleLadder"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The library's shelf holds no plant of that id, or its preview is not built yet: in words."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The plant cannot be built: it offers no plant, takes another configuration, or names no such thing on its sheet. In words."
+          }
+        },
+        "summary": "Library Preview Scales",
+        "x-openferment-scope": "none"
       }
     },
     "/api/library/{plant}/regression": {

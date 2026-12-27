@@ -5495,6 +5495,45 @@ class LibraryParameters(BaseModel):
     package: str
 
 
+ProcessJob = Literal["feed", "prepare", "pretreat", "hydrolyse", "ferment", "separate", "product", "coproduct", "supply"]
+
+
+class PreviewSize(BaseModel):
+    """The one body of a unit that a layout draws to size, in metres. A
+    length the file leaves out is null. `lying` says that its length runs
+    along the ground; null where the file states no way it stands."""
+
+    unitId: str
+    label: str
+    diameter: ScaleLength | None = None
+    length: ScaleLength | None = None
+    lying: bool | None = None
+    count: int | None = None
+
+
+class LibraryPreview(BaseModel):
+    """GET /api/library/{plant}/preview: a library plant at the library's own
+    values, drawn before any project (ADR-022). `building` while the first
+    build is under way, with how long it has taken and how long one may take;
+    `unavailable` with the reason in `words`. It is a cache of software output:
+    no row, in no project, and no run reads it. `jobs` says in one word what
+    each unit does, a reading by openFerment that no record states."""
+
+    plant: str
+    configuration: str | None = None
+    status: Literal["ready", "building", "unavailable"]
+    words: str
+    package: str
+    simulator: str
+    changes: list[str] = Field(default_factory=list)
+    builtAt: str | None = None
+    forSeconds: float | None = None
+    mayTakeSeconds: float | None = None
+    sheet: FlowsheetSheet | None = None
+    jobs: dict[str, ProcessJob] = Field(default_factory=dict)
+    sizes: list[PreviewSize] = Field(default_factory=list)
+
+
 class LibraryRunRequest(BaseModel):
     """POST /api/library/{plant}/run: the configuration (None: the plant's
     default, as the biosteam engine names it), the values set for the run,
