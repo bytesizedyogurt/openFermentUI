@@ -160,7 +160,7 @@ export class Book {
     const { column: c, at } = this.column(t, column);
     const raw = row.values[at];
     const read: Read = { from: 'table', table: t, id: table, row, column: c, cell: raw };
-    const f = this.shown({ id: `${table}/${rowId}/${column}`, mark: 'record', says: says ?? `${row.name}: ${c.says}`, when: c.when ?? t.when, read, inputs: [], holes: [], since: t.paper.released, undated: t.paper.released === null }, raw, c.unit, show, t.good);
+    const f = this.shown({ id: `${table}/${rowId}/${column}`, mark: 'record', says: says ?? `${row.of ? `${row.of}, ` : ''}${row.name}: ${c.says}`, when: c.when ?? t.when, read, inputs: [], holes: [], since: t.paper.released, undated: t.paper.released === null }, raw, c.unit, show, t.good);
     if (show || !this.cells.has(f.id)) this.cells.set(f.id, f);
     return f;
   }
@@ -216,7 +216,7 @@ export class Book {
       for (const f of full) if (between(this.raw(f).unit, unit) === null) fail(`${base.id} adds ${f.unit} to ${unit}`);
       const total = full.reduce((a, f) => a + this.raw(f).value! * between(this.raw(f).unit, unit)!, 0);
       const group = w.sum.length === 1 && typeof w.sum[0] === 'object' && 'table' in w.sum[0] ? this.rule(w.sum[0]) : '';
-      return done(inputs, full.length ? total : null, unit, `The sum of ${full.length} ${full.length === 1 ? 'figure' : 'figures'}${group}`, holes);
+      return done(inputs, full.length ? total : null, unit, `The sum of ${holes.length ? `${full.length} of ${inputs.length} figures` : full.length === 1 ? '1 figure' : `${full.length} figures`}${group}`, holes);
     }
     const [kind, pair] = Object.entries(w)[0] as ['share' | 'ratio' | 'product' | 'less', [Ref, Ref]];
     const inputs = pair.flatMap((r) => this.refs(r));
@@ -240,7 +240,7 @@ export class Book {
   /** How a group was chosen, in words. */
   private rule(g: Group): string {
     const t = this.table(g.table);
-    return [g.within !== undefined && `, each ${t.row} within ${g.within} km of the plant${t.measured ? `, measured to ${t.measured}` : ''}`, g.but && `, the plant’s own ${t.row} left out`].filter(Boolean).join('');
+    return [g.within !== undefined && `, each ${t.row} within ${g.within} km of the plant${t.measured ? `, measured to ${t.measured}` : ''}`, g.but && ', this plant left out'].filter(Boolean).join('');
   }
   private refs(r: Ref): Figure[] {
     if (typeof r === 'string') return [this.figure(r)];
@@ -258,7 +258,7 @@ export class Book {
     const u = show?.unit ?? unit;
     const v = value === null ? null : value * by;
     const number = v === null ? 'unpublished' : numberOf(v, show?.digits);
-    const out: Figure = { ...f, value: v, unit: u, number, words: v === null ? 'an unpublished amount' : wordsOf(number, u), si: this.si(value, unit, good) };
+    const out: Figure = { ...f, value: v, unit: u, number, words: v === null ? 'an unpublished amount' : `${f.holes.length ? 'at least ' : ''}${wordsOf(number, u)}`, si: this.si(value, unit, good) };
     this.rawOf.set(out, { value, unit });
     return out;
   }
@@ -346,6 +346,19 @@ export function linesOf(p: Part): Line[] {
   if (p.as === 'said') return p.bars.map((b) => ({ says: `${b.label}: {${b.figure}}` }));
   if (p.as === 'split') return [{ says: `{${p.whole}}` }, ...p.slices.map((s) => ({ says: `${s.label}: {${s.figure}}` }))];
   return [];
+}
+/** Whose word the parts of a view are, for the key that says what each mark means. */
+export function marksIn(book: Book, parts: Part[]): Mark[] {
+  const out = new Set<Mark>();
+  for (const p of parts) {
+    if (p.as === 'bars' || p.as === 'series' || p.as === 'months' || p.as === 'ledger') out.add('record');
+    for (const l of linesOf(p)) {
+      const said = book.line(l);
+      out.add(said.mark);
+      for (const x of said.parts) if ('figure' in x) out.add(x.figure.mark);
+    }
+  }
+  return [...out];
 }
 /** The tables and the outlines a chain names. */
 export function needsOf(chain: Chain): { tables: string[]; areas: string[] } {

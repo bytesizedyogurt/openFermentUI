@@ -44,8 +44,10 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await built(page, 'corn');
     await rests(page);
     say((await told(page))!.startsWith('Markets'), `at the start it says ${await told(page)}`);
-    const names = page.getByTestId('rail-stop').first().locator('b');
-    say((await names.evaluate((e) => getComputedStyle(e).opacity)) === '0', 'its names stand open at rest');
+    // At rest one name shows, the stop a person is at; the others wait for a hand.
+    const shown = async () => page.getByTestId('rail-stop').evaluateAll((els) => els.filter((e) => getComputedStyle(e.querySelector('b')!).opacity !== '0').map((e) => e.querySelector('b')!.textContent));
+    const rested = await shown();
+    say(rested.length === 1 && (await told(page))!.startsWith(rested[0]!), `at rest it names ${rested.join(', ') || 'nothing'}`);
     const seen: string[] = [];
     for (const [where, level] of [['/site/jewell/board', 3], ['/site/jewell/step/ferment', 4], ['/site/jewell/model', 5], ['/site/jewell/model/unit/T501', 6]] as const) {
       await page.goto(`/#${where}`);

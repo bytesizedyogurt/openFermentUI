@@ -1,7 +1,7 @@
 // The parts a view of a chain is made of, and the page a figure opens. Each sentence carries the mark of who stands behind
 // it, each number in it is a button, and a chart is a list of the same buttons with their lengths drawn.
 import { ChevronRight, ExternalLink } from 'lucide-react';
-import { useContext, useId, useState, type ReactNode } from 'react';
+import { Fragment, useContext, useId, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
 import type { Book, Figure, Spoken } from '../chain';
 import { monthName, MONTHS } from '../chain/layers';
@@ -17,22 +17,23 @@ import { Asked, Questions } from './Questions';
 import { SourceLine } from './Evidence';
 import { ModelDraws } from './ModelDraws';
 
-export const MARKS: Record<Mark, string> = { said: 'The plant or its owner says', record: 'Public record', worked: 'Worked out here', if: 'If', unknown: 'Unknown' };
+export const MARKS: Record<Mark, string> = { said: 'The plant or its owner says', record: 'Public record', worked: 'Worked out here', if: 'Rests on an assumption', unknown: 'Unknown' };
 const MEANS: Record<Mark, string> = {
   said: 'Quoted from the plant or the company that owns it.',
   record: 'Read from a public table, or quoted from someone other than the owner.',
   worked: 'Arithmetic on figures that each open in turn, and nothing beyond it.',
-  if: 'It rests on one assumption, which its sentence names.',
+  if: 'Arithmetic that supposes something nobody has said, which its sentence names.',
   unknown: 'No public source we have read says.',
 };
-export const Swatch = ({ mark, says = true }: { mark: Mark; says?: boolean }) => (
-  <span className="ch-swatch" data-mark={mark} data-testid="mark" title={MARKS[mark]}>
+export const Swatch = ({ mark, says = true, small }: { mark: Mark; says?: boolean; small?: boolean }) => (
+  <span className="ch-swatch" data-mark={mark} data-small={small || undefined} data-testid={small ? 'own-mark' : 'mark'} title={MARKS[mark]}>
     {says && <span className="sr-only">{MARKS[mark]}: </span>}
   </span>
 );
-export const MarkKey = () => (
+/** What the marks mean, those in sight alone. */
+export const MarkKey = ({ of }: { of: Mark[] }) => (
   <ul className="ch-marks" aria-label="What the marks mean" data-testid="mark-key">
-    {(Object.keys(MARKS) as Mark[]).map((m) => (
+    {(Object.keys(MARKS) as Mark[]).filter((m) => of.includes(m)).map((m) => (
       <li key={m} title={MEANS[m]}>
         <Swatch mark={m} says={false} />
         {MARKS[m]}
@@ -57,7 +58,8 @@ export function Says({ said, onOpen, keys }: { said: Spoken; onOpen: Opens; keys
   const asked = useContext(Asked);
   return (
     <>
-      {said.parts.map((p, i) => ('text' in p ? <span key={i}>{p.text}</span> : <Fig key={i} of={p.figure} bare={p.bare} onOpen={onOpen} />))}
+      {/* A figure that somebody else stands behind than its sentence carries a mark of its own. */}
+      {said.parts.map((p, i) => ('text' in p ? <span key={i}>{p.text}</span> : <Fragment key={i}>{p.figure.mark !== said.mark && <Swatch mark={p.figure.mark} small />}<Fig of={p.figure} bare={p.bare} onOpen={onOpen} /></Fragment>))}
       {keys && keys.length > 0 && (
         <>
           {' '}
@@ -229,9 +231,10 @@ const DAYS = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
 const ofYear = (d: string) => (DAYS[Number(d.slice(0, 2)) - 1] + Number(d.slice(3)) - 1) / 365;
 const dayWord = (d: string) => `${Number(d.slice(3))} ${MONTHS[Number(d.slice(0, 2)) - 1]}`;
 /** Twelve months from left to right: when each thing is done in a usual year. */
-export function Year({ rows, onOpen, under }: { rows: YearRow[]; onOpen: Opens; under?: boolean }) {
+export function Year({ rows, of, onOpen, under }: { rows: YearRow[]; of?: string; onOpen: Opens; under?: boolean }) {
   return (
     <div className="ch-year" data-testid="year-strip">
+      {of && <p className="ch-soft">{of}</p>}
       {/* Beneath a chart that names its months already, the rows stand alone. */}
       {!under && (
         <div className="ch-months" aria-hidden>
@@ -242,20 +245,17 @@ export function Year({ rows, onOpen, under }: { rows: YearRow[]; onOpen: Opens; 
       )}
       <ul>
         {rows.map((r) => {
-          const said = r.spans ? r.spans.map((s) => `${dayWord(s.from)} to ${dayWord(s.to)}${s.most ? `, mostly ${dayWord(s.most[0])} to ${dayWord(s.most[1])}` : ''}`).join(', and ') : (r.ticks ?? []).map(dayWord).join(', ');
+          const said = r.spans.map((s) => `${dayWord(s.from)} to ${dayWord(s.to)}${s.most ? `, mostly ${dayWord(s.most[0])} to ${dayWord(s.most[1])}` : ''}`).join(', and ');
           return (
             <li key={r.name}>
               <button type="button" onClick={() => onOpen(`say:${r.rests.join('+')}`)} title={said} data-testid="year-row">
                 <span className="ch-year-name">{r.name}</span>
                 <span className="ch-year-says">{said}</span>
                 <span className="ch-year-line" aria-hidden>
-                  {r.spans?.flatMap((s) =>
+                  {r.spans.flatMap((s) =>
                     // A span that runs over the new year stands in two pieces.
                     pieces(s.from, s.to).map(([a, b]) => <i key={`${s.from}${a}`} style={{ left: `${a * 100}%`, width: `${(b - a) * 100}%` }} />).concat(s.most ? pieces(...s.most).map(([a, b]) => <i key={`m${a}`} data-most style={{ left: `${a * 100}%`, width: `${(b - a) * 100}%` }} />) : []),
                   )}
-                  {r.ticks?.map((t) => (
-                    <i key={t} data-tick style={{ left: `${ofYear(t) * 100}%` }} />
-                  ))}
                 </span>
               </button>
             </li>
@@ -332,6 +332,7 @@ function Shown({ book, part: p, month, onMonth, onOpen, foot }: { book: Book; pa
             return (
               <li key={figure}>
                 <button type="button" onClick={() => onOpen(f.id)} data-testid="stat" data-figure={f.id} data-asked={asked.get(f.id)?.length}>
+                  {f.holes.length > 0 && <span>at least</span>}
                   <b className="tabular-nums">{f.unit === '%' ? f.words : f.number}</b>
                   {f.unit !== '%' && <span>{f.unit}</span>}
                   <span>
@@ -401,7 +402,7 @@ function Shown({ book, part: p, month, onMonth, onOpen, foot }: { book: Book; pa
         })()}
       {p.as === 'steps' && (
         <>
-          {p.year && <Year rows={p.year} onOpen={onOpen} />}
+          {p.year && <Year rows={p.year} of={p.yearOf} onOpen={onOpen} />}
           <ol className="ch-steps">
             {p.steps.map((s, i) => (
               <li key={s.name} data-trade={s.trade} data-testid="chain-step">
@@ -530,7 +531,7 @@ export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Fi
         </p>
       )}
       <dl>
-        {f.read?.from === 'words' && f.read.of && <Fact name="Speaks of">{f.read.of}</Fact>}
+        {f.read?.from === 'words' && f.read.of && <Fact name="About">{f.read.of}</Fact>}
         {t && (
           <Fact name={t.table.row[0].toUpperCase() + t.table.row.slice(1)}>
             {t.row.of ? `${t.row.of}, ` : ''}
@@ -585,7 +586,7 @@ export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Fi
               <span data-testid="row">{t.row.name}</span>
             </Fact>
             <Fact name="Column">{t.column.says}</Fact>
-            <Fact name="As kept">
+            <Fact name="In the table">
               <span className="tabular-nums" data-testid="cell">
                 {t.cell === null ? (t.table.blank ?? 'empty') : `${t.cell.toLocaleString('en-US', { maximumFractionDigits: 6 })} ${t.column.unit}`}
               </span>

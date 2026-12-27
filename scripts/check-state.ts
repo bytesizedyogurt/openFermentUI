@@ -4359,7 +4359,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 // ── the map ──────────────────────────────────────────────────────────
 {
   const P = await import('../src/atlas/map/project');
-  const { apart, meets, placeTags, placeWords, sideBox } = await import('../src/atlas/map/place');
+  const { apart, meets, placeTags, placeWords, sideBox, stepAside } = await import('../src/atlas/map/place');
+  const { setAside } = await import('../src/atlas/map/shapes');
   const { read: readGround, unpack } = await import('../src/atlas/map/ground');
   const base = await import('../src/atlas/base');
   type MapPoint = import('../src/atlas/contract').MapPoint;
@@ -4431,6 +4432,10 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('the map: words of points stand clear of each other, of every mark and of the edge', said.length === 3 && said.every((b, i) => b.x >= 0 && b.x + b.w <= 900 && said.every((c, j) => i === j || !meets(b, c))) && sides.get('2') === 'left', JSON.stringify([...sides]));
   const ground = placeWords([{ x: 200, y: 62 }, { x: 500, y: 300 }, { x: 520, y: 304 }].map((p, i) => ({ id: String(i), at: p, w: 60, h: 15, beside: false })), said, 10);
   check('the map: a name of the ground gives way to a point’s words, and to a weightier name', ground.map((g) => g.id).join() === '1', ground.map((g) => g.id).join());
+  check('the map: a country’s name steps aside no further than its country reaches, and from the height of the world stays put', stepAside(2, 2.5) === 0 && stepAside(2, 4) === 24 && stepAside(2, 9) === 34);
+  const [one, two, alone] = [[-94.2, 42.5], [-94.2, 42.5], [-90, 41]].map(([longitude, latitude], i) => ({ id: String(i), name: '', at: { longitude, latitude }, share: 0.25, short: '', says: '' }));
+  const parted = setAside([one, two, alone]);
+  check('the map: two plants on one spot touch side by side, each to be seen and pressed, and one alone stands on its place', parted.size === 2 && !parted.has('2') && Math.abs(Math.hypot(parted.get('0')!.x - parted.get('1')!.x, parted.get('0')!.y - parted.get('1')!.y) - 13) < 1e-9, JSON.stringify([...parted]));
   check('the map: a point says what its coordinate is worth, and says so where nobody knows', P.accuracy(four[1]) === 'facility point, within 1.1 km' && /unknown/.test(P.accuracy(four[3])), four.map((p) => P.accuracy(p)).join(' | '));
 
   // Its own ground, as scripts/atlas-base.mjs wrote it.

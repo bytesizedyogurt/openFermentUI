@@ -25,7 +25,9 @@ figure is, and every figure opens to its row, its page or its arithmetic. ADR-02
   away (`src/atlas/chain/{casefile,picture}.ts`, `pages/TakeAway.tsx`).
 - The fifth case (decision 8): the works at Limeira that makes pectin from orange peel, with no library model beside it
   (`src/atlas/chain/sites/limeira.json`, `scripts/atlas_chain/br.py`, the notes in ADR-021, ADR-022 and ADR-024).
-- Next: the reading test with five fresh readers, then a pull request into `main` (decision 9; the merge is the owner's).
+- The reading test is done: five AI readers, all six questions answered, nine stumbles mended (`docs/INDUSTRY-MAP-PLAN.md` §12). A
+  person's trial is still owed.
+- Next: a pull request into `main` (decision 9; the merge is the owner's).
 - Check it: `pnpm build && pnpm check:atlas`; the cases of this work are in
   `scripts/atlas-cases/{chain,world,water,record}.ts`.
 
@@ -4284,3 +4286,10 @@ On `claude/alpha-2-2-fixes`, cut from `claude/alpha-2-2-bughunt` at `fa8db4a`, i
   - Four readers then went over the whole branch, and each finding was held against the running app: 36 of 37 stood. `265cd13`
     mends them, with the new cases `touch-holds`, `pass-pressed`, `map-rests`, `foot-reads` and `unit-flies`, each of which failed on the build before.
   - Taken on the owner's delegating word and theirs to turn: CROPGRIDS under CC BY 4.0 (`core/licences.toml`), and the rail along the foot.
+- The industry map (27 December 2026), on `claude/field-to-market` after `265cd13`: the plan's phases 0 to 7 and its fifth case
+  (`docs/INDUSTRY-MAP-PLAN.md` §12, ADR-024). `git log 265cd13..` names each step. The fifth case is `e30135b`.
+  - The reading test found what no check had: two voices in one marked sentence, the key to the marks at a page's foot, one hatching with
+    two meanings, and country names on their neighbours. The commit after `e30135b` mends them, and `check:state` and the cases
+    `readers-stumbled` and `unfolds-where-it-was` hold them.
+  - The names were wrong on the world map because a name with no room stepped 34 pixels aside at every scale, which is 8 degrees
+    there. The step now follows the scale (`stepAside`, `src/atlas/map/place.ts`).

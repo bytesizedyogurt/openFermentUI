@@ -3,8 +3,8 @@ import { ArrowLeft, GitCompareArrows, MapPin, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
 import { ABOUT, OPERATOR, POSITION, aboutWord, apart, dateWord, dated, distance, howExact, operatorWords, sourceOf, type Drawn, type ReferenceSite } from '../sites';
-import { dateOf, documentsOf, latest, sift, stands, type Dated } from '../chain/asof';
-import { AsOf, AsOfOpener, Held, useAsked } from './AsOf';
+import { dateOf, documentsOf, latest, stands, type Dated } from '../chain/asof';
+import { AsOf, AsOfDay, AsOfOpener } from './AsOf';
 import { EvidencePanel, SourceLine, type Asked } from './Evidence';
 import { Pathway } from './Pathway';
 import { TakeAway } from './TakeAway';
@@ -26,17 +26,6 @@ function datedBy(site: ReferenceSite, asked: Asked[]): Dated {
   };
   const all = asked.map(of);
   return { since: all.reduce(latest, null), undated: all.includes(null) };
-}
-/** A list as of the day, with what it holds back under it. */
-function AsOfDay<T>({ all, of, what, children }: { all: T[]; of: (x: T) => Dated; what?: string; children: (shown: T[]) => ReactNode }) {
-  const { day, ask } = useAsked();
-  const { shown, ...held } = sift(all, of, day);
-  return (
-    <>
-      {shown.length > 0 && children(shown)}
-      <Held of={held} what={what} onShow={ask} />
-    </>
-  );
 }
 
 function Part({ title, note, children, id }: { title: string; note?: ReactNode; children: ReactNode; id?: string }) {
@@ -112,9 +101,13 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
             Reference site · <b className="font-semibold text-ink">{site.name}</b> · {site.place}
           </p>
           <h1 className="at-question">{site.question}</h1>
-          <p className="mt-1.5 text-[13.5px] leading-[20px] text-ink-soft" data-testid="case-operator">
-            Operator: {operatorWords(site)} {rests({ says: '', facts: [OPERATOR] }, OPERATOR, 'Operator')}
-          </p>
+          <AsOfDay all={[site.operator]} of={(o) => ({ since: o.asOf, undated: !o.asOf })} what="operator’s name">
+            {() => (
+              <p className="mt-1.5 text-[13.5px] leading-[20px] text-ink-soft" data-testid="case-operator">
+                Operator: {operatorWords(site)} {rests({ says: '', facts: [OPERATOR] }, OPERATOR, 'Operator')}
+              </p>
+            )}
+          </AsOfDay>
           <div className="max-w-[520px] pt-2">
             <AsOf documents={() => documentsOf(site)} />
             <AsOfOpener />

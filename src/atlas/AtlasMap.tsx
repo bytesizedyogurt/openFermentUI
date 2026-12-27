@@ -323,7 +323,7 @@ export function AtlasMap(props: AtlasMapProps) {
         </button>
       ))}
       {/* After the places, so Tab goes from the map to a place first. */}
-      <div ref={foot} className="of-atlas-foot" style={{ left: Math.max(12, free.left), bottom: free.bottom }}>
+      <div ref={foot} className="of-atlas-foot" style={{ left: Math.max(12, free.left), bottom: free.bottom, maxWidth: `min(760px, calc(100% - ${Math.max(12, free.left) + Math.max(12, free.right)}px))` }}>
         {legend?.(said.grows, said.trades, said.layers)}
         {said.cover && <span data-testid="map-cover">{said.cover}</span>}
         <span className="of-atlas-bar" data-testid="map-scale">

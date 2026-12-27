@@ -671,7 +671,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         )}
         {!project && !comparing && !asking && !chosen && !toured && low && cam && box && onGlass(near.position, cam, box, room) && (
           <button type="button" className="of-float of-tool" onClick={() => playsTour(near.id)} title={`From the world to the inside of a unit, at ${near.name}`} data-testid="play-tour">
-            <Play size={15} aria-hidden /> Play the way down
+            <Play size={15} aria-hidden /> Take the tour
           </button>
         )}
         {unseen && (
@@ -701,7 +701,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         !toured &&
         !listed && (
           <p className="at-hint of-float" data-testid="map-hint">
-            {touch ? 'Pinch to zoom' : 'Scroll or pinch to zoom'} · Select a plant
+            Select a plant to see where its feedstock comes from and where its products go. {touch ? 'Pinch to zoom.' : 'Scroll or pinch to zoom.'}
           </p>
         )
       )}
@@ -734,7 +734,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
           onClose={letGo}
         />
       ) : site ? (
-        <SitePanel key={site.id} box={beside} site={site} book={chain.book} onView={(view) => into(to.view(site.id, view))} folded={folded} onUnfold={() => setFolds(null)} studies={studies.filter((s) => s.site === site.id)} open={open} onOpen={setOpen} onClose={letGo} onStart={() => onStart(site.id)} onProcess={() => enters(site.id, 'site')} onTour={() => {
+        <SitePanel key={site.id} narrow={narrow} box={beside} site={site} book={chain.book} onView={(view) => into(to.view(site.id, view))} folded={folded} onUnfold={() => setFolds(null)} studies={studies.filter((s) => s.site === site.id)} open={open} onOpen={setOpen} onClose={letGo} onStart={() => onStart(site.id)} onProcess={() => enters(site.id, 'site')} onTour={() => {
           playsTour(site.id);
           go(at.map);
         }} />

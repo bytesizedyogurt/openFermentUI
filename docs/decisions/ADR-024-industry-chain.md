@@ -27,11 +27,12 @@ Option 3, under nine rules.
 1. **Each figure names what it speaks of and its year.** A county's harvest is the county's, and a country's exports are the
    country's.
 2. **Five marks**: a statement by the plant or its owner, the public record, worked out here, an "if", and unknown. "Public
-   record" covers statistics and the quoted public words of anyone other than the owner.
+   record" covers statistics and the quoted public words of anyone other than the owner. A sentence marked said or record has one voice,
+   and a figure of another voice inside a line carries its own mark.
 3. **A statistic's shape starts at its own area.** A stretch from the Midwest starts in the Midwest. The plant's own lines keep
    one width, and a statistic's stretch may be as wide as its figure.
 4. **"Worked out here" is arithmetic on named inputs**, each of which opens. A row the publisher withheld is named beside the sum
-   that lacks it.
+   that lacks it, and the sum says "at least".
 5. **An "if" holds one assumption**, written in its own sentence and drawn in its own colour. What rests on it stays an "if".
 6. **How work is done is a quotation** with its source.
 7. **A table arrives with its paper**: publisher, title, address, edition, terms, credit, hash, the day it was read and what was

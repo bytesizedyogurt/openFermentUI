@@ -1226,7 +1226,8 @@
         "over"
        ]
       }
-     ]
+     ],
+     "yearOf": "Queensland cane, in a usual year"
     },
     {
      "as": "said",
@@ -1434,7 +1435,10 @@
        "head": "This plant",
        "lines": [
         {
-         "says": "It makes {makes} a year on average, and can make {can}."
+         "says": "It makes {makes} of ethanol a year on average."
+        },
+        {
+         "says": "It can make {can}."
         },
         {
          "says": "Up to two thirds becomes vehicle fuel. The owner sells most of its fuel ethanol to petrol stations in Queensland, and names none.",

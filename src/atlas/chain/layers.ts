@@ -3,7 +3,7 @@
 import type { LatLon, MapLayer, MapThing } from '../contract';
 import type { Layer, Opens, Show, View, ViewId } from './types';
 import { dateOf, stands, type Dated } from './asof';
-import { numberOf, type Book } from './work';
+import { kmBetween, numberOf, type Book } from './work';
 
 const at = ([longitude, latitude]: [number, number]): LatLon => ({ longitude, latitude });
 /** The rows of a layer that say something, each with its share of the largest. */
@@ -78,6 +78,9 @@ export function drawn(book: Book, view: View, tabId?: string, day: string | null
         const t = rows.find((r) => r.id.startsWith(`${l.table}/${a.id}/`));
         return t ? [{ ...t, at: at(a.at), rings: a.rings, level: t.value === null ? null : l.steps.filter((s) => t.value! >= s).length }] : [];
       });
+      // The nearest are named first, where there is room for some of the names alone.
+      const far = new Map(areas.map((a) => [a.rings, kmBetween(book.placeOf('plant'), a.at)]));
+      shown.sort((x, y) => far.get(x.rings)! - far.get(y.rings)!);
       layers.push({ ...seen, as: 'areas', ink: l.ink, step, things: shown });
       keys.push({ id, as: l.as, ink: l.ink, says: l.each ? l.key.replace('{month}', monthName(month!)) : l.key, by, steps: l.steps.map((s, i) => (i < l.steps.length - 1 ? `${s} to ${l.steps[i + 1]}` : `${s} or more`)), holes: shown.some((t) => t.level === null) ? (book.table(l.table).blank ?? 'unpublished') : undefined });
     }
@@ -117,7 +120,7 @@ export function drawn(book: Book, view: View, tabId?: string, day: string | null
       const most = Math.max(...rows.map((r) => r.value ?? 0));
       const one = round(most);
       // A stretch from an area to itself has its number alone.
-      layers.push({ ...seen, as: 'bands', from, things: rows.map((r) => (Math.hypot(r.at.latitude - from.latitude, r.at.longitude - from.longitude) < 1 ? { ...r, home: true, name: `Inside the ${l.from.name}` } : r)) });
+      layers.push({ ...seen, as: 'bands', from, things: rows.map((r) => (Math.hypot(r.at.latitude - from.latitude, r.at.longitude - from.longitude) < 1 ? { ...r, home: true, name: `Stays in ${l.from.name}` } : r)) });
       keys.push({ id, as: l.as, says: l.key, by, size: { share: one / most, words: sized(one, l.show.unit) } });
     }
     if (l.as === 'ways') {

@@ -147,8 +147,15 @@
   font-weight: 600;
   color: rgb(var(--ink));
 }
-.of-ground[data-kind='road'] {
+/* A road goes by a number, so it wears a sign: a bare number on a map of counts would read as one. */
+.of-ground[data-sign] > span {
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: var(--map-halo);
   font-size: 12px;
+  line-height: 14px;
+  text-shadow: none;
 }
 .of-ground[data-kind='town'],
 .of-ground[data-kind='port'],
@@ -550,7 +557,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 3px;
   width: max-content;
-  max-width: min(760px, 100% - 24px);
   padding: 0 0 8px;
   font-size: 12px;
   line-height: 16px;

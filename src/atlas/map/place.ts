@@ -100,6 +100,12 @@ export interface GroundWord {
   give?: number;
   off?: number;
 }
+/** How far a country's name may step from its place at this height: as far as its country is sure to reach. A name first
+ *  shows where its country is about as wide as it, so the step grows from there; one too small to clear anything is none. */
+export function stepAside(from: number, z: number): number {
+  const px = Math.min(34, 6 * 2 ** (z - from));
+  return px < 17 ? 0 : px;
+}
 export const wordBox = (g: GroundWord): Box => {
   const y = g.at.y + (g.off ?? 0) - g.h / 2;
   return g.beside ? { x: g.at.x - 4, y, w: g.w + 12, h: g.h } : { x: g.at.x - g.w / 2, y, w: g.w, h: g.h };

@@ -6,7 +6,7 @@ import type { ViewId } from '../chain/types';
 import type { MapPoint } from '../contract';
 import { OPERATOR, SITES, familyWord, howExact, marks, operatorWords, type ReferenceSite } from '../sites';
 import { documentsOf } from '../chain/asof';
-import { AsOf, AsOfOpener } from './AsOf';
+import { AsOf, AsOfDay, AsOfOpener } from './AsOf';
 import { CardLines } from './Chain';
 import { useDay } from './day';
 import { Sourced } from './Evidence';
@@ -43,12 +43,28 @@ export function Panel({ box, label, over, title, under, top, onClose, closes, ch
   );
 }
 
-export function SitePanel({ site, book, onView, studies, open, onOpen, onClose, onStart, onProcess, onTour, box, folded, onUnfold }: { site: ReferenceSite; book: Book | null | false; onView: (view: ViewId) => void; studies: LinkedStudy[]; open: string | null; onOpen: (fact: string | null) => void; onClose: () => void; onStart: () => void; onProcess: () => void; onTour?: () => void; box?: Ref<HTMLElement>; folded: boolean; onUnfold: () => void }) {
+export function SitePanel({ site, book, onView, studies, open, onOpen, onClose, onStart, onProcess, onTour, box, narrow, folded, onUnfold }: { site: ReferenceSite; narrow?: boolean; book: Book | null | false; onView: (view: ViewId) => void; studies: LinkedStudy[]; open: string | null; onOpen: (fact: string | null) => void; onClose: () => void; onStart: () => void; onProcess: () => void; onTour?: () => void; box?: Ref<HTMLElement>; folded: boolean; onUnfold: () => void }) {
   const day = useDay((s) => s.day);
   const row = (fact: string, label: string, words: ReactNode) => (
     <Sourced site={site} fact={fact} label={label} open={open === fact} onToggle={() => onOpen(open === fact ? null : fact)} says>
       {words}
     </Sourced>
+  );
+  const more = (
+    <>
+      <a className="btn at-act" href={at.compare(site.id)} data-testid="compare-sites">
+        Compare sites
+      </a>
+      <button type="button" className="btn at-act" onClick={onStart} data-testid="start-study">
+        Start a study here
+      </button>
+      {onTour && (
+        <button type="button" className="btn at-act" onClick={onTour} data-testid="panel-tour">
+          <Play size={15} aria-hidden /> Take the tour
+        </button>
+      )}
+      {hasChain(site.id) && <TakeAway site={site} className={onTour ? undefined : 'col-span-2'} />}
+    </>
   );
   return (
     <Panel
@@ -70,26 +86,13 @@ export function SitePanel({ site, book, onView, studies, open, onOpen, onClose, 
           <a className="btn at-act" href={at.case(site.id)} data-testid="view-evidence">
             View evidence
           </a>
-          <a className="btn at-act" href={at.compare(site.id)} data-testid="compare-sites">
-            Compare sites
-          </a>
-          <button type="button" className="btn at-act" onClick={onStart} data-testid="start-study">
-            Start a study here
-          </button>
-          {onTour && (
-            <button type="button" className="btn at-act" onClick={onTour} data-testid="panel-tour">
-              <Play size={15} aria-hidden /> Play the way down
-            </button>
-          )}
-          {hasChain(site.id) && <TakeAway site={site} className={onTour ? undefined : 'col-span-2'} />}
+          {!narrow && more}
         </div>
       }
     >
       <div className="px-2.5">
         <AsOf documents={() => documentsOf(site, book || null)} />
       </div>
-      {/* The summary was written on all the documents of today. */}
-      {!day && <p className="px-2.5 pb-2 text-[13.5px] leading-[20px]">{site.summary}</p>}
       {book ? (
         <CardLines book={book} onView={onView} />
       ) : hasChain(site.id) && book === null ? (
@@ -116,6 +119,8 @@ export function SitePanel({ site, book, onView, studies, open, onOpen, onClose, 
           {row('route', 'Process', familyWord(site.family))}
         </>
       )}
+      {/* The summary was written on all the documents of today. */}
+      {!day && <p className="px-2.5 py-2 text-[13.5px] leading-[20px]">{site.summary}</p>}
       {row(
         'position',
         'The point',
@@ -125,10 +130,16 @@ export function SitePanel({ site, book, onView, studies, open, onOpen, onClose, 
           {site.position.review !== 'read in the document' && <span className="block text-[12px] leading-[17px] text-signal-warn">The document it comes from could not be opened</span>}
         </>,
       )}
-      {row(OPERATOR, 'Operator', operatorWords(site))}
+      {/* A name learnt from a later document waits with the rest of it. */}
+      <div className="ch-held-row">
+        <AsOfDay all={[site.operator]} of={(o) => ({ since: o.asOf, undated: !o.asOf })} what="operator’s name">
+          {() => row(OPERATOR, 'Operator', operatorWords(site))}
+        </AsOfDay>
+      </div>
       <div className="px-2.5">
         <AsOfOpener />
       </div>
+      {narrow && <div className="grid grid-cols-2 gap-2 px-2.5 pt-2.5">{more}</div>}
       <div className="px-2.5 pt-2.5 text-[13.5px] leading-[19px]">
         <p className="text-ink-soft">{NO_MODEL}</p>
         {studies.length > 0 && (

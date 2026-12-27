@@ -180,8 +180,7 @@ export type Layer = Seen & (
 );
 export interface YearRow {
   name: string;
-  spans?: { from: string; to: string; most?: [string, string] }[];
-  ticks?: string[];
+  spans: { from: string; to: string; most?: [string, string] }[];
   rests: string[];
 }
 export type Part =
@@ -201,7 +200,7 @@ export type Part =
   | { as: 'months'; head: string; note?: string; table: string; row: string; says: string; year?: YearRow[] }
   /** What the library's general model draws, read from its sheet as it stands: its own flows in its own colour. */
   | { as: 'model'; head: string; note?: string; says: string; streams: { id: string; says: string }[] }
-  | { as: 'steps'; head: string; note?: string; steps: { trade: string; name: string; lines: Line[] }[]; year?: YearRow[] };
+  | { as: 'steps'; head: string; note?: string; steps: { trade: string; name: string; lines: Line[] }[]; year?: YearRow[]; /** Where and when the twelve months are of. */ yearOf?: string };
 /** A way to another page of the map. */
 export interface Lead {
   to: string;

@@ -20,8 +20,9 @@
   background: var(--ch-record);
 }
 .ch-swatch[data-mark='worked'] {
-  background: repeating-linear-gradient(135deg, var(--ch-record) 0 1.5px, transparent 1.5px 4px);
-  box-shadow: inset 0 0 0 1px var(--ch-record);
+  /* Half filled: hatching on the map stands for ground nobody published a number for. */
+  background: linear-gradient(135deg, transparent 50%, var(--ch-record) 50%);
+  box-shadow: inset 0 0 0 1.5px var(--ch-record);
 }
 .ch-swatch[data-mark='if'] {
   border-radius: 50%;
@@ -29,6 +30,16 @@
 }
 .ch-swatch[data-mark='unknown'] {
   border: 1.5px dashed rgb(var(--ink-soft));
+}
+.ch-swatch[data-small] {
+  width: 8px;
+  height: 8px;
+  margin: 0 3px 0 1px;
+  border-radius: 2px;
+  vertical-align: 0;
+}
+.ch-swatch[data-small][data-mark='if'] {
+  border-radius: 50%;
 }
 .ch-soft {
   color: rgb(var(--ink-soft));
@@ -83,6 +94,37 @@
   font-size: 13.5px;
   line-height: 19px;
   color: rgb(var(--ink-soft));
+}
+.ch-card-unknown > svg {
+  align-self: center;
+}
+button.ch-card-unknown {
+  grid-template-columns: 11px minmax(0, 1fr) auto;
+  width: 100%;
+  text-align: left;
+}
+button.ch-card-unknown:hover {
+  background: rgb(var(--ink) / 0.045);
+}
+button.ch-card-unknown[aria-expanded='true'] > svg {
+  rotate: 180deg;
+}
+.ch-card-asks {
+  padding: 0 6px 8px 28px;
+  font-size: 13.5px;
+  line-height: 19px;
+}
+.ch-card-asks button {
+  display: block;
+  width: 100%;
+  padding: 5px 0;
+  text-align: left;
+}
+.ch-card-asks button:hover {
+  text-decoration: underline;
+}
+.ch-card ~ .ch-marks {
+  padding: 8px 10px;
 }
 .ch-card-waits {
   min-height: 190px;
@@ -488,13 +530,6 @@
 .ch-year-line i[data-most] {
   opacity: 1;
 }
-.ch-year-line i[data-tick] {
-  width: 9px;
-  margin-left: -4px;
-  border-radius: 50%;
-  background: rgb(var(--ink));
-  opacity: 0.8;
-}
 .ch-differ + .ch-differ {
   margin-top: 12px;
 }
@@ -516,8 +551,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 3px 14px;
-  padding: 10px 0 6px;
-  border-top: 1px solid rgb(var(--line));
+  padding: 8px 0 7px;
   font-size: 12px;
   line-height: 17px;
   color: rgb(var(--ink-soft));
@@ -858,8 +892,14 @@
   font: inherit;
   color: inherit;
 }
+[data-theme='night'] .ch-asof-steps input {
+  color-scheme: dark;
+}
 .ch-asof-steps button:disabled {
   opacity: 0.35;
+}
+.ch-held-row > .ch-held {
+  padding: 6px 10px;
 }
 .ch-held {
   display: flex;

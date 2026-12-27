@@ -11,7 +11,7 @@ import { coarsen, draw, INKS, Plate, read, TAKES, wanted, type Ground, type Inks
 import { Cloths, strength } from './cloth';
 import { drawReach, laneOf, pathOf, seen } from './reach';
 import { Shapes, type Glass, type Hit } from './shapes';
-import { apart, meets, placeTags, placeWords, sideBox, wordBox, type Box, type GroundWord, type Side } from './place';
+import { apart, meets, placeTags, placeWords, sideBox, stepAside, wordBox, type Box, type GroundWord, type Side } from './place';
 import { boxHolds, closest, flight, framed, freeOf, held, leastMove, metresPer, middleOf, onGlass, panBy, placeOf, putAt, scaleBar, scaleFor, showing, stepOf, toEarth, toMap, underGlass, widest, within, zoomTo, type Flight, type Pt, type Size } from './project';
 
 /** What React shows beside the drawing; it changes seldom. */
@@ -59,6 +59,9 @@ const RESTS = 160;
 const PAST = 0.5;
 const LIFTS = 140;
 const FONT: Record<string, string> = { country: '600 12px', state: '500 12px', capital: '600 12px', town: '500 12px', river: 'italic 500 12px', road: '500 12px', around: '600 12px' };
+
+/** A road that goes by a number. */
+const signed = (w: Word) => w.kind === 'road' && w.turn === undefined && /^\D{0,3}\d/.test(w.name);
 
 export class MapView {
   cam: MapCam = { x: 0.5, y: 0.45, k: 1024 };
@@ -934,7 +937,7 @@ export class MapView {
         if (at.x < free.x + reach[0] || at.x + reach[1] > free.x + free.w || at.y < free.y + 10 || at.y > free.y + free.h - 8) continue;
         const a = ((word.turn ?? 0) * Math.PI) / 180;
         const size = word.turn === undefined ? { w, h } : { w: Math.abs(Math.cos(a)) * w + Math.abs(Math.sin(a)) * h, h: Math.abs(Math.sin(a)) * w + Math.abs(Math.cos(a)) * h };
-        list.push({ id: word.id, at, ...size, beside: word.kind === 'town' || word.kind === 'capital' || word.kind === 'port', ...(word.kind === 'country' ? { give: 34 } : {}), word });
+        list.push({ id: word.id, at, ...size, beside: word.kind === 'town' || word.kind === 'capital' || word.kind === 'port', ...(word.kind === 'country' ? { give: stepAside(word.from, z) } : {}), word });
         if (list.length > 400) break;
       }
       const keep = placeWords(list, taken, Math.max(12, Math.round((glass.w * glass.h) / 15000))) as typeof list;
@@ -951,7 +954,8 @@ export class MapView {
           const el = document.createElement('span');
           el.className = 'of-ground';
           el.dataset.kind = g.word.kind;
-          el.textContent = g.word.name;
+          el.toggleAttribute('data-sign', signed(g.word));
+          el.append(Object.assign(document.createElement('span'), { textContent: g.word.name }));
           this.parts.words.append(el);
           this.shown.set(g.id, { word: g.word, el, g });
         }
@@ -972,7 +976,7 @@ export class MapView {
     if (n === undefined) {
       this.pen.font = `${FONT[w.kind] ?? FONT.town} "IBM Plex Sans", sans-serif`;
       const text = w.kind === 'country' ? w.name.toUpperCase() : w.name;
-      this.widths.set(key, (n = this.pen.measureText(text).width + (w.kind === 'country' || w.kind === 'state' ? text.length * 0.7 : 0) + 2));
+      this.widths.set(key, (n = this.pen.measureText(text).width + (w.kind === 'country' || w.kind === 'state' ? text.length * 0.7 : 0) + (signed(w) ? 12 : 2)));
     }
     return n;
   }

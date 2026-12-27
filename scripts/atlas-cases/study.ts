@@ -321,6 +321,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   /** A double press counts once where the first one brought something new under the finger. */
   async 'double-press'(page) {
     const twice = async (what: Locator) => {
+      await what.scrollIntoViewIfNeeded();
       const b = (await what.boundingBox())!;
       await page.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2, { delay: 40 });
     };

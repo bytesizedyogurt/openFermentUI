@@ -420,8 +420,8 @@ Ranked by how much they would move the product toward the paper.
 Every phase is built, 0 to 7, and the fifth case of decision 8 with them. The owner's word was "yes to all, execute the plan in
 its entirety" (27 December 2026).
 
-- **What stands.** Five plants, each with Supply, Industry, Markets and Water. 280 figures and 96 quoted statements rest on 87
-  public tables, and 32 questions stand open with what would settle each. A page for any of 49 goods and any country, and
+- **What stands.** Five plants, each with Supply, Industry, Markets and Water. 282 figures and 96 quoted statements rest on 87
+  public tables, and 34 questions stand open with what would settle each. A page for any of 49 goods and any country, and
   "Making X in Y", which opens a study with the local figures beside it.
 - **Any figure opens** to its row, its page or its arithmetic, and lists the sentences that rest on it. A new edition is read
   with `uv run scripts/atlas-chain.py`, and `pnpm atlas:changed` names each sentence that rests on a cell the edition changed.
@@ -441,6 +441,31 @@ its entirety" (27 December 2026).
 - IBGE's table of orange orchards states no licence we could find, so its figures stand as single quoted figures. A person can
   look for the terms at https://dados.gov.br/dataset/pa-producao-agricola-municipal, a site that refused our reader.
 - The Tate & Lyle annual reports were read from the copies Ingredion publishes, since tateandlyle.com refused our reader.
+
+### The reading test
+
+Five readers with no brief beyond the six questions of section 7 read Jewell on 27 December 2026, four at 1280 by 800 and one
+on a phone's screen (390 by 844). They were AI programs driving a browser with a mouse, a wheel and keys. They show whether the
+screen can be read. A person's trial is still owed, and it is the owner's.
+
+All five answered all six questions. The second was easiest, from the first card or one press. In three answers part of the
+reply was "nobody has said", which is what the screen says. Each had to work out alone that the plant runs on stored
+corn between harvests, so the page now says it with a figure. Where they stumbled, and what changed:
+
+| They met | Now |
+|---|---|
+| The plant's own 90 million gallons in a sentence marked as public record | A marked sentence has one voice, and a figure of another voice carries its own mark (held by `check:state`) |
+| The key to the marks at the foot of a long page | The key stands at the top of each view and on the card, with the marks in sight |
+| Hatching that meant both "worked out" and "withheld" | A worked-out figure has a half-filled mark, and hatching means withheld alone |
+| Sums that left out a withheld county and read as whole | They say "at least" and how many figures they hold |
+| Country names standing on a neighbour | A name steps aside by an amount that fits the map's scale, or waits |
+| Two plants under one dot | Dots that would coincide stand side by side |
+| A list of other plants with no heading of its own | "Who else buys corn here", with what the list is |
+| A back link with no name, and a view that opened part way down | The link names the page it returns to, and a view opens at its top |
+| Six buttons that filled a phone's card | Two stay at the foot, and the rest follow the words |
+
+Left as they are: a share worked out from unrounded amounts can differ by one from the rounded ones beside it, and the page says
+"rounded"; and the land beneath the map keeps its publisher's word, maize, where the plant's page says corn.
 
 ### Left for later
 

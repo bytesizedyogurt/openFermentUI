@@ -125,6 +125,78 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.getByTestId('card-lines').waitFor();
     return `${seen.join(', ')}; the way to the card and the browser’s own Back both lead there`;
   },
+  /** What five readers new to the page stumbled on, in the order they met it. */
+  'readers-stumbled': async (page) => {
+    await open(page, '/');
+    say(/where its feedstock comes from and where its products go/.test(await page.getByTestId('map-hint').innerText()), 'the opening map says nothing of what it is for');
+    await open(page, '/site/jewell');
+    await page.getByTestId('card-lines').waitFor();
+    await still(page);
+    const cam = await page.getByTestId('atlas-map').getAttribute('data-cam');
+    say(/The plant or its owner says[\s\S]*Public record[\s\S]*Worked out here/.test(await page.getByTestId('mark-key').innerText()), 'the card shows marks and explains none');
+    // The open questions open.
+    const n = Number((await page.getByTestId('card-unknown').innerText()).match(/\d+/)![0]);
+    await page.getByTestId('card-unknown').click();
+    say((await page.getByTestId('card-asks').count()) === n, `${n} questions are promised and ${await page.getByTestId('card-asks').count()} open`);
+    await page.locator('[data-testid=card-line][data-side=in]').click();
+    await panel(page).waitFor();
+    await still(page);
+    // The nearest counties are named, each plant of a town has a dot of its own, and a road's number wears a sign.
+    const on = await words(page);
+    for (const c of ['Webster', 'Wright', 'Franklin', 'Boone', 'Story']) say(on.some((w) => w.startsWith(c)), `no county is named ${c}: ${on.join(', ')}`);
+    say((await page.locator('.of-ground[data-kind=road]:not([data-sign])').evaluateAll((all) => all.filter((e) => /^\d+$/.test(e.textContent!)).length)) === 0, 'a road’s number stands bare');
+    say(on.some((w) => /^80 km\s*at least /.test(w)), 'a ring with a county unpublished gives its sum as whole');
+    // A figure opened from a figure goes back to it by its name.
+    const scroller = page.locator('[data-testid=chain-panel] .overflow-y-auto');
+    await panel(page).locator('[data-testid=figure][data-figure=others-50]').click();
+    say((await panel(page).locator('[data-heading]').innerText()) === '6 other ethanol plants', 'a list of plants is headed by a bare number');
+    const rows = await page.getByTestId('input').evaluateAll((all) => all.map((e) => e.querySelector(':scope > span:not(.ch-swatch)')!.textContent!.split(':')[0]));
+    say(rows.length === 6 && new Set(rows).size === 6, `two plants go by one name: ${rows.join(', ')}`);
+    await page.getByTestId('input').first().click();
+    await page.waitForFunction(() => /us-ethanol-plants/.test(window.location.hash));
+    say((await page.getByTestId('figure-back').innerText()).trim() === '6 other ethanol plants', `back is called ${await page.getByTestId('figure-back').innerText()}`);
+    await page.getByTestId('figure-back').click();
+    await page.getByTestId('figure-back').click();
+    await page.getByTestId('chain-step').first().waitFor();
+    // A view gone to by its name opens at its top.
+    await scroller.evaluate((e) => (e.scrollTop = 600));
+    await page.waitForTimeout(80);
+    await page.locator('[data-testid=chain-view][data-view=markets]').click();
+    await page.waitForFunction(() => window.location.hash.endsWith('/markets'));
+    await page.locator('[data-testid=chain-view][data-view=supply]').click();
+    await page.waitForFunction(() => window.location.hash.endsWith('/supply'));
+    say((await scroller.evaluate((e) => e.scrollTop)) === 0, 'a view opens part-way down');
+    await page.locator('[data-testid=chain-view][data-view=markets]').click();
+    await page.waitForFunction(() => [...document.querySelectorAll('.of-shape-word')].some((e) => e.textContent!.startsWith('Stays in the Midwest'))).catch(() => { throw new Error('the place the stretches start from has no name'); });
+    // The card gives the map back as it stood.
+    await page.getByTestId('back-to-card').click();
+    await page.getByTestId('card-lines').waitFor();
+    await still(page);
+    const [a, b] = [cam!, (await page.getByTestId('atlas-map').getAttribute('data-cam'))!].map((c) => c.split(',').map(Number));
+    say(Math.abs(Math.log2(a[2] / b[2])) < 0.01 && Math.hypot(a[0] - b[0], a[1] - b[1]) * a[2] < 3, `the map stood at ${a} and stands at ${b}`);
+    return `the marks have their key, ${n} questions open, counties, twin plants and roads are told apart, every way back has the name of where it goes`;
+  },
+  /** A panel folded for the map and opened again is where it was, and so is what a figure is closed to. */
+  'unfolds-where-it-was': async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await view(page, '/site/jewell/markets');
+    const scroller = page.locator('[data-testid=chain-panel] .overflow-y-auto');
+    await scroller.evaluate((e) => (e.scrollTop = e.scrollHeight));
+    await page.waitForTimeout(80);
+    const low = await scroller.evaluate((e) => e.scrollTop);
+    await page.getByTestId('show-on-map').click();
+    await page.getByTestId('unfold').click();
+    await scroller.waitFor();
+    say(Math.abs((await scroller.evaluate((e) => e.scrollTop)) - low) < 2, 'unfolding loses the place');
+    await scroller.evaluate((e) => (e.scrollTop = 0));
+    await page.waitForTimeout(80);
+    await panel(page).locator('[data-testid=figure][data-figure=makes]').click();
+    await page.getByTestId('figure-page').waitFor();
+    await page.getByTestId('figure-back').click();
+    await page.getByTestId('chain-line').first().waitFor();
+    say((await scroller.evaluate((e) => e.scrollTop)) === 0, 'closing a figure lands somewhere else');
+    return `folded at ${Math.round(low)} px and opened there again, and a figure closes to where it was opened`;
+  },
   'views-by-hand': async (page) => {
     await view(page, '/site/jewell/supply');
     await page.mouse.move(420, 420);

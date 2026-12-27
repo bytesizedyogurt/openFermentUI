@@ -45,6 +45,8 @@ interface Kept {
   layer: MapLayer;
   rings: Map<string, Ring[]>;
   lanes: Map<string, Pt[]>;
+  /** How far a dot stands aside of others on its very spot, in px. */
+  aside: Map<string, Pt>;
   lit: { from: number; to: number; at: number };
   gone: boolean;
 }
@@ -60,12 +62,33 @@ interface Label {
   strong: boolean;
   /** Where a ring's words go when its top is taken. */
   else?: Pt;
+  /** The sides its words try, first to last, where the usual ones do not serve. */
+  sides?: Side[];
 }
 export interface Hit {
   id: string;
   says: string;
 }
-type Side = 'right' | 'left' | 'above' | 'below' | 'on' | 'foot';
+/** A side of a place, or a step across and down from it, in px. */
+type Side = 'right' | 'left' | 'above' | 'below' | 'on' | 'foot' | `${number},${number}`;
+/** Where in an area its name may stand, in shares of its box. */
+const WITHIN = [[0, 0], [0, -0.28], [0, 0.28], [-0.2, 0], [0.2, 0], [-0.2, -0.28], [0.2, -0.28], [-0.2, 0.28], [0.2, 0.28]];
+
+/** Dots on one very spot, set round it until they touch, so each can be seen and pressed. */
+export function setAside(things: MapThing[]): Map<string, Pt> {
+  const spots = new Map<string, MapThing[]>();
+  for (const t of things) {
+    const key = `${t.at.latitude.toFixed(2)},${t.at.longitude.toFixed(2)}`;
+    spots.set(key, [...(spots.get(key) ?? []), t]);
+  }
+  const out = new Map<string, Pt>();
+  for (const on of spots.values()) {
+    if (on.length < 2) continue;
+    const r = (Math.max(...on.map((t) => sizeOf('dots', t.share ?? 0))) + 0.5) / Math.sin(Math.PI / on.length);
+    on.forEach((t, i) => out.set(t.id, { x: -r * Math.cos((2 * Math.PI * i) / on.length), y: -r * Math.sin((2 * Math.PI * i) / on.length) }));
+  }
+  return out;
+}
 
 const bounded = (xy: Float64Array): Ring => {
   const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
@@ -97,7 +120,7 @@ export class Shapes {
     for (const layer of layers) {
       const was = this.kept.get(layer.id);
       if (was?.layer === layer) continue;
-      this.kept.set(layer.id, { layer, rings: new Map(), lanes: new Map(), lit: was?.lit ?? { from: 0, to: 0, at: 0 }, gone: false });
+      this.kept.set(layer.id, { layer, rings: new Map(), lanes: new Map(), aside: layer.as === 'dots' ? setAside(layer.things) : new Map(), lit: was?.lit ?? { from: 0, to: 0, at: 0 }, gone: false });
     }
   }
   /** The layers in sight, for the key at the foot of the map. */
@@ -231,7 +254,7 @@ export class Shapes {
       if (l.as === 'bands') for (const t of l.things) if (!t.home) this.band(ctx, k, t.from ?? l.from, t, g, inks, s, t.id === read);
       if (l.as === 'dots' || l.as === 'rounds')
         for (const t of l.things) {
-          const p = onGlass(placeOf(t.at), cam, glass);
+          const p = this.spot(k, t, g);
           const r = sizeOf(l.as, t.share ?? 0);
           if (p.x < -r || p.y < -r || p.x > glass.w + r || p.y > glass.h + r) continue;
           const ink = t.id === read ? inks.violet : l.as === 'dots' ? inks.around : inks.trade;
@@ -265,6 +288,12 @@ export class Shapes {
         }
     }
     ctx.restore();
+  }
+  /** Where a thing stands on the glass, clear of others on its spot. */
+  private spot(k: Kept, t: MapThing, g: Glass): Pt {
+    const p = onGlass(placeOf(t.at), g.cam, g.glass);
+    const by = k.aside.get(t.id);
+    return by ? { x: p.x + by.x, y: p.y + by.y } : p;
   }
   private lane(k: Kept, from: LatLon, t: MapThing, g: Glass): Pt[] {
     let path = k.lanes.get(t.id);
@@ -329,10 +358,18 @@ export class Shapes {
       });
     }
     if (l.as === 'bands')
-      return l.things.filter((t) => t.name).map((t) => label(t.id, t.name, t.short, t.home ? at(t) : (() => { const line = this.lane(k, t.from ?? l.from, t, g); return line[line.length - 1]; })(), t.home ? 'on' : 6, true)).filter((x) => on(x.at));
+      return l.things
+        .filter((t) => t.name)
+        .map((t): Label => {
+          // Where the stretches start, the words stand clear of them.
+          if (t.home) return { ...label(t.id, t.name, t.short, at(t), 18, true), sides: ['below', 'left', 'right', 'above'] };
+          const line = this.lane(k, t.from ?? l.from, t, g);
+          return label(t.id, t.name, t.short, line[line.length - 1], 6, true);
+        })
+        .filter((x) => on(x.at));
     if (l.as === 'places') return l.things.map((t) => label(t.id, t.name, t.short, at(t), 8, true)).filter((x) => on(x.at));
     if (l.as === 'dots') {
-      const inSight = l.things.map((t) => ({ t, p: at(t) })).filter(({ p }) => on(p));
+      const inSight = l.things.map((t) => ({ t, p: this.spot(k, t, g) })).filter(({ p }) => on(p));
       return inSight.length > NAMED ? [] : inSight.sort((a, b) => (b.t.share ?? 0) - (a.t.share ?? 0)).map(({ t, p }) => label(t.id, t.name, t.short, p, sizeOf('dots', t.share ?? 0) + 3));
     }
     if (l.as === 'outline') return l.name && l.at ? [label(null, l.name, '', onGlass(placeOf(l.at), g.cam, g.glass), 'on')].filter((x) => on(x.at)) : [];
@@ -340,7 +377,8 @@ export class Shapes {
       return l.things.flatMap((t) => {
         const box = this.ringsOf(k, t.id, t.rings, l.step)[0]?.box;
         const p = at(t);
-        return box && (box.x1 - box.x0) * g.cam.k > ROOMY && on(p) ? [label(t.id, t.name, t.short, p, 'on')] : [];
+        const [w, h] = box ? [(box.x1 - box.x0) * g.cam.k, (box.y1 - box.y0) * g.cam.k] : [0, 0];
+        return w > ROOMY && on(p) ? [{ ...label(t.id, t.name, t.short, p, 'on'), sides: WITHIN.map(([x, y]): Side => (x || y ? `${Math.round(x * w)},${Math.round(y * h)}` : 'on')) }] : [];
       });
     return [];
   }
@@ -357,7 +395,7 @@ export class Shapes {
       for (const k of this.kept.values())
         if (k.layer.as === 'dots' && want.some((l) => l.key.startsWith(`${k.layer.id}/`)))
           for (const t of k.layer.things) {
-            const p = onGlass(placeOf(t.at), g.cam, g.glass);
+            const p = this.spot(k, t, g);
             const r = sizeOf('dots', t.share ?? 0);
             taken.push({ x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r });
           }
@@ -370,15 +408,19 @@ export class Shapes {
         const d = l.off === 'on' ? 0 : l.off;
         if (side === 'foot') return { x: l.else!.x - w / 2, y: l.else!.y - h / 2, w, h };
         if (side === 'on') return { x: l.at.x - w / 2, y: l.at.y - h / 2, w, h };
+        if (side.includes(',')) {
+          const [x, y] = side.split(',').map(Number);
+          return { x: l.at.x + x - w / 2, y: l.at.y + y - h / 2, w, h };
+        }
         if (side === 'above' || side === 'below') return { x: l.at.x - w / 2, y: side === 'above' ? l.at.y - d - h : l.at.y + d, w, h };
         return { x: side === 'right' ? l.at.x + d : l.at.x - d - w, y: l.at.y - h / 2, w, h };
       };
       // Two works of one town are named once.
       if (this.labels.some((x) => x.name === l.name && Math.hypot(x.at.x - l.at.x, x.at.y - l.at.y) < 24)) continue;
       const was = this.stood.get(l.key);
-      const sides: Side[] = l.else ? ['on', 'foot'] : l.off === 'on' ? ['on'] : ['right', 'left', 'above', 'below'];
+      const sides: Side[] = l.sides ?? (l.else ? ['on', 'foot'] : l.off === 'on' ? ['on'] : ['right', 'left', 'above', 'below']);
       const inside = (b: Box) => b.x > g.free.x && b.x + b.w < g.free.x + g.free.w && b.y > g.free.y && b.y + b.h < g.free.y + g.free.h;
-      const side = [...(was ? [was] : []), ...sides.filter((s) => s !== was)].find((s) => inside(box(s)) && !taken.some((t) => meets(t, box(s), was === s ? 0 : 3)));
+      const side = [...(was && sides.includes(was) ? [was] : []), ...sides.filter((s) => s !== was)].find((s) => inside(box(s)) && !taken.some((t) => meets(t, box(s), was === s ? 0 : 3)));
       if (!side) continue;
       stood.set(l.key, side);
       const b = box(side);
@@ -427,10 +469,11 @@ export class Shapes {
     const word = this.labels.find((l) => l.id && meets(l.box, { x: p.x, y: p.y, w: 0, h: 0 }));
     if (word) return { id: word.id!, says: says(word.id!) };
     let best: { t: { id: string; says: string }; r: number } | null = null;
-    for (const { layer: l } of lit) {
+    for (const k of lit) {
+      const l = k.layer;
       if (l.as !== 'dots' && l.as !== 'places' && l.as !== 'rounds') continue;
       for (const t of l.things) {
-        const c = onGlass(placeOf(t.at), g.cam, g.glass);
+        const c = this.spot(k, t, g);
         const r = l.as === 'places' ? 6 : sizeOf(l.as, t.share ?? 0);
         const d = Math.hypot(c.x - p.x, c.y - p.y);
         // A circle is pressed on its line, since what lies in it is its own.

@@ -3,7 +3,7 @@
 import { ChevronLeft, ChevronRight, Clock, Link2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { plural } from '@/workspace/format';
-import { endOf, type Document, type Kept } from '../chain/asof';
+import { endOf, sift, type Dated, type Document, type Kept } from '../chain/asof';
 import { EDITION, dateWord } from '../sites';
 import { addressOn, isDay, setDay, useDay } from './day';
 
@@ -129,3 +129,14 @@ export const After = ({ day, date, children }: { day: string; date: string | nul
     <b>{date ? `It came out after ${dateWord(day)}.` : 'It rests on a page without a date.'}</b> {date ? `The newest thing it rests on is of ${dateWord(date)}.` : 'Nobody can say whether it stood on the day you chose.'} {children}
   </p>
 );
+/** A list as of the day, with what it holds back under it. */
+export function AsOfDay<T>({ all, of, what, children }: { all: T[]; of: (x: T) => Dated; what?: string; children: (shown: T[]) => ReactNode }) {
+  const { day, ask } = useAsked();
+  const { shown, ...held } = sift(all, of, day);
+  return (
+    <>
+      {shown.length > 0 && children(shown)}
+      <Held of={held} what={what} onShow={ask} />
+    </>
+  );
+}

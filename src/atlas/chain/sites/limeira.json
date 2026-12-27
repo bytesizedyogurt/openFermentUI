@@ -1263,9 +1263,14 @@
   ],
   "out": [
    {
-    "says": "Buyers in Brazil and abroad, unnamed. In 2025 a Chinese dairy group signed for more.",
+    "says": "Customers in Brazil and large buyers abroad, whom it leaves unnamed.",
     "rests": [
-     "fact:buyers",
+     "fact:buyers"
+    ]
+   },
+   {
+    "says": "In 2025 a Chinese dairy group signed for more, a local paper wrote.",
+    "rests": [
      "fact:china"
     ]
    },
@@ -1584,7 +1589,8 @@
         "mills-slow"
        ]
       }
-     ]
+     ],
+     "yearOf": "The citrus belt and Brazil’s juice mills"
     },
     {
      "as": "lines",
@@ -1727,7 +1733,10 @@
      "head": "The works",
      "lines": [
       {
-       "says": "In 2017 this one said it can make {size} a year. It announced 10 % more in 2019.",
+       "says": "In 2017 this one said it can make {size} a year."
+      },
+      {
+       "says": "In 2019 it announced 10 % more, a trade magazine wrote.",
        "rests": [
         "fact:growth"
        ]

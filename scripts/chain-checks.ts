@@ -118,6 +118,14 @@ export function bare(book: Book): string[] {
     return [...(said.parts.some((p) => 'figure' in p) || said.rests.length ? [] : [`${where}: “${said.text}” rests on nothing`]), ...loose.map((n) => `${where}: ${n} in “${said.text}” has no source`)];
   });
 }
+/** One mark stands for one voice: a sentence that is nobody's arithmetic holds the owner's figures or the public record's.
+ *  The tour is spoken, and shows no mark. */
+export const twoVoices = (book: Book): string[] =>
+  book.sentences().flatMap(({ line, where }) => {
+    const said = book.line(line);
+    const voices = new Set([...said.parts.flatMap((p) => ('figure' in p ? [p.figure.mark] : [])), ...said.rests.map((_, i) => book.rest(line.rests![i]).mark)]);
+    return !where.startsWith('The tour') && (said.mark === 'said' || said.mark === 'record') && voices.size > 1 ? [`${where}: “${said.text}” has two voices`] : [];
+  });
 /** A statistic starts at an area with a name, and stands clear of the plant's own point. A way between two countries has a row
  *  and both its ends. */
 export function astray(book: Book): string[] {
@@ -246,6 +254,7 @@ export function chainChecks(check: (label: string, ok: boolean, extra?: string) 
   holds('a figure worked out here comes out the same worked again', (b) => miscounted(b), (c) => void (c.figures.near = { says: 'x', work: { sum: ['takes', { table: 'sent', column: 'n' }] } }), /near: near adds/);
   holds('an “if” holds one assumption, and what rests on it stays an “if”', unsaid, (c) => void (c.figures.more = { says: 'x', work: { product: ['twice', { is: 3, says: 'three' }] }, if: 'Another thing.' }), /2 assumptions/);
   holds('a sentence has a figure that opens or names what it rests on, and spells no number of its own', bare, (c) => void c.card.in.push({ says: 'It has 12 furnaces.' }), /12/);
+  holds('a sentence under one mark has one voice', twoVoices, (c) => void ((c.figures.ash = { says: 'x', cell: ['pits', 'a', 'dug'] }), c.card.in.push({ says: 'It melts {takes}. Ash dug {ash}.' })), /two voices/);
   holds('a statistic starts at its own area, a named place stands in its quote, and a coloured area has a row', astray, (c) => void ((c.views[1].layers[0] as { from: { at: [number, number] } }).from.at = [20, 10]), /starts at the plant/);
   holds('an open question asks, says what would settle it, and stands in a view', idle, (c) => void (c.unknown[0].asks = 'Who buys'), /who/);
   check('the chain: “used by” names every sentence that says a figure', !every(unlisted).length, every(unlisted).slice(0, 5).join());
@@ -326,11 +335,11 @@ export function chainChecks(check: (label: string, ok: boolean, extra?: string) 
   const bands = drawn(made, made.chain.views[1]).layers.find((l) => l.as === 'bands');
   check('a made-up industry draws: its steps, a hatched hole, its ring, and stretches in shares of the largest',
     areasOf?.as === 'areas' && areasOf.things.map((t) => t.level).join() === '1,' && areasOf.things[0].name === 'Ash' &&
-      supply.layers.some((l) => l.as === 'rings' && l.rings[0].short === '100 thousand tonnes') && bands?.as === 'bands' && bands.things.map((t) => t.share).join() === '1,0.25',
+      supply.layers.some((l) => l.as === 'rings' && l.rings[0].short === 'at least 100 thousand tonnes') && bands?.as === 'bands' && bands.things.map((t) => t.share).join() === '1,0.25',
     JSON.stringify(supply.layers).slice(0, 300));
   const near = made.figure('near');
-  check('a made-up industry works out: a sum leaves its hole out by name, a share crosses thousand and one, an “if” says so',
-    near.words === '100 thousand tonnes' && near.holes.join() === 'Cedar parish' && made.figure('part').words === '30 %' && made.figure('twice').mark === 'if' && made.figure('twice').value === 60_000, `${near.words} ${near.holes} ${made.figure('part').words} ${made.figure('twice').value}`);
+  check('a made-up industry works out: a sum leaves its hole out by name and says it is at least so much, a share crosses thousand and one, an “if” says so',
+    near.words === 'at least 100 thousand tonnes' && near.sum!.startsWith('The sum of 2 of 3 figures') && near.holes.join() === 'Cedar parish' && made.figure('part').words === '30 %' && made.figure('twice').mark === 'if' && made.figure('twice').value === 60_000, `${near.words} ${near.holes} ${made.figure('part').words} ${made.figure('twice').value}`);
   const html = renderToStaticMarkup(h('div', null, ...made.chain.views[0].parts.map((part) => h(PartOf, { key: part.head, book: made, part, onOpen: () => undefined }))));
   const chartsRead = (html.match(/data-testid="(bar|column|stat|slice|year-row)"/g) ?? []).length;
   check('every chart is a list of numbers a keyboard reaches', chartsRead === 4 + 4 + 1 + 1 + 1 && html.includes('1 November to 1 February'), String(chartsRead));

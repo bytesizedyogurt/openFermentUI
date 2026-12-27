@@ -1028,6 +1028,7 @@
   transition: opacity 160ms;
 }
 .at-rail-stop[data-on] b {
+  opacity: 1;
   color: rgb(var(--ink));
   font-weight: 600;
 }

@@ -1,15 +1,17 @@
 // The panel of one view of a plant's chain: where its feedstock comes from, the industry it stands in, where its products go.
 // It says in words and lists what the map draws, so a person who never looks at the map loses nothing.
-import { ArrowLeft, ChevronRight, Map as MapIcon } from 'lucide-react';
-import { useEffect, useMemo, useRef, type ReactNode, type Ref } from 'react';
+import { ArrowLeft, ChevronDown, ChevronRight, Map as MapIcon } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useQuestions } from '@/lib/questions';
 import { plural } from '@/workspace/format';
 import type { Book } from '../chain';
 import { documentsOf, sift, stands } from '../chain/asof';
 import { monthOf, type Key } from '../chain/layers';
 import type { ViewId } from '../chain/types';
+import { marksIn } from '../chain/work';
 import { page } from '../chain/world';
 import { sizeOf } from '../map/shapes';
+import { beneathThis } from '../site/ladder';
 import { AsOf, AsOfOpener, Held, useAsked } from './AsOf';
 import { FigurePage, MarkKey, PartOf, StatementPage, Swatch, Fig, type Opens } from './ChainParts';
 import { Panel } from './Inspector';
@@ -29,8 +31,10 @@ export function CardLines({ book, onView }: { book: Book; onView: (view: ViewId)
     { side: 'made', label: 'Made here', view: 'industry', goes: 'the industry it stands in' },
     { side: 'out', label: 'Goes to', view: 'markets', goes: 'where it goes' },
   ];
-  const n = book.unknowns().length;
+  const unknown = book.unknowns();
   const { day } = useAsked();
+  const [asks, setAsks] = useState(false);
+  const marks = useMemo(() => [...new Set(Object.values(book.chain.card).flat().map((l) => book.line(l).mark))], [book]);
   return (
     <div data-testid="card-lines">
       {rows.map((r) => ({ ...r, kept: sift(book.chain.card[r.side].map((l) => ({ ...book.line(l), says: l.says })), (l) => l, day) })).map((r) => (
@@ -48,15 +52,30 @@ export function CardLines({ book, onView }: { book: Book; onView: (view: ViewId)
           <ChevronRight size={16} aria-hidden />
         </button>
       ))}
-      {n > 0 && (
-        <p className="ch-card-unknown" data-testid="card-unknown">
-          <Swatch mark="unknown" /> {plural(n, 'question')} nobody has answered in public
-        </p>
+      <MarkKey of={marks} />
+      {unknown.length > 0 && (
+        <>
+          <button type="button" className="ch-card-unknown" onClick={() => setAsks(!asks)} aria-expanded={asks} data-testid="card-unknown">
+            <Swatch mark="unknown" /> <span>{plural(unknown.length, 'question')} nobody has answered in public</span> <ChevronDown size={16} aria-hidden />
+          </button>
+          {asks && (
+            <ul className="ch-card-asks">
+              {unknown.map((u) => (
+                <li key={u.id}>
+                  <button type="button" onClick={() => onView(u.views[0])} data-testid="card-asks">
+                    {u.asks}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </div>
   );
 }
 
+const RESTS = 'What this rests on';
 export interface ChainPanelProps {
   /** What it tells of, and where its own Back goes. */
   name: string;
@@ -82,6 +101,8 @@ export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, 
   const view = book.chain.views.find((v) => v.id === id)!;
   const on = view.tabs?.find((t) => t.id === tab) ?? view.tabs?.[0];
   const month = monthOf(view, tab);
+  const parts = useMemo(() => [...view.parts, ...(on?.parts ?? [])], [view, on]);
+  const marks = useMemo(() => marksIn(book, parts), [book, parts]);
   const keys = figure?.startsWith('say:') ? figure.slice(4).split('#')[0].split('+') : null;
   const f = figure && !keys ? book.open(figure) : null;
   const title = on?.title ?? view.title;
@@ -96,7 +117,9 @@ export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, 
     const keep = () => read.current.set(place, el.scrollTop);
     el.addEventListener('scroll', keep, { passive: true });
     return () => el.removeEventListener('scroll', keep);
-  }, [place]);
+  }, [place, folded]);
+  /** A view gone to by its name opens at its top. */
+  const afresh = (of: string) => read.current.forEach((_, k) => k.startsWith(of) && read.current.delete(k));
   // The keyboard goes to what has opened, and back to the number it was opened from.
   const was = useRef(figure);
   useEffect(() => {
@@ -108,7 +131,11 @@ export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, 
     const back = key && root?.querySelector<HTMLElement>(`[data-figure="${CSS.escape(key)}"], [data-rests="${CSS.escape(key.replace(/^say:/, ''))}"]`);
     if (root?.contains(document.activeElement) || document.activeElement === document.body) (back || root?.querySelector<HTMLElement>('[data-heading]'))?.focus({ preventScroll: true });
   }, [figure]);
-  const opened = f ? f.words : keys ? 'What this rests on' : null;
+  const opened = f ? f.words : keys ? RESTS : null;
+  // One press back goes to what this was opened from, so it is called by that name.
+  const [path, query] = (opened && beneathThis()?.split('?')) || [];
+  const before = new URLSearchParams(query).get('figure');
+  const backTo = path && path !== window.location.hash.split('?')[0] ? 'Back' : before ? (before.startsWith('say:') ? RESTS : (book.open(before)?.words ?? title)) : title;
   const questions = useQuestions(book.site.id);
   const asked = useMemo(() => byFigure(questions), [questions]);
   const panel = (
@@ -119,7 +146,7 @@ export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, 
       foot={opened ? null : foot}
       over={
         <button type="button" className="ch-back" onClick={opened ? onBack : up.go} data-testid={opened ? 'figure-back' : 'back-to-card'}>
-          <ArrowLeft size={13} aria-hidden /> {opened ? title : up.label}
+          <ArrowLeft size={13} aria-hidden /> {opened ? backTo : up.label}
         </button>
       }
       title={opened ?? title}
@@ -133,7 +160,7 @@ export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, 
           <>
             {book.chain.views.length > 1 && <nav className="ch-views" aria-label="The chain round this plant">
               {VIEWS.filter((v) => book.chain.views.some((x) => x.id === v.id)).map((v) => (
-                <button key={v.id} type="button" aria-current={v.id === id ? 'page' : undefined} onClick={() => onView(v.id)} data-testid="chain-view" data-view={v.id}>
+                <button key={v.id} type="button" aria-current={v.id === id ? 'page' : undefined} onClick={() => (afresh(`${v.id}/`), onView(v.id))} data-testid="chain-view" data-view={v.id}>
                   {v.label}
                 </button>
               ))}
@@ -147,7 +174,7 @@ export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, 
                     role="tab"
                     aria-selected={t.id === on?.id}
                     tabIndex={t.id === on?.id ? 0 : -1}
-                    onClick={() => onTab(t.id)}
+                    onClick={() => (afresh(`${id}/${t.id}/`), onTab(t.id))}
                     onKeyDown={(e) => {
                       const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
                       if (!by) return;
@@ -184,14 +211,14 @@ export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, 
         ) : (
           <>
             <AsOf documents={() => documentsOf(book.site, book)} />
-            {[...view.parts, ...(on?.parts ?? [])].map((p) => (
+            <MarkKey of={marks} />
+            {parts.map((p) => (
               <PartOf key={`${on?.id}${p.head}${p.as}`} book={book} part={p} month={month} onMonth={onTab} onOpen={onOpen} />
             ))}
             <Differs book={book} view={id} onOpen={onOpen} />
             <Unknowns book={book} view={id} />
             <AllQuestions onOpen={onOpen} />
             <Worldwide book={book} view={id} tab={on?.id} />
-            <MarkKey />
             <AsOfOpener />
           </>
         )}

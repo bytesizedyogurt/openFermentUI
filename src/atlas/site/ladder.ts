@@ -33,6 +33,8 @@ export const addressOf = (site: string, d: Deep): string =>
 /** The addresses that lie beneath this one in the browser's history, the last on top. Each entry keeps its own, so they hold
  *  through the browser's Back and Forward and through a reload. */
 const came = (): string[] => (window.history.state as { came?: string[] } | null)?.came ?? [];
+/** The address one press back along the way in leads to, if there is one. */
+export const beneathThis = (): string | null => came().pop() ?? null;
 const keeps = (beneath: string[]) => window.history.replaceState({ ...window.history.state, came: beneath }, '');
 /** Whether the board was opened from the site's own panel. A page loaded at a board was opened from neither. */
 let from: 'map' | 'site' = 'map';

@@ -53,6 +53,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     say((await t(page, 'asof').getAttribute('data-day')) === '2024-01-01', 'the day of the address was lost');
     const later = Number(await t(page, 'held').first().getAttribute('data-later'));
     say(later > 0, 'the case page holds nothing back');
+    say(!(await count(page, 'case-operator')) && (await page.getByText(/operator’s name/).count()) > 0, 'a name learnt from a later document stands on an earlier day');
     // The day stays as a person walks, and a reload keeps it.
     await page.goto('/#/site/costa-pinto/markets');
     await t(page, 'asof').waitFor();

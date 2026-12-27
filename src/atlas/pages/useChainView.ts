@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { useChain } from '../chain';
 import { drawn, kmOf, placesIn, viewAt } from '../chain/layers';
 import type { Opens, ViewId } from '../chain/types';
-import type { AtlasMapHandle } from '../contract';
+import type { AtlasMapHandle, MapCam } from '../contract';
 import type { ReferenceSite } from '../sites';
 import { across, to } from '../site/ladder';
 import { usePair } from '../site/passage';
@@ -45,12 +45,21 @@ export function useChainView({ map, site, viewing, covered, folded, hears }: { m
     [map],
   );
   const first = useRef(true);
+  /** Where the map stood as the first view was opened from the plant's card, given back with the card. */
+  const card = useRef<{ site: string; cam: MapCam } | null>(null);
   /** A closer view stood over the map until now. */
   const over = useRef(covered);
   if (covered) over.current = true;
   const view = book && viewing ? book.chain.views.find((v) => v.id === viewing.view) : undefined;
   const tab = view?.tabs?.find((t) => t.id === viewing?.tab) ?? view?.tabs?.[0];
   const key = viewing && site && view ? `${site.id}/${view.id}/${tab?.opens ? tab.id : ''}` : null;
+  useEffect(() => {
+    if (viewing) return void (card.current ??= site && !first.current && map.current ? { site: site.id, cam: map.current.camera() } : null);
+    const back = card.current;
+    card.current = null;
+    if (back && back.site === site?.id && !covered) map.current?.go(back.cam);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [site?.id, !viewing]);
   useEffect(() => {
     if (!viewing) stands.current = null;
     if (!key || covered || stands.current === key) return;

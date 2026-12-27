@@ -424,6 +424,9 @@
      "column": "p2025",
      "within": 50
     }
+   },
+   "show": {
+    "unit": "counties"
    }
   },
   "buys-of-50": {
@@ -449,6 +452,9 @@
       "poet-biorefining-jewell-llc-jewell"
      ]
     }
+   },
+   "show": {
+    "unit": "other ethanol plants"
    }
   },
   "others-50-make": {
@@ -524,7 +530,7 @@
     "unit": "million bushels",
     "digits": 0
    },
-   "if": "Every plant within 50 km runs at the capacity on EIA’s list and buys as much corn for a gallon as this one says it does."
+   "if": "Each plant within 50 km buys as much corn for a gallon of its capacity on EIA’s list as this one says it buys for a gallon it makes."
   },
   "need-of-50": {
    "says": "The corn those plants would buy, of the corn grown within 50 km",
@@ -848,7 +854,7 @@
    }
   },
   "blended": {
-   "says": "Fuel ethanol blended into petrol in the country",
+   "says": "Fuel ethanol blended into gasoline in the country",
    "cell": [
     "us-ethanol-blended",
     "all",
@@ -898,7 +904,7 @@
    "show": {
     "unit": "billion gallons",
     "by": 4.2e-05,
-    "digits": 1,
+    "digits": 2,
     "why": "42 gallons to the barrel"
    }
   },
@@ -1157,6 +1163,32 @@
     "unit": "times",
     "digits": 1
    }
+  },
+  "all-50": {
+   "says": "Ethanol plants within 50 km, this one included",
+   "work": {
+    "count": {
+     "table": "us-ethanol-plants",
+     "within": 50
+    }
+   },
+   "show": {
+    "unit": "plants"
+   }
+  },
+  "store-drawn": {
+   "says": "What left store on Iowa’s farms between 1 December 2025 and 1 September 2026",
+   "work": {
+    "less": [
+     "store-farm",
+     "store-low"
+    ]
+   },
+   "show": {
+    "unit": "million bushels",
+    "digits": 0
+   },
+   "when": "1 December 2025 to 1 September 2026"
   }
  },
  "card": {
@@ -1165,7 +1197,7 @@
     "says": "Corn. The plant buys {buys} a year and names no supplier."
    },
    {
-    "says": "The {counties-50:n} counties within 50 km grew {corn-50} in 2025."
+    "says": "The {counties-50} whose middle lies within 50 km grew {corn-50} in 2025."
    }
   ],
   "made": [
@@ -1196,7 +1228,7 @@
     "km": 300
    },
    "tour": {
-    "says": "Supply. The plant buys {buys} of corn a year. The {counties-50:n} counties within 50 km grew {corn-50}, and {others-50} other plants stand among them."
+    "says": "Supply. The plant buys {buys} of corn a year. The {counties-50} within 50 km grew {corn-50}, and {others-50} stand among them."
    },
    "layers": [
     {
@@ -1251,7 +1283,10 @@
        "says": "It buys {buys} of corn a year."
       },
       {
-       "says": "Its owner buys “from local farmers near each” plant, and gives no name or distance.",
+       "says": "What it buys equals {buys-of-50} of the corn grown within 50 km."
+      },
+      {
+       "says": "Its owner says of all its plants that it buys “from local farmers”. It gives no name and no distance.",
        "rests": [
         "farmers"
        ]
@@ -1279,18 +1314,16 @@
     },
     {
      "as": "lines",
-     "head": "Who else wants it",
+     "head": "Who else buys corn here",
      "lines": [
       {
-       "says": "This plant alone would take {buys-of-50} of the corn grown within 50 km."
+       "says": "{others-50} stand within 50 km. Together they can make {others-50-make} a year, about {others-times} what this plant makes."
       },
       {
-       "says": "{others-50} other ethanol plants stand within 50 km. Together they can make {others-50-make} a year, about {others-times} what this plant makes."
-      },
-      {
-       "says": "If they all run at that capacity and buy corn as this plant does, the plants inside 50 km need {all-50-need}, or {need-of-50} of the corn grown there."
+       "says": "If all {all-50} within 50 km, this one included, ran at capacity and bought corn as this one does, they would need {all-50-need} a year, or {need-of-50} of the corn grown there."
       }
-     ]
+     ],
+     "note": "ethanol plants, the one kind of buyer a public list names"
     },
     {
      "as": "steps",
@@ -1310,7 +1343,13 @@
        "name": "Stored",
        "lines": [
         {
-         "says": "After the harvest Iowa held {store-farm} on farms and {store-off} at other sites. By 1 September farms held {store-low}."
+         "says": "Between harvests corn comes out of store. Iowa held {store-farm} on farms and {store-off} at other sites on 1 December 2025.",
+         "rests": [
+          "dates"
+         ]
+        },
+        {
+         "says": "By 1 September farms held {store-low}, so {store-drawn} had left them."
         },
         {
          "says": "Iowa has room for {room-farm} on farms and {room-off} at {room-sites}."
@@ -1325,7 +1364,7 @@
          "says": "Across the country {by-truck} of corn went by truck and {by-rail} by rail in 2022."
         },
         {
-         "says": "In 2007/08 a truck carried it {haul-miles} on average from an Iowa elevator to an ethanol plant."
+         "says": "A study of 2007/08 found that a truck carried it {haul-miles} on average, from an Iowa elevator to an ethanol plant."
         }
        ]
       },
@@ -1376,18 +1415,19 @@
        ]
       },
       {
-       "name": "Stock counted",
-       "ticks": [
-        "03-01",
-        "06-01",
-        "09-01",
-        "12-01"
+       "name": "From store",
+       "spans": [
+        {
+         "from": "11-22",
+         "to": "09-20"
+        }
        ],
        "rests": [
-        "room"
+        "dates"
        ]
       }
-     ]
+     ],
+     "yearOf": "Iowa, in a usual year. Corn is cut once a year."
     },
     {
      "as": "bars",
@@ -1449,16 +1489,16 @@
     {
      "as": "split",
      "head": "Where the country’s corn went",
-     "note": "2025/26",
+     "note": "2025/26, rounded",
      "whole": "us-used",
      "slices": [
       {
        "figure": "us-feed",
-       "label": "Animal feed, with use nobody measured"
+       "label": "Animal feed, and what no use accounts for"
       },
       {
        "figure": "us-fuel",
-       "label": "Fuel alcohol"
+       "label": "Fuel ethanol"
       },
       {
        "figure": "us-sent",
@@ -1527,7 +1567,7 @@
        "only": [
         "2"
        ],
-       "says": "The Midwest, as the energy statistics draw it",
+       "says": "The Midwest, as the US energy agency counts it",
        "under": 9000
       },
       {
@@ -1535,7 +1575,7 @@
        "table": "us-ethanol-rail",
        "column": "rail",
        "from": {
-        "name": "Midwest",
+        "name": "the Midwest",
         "at": [
          -90.3,
          40.7
@@ -1560,7 +1600,7 @@
         "digits": 2,
         "why": "42 gallons to the barrel"
        },
-       "key": "Ethanol blended into petrol there, 2025",
+       "key": "Ethanol blended into gasoline there, 2025",
        "under": 9000
       },
       {
@@ -1568,7 +1608,7 @@
        "table": "us-ethanol-exports",
        "column": "sent",
        "from": {
-        "name": "United States",
+        "name": "the United States",
         "at": [
          -98.6,
          39.8
@@ -1590,7 +1630,10 @@
        "head": "This plant",
        "lines": [
         {
-         "says": "It makes {makes} a year. Its permit lets it load at most {rail-cap} to rail in twelve months, beside what trucks take."
+         "says": "It makes {makes} of ethanol a year."
+        },
+        {
+         "says": "An air permit of 2019 lets it load at most {rail-cap} to rail in twelve months, beside what trucks take."
         },
         {
          "says": "Its owner works with over 50 terminals and names none of them.",
@@ -1617,7 +1660,7 @@
       },
       {
        "as": "bars",
-       "head": "Blended into petrol",
+       "head": "Blended into gasoline",
        "note": "2025, by region",
        "rows": {
         "table": "us-ethanol-blended",
@@ -1651,7 +1694,7 @@
        "head": "Side by side",
        "lines": [
         {
-         "says": "The country blended {blended} into its petrol in 2025 and sent {abroad} abroad, a volume equal to {abroad-ratio} of what it blended. Canada took {to-canada}."
+         "says": "The country blended {blended} into its gasoline in 2025 and sent {abroad} abroad, a volume equal to {abroad-ratio} of what it blended. Canada took {to-canada} by every way."
         }
        ]
       }
@@ -1675,7 +1718,7 @@
        "table": "us-ddgs-exports",
        "column": "sent",
        "from": {
-        "name": "United States",
+        "name": "the United States",
         "at": [
          -98.6,
          39.8
@@ -2060,6 +2103,14 @@
    ]
   },
   {
+   "id": "months",
+   "asks": "In which months does corn reach this plant, and how much of it comes out of store?",
+   "settles": "The plant’s grain receipts, month by month.",
+   "views": [
+    "supply"
+   ]
+  },
+  {
    "id": "rail-in",
    "asks": "How much of its corn arrives by rail, and on which railway?",
    "settles": "The plant’s receipts at its rail pit, or the railway’s waybills.",
@@ -2071,6 +2122,14 @@
    "id": "neighbours",
    "asks": "How much corn do the other plants near by buy?",
    "settles": "Each owner’s yearly purchases, as this plant’s owner publishes for it.",
+   "views": [
+    "supply"
+   ]
+  },
+  {
+   "id": "feeders",
+   "asks": "Which feed mills, livestock farms and elevators near by buy corn too?",
+   "settles": "A list of the grain buyers near by, with what each buys.",
    "views": [
     "supply"
    ]

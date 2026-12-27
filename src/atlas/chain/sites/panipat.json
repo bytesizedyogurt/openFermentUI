@@ -1178,10 +1178,10 @@
  "card": {
   "in": [
    {
-    "says": "Rice straw, bought in bales from farmers near the plant. The company counts 89,000 of them.",
+    "says": "Rice straw in bales, from farmers near the plant. The company counts 89,000 of them.",
     "rests": [
      "fact:farmers",
-     "fact:feedstock"
+     "bales"
     ]
    },
    {
@@ -1285,7 +1285,10 @@
        ]
       },
       {
-       "says": "It has used {straw-in-all} since April 2023. The goal was {goal-straw} a year."
+       "says": "It has used {straw-in-all} since April 2023."
+      },
+      {
+       "says": "The goal was {goal-straw} a year."
       }
      ]
     },
@@ -1394,9 +1397,14 @@
        "name": "Broken down and fermented",
        "lines": [
         {
-         "says": "The straw arrives in bales and is shredded. Enzymes turn its cellulose into sugar, and yeast makes the sugar into ethanol.",
+         "says": "The straw arrives in bales and is shredded.",
          "rests": [
-          "bales",
+          "bales"
+         ]
+        },
+        {
+         "says": "Enzymes turn its cellulose into sugar, and yeast makes the sugar into ethanol.",
+         "rests": [
           "fact:route"
          ]
         }
@@ -1429,7 +1437,8 @@
        ],
        "note": "Two to three weeks after each field is cut."
       }
-     ]
+     ],
+     "yearOf": "Haryana’s rice fields, in a usual year"
     },
     {
      "as": "lines",
