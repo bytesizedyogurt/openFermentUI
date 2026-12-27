@@ -358,7 +358,7 @@ def test_get_serves_a_scope_and_refuses_in_words(client):
     r = client.get(f"/api/params/{SCOPE}")
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"scope", "kind", "title", "specs", "values", "waiting", "notes"}
+    assert set(body) == {"scope", "kind", "title", "specs", "values", "waiting", "notes", "impossible"}
     assert body["scope"] == SCOPE and body["kind"] == "proforma"
     assert all(s["boundsReason"].strip() for s in body["specs"]) and len(body["specs"]) == len(body["values"])
     assert set(body["values"][0]) == set(ParameterValue.model_fields)

@@ -1,9 +1,9 @@
 // The navigation vocabulary (OF-BLD-006 §2.2 as reversed, OF-BLD-008 §1).
 //
 // ═══════════════════════════════════════════════════════════════════════
-// THE RAIL. Home plus eleven destinations:
+// THE RAIL. The projects plus eleven destinations:
 //
-//     Home
+//     Projects
 //     Intake · BioRepo · Postdoc · geneOS · fermOS · pureOS · Proforma
 //     Runbooks · Primer · Guild · Catalogues
 //
@@ -30,7 +30,7 @@ import {
   Filter,
   GitBranch,
   GraduationCap,
-  Home as HomeIcon,
+  Boxes,
   LineChart,
   Library as LibraryIcon,
   MessagesSquare,
@@ -62,8 +62,11 @@ interface NavSurface {
   component?: ComponentName;
 }
 
+/** The list of projects, which stands outside every one of them. */
+export const PROJECTS = '/projects';
+
 /**
- * THE RAIL. Home, then the eleven destinations, in order.
+ * THE RAIL. The projects, then the eleven destinations, in order. The map (ADR-021) is a whole screen above them.
  *
  * Four things that used to be here are views inside their owner: the strain
  * catalogue is geneOS's default view (as Hosts), Protocols and Depositions are
@@ -84,11 +87,11 @@ interface NavSurface {
  */
 export const RAIL: (NavSurface & { key: string })[] = [
   {
-    label: 'Home',
-    to: '/',
-    descriptor: 'where things stand',
-    aliases: ['dashboard', 'start'],
-    icon: HomeIcon,
+    label: 'Projects',
+    to: PROJECTS,
+    descriptor: 'open or start a project, and where things stand',
+    aliases: ['home', 'dashboard', 'start', 'all projects'],
+    icon: Boxes,
     key: 'h',
   },
   {
@@ -250,8 +253,8 @@ export const RAIL: (NavSurface & { key: string })[] = [
   },
 ];
 
-/** The eleven destinations: the rail, less Home. */
-export const DESTINATIONS = RAIL.filter((r) => r.to !== '/');
+/** The eleven destinations: the rail, less the projects. */
+export const DESTINATIONS = RAIL.filter((r) => r.to !== PROJECTS);
 
 /**
  * Sub-views worth naming in search but which are not destinations.
@@ -522,13 +525,13 @@ const REDIRECTS: Record<string, string> = {
   // ── OF-BLD-008: five destinations became views ──────────────────────
   '/organisms': '/geneos/hosts',
   // alpha 2.0 (ADR-010): Dominion left with its seeded catalogue; its paths
-  // land on Home, which says what the platform holds.
-  '/molecules': '/',
-  '/dominion': '/',
+  // land on the projects.
+  '/molecules': PROJECTS,
+  '/dominion': PROJECTS,
   '/protocols': '/runbooks/protocols',
   '/depositions': '/runbooks/depositions',
   '/witness': '/biorepo/witness',
-  '/clearance': '/',
+  '/clearance': PROJECTS,
 
   // ── OF-BLD-008: paths that moved between owners ─────────────────────
   '/biorepo/papers': '/biorepo/paper',

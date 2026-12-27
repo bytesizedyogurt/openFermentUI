@@ -2,11 +2,13 @@
 // over them for a moment. The plan says where things stand (plan.ts), the lens what they say (lens.ts), place.ts where
 // their words go, and useCamera.ts what part is seen.
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
-import { parseRef, type FlowsheetSheet } from '@/lib/sheet';
+import { parseRef, targetOf, type FlowsheetSheet } from '@/lib/sheet';
 import { cx } from '@/components/ui';
 import { useStore } from '@/store';
-import { clampK, MAX_K, tooFar, type Insets } from './camera';
-import { AreaNode, Brackets, CalloutMark, Chip, EndNode, Pipe, UnitNode, type Ports } from './Drawing';
+import { begins, Fingers, listen } from '@/lib/gesture';
+import { traced } from '@/lib/gestureTrace';
+import { clampK, freeBox, MAX_K, tooFar, type Insets } from './camera';
+import { AreaNode, Brackets, CalloutMark, CardMark, EndNode, Pipe, UnitNode, type Ports } from './Drawing';
 import { EquipmentDefs } from './Equipment';
 import { showValue, words } from './format';
 import { realRef } from './graph';
@@ -15,14 +17,16 @@ import { HoverCard, sayLine, type Pointed } from './HoverCard';
 import { caught, loopFrom } from './lasso';
 import { longestRun, type Pt } from './layout';
 import type { LensView } from './lens';
-import { Joins, LoopWords, NoSupplier } from './LoopLayer';
-import type { Marks } from './marks';
-import { OverviewMap } from './OverviewMap';
-import { alongLeader, crowded, heldBoxes, labelBox, lineFor, loopWords, nearestPipe, overlap, pickOf, placeCallouts, placeChips, placeLabels } from './place';
+import { loopChange } from './loopCompare';
+import { LoopWords, NoSupplier } from './LoopLayer';
+import { sayLoop, wordInk, type LoopSaid } from './loopSays';
+import { samePlant, type Marks } from './marks';
+import { mapBox, OverviewMap } from './OverviewMap';
+import { alongLeader, crowded, endDiffers, handScale, heldBoxes, labelBox, lineFor, namesShow, nearestPipe, overlap, pickOf, placeApart, placeCallouts, placeChips, placeLabels, speaks, type Label, type PipeChip, type Seats } from './place';
 import { FRAME_PAD, boundsOf, nodeFor, pipeFor, type Plan, type PlanNode, type PlanPipe } from './plan';
 import { useSheet, type Camera } from './state';
-import { pastTheEnd } from './scale/edge';
-import { stillTurning } from './scale/store';
+import { onePress, oneTurn, pastTheEnd } from './scale/edge';
+import { seatsAre } from './scale/passage';
 import { toRow } from './TracePanel';
 import { useCamera } from './useCamera';
 
@@ -30,8 +34,6 @@ export type { Insets } from './camera';
 
 /** How near a pipe the pointer has to come, on the glass. */
 const REACH = 13;
-/** The overview map stands only where the drawing keeps this much height; over a strip it would hide what is drawn. */
-const MAP_ROOM = 400;
 
 export interface CanvasHandle {
   fit: () => void;
@@ -47,10 +49,13 @@ interface Aim {
 }
 interface Drag {
   from: Pt;
+  /** Where the drawing stood, for Escape. */
   cam: Camera;
   aim: Aim | null;
   mode: 'maybe' | 'pan' | 'probe' | 'region';
   moved: boolean;
+  /** It asked the question: until this press there was no first thing. */
+  began: boolean;
   /** Where the pointer has been, on the drawing. */
   path: Pt[];
   /** What stood first in a probe before this drag set out from something else. */
@@ -65,7 +70,7 @@ const middle = (p: PlanPipe): Pt => {
 const probable = (ref: string | null): ref is string => !!ref && /^(unit|stream|loop):/.test(ref);
 const headOf = (ref: string) => ref.split(':').slice(0, 2).join(':');
 
-export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale }: {
+export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale, onUnsaid }: {
   plan: Plan;
   sheet: FlowsheetSheet;
   view: LensView;
@@ -74,13 +79,17 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
   marks: Marks;
   handle: (h: CanvasHandle) => void;
   onScale: (k: number) => void;
+  /** How many names and readings of this lens found no room. */
+  onUnsaid: (n: number) => void;
 }) {
   const st = useSheet();
   const wrap = useRef<HTMLDivElement>(null);
   const world = useRef<SVGGElement>(null);
   const paper = useRef<SVGPatternElement>(null);
-  const { cam, size, ready, steps, detail, resting, apply, glide, stop, fitNow, wholeK, zoomAt, zoomPoint, uncover } = useCamera({ plan, areas, free, wrap, world, paper, onScale });
+  const { cam, size, ready, steps, detail, resting, apply, glide, stop, fitNow, wholeK, zoomAt, zoomPoint, uncover } = useCamera({ plan, view, marks, areas, free, wrap, world, paper, onScale });
+  /** The text scale of the drawing, and of what is in hand on it. */
   const s = Math.min(steps, plan.words);
+  const large = plan.loop ? s : handScale(steps, plan.words);
   const [tip, setTip] = useState<Pointed | null>(null);
   /** The pipe a person came to with the keys. */
   const [stepped, setStepped] = useState<string | null>(null);
@@ -91,10 +100,39 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
   // A question begun from a button goes on in the drawing, so the keys go with it.
   const asking = st.tool === 'probe' && !st.probing?.b;
   useEffect(() => {
-    if (asking && /^(BUTTON|A|BODY)$/.test(document.activeElement?.tagName ?? '')) wrap.current?.focus({ preventScroll: true });
+    if (asking && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '')) wrap.current?.focus({ preventScroll: true });
   }, [asking]);
 
-  const zoomed = useRef(0);
+  /** Moves of one kind that follow on from each other are one gesture, and one step back. */
+  const gesture = useRef({ kind: '', t: -Infinity });
+  const setOut = useCallback((kind: string) => {
+    const now = performance.now();
+    if (gesture.current.kind !== kind || now - gesture.current.t > 500) useSheet.getState().remember();
+    gesture.current = { kind, t: now };
+  }, []);
+  /** Where a thing stands on the glass, or the whole drawing. */
+  const boxOn = useCallback(
+    (ref: string | null) => {
+      const b = ref ? boundsOf(plan, [ref], areas) : { x: 0, y: 0, w: plan.w, h: plan.h };
+      const c = cam.current;
+      return b && { x: b.x * c.k + c.x, y: b.y * c.k + c.y, w: b.w * c.k, h: b.h * c.k };
+    },
+    [plan, areas, cam],
+  );
+  /** What is selected, while it is in sight: a closer look goes into nothing a person cannot see. */
+  const chosenInSight = useCallback(() => {
+    const ref = realRef(useSheet.getState().sel);
+    const b = ref ? boxOn(ref) : null;
+    const el = wrap.current;
+    return b && el && b.x < el.clientWidth && b.y < el.clientHeight && b.x + b.w > 0 && b.y + b.h > 0 ? ref : null;
+  }, [boxOn]);
+  useEffect(() => {
+    seatsAre((ref) => {
+      const [b, r] = [boxOn(ref && targetOf(ref)), wrap.current?.getBoundingClientRect()];
+      return b && r ? { ...b, x: b.x + r.left, y: b.y + r.top } : null;
+    });
+    return () => seatsAre(null);
+  }, [boxOn]);
   useEffect(() => {
     handle({
       fit: () => {
@@ -102,13 +140,15 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
         glide(fitNow());
       },
       zoom: (by) => {
-        if (performance.now() - zoomed.current > 500) useSheet.getState().remember();
-        zoomed.current = performance.now();
-        zoomAt(zoomPoint(), pastTheEnd(by, { k: cam.current.k, whole: wholeK, most: MAX_K, under: realRef(useSheet.getState().sel) }), true);
+        setOut('zoom');
+        zoomAt(zoomPoint(), pastTheEnd(by, { k: cam.current.k, whole: wholeK, most: MAX_K, under: chosenInSight() }, onePress(by)), true);
       },
-      to: (k) => zoomAt(zoomPoint(), k / cam.current.k, true),
+      to: (k) => {
+        setOut('size');
+        zoomAt(zoomPoint(), k / cam.current.k, true);
+      },
     });
-  }, [handle, glide, fitNow, zoomAt, zoomPoint, cam, wholeK]);
+  }, [handle, glide, fitNow, zoomAt, zoomPoint, cam, wholeK, setOut, chosenInSight]);
 
   // ── what is lit ────────────────────────────────────────────────────
   const lit = useMemo(() => {
@@ -133,6 +173,12 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
       on = true;
       st.walk.unitIds.forEach((u) => units.add(`unit:${u}`));
       st.walk.streamKeys.forEach((k) => streams.add(k));
+      // What an open value rests on stays lit beside the way followed from it.
+      for (const c of st.trace?.contributors ?? []) {
+        const on = targetOf(c.target ?? c.ref ?? '');
+        if (on?.startsWith('unit:')) units.add(on);
+        else if (on?.startsWith('stream:')) streams.add(on.slice(7));
+      }
     } else if (st.region.length) {
       on = true;
       st.region.forEach((u) => units.add(u));
@@ -141,7 +187,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
     // One end that is the loop itself, or its supplier, takes the whole of it.
     const ends = r ? [r.a.target, r.b.target].filter((t) => t && plan.loop?.loop.users.some((u) => `unit:${u.unitId}` === t)) : [];
     return { on, units, streams, loop, all: loop && ends.length === 0 };
-  }, [st.probing, st.walk, st.region, sheet, plan, marks.pathShown]);
+  }, [st.probing, st.walk, st.trace, st.region, sheet, plan, marks.pathShown]);
 
   const selUnit = st.sel?.startsWith('unit:') ? st.sel.slice(5) : null;
   /** The pipes that meet the unit selected. */
@@ -162,7 +208,8 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
     return { nodes, pipes };
   }, [st.trace, plan]);
   const pointedPipes = useMemo(() => new Set(st.pointed.map((r) => (lineFor(plan, r) ?? pipeFor(plan, r))?.id).filter(Boolean)), [st.pointed, plan]);
-  const pipeIs = useCallback((p: PlanPipe, ref: string | null) => !!ref && (ref === p.id || (p.line ? p.line.ref === ref : p.streams.some((x) => `stream:${x.key}` === ref))), []);
+  // A line whose value the file leaves out opens the loop it belongs to, and the loop is every line of it.
+  const pipeIs = useCallback((p: PlanPipe, ref: string | null) => !!ref && (ref === p.id || (p.line ? p.line.ref === ref && !!parseRef(ref)?.rest : p.streams.some((x) => `stream:${x.key}` === ref))), []);
   const isSelected = (p: PlanPipe) => pipeIs(p, st.sel) || (!!p.line && p.line.ref === st.value);
   const isViolet = (p: PlanPipe) => violet.pipes.has(p.id) || (!!p.line && p.line.ref === st.value);
   const lineLit = (p: PlanPipe) => {
@@ -180,20 +227,38 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
 
   // ── where words stand ──────────────────────────────────────────────
   const far = tooFar(plan, s);
-  const loopSays = useMemo(() => loopWords(plan, view, st.units, s), [plan, view, st.units, s]);
-  const laid = useMemo(() => {
-    const first = new Set(plan.pipes.filter((p) => pipeIs(p, st.sel) || near.has(p.id)).map((p) => p.id));
-    const quiet = crowded(plan, view, s, far, marks, st.sel);
-    const held = heldBoxes(plan, view, s, detail === 'full', far, marks, st.trace?.target ?? null, loopSays, quiet);
-    const said = placeLabels(plan, view, s, far, held, first);
-    const callouts = st.trace ? placeCallouts(plan, view, marks, st.trace, areas, st.units, s, held, said) : [];
-    const chips = marks.diff.size + marks.set.size && !far ? placeChips(plan, view, marks, s, held, callouts, first) : [];
-    const over = [...callouts.map((c) => c.box), ...chips.map((c) => c.box), ...[...callouts, ...chips].flatMap((c) => (c.leader ? alongLeader(c.leader, s) : []))];
-    if (!over.length) return { labels: said, callouts, chips, quiet };
+  /** The loop drawn, in both runs of a comparison. */
+  const change = useMemo(() => (plan.loop && st.compare && samePlant(st.compare) ? loopChange(st.compare, plan.loop.loop.id) : null), [plan, st.compare]);
+  /** What a person has in hand, first things first. What the pointer is on has its card, so a pointer that passes moves no word. */
+  const inHand = useMemo(() => {
+    const { probing: p } = st;
+    return [...new Set([st.sel, st.trace?.target, p && headOf(p.a), p?.b && headOf(p.b), ...violet.nodes, ...lit.units, ...[...lit.streams].map((k) => `stream:${k}`), ...marks.set.keys(), ...marks.diff.keys()].filter((r): r is string => !!r))];
+  }, [st.sel, st.trace, st.probing, violet, lit, marks]);
+  const laid = useMemo((): { labels: Map<string, Label>; chips: PipeChip[]; seats: Seats; callouts: LoopSaid['callouts']; loop?: LoopSaid; unsaid?: number } => {
+    if (plan.loop) {
+      // A loop's words share its room, so they are placed together.
+      const loop = sayLoop(plan, view, marks, s, { sel: st.sel, trace: st.trace, change, areas, units: st.units });
+      return { labels: new Map(), chips: [], seats: { quiet: new Set(), size: new Map() }, callouts: loop.callouts, loop, unsaid: loop.unsaid };
+    }
+    const held = new Set(inHand);
+    const first = new Set(plan.pipes.filter((p) => pipeIs(p, st.sel) || near.has(p.id) || p.streams.some((x) => held.has(`stream:${x.key}`))).map((p) => p.id));
+    const traced = st.trace?.target ?? null;
+    const full = detail === 'full';
+    const seats = crowded(plan, view, s, far, marks, full, { s: large, refs: inHand, traced });
+    const boxes = heldBoxes(plan, view, s, full, far, marks, traced, seats);
+    const said = placeLabels(plan, view, s, far, boxes, first, large);
+    const callouts = st.trace ? placeCallouts(plan, view, st.trace, areas, st.units, large, boxes, said) : [];
+    const chips = marks.diff.size + marks.set.size && !far ? placeChips(plan, view, marks, large, boxes, callouts, first) : [];
+    const over = [...callouts.map((c) => c.box), ...chips.map((c) => c.box), ...[...callouts, ...chips].flatMap((c) => (c.leader ? alongLeader(c.leader, large) : []))];
     // Words that a callout or its leader covers move out of the way; the others stay.
-    const kept = new Map([...said].filter(([, l]) => !over.some((b) => overlap(b, labelBox(l, s)) > 0)));
-    return { labels: placeLabels(plan, view, s, far, [...held, ...over.map((box) => ({ box, w: 14 }))], first, kept), callouts, chips, quiet };
-  }, [plan, view, s, detail, far, marks, st.trace, st.units, st.sel, near, areas, loopSays, pipeIs]);
+    const kept = new Map([...said].filter(([, l]) => !over.some((b) => overlap(b, labelBox(l)) > 0)));
+    const labels = over.length ? placeLabels(plan, view, s, far, [...boxes, ...over.map((box) => ({ box, w: 14 }))], first, large, kept) : said;
+    const apart = far ? [] : placeApart(plan, view, s, boxes, over, labels, first, large);
+    const stands = new Set([...labels.keys(), ...apart.map((c) => c.id.slice('apart:'.length))]);
+    return { labels, callouts, chips: [...chips, ...apart], seats, unsaid: far ? 0 : plan.pipes.filter((p) => speaks(p, view) && !stands.has(p.id)).length + [...seats.quiet].filter((k) => !k.startsWith('short:')).length };
+  }, [plan, view, s, large, detail, far, marks, change, st.trace, st.units, st.sel, near, areas, pipeIs, inHand]);
+
+  useEffect(() => onUnsaid(laid.unsaid ?? 0), [laid.unsaid, onUnsaid]);
 
   // Once the drawing rests, a stream's name the title cuts through goes out of sight whole.
   useEffect(() => {
@@ -204,6 +269,23 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
       el.toggleAttribute('data-cut', !!title && r.left < title.right + edge && r.right > title.left - edge && r.top < title.bottom + edge);
     });
   }, [resting, laid, free]);
+
+  /** The drawing has gone past every unit, area and pipe, so the glass holds the paper alone. */
+  const gone = useCallback(() => {
+    const g = freeBox(size, free);
+    const c = cam.current;
+    if (g.w <= 0 || g.h <= 0) return false;
+    const [x0, y0, x1, y1] = [(g.x - c.x) / c.k, (g.y - c.y) / c.k, (g.x + g.w - c.x) / c.k, (g.y + g.h - c.y) / c.k];
+    const meets = (ax: number, ay: number, bx: number, by: number) => Math.min(ax, bx) < x1 && Math.max(ax, bx) > x0 && Math.min(ay, by) < y1 && Math.max(ay, by) > y0;
+    return !plan.nodes.some((n) => meets(n.box.x, n.box.y, n.box.x + n.box.w, n.box.y + n.box.h)) && !plan.pipes.some((p) => p.points.some((q, i) => i > 0 && meets(p.points[i - 1].x - 1, p.points[i - 1].y - 1, q.x + 1, q.y + 1)));
+  }, [plan, cam, size, free]);
+  const [bare, setBare] = useState(false);
+  useEffect(() => {
+    if (!gone()) return setBare(false);
+    // It is said once the drawing has lain so for a moment, since a drawing on its way passes such places.
+    const wait = setTimeout(() => setBare(gone()), 400);
+    return () => clearTimeout(wait);
+  }, [gone, resting]);
 
   const ports = useMemo(() => {
     const out = new Map<string, Ports>(plan.nodes.filter((n) => n.kind === 'unit').map((n) => [n.id, { left: [], right: [] }]));
@@ -221,7 +303,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
   }, [plan]);
 
   // ── hands ──────────────────────────────────────────────────────────
-  const pointers = useRef(new Map<number, Pt>());
+  const fingers = useRef(new Fingers());
   const drag = useRef<Drag | null>(null);
   /** The last two presses. The first of a double press may open the panel, so what it pressed on is what the pair names. */
   const presses = useRef<{ aim: Aim | null; p: Pt; t: number }[]>([]);
@@ -243,12 +325,22 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
     if (pipe) return { ref: pickOf(pipe), pipe, el: null };
     return named && !own ? { ref: named, pipe: null, el } : null;
   };
-  /** A value of a unit or a loop is traced; anything else is selected. */
+  /** A value of a unit or a loop is traced; anything else is selected. A unit that the run beside this one has alone is
+   *  read there. */
   const choose = (ref: string | null) => {
     setStepped(null);
     if (stepped) st.set({ hover: null });
+    if (st.compare && plan.nodes.some((n) => n.ref === ref && n.user?.absent)) st.showSide(st.compare.showing === 'base' ? 'other' : 'base');
     if (ref && !ref.startsWith('stream:') && parseRef(ref)?.rest) void st.investigate(ref);
     else st.select(ref);
+  };
+
+  /** The second end of a question. The first thing again is said to be that, and its own inputs are offered. */
+  const relate = (ref: string) => {
+    const live = useSheet.getState();
+    if (!live.probing || live.probing.b) return;
+    if (ref === headOf(live.probing.a)) live.set({ probing: { ...live.probing, same: true }, side: 'inspector', sideOpen: true });
+    else void live.probeTo(ref);
   };
 
   const down = (e: RPointerEvent) => {
@@ -256,7 +348,8 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
     wrap.current?.focus({ preventScroll: true });
     wrap.current?.setAttribute('data-by', 'pointer');
     const p = at(e);
-    pointers.current.set(e.pointerId, p);
+    fingers.current.press(e.pointerId, p);
+    begins();
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     stop();
     setTip(null);
@@ -265,28 +358,29 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
     presses.current = [...presses.current.slice(-1), { aim, p, t: performance.now() }];
     const pick = aim?.ref ?? null;
     const tool = st.tool;
-    const mode = e.button === 1 || space || tool === 'pan' ? 'pan' : tool === 'region' || (e.shiftKey && !pick) ? 'region' : tool === 'probe' && probable(pick) ? 'probe' : 'maybe';
-    drag.current = { from: p, cam: cam.current, aim, mode, moved: false, path: [inWorld(p)] };
+    // A second finger makes a pinch of it, and what the first was drawing goes.
+    const pinch = fingers.current.count > 1;
+    if (pinch) {
+      setLoop(null);
+      setLoose(null);
+    }
+    const mode = pinch ? 'maybe' : e.button === 1 || space || tool === 'pan' ? 'pan' : tool === 'region' || (e.shiftKey && !pick) ? 'region' : tool === 'probe' && probable(pick) ? 'probe' : 'maybe';
+    drag.current = { from: p, cam: cam.current, aim, mode, moved: false, began: !st.probing, path: [inWorld(p)] };
     if (mode === 'probe' && !st.probing) st.probeFrom(pick!);
   };
   const move = (e: RPointerEvent) => {
     const p = at(e);
     const d = drag.current;
-    if (pointers.current.size === 2 && pointers.current.has(e.pointerId)) {
-      const [i, j] = [...pointers.current.keys()];
-      const was = [pointers.current.get(i)!, pointers.current.get(j)!];
-      pointers.current.set(e.pointerId, p);
-      const now = [pointers.current.get(i)!, pointers.current.get(j)!];
-      const mid = (q: Pt[]) => ({ x: (q[0].x + q[1].x) / 2, y: (q[0].y + q[1].y) / 2 });
-      const dist = (q: Pt[]) => Math.hypot(q[0].x - q[1].x, q[0].y - q[1].y) || 1;
-      const [a, b] = [mid(was), mid(now)];
-      const k = clampK(cam.current.k * (dist(now) / dist(was)));
-      const w = inWorld(a);
-      apply({ k, x: b.x - w.x * k, y: b.y - w.y * k });
+    const did = fingers.current.move(e.pointerId, p);
+    if (did && fingers.current.count > 1) {
+      if (d && !d.moved) useSheet.getState().remember();
       if (d) d.moved = true;
+      const c = cam.current;
+      const by = pastTheEnd(did.by, { k: c.k, whole: wholeK, most: MAX_K, under: aimAt({ clientX: e.clientX - p.x + did.to.x, clientY: e.clientY - p.y + did.to.y })?.ref ?? chosenInSight() }, oneTurn(did.by));
+      const k = clampK(c.k * by);
+      apply({ k, x: did.to.x - ((did.from.x - c.x) / c.k) * k, y: did.to.y - ((did.from.y - c.y) / c.k) * k });
       return;
     }
-    if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, p);
     if (!d) {
       if (st.tool === 'probe' && st.probing && !st.probing.b) setLoose(inWorld(p));
       if (e.pointerType === 'touch') return;
@@ -300,14 +394,16 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
       else if (!tip || tip.ref !== pick || tip.pipe !== pipe || Math.hypot(tip.x - p.x, tip.y - p.y) > 56) setTip({ ...p, ref: pick, pipe });
       return;
     }
-    // A hand shakes a little over a click; a probe's press gives it more room than a pan's.
-    if (!d.moved && Math.hypot(p.x - d.from.x, p.y - d.from.y) < (d.mode === 'probe' ? 8 : 4)) return;
+    // A hand shakes a little over a click; a probe's press gives it more room than a pan's, and a finger slips the most.
+    if (!d.moved && Math.hypot(p.x - d.from.x, p.y - d.from.y) < (e.pointerType === 'touch' ? 12 : d.mode === 'probe' ? 8 : 4)) return;
+    // The paper keeps the place it was taken by, the first few pixels of a drag among them.
+    const by = d.moved ? { x: did!.to.x - did!.from.x, y: did!.to.y - did!.from.y } : { x: p.x - d.from.x, y: p.y - d.from.y };
     if (!d.moved) {
       d.moved = true;
       if (d.mode === 'maybe') d.mode = 'pan';
       if (d.mode === 'pan') useSheet.getState().remember();
     }
-    if (d.mode === 'pan') apply({ k: d.cam.k, x: d.cam.x + p.x - d.from.x, y: d.cam.y + p.y - d.from.y });
+    if (d.mode === 'pan') apply({ ...cam.current, x: cam.current.x + by.x, y: cam.current.y + by.y });
     else if (d.mode === 'probe') {
       const live = useSheet.getState();
       const from = d.aim!.ref;
@@ -327,9 +423,10 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
   };
   const up = (e: RPointerEvent) => {
     const d = drag.current;
-    pointers.current.delete(e.pointerId);
-    if (pointers.current.size) {
-      if (d) d.moved = true;
+    fingers.current.lift(e.pointerId);
+    if (fingers.current.count) {
+      // The finger that stays goes on moving the paper.
+      if (d) [d.moved, d.mode] = [true, 'pan'];
       return;
     }
     drag.current = null;
@@ -359,12 +456,20 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
       // One that comes back to where it set out was a click on it.
       if (d.prior && target === d.aim!.ref) live.probeFrom(d.prior);
       const first = useSheet.getState().probing?.a;
-      if (probable(target) && first && target !== headOf(first)) void live.probeTo(target);
+      if (!probable(target) || !first) return;
+      if (target !== headOf(first)) void live.probeTo(target);
+      else if (!d.began) relate(target);
       return;
     }
-    if (d.moved || (d.mode === 'pan' && st.tool === 'pan') || st.tool === 'probe') return;
+    if (d.moved || (d.mode === 'pan' && st.tool === 'pan')) return;
     const under = document.elementFromPoint(e.clientX, e.clientY);
     const mark = under?.closest('[data-mark]')?.getAttribute('data-mark');
+    if (st.tool === 'probe') {
+      // A numbered reading beside the drawing stands for the thing it was read of.
+      const of = mark && st.probing && !st.probing.b ? st.trace?.contributors.find((c) => String(c.n) === mark)?.target : null;
+      if (of) relate(of);
+      return;
+    }
     if (mark) {
       toRow(Number(mark));
       return;
@@ -374,7 +479,8 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
     else choose(d.aim?.ref ?? null);
   };
   const cancel = (e: RPointerEvent) => {
-    pointers.current.delete(e.pointerId);
+    fingers.current.lift(e.pointerId);
+    if (drag.current?.mode === 'pan' || drag.current?.moved) stop();
     drag.current = null;
     setLoop(null);
     setLoose(null);
@@ -395,33 +501,57 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
     useSheet.setState((x) => ({ ask: { n: x.ask.n + 1, frame: 'reveal', refs: [ref] } }));
   };
 
-  const aimRef = useRef<(e: WheelEvent) => string | null>(() => null);
-  aimRef.current = (e) => aimAt(e)?.ref ?? realRef(st.sel);
+  const aimRef = useRef<(e: { clientX: number; clientY: number }) => string | null>(() => null);
+  aimRef.current = (e) => aimAt(e)?.ref ?? chosenInSight();
   useEffect(() => {
     const el = wrap.current;
-    if (!el) return;
-    let last = 0;
-    const wheel = (e: WheelEvent) => {
+    const screen = el?.closest<HTMLElement>('[data-testid=sheet-screen]');
+    if (!el || !screen) return;
+    // The wheel belongs to the drawing over the drawing itself and over the words at its end. A pinch belongs to it over
+    // the bars that float on it too; over a panel a pinch does nothing, and the page keeps its size.
+    const mine = (e: Event) => {
+      const on = e.target as Element;
+      if (el.contains(on) || on.closest('[data-testid=scale-edge]')) return true;
+      if ((e instanceof WheelEvent && !e.ctrlKey) || on.closest('[data-testid=scale-stage]')) return false;
+      if (el.parentElement!.contains(on) && !on.closest('aside, section')) return true;
       e.preventDefault();
-      // The rest of a turn that has just come home from the scale stage.
-      if (stillTurning()) return;
-      const now = performance.now();
-      if (now - last > 500) useSheet.getState().remember();
-      last = now;
-      setTip(null);
-      stop();
-      const unit = e.deltaMode === 1 ? 16 : 1;
-      if (!e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-        apply({ ...cam.current, x: cam.current.x - e.deltaX * unit });
-        return;
-      }
-      const r = el.getBoundingClientRect();
-      const by = Math.exp(-Math.max(-120, Math.min(120, e.deltaY * unit)) * (e.ctrlKey ? 0.01 : 0.0022));
-      zoomAt({ x: e.clientX - r.left, y: e.clientY - r.top }, pastTheEnd(by, { k: cam.current.k, whole: wholeK, most: MAX_K, under: aimRef.current(e) }));
+      return false;
     };
-    el.addEventListener('wheel', wheel, { passive: false });
-    return () => el.removeEventListener('wheel', wheel);
-  }, [apply, zoomAt, stop, cam, wholeK]);
+    const off = listen(
+      screen,
+      {
+        begin: () => {
+          stop();
+          setTip(null);
+        },
+        pan: (dx, dy) => {
+          setOut('wheel');
+          stop();
+          apply({ ...cam.current, x: cam.current.x + dx, y: cam.current.y + dy });
+        },
+        zoom: (p, by, turn) => {
+          setOut('wheel');
+          const r = el.getBoundingClientRect();
+          const was = cam.current;
+          zoomAt(p, pastTheEnd(by, { k: was.k, whole: wholeK, most: MAX_K, under: aimRef.current({ clientX: p.x + r.left, clientY: p.y + r.top }) }, turn));
+          const c = cam.current;
+          traced({ at: performance.now(), by: 'sheet', gesture: turn.id, k: c.k, was: was.k, off: Math.hypot(((p.x - was.x) / was.k) * c.k + c.x - p.x, ((p.y - was.y) / was.k) * c.k + c.y - p.y) });
+        },
+      },
+      { from: el, name: 'sheet', takes: mine },
+    );
+    const blur = () => {
+      fingers.current.clear();
+      drag.current = null;
+      setLoop(null);
+      setLoose(null);
+    };
+    window.addEventListener('blur', blur);
+    return () => {
+      off();
+      window.removeEventListener('blur', blur);
+    };
+  }, [apply, zoomAt, stop, cam, wholeK, setOut]);
 
   useEffect(() => {
     const typing = (e: KeyboardEvent) => /^(INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY)$/.test((e.target as HTMLElement)?.tagName ?? '') || (e.target as HTMLElement)?.isContentEditable;
@@ -455,9 +585,9 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
     setStepped(next.id);
     st.set({ hover: pickOf(next) });
     const mid = middle(next);
-    const to = uncover({ x: mid.x - 20, y: mid.y - 20, w: 40, h: 40 });
-    if (to) glide(to);
-    const c = to ?? cam.current;
+    const stood = cam.current;
+    const c = uncover(() => [{ x: mid.x - 20, y: mid.y - 20, w: 40, h: 40 }]);
+    if (Math.abs(c.x - stood.x) + Math.abs(c.y - stood.y) > 1) setOut('step');
     setTip({ x: mid.x * c.k + c.x, y: mid.y * c.k + c.y, ref: pickOf(next), pipe: next.id });
   };
 
@@ -469,6 +599,18 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
       step(e.key === '.' ? 1 : -1);
       return;
     }
+    const d = drag.current;
+    if (e.key === 'Escape' && d && d.mode !== 'probe') {
+      // The one act called off is the one the pointer is in the middle of: a circle goes, a pan goes back to where it set out.
+      e.preventDefault();
+      drag.current = null;
+      setLoop(null);
+      if (d.mode === 'pan' && d.moved) {
+        apply(d.cam);
+        useSheet.setState((x) => ({ past: x.past.slice(0, -1) }));
+      }
+      return;
+    }
     if (e.key === 'Escape' && stepped) {
       e.preventDefault();
       setStepped(null);
@@ -477,6 +619,8 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
       return;
     }
     if (e.key === 'Enter') {
+      // Held down on what it just closed or opened, Enter does no more.
+      if (e.repeat) return;
       const el = stepped || (st.hover && !st.sel) ? st.hover : st.sel;
       const aim = probable(st.hover) ? st.hover : probable(st.sel) ? st.sel : null;
       setTip(null);
@@ -485,7 +629,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
         e.preventDefault();
         setStepped(null);
         if (!st.probing) st.probeFrom(aim!);
-        else if (aim && aim !== headOf(st.probing.a)) void st.probeTo(aim);
+        else if (aim) relate(aim);
       } else if (el?.startsWith('area:')) {
         e.preventDefault();
         st.goScope({ area: el.slice(5), grouped: st.scope.grouped }, { sel: null });
@@ -506,11 +650,13 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
     setTip(null);
     setStepped(null);
     if (e.shiftKey) {
+      setOut('slide');
       apply({ ...cam.current, x: cam.current.x - dir[0] * 80, y: cam.current.y - dir[1] * 80 });
       return;
     }
     const probing = st.tool === 'probe' && st.probing && !st.probing.b;
-    const here = probing ? (st.hover ?? st.probing!.a) : st.sel;
+    // A question asked of a value sets out from the thing the value is of.
+    const here = probing ? (st.hover ?? headOf(st.probing!.a)) : st.sel;
     const b = here ? boundsOf(plan, [here], areas) : null;
     const from = b ? { x: b.x + b.w / 2, y: b.y + b.h / 2 } : null;
     let best: PlanNode | null = null;
@@ -566,12 +712,11 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
     const line = plan.pipes.find((p) => p.id === stepped && p.line);
     if (stepped && st.hover) return `${line ? sayLine({ x: 0, y: 0, ref: st.hover, pipe: stepped }, sheet, plan, view, st.basis, st.units) : say(st.hover)} ${st.tool === 'probe' ? 'Enter chooses it.' : 'Enter selects it.'}`;
     if (st.tool === 'probe' && !st.probing) return `Choose the first of two things to relate. ${probable(st.sel) ? `${say(st.sel)} Enter chooses it.` : ''}`;
-    if (st.probing && !st.probing.b) return `First: ${say(headOf(st.probing.a))} ${probable(st.hover) && st.hover !== st.probing.a ? `Second: ${say(st.hover)} Enter chooses it.` : 'Choose the second.'}`;
+    if (st.probing && !st.probing.b) return `First: ${say(headOf(st.probing.a))} ${probable(st.hover) && st.hover !== headOf(st.probing.a) ? `Second: ${say(st.hover)} Enter chooses it.` : 'Choose the second.'}`;
     return st.sel ? say(st.sel) : '';
   }, [sheet, plan, view, stepped, st.basis, st.units, st.sel, st.hover, st.tool, st.probing]);
 
   const cursor = st.tool === 'pan' || space ? 'grab' : st.tool === 'probe' || st.tool === 'region' ? 'crosshair' : tip ? 'pointer' : 'default';
-  const off = resting.x < -8 || resting.y < -8 || plan.w * resting.k + resting.x > size.w - free.right + 8 || plan.h * resting.k + resting.y > size.h + 8;
   // A unit whose name stands beside it needs no card.
   const plainUnit = !!tip && !tip.pipe && tip.ref.startsWith('unit:') && (!!plan.loop || (detail === 'full' && s < 1.35));
 
@@ -644,7 +789,6 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
             />
           ))}
           {hovered && <Pipe pipe={hovered} view={view} s={s} far={far} raised violet={isViolet(hovered)} />}
-          {plan.loop && <Joins scene={plan.loop} s={s} dim={lit.on && !lit.all} />}
           {plan.frames.map((f) => (
             <g key={f.area.id} className={cx('of-frame', lit.on && 'of-dim')} pointerEvents="none">
               <text x={f.box.x + 18} y={f.box.y + 14 + 13 * Math.min(s, 5)} fontSize={Math.min(16 * Math.min(s, 5), FRAME_PAD.top - 18)}>
@@ -659,19 +803,23 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
           {plan.loop && <NoSupplier scene={plan.loop} s={s} />}
           {plan.nodes.map((n) => {
             const dim = !nodeLit(n);
-            if (n.kind === 'unit') return <UnitNode key={n.id} node={n} view={view} s={s} detail={detail} dim={dim} violet={violet.nodes.has(n.ref) || (violetSel && st.sel === n.ref)} mark={marks} far={far || laid.quiet.has(n.id)} mute={laid.quiet.has(`over:${n.id}`)} lead={st.trace && st.trace.target === n.ref ? words(showValue(st.trace, st.units)) : null} ports={ports.get(n.id)} named={st.sel === n.ref || st.hover === n.ref || ends.includes(n) || (lit.on && !dim)} />;
-            if (n.kind === 'area') return <AreaNode key={n.id} node={n} view={view} s={s} dim={dim} violet={n.area!.unitIds.some((u) => violet.nodes.has(`unit:${u}`))} mark={marks} onOpen={st.tool === 'pick'} />;
-            return <EndNode key={n.id} node={n} s={s} dim={dim} far={far || (laid.quiet.has(n.id) && st.hover !== n.ref && st.sel !== n.ref)} reading={n.kind === 'end' && view.lens !== 'process' ? view.pipe(n.streams!, { returns: false, main: false }).label : null} diff={n.kind === 'end' && n.streams!.length === 1 ? marks.diff.get(`stream:${n.streams![0].key}`) : undefined} />;
+            const { quiet, size: sizes } = laid.seats;
+            const own = sizes.get(n.id) ?? s;
+            if (n.kind === 'unit') {
+              const named = st.sel === n.ref || st.hover === n.ref || ends.includes(n) || (lit.on && !dim);
+              // One that is named whatever the distance has no place of its own in a plant seen from so far.
+              return <UnitNode key={n.id} node={n} view={view} s={far && named ? large : own} detail={detail} names={namesShow(s, detail === 'full')} dim={dim} violet={violet.nodes.has(n.ref) || (violetSel && st.sel === n.ref)} mark={marks} far={far || quiet.has(n.id)} mute={quiet.has(`over:${n.id}`)} short={quiet.has(`short:${n.id}`)} lead={st.trace && st.trace.target === n.ref ? words(showValue(st.trace, st.units)) : null} ports={ports.get(n.id)} onLoop={laid.loop?.units.get(n.id)} numbered={laid.callouts.find((c) => c.on === n.id)?.box.w} named={named} />;
+            }
+            if (n.kind === 'area') return <AreaNode key={n.id} node={n} view={view} s={s} head={own} dim={dim} violet={n.area!.unitIds.some((u) => violet.nodes.has(`unit:${u}`))} mark={marks} onOpen={st.tool === 'pick'} />;
+            return <EndNode key={n.id} node={n} s={own} dim={dim} far={far || (quiet.has(n.id) && st.hover !== n.ref && st.sel !== n.ref)} reading={n.kind === 'end' && view.lens !== 'process' ? view.pipe(n.streams!, { returns: false, main: false }).label : null} diff={n.kind === 'end' ? endDiffers(n.streams!, marks) : null} />;
           })}
-          {loopSays.map((w) => {
-            const line = w.pipe ? plan.pipes.find((p) => p.id === w.pipe) : undefined;
-            // A flow that a callout writes gives its place to the callout.
-            if (laid.callouts.some((c) => overlap(c.box, w.box) > 0)) return null;
-            return <LoopWords key={w.ref + w.kind} word={w} s={s} on={st.value === w.ref} hover={st.hover === w.ref} dim={line ? !lineLit(line) : lit.on && !lit.all} diff={marks.diff.get(w.ref)} pinned={marks.pinned.has(w.ref)} quiet={w.kind === 'flow' && view.lens === 'temperature'} />;
-          })}
+          {laid.loop?.words.map((w) => (
+            <LoopWords key={w.key} word={w} s={s} ink={wordInk(w, view)} on={!!w.ref && st.value === w.ref} hover={!!w.ref && st.hover === w.ref} dim={lit.on && !(w.ref?.startsWith('unit:') ? lit.units.has(w.ref) : lit.all)} pinned={!!w.ref && w.kind !== 'moved' && marks.pinned.has(w.ref)} />
+          ))}
           {st.pointed.map((r) => {
             const n = nodeFor(plan, r, areas);
-            return n ? <rect key={r} className="of-pointed" x={n.box.x - 8} y={n.box.y - 8} width={n.box.w + 16} height={n.box.h + 12} rx={8} strokeWidth={2 * s} /> : null;
+            const out = plan.loop ? 0 : 8;
+            return n ? <rect key={r} className="of-pointed" x={n.box.x - out} y={n.box.y - out} width={n.box.w + 2 * out} height={n.box.h + 1.5 * out} rx={8} strokeWidth={2 * s} /> : null;
           })}
           {question && (
             <g className="of-question" pointerEvents="none" data-testid="sheet-question">
@@ -684,7 +832,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
                 />
               )}
               {[question.a, question.b].map((p, i) => p && (
-                <g key={i} transform={`translate(${p.x} ${p.y}) scale(${s})`}>
+                <g key={i} transform={`translate(${p.x} ${p.y}) scale(${large})`}>
                   <circle r={11} />
                   <text y={4} textAnchor="middle" fontSize={12}>
                     {i === 0 ? 'A' : 'B'}
@@ -695,11 +843,11 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
           )}
           {laid.chips.map((c) => (
             <g key={c.id} pointerEvents="none">
-              {c.leader && <path className="of-chip-leader" d={`M${c.leader[0].x} ${c.leader[0].y}L${c.leader[1].x} ${c.leader[1].y}`} strokeWidth={1.2 * s} />}
-              <Chip x={c.box.x + c.box.w / 2} y={c.box.y} s={s} badge={c.badge} kind={c.kind} />
+              {c.leader && <path className={cx('of-chip-leader', c.card.look === 'quiet' && 'of-quiet')} d={`M${c.leader[0].x} ${c.leader[0].y}L${c.leader[1].x} ${c.leader[1].y}`} strokeWidth={1.2 * s} />}
+              <CardMark at={c} s={c.s} />
             </g>
           ))}
-          {laid.callouts.map((c) => <CalloutMark key={c.rows[0].n} c={c} s={s} lit={st.mark} onPoint={(n) => !drag.current && st.set({ mark: n })} />)}
+          {laid.callouts.map((c) => <CalloutMark key={c.rows[0].n} c={c} s={large} lit={st.mark} onPoint={(n) => !drag.current && st.set({ mark: n })} />)}
           {loop && <path className="of-band" d={`M${loop.map((p) => `${p.x} ${p.y}`).join('L')}Z`} strokeWidth={1.5 * s} />}
         </g>
       </svg>
@@ -707,7 +855,15 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale 
         {heard}
       </p>
       {tip && !drag.current && !plainUnit && <HoverCard at={tip} sheet={sheet} plan={plan} view={view} basis={st.basis} units={st.units} size={size} toGlass={toGlass} />}
-      {off && ready && size.h - free.top - free.bottom > MAP_ROOM && <OverviewMap plan={plan} cam={resting} size={size} free={free} onMove={(c) => apply(c)} onStart={() => useSheet.getState().remember()} />}
+      {ready && bare && (
+        <div className="absolute z-[4] of-float px-3.5 py-2.5 text-[13px] leading-[18px] flex items-center gap-3 -translate-x-1/2 -translate-y-1/2" style={{ left: free.left + (size.w - free.left - free.right) / 2, top: free.top + (size.h - free.top - free.bottom) / 2 }} role="status" data-testid="sheet-bare">
+          Nothing is drawn here.
+          <button type="button" className="btn btn-sm" onPointerDown={(e) => e.stopPropagation()} onClick={() => (useSheet.getState().remember(), glide(fitNow()))}>
+            Fit the drawing
+          </button>
+        </div>
+      )}
+      {ready && mapBox(plan, resting, size, free) && <OverviewMap plan={plan} cam={resting} size={size} free={free} onMove={(c) => apply(c)} onStart={() => useSheet.getState().remember()} />}
     </div>
   );
 }

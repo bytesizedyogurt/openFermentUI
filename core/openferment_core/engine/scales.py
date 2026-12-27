@@ -37,12 +37,15 @@ from .scale_references import INDEPENDENT, REFERENCES, Reference, crystal_of
 from .scale_sizes import Sizes, sizes_of
 from .sheet import Read, Resolved, Stream, find, number, read as read_record, same_unit
 from .sheet_loops import less as off_the_duties
+from .sheet_probe import _listed
 from .sheet_trace import CLOSES, draft, off, said, share as percent, traced
 
 # The share of a stream above which a component is drawn by name; the rest are counted.
 FLOOR = 0.01
 # How far a calculation is followed, and how many values it may hold.
 DEPTH, MOST_VALUES = 4, 40
+# BioSTEAM's class for the unit that sends water to the plant's feeds, and how many sets of feeds are tried for one of its outlets.
+WATER_CENTRE, MAX_SETS = "ProcessWaterCenter", 200_000
 # The kinds of context record from the plant outward: where one whose source states no size takes its place.
 _OUTWARD = ("site", "district", "city", "watershed", "weather", "region")
 _KIND = {"site": "The plant's site", "district": "The district round the plant", "city": "The city near the plant",
@@ -138,6 +141,48 @@ def _outlet(read: Read, s: Stream, products: set[str]) -> tuple[bool, str | None
     return False, f"The file gives it a cost to be rid of, {said(*price)}." if price and price[0] < 0 else None
 
 
+def _summing(feeds: list[tuple[str, float]], total: float) -> list[str] | None:
+    """The one set of feeds whose flows add up to `total`, to one part in a thousand million; None where there is none, or
+    more than one, or too many feeds to try them all."""
+    feeds, near = sorted(feeds, key=lambda f: -f[1]), 1e-9 * total
+    left = [math.fsum(q for _, q in feeds[i:]) for i in range(len(feeds) + 1)]
+    found: list[list[str]] = []
+    todo, tries = [(0, 0.0, [])], 0  # type: ignore[var-annotated]
+    while todo and len(found) < 2:
+        tries += 1
+        if tries > MAX_SETS:
+            return None
+        i, held, names = todo.pop()
+        if abs(held - total) <= near:
+            found.append(names)
+        elif i < len(feeds) and held < total and held + left[i] >= total - near:
+            key, q = feeds[i]
+            todo += [(i + 1, held, names), (i + 1, held + q, [*names, key])]
+    return found[0] if len(found) == 1 else None
+
+
+def _water_centre(read: Read) -> dict[str, list[str]]:
+    """What BioSTEAM's ProcessWaterCenter sends out, each outlet with the feeds of the plant it supplies. The package
+    writes an outlet as the sum of those feeds (facilities/_process_water_center.py) and draws no stream from the one to
+    the others, so a file shows the same water leaving the plant and entering it. An outlet stands here when one set of
+    the feeds that are water alone adds up to it, and no feed is in two."""
+    if not read.biosteam:
+        return {}
+    water = {k: q for k, s in read.streams.items() if s.source is None and s.sink in read.units and read.units[s.sink].cls != WATER_CENTRE
+             and s.holds == {"Water"} and (q := s.get("massFlow", "kg/hr"))}
+    out: dict[str, list[str]] = {}
+    for u in read.units.values():
+        if u.cls != WATER_CENTRE:
+            continue
+        for k in u.outs:
+            s = read.streams[k]
+            total = s.get("massFlow", "kg/hr")
+            if s.sink is None and s.holds == {"Water"} and total and (fed := _summing(list(water.items()), total)):
+                out[k] = fed
+    named = [f for fed in out.values() for f in fed]
+    return out if len(named) == len(set(named)) else {}
+
+
 def _shared(rows_: list[FenceStream], total: float) -> list[FenceStream]:
     for r in rows_:
         r.share = r.mass / total if r.mass is not None and total > 0 else None
@@ -150,9 +195,13 @@ def _fence(out: _Ladder) -> None:
     named = {key: {i["stream_id"] for i in (read.doc.get("metadata") or {}).get(key) or [] if isinstance(i, dict) and isinstance(i.get("stream_id"), str)} for key in ("feedstocks", "products")}
     products = {p for p in (*named["products"], read.product) if p}
     feedstocks = {f for f in (*named["feedstocks"], read.feedstock) if f}
-    data, unknown = FenceData(), []
+    data, unknown, sent = FenceData(), [], _water_centre(read)
+    inside = {*sent, *(f for fed in sent.values() for f in fed)}
+    for key, fed in sorted(sent.items(), key=lambda x: -(read.streams[x[0]].q["massFlow"][0])):
+        same = "whose flows add up to it" if len(fed) > 1 else "whose flow is the same"
+        data.within.append(_crossing(read.streams[key], f"Goes to {_listed([read.streams[f].id or f for f in fed])}, {same}. The file draws no stream between them, so it writes this water once as leaving and once as entering."))
     for s in read.streams.values():
-        if (s.source is None) == (s.sink is None):
+        if s.key in inside or (s.source is None) == (s.sink is None):
             continue
         flow = s.q.get("massFlow")
         if flow is not None and flow[0] == 0:
@@ -175,6 +224,8 @@ def _fence(out: _Ladder) -> None:
         data.feeds, data.products, data.wastes = _shared(data.feeds, into), _shared(data.products, made + lost), _shared(data.wastes, made + lost)
         facts += [ScaleFact(label="Mass in", value=said(into, unit)), ScaleFact(label="Products out", value=said(made, unit)),
                   ScaleFact(label="Wastes and vents out", value=said(lost, unit))]
+        if data.within:
+            facts.append(ScaleFact(label="Water that goes round inside", value=said(math.fsum(r.mass or 0.0 for r in data.within), unit)))
         apart = off(made + lost, into)
         words = f"{said(into, unit)} enters and {said(made + lost, unit)} leaves."
         at = None
@@ -586,12 +637,14 @@ def _contents(out: _Ladder, key: str, component: str | None, uid: str | None, wh
              else f"The file states the shares of each phase of {name} and no phase's flow, so its shares of the whole stream are open." if s.by_phase
              else f"The file leaves out shares of {name}, so its composition adds up to no whole." if s.composition else f"The file states no composition for {name}.")
     words += f" {why}" if why else ""
+    flows = any(v.value is not None for x in read.sheet.streams if x.key == key for v in x.values if v.ref.endswith(("massFlow", "molarFlow", "volumetricFlow")))
     out.add(id="stream", path="contents", label=name, direction="in", view="stream", ref=f"stream:{key}", parent="sheet",
             facts=[ScaleFact(label=v.label, value=said(v.value, v.unit), ref=v.ref) for x in read.sheet.streams if x.key == key for v in x.values if v.value is not None],
-            words=words + " The record gives a stream a flow and a state and no diameter, so this view has no length.",
+            words=words + (" The record gives a stream a flow and a state and no diameter, so this view has no length." if flows
+                           else " The file states no flow and no diameter for it, so this view has no length."),
             data=StreamData(ref=f"stream:{key}", label=name, basis=s.basis, floor=FLOOR, parts=parts, rest=rest, restShare=rest_share, chosen=chosen,  # type: ignore[arg-type]
                             others=[StreamOther(ref=f"stream:{k}", label=_named(read.streams[k]), direction=d) for k, d in near]))  # type: ignore[arg-type]
-    out.skip("contents", "Pipe", f"The record holds no pipe schedule: {name} has a flow and a state, and no diameter.")
+    out.skip("contents", "Pipe", f"The record holds no pipe schedule: {name} has {'a flow and a state, and no diameter' if flows else 'no stated flow and no diameter'}.")
     if chosen is None:
         out.skip("contents", "Constituents", f"The file states no phase's flow for {name}, so no constituent has a share of the whole stream." if s.by_phase else f"The file states no composition for {name}.")
         return
@@ -739,7 +792,8 @@ def _inward(out: _Ladder, at: Resolved | None) -> None:
         if drain:
             why = f"It is what {unit} drains from the water that comes back to it."
         elif through is not None:
-            why = f"It is the largest stream {'leaving' if through in read.units[unit].outs else 'entering'} {unit}."
+            way, same = ("leaving", read.units[unit].outs) if through in read.units[unit].outs else ("entering", read.units[unit].ins)
+            why = f"It is the {'one' if len(same) == 1 else 'largest'} stream {way} {unit}."
     if through is not None:
         _contents(out, through, component, unit, why)
     else:

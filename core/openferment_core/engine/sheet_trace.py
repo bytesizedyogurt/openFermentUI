@@ -297,6 +297,13 @@ def _heat_op(read: Read, u: Unit, agent: str, source: str) -> Op:
     return op
 
 
+def hands_on(u: Unit, agent: str) -> str | None:
+    """The agent this unit supplies whose heat it gives on, whole, by its use of `agent`; None where the two duties it
+    writes do not cancel to one part in a thousand, or it writes a third."""
+    made = [a for a in u.supplies if a != agent and u.heat.get(a)]
+    return made[0] if len(made) == 1 and len(u.heat) == 2 and u.heat.get(agent) and off(-u.heat[made[0]], u.heat[agent]) <= CLOSES else None
+
+
 def _written(rel: Relation, v: SheetValue, q: float) -> Relation:
     """A relation worked in kJ/hr under BioSTEAM's sign, given in the unit and the sign the file writes the value `q` in."""
     k = float(v.value) / q  # type: ignore[arg-type]
@@ -615,7 +622,12 @@ def _input(read: Read, u: Unit, key: str) -> Draft:
         return Draft("given", f"{v.label} of {u.id} was left open: the file states no value.", ends="The file does not say why it was left open.")
     what = f"The share converted by this reaction in {u.id}" if key.startswith("rxn.") else f"A design input of {u.id}"
     query = f"{v.label.split(':')[-1].strip()} conversion" if key.startswith("rxn.") else f"{kind} {v.label.lower()}"
-    return _given(read, param, ref, what, query, default_words=f"A design input of {u.id}, as the file states it")
+    out = _given(read, param, ref, what, query, default_words=f"A design input of {u.id}, as the file states it")
+    if v.impossible is not None:
+        out.words += f" {v.impossible}"
+    if (b := v.unitBasis) is not None:
+        out.basis = [*out.basis, ("Unit", b.words + (f" Its source: {b.evidence}." if b.evidence else ""))]
+    return out
 
 
 # ── heat ────────────────────────────────────────────────────────────────
@@ -777,12 +789,14 @@ def _utility(read: Read, u: Unit, key: str) -> Draft:
                          ends="The file writes what the unit takes in and what it gives out apart, and the record holds no relation that gives one of the two alone.")
         if agent in u.supplies:
             return _supply(read, u, agent, v, held, basis)
-        made = [a for a in u.supplies if u.heat.get(a)]
-        if len(made) == 1 and len(u.heat) == 2 and off(-u.heat[made[0]], v) <= CLOSES:
-            passed = -u.heat[made[0]]
-            return Draft("derived", f"The {name} {u.id} uses: it passes on the heat it takes from the {humanised(made[0]).lower()} it supplies.",
-                         _written(Relation(f"Q({name}) = −Q({humanised(made[0]).lower()})", f"−({fmt(u.heat[made[0]])}) kJ/hr", passed, "kJ/hr", off(passed, v),
-                                           [_heat_op(read, u, made[0], "what the unit supplies")]), held, v), basis=basis)
+        if made := hands_on(u, agent):
+            passed = -u.heat[made]
+            return Draft("derived", f"The {name} {u.id} uses: it passes on the heat it takes from the {humanised(made).lower()} it supplies.",
+                         _written(Relation(f"Q({name}) = −Q({humanised(made).lower()})", f"−({fmt(u.heat[made])}) kJ/hr", passed, "kJ/hr", off(passed, v),
+                                           [_heat_op(read, u, made, "what the unit supplies")]), held, v), basis=basis)
+        if (mixed := _mixed_in(read, u, agent, v)) is not None and mixed.closes:
+            return Draft("derived", f"The {name} {u.id} uses: the heat its steam and its hot water bring in, over the share that reaches the process.", _written(mixed, held, v), basis=basis,
+                         ends=f"BioSTEAM writes both on its steam mixer as {name}, and the steam itself goes into the process. The streams' enthalpies are the simulator's, from its property package.")
         # the energy balance, solved for this agent
         change, others = heat_change(read, u), {a: q for a, q in u.heat.items() if a != agent and q}
         eta = read.efficiency(agent)
@@ -834,6 +848,25 @@ def _utility(read: Read, u: Unit, key: str) -> Draft:
                      Relation(f"ṁ({agent}, used) = ṁ({agent}, stream)", said(v, held.unit), s.q["massFlow"][0], held.unit,
                               off(s.q["massFlow"][0], v), [_op(read, f"stream:{agent}:massFlow", f"entering {u.id}")]))
     return Draft("recorded", f"The {name} {u.id} uses, as the simulator wrote it.", ends=NOTHING)
+
+
+def _mixed_in(read: Read, u: Unit, agent: str, against: float) -> Relation | None:
+    """What BioSTEAM's SteamMixer writes as steam used: the enthalpy of the steam and of the process water it takes in
+    (units/mixing.py, `_design`), over the share of the agent's heat that reaches the process."""
+    from .sheet_loops import takes_in
+
+    if takes_in(read, agent, u) is None or not (eta := read.efficiency(agent)):
+        return None
+    pure = read.streams[takes_in(read, agent, u)].holds  # type: ignore[index]
+    fed = [s for s in (read.streams[k] for k in u.ins) if s.source is None and s.holds == pure]
+    heats = [_h(s) for s in fed]
+    if None in heats:
+        return None
+    result = math.fsum(heats) / eta  # type: ignore[arg-type]
+    text = " + ".join(f"H({s.key})" for s in fed)
+    return Relation(f"Q = ({text}) / η", f"({_sum_text([('+', h) for h in heats], '')}) / {fmt(eta)} kJ/hr", result, "kJ/hr", off(result, against),  # type: ignore[misc]
+                    [*(_op(read, f"stream:{s.key}:enthalpyFlow", f"mixed into the process in {u.id}") for s in fed),
+                     Op(f"Share of the heat of {humanised(agent).lower()} that reaches the process", eta, "", None, "the file's utilities")])
 
 
 def _integrated(u: Unit, agent: str, q: float, held: SheetValue) -> Draft:
@@ -1293,8 +1326,9 @@ def _run_output(read: Read, name: str) -> Draft:
                         [_op(read, "run:outputs.ethanolKgPerH", "the run"), _op(read, "run:outputs.dryFeedKgPerH", "the run")]), set(), None)
     elif name == "outputs.mespUsdPerGal" and has("outputs.mespUsdPerKg") and has("outputs.ethanolDensityKgPerGal"):
         a, b = val("outputs.mespUsdPerKg"), val("outputs.ethanolDensityKgPerGal")
+        kg = "run:price.solvedPrice" if has("price.solvedPrice") and val("price.solvedPrice") == a else "run:outputs.mespUsdPerKg"
         got = ("The least selling price for a gallon.", Relation("price(gal) = price(kg) × ρ", f"{said(a, 'USD/kg')} × {said(b, 'kg/gal')}", a * b, unit, off(a * b, v),
-               [_op(read, "run:outputs.mespUsdPerKg", "the run"), _op(read, "run:outputs.ethanolDensityKgPerGal", "the density the package holds")]), set(), None)
+               [_op(read, kg, "the run"), _op(read, "run:outputs.ethanolDensityKgPerGal", "the density the package holds")]), set(), None)
     if got is None or not got[1].closes:
         if got is not None:
             plain.others = [got[1]]
@@ -1348,15 +1382,25 @@ def rests_on(read: Read, ref: str) -> set[str]:
     return ({o.ref for o in ops if o.ref} | d.deps) - {ref}
 
 
+def follows(read: Read, ref: str, parent: str | None) -> bool:
+    """Whether what stands behind a value is looked through, met from `parent`. What a facility supplies rests on every
+    unit that draws on it, and stops the way, except where the facility gives that heat on and `parent` is what it gives."""
+    if draft(read, ref).follow:
+        return True
+    node, _, agent = ref.partition(":utility.")
+    onto = (parent or "").removeprefix(f"{node}:utility.")
+    return bool(agent) and onto != (parent or "") and hands_on(read.units[node[len("unit:"):]], onto) == agent
+
+
 def inputs_of(read: Read, ref: str) -> set[str]:
     """The run parameters a value rests on by steps that close: its own, and
     those behind its operands. A stream's balance is not followed: it joins a
     flow to its neighbours and says nothing of what set it."""
     out: set[str] = set()
     seen: set[str] = set()
-    todo = [ref]
+    todo: list[tuple[str, str | None]] = [(ref, None)]
     while todo:
-        at = todo.pop()
+        at, parent = todo.pop()
         if at in seen:
             continue
         seen.add(at)
@@ -1365,8 +1409,8 @@ def inputs_of(read: Read, ref: str) -> set[str]:
         held = read.values.get(at)
         if held is not None and held.settable:
             out.add(held.settable)
-        if d.follow:
-            todo += rests_on(read, at)
+        if follows(read, at, parent):
+            todo += [(r, at) for r in rests_on(read, at)]
     return out
 
 

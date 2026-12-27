@@ -2934,10 +2934,44 @@ ParamScopeKind = Literal["fermos-family", "fermos-vessel", "fermos-forecast", "p
 SOURCE_RULE_ENTRIES = ("fit", "artifact", "simulation", "assumption", "convention", "library-default")
 
 
+class UnitBasis(BaseModel):
+    """What the unit beside an input rests on. `file`: the record's file writes
+    it beside the value. `engine`: the engine's own source states what it
+    counts the input in, and `evidence` is the phrase that says so with the
+    file it stands in, while a record the engine wrote holds a bare number.
+    `open`: the engine's own words leave the unit unsettled, so none is given
+    and `words` say why. `noun` stands where a unit would for a number that
+    has none: `of the tray spacing`, `shells`."""
+
+    source: Literal["file", "engine", "open"]
+    words: str
+    evidence: str | None = None
+    noun: str | None = None
+
+
+class ValueLimits(BaseModel):
+    """What a value has to be to be one of the input's at all, in the
+    parameter's own unit: what its engine refuses, and what the quantity's
+    meaning rules out. A value outside is refused before anything runs, and one
+    a record kept is named where it is read. A spec's `min` and `max` are its
+    customary bounds, and a value past those is flagged and runs. `words`
+    finish “it has to be …”, and `why` says what makes it so. `customary` is a
+    range the engine's own source gives and holds no value to, in words."""
+
+    above: float | None = None
+    atLeast: float | None = None
+    below: float | None = None
+    atMost: float | None = None
+    whole: bool = False
+    words: str
+    why: str | None = None
+    customary: str | None = None
+
+
 class ParameterSpec(BaseModel):
     """One parameter as its model, unit or flowsheet declares it. No value
-    lives here but the stated convention and the bounds, each with its
-    reason."""
+    lives here but the stated convention, the bounds and the limits, each with
+    its reason."""
 
     key: str
     label: str
@@ -2949,8 +2983,11 @@ class ParameterSpec(BaseModel):
     dimension: str
     # Empty for a share, a dimensionless number or a choice.
     unit: str
+    # What that unit rests on, where the engine's own source was read for it.
+    unitBasis: UnitBasis | None = None
     min: float | None = None
     max: float | None = None
+    limits: ValueLimits | None = None
     step: float | None = None
     scale: Literal["linear", "log"] = "linear"
     group: str
@@ -3091,6 +3128,11 @@ class ParamScope(BaseModel):
     # The keys with no source yet.
     waiting: list[str]
     notes: list[str] = Field(default_factory=list)
+    # The keys a kept run holds at a value outside their limits, each with
+    # what it would have to be, in words with its name: no request sets one
+    # now, and a run kept before may hold one. It stands here, beside the
+    # values, since a computation's kept output writes its values as they are.
+    impossible: dict[str, str] = Field(default_factory=dict)
 
 
 class ParamResolveRequest(BaseModel):
@@ -4341,9 +4383,17 @@ class SheetValue(BaseModel):
     label: str
     value: bool | float | str | None = None
     unit: str = ""
+    # On an input: whether the file or its engine's source gives the unit.
+    unitBasis: UnitBasis | None = None
     group: SheetGroup
     note: str | None = None
     settable: str | None = None
+    # On an input: what it would have to be, in words with its name, when the
+    # record holds a value no unit of its class can have.
+    impossible: str | None = None
+    # On a result: the ref of the one it says again in another unit, so a list
+    # of results says the quantity once.
+    again: str | None = None
 
 
 class SheetReaction(BaseModel):
@@ -4368,12 +4418,26 @@ class SheetCosts(BaseModel):
     purchase: SheetValue | None = None
 
 
+class UnitHeat(BaseModel):
+    """The heat a unit exchanges, in kJ/hr, each way by itself and none of
+    them negative: `taken` from the agents that heat it, `given` to the
+    agents that cool it, and `passed` from one process stream to another
+    with no agent between them. An agent the unit supplies to the site counts
+    in none of the three."""
+
+    taken: float = 0.0
+    given: float = 0.0
+    passed: float = 0.0
+
+
 class SheetUnit(BaseModel):
     """A unit operation with every value the file states for it. `findings`
     are indexes into the sheet's findings; `connected` is false for a unit
     no stream touches. `duty` is the heat added to the process, positive
-    when heat goes in; its note says how it was read. `note` says what an id
-    the file gives to two units leaves unknown of this one."""
+    when heat goes in; its note says how it was read. `heat` is what its
+    utilities bring and take, apart, and null for a unit that exchanges
+    none. `note` says what an id the file gives to two units leaves unknown
+    of this one."""
 
     id: str
     type: str
@@ -4385,6 +4449,7 @@ class SheetUnit(BaseModel):
     thermo: list[SheetFact] = Field(default_factory=list)
     costs: SheetCosts = Field(default_factory=SheetCosts)
     duty: SheetValue | None = None
+    heat: UnitHeat | None = None
     connected: bool = True
     note: str | None = None
     findings: list[int] = Field(default_factory=list)
@@ -4406,7 +4471,10 @@ SheetStreamRole = Literal["internal", "feed", "product", "unresolved"]
 class SheetStream(BaseModel):
     """A stream. `key` is its id, or `#<index>` in the file's list when the
     id is empty or repeated. `unresolved` says, in words, which unit it names
-    that the file does not list."""
+    that the file does not list. `suppliedBy` is the unit whose utility loop
+    a stream with no source is drawn from. `density` is the phase the
+    stream's own volume speaks for, stated only where it contradicts the one
+    in `phases`."""
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -4421,6 +4489,8 @@ class SheetStream(BaseModel):
     composition: list[SheetFraction] = Field(default_factory=list)
     compositionBasis: Literal["mass", "mol"] | None = None
     unresolved: str | None = None
+    suppliedBy: str | None = None
+    density: Literal["gas", "liquid"] | None = None
     findings: list[int] = Field(default_factory=list)
 
 
@@ -4465,7 +4535,9 @@ class SheetComponent(BaseModel):
 
 
 class SheetFinding(BaseModel):
-    """A validator's finding, placed on the units and streams its words name."""
+    """A validator's finding, placed on the units and streams its words name,
+    or the sheet's own (`INPUT-LIMITS`): an input the record holds at a value
+    no unit of its class can have."""
 
     severity: str
     status: str
@@ -4486,7 +4558,8 @@ class LoopUser(BaseModel):
     gives the loop's flow back. A unit that `saves` passes heat between the
     plant's own streams: its duty is taken off the load, and it has no
     share and no flow. So does one whose duty runs the other way from the
-    loop's other users, its `words` saying so."""
+    loop's other users, its `words` saying so. A unit that puts the agent
+    itself into the process sends none back (`returns` false)."""
 
     unitId: str
     duty: SheetValue
@@ -4494,6 +4567,7 @@ class LoopUser(BaseModel):
     flow: SheetValue | None = None
     counted: bool = True
     saves: bool = False
+    returns: bool = True
     words: str | None = None
 
 
@@ -4796,6 +4870,22 @@ class InfluenceStep(BaseModel):
     runs: list[InfluenceRun] = Field(default_factory=list)
 
 
+class InfluenceTested(BaseModel):
+    """What the runs of the last rung tried: `input`, the one input they differ
+    in, whatever was asked about, and `runs`, the pair told in words, each with
+    its value of that input and what it gave. `moved` is `yes` when the value
+    asked of moved, `no` when it held still and `unknown` when the runs leave
+    it open, with `leftOpen` for what leaves it so. `here` is where the open run stands: in that `pair`, in `another`
+    pair of the same input, or `outside` them all, with `why`."""
+
+    input: InfluenceEnd
+    moved: Literal["yes", "no", "unknown"]
+    leftOpen: str | None = None
+    runs: list[InfluenceRun]
+    here: Literal["pair", "another", "outside"]
+    why: str | None = None
+
+
 class InfluenceVerdict(BaseModel):
     """The furthest rung the record supports. `excluded` only when the record
     establishes that it had no part in the value."""
@@ -4809,7 +4899,8 @@ class Influence(BaseModel):
     """GET /api/flowsheets/{id}/influence: whether one thing affected one
     value of a run, as far as the record shows. `steps` are always the three
     rungs in one order; `lastVerified` is the last step the record
-    establishes and `missing` what would settle the next one."""
+    establishes and `missing` what would settle the next one. `tested` is what
+    the comparable runs tried, null when no two can be set side by side."""
 
     of: InfluenceEnd
     on: InfluenceEnd
@@ -4817,6 +4908,7 @@ class Influence(BaseModel):
     steps: list[InfluenceStep] = Field(default_factory=list)
     lastVerified: str
     missing: str | None = None
+    tested: InfluenceTested | None = None
 
 
 # ── Scales: a record looked at wider and closer (engine/scales.py) ───────
@@ -4898,7 +4990,8 @@ class ScaleBody(BaseModel):
     """One shell drawn to scale: a column, a section of a divided one, a
     reactor. `length` runs along its axis; `trays` is how many tray spacings
     its height holds, with the clear heights under and over them, given where
-    they give the recorded height back."""
+    they give the recorded height back. `noSpacing` says in a few words why a
+    body with counted stages has no `spacing`."""
 
     key: str
     label: str
@@ -4906,6 +4999,7 @@ class ScaleBody(BaseModel):
     diameter: ScaleLength | None = None
     wall: ScaleLength | None = None
     spacing: ScaleLength | None = None
+    noSpacing: str | None = None
     weir: ScaleLength | None = None
     above: ScaleLength | None = None
     below: ScaleLength | None = None
@@ -5033,6 +5127,8 @@ class FenceData(BaseModel):
     feeds: list[FenceStream] = Field(default_factory=list)
     products: list[FenceStream] = Field(default_factory=list)
     wastes: list[FenceStream] = Field(default_factory=list)
+    # What the site's water centre sends out to feeds of the plant with no stream drawn between them; it crosses no fence.
+    within: list[FenceStream] = Field(default_factory=list)
     utilities: list[FenceUtility] = Field(default_factory=list)
     closure: FenceClosure | None = None
     # The streams the file draws across the fence with no flow.
@@ -5397,6 +5493,65 @@ class LibraryParameters(BaseModel):
     values: list[ParameterValue] = Field(default_factory=list)
     simulator: str
     package: str
+
+
+ProcessJob = Literal["feed", "prepare", "pretreat", "hydrolyse", "ferment", "separate", "product", "coproduct", "supply"]
+
+
+class PreviewDrawing(BaseModel):
+    """The outline a drawing rule gives a unit whose record leaves it out
+    (engine/drawings.py), in metres. `derived` names the sides the rule worked
+    out, `refs` the recorded values it started from, and `words` says the rule.
+    It is a picture's proportion: no run, scenario or record reads it."""
+
+    family: Literal["vessel", "exchanger", "pump"]
+    diameter: float
+    length: float
+    lying: bool
+    derived: list[Literal["diameter", "length"]]
+    tubes: int | None = None
+    size: Literal["small", "middle", "large"] | None = None
+    count: int = 1
+    refs: list[str] = Field(default_factory=list)
+    words: str
+
+
+class PreviewSize(BaseModel):
+    """The one body of a unit that a layout draws to size, in metres. A
+    length the file leaves out is null. `lying` says that its length runs
+    along the ground; null where the file states no way it stands. `drawing`
+    is the outline a rule gives a unit whose record states none."""
+
+    unitId: str
+    label: str
+    diameter: ScaleLength | None = None
+    length: ScaleLength | None = None
+    lying: bool | None = None
+    count: int | None = None
+    drawing: PreviewDrawing | None = None
+
+
+class LibraryPreview(BaseModel):
+    """GET /api/library/{plant}/preview: a library plant at the library's own
+    values, drawn before any project (ADR-022). `building` while the first
+    build is under way, with how long it has taken and how long one may take;
+    `unavailable` with the reason in `words`. It is a cache of software output:
+    no row, in no project, and no run reads it. `jobs` says in one word what
+    each unit does, a reading by openFerment that no record states."""
+
+    plant: str
+    configuration: str | None = None
+    status: Literal["ready", "building", "unavailable"]
+    words: str
+    package: str
+    simulator: str
+    changes: list[str] = Field(default_factory=list)
+    builtAt: str | None = None
+    forSeconds: float | None = None
+    mayTakeSeconds: float | None = None
+    sheet: FlowsheetSheet | None = None
+    jobs: dict[str, ProcessJob] = Field(default_factory=dict)
+    sizes: list[PreviewSize] = Field(default_factory=list)
 
 
 class LibraryRunRequest(BaseModel):
@@ -5837,6 +5992,29 @@ class StudyScenario(BaseModel):
     at: str
 
 
+# What became of a study scenario's run (studies/scenarios.py `run_state`).
+ScenarioRunState = Literal["running", "done", "refused", "failed", "none"]
+
+
+class ScenarioRunRead(BaseModel):
+    """GET /api/studies/scenarios/{id}/run-state: what became of the
+    scenario's run, as the service can say it now, for a page that asked for
+    the run and lost the answer. It is this scenario's alone: a run of any
+    other scenario stays out."""
+
+    scenarioId: str
+    # `running`: an ask for the run is under way in the service's process.
+    # `done`: the project keeps the run. `refused`: the values were refused,
+    # by the plant as it solved or before anything ran. `failed`: the last ask
+    # this process saw failed and kept no run. `none`: the project keeps no
+    # run of the scenario and none is under way.
+    state: ScenarioRunState
+    # The run the project keeps, done or the receipt of a refusal.
+    runId: str | None = None
+    # Why, for a refusal or a failure: the plant's words, or the error's type and words.
+    words: str | None = None
+
+
 class StudyRequest(BaseModel):
     """Who asks: a run of a scenario, a lock."""
 
@@ -6082,24 +6260,37 @@ class RunbookLock(BaseModel):
     lockHash: str
 
 
+class PinBox(BaseModel):
+    """A part of a drawing, in the drawing's own coordinates."""
+
+    x: float
+    y: float
+    w: float
+    h: float
+
+
 class PinCamera(BaseModel):
     """Where a sheet was looked at from: its offset and its scale, the size of
     the drawing they were taken over (`of`, which a window of another shape
-    changes), and whether the drawing was fitted `whole`."""
+    changes), whether the drawing was fitted `whole`, and the part of it in
+    sight between the panels (`box`), which a canvas of another size shows
+    again. A camera kept before `box` was has none."""
 
     x: float
     y: float
     k: float
     of: str | None = None
     whole: bool | None = None
+    box: PinBox | None = None
 
 
 class Pin(BaseModel):
     """Something a person kept from a flowsheet's sheet: a `pin` (what was
     pointed at, with the question it answers and a note) or a `view` (how the
-    sheet was looked at: its lens, its area, its grouping, its camera). It
-    names things by ref and copies no value: opening one reads the record
-    again. `excerpt` holds words kept from an answer, whose turn it names."""
+    sheet was looked at: its lens, its area, its grouping, its utility loop,
+    its camera). It names things by ref and copies no value: opening one reads
+    the record again. `excerpt` holds words kept from an answer, whose turn it
+    names."""
 
     id: str
     kind: Literal["pin", "view"]
@@ -6112,6 +6303,10 @@ class Pin(BaseModel):
     lens: str | None = None
     area: str | None = None
     grouped: bool | None = None
+    # The utility loop its drawing showed, by its agent's id. A pin kept before
+    # this field was leaves it out and names its loop by the bare ref
+    # `loop:<id>` among its refs, which every pin on a loop still lists.
+    loop: str | None = None
     camera: PinCamera | None = None
     trace: str | None = None
     probe: ProbePair | None = None
@@ -6177,6 +6372,15 @@ class ContextReading(BaseModel):
         return v.strip()
 
 
+class SiteReference(BaseModel):
+    """The reference site a study was started from, and the edition of the
+    application's directory it was read in (ADR-021). The directory belongs to
+    the page: the service keeps the two words and looks neither up."""
+
+    site: str = Field(min_length=1, max_length=100, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+    edition: str = Field(min_length=1, max_length=40, pattern=r"\S")
+
+
 class ContextRecord(BaseModel):
     """Something that stands round a plant, as a person keeps it from a
     source they name: its site, a district, a city, a watershed, the weather,
@@ -6200,6 +6404,8 @@ class ContextRecord(BaseModel):
     readings: list[ContextReading] = Field(default_factory=list, max_length=60)
     note: str | None = Field(default=None, max_length=4000)
     standing: Literal["verified", "assumed"]
+    # The reference site a study's own site was started from; left out for a place a person chose.
+    reference: SiteReference | None = None
     by: str
     at: str
 
@@ -6222,6 +6428,57 @@ class ContextRecord(BaseModel):
         if (self.latitude is None) != (self.longitude is None):
             raise ValueError("a place is a latitude and a longitude, and this record gives one of them")
         return self
+
+    @model_validator(mode="after")
+    def _a_site_alone_refers(self) -> "ContextRecord":
+        if self.reference is not None and self.kind != "site":
+            raise ValueError("a reference site belongs to the study's own site, and this record is of another kind")
+        return self
+
+
+class FigureQuestion(BaseModel):
+    """A question a person raised beside a figure on the map (ADR-024): the
+    page it was raised on, the figure by its key there, how the figure read
+    at that moment, and the question in their words. It is a person's note,
+    and no run reads one."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(min_length=1, max_length=200)
+    # The reference site, or the good or the country, whose page it was raised on.
+    subject: str = Field(min_length=1, max_length=200)
+    figure: str = Field(min_length=1, max_length=600)
+    # The address of the page, so the question opens where it stands.
+    address: str = Field(min_length=1, max_length=1200, pattern=r"^#/")
+    about: str = Field(min_length=1, max_length=2000)
+    words: str = Field(min_length=1, max_length=4000)
+    by: str
+    at: str
+
+    @field_validator("words", "by")
+    @classmethod
+    def _says_something(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("a question has words, and says who asks it")
+        return v
+
+
+class StudyPlace(BaseModel):
+    """GET /api/places: where one project's study stands, from the site record
+    a person kept in it (`ContextRecord`): the project, the record, its
+    coordinates, whether a person verified the place or assumed it, and the
+    reference site it was started from, with the questions the study keeps."""
+
+    projectId: str
+    projectName: str
+    recordId: str
+    name: str
+    latitude: float
+    longitude: float
+    standing: Literal["verified", "assumed"]
+    reference: SiteReference | None = None
+    at: str
+    questions: list[FigureQuestion] = Field(default_factory=list)
 
 
 class RefusedRow(BaseModel):
@@ -6259,6 +6516,8 @@ class ProjectState(BaseModel):
     pins: list[Pin]
     # What stands round the plant, as a person keeps it.
     contexts: list[ContextRecord]
+    # What a person asked beside a figure on the map.
+    questions: list[FigureQuestion]
     # Who deposited each deposition, by id: its row's maker, which no page sends.
     depositedBy: dict[str, str]
     refused: list[RefusedRow]

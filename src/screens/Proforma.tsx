@@ -29,6 +29,7 @@ import { BookOpen, FlaskConical, GitCompare, LineChart, Pin, PinOff, Play, Plus 
 import type { FlowsheetInfo, ProformaScenarioInfo, Scenario } from '@/lib/proforma';
 import type { Artifact, EngineRun } from '@/lib/studies';
 import { overridesFor, proformaScope, useStore } from '@/store';
+import { askName } from '@/lib/askName';
 import { href } from '@/router';
 import { fmt } from '@/engine/units';
 import { PageHeader, Card, Button, LinkButton, cx, EmptyState } from '@/components/ui';
@@ -107,7 +108,6 @@ function ReferenceCard({
   status: SimulatorStatus | null;
   onRan: () => void;
 }) {
-  const reviewer = useStore((s) => s.reviewer).trim();
   const [art, setArt] = useState<Artifact | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -123,10 +123,12 @@ function ReferenceCard({
     return () => ctrl.abort();
   }, [artifactId]);
 
-  const go = () => {
+  const go = async () => {
+    const by = await askName();
+    if (!by) return;
     setBusy(true);
     setProblem(null);
-    runPlant(plant.id, null, reviewer)
+    runPlant(plant.id, null, by)
       .then((report) => {
         if (report.artifact) setArt(report.artifact);
         onRan();
@@ -206,7 +208,7 @@ function ReferenceCard({
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2 mt-auto pt-1">
-        <Button onClick={go} disabled={busy || !reviewer} data-testid="reference-run">
+        <Button onClick={go} disabled={busy} data-testid="reference-run">
           <Play size={13} /> {busy ? 'Running…' : art ? 'Rerun' : 'Run'}
         </Button>
         <LinkButton to={referencePath(plant.id)}>
@@ -216,7 +218,6 @@ function ReferenceCard({
           {status ? SIMULATOR_SAYS[status.status] : 'The simulator is the service’s.'}
           {status?.error && <> {status.error}</>}
           {busy && ' A first run starts the simulator and takes a minute or two; it stays warm after.'}
-          {!reviewer && ' A run is asked for in a person’s name: set yours in Settings first.'}
         </span>
       </div>
     </Card>

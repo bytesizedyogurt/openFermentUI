@@ -1,5 +1,37 @@
 # openFerment
 
+## Start it on a Mac
+
+For a Mac with Apple Silicon (M1 or later) and macOS 14 or later, with about 5 GB free. No developer tools, Git or
+model key are needed.
+
+1. **Once:** install [Docker Desktop for Apple Silicon](https://desktop.docker.com/mac/main/arm64/Docker.dmg)
+   ([Docker's own instructions](https://docs.docker.com/desktop/setup/install/mac-install/)), open it, and finish its first
+   screens. It runs the database that keeps your projects.
+2. Download openFerment's ZIP from GitHub (**Code**, then **Download ZIP**) and open it in Finder, which extracts a folder.
+3. Open **Terminal**, type `bash` and a space, drag **Start openFerment.command** from that folder into the window, and press
+   Return. The line reads like this one:
+
+   ```
+   bash "$HOME/Downloads/openFermentUI-main/Start openFerment.command"
+   ```
+
+The first start asks before it downloads anything, takes five to fifteen minutes, and opens the app in your browser. Terminal
+may ask to use your Downloads folder; allow it. Later starts take well under a minute.
+
+| | |
+|---|---|
+| **First plant** | the app opens on a map. Press **Projects**, create a project, and run `cellulosic_ethanol_v0`. Your name is asked as you first keep something. The first run takes a minute or two |
+| **Stop** | press Control-C in the Terminal window, or run the same line with ` --stop` after it |
+| **Open it again** | run the same line. Adding ` --shortcut` once puts an openFerment icon on the Desktop to open each day |
+| **Where projects are kept** | in Docker, in the volume `openferment-preview-db`. They outlive a stop, a restart and the folder: a newer version in another folder opens the same projects |
+| **Something went wrong** | the message says what to do and names the log. `--help` lists the options |
+
+The app answers at the address the start prints, usually <http://127.0.0.1:8000/>, on this Mac alone.
+[More on what it installs, and what to do when it stops](docs/runbooks/mac-preview.md).
+
+## What it is
+
 openFerment is an open platform in which a person directs **Postdoc**, an AI research
 coordinator, through bioprocess engineering work, and every claim, number and result stays
 inspectable back to its source, its calculation and its assumptions. The first domain is
@@ -18,6 +50,11 @@ A project opens on its flowsheet: trace a value, probe two things, try a change 
 ([walkthrough](docs/runbooks/flowsheet-workspace.md)).
 Two builders who read the contract pages alone added an engine and an agent with no edit to the base: [`docs/BASE.md`](docs/BASE.md).
 
+The app opens on a **map** with five documented plants. For each one it shows where the feedstock comes from, who else buys
+it, where the products go and what water the region draws. The figures come from public tables and quoted statements, each open
+to its source, and they stay on the map: no run or record reads them. Zoom in on a plant to reach its published process, then,
+where the library has one of that kind, a general model down to the trays of a column ([the plan and how it came out](docs/INDUSTRY-MAP-PLAN.md)).
+
 ## What it is made of
 
 | Part | What it does |
@@ -35,7 +72,7 @@ BioRepo; the engines run plants, flowsheets, fermentations and trains; studies k
 and an export package; Postdoc reads all of it through its tools and states each number with
 its origin, an estimate marked as one.
 
-## Run it
+## Run it as a developer
 
 ```
 pnpm install --frozen-lockfile

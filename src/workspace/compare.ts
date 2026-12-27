@@ -1,11 +1,13 @@
 // What two runs say against each other: how one reading moved, what can be set side by side, and what limits a
 // conclusion. Every difference is the alternative minus the baseline, worked out from the two records for reading.
-import { plantName, streamName, streamRef, unitRef, type FlowsheetSheet, type SheetUnit, type SheetValue } from '@/lib/sheet';
+import { isImpossible, loopOf, plantName, streamName, streamRef, unitRef, type FlowsheetSheet, type SheetStream, type SheetUnit, type SheetValue } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
 import { isDifference, num, plural, prettyUnit, show, showChange, words, type Units } from './format';
-import { setValues } from './inputs';
-import { changed, dutySizes, samePlant } from './marks';
-import type { changedInputs, Comparison, FlowBasis, Lens } from './state';
+import { agentOf, heatsOf, mostHeat } from './heat';
+import { inputName, inputWords, setValues } from './inputs';
+import { changed } from './loopCompare';
+import { dutySizes, samePlant } from './marks';
+import type { changedInputs, Comparison, FlowBasis, Lens, TwoRuns } from './state';
 
 /** One reading in both runs, the baseline's first; null where a run's record leaves it out. */
 export interface Pair {
@@ -15,6 +17,8 @@ export interface Pair {
   b: SheetValue | null;
   /** A duty left over once a unit's heating and its cooling are set against each other. */
   net?: boolean;
+  /** What the label's thing is read for, or where its change goes on to. */
+  of?: string;
 }
 
 export type Difference =
@@ -47,11 +51,19 @@ export function differenceOf({ a, b, net }: Pick<Pair, 'a' | 'b' | 'net'>, units
   return {
     kind: 'moved',
     up: by > 0,
-    by: words(showChange(by, a.unit, kelvins ? 'recorded' : units)),
+    by: words(showChange(by, a.unit, kelvins ? 'recorded' : units, a.value)),
     share: share === null ? null : percent(share),
     zero: a.value === 0,
     exact,
   };
+}
+
+/** A number of the run on the sheet as the run beside it holds it, signed the way it stands here: a sum may take a duty
+ *  with its sign turned. Null where the two cannot be set beside each other. */
+export function inOther(here: unknown, mine: SheetValue | undefined, theirs: SheetValue | undefined): { value: number; differs: boolean } | null {
+  const [a, b] = [mine?.value, theirs?.value];
+  if (typeof here !== 'number' || typeof a !== 'number' || typeof b !== 'number' || mine!.unit !== theirs!.unit || changed(Math.abs(a), Math.abs(here))) return null;
+  return { value: a * here < 0 ? -b : b, differs: changed(a, b) };
 }
 
 /** Every reading either list holds, matched by ref. */
@@ -93,29 +105,86 @@ function readingsAt(sheet: FlowsheetSheet, ref: string): SheetValue[] {
 export interface Moved extends Pair {
   size: number;
 }
-/** What moved on the sheet under the lens in hand, the largest first. */
-export function movedOn({ base, other }: Comparison, lens: Lens, basis: FlowBasis): Moved[] {
-  if (!samePlant({ base, other })) return [];
-  const out: Moved[] = [];
-  const add = (ref: string, label: string, a: SheetValue | null | undefined, b: SheetValue | null | undefined, net = false) => {
-    if (typeof a?.value === 'number' && typeof b?.value === 'number' && a.unit === b.unit && changed(a.value, b.value)) out.push({ ref, label, a, b, size: Math.abs(b.value - a.value), ...(net ? { net } : {}) });
-  };
-  if (lens === 'cost' || lens === 'duty') {
-    const theirs = new Map(other.units.map((u) => [u.id, u]));
-    for (const u of base.units) {
+/** What moved on the drawing under the lens in hand, the largest first: over a loop, what its branches carry. The plain
+ *  drawing lists the heat that moved and then the flows. */
+export function movedOn({ base, other }: Pick<Comparison, 'base' | 'other'>, lens: Lens, basis: FlowBasis, loop?: string | null): Moved[] {
+  if (!samePlant({ base, other }) || lens === 'evidence') return [];
+  if (loop && lens !== 'cost') return movedOnLoop({ base, other }, loop, lens);
+  if (lens === 'cost') return costMoved(base, other, loop);
+  if (lens === 'duty') return heatMovedAt(base, other);
+  if (lens === 'temperature') return streamsMoved(base, other, 'temperature');
+  if (lens === 'flow') return streamsMoved(base, other, basis);
+  return [...heatMovedAt(base, other), ...streamsMoved(base, other, 'massFlow')];
+}
+
+const larger = (p: Moved, q: Moved) => q.size - p.size;
+function pairOf(ref: string, label: string, a: SheetValue | null | undefined, b: SheetValue | null | undefined): Moved[] {
+  return typeof a?.value === 'number' && typeof b?.value === 'number' && a.unit === b.unit && changed(a.value, b.value) ? [{ ref, label, a, b, size: Math.abs(b.value - a.value) }] : [];
+}
+
+function costMoved(base: FlowsheetSheet, other: FlowsheetSheet, loop?: string | null): Moved[] {
+  const on = loop ? new Set([base, other].flatMap((x) => loopOf(x, loop)).flatMap((l) => (l ? [l.supplier, ...l.users.map((u) => u.unitId)] : []))) : null;
+  const theirs = new Map(other.units.map((u) => [u.id, u]));
+  return base.units.filter((u) => !on || on.has(u.id)).flatMap((u) => pairOf(unitRef(u.id), u.id, u.costs.installed, theirs.get(u.id)?.costs.installed)).sort(larger);
+}
+
+/** The heat each unit takes from or gives to a utility, by the value the record writes for it. One that a run is without counts whole. */
+function heatMovedAt(base: FlowsheetSheet, other: FlowsheetSheet): Moved[] {
+  const [theirs, least] = [new Map(other.units.map((u) => [u.id, u])), mostHeat(base, other) * 1e-6];
+  const size = (v: SheetValue | null) => (typeof v?.value === 'number' ? Math.abs(v.value) * inKJ(v.unit) : 0);
+  return base.units
+    .flatMap((u) => {
       const w = theirs.get(u.id);
-      if (lens === 'cost') add(unitRef(u.id), u.id, u.costs.installed, w?.costs.installed);
-      else add(unitRef(u.id), u.id, u.duty, w?.duty, netOf(u));
+      return w ? pairsOf(heatsOf(base, u), heatsOf(other, w)).map((p) => ({ ...p, label: u.id, of: agentOf((p.a ?? p.b)!), size: Math.abs(size(p.b) - size(p.a)) })) : [];
+    })
+    .filter((p) => Math.max(size(p.a), size(p.b)) > least && changed(size(p.a), size(p.b)))
+    .sort(larger);
+}
+/** What one of a heat's unit is worth in kJ/hr. */
+const inKJ = (unit: string) => ({ k: 1, M: 1e3, G: 1e6 })[unit.charAt(0)] ?? 1;
+
+/** The streams that carry another amount or stand at another temperature. One change that a unit hands on whole, as a tank
+ *  does its feed's, is one line, at the stream that is met first. */
+function streamsMoved(base: FlowsheetSheet, other: FlowsheetSheet, field: string): Moved[] {
+  const theirs = new Map(other.streams.map((x) => [x.key, x]));
+  const read = (x: SheetStream | undefined) => x?.values.find((v) => v.ref === `stream:${x.key}:${field}`);
+  const rows = base.streams.flatMap((x) => pairOf(streamRef(x.key), streamName(x), read(x), read(theirs.get(x.key))).map((m) => ({ ...m, x, by: Number(m.b!.value) - Number(m.a!.value) })));
+  type Row = (typeof rows)[number];
+  const before = (r: Row) => rows.find((p) => p !== r && !!r.x.from && p.x.to === r.x.from && Math.abs(p.by - r.by) <= 1e-6 * Math.abs(r.by));
+  const first = (r: Row): Row => {
+    const seen = [r];
+    for (let p = before(r); p; p = before(p)) {
+      if (seen.includes(p)) return seen.reduce((a, b) => (rows.indexOf(a) < rows.indexOf(b) ? a : b));
+      seen.push(p);
     }
-  } else {
-    const field = lens === 'temperature' ? 'temperature' : lens === 'flow' ? basis : 'massFlow';
-    const theirs = new Map(other.streams.map((x) => [x.key, x]));
-    for (const x of base.streams) {
-      const at = `stream:${x.key}:${field}`;
-      add(streamRef(x.key), streamName(x), x.values.find((v) => v.ref === at), theirs.get(x.key)?.values.find((v) => v.ref === at));
-    }
+    return seen[seen.length - 1];
+  };
+  const chains = new Map<Row, string[]>();
+  for (const r of rows) {
+    const f = first(r);
+    chains.set(f, [...(chains.get(f) ?? []), ...(f === r ? [] : [r.label])]);
   }
-  return out.sort((p, q) => q.size - p.size);
+  return [...chains].map(([{ x: _x, by: _by, ...m }, on]) => ({ ...m, ...(on.length ? { of: `and on through ${on.length > 3 ? `${on.slice(0, 2).join(', ')} and ${on.length - 2} more` : on.join(', ')}` } : {}) })).sort(larger);
+}
+
+/** The branches of a loop that differ, by the reading their units wear under the lens. One that a run lacks counts whole. */
+function movedOnLoop({ base, other }: Pick<Comparison, 'base' | 'other'>, id: string, lens: Lens): Moved[] {
+  const [a, b] = [loopOf(base, id), loopOf(other, id)];
+  if (lens === 'temperature')
+    return (['supply', 'return'] as const).flatMap((side) => {
+      const [p, q] = [a?.[side] ?? null, b?.[side] ?? null];
+      return typeof p?.value === 'number' && typeof q?.value === 'number' && changed(p.value, q.value) ? [{ ref: q.ref, label: side === 'supply' ? 'Supply' : 'Return', a: p, b: q, size: Math.abs(q.value - p.value) }] : [];
+    });
+  const read = (l: typeof a, unit: string) => {
+    const u = l?.users.find((x) => x.unitId === unit);
+    return (lens === 'flow' ? u?.flow : u?.duty) ?? null;
+  };
+  const size = (v: SheetValue | null) => (typeof v?.value === 'number' ? Math.abs(v.value) : 0);
+  return [...new Set([...(a?.users ?? []), ...(b?.users ?? [])].map((u) => u.unitId))]
+    .map((unit) => ({ ref: unitRef(unit), label: unit, a: read(a, unit), b: read(b, unit) }))
+    .filter((p) => changed(size(p.a), size(p.b)) && (!p.a || !p.b || p.a.unit === p.b.unit))
+    .map((p) => ({ ...p, size: Math.abs(size(p.b) - size(p.a)) }))
+    .sort((p, q) => q.size - p.size);
 }
 
 export interface Unmatched {
@@ -124,7 +193,7 @@ export interface Unmatched {
   in: 'base' | 'other';
 }
 /** Units and streams one of the two drawings holds and the other lacks. */
-export function unmatchedIn({ base, other }: Comparison): Unmatched[] {
+export function unmatchedIn({ base, other }: TwoRuns): Unmatched[] {
   if (!samePlant({ base, other })) return [];
   const lone = (from: FlowsheetSheet, to: FlowsheetSheet, side: 'base' | 'other'): Unmatched[] => {
     const units = new Set(to.units.map((u) => u.id));
@@ -137,8 +206,17 @@ export function unmatchedIn({ base, other }: Comparison): Unmatched[] {
   return [...lone(base, other, 'base'), ...lone(other, base, 'other')];
 }
 
+/** A side whose run was given an input at a value no unit can have, by name: a simulator answered it, and no plant
+ *  stands behind the answer, so the comparison shows no effect of anything. */
+export function noEvidence(c: TwoRuns): string[] {
+  return ([['alternative', c.otherReport], ['baseline', c.baseReport]] as const).flatMap(([which, r]) => {
+    const why = Object.values(r?.parameters?.impossible ?? {}).map((w) => w.replace(/\.$/, ''));
+    return why.length ? [`The ${which} is no evidence of an effect. ${why.join('. ')}. Its results describe no plant.`] : [];
+  });
+}
+
 /** What stands between the numbers and a conclusion, and the plain reading when nothing does. */
-export function limitsOf(c: Comparison, set: ReturnType<typeof changedInputs>, unmatched: Unmatched[]): { list: string[]; clear: string | null } {
+export function limitsOf(c: TwoRuns, set: ReturnType<typeof changedInputs>, unmatched: Unmatched[], units: Units = 'plant'): { list: string[]; clear: string | null } {
   const { base, other, baseReport: a, otherReport: b } = c;
   const list: string[] = [];
   const plant = (s: FlowsheetSheet) => (s.plant ? plantName(s.title) : `${s.title}, which names no plant`);
@@ -159,14 +237,16 @@ export function limitsOf(c: Comparison, set: ReturnType<typeof changedInputs>, u
   const own = (r: RunReport) => setValues(r).length === 0;
   if (own(a) !== own(b)) {
     const [asBuilt, solved] = own(a) ? ['baseline', 'alternative'] : ['alternative', 'baseline'];
-    list.push(`The ${asBuilt} is the package’s own run, read as the package built the plant. The ${solved} was solved again with its inputs, so a small part of a difference can come from solving again.`);
+    const one = set.length === 1 ? set[0] : null;
+    const back = one && ` To leave that out, open the ${solved}, set ${inputName(one.key, one.spec.label, base)} back to ${inputWords(own(a) ? one.a : one.b, one.spec, units)}, run it, and compare with that run.`;
+    list.push(`The ${asBuilt} is the package’s own run, read as the package built the plant, and the ${solved} was solved again with its inputs. Solving again moves many readings by itself, so part or all of a difference here can come from that.${back ?? ''}`);
   }
   if (unmatched.length) list.push(`${plural(unmatched.length, 'unit or stream', 'units and streams')} on one drawing alone. They are listed below.`);
-  const failing = (s: FlowsheetSheet) => new Set(s.findings.filter((f) => f.status === 'fail').map((f) => f.checkId));
+  const failing = (s: FlowsheetSheet) => new Set(s.findings.filter((f) => f.status === 'fail' && !isImpossible(f)).map((f) => f.checkId));
   const [was, now] = [failing(base), failing(other)];
   const fresh = [...now].filter((m) => !was.has(m)).length;
   if (fresh) list.push(`The alternative fails ${plural(fresh, 'check')} the baseline passes. Open it and read its findings before trusting the difference.`);
-  if (list.length) return { list, clear: null };
+  if (list.length || noEvidence(c).length) return { list, clear: null };
   return {
     list,
     clear:

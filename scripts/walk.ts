@@ -2,7 +2,7 @@
  * The UI walk (execution prompt §9.1 step 9; stage 7): a person's path through
  * the built app, in Chromium, against a real service that serves dist/ on
  * loopback and holds a project the proof has filled (scripts/prove.py step 9
- * starts it): Home → the project on its sheet, its overview → the run's record on the sheet, a
+ * starts it): the map, asking for no name (ADR-021) → the projects → the project on its sheet, the map and back, its overview → the run's record on the sheet, a
  * value traced, two units probed, a change drafted (ADR-019) → a duty pinned
  * and looked at from outside and from within, its cooling loop drawn, and an
  * alternative run and compared on the drawing (scripts/walk-view.ts, ADR-020) → a document pasted in and searched → a run's
@@ -184,18 +184,32 @@ async function main(): Promise<void> {
   });
   page.on('pageerror', (e) => errors.push(e.message));
 
-  await step('Home', async () => {
+  await step('The map', async () => {
     await page.goto(`${ORIGIN}/#/`);
+    await page.getByTestId('atlas-map').waitFor();
+    if (await page.getByRole('dialog').count()) throw new Error('something opened over the map');
+    if (await page.getByText(/your name|no project/i).count()) throw new Error('the map speaks of a name or a missing project');
+    await page.getByTestId('atlas-find').waitFor();
+    return 'the first screen, asking for no name and no project';
+  });
+
+  await step('Home', async () => {
+    await page.getByTestId('my-projects').click();
     await page.getByTestId('home-start').waitFor();
     const card = page.getByTestId('home-project').first();
     await card.waitFor();
     const name = (await card.innerText()).split('\n')[0];
     await card.click();
     await page.getByTestId('sheet-canvas').waitFor();
+    await page.getByTestId('rail-map').click();
+    await page.getByTestId('atlas-map').waitFor();
+    await page.getByTestId('back-to-project').click();
+    await page.getByTestId('atlas').waitFor({ state: 'detached' });
+    await page.getByTestId('sheet-canvas').waitFor();
     await at(page, '/overview');
     await page.getByTestId('project-home').waitFor();
     await page.locator('[data-testid="trace-cards"][data-open="true"]').waitFor();
-    return `the projects listed; ${name} opened at its own address on its sheet, its overview's live trace open`;
+    return `the projects listed; ${name} opened at its own address on its sheet, the map and back in two presses, its overview's live trace open`;
   });
 
   await step('Your name', async () => {

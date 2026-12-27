@@ -186,28 +186,35 @@ export function Popover({
     setPos({ top, left, maxHeight: room });
   };
 
-  /** Closed from inside: the keyboard goes back to the button that opened it. */
+  /** Closed from inside: the keyboard goes back to where it stood, on the button or wherever a key opened this from. */
+  const from = useRef<HTMLElement | null>(null);
   const leave = () => {
-    if (panelRef.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true });
+    const back = from.current?.isConnected && from.current !== document.body ? from.current : ref.current;
+    if (panelRef.current?.contains(document.activeElement)) back?.focus({ preventScroll: true });
     setOpen(false);
   };
 
   useEffect(() => {
     if (!open) return;
     place();
-    const close = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node) && !panelRef.current?.contains(e.target as Node))
-        setOpen(false);
-    };
+    // The dialog that asks for a name stands over the panel, which waits as it is for the answer.
+    const outside = (at: EventTarget | null) =>
+      !ref.current?.contains(at as Node) && !panelRef.current?.contains(at as Node) && !(at as Element | null)?.closest?.('[data-ask-name]');
+    const close = (e: MouseEvent) => outside(e.target) && setOpen(false);
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && leave();
+    // The keyboard has gone on to something else, such as Find.
+    const gone = (e: FocusEvent) => outside(e.target) && setOpen(false);
+    from.current = document.activeElement as HTMLElement | null;
     // A panel a press opened takes the keyboard with it, since it stands at the end of the page.
     if (!openOnHover) panelRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true });
     window.addEventListener('mousedown', close);
     window.addEventListener('keydown', esc);
+    window.addEventListener('focusin', gone);
     window.addEventListener('scroll', place, true);
     return () => {
       window.removeEventListener('mousedown', close);
       window.removeEventListener('keydown', esc);
+      window.removeEventListener('focusin', gone);
       window.removeEventListener('scroll', place, true);
     };
   }, [open]);
@@ -275,12 +282,17 @@ export function Sheet({
   width?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // The keyboard comes in once and goes back once, however often the page around it is drawn.
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     ref.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      // Find stands over it with keys of its own.
+      if (useStore.getState().ui.paletteOpen) return;
+      if (e.key === 'Escape') close.current();
       if (e.key === 'Tab' && ref.current) {
         const f = ref.current.querySelectorAll<HTMLElement>(
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
@@ -302,7 +314,7 @@ export function Sheet({
       window.removeEventListener('keydown', onKey);
       prev?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return createPortal(

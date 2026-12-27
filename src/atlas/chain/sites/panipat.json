@@ -1,0 +1,1932 @@
+{
+ "site": "panipat",
+ "edition": "2026-12-27.1",
+ "sources": [
+  {
+   "id": "ls-1075",
+   "title": "Lok Sabha unstarred question 1075: performance of 2G ethanol plants",
+   "publisher": "Ministry of Petroleum and Natural Gas, before the Lok Sabha",
+   "url": "https://sansad.in/getFile/loksabhaquestions/annex/187/AU1075_8Ealvz.pdf?source=pqals",
+   "date": "2026-02-05",
+   "kind": "government",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "haryana-air",
+   "title": "Haryana State Action Plan for Clean Air",
+   "publisher": "Haryana State Pollution Control Board, published by the National Green Tribunal",
+   "url": "https://www.greentribunal.gov.in/sites/default/files/news_updates/Submission%20by%20HSPCB%20in%20OA%20No.582%20of%202024%20(Rakesh%20Kumar%20Vs%20UoI%20%26%20Ors.).pdf",
+   "date": "2025-01-31",
+   "kind": "regulator",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "crm-2025",
+   "title": "Operational Guidelines for Crop Residue Management, 2025",
+   "publisher": "Ministry of Agriculture and Farmers Welfare, copy kept by Punjab Agricultural University",
+   "url": "https://www.pau.edu/content/banner/6757_2.pdf",
+   "date": "2025",
+   "kind": "government",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "ppac-2026-11",
+   "title": "Snapshot of India’s Oil and Gas Data, November 2026",
+   "publisher": "Petroleum Planning and Analysis Cell",
+   "url": "https://ppac.gov.in/download.php?file=rep_studies/1797923999_Final_Snapshot_of_Indias_Oil_Gas_data_Nov_2026_V1_A5.pdf",
+   "date": "2026-12",
+   "kind": "government",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "usda-in-2024",
+   "title": "Biofuels Annual, India (IN2024-0024)",
+   "publisher": "USDA Foreign Agricultural Service",
+   "url": "https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=Biofuels%20Annual_New%20Delhi_India_IN2024-0024.pdf",
+   "date": "2024-07-24",
+   "kind": "government",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "iocl-affidavit",
+   "title": "Additional Affidavit on behalf of Respondent No. 4 in OA No. 411 of 2025",
+   "publisher": "Indian Oil Corporation Limited, published by the National Green Tribunal",
+   "url": "https://www.greentribunal.gov.in/sites/default/files/news_updates/ADDITIONAL%20AFFIDAVIT%20BY%20R-4%20IN%20OA%20NO.%20411%20of%202025%20INDRAJEET%20VS%20STATE%20OF%20HARYANA.pdf",
+   "date": "2026-04-24",
+   "kind": "operator",
+   "readOn": "2026-12-27",
+   "note": "The operator’s own sworn statement in a contested case."
+  },
+  {
+   "id": "tribune-2023",
+   "title": "Karnal district farmers to provide 1 LMT of paddy straw to IOCL",
+   "publisher": "The Tribune",
+   "url": "https://www.tribuneindia.com/news/haryana/karnal-district-farmers-to-provide-1-lmt-of-paddy-straw-to-iocl-558325",
+   "date": "2023-11-01",
+   "kind": "other",
+   "readOn": "2026-12-27",
+   "note": "A press report."
+  }
+ ],
+ "statements": [
+  {
+   "key": "straw",
+   "says": "Haryana’s fields left about 8.1 million tonnes of rice straw in 2024. The state planned for 2.5 million tonnes of it to be taken off the field for use, and 2.3 million tonnes to go for fodder.",
+   "of": "Haryana",
+   "quote": "Estimated paddy area 2024 (In Acres) 3887353 […] Estimated paddy straw generation 2024 81.08 […] In-situ management (In LMT) 33.04 […] Ex-situ management (In LMT) 25.39 […] Fodder (In LMT) 22.65",
+   "source": "haryana-air",
+   "locator": "Section 3.5, the plan for 2024, printed page 105",
+   "date": "2025-01-31",
+   "figures": [
+    {
+     "value": 81.08,
+     "unit": "lakh tonnes",
+     "asWritten": "81.08",
+     "measures": "Rice straw Haryana’s fields leave, 2024"
+    },
+    {
+     "value": 33.04,
+     "unit": "lakh tonnes",
+     "asWritten": "33.04",
+     "measures": "Of it, worked back into the soil"
+    },
+    {
+     "value": 25.39,
+     "unit": "lakh tonnes",
+     "asWritten": "25.39",
+     "measures": "Of it, taken off the field for use"
+    },
+    {
+     "value": 22.65,
+     "unit": "lakh tonnes",
+     "asWritten": "22.65",
+     "measures": "Of it, fed to animals"
+    }
+   ]
+  },
+  {
+   "key": "window",
+   "says": "Rice is cut from 20 September to 15 November, and the next crop is sown two or three weeks after, so farmers burn the straw to clear the field.",
+   "of": "Haryana",
+   "quote": "the time window available between the harvesting of paddy crop (September 20 – November 15, depending upon the varieties of paddy) and the sowing of the next crop is very short (two–three weeks). Burning of paddy straw is most common in combined harvested fields",
+   "source": "haryana-air",
+   "locator": "Section 3.5",
+   "date": "2025-01-31"
+  },
+  {
+   "key": "yards",
+   "says": "A newspaper wrote in November 2023 that the company had set up collection yards at five villages of Karnal district.",
+   "of": "the plant",
+   "quote": "It has set up collection yards at Bhamberehri, Jamalpur, Agondh, Amupur, and Bandrala villages",
+   "source": "tribune-2023",
+   "locator": "Summary under the headline",
+   "date": "2023-11-01"
+  },
+  {
+   "key": "bales",
+   "says": "The straw reaches the plant in bales, and shredders cut it small.",
+   "of": "the plant",
+   "quote": "The biomass is supplied to the 2G Ethanol Plant in the form of bales and is initially subjected to size reduction through shredders.",
+   "source": "iocl-affidavit",
+   "locator": "Paragraph 13.19",
+   "date": "2026-04-24"
+  },
+  {
+   "key": "price",
+   "says": "The state set a price of 2,500 rupees a tonne for rice straw, and 500 more when it is dry.",
+   "of": "Haryana",
+   "quote": "State Government declared Common Determined Rate for Paddy Straw @Rs 2500/MT and additional Rs 500/MT for moisture <20%- Notified on: 13.03.2023",
+   "source": "haryana-air",
+   "locator": "Section 3.5, initiatives",
+   "date": "2025-01-31",
+   "figures": [
+    {
+     "value": 2500,
+     "unit": "rupees a tonne",
+     "asWritten": "Rs 2500/MT",
+     "measures": "Price Haryana set for rice straw"
+    }
+   ]
+  },
+  {
+   "key": "extra",
+   "says": "Haryana pays the groups that Indian Oil names for this plant 1,000 rupees a tonne.",
+   "of": "Haryana",
+   "quote": "additional top up assistance @ Rs.500/MT in addition to current provision of assistance @Rs.500/MT thereby total of Rs. 1000/MT to the clusters identified by IOCL for 2G ethanol plant.",
+   "source": "haryana-air",
+   "locator": "Section 3.5, printed page 107",
+   "date": "2025-01-31",
+   "figures": [
+    {
+     "value": 1000,
+     "unit": "rupees a tonne",
+     "asWritten": "Rs. 1000/MT",
+     "measures": "What Haryana pays the groups that serve this plant"
+    }
+   ]
+  },
+  {
+   "key": "collectors",
+   "says": "Private power, gas, paper, cardboard and ethanol plants collect the straw from farmers or from dealers who gather it.",
+   "of": "Haryana",
+   "quote": "the stubble collection is done by private biomass/CBG/Paper mills /Cardboard /Ethanol plants directly from farmers/aggregators.",
+   "source": "haryana-air",
+   "locator": "Section 3.5",
+   "date": "2025-01-31"
+  },
+  {
+   "key": "burners",
+   "says": "Eleven power projects in Haryana use 815,100 tonnes of rice straw a year.",
+   "of": "Haryana",
+   "quote": "Currently, 11 biomass power projects that utilize 815100 Tonnes/year of paddy straw.",
+   "source": "haryana-air",
+   "locator": "Section 3.5, printed page 108",
+   "date": "2025-01-31",
+   "figures": [
+    {
+     "value": 815100,
+     "unit": "t a year",
+     "asWritten": "815100 Tonnes/year",
+     "measures": "Rice straw Haryana’s power projects use"
+    },
+    {
+     "value": 11,
+     "unit": "projects",
+     "asWritten": "11",
+     "measures": "Power projects in Haryana that use rice straw"
+    }
+   ]
+  },
+  {
+   "key": "four",
+   "says": "Four of them burn rice straw alone: near Pehowa, at Siwan, at Alewa and at Bhuna. They took 462,000 tonnes in 2024/25.",
+   "of": "Haryana",
+   "quote": "Biomass Power Projects (Paddy Straw Based) […] Village-Chhajjupur, Tehsil- Pehowa, (Kurukshetra) […] 1,20,000 […] Village Kangthali/siwan, (Kaithal) […] 1,20,000 […] Village Alewa, (Jind) […] 1,07,000 […] Village-Bhuna, ( Fatehabad) […] 1,15,000 […] Total (B) […] 4,62,000",
+   "source": "haryana-air",
+   "locator": "Table 3.32, straw procured during the year 2024-25",
+   "date": "2025-01-31",
+   "figures": [
+    {
+     "value": 462000,
+     "unit": "t",
+     "asWritten": "4,62,000",
+     "measures": "Rice straw four straw-burning power plants took, 2024/25"
+    }
+   ]
+  },
+  {
+   "key": "radius",
+   "says": "The national scheme’s model contract draws a buyer’s gathering area at 10 to 35 km round its plant.",
+   "of": "the scheme",
+   "quote": "Catchment area shall herein mean area within the radius of 10 to 35 kms of - -----(Name of Biomass Based Industry) ---- plant site",
+   "source": "crm-2025",
+   "locator": "Model agreement, article 1.1 c",
+   "date": "2025"
+  },
+  {
+   "key": "gather",
+   "says": "Groups gather the straw, press it, store it at agreed places and hand it to the plants.",
+   "of": "the scheme",
+   "quote": "The supply chain beneficiaries will collect, densify, store the paddy straw at desired locations and will make available the same to various users or industries as per requirement.",
+   "source": "crm-2025",
+   "locator": "Objectives",
+   "date": "2025"
+  },
+  {
+   "key": "quality",
+   "says": "How wet the straw is and how much silica it holds changes from load to load, and that upsets the steps after the first.",
+   "of": "the plant",
+   "quote": "The variability of straw quality in terms of moisture and silica content affects the downstream treatment section and creates associated mechanical issues.",
+   "source": "ls-1075",
+   "locator": "Answer to parts (a) to (c)",
+   "date": "2026-02-05"
+  },
+  {
+   "key": "began",
+   "says": "The ministry says the plant began commercial running on 11 November 2023, can make 100,000 litres a day, and ran at 62 % of that in December 2025.",
+   "of": "the plant",
+   "quote": "commenced commercial production on 11.11.2023. […] The plant has installed capacity of 100 Kilo Litre Per Day (KLPD) of ethanol production. […] In December 2025, plant operated at 62% of its design capacity after carrying out recent modifications during the period November-December, 2025",
+   "source": "ls-1075",
+   "locator": "Answer to parts (a) to (c)",
+   "date": "2026-02-05",
+   "figures": [
+    {
+     "value": 62,
+     "unit": "%",
+     "asWritten": "62%",
+     "measures": "How full the plant ran in December 2025"
+    },
+    {
+     "value": 100,
+     "unit": "kilolitres a day",
+     "asWritten": "100 Kilo Litre Per Day",
+     "measures": "Ethanol the plant is built to make"
+    }
+   ]
+  },
+  {
+   "key": "quarters",
+   "says": "The ministry gives the plant’s ethanol for each quarter from October 2023 to December 2025.",
+   "of": "the plant",
+   "quote": "Quarterly Ethanol Production (in kilo Litre) October-December, 2023 129.0 […] January-March, 2024 556.2 […] April-June, 2024 577.3 […] July-September, 2024 430.2 […] October-December, 2024 424.0 […] January-March, 2025 645.0 […] April-June, 2025 642.7 […] July-September, 2025 176.7 […] October-December, 2025 574.0",
+   "source": "ls-1075",
+   "locator": "Annexure II",
+   "date": "2026-02-05",
+   "figures": [
+    {
+     "value": 129.0,
+     "unit": "kilolitres",
+     "asWritten": "129.0",
+     "measures": "Ethanol the plant made, October-December, 2023"
+    },
+    {
+     "value": 556.2,
+     "unit": "kilolitres",
+     "asWritten": "556.2",
+     "measures": "Ethanol the plant made, January-March, 2024"
+    },
+    {
+     "value": 577.3,
+     "unit": "kilolitres",
+     "asWritten": "577.3",
+     "measures": "Ethanol the plant made, April-June, 2024"
+    },
+    {
+     "value": 430.2,
+     "unit": "kilolitres",
+     "asWritten": "430.2",
+     "measures": "Ethanol the plant made, July-September, 2024"
+    },
+    {
+     "value": 424.0,
+     "unit": "kilolitres",
+     "asWritten": "424.0",
+     "measures": "Ethanol the plant made, October-December, 2024"
+    },
+    {
+     "value": 645.0,
+     "unit": "kilolitres",
+     "asWritten": "645.0",
+     "measures": "Ethanol the plant made, January-March, 2025"
+    },
+    {
+     "value": 642.7,
+     "unit": "kilolitres",
+     "asWritten": "642.7",
+     "measures": "Ethanol the plant made, April-June, 2025"
+    },
+    {
+     "value": 176.7,
+     "unit": "kilolitres",
+     "asWritten": "176.7",
+     "measures": "Ethanol the plant made, July-September, 2025"
+    },
+    {
+     "value": 574.0,
+     "unit": "kilolitres",
+     "asWritten": "574.0",
+     "measures": "Ethanol the plant made, October-December, 2025"
+    }
+   ]
+  },
+  {
+   "key": "others",
+   "says": "Three more plants of this kind belong to public oil companies: at Numaligarh in Assam, from bamboo, and at Bargarh in Odisha and Bathinda in Punjab, from rice straw.",
+   "of": "India",
+   "quote": "(i) 185 KLPD bamboo-based 2G ethanol plant at Numaligarh, Assam, […] inaugurated in September, 2025, (ii) a 100 KLPD paddy-straw-based 2G ethanol plant at Bargarh, Odisha by Bharat Petroleum Corporation Limited (BPCL) and (iii) another 100 KLPD paddy-straw-based 2G ethanol plant at Bathinda, Punjab by Hindustan Petroleum Corporation Limited (HPCL).",
+   "source": "ls-1075",
+   "locator": "Answer to part (d)",
+   "date": "2026-02-05",
+   "figures": [
+    {
+     "value": 185,
+     "unit": "kilolitres a day",
+     "asWritten": "185 KLPD",
+     "measures": "Ethanol the plant at Numaligarh is built to make"
+    }
+   ]
+  },
+  {
+   "key": "blending",
+   "says": "India’s petrol held 20 % ethanol in the supply year 2025/26. The public oil companies took in 10.9 billion litres for it.",
+   "of": "India",
+   "quote": "Ethanol received by PSU OMCs under EBP Program (in Cr. Litrs) […] 679.0 […] 1040.1 […] 1088.9 […] Average Percentage of Blending Sales (EBP%) 14.6% […] 19.2% […] 20%",
+   "source": "ppac-2026-11",
+   "locator": "Table 13, ethanol blending programme",
+   "date": "2026-12",
+   "figures": [
+    {
+     "value": 1088.9,
+     "unit": "crore litres",
+     "asWritten": "1088.9",
+     "measures": "Ethanol the public oil companies took in, supply year 2025/26"
+    },
+    {
+     "value": 20,
+     "unit": "%",
+     "asWritten": "20%",
+     "measures": "Ethanol in India’s petrol, supply year 2025/26"
+    }
+   ]
+  },
+  {
+   "key": "imports",
+   "says": "India buys ethanol from abroad for medicine, industry and drinks, most of it from the United States and then Brazil.",
+   "of": "India",
+   "quote": "India remains a net ethanol importer for all end uses. The United States is the largest ethanol supplier of denatured ethanol for medical-grade and industrial ethanol, exporting 275 and 355 ML in 2022 and 2023, followed by Brazil.",
+   "source": "usda-in-2024",
+   "locator": "Trade, page 16",
+   "date": "2024-07-24",
+   "figures": [
+    {
+     "value": 355,
+     "unit": "ML",
+     "asWritten": "355 ML",
+     "measures": "Ethanol the United States sent India in 2023"
+    }
+   ]
+  },
+  {
+   "key": "w-cap",
+   "says": "The plant’s environmental clearance caps its fresh water at 109 cubic metres an hour, from a canal of the Yamuna.",
+   "of": "the plant",
+   "quote": "Total fresh water requirement shall not exceed 109 cum/hr, proposed to be met from Munak Regulator on Western Yamuna Canal.",
+   "source": "ngt-committee",
+   "locator": "Annexure 5, the environmental clearance, condition ix, PDF page 28",
+   "date": "2026-01-05",
+   "figures": [
+    {
+     "value": 109,
+     "unit": "m³ an hour",
+     "asWritten": "109 cum/hr",
+     "measures": "Fresh water the clearance allows"
+    }
+   ]
+  },
+  {
+   "key": "w-balance",
+   "says": "Its water balances give the raw water taken in and the rain caught and used again, quarter by quarter.",
+   "of": "the plant",
+   "quote": "2G Ethanol Plant : Operation data & water balance […] in (MT) […] (April'25-June\"25) […] Raw Water in 51369 […] Rain Water recycle 18355 […] (July -Sept'25) […] Raw Water in 24935 […] Rain Water recycle 59286 […] (Oct-Dec'25) […] Raw Water in 64622 […] Rain Water recycle 1459 […] (Jan-March'26) […] Raw Water in 80168 […] Rain Water recycle 6753",
+   "source": "iocl-affidavit",
+   "locator": "Annexure 2, the quarterly water balances, PDF pages 21, 28, 29 and 27",
+   "date": "2026-04-24",
+   "figures": [
+    {
+     "value": 51369,
+     "unit": "tonnes",
+     "asWritten": "51369",
+     "measures": "Raw water in, April to June 2025"
+    },
+    {
+     "value": 18355,
+     "unit": "tonnes",
+     "asWritten": "18355",
+     "measures": "Rain used again, April to June 2025"
+    },
+    {
+     "value": 24935,
+     "unit": "tonnes",
+     "asWritten": "24935",
+     "measures": "Raw water in, July to September 2025"
+    },
+    {
+     "value": 59286,
+     "unit": "tonnes",
+     "asWritten": "59286",
+     "measures": "Rain used again, July to September 2025"
+    },
+    {
+     "value": 64622,
+     "unit": "tonnes",
+     "asWritten": "64622",
+     "measures": "Raw water in, October to December 2025"
+    },
+    {
+     "value": 1459,
+     "unit": "tonnes",
+     "asWritten": "1459",
+     "measures": "Rain used again, October to December 2025"
+    },
+    {
+     "value": 80168,
+     "unit": "tonnes",
+     "asWritten": "80168",
+     "measures": "Raw water in, January to March 2026"
+    },
+    {
+     "value": 6753,
+     "unit": "tonnes",
+     "asWritten": "6753",
+     "measures": "Rain used again, January to March 2026"
+    }
+   ]
+  },
+  {
+   "key": "w-again",
+   "says": "Another balance in the same affidavit gives other amounts for July to September 2025.",
+   "of": "the plant",
+   "quote": "Raw Water in 25608 […] Rain Water recycle 58596",
+   "source": "iocl-affidavit",
+   "locator": "Water balance for the same quarter, PDF page 51",
+   "date": "2026-04-24",
+   "figures": [
+    {
+     "value": 25608,
+     "unit": "tonnes",
+     "asWritten": "25608",
+     "measures": "Raw water in, July to September 2025, by another page"
+    }
+   ]
+  }
+ ],
+ "figures": {
+  "goal": {
+   "says": "Ethanol the project aims to make in a year",
+   "fact": "feedstock",
+   "show": {
+    "unit": "million litres",
+    "by": 10,
+    "digits": 0,
+    "why": "a crore is ten million"
+   },
+   "when": "a goal of 2022"
+  },
+  "goal-straw": {
+   "says": "Rice straw the project aims to use in a year",
+   "fact": "feedstock",
+   "n": 1,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 100,
+    "digits": 0,
+    "why": "a lakh is a hundred thousand"
+   },
+   "when": "a goal of 2022"
+  },
+  "made-in-all": {
+   "says": "Ethanol made since April 2023",
+   "fact": "production",
+   "show": {
+    "unit": "million litres",
+    "by": 0.1,
+    "digits": 2,
+    "why": "a lac is a hundred thousand"
+   },
+   "when": "to April 2026"
+  },
+  "straw-in-all": {
+   "says": "Rice straw used since April 2023",
+   "fact": "production",
+   "n": 1,
+   "show": {
+    "unit": "tonnes",
+    "by": 1,
+    "digits": 0
+   },
+   "when": "to April 2026"
+  },
+  "a-tonne": {
+   "says": "Ethanol from a tonne of straw, as it has run",
+   "work": {
+    "ratio": [
+     "made-in-all",
+     "straw-in-all"
+    ]
+   },
+   "show": {
+    "unit": "litres",
+    "by": 100000.0,
+    "digits": 0,
+    "why": "a lac litres is a hundred thousand litres"
+   }
+  },
+  "a-tonne-goal": {
+   "says": "Ethanol from a tonne of straw, as the goal has it",
+   "work": {
+    "ratio": [
+     "goal",
+     "goal-straw"
+    ]
+   },
+   "show": {
+    "unit": "litres",
+    "by": 100,
+    "digits": 0,
+    "why": "a crore is a hundred lakh"
+   }
+  },
+  "state-straw": {
+   "says": "Rice straw Haryana’s fields leave",
+   "statement": "straw",
+   "n": 0,
+   "show": {
+    "unit": "million tonnes",
+    "by": 0.1,
+    "digits": 1,
+    "why": "a lakh is a hundred thousand"
+   },
+   "when": "2024"
+  },
+  "soil": {
+   "says": "Worked back into the soil",
+   "statement": "straw",
+   "n": 1,
+   "show": {
+    "unit": "million tonnes",
+    "by": 0.1,
+    "digits": 1,
+    "why": "a lakh is a hundred thousand"
+   },
+   "when": "2024"
+  },
+  "taken": {
+   "says": "Taken off the field for use",
+   "statement": "straw",
+   "n": 2,
+   "show": {
+    "unit": "million tonnes",
+    "by": 0.1,
+    "digits": 1,
+    "why": "a lakh is a hundred thousand"
+   },
+   "when": "2024"
+  },
+  "fodder": {
+   "says": "Fed to animals",
+   "statement": "straw",
+   "n": 3,
+   "show": {
+    "unit": "million tonnes",
+    "by": 0.1,
+    "digits": 1,
+    "why": "a lakh is a hundred thousand"
+   },
+   "when": "2024"
+  },
+  "goal-part": {
+   "says": "The project’s goal over what the state plans to take off its fields",
+   "work": {
+    "share": [
+     "goal-straw",
+     "taken"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "burnt": {
+   "says": "Rice straw Haryana’s power projects use in a year",
+   "statement": "burners",
+   "n": 0,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 0
+   }
+  },
+  "projects": {
+   "says": "Power projects in Haryana that use rice straw",
+   "statement": "burners",
+   "n": 1,
+   "show": {
+    "unit": "",
+    "digits": 0
+   }
+  },
+  "four": {
+   "says": "Rice straw four straw-burning power plants took",
+   "statement": "four",
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 0
+   },
+   "when": "2024/25"
+  },
+  "price": {
+   "says": "Price Haryana set for rice straw",
+   "statement": "price",
+   "show": {
+    "unit": "rupees a tonne",
+    "digits": 0
+   },
+   "when": "2023"
+  },
+  "extra": {
+   "says": "What Haryana pays the groups that serve this plant",
+   "statement": "extra",
+   "show": {
+    "unit": "rupees a tonne",
+    "digits": 0
+   }
+  },
+  "q0": {
+   "says": "Ethanol made, October to December 2023",
+   "statement": "quarters",
+   "n": 0,
+   "show": {
+    "unit": "thousand litres",
+    "by": 1,
+    "digits": 0,
+    "why": "a kilolitre is a thousand litres"
+   }
+  },
+  "q1": {
+   "says": "Ethanol made, January to March 2024",
+   "statement": "quarters",
+   "n": 1,
+   "show": {
+    "unit": "thousand litres",
+    "by": 1,
+    "digits": 0,
+    "why": "a kilolitre is a thousand litres"
+   }
+  },
+  "q2": {
+   "says": "Ethanol made, April to June 2024",
+   "statement": "quarters",
+   "n": 2,
+   "show": {
+    "unit": "thousand litres",
+    "by": 1,
+    "digits": 0,
+    "why": "a kilolitre is a thousand litres"
+   }
+  },
+  "q3": {
+   "says": "Ethanol made, July to September 2024",
+   "statement": "quarters",
+   "n": 3,
+   "show": {
+    "unit": "thousand litres",
+    "by": 1,
+    "digits": 0,
+    "why": "a kilolitre is a thousand litres"
+   }
+  },
+  "q4": {
+   "says": "Ethanol made, October to December 2024",
+   "statement": "quarters",
+   "n": 4,
+   "show": {
+    "unit": "thousand litres",
+    "by": 1,
+    "digits": 0,
+    "why": "a kilolitre is a thousand litres"
+   }
+  },
+  "q5": {
+   "says": "Ethanol made, January to March 2025",
+   "statement": "quarters",
+   "n": 5,
+   "show": {
+    "unit": "thousand litres",
+    "by": 1,
+    "digits": 0,
+    "why": "a kilolitre is a thousand litres"
+   }
+  },
+  "q6": {
+   "says": "Ethanol made, April to June 2025",
+   "statement": "quarters",
+   "n": 6,
+   "show": {
+    "unit": "thousand litres",
+    "by": 1,
+    "digits": 0,
+    "why": "a kilolitre is a thousand litres"
+   }
+  },
+  "q7": {
+   "says": "Ethanol made, July to September 2025",
+   "statement": "quarters",
+   "n": 7,
+   "show": {
+    "unit": "thousand litres",
+    "by": 1,
+    "digits": 0,
+    "why": "a kilolitre is a thousand litres"
+   }
+  },
+  "q8": {
+   "says": "Ethanol made, October to December 2025",
+   "statement": "quarters",
+   "n": 8,
+   "show": {
+    "unit": "thousand litres",
+    "by": 1,
+    "digits": 0,
+    "why": "a kilolitre is a thousand litres"
+   }
+  },
+  "made-2025": {
+   "says": "Ethanol the plant made in 2025",
+   "work": {
+    "sum": [
+     "q5",
+     "q6",
+     "q7",
+     "q8"
+    ]
+   },
+   "show": {
+    "unit": "thousand litres",
+    "by": 1,
+    "digits": 0,
+    "why": "a kilolitre is a thousand litres"
+   },
+   "when": "2025"
+  },
+  "of-goal": {
+   "says": "Ethanol made in 2025 over the goal for a year",
+   "work": {
+    "ratio": [
+     "made-2025",
+     "goal"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "by": 0.01,
+    "digits": 0,
+    "why": "a crore litres is ten thousand kilolitres"
+   }
+  },
+  "december": {
+   "says": "How full it ran in December 2025",
+   "statement": "began",
+   "n": 0,
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "a-day": {
+   "says": "Ethanol the plant is built to make",
+   "fact": "permit",
+   "show": {
+    "unit": "thousand litres a day",
+    "by": 1,
+    "digits": 0,
+    "why": "a kilolitre is a thousand litres"
+   }
+  },
+  "bamboo": {
+   "says": "Ethanol the plant at Numaligarh is built to make",
+   "statement": "others",
+   "show": {
+    "unit": "thousand litres a day",
+    "by": 1,
+    "digits": 0,
+    "why": "a kilolitre is a thousand litres"
+   }
+  },
+  "in-made": {
+   "says": "Fuel ethanol made in India",
+   "cell": [
+    "in-ethanol",
+    "2023",
+    "made"
+   ],
+   "show": {
+    "unit": "million litres",
+    "digits": 0
+   }
+  },
+  "syrup": {
+   "says": "Cane syrup made into fuel ethanol in India",
+   "cell": [
+    "in-ethanol-feedstock",
+    "cane-syrup",
+    "used"
+   ],
+   "show": {
+    "unit": "million tonnes",
+    "digits": 1
+   }
+  },
+  "mol-b": {
+   "says": "Molasses with more sugar left in it, made into fuel ethanol",
+   "cell": [
+    "in-ethanol-feedstock",
+    "molasses-with-more-sugar-left-in-it",
+    "used"
+   ],
+   "show": {
+    "unit": "million tonnes",
+    "digits": 1
+   }
+  },
+  "rice": {
+   "says": "Rice made into fuel ethanol in India",
+   "cell": [
+    "in-ethanol-feedstock",
+    "rice",
+    "used"
+   ],
+   "show": {
+    "unit": "million tonnes",
+    "digits": 1
+   }
+  },
+  "taken-in": {
+   "says": "Ethanol India’s public oil companies took in for petrol",
+   "statement": "blending",
+   "n": 0,
+   "show": {
+    "unit": "billion litres",
+    "by": 0.01,
+    "digits": 1,
+    "why": "a crore is ten million"
+   },
+   "when": "supply year 2025/26"
+  },
+  "blend": {
+   "says": "Ethanol in India’s petrol",
+   "statement": "blending",
+   "n": 1,
+   "show": {
+    "unit": "%",
+    "digits": 0
+   },
+   "when": "supply year 2025/26"
+  },
+  "part-of-india": {
+   "says": "This plant’s 2025 ethanol over what India’s oil companies took in",
+   "work": {
+    "ratio": [
+     "made-2025",
+     "taken-in"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "by": 0.01,
+    "digits": 2,
+    "why": "a crore litres is ten thousand kilolitres"
+   }
+  },
+  "us-sent": {
+   "says": "Ethanol the United States sent India",
+   "statement": "imports",
+   "show": {
+    "unit": "million litres",
+    "by": 1,
+    "digits": 0
+   },
+   "when": "2023"
+  },
+  "w-raw-0": {
+   "says": "Raw water taken in, April to June 2025",
+   "statement": "w-balance",
+   "n": 0,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "w-rain-0": {
+   "says": "Rain caught and used again, April to June 2025",
+   "statement": "w-balance",
+   "n": 1,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "w-raw-1": {
+   "says": "Raw water taken in, July to September 2025",
+   "statement": "w-balance",
+   "n": 2,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "w-rain-1": {
+   "says": "Rain caught and used again, July to September 2025",
+   "statement": "w-balance",
+   "n": 3,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "w-raw-2": {
+   "says": "Raw water taken in, October to December 2025",
+   "statement": "w-balance",
+   "n": 4,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "w-rain-2": {
+   "says": "Rain caught and used again, October to December 2025",
+   "statement": "w-balance",
+   "n": 5,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "w-raw-3": {
+   "says": "Raw water taken in, January to March 2026",
+   "statement": "w-balance",
+   "n": 6,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "w-rain-3": {
+   "says": "Rain caught and used again, January to March 2026",
+   "statement": "w-balance",
+   "n": 7,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "w-again": {
+   "says": "Raw water taken in, July to September 2025, by another page",
+   "statement": "w-again",
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "w-raw": {
+   "says": "Raw water taken in over the year",
+   "work": {
+    "sum": [
+     "w-raw-0",
+     "w-raw-1",
+     "w-raw-2",
+     "w-raw-3"
+    ]
+   },
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 0
+   },
+   "when": "April 2025 to March 2026"
+  },
+  "w-cap": {
+   "says": "Fresh water the clearance allows",
+   "statement": "w-cap",
+   "show": {
+    "unit": "m³ an hour",
+    "digits": 0
+   }
+  },
+  "w-cap-year": {
+   "says": "Fresh water the clearance allows over a year",
+   "work": {
+    "product": [
+     "w-cap",
+     {
+      "is": 8760,
+      "says": "hours in a year"
+     }
+    ]
+   },
+   "show": {
+    "unit": "m³",
+    "digits": 0
+   }
+  },
+  "w-raw-m3": {
+   "says": "The same as a volume",
+   "work": {
+    "product": [
+     "w-raw",
+     {
+      "is": 1,
+      "says": "cubic metre to a tonne of water"
+     }
+    ]
+   },
+   "show": {
+    "unit": "m³",
+    "digits": 0
+   },
+   "when": "April 2025 to March 2026"
+  },
+  "w-of-cap": {
+   "says": "Raw water taken in over what the clearance allows",
+   "work": {
+    "share": [
+     "w-raw-m3",
+     "w-cap-year"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   },
+   "when": "April 2025 to March 2026"
+  },
+  "w-rain-times": {
+   "says": "Rain used again over raw water taken in",
+   "work": {
+    "ratio": [
+     "w-rain-1",
+     "w-raw-1"
+    ]
+   },
+   "show": {
+    "unit": "times",
+    "digits": 1
+   },
+   "when": "July to September 2025"
+  },
+  "w-raw-nine": {
+   "says": "Raw water taken in over nine months",
+   "work": {
+    "sum": [
+     "w-raw-0",
+     "w-raw-1",
+     "w-raw-2"
+    ]
+   },
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 0
+   },
+   "when": "April to December 2025"
+  },
+  "w-made-nine": {
+   "says": "Ethanol made over the same nine months",
+   "work": {
+    "sum": [
+     "q6",
+     "q7",
+     "q8"
+    ]
+   },
+   "show": {
+    "unit": "thousand litres",
+    "by": 1,
+    "digits": 0,
+    "why": "a kilolitre is a thousand litres"
+   },
+   "when": "April to December 2025"
+  },
+  "w-each": {
+   "says": "Raw water taken in for a litre of ethanol",
+   "work": {
+    "ratio": [
+     "w-raw-nine",
+     "w-made-nine"
+    ]
+   },
+   "show": {
+    "unit": "litres",
+    "by": 1,
+    "digits": 0,
+    "why": "a tonne of water is a thousand litres, and so is a kilolitre of ethanol"
+   },
+   "when": "April to December 2025"
+  },
+  "w-cap-day": {
+   "says": "Fresh water the clearance allows in a day",
+   "work": {
+    "product": [
+     "w-cap",
+     {
+      "is": 24,
+      "says": "hours in a day"
+     }
+    ]
+   },
+   "show": {
+    "unit": "m³",
+    "digits": 0
+   }
+  },
+  "w-each-cap": {
+   "says": "Fresh water for a litre of ethanol, at the cap and at full size",
+   "work": {
+    "ratio": [
+     "w-cap-day",
+     "a-day"
+    ]
+   },
+   "show": {
+    "unit": "litres",
+    "by": 1,
+    "digits": 0,
+    "why": "a cubic metre is a kilolitre"
+   }
+  }
+ },
+ "card": {
+  "in": [
+   {
+    "says": "Rice straw in bales, from farmers near the plant. The company counts 89,000 of them.",
+    "rests": [
+     "fact:farmers",
+     "bales"
+    ]
+   },
+   {
+    "says": "It has used {straw-in-all} since April 2023."
+   }
+  ],
+  "made": [
+   {
+    "says": "{made-2025} of ethanol in 2025, {of-goal} of the goal for a year."
+   }
+  ],
+  "out": [
+   {
+    "says": "Fuel grade ethanol. No document read here says where it is blended or sold.",
+    "rests": [
+     "fact:route"
+    ],
+    "mark": "unknown"
+   },
+   {
+    "says": "India’s petrol held {blend} ethanol in the supply year 2025/26."
+   }
+  ]
+ },
+ "views": [
+  {
+   "id": "supply",
+   "title": "Where the straw comes from",
+   "opens": {
+    "km": 190
+   },
+   "tour": {
+    "says": "Supply. Rice is cut in October, and the next crop goes in within weeks, so the straw must leave fast or burn. The plant buys it in bales from farmers near by.",
+    "rests": [
+     "window",
+     "fact:farmers"
+    ]
+   },
+   "layers": [
+    {
+     "as": "rings",
+     "km": [
+      10,
+      35
+     ],
+     "key": "The area a buyer gathers from, 10 to 35 km, in the national scheme’s contract"
+    },
+    {
+     "as": "places",
+     "statement": "four",
+     "what": "A power plant that burns rice straw alone",
+     "key": "A power plant that burns rice straw",
+     "places": [
+      {
+       "name": "Pehowa",
+       "at": [
+        76.58,
+        29.98
+       ],
+       "note": "The plant is in a village of the Pehowa area. The dot stands at the town."
+      },
+      {
+       "name": "Siwan",
+       "at": [
+        76.35,
+        29.89
+       ]
+      },
+      {
+       "name": "Alewa",
+       "at": [
+        76.39,
+        29.47
+       ]
+      },
+      {
+       "name": "Bhuna",
+       "at": [
+        75.71,
+        29.53
+       ]
+      }
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "as": "lines",
+     "head": "This plant",
+     "lines": [
+      {
+       "says": "It buys rice straw from farmers near by, 89,000 of them by the company’s count.",
+       "rests": [
+        "fact:farmers"
+       ]
+      },
+      {
+       "says": "A newspaper names yards at five villages of Karnal district where the straw is gathered.",
+       "rests": [
+        "yards"
+       ]
+      },
+      {
+       "says": "It has used {straw-in-all} since April 2023."
+      },
+      {
+       "says": "The goal was {goal-straw} a year."
+      }
+     ]
+    },
+    {
+     "as": "lines",
+     "head": "What the state has",
+     "lines": [
+      {
+       "says": "Haryana’s fields left {state-straw} of rice straw in 2024. The state planned to have {taken} of it taken off the field for use."
+      },
+      {
+       "says": "A full year of this plant would be {goal-part} of that."
+      }
+     ]
+    },
+    {
+     "as": "split",
+     "head": "Haryana’s rice straw",
+     "note": "the state’s plan for 2024",
+     "whole": "state-straw",
+     "slices": [
+      {
+       "figure": "soil",
+       "label": "Worked back into the soil"
+      },
+      {
+       "figure": "taken",
+       "label": "Taken off the field for use"
+      },
+      {
+       "figure": "fodder",
+       "label": "Fed to animals"
+      }
+     ]
+    },
+    {
+     "as": "lines",
+     "head": "Who else wants it",
+     "lines": [
+      {
+       "says": "{projects} power projects in Haryana burn {burnt} a year. Four of them burn rice straw alone.",
+       "rests": [
+        "four"
+       ]
+      },
+      {
+       "says": "Paper, cardboard and gas plants buy it too.",
+       "rests": [
+        "collectors"
+       ]
+      }
+     ]
+    },
+    {
+     "as": "steps",
+     "head": "How it gets here",
+     "steps": [
+      {
+       "trade": "growing",
+       "name": "Grown",
+       "lines": [
+        {
+         "says": "Straw is what stays on the field when the rice is taken.",
+         "rests": [
+          "window"
+         ]
+        }
+       ]
+      },
+      {
+       "trade": "harvest",
+       "name": "Cut",
+       "lines": [
+        {
+         "says": "Rice is cut from 20 September to 15 November. The next crop is sown two or three weeks later.",
+         "rests": [
+          "window"
+         ]
+        }
+       ]
+      },
+      {
+       "trade": "storage",
+       "name": "Baled and stored",
+       "lines": [
+        {
+         "says": "Groups gather the straw, press it and store it at agreed places. The national scheme’s contract draws a buyer’s area at 10 to 35 km.",
+         "rests": [
+          "gather",
+          "radius"
+         ]
+        }
+       ]
+      },
+      {
+       "trade": "grain-trade",
+       "name": "Bought",
+       "lines": [
+        {
+         "says": "Haryana set a price of {price} for straw, and pays the groups that serve this plant {extra}."
+        }
+       ]
+      },
+      {
+       "trade": "chemicals",
+       "name": "Broken down and fermented",
+       "lines": [
+        {
+         "says": "The straw arrives in bales and is shredded.",
+         "rests": [
+          "bales"
+         ]
+        },
+        {
+         "says": "Enzymes turn its cellulose into sugar, and yeast makes the sugar into ethanol.",
+         "rests": [
+          "fact:route"
+         ]
+        }
+       ]
+      }
+     ],
+     "year": [
+      {
+       "name": "Rice cut",
+       "spans": [
+        {
+         "from": "09-20",
+         "to": "11-15"
+        }
+       ],
+       "rests": [
+        "window"
+       ]
+      },
+      {
+       "name": "Next crop sown",
+       "spans": [
+        {
+         "from": "10-04",
+         "to": "12-06"
+        }
+       ],
+       "rests": [
+        "window"
+       ],
+       "note": "Two to three weeks after each field is cut."
+      }
+     ],
+     "yearOf": "Haryana’s rice fields, in a usual year"
+    },
+    {
+     "as": "lines",
+     "head": "What a tonne gives",
+     "lines": [
+      {
+       "says": "So far a tonne of straw has given {a-tonne} of ethanol. The goal was {a-tonne-goal}."
+      },
+      {
+       "says": "Wet straw and silica change from load to load, and upset the later steps.",
+       "rests": [
+        "quality"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "industry",
+   "title": "Ethanol in India, and what it is made from",
+   "opens": {
+    "box": [
+     66,
+     6,
+     98,
+     37
+    ]
+   },
+   "tour": {
+    "says": "Industry. India made {in-made} of fuel ethanol in 2023, nearly all of it from sugarcane and grain. Straw is new: public oil companies have four plants for ethanol from straw or bamboo.",
+    "rests": [
+     "others",
+     "began"
+    ]
+   },
+   "layers": [
+    {
+     "as": "places",
+     "statement": "others",
+     "what": "Another public oil company’s plant for ethanol from straw or bamboo",
+     "key": "Another plant for ethanol from straw or bamboo",
+     "places": [
+      {
+       "name": "Numaligarh",
+       "at": [
+        93.74,
+        26.59
+       ],
+       "note": "From bamboo."
+      },
+      {
+       "name": "Bargarh",
+       "at": [
+        83.62,
+        21.33
+       ],
+       "note": "From rice straw."
+      },
+      {
+       "name": "Bathinda",
+       "at": [
+        74.94,
+        30.21
+       ],
+       "note": "From rice straw."
+      }
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "as": "lines",
+     "head": "Plants of this kind",
+     "lines": [
+      {
+       "says": "This plant is built for {a-day}. The plants at Bargarh and Bathinda are the same size, and the one at Numaligarh is built for {bamboo}.",
+       "rests": [
+        "others"
+       ]
+      }
+     ]
+    },
+    {
+     "as": "said",
+     "head": "What this plant made",
+     "note": "each quarter",
+     "bars": [
+      {
+       "figure": "q0",
+       "label": "October to December 2023"
+      },
+      {
+       "figure": "q1",
+       "label": "January to March 2024"
+      },
+      {
+       "figure": "q2",
+       "label": "April to June 2024"
+      },
+      {
+       "figure": "q3",
+       "label": "July to September 2024"
+      },
+      {
+       "figure": "q4",
+       "label": "October to December 2024"
+      },
+      {
+       "figure": "q5",
+       "label": "January to March 2025"
+      },
+      {
+       "figure": "q6",
+       "label": "April to June 2025"
+      },
+      {
+       "figure": "q7",
+       "label": "July to September 2025"
+      },
+      {
+       "figure": "q8",
+       "label": "October to December 2025"
+      }
+     ]
+    },
+    {
+     "as": "lines",
+     "head": "How full it runs",
+     "lines": [
+      {
+       "says": "In 2025 it made {made-2025}, {of-goal} of the {goal} a year it was announced with."
+      },
+      {
+       "says": "The ministry says it ran at {december} of its size in December 2025, after repairs.",
+       "rests": [
+        "began"
+       ]
+      }
+     ]
+    },
+    {
+     "as": "bars",
+     "head": "What India’s fuel ethanol is made from",
+     "note": "2023, by weight",
+     "rows": {
+      "table": "in-ethanol-feedstock",
+      "column": "used"
+     },
+     "show": {
+      "unit": "million tonnes",
+      "digits": 1
+     }
+    },
+    {
+     "as": "series",
+     "head": "Fuel ethanol made in India",
+     "note": "each year",
+     "rows": {
+      "table": "in-ethanol",
+      "column": "made"
+     },
+     "show": {
+      "unit": "million litres",
+      "digits": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "markets",
+   "title": "Where it goes, and who uses it",
+   "opens": {
+    "box": [
+     66,
+     6,
+     98,
+     37
+    ]
+   },
+   "tour": {
+    "says": "Markets. Who takes this plant’s ethanol, no document says. India’s petrol held {blend} ethanol in the supply year 2025/26, and the public oil companies took in {taken-in} for it.",
+    "mark": "record"
+   },
+   "layers": [],
+   "parts": [
+    {
+     "as": "lines",
+     "head": "This plant",
+     "lines": [
+      {
+       "says": "It makes fuel grade ethanol. Where that is blended, and who burns it, no document read here says.",
+       "rests": [
+        "fact:route"
+       ],
+       "mark": "unknown"
+      },
+      {
+       "says": "What it made in 2025 comes to {part-of-india} of the ethanol India’s public oil companies took in for petrol."
+      }
+     ]
+    },
+    {
+     "as": "lines",
+     "head": "What India does with ethanol",
+     "lines": [
+      {
+       "says": "It goes into petrol. The public oil companies took in {taken-in} in the supply year 2025/26, enough for {blend} of the petrol they sold."
+      },
+      {
+       "says": "For medicine, industry and drinks India also buys from abroad. The United States sent {us-sent} in 2023.",
+       "rests": [
+        "imports"
+       ]
+      }
+     ]
+    },
+    {
+     "as": "series",
+     "head": "Ethanol’s part of India’s petrol",
+     "note": "each year, USDA’s count",
+     "rows": {
+      "table": "in-ethanol",
+      "column": "share"
+     },
+     "show": {
+      "unit": "%",
+      "digits": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "water",
+   "title": "The water it runs on",
+   "opens": {
+    "km": 420
+   },
+   "month": "m05",
+   "layers": [
+    {
+     "as": "areas",
+     "areas": "water-in",
+     "table": "water-in",
+     "column": "m01",
+     "each": true,
+     "ink": "drawn",
+     "nameless": true,
+     "show": {
+      "unit": "%"
+     },
+     "steps": [
+      10,
+      20,
+      40,
+      80
+     ],
+     "key": "Drawn in {month}, % of the water the month renews"
+    },
+    {
+     "as": "outline",
+     "areas": "water-in",
+     "only": [
+      "452498"
+     ],
+     "says": "The river basin the plant stands in"
+    }
+   ],
+   "parts": [
+    {
+     "as": "lines",
+     "head": "This plant",
+     "lines": [
+      {
+       "says": "Its make-up water comes from the refinery beside it.",
+       "rests": [
+        "fact:water"
+       ]
+      },
+      {
+       "says": "Its clearance allows it {w-cap} of fresh water, from a canal of the Yamuna."
+      },
+      {
+       "says": "Over the year to March 2026 it took in {w-raw} of raw water, {w-of-cap} of what that allows."
+      }
+     ]
+    },
+    {
+     "as": "said",
+     "head": "Raw water taken in",
+     "note": "thousand tonnes",
+     "bars": [
+      {
+       "figure": "w-raw-0",
+       "label": "April to June 2025"
+      },
+      {
+       "figure": "w-raw-1",
+       "label": "July to September 2025"
+      },
+      {
+       "figure": "w-raw-2",
+       "label": "October to December 2025"
+      },
+      {
+       "figure": "w-raw-3",
+       "label": "January to March 2026"
+      }
+     ]
+    },
+    {
+     "as": "said",
+     "head": "Rain caught and used again",
+     "note": "thousand tonnes",
+     "bars": [
+      {
+       "figure": "w-rain-0",
+       "label": "April to June 2025"
+      },
+      {
+       "figure": "w-rain-1",
+       "label": "July to September 2025"
+      },
+      {
+       "figure": "w-rain-2",
+       "label": "October to December 2025"
+      },
+      {
+       "figure": "w-rain-3",
+       "label": "January to March 2026"
+      }
+     ]
+    },
+    {
+     "as": "lines",
+     "head": "Water and ethanol",
+     "lines": [
+      {
+       "says": "From July to September 2025 it used {w-rain-1} of rain, {w-rain-times} the raw water it took in."
+      },
+      {
+       "says": "From April to December 2025 it took in {w-each} of raw water for each litre of ethanol it made, while it ran below its size.",
+       "rests": [
+        "fact:operating-level"
+       ]
+      },
+      {
+       "says": "What its clearance allows, over a day at full size, is {w-each-cap} for each litre."
+      }
+     ]
+    },
+    {
+     "as": "months",
+     "head": "Month by month",
+     "note": "in a usual year",
+     "table": "water-in",
+     "row": "452498",
+     "says": "In {month}, farms, towns and works in the river basin round the plant draw {drawn} the water the month renews.",
+     "year": [
+      {
+       "name": "Rice cut",
+       "spans": [
+        {
+         "from": "09-20",
+         "to": "11-15"
+        }
+       ],
+       "rests": [
+        "window"
+       ]
+      }
+     ]
+    },
+    {
+     "as": "model",
+     "head": "What a general model draws",
+     "says": "The model cleans its waste water and uses it again. This is what it still brings in.",
+     "streams": [
+      {
+       "id": "makeup_process_water",
+       "says": "Fresh water"
+      },
+      {
+       "id": "recycled_process_water",
+       "says": "Water it uses again"
+      },
+      {
+       "id": "ethanol",
+       "says": "Ethanol it makes"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "unknown": [
+  {
+   "id": "where-from",
+   "asks": "Which villages does the straw come from, and how far away are they?",
+   "settles": "The company’s straw receipts by yard and by season.",
+   "views": [
+    "supply"
+   ]
+  },
+  {
+   "id": "stored",
+   "asks": "How much straw is in store after the harvest, and how long does it last?",
+   "settles": "The company’s stock of bales at each quarter.",
+   "views": [
+    "supply"
+   ]
+  },
+  {
+   "id": "paid",
+   "asks": "What does the company pay for a tonne at the gate?",
+   "settles": "Its contracts with the groups that gather the straw.",
+   "views": [
+    "supply"
+   ]
+  },
+  {
+   "id": "why-low",
+   "asks": "Why has a tonne of straw given about half the ethanol the goal had?",
+   "settles": "The plant’s own balance of straw, sugar and ethanol, by campaign.",
+   "views": [
+    "supply",
+    "industry"
+   ]
+  },
+  {
+   "id": "blended",
+   "asks": "At which depot is this ethanol blended?",
+   "settles": "The company’s dispatches of ethanol by tanker or pipe.",
+   "views": [
+    "markets"
+   ]
+  },
+  {
+   "id": "states",
+   "asks": "How much ethanol does each state’s petrol hold?",
+   "settles": "The oil companies’ blending returns by state.",
+   "views": [
+    "markets"
+   ]
+  },
+  {
+   "id": "w-draw",
+   "asks": "Where does the refinery take the water it passes to the plant, month by month?",
+   "settles": "The refinery’s own record of what it draws from the canal and from wells.",
+   "views": [
+    "water"
+   ]
+  }
+ ],
+ "differ": [
+  {
+   "id": "tonne",
+   "says": "The goal and the record give a tonne of straw two different yields.",
+   "sides": [
+    {
+     "figure": "a-tonne-goal",
+     "who": "The goal, August 2022"
+    },
+    {
+     "figure": "a-tonne",
+     "who": "Indian Oil’s sworn statement, April 2026"
+    }
+   ],
+   "views": [
+    "supply"
+   ]
+  },
+  {
+   "id": "w-quarter",
+   "says": "The affidavit holds two water balances for July to September 2025.",
+   "sides": [
+    {
+     "figure": "w-raw-1",
+     "who": "in the annexure to its main text"
+    },
+    {
+     "figure": "w-again",
+     "who": "on a later page"
+    }
+   ],
+   "views": [
+    "water"
+   ]
+  }
+ ]
+}

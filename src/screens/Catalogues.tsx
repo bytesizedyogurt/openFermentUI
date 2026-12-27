@@ -20,8 +20,8 @@
 // own (src/lib/catalogues.ts).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BookMarked, Pencil, Plus, Upload } from 'lucide-react';
-import { href } from '@/router';
 import { useStore } from '@/store';
+import { askName } from '@/lib/askName';
 import { stamp } from '@/lib/proforma';
 import {
   CataloguesDown,
@@ -229,7 +229,6 @@ function EntryForm({
   onKept: (kept: CatalogueEntry) => void;
   onDone: () => void;
 }) {
-  const reviewer = useStore((s) => s.reviewer).trim();
   const editing = start.id !== '';
   const [d, setD] = useState<Draft>(() => draftOf(start));
   const [busy, setBusy] = useState(false);
@@ -258,10 +257,12 @@ function EntryForm({
       />
     </Field>
   );
-  const keep = () => {
+  const keep = async () => {
+    const by = await askName();
+    if (!by) return;
     setBusy(true);
     setProblem(null);
-    keepEntry({ entry: entryOf(kind, d, start), by: reviewer })
+    keepEntry({ entry: entryOf(kind, d, start), by })
       .then(onKept)
       .catch((e: unknown) => setProblem(problemOf(e)))
       .finally(() => setBusy(false));
@@ -371,21 +372,12 @@ function EntryForm({
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2 mt-3">
-        <Button variant="primary" disabled={busy || !reviewer || !d.id.trim() || !d.name.trim()} onClick={keep} data-testid="catalogue-keep">
+        <Button variant="primary" disabled={busy || !d.id.trim() || !d.name.trim()} onClick={keep} data-testid="catalogue-keep">
           {busy ? 'Keeping…' : editing ? 'Keep the change' : `Keep the ${kw.one}`}
         </Button>
         <Button onClick={onDone} disabled={busy} data-testid="catalogue-cancel">
           Close
         </Button>
-        {!reviewer && (
-          <span className="text-caption text-ink-soft">
-            An entry is kept in a person&rsquo;s name: set yours in{' '}
-            <a className="underline underline-offset-2 hover:text-accent" href={href('/settings/corpus')}>
-              Settings
-            </a>{' '}
-            first.
-          </span>
-        )}
       </div>
       {problem && (
         <p className="text-caption text-signal-warn mt-2" data-testid="catalogue-problem">
@@ -396,20 +388,21 @@ function EntryForm({
   );
 }
 
-/** A file of entries of `kind` taken in, in the name Settings holds: every row kept or refused in the service's words. */
+/** A file of entries of `kind` taken in, in a person's name: every row kept or refused in the service's words. */
 function TakeInFile({ kind, onTaken }: { kind: CatalogueKind; onTaken: () => void }) {
-  const reviewer = useStore((s) => s.reviewer).trim();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [taken, setTaken] = useState<CatalogueIntake | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const go = () => {
+  const go = async () => {
     if (!file) return;
+    const by = await askName();
+    if (!by) return;
     setBusy(true);
     setProblem(null);
     setTaken(null);
-    takeInCatalogue(kind, file, reviewer)
+    takeInCatalogue(kind, file, by)
       .then((got) => {
         setTaken(got);
         onTaken();
@@ -436,11 +429,10 @@ function TakeInFile({ kind, onTaken }: { kind: CatalogueKind; onTaken: () => voi
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           data-testid="catalogue-intake-file"
         />
-        <Button variant="primary" disabled={busy || !file || !reviewer} onClick={go} data-testid="catalogue-intake-go">
+        <Button variant="primary" disabled={busy || !file} onClick={go} data-testid="catalogue-intake-go">
           <Upload size={14} /> {busy ? 'Taking it in…' : 'Take it in'}
         </Button>
       </div>
-      {!reviewer && <p className="text-caption text-ink-soft mt-1">A file is taken in a person&rsquo;s name: set yours in Settings first.</p>}
       {problem && (
         <p className="text-caption text-signal-warn mt-1" data-testid="catalogue-intake-problem">
           {problem}

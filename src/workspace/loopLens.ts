@@ -1,30 +1,32 @@
 // The lenses over one utility loop. The file writes a duty on each unit that draws on it and holds no pipe, so what is
 // read here is the loop's own: each unit's duty and flow, and the two temperatures the headers stand at.
 import type { LoopUser, SheetValue, UtilityLoop } from '@/lib/sheet';
-import { num, show, showValue, words, type Units } from './format';
+import { column, showValue, words, type Units } from './format';
 import type { Badge, Key, LensView, PipeLook } from './lens';
 import type { LoopLine } from './plan';
 
 const PIPE = 'rgb(var(--pipe))';
 const RETURN = 'rgb(var(--pipe-return))';
 
-/** Cold is blue and warm is orange: a cooling loop goes out cold, a heating loop goes out hot. */
-/** The same colours as words wear them, dark enough on paper to read at eleven pixels. */
+/** The colours of the two sides as words wear them, dark enough on paper to read. */
 export const sideInk = (loop: UtilityLoop, side: 'supply' | 'return') => sideColour(loop, side).replace('))', '-ink))');
+/** Cold is blue and warm is orange: a cooling loop goes out cold, a heating loop goes out hot. */
 export const sideColour = (loop: UtilityLoop, side: 'supply' | 'return') => ((loop.kind === 'cooling') === (side === 'supply') ? PIPE : RETURN);
 
 export const loopWords = (loop: UtilityLoop) => (loop.kind === 'cooling' ? 'Water side' : 'Steam side');
 
 const size = (v: SheetValue | null | undefined): number | null => (typeof v?.value === 'number' ? Math.abs(v.value) : null);
-/** A duty to three figures, its direction told by the loop it is drawn on. */
-export const heat = (v: SheetValue, units: Units) => {
+/** A duty by its size, its direction told by the loop it is drawn on, in the unit and at the places of the loop's load, so
+ *  the figures shown on its branches add up to the load shown. */
+export const heat = (v: SheetValue, loop: UtilityLoop, units: Units) => {
   const n = size(v);
   if (n === null) return words(showValue(v, units));
-  const s = show(n, v.unit, units);
-  return units === 'plant' ? `${num(Number(s.text.replace(/,/g, '')), 3)} ${s.unit}` : words(s);
+  const load = size(loop.load);
+  const c = column([load || n], v.unit, units, undefined, load ? { sum: load, parts: loop.users.filter((u) => u.counted && !u.saves).map((u) => size(u.duty) ?? 0) } : {});
+  return words({ text: c.write(n), unit: c.unit });
 };
 
-const HEADER = 8;
+const HEADER = 6.6;
 const BRANCH = 5;
 
 export function onALoop(view: LensView, loop: UtilityLoop, units: Units): LensView {
@@ -41,7 +43,8 @@ export function onALoop(view: LensView, loop: UtilityLoop, units: Units): LensVi
     }
     return { colour, width: l.users.length > 1 ? HEADER : BRANCH, label: null, missing: false };
   };
-  const duty = (u: LoopUser): Badge => ({ text: u.saves ? `saves ${heat(u.duty, units)}` : heat(u.duty, units), tone: 'plain', ...(view.lens === 'duty' && u.share !== null ? { share: u.share } : {}) });
+  const duty = (u: LoopUser): Badge => ({ text: `${u.saves ? 'saves ' : ''}${heat(u.duty, loop, units)}`, tone: 'plain', ...(view.lens === 'duty' && u.share !== null ? { share: u.share } : {}) });
+  const flow = (u: LoopUser): Badge | null => (u.flow ? { text: words(showValue(u.flow, units)), tone: 'plain' } : null);
   const own = view.lens === 'process' || view.lens === 'duty' || view.lens === 'temperature' || view.lens === 'flow';
   const sides: Key[] = (['supply', 'return'] as const).map((side) => {
     const at = view.lens === 'temperature' ? loop[side] : null;
@@ -62,10 +65,11 @@ export function onALoop(view: LensView, loop: UtilityLoop, units: Units): LensVi
     ...view,
     loop,
     title,
+    reads: view.lens === 'flow' ? 'Flow' : own ? 'Duty' : view.title,
     look: (p) => (p.line ? line(p.line) : view.look(p)),
     unit: (u) => {
       const user = of.get(u.id);
-      return own ? (user ? duty(user) : null) : view.unit(u);
+      return own ? (user ? (view.lens === 'flow' ? flow(user) : duty(user)) : null) : view.unit(u);
     },
     // A loop's drawing holds units alone, so a bar is read against the costliest of them.
     keys: [...sides, ...(own ? [] : view.keys.map((k) => (view.lens === 'cost' ? { ...k, text: 'Bar: share of the costliest unit' } : k)))],

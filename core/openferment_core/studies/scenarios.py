@@ -24,6 +24,12 @@ basis names each value's author or reading, and a run resting on any
 person's or model's value is `assumed`, on readings and records alone
 `measured`. The scenario keeps the ids of its runs, oldest first.
 
+A page that asked for a run and lost the answer asks what became of it
+(`run_state`): it is under way here, it finished, its values were refused, it
+failed, or the project keeps no run of the scenario and none is under way.
+The answer is this scenario's alone, from the runs the project keeps of it
+and from what this process saw of the asks for one (`_asking`).
+
 A scenario is a row of `scenarios` with kind `engine`; its id is `ssc-` and
 the first twelve hex of the sha256 of its plant, configuration and values,
 so the same values on the same plant are one scenario.
@@ -32,11 +38,16 @@ so the same values on the same plant are one scenario.
     POST /api/studies/scenarios            {title, plant, configuration?, values, note?, by}
     GET  /api/studies/scenarios/{id}
     POST /api/studies/scenarios/{id}/run   {by}
+    GET  /api/studies/scenarios/{id}/run-state
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import threading
+from collections import Counter
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
 
 from .. import db, projects
@@ -44,7 +55,8 @@ from ..basis import InputRefused, resolved
 from ..db import models as t
 from ..db import rows
 from ..engine import EngineRefused, biosteam, library, runs
-from ..models import EngineInput, RunReport, ScenarioCreate, ScenarioValue, StudyScenario
+from ..models import (EngineInput, ParameterSpec, RunReport, ScenarioCreate, ScenarioRunRead, ScenarioRunState,
+                      ScenarioValue, StudyScenario)
 
 KIND = "engine"
 PREFIX = "ssc-"
@@ -75,7 +87,8 @@ def _checked(asked: ScenarioCreate) -> list[ScenarioValue]:
     """The plant, the configuration and each value against what the plant
     reads back, in the configuration its run runs in (the one named, else
     its default: engine/biosteam.py `default_configuration`): its key, its
-    unit and its kind; a deposition's reading looked up in the project's
+    unit, its kind and its limits (`library.limits_check`); a deposition's
+    reading looked up in the project's
     depositions (basis.resolved), its unit one that converts into the
     parameter's. The values as the scenario keeps them: each as asked, a
     reading's depositor and time filled from the rows."""
@@ -100,10 +113,12 @@ def _checked(asked: ScenarioCreate) -> list[ScenarioValue]:
         q = v.quantity
         if q.origin is not None and q.origin.kind == "measurement":
             try:
-                reading = resolved(EngineInput(name=v.key, quantity=q), spec.unit).quantity.origin
+                looked_up = resolved(EngineInput(name=v.key, quantity=q), spec.unit).quantity
             except InputRefused as e:
                 raise ScenarioRefused(str(e)) from None
+            reading = looked_up.origin
             assert reading is not None  # the lookup answers the reading's origin
+            _possible(spec, v.key, looked_up.value)
             kept.append(v.model_copy(update={"quantity": q.model_copy(update={"origin": q.origin.model_copy(
                 update={"by": reading.by, "at": reading.at})})}))
             continue
@@ -112,8 +127,16 @@ def _checked(asked: ScenarioCreate) -> list[ScenarioValue]:
         if q.basis is not None:
             raise ScenarioRefused(f"{v.key}: a library plant's parameter is set in its own unit, which says what it "
                                   f"is reckoned on; the scenario's value also carries the basis {q.basis!r}")
+        _possible(spec, v.key, q.value)
         kept.append(v)
     return kept
+
+
+def _possible(spec: ParameterSpec, key: str, value: object) -> None:
+    """A value its parameter can have, or the refusal naming the field, the value and what it has to be."""
+    impossible = library.limits_check(spec, value)
+    if impossible:
+        raise ScenarioRefused(f"{key}: {impossible}")
 
 
 async def _put(project_id: str, scenario: StudyScenario, by: str) -> None:
@@ -128,6 +151,19 @@ async def _get(project_id: str, sid: str) -> StudyScenario | None:
     if body is None or body.get("kind") != KIND:
         return None
     return StudyScenario.model_validate(body)
+
+
+async def _write(project_id: str, sid: str, by: str,
+                 made: Callable[[StudyScenario | None], StudyScenario]) -> StudyScenario:
+    """The scenario kept as `made` makes it of the one the project holds,
+    None where it holds none. The row stays locked from the read to the
+    write: a scenario made again as a run of it ends keeps that run."""
+    async with db.session() as s:
+        body = await rows.body(s, t.scenarios, project_id, sid, for_update=True)
+        held = StudyScenario.model_validate(body) if body is not None and body.get("kind") == KIND else None
+        scenario = made(held)
+        await _put(project_id, scenario, by)
+    return scenario
 
 
 async def _listed(project_id: str) -> list[StudyScenario]:
@@ -146,13 +182,13 @@ def make(asked: ScenarioCreate) -> StudyScenario:
     values = _checked(asked)
     who = (asked.by or "").strip() or "this browser"
     sid = scenario_id(asked.plant, asked.configuration, values)
-    project_id = projects.current()
-    held = db.run(_get(project_id, sid))
-    scenario = StudyScenario(id=sid, title=asked.title.strip(), plant=asked.plant, configuration=asked.configuration,
+
+    def made(held: StudyScenario | None) -> StudyScenario:
+        return StudyScenario(id=sid, title=asked.title.strip(), plant=asked.plant, configuration=asked.configuration,
                              values=values, note=asked.note, runIds=held.runIds if held else [],
                              by=held.by if held else who, at=held.at if held else _now())
-    db.run(_put(project_id, scenario, who))
-    return scenario
+
+    return db.run(_write(projects.current(), sid, who, made))
 
 
 def get(sid: str) -> StudyScenario:
@@ -175,26 +211,97 @@ def inputs(scenario: StudyScenario) -> list[EngineInput]:
     return [EngineInput(name=v.key, quantity=v.quantity) for v in scenario.values]
 
 
+# What this process sees of the asks for a scenario's run, by project and
+# scenario id: how many are under way, and the state and words the last one
+# ended in where it kept no run (`_asking`, read by `run_state`).
+_ASKS: Counter[tuple[str, str]] = Counter()
+_KEPT_NONE: dict[tuple[str, str], tuple[ScenarioRunState, str]] = {}
+_SEEN = threading.Lock()
+
+
+@contextmanager
+def _asking(project_id: str, sid: str) -> Iterator[None]:
+    """One ask for a scenario's run, under way from before its plant's
+    parameters are read, which may wait for the worker, until its run is kept
+    with the scenario. A run refused as it solved is said by its receipt; a
+    refusal before anything ran and a failure keep no row, so their words are
+    held here until the next ask ends."""
+    key = (project_id, sid)
+    kept_none: tuple[ScenarioRunState, str] | None = None
+    with _SEEN:
+        _ASKS[key] += 1
+    try:
+        yield
+    except runs.RunRefused:
+        raise
+    except (ScenarioRefused, library.LibraryRefused) as e:
+        kept_none = "refused", str(e)
+        raise
+    except Exception as e:
+        kept_none = "failed", f"{type(e).__name__}: {e}"
+        raise
+    finally:
+        with _SEEN:
+            _ASKS[key] -= 1
+            if not _ASKS[key]:
+                del _ASKS[key]
+            if kept_none is None:
+                _KEPT_NONE.pop(key, None)
+            else:
+                _KEPT_NONE[key] = kept_none
+
+
+def run_state(sid: str) -> ScenarioRunRead:
+    """What became of the scenario's run, for a page that asked for it and
+    lost the answer. An ask under way in this process comes first, then how
+    the last ask ended where it kept no run, then the newest run the project
+    keeps of the scenario (`runs.newest_of`), done or refused in the plant's
+    words; `none` where it keeps none, so asking for the run again is safe.
+    The asks are read before the rows: a run that ends in between is found."""
+    project_id = projects.current()
+    with _SEEN:
+        under_way, kept_none = _ASKS[project_id, sid] > 0, _KEPT_NONE.get((project_id, sid))
+    scenario = get(sid)
+    if under_way:
+        return ScenarioRunRead(scenarioId=sid, state="running")
+    if kept_none is not None:
+        return ScenarioRunRead(scenarioId=sid, state=kept_none[0], words=kept_none[1])
+    kept = runs.newest_of(sid, scenario.runIds)
+    if kept is None:
+        return ScenarioRunRead(scenarioId=sid, state="none")
+    return ScenarioRunRead(scenarioId=sid, state=kept.status, runId=kept.id, words=kept.refused)
+
+
 def run(sid: str, *, by: str = "") -> RunReport:
     """The scenario run as an engine run on the biosteam engine's one path
     for a library plant (engine/biosteam.py `run_plant`), and the run's id
     kept with it. A plant's refusal is the run's receipt (engine/runs.py)
     and refused here in the plant's words; a value its plant's parameters
-    refuse before anything runs keeps nothing and is refused in words."""
+    refuse before anything runs keeps nothing and is refused in words, one the
+    project kept before that value was refused among them. A scenario kept
+    before its plant's list named a unit runs as it did (`kept`)."""
     scenario = get(sid)
     who = (by or "").strip() or "this browser"
-    try:
-        report = biosteam.run_plant(scenario.plant, scenario.configuration, inputs(scenario), by=who,
-                                    scenario_id=scenario.id)
-    except runs.RunRefused as e:
-        _kept(scenario, e.run_id, who)
-        raise
-    except EngineRefused as e:
-        raise ScenarioRefused(str(e)) from None
-    _kept(scenario, report.run.id, who)
+    with _asking(projects.current(), sid):
+        try:
+            report = biosteam.run_plant(scenario.plant, scenario.configuration, inputs(scenario), by=who,
+                                        scenario_id=scenario.id, kept=True)
+        except runs.RunRefused as e:
+            _kept(scenario, e.run_id, who)
+            raise
+        except EngineRefused as e:
+            raise ScenarioRefused(str(e)) from None
+        _kept(scenario, report.run.id, who)
     return report
 
 
 def _kept(scenario: StudyScenario, run_id: str, by: str) -> None:
-    if run_id not in scenario.runIds:
-        db.run(_put(projects.current(), scenario.model_copy(update={"runIds": [*scenario.runIds, run_id]}), by))
+    """The run kept with its scenario as the project holds it now, under the title it has now."""
+    if run_id in scenario.runIds:
+        return
+
+    def with_run(held: StudyScenario | None) -> StudyScenario:
+        now = held or scenario
+        return now if run_id in now.runIds else now.model_copy(update={"runIds": [*now.runIds, run_id]})
+
+    db.run(_write(projects.current(), scenario.id, by, with_run))

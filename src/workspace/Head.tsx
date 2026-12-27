@@ -4,8 +4,7 @@ import { Pin } from 'lucide-react';
 import { useStore } from '@/store';
 import { cx } from '@/components/ui';
 import { loopOf, parseRef, streamName, targetOf, type FlowsheetSheet } from '@/lib/sheet';
-import { realRef } from './graph';
-import { keepNow } from './keepPin';
+import { keepNow, keptAs, openResult } from './keepPin';
 import { useSheet } from './state';
 
 /** A panel's title. */
@@ -17,19 +16,17 @@ export function headOf(sheet: FlowsheetSheet, ref: string): { tag: string | null
   if (p?.kind === 'unit') return { tag: p.id, kind: sheet.units.find((u) => u.id === p.id)?.type ?? 'Unit' };
   if (p?.kind === 'stream') {
     const st = sheet.streams.find((x) => x.key === p.id);
-    return { tag: st ? streamName(st) : p.id, kind: st ? `Stream, ${st.from ?? 'outside'} to ${st.to ?? 'outside'}` : 'Stream' };
+    return { tag: st ? streamName(st) : p.id, kind: st ? `Stream, ${st.from ?? st.suppliedBy ?? 'outside'} to ${st.to ?? 'outside'}` : 'Stream' };
   }
   if (p?.kind === 'loop') return { tag: null, kind: loopOf(sheet, p.id)?.label ?? p.id };
   if (p?.kind === 'area') return { tag: null, kind: sheet.areas.find((a) => a.id === p.id)?.label ?? p.id };
   return { tag: null, kind: 'What this run gave' };
 }
 
-/** Holds the open value, or else the selection, in sight, where a card offers to keep it; a filled mark says it is kept with the project already. */
+/** Holds the open value, or else the selection, in sight, where a card offers to keep it; a filled mark says it is kept with the project from here already. */
 export function PinMark({ what }: { what: string }) {
-  const value = useSheet((s) => s.value);
-  const sel = useSheet((s) => realRef(s.sel));
-  const recordId = useSheet((s) => s.sheet?.recordId);
-  const kept = useStore((x) => x.pins.some((p) => p.flowsheetId === recordId && p.kind === 'pin' && !p.probe && !p.turnId && !p.excerpt && !p.compareTo && (value ? p.trace === value : !p.trace && !!sel && p.refs[0] === sel)));
+  const result = useSheet(openResult);
+  const kept = useStore((x) => keptAs(x.pins, result) !== null);
   const says = kept ? `${what.charAt(0).toUpperCase()}${what.slice(1)} is kept under Pins. Hold it in sight.` : `Pin ${what}`;
   return (
     <button type="button" className={cx('shrink-0 w-8 h-8 -my-1.5 -mr-1.5 grid place-items-center rounded-md hover:bg-ink/[0.07]', kept ? 'text-violet' : 'text-ink-soft hover:text-ink')} aria-label={says} title={says} onClick={() => void keepNow('pin')} data-testid="pin-this">

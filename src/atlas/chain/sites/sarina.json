@@ -1,0 +1,1761 @@
+{
+ "site": "sarina",
+ "edition": "2026-12-27.1",
+ "sources": [
+  {
+   "id": "wilmar-mills",
+   "title": "Mills",
+   "publisher": "Wilmar Sugar and Renewables",
+   "url": "https://www.wilmarsugar-anz.com/what-we-do/mills",
+   "date": null,
+   "kind": "operator",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "wilmar-transport",
+   "title": "Cane transport",
+   "publisher": "Wilmar Sugar and Renewables",
+   "url": "https://www.wilmarsugar-anz.com/what-we-do/cane-transport",
+   "date": null,
+   "kind": "operator",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "wilmar-sustain",
+   "title": "Bioethanol and sustainability",
+   "publisher": "Wilmar BioEthanol",
+   "url": "https://www.wilmarsugar-anz.com/wilmar-bioethanol-sustainability",
+   "date": null,
+   "kind": "operator",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "mackay-sugar",
+   "title": "What we do",
+   "publisher": "Mackay Sugar",
+   "url": "https://mkysugar.com.au/expertise",
+   "date": null,
+   "kind": "other",
+   "readOn": "2026-12-27",
+   "note": "The company that runs the three mills round Mackay. Its page still calls the distillery by its earlier owner’s name."
+  },
+  {
+   "id": "canegrowers-2025",
+   "title": "Annual report 2024–2025",
+   "publisher": "CANEGROWERS",
+   "url": "https://www.canegrowers.com.au/",
+   "date": "2025-10",
+   "kind": "other",
+   "readOn": "2026-12-27",
+   "note": "All rights reserved, so single figures are quoted from its table 1."
+  },
+  {
+   "id": "qld-mandate",
+   "title": "Queensland biofuels mandates",
+   "publisher": "Queensland Government",
+   "url": "https://www.business.qld.gov.au/industries/manufacturing-retail/retail-wholesale/selling-fuel-qld/qld-biofuels-mandates",
+   "date": null,
+   "kind": "government",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "usda-au-2022",
+   "title": "Biofuels Annual, Australia (AS2022-0029)",
+   "publisher": "USDA Foreign Agricultural Service",
+   "url": "https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=Biofuels+Annual_Canberra_Australia_AS2022-0029.pdf",
+   "date": "2022-12-15",
+   "kind": "government",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "w-plane",
+   "title": "Plane: key messages of each subcatchment",
+   "publisher": "Queensland Government, WetlandInfo",
+   "url": "https://wetlandinfo.detsi.qld.gov.au/wetlands/ecology/processes-systems/water/catchment-stories/plane/subcatchment-key-messages",
+   "date": null,
+   "kind": "government",
+   "readOn": "2026-12-27"
+  }
+ ],
+ "statements": [
+  {
+   "key": "eight",
+   "says": "The company has eight sugar mills in four regions of Queensland. Each runs day and night through the crushing season, which typically runs from June to November.",
+   "of": "the company",
+   "quote": "Our eight sugar mills are located in the Herbert, Burdekin, Proserpine and Plane Creek regions of Queensland. Each mill operates 24/7 during the crushing season, which typically runs from June to November.",
+   "source": "wilmar-mills",
+   "locator": "First paragraph under Mills",
+   "date": null,
+   "figures": [
+    {
+     "value": 8,
+     "unit": "mills",
+     "asWritten": "eight",
+     "measures": "Sugar mills the company runs in Queensland"
+    }
+   ]
+  },
+  {
+   "key": "rail",
+   "says": "The company moves about 15 million tonnes of cane to its mills each season, over more than 1,600 km of its own railway.",
+   "of": "the company",
+   "quote": "We are Queensland’s third largest rail operator, with more than 1,600km of track across our four milling regions. […] We use 74 locomotives and more than 16,000 bins to transport the harvested cane to our factories – about 15 million tonnes of it every crushing season.",
+   "source": "wilmar-transport",
+   "locator": "First paragraphs under Cane transport",
+   "date": null,
+   "figures": [
+    {
+     "value": 1600,
+     "unit": "km",
+     "asWritten": "1,600km",
+     "measures": "Cane railway the company runs across its four regions"
+    },
+    {
+     "value": 74,
+     "unit": "locomotives",
+     "asWritten": "74 locomotives",
+     "measures": "Locomotives the company runs"
+    },
+    {
+     "value": 16000,
+     "unit": "bins",
+     "asWritten": "16,000 bins",
+     "measures": "Cane bins the company runs"
+    },
+    {
+     "value": 15000000.0,
+     "unit": "t",
+     "asWritten": "15 million tonnes",
+     "measures": "Cane the company moves to its mills in a season"
+    }
+   ]
+  },
+  {
+   "key": "here",
+   "says": "At Sarina the company crushes 1.3 million tonnes of cane a year, brought by 8 locomotives and 2,424 bins over 163 km of railway.",
+   "of": "the site",
+   "quote": "We crush 1.3 MILLION tonnes of sugarcane a year* […] 8 LOCOMOTIVES, 2,424 cane bins and 163km of cane railway network […] *Figures are annual average 2020-2024",
+   "source": "wilmar-factsheet-2025",
+   "locator": "Sarina fast facts",
+   "date": "2025-06",
+   "figures": [
+    {
+     "value": 1300000.0,
+     "unit": "t",
+     "asWritten": "1.3 MILLION tonnes",
+     "measures": "Cane crushed at Plane Creek Mill in a year, average for 2020 to 2024"
+    },
+    {
+     "value": 163,
+     "unit": "km",
+     "asWritten": "163km",
+     "measures": "Cane railway round Sarina"
+    },
+    {
+     "value": 8,
+     "unit": "locomotives",
+     "asWritten": "8 LOCOMOTIVES",
+     "measures": "Locomotives at Sarina"
+    },
+    {
+     "value": 2424,
+     "unit": "bins",
+     "asWritten": "2,424 cane bins",
+     "measures": "Cane bins at Sarina"
+    }
+   ]
+  },
+  {
+   "key": "mackay",
+   "says": "Mackay Sugar says it makes more than 180,000 tonnes of molasses a year and sells about half of it to the distillery at Sarina.",
+   "of": "Mackay Sugar, another company",
+   "quote": "We produce more than 180,000 tonnes of final molasses each year, of which 50,000 tonnes is sold to Graincorp Liquid feeds (near Marian Mill), where it’s processed as animal stockfeed.  Approximately 50% of molasses produced is sold to the CSR Sarina distillery to be used in the production of ethanol, while the balance is exported via the Mackay Port, through Australian Molasses Trading.",
+   "source": "mackay-sugar",
+   "locator": "Molasses",
+   "date": null,
+   "figures": [
+    {
+     "value": 180000,
+     "unit": "t",
+     "asWritten": "180,000 tonnes",
+     "measures": "Molasses Mackay Sugar makes in a year"
+    },
+    {
+     "value": 50,
+     "unit": "%",
+     "asWritten": "50%",
+     "measures": "The part of its molasses Mackay Sugar sells to the distillery at Sarina"
+    },
+    {
+     "value": 50000,
+     "unit": "t",
+     "asWritten": "50,000 tonnes",
+     "measures": "Molasses Mackay Sugar sells for stockfeed in a year"
+    }
+   ]
+  },
+  {
+   "key": "mackay-mills",
+   "says": "Mackay Sugar’s three mills turn more than five million tonnes of cane into about 180,000 tonnes of molasses a year.",
+   "of": "Mackay Sugar, another company",
+   "quote": "Our Farleigh, Marian and Racecourse mills process sugar cane around the clock during the crushing season and greater than five million tonnes of sugar cane is converted into approximately 700,000 tonnes of raw sugar and 180,000 tonnes of molasses every year.",
+   "source": "mackay-sugar",
+   "locator": "Sugar Production",
+   "date": null,
+   "figures": [
+    {
+     "value": 5000000.0,
+     "unit": "t",
+     "asWritten": "five million tonnes",
+     "measures": "Cane Mackay Sugar’s three mills crush in a year"
+    },
+    {
+     "value": 180000,
+     "unit": "t",
+     "asWritten": "180,000 tonnes",
+     "measures": "Molasses Mackay Sugar’s three mills make in a year"
+    }
+   ]
+  },
+  {
+   "key": "grows",
+   "says": "A crop of cane typically takes 12 to 18 months to mature round Mackay.",
+   "of": "the Mackay region",
+   "quote": "With adequate rain and sunshine, a sugar cane crop in our region typically takes between 12-18 months to mature. New cane is grown from buds that germinate on the stalks (billets), which are planted in the ground and typically sprout after two to four weeks.",
+   "source": "mackay-sugar",
+   "locator": "Growing Sugar Cane",
+   "date": null
+  },
+  {
+   "key": "cut",
+   "says": "Machines cut the ripe cane between June and December into 30 cm lengths, and those should reach the mill within 16 hours.",
+   "of": "the Mackay region",
+   "quote": "Once mature, crops are usually harvested between June to December. A mechanical harvester cuts the cane into 30cm lengths called billets, these are then collected and ideally transported to the mill within 16 hours.",
+   "source": "mackay-sugar",
+   "locator": "Growing Sugar Cane",
+   "date": null
+  },
+  {
+   "key": "districts",
+   "says": "The growers’ association counts the cane each mill area crushed in 2024.",
+   "of": "Queensland",
+   "quote": "Tonnes of cane, 2024: Herbert River 3,840,886; Burdekin 7,965,295; Proserpine 1,673,749; Mackay 4,849,521; Plane Creek 1,300,416; Queensland 27,280,343",
+   "source": "canegrowers-2025",
+   "locator": "Table 1, Australian production of cane and sugar in the 2023 and 2024 seasons",
+   "date": "2025-10",
+   "figures": [
+    {
+     "value": 3840886,
+     "unit": "t",
+     "asWritten": "3,840,886",
+     "measures": "Cane crushed in 2024, Herbert River"
+    },
+    {
+     "value": 7965295,
+     "unit": "t",
+     "asWritten": "7,965,295",
+     "measures": "Cane crushed in 2024, Burdekin"
+    },
+    {
+     "value": 1673749,
+     "unit": "t",
+     "asWritten": "1,673,749",
+     "measures": "Cane crushed in 2024, Proserpine"
+    },
+    {
+     "value": 4849521,
+     "unit": "t",
+     "asWritten": "4,849,521",
+     "measures": "Cane crushed in 2024, Mackay"
+    },
+    {
+     "value": 1300416,
+     "unit": "t",
+     "asWritten": "1,300,416",
+     "measures": "Cane crushed in 2024, Plane Creek"
+    },
+    {
+     "value": 27280343,
+     "unit": "t",
+     "asWritten": "27,280,343",
+     "measures": "Cane crushed in 2024, all Queensland"
+    }
+   ]
+  },
+  {
+   "key": "over",
+   "says": "The company makes its molasses within a five-month season and ships some out through Townsville, to stay within what it can store.",
+   "of": "the company",
+   "quote": "Because all of our molasses is produced within the five-month crushing season, some molasses is exported through the Port of Townsville so that we stay within the limits of our storage capacity.",
+   "source": "wilmar-molasses",
+   "locator": "Third paragraph under Molasses",
+   "date": null
+  },
+  {
+   "key": "molasses-sea",
+   "says": "The company ships 200,000 to 300,000 tonnes of molasses a year from Queensland to fermenters and animal feed makers in Victoria and abroad.",
+   "of": "the company",
+   "quote": "Wilmar ships 200,000 – 300,000 tonnes of sugar cane molasses annually from Queensland to fermentation and animal feed markets in Victoria and overseas.",
+   "source": "wilmar-maritime-2022",
+   "locator": "Section 2, page 3",
+   "date": "2022-02-11",
+   "figures": [
+    {
+     "value": 200000,
+     "unit": "t",
+     "asWritten": "200,000",
+     "measures": "The least molasses the company ships in a year"
+    },
+    {
+     "value": 300000,
+     "unit": "t",
+     "asWritten": "300,000 tonnes",
+     "measures": "The most molasses the company ships in a year"
+    }
+   ]
+  },
+  {
+   "key": "ethanol-sea",
+   "says": "The company ships 20,000 tonnes of bioethanol a year from Mackay to Melbourne and Kwinana.",
+   "of": "the company",
+   "quote": "Wilmar also moves 20,000mt of bioethanol from Mackay to Melbourne and Kwinana annually.",
+   "source": "wilmar-maritime-2022",
+   "locator": "Section 2, page 3",
+   "date": "2022-02-11",
+   "figures": [
+    {
+     "value": 20000,
+     "unit": "t",
+     "asWritten": "20,000mt",
+     "measures": "Ethanol the company ships from Mackay in a year"
+    }
+   ]
+  },
+  {
+   "key": "fuel-part",
+   "says": "Up to two thirds of the distillery’s ethanol goes into vehicle fuel. The rest goes to the company’s plant at Yarraville in Melbourne.",
+   "of": "the distillery",
+   "quote": "A majority of what is made is sold to the renewable energy market with up to two thirds of it used in vehicle fuel. The remainder is transported to Wilmar’s Yarraville processing and packing plant.",
+   "source": "wilmar-distillery",
+   "locator": "Second paragraph under Distillery",
+   "date": null,
+   "figures": [
+    {
+     "value": 66.66666666666667,
+     "unit": "%",
+     "asWritten": "two thirds",
+     "measures": "The most of the distillery’s ethanol that goes into vehicle fuel"
+    }
+   ]
+  },
+  {
+   "key": "goes-into",
+   "says": "At Yarraville the ethanol is brought to full strength or blended for makers of nail polish remover, cosmetics, printing solvents, aerosols, cleaners, refrigeration brine and medicines.",
+   "of": "the distillery",
+   "quote": "There, it is upgraded to 100% strength or blended with other solvents to make ingredients for products like nail polish remover, personal care and cosmetics, printing solvents, aerosols, household cleaners, refrigeration brine and pharmaceuticals.",
+   "source": "wilmar-distillery",
+   "locator": "Third paragraph under Distillery",
+   "date": null
+  },
+  {
+   "key": "dunder-made",
+   "says": "The distillery makes 269 million litres of dunder a year beside its ethanol, for liquid fertiliser and stockfeed.",
+   "of": "the distillery",
+   "quote": "We manufacture 55 MEGALITRES of bioethanol and 269 megalitres of dunder for use as liquid fertiliser and stockfeed* […] *Figures are annual average 2020-2024",
+   "source": "wilmar-factsheet-2025",
+   "locator": "Sarina fast facts",
+   "date": "2025-06",
+   "figures": [
+    {
+     "value": 269,
+     "unit": "million litres",
+     "asWritten": "269 megalitres",
+     "measures": "Dunder the distillery makes in a year, average for 2020 to 2024"
+    },
+    {
+     "value": 55,
+     "unit": "million litres",
+     "asWritten": "55 MEGALITRES",
+     "measures": "Ethanol the distillery makes in a year, average for 2020 to 2024"
+    }
+   ]
+  },
+  {
+   "key": "paddocks",
+   "says": "The company makes liquid fertiliser from dunder and spreads it on paddocks across North and Central Queensland, where the next cane grows.",
+   "of": "the company",
+   "quote": "Our AgServices business uses dunder to make a range of liquid fertiliser and stockfeed products. The liquid fertilisers are applied to paddocks throughout North and Central Queensland to help grow the next crop of sugarcane, thereby starting the renewable cycle again.",
+   "source": "wilmar-sustain",
+   "locator": "The paragraph on dunder",
+   "date": null
+  },
+  {
+   "key": "mandate",
+   "says": "Queensland asks its larger petrol sellers that ethanol make up 4 % of their regular petrol and blends.",
+   "of": "Queensland",
+   "quote": "The biobased petrol mandate requires that 4% of the total volume of regular unleaded petrol sales and ethanol-blended fuel sales by liable fuel retailers must be biobased petrol (ethanol).",
+   "source": "qld-mandate",
+   "locator": "The paragraph on the two mandates",
+   "date": null,
+   "figures": [
+    {
+     "value": 4,
+     "unit": "%",
+     "asWritten": "4%",
+     "measures": "The ethanol Queensland asks for in regular petrol and its blends"
+    }
+   ]
+  },
+  {
+   "key": "feeds-2021",
+   "says": "In 2021 Australia’s fuel ethanol was made from 369,000 tonnes of wheat and 122,000 tonnes of molasses, at three plants.",
+   "of": "Australia",
+   "quote": "Number of Refineries … 3 […] Feedstock Use for Fuel Ethanol (1,000 MT) Wheat … 369 […] Molasses … 122",
+   "source": "usda-au-2022",
+   "locator": "Table 4, column 2021",
+   "date": "2022-12-15",
+   "figures": [
+    {
+     "value": 369,
+     "unit": "thousand t",
+     "asWritten": "369",
+     "measures": "Wheat made into fuel ethanol in Australia, 2021"
+    },
+    {
+     "value": 122,
+     "unit": "thousand t",
+     "asWritten": "122",
+     "measures": "Molasses made into fuel ethanol in Australia, 2021"
+    },
+    {
+     "value": 3,
+     "unit": "plants",
+     "asWritten": "3",
+     "measures": "Plants making fuel ethanol in Australia, 2021"
+    }
+   ]
+  },
+  {
+   "key": "w-creek",
+   "says": "Plane Creek runs past the sugar mill at Sarina, and a series of small weirs holds its water. The town drinks from Middle Creek Dam.",
+   "of": "Sarina",
+   "quote": "Plane Creek has a series of small weirs that regulate flow […] There is a sugar mill on Plane Creek at Sarina. […] Water supply to the Sarina Township is from Middle Creek Dam.",
+   "source": "w-plane",
+   "locator": "Upper and lower Plane subcatchments",
+   "date": null
+  }
+ ],
+ "figures": {
+  "ferments": {
+   "says": "Molasses the distillery ferments in a year",
+   "fact": "supply",
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 0
+   }
+  },
+  "burdekin-says": {
+   "says": "Molasses brought from the Burdekin, on the distillery’s page",
+   "fact": "feedstock",
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 0
+   }
+  },
+  "mills-make": {
+   "says": "Molasses the company’s eight mills make in a year",
+   "fact": "supply",
+   "n": 1,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 0
+   }
+  },
+  "eight": {
+   "says": "Sugar mills the company runs",
+   "statement": "eight",
+   "show": {
+    "unit": "",
+    "digits": 0
+   }
+  },
+  "left": {
+   "says": "Molasses the company has for feed and for shipping",
+   "work": {
+    "less": [
+     "mills-make",
+     "ferments"
+    ]
+   },
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 0
+   }
+  },
+  "ferments-part": {
+   "says": "The part of the company’s molasses that is fermented at Sarina",
+   "work": {
+    "share": [
+     "ferments",
+     "mills-make"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "mackay-makes": {
+   "says": "Molasses Mackay Sugar makes in a year",
+   "statement": "mackay",
+   "n": 0,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 0
+   }
+  },
+  "mackay-part": {
+   "says": "The part Mackay Sugar sells to the distillery",
+   "statement": "mackay",
+   "n": 1,
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "mackay-sells": {
+   "says": "Molasses Mackay Sugar sells to the distillery in a year",
+   "work": {
+    "product": [
+     "mackay-makes",
+     "mackay-part"
+    ]
+   },
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 1e-05,
+    "digits": 0,
+    "why": "a percentage is a hundredth"
+   }
+  },
+  "plane-creek": {
+   "says": "Cane crushed next door in a year",
+   "statement": "here",
+   "n": 0,
+   "show": {
+    "unit": "million tonnes",
+    "by": 1e-06,
+    "digits": 1
+   },
+   "when": "average for 2020 to 2024"
+  },
+  "here-km": {
+   "says": "Cane railway round Sarina",
+   "statement": "here",
+   "n": 1,
+   "show": {
+    "unit": "km",
+    "digits": 0
+   }
+  },
+  "here-loco": {
+   "says": "Locomotives at Sarina",
+   "statement": "here",
+   "n": 2,
+   "show": {
+    "unit": "",
+    "digits": 0
+   }
+  },
+  "here-bins": {
+   "says": "Cane bins at Sarina",
+   "statement": "here",
+   "n": 3,
+   "show": {
+    "unit": "cane bins",
+    "digits": 0
+   }
+  },
+  "all-km": {
+   "says": "Cane railway the company runs",
+   "statement": "rail",
+   "n": 0,
+   "show": {
+    "unit": "km",
+    "digits": 0
+   }
+  },
+  "all-cane": {
+   "says": "Cane the company moves in a season",
+   "statement": "rail",
+   "n": 3,
+   "show": {
+    "unit": "million tonnes",
+    "by": 1e-06,
+    "digits": 0
+   }
+  },
+  "mackay-cane": {
+   "says": "Cane Mackay Sugar’s mills crush in a year",
+   "statement": "mackay-mills",
+   "n": 0,
+   "show": {
+    "unit": "million tonnes",
+    "by": 1e-06,
+    "digits": 1
+   }
+  },
+  "mackay-molasses": {
+   "says": "Molasses those mills make of it",
+   "statement": "mackay-mills",
+   "n": 1,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 0
+   }
+  },
+  "from-cane": {
+   "says": "Molasses for each tonne of cane, at Mackay’s mills",
+   "work": {
+    "share": [
+     "mackay-molasses",
+     "mackay-cane"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 1
+   }
+  },
+  "cane-behind": {
+   "says": "Cane behind the molasses fermented here",
+   "work": {
+    "ratio": [
+     "ferments",
+     "from-cane"
+    ]
+   },
+   "if": "Every mill that sends molasses gets as much of it from its cane as Mackay Sugar’s three mills say they do.",
+   "show": {
+    "unit": "million tonnes",
+    "by": 0.0001,
+    "digits": 1,
+    "why": "a percentage is a hundredth"
+   }
+  },
+  "cane-times": {
+   "says": "That cane over what the mill next door crushes",
+   "work": {
+    "ratio": [
+     "cane-behind",
+     "plane-creek"
+    ]
+   },
+   "show": {
+    "unit": "times",
+    "by": 100,
+    "digits": 0,
+    "why": "a percentage is a hundredth"
+   }
+  },
+  "makes": {
+   "says": "Ethanol the distillery makes in a year",
+   "statement": "dunder-made",
+   "n": 1,
+   "show": {
+    "unit": "million litres",
+    "digits": 0
+   },
+   "when": "average for 2020 to 2024"
+  },
+  "can": {
+   "says": "Ethanol the distillery can make in a year",
+   "fact": "capacity",
+   "show": {
+    "unit": "million litres",
+    "digits": 0
+   }
+  },
+  "a-tonne": {
+   "says": "Ethanol made from a tonne of molasses",
+   "work": {
+    "ratio": [
+     "makes",
+     "ferments"
+    ]
+   },
+   "show": {
+    "unit": "litres",
+    "by": 1000000.0,
+    "digits": 0,
+    "why": "the first is counted in million litres"
+   }
+  },
+  "cane-herbert": {
+   "says": "Cane crushed in Herbert River",
+   "statement": "districts",
+   "n": 0,
+   "show": {
+    "unit": "million tonnes",
+    "by": 1e-06,
+    "digits": 1
+   },
+   "when": "the 2024 season"
+  },
+  "cane-burdekin": {
+   "says": "Cane crushed in the Burdekin",
+   "statement": "districts",
+   "n": 1,
+   "show": {
+    "unit": "million tonnes",
+    "by": 1e-06,
+    "digits": 1
+   },
+   "when": "the 2024 season"
+  },
+  "cane-proserpine": {
+   "says": "Cane crushed in Proserpine",
+   "statement": "districts",
+   "n": 2,
+   "show": {
+    "unit": "million tonnes",
+    "by": 1e-06,
+    "digits": 1
+   },
+   "when": "the 2024 season"
+  },
+  "cane-mackay": {
+   "says": "Cane crushed in Mackay",
+   "statement": "districts",
+   "n": 3,
+   "show": {
+    "unit": "million tonnes",
+    "by": 1e-06,
+    "digits": 1
+   },
+   "when": "the 2024 season"
+  },
+  "cane-plane": {
+   "says": "Cane crushed in Plane Creek",
+   "statement": "districts",
+   "n": 4,
+   "show": {
+    "unit": "million tonnes",
+    "by": 1e-06,
+    "digits": 1
+   },
+   "when": "the 2024 season"
+  },
+  "cane-qld": {
+   "says": "Cane crushed in Queensland",
+   "statement": "districts",
+   "n": 5,
+   "show": {
+    "unit": "million tonnes",
+    "by": 1e-06,
+    "digits": 1
+   },
+   "when": "the 2024 season"
+  },
+  "plane-part": {
+   "says": "Plane Creek’s part of Queensland’s cane",
+   "work": {
+    "share": [
+     "cane-plane",
+     "cane-qld"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "burdekin-part": {
+   "says": "The Burdekin’s part of Queensland’s cane",
+   "work": {
+    "share": [
+     "cane-burdekin",
+     "cane-qld"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "mills-qld": {
+   "says": "Raw sugar mills on Queensland’s list",
+   "work": {
+    "count": {
+     "table": "au-sugar-mills"
+    }
+   }
+  },
+  "to-fuel": {
+   "says": "The most of the distillery’s ethanol that goes into fuel",
+   "work": {
+    "product": [
+     "makes",
+     "fuel-part"
+    ]
+   },
+   "show": {
+    "unit": "million litres",
+    "by": 0.01,
+    "digits": 0,
+    "why": "a percentage is a hundredth"
+   }
+  },
+  "fuel-part": {
+   "says": "The most of the distillery’s ethanol that goes into fuel, as a part",
+   "statement": "fuel-part",
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "qld-ethanol": {
+   "says": "Ethanol in Queensland’s regular petrol and its blends",
+   "work": {
+    "sum": [
+     {
+      "table": "au-queensland-blends",
+      "column": "ethanol",
+      "rows": [
+       "2025-q3",
+       "2025-q4",
+       "2026-q1",
+       "2026-q2"
+      ]
+     }
+    ]
+   },
+   "show": {
+    "unit": "million litres",
+    "digits": 0
+   },
+   "when": "July 2025 to June 2026"
+  },
+  "qld-share": {
+   "says": "Ethanol in Queensland’s regular petrol and its blends, as a part",
+   "cell": [
+    "au-queensland-blends",
+    "2026-q2",
+    "share"
+   ],
+   "show": {
+    "unit": "%",
+    "digits": 1
+   }
+  },
+  "mandate": {
+   "says": "What Queensland asks for",
+   "statement": "mandate",
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "of-qld": {
+   "says": "The distillery’s fuel ethanol over what Queensland’s petrol holds",
+   "work": {
+    "share": [
+     "to-fuel",
+     "qld-ethanol"
+    ]
+   },
+   "if": "The distillery sends two thirds of its ethanol to fuel, the most its page allows, and all of it is burnt in Queensland.",
+   "show": {
+    "unit": "%",
+    "by": 0.01,
+    "digits": 0,
+    "why": "a percentage is a hundredth"
+   }
+  },
+  "blend-all": {
+   "says": "Petrol sold with ethanol in it across Australia",
+   "work": {
+    "sum": [
+     {
+      "table": "au-petrol-states",
+      "column": "blend"
+     }
+    ]
+   },
+   "show": {
+    "unit": "million litres",
+    "digits": 0
+   }
+  },
+  "blend-nsw": {
+   "says": "Petrol sold with ethanol in it in New South Wales",
+   "cell": [
+    "au-petrol-states",
+    "new-south-wales",
+    "blend"
+   ],
+   "show": {
+    "unit": "million litres",
+    "digits": 0
+   }
+  },
+  "nsw-part": {
+   "says": "New South Wales’ part of it",
+   "work": {
+    "share": [
+     "blend-nsw",
+     "blend-all"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "sea": {
+   "says": "Ethanol the company ships from Mackay in a year",
+   "statement": "ethanol-sea",
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 0
+   }
+  },
+  "dunder": {
+   "says": "Dunder the distillery makes in a year",
+   "statement": "dunder-made",
+   "n": 0,
+   "show": {
+    "unit": "million litres",
+    "digits": 0
+   },
+   "when": "average for 2020 to 2024"
+  },
+  "dunder-ml": {
+   "says": "Dunder over ethanol",
+   "work": {
+    "ratio": [
+     "dunder",
+     "makes"
+    ]
+   },
+   "show": {
+    "unit": "times",
+    "digits": 1
+   }
+  },
+  "wheat": {
+   "says": "Wheat made into fuel ethanol in Australia",
+   "statement": "feeds-2021",
+   "n": 0,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 1,
+    "digits": 0
+   },
+   "when": "2021"
+  },
+  "molasses-fuel": {
+   "says": "Molasses made into fuel ethanol in Australia",
+   "statement": "feeds-2021",
+   "n": 1,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 1,
+    "digits": 0
+   },
+   "when": "2021"
+  },
+  "au-plants": {
+   "says": "Plants making fuel ethanol in Australia",
+   "statement": "feeds-2021",
+   "n": 2,
+   "show": {
+    "unit": "",
+    "digits": 0
+   },
+   "when": "2021"
+  },
+  "au-made": {
+   "says": "Fuel ethanol made in Australia",
+   "cell": [
+    "au-fuel-ethanol",
+    "2021",
+    "made"
+   ],
+   "show": {
+    "unit": "million litres",
+    "digits": 0
+   }
+  },
+  "w-oct": {
+   "says": "Drawn from the basin in October",
+   "cell": [
+    "water-au",
+    "563300",
+    "m10"
+   ],
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "w-mar": {
+   "says": "Drawn from the basin in March",
+   "cell": [
+    "water-au",
+    "563300",
+    "m03"
+   ],
+   "show": {
+    "unit": "%",
+    "digits": 1
+   }
+  }
+ },
+ "card": {
+  "in": [
+   {
+    "says": "Molasses, the dark syrup left when sugar is made. The distillery ferments about {ferments} a year, much of it from the Burdekin, far to the north."
+   },
+   {
+    "says": "A second sugar company says it sells the distillery about {mackay-part} of its molasses too."
+   }
+  ],
+  "made": [
+   {
+    "says": "{makes} of ethanol a year, and {dunder} of dunder, which becomes fertiliser and stockfeed."
+   }
+  ],
+  "out": [
+   {
+    "says": "Up to two thirds of the ethanol becomes vehicle fuel, most of it sold in Queensland.",
+    "rests": [
+     "fuel-part",
+     "fact:fuel-sold"
+    ]
+   },
+   {
+    "says": "The rest goes to Melbourne, for cleaners, cosmetics and medicines.",
+    "rests": [
+     "fuel-part",
+     "goes-into"
+    ]
+   }
+  ]
+ },
+ "views": [
+  {
+   "id": "supply",
+   "title": "Where the molasses comes from",
+   "opens": {
+    "box": [
+     146.6,
+     -21.9,
+     149.9,
+     -18.6
+    ]
+   },
+   "tour": {
+    "says": "Supply. Mills crush the cane, and the syrup left when the sugar is out comes here: about {ferments} a year, from mills as far as the Burdekin."
+   },
+   "layers": [
+    {
+     "as": "lines",
+     "areas": "au-cane-rail",
+     "key": "A railway that carries cane to a mill"
+    },
+    {
+     "as": "dots",
+     "plain": true,
+     "table": "au-sugar-mills",
+     "column": "mill",
+     "show": {
+      "unit": "sugar mill",
+      "digits": 0
+     },
+     "key": "A raw sugar mill on Queensland’s list of 2013"
+    },
+    {
+     "as": "places",
+     "statement": "over",
+     "what": "The port the company ships spare molasses from",
+     "key": "A port the company names",
+     "places": [
+      {
+       "name": "Townsville",
+       "at": [
+        146.83,
+        -19.25
+       ]
+      }
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "as": "lines",
+     "head": "This plant",
+     "lines": [
+      {
+       "says": "It ferments about {ferments} of molasses a year, {ferments-part} of what its owner’s {eight} mills make."
+      },
+      {
+       "says": "Its page on the distillery says around {burdekin-says} come from the Burdekin."
+      },
+      {
+       "says": "Mackay Sugar, another company, says it sells the distillery about half of its molasses, which would be {mackay-sells} a year."
+      }
+     ]
+    },
+    {
+     "as": "lines",
+     "head": "The cane behind it",
+     "lines": [
+      {
+       "says": "At Mackay’s mills the molasses weighs {from-cane} of the cane."
+      },
+      {
+       "says": "If the other mills get as much, the molasses fermented here stands for {cane-behind} of cane, about {cane-times} what the mill next door crushes."
+      }
+     ]
+    },
+    {
+     "as": "steps",
+     "head": "How it gets here",
+     "steps": [
+      {
+       "trade": "growing",
+       "name": "Grown",
+       "lines": [
+        {
+         "says": "A crop of cane takes 12 to 18 months to mature round Mackay.",
+         "rests": [
+          "grows"
+         ]
+        }
+       ]
+      },
+      {
+       "trade": "harvest",
+       "name": "Cut",
+       "lines": [
+        {
+         "says": "Machines cut it between June and December into 30 cm lengths, which should reach the mill within 16 hours.",
+         "rests": [
+          "cut"
+         ]
+        }
+       ]
+      },
+      {
+       "trade": "rail",
+       "name": "Hauled",
+       "lines": [
+        {
+         "says": "The company moves {all-cane} of cane a season over {all-km} of its own railway."
+        },
+        {
+         "says": "Round Sarina that is {here-km} of track, {here-loco} locomotives and {here-bins}."
+        }
+       ]
+      },
+      {
+       "trade": "sugar",
+       "name": "Crushed for sugar",
+       "lines": [
+        {
+         "says": "The mill next door crushes {plane-creek} of cane a year. The molasses is what stays when the sugar has been taken out.",
+         "rests": [
+          "fact:relationship"
+         ]
+        }
+       ]
+      },
+      {
+       "trade": "storage",
+       "name": "Stored",
+       "lines": [
+        {
+         "says": "All of the company’s molasses is made within five months, and what it cannot store goes out through Townsville.",
+         "rests": [
+          "over"
+         ]
+        }
+       ]
+      },
+      {
+       "trade": "chemicals",
+       "name": "Fermented",
+       "lines": [
+        {
+         "says": "The distillery makes {a-tonne} of ethanol from each tonne of molasses, on the owner’s two averages."
+        }
+       ]
+      }
+     ],
+     "year": [
+      {
+       "name": "Cane cut",
+       "spans": [
+        {
+         "from": "06-01",
+         "to": "12-31"
+        }
+       ],
+       "rests": [
+        "cut"
+       ]
+      },
+      {
+       "name": "Mills crush, and make molasses",
+       "spans": [
+        {
+         "from": "06-01",
+         "to": "11-30"
+        }
+       ],
+       "rests": [
+        "eight",
+        "over"
+       ]
+      }
+     ],
+     "yearOf": "Queensland cane, in a usual year"
+    },
+    {
+     "as": "said",
+     "head": "Cane crushed in each district",
+     "note": "the 2024 season",
+     "bars": [
+      {
+       "figure": "cane-burdekin",
+       "label": "Burdekin"
+      },
+      {
+       "figure": "cane-mackay",
+       "label": "Mackay"
+      },
+      {
+       "figure": "cane-herbert",
+       "label": "Herbert River"
+      },
+      {
+       "figure": "cane-proserpine",
+       "label": "Proserpine"
+      },
+      {
+       "figure": "cane-plane",
+       "label": "Plane Creek, next door"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "industry",
+   "title": "Sugar, and what is left of it",
+   "opens": {
+    "box": [
+     143.5,
+     -28.6,
+     154.4,
+     -15.6
+    ]
+   },
+   "tour": {
+    "says": "Industry. Queensland crushed {cane-qld} of cane in 2024. The company’s {eight} mills make about {mills-make} of molasses a year, and {ferments-part} of it is fermented here."
+   },
+   "layers": [
+    {
+     "as": "lines",
+     "areas": "au-cane-rail",
+     "key": "A railway that carries cane to a mill"
+    },
+    {
+     "as": "dots",
+     "plain": true,
+     "table": "au-sugar-mills",
+     "column": "mill",
+     "show": {
+      "unit": "sugar mill",
+      "digits": 0
+     },
+     "key": "A raw sugar mill on Queensland’s list of 2013"
+    }
+   ],
+   "parts": [
+    {
+     "as": "lines",
+     "head": "The mills",
+     "lines": [
+      {
+       "says": "Queensland’s list of 2013 names {mills-qld} raw sugar mills."
+      },
+      {
+       "says": "Queensland crushed {cane-qld} of cane in the 2024 season, {burdekin-part} of it in the Burdekin and {plane-part} at Plane Creek, beside this distillery."
+      }
+     ]
+    },
+    {
+     "as": "split",
+     "head": "Where the owner’s molasses goes",
+     "note": "a year, on average",
+     "whole": "mills-make",
+     "slices": [
+      {
+       "figure": "ferments",
+       "label": "Fermented at Sarina"
+      },
+      {
+       "figure": "left",
+       "label": "Stockfeed, and shipped out"
+      }
+     ]
+    },
+    {
+     "as": "lines",
+     "head": "The rest of the molasses",
+     "lines": [
+      {
+       "says": "Some is sold as feed for cattle, and some leaves by sea for fermenters and feed makers in Victoria and abroad.",
+       "rests": [
+        "molasses-sea"
+       ]
+      },
+      {
+       "says": "Mackay Sugar sells some of its own for feed near Marian Mill, and ships the balance through Mackay.",
+       "rests": [
+        "mackay"
+       ]
+      }
+     ]
+    },
+    {
+     "as": "series",
+     "head": "Fuel ethanol made in Australia",
+     "note": "every plant, each year",
+     "rows": {
+      "table": "au-fuel-ethanol",
+      "column": "made"
+     },
+     "show": {
+      "unit": "million litres",
+      "digits": 0
+     }
+    },
+    {
+     "as": "lines",
+     "head": "What Australia makes it from",
+     "note": "2021",
+     "lines": [
+      {
+       "says": "That year {au-plants} plants made fuel ethanol, from {wheat} of wheat and {molasses-fuel} of molasses."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "markets",
+   "title": "Where it goes, and who uses it",
+   "opens": {
+    "box": [
+     112,
+     -44,
+     155,
+     -10
+    ]
+   },
+   "tour": {
+    "says": "Markets. Up to two thirds of the ethanol becomes fuel, most of it in Queensland. The rest goes south to Melbourne, for cleaners, cosmetics and medicines.",
+    "rests": [
+     "fuel-part",
+     "fact:fuel-sold",
+     "goes-into"
+    ]
+   },
+   "layers": [],
+   "parts": [],
+   "tabs": [
+    {
+     "id": "ethanol",
+     "label": "Ethanol",
+     "title": "Where the ethanol goes",
+     "layers": [
+      {
+       "as": "rounds",
+       "table": "au-petrol-states",
+       "column": "blend",
+       "show": {
+        "unit": "million litres",
+        "digits": 0
+       },
+       "key": "Petrol sold with ethanol in it, 2021"
+      },
+      {
+       "as": "places",
+       "statement": "ethanol-sea",
+       "what": "A port the company ships ethanol to",
+       "key": "A port the company names",
+       "places": [
+        {
+         "name": "Melbourne",
+         "at": [
+          144.92,
+          -37.83
+         ]
+        },
+        {
+         "name": "Kwinana",
+         "at": [
+          115.77,
+          -32.23
+         ]
+        },
+        {
+         "name": "Mackay",
+         "at": [
+          149.22,
+          -21.11
+         ]
+        }
+       ]
+      }
+     ],
+     "parts": [
+      {
+       "as": "lines",
+       "head": "This plant",
+       "lines": [
+        {
+         "says": "It makes {makes} of ethanol a year on average."
+        },
+        {
+         "says": "It can make {can}."
+        },
+        {
+         "says": "Up to two thirds becomes vehicle fuel. The owner sells most of its fuel ethanol to petrol stations in Queensland, and names none.",
+         "rests": [
+          "fuel-part",
+          "fact:fuel-sold"
+         ]
+        },
+        {
+         "says": "The rest goes to the owner’s plant at Yarraville in Melbourne.",
+         "rests": [
+          "fuel-part"
+         ]
+        },
+        {
+         "says": "The owner ships {sea} of ethanol a year by sea from Mackay to Melbourne and Kwinana."
+        }
+       ]
+      },
+      {
+       "as": "lines",
+       "head": "Who uses the rest",
+       "lines": [
+        {
+         "says": "Makers of nail polish remover, cosmetics, printing solvents, aerosols, household cleaners, refrigeration brine and medicines.",
+         "rests": [
+          "goes-into"
+         ]
+        }
+       ]
+      },
+      {
+       "as": "series",
+       "head": "Queensland’s petrol with ethanol in it",
+       "note": "sold each quarter",
+       "rows": {
+        "table": "au-queensland-blends",
+        "column": "blends"
+       },
+       "show": {
+        "unit": "million litres",
+        "digits": 0
+       }
+      },
+      {
+       "as": "lines",
+       "head": "Side by side",
+       "lines": [
+        {
+         "says": "Queensland’s petrol held {qld-ethanol} of ethanol in the year to June 2026. If this distillery sends two thirds of its ethanol to fuel and all of it stays in Queensland, that is {of-qld} of it."
+        },
+        {
+         "says": "Queensland asks its larger sellers for {mandate}. From April to June 2026 the state’s regular petrol held {qld-share}."
+        }
+       ]
+      },
+      {
+       "as": "bars",
+       "head": "Petrol sold with ethanol in it",
+       "note": "2021, by state",
+       "rows": {
+        "table": "au-petrol-states",
+        "column": "blend"
+       },
+       "show": {
+        "unit": "million litres",
+        "digits": 0
+       }
+      }
+     ]
+    },
+    {
+     "id": "dunder",
+     "label": "Fertiliser",
+     "title": "Where the dunder goes",
+     "opens": {
+      "box": [
+       144.8,
+       -24.2,
+       151.6,
+       -17.2
+      ]
+     },
+     "layers": [
+      {
+       "as": "lines",
+       "areas": "au-cane-rail",
+       "key": "A railway that carries cane to a mill"
+      },
+      {
+       "as": "dots",
+       "plain": true,
+       "table": "au-sugar-mills",
+       "column": "mill",
+       "show": {
+        "unit": "sugar mill",
+        "digits": 0
+       },
+       "key": "A raw sugar mill on Queensland’s list of 2013"
+      }
+     ],
+     "parts": [
+      {
+       "as": "lines",
+       "head": "This plant",
+       "lines": [
+        {
+         "says": "It makes {dunder} of dunder a year, {dunder-ml} its volume of ethanol. Dunder is the liquid left in the still."
+        },
+        {
+         "says": "A pipe takes it to the owner’s plant at Oonooie, which makes liquid fertiliser and stockfeed of it.",
+         "rests": [
+          "fact:by-products"
+         ]
+        },
+        {
+         "says": "The fertiliser goes onto paddocks across North and Central Queensland, where the next cane grows.",
+         "rests": [
+          "paddocks"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "water",
+   "title": "The water round it",
+   "opens": {
+    "km": 300
+   },
+   "month": "m10",
+   "layers": [
+    {
+     "as": "areas",
+     "areas": "water-au",
+     "table": "water-au",
+     "column": "m01",
+     "each": true,
+     "ink": "drawn",
+     "nameless": true,
+     "show": {
+      "unit": "%"
+     },
+     "steps": [
+      10,
+      20,
+      40,
+      80
+     ],
+     "key": "Drawn in {month}, % of the water the month renews"
+    },
+    {
+     "as": "outline",
+     "areas": "water-au",
+     "only": [
+      "563300"
+     ],
+     "says": "The river basin the plant stands in"
+    }
+   ],
+   "parts": [
+    {
+     "as": "lines",
+     "head": "This plant",
+     "lines": [
+      {
+       "says": "Plane Creek runs past the sugar mill at Sarina, and a series of small weirs holds its water. The town drinks from Middle Creek Dam.",
+       "rests": [
+        "w-creek"
+       ]
+      },
+      {
+       "says": "The distillery sends out {dunder} of dunder a year, {dunder-ml} its ethanol."
+      }
+     ]
+    },
+    {
+     "as": "months",
+     "head": "Month by month",
+     "note": "in a usual year",
+     "table": "water-au",
+     "row": "563300",
+     "says": "In {month}, farms, towns and works in the river basin round the plant draw {drawn} the water the month renews.",
+     "year": [
+      {
+       "name": "Mills crush, and make molasses",
+       "spans": [
+        {
+         "from": "06-01",
+         "to": "11-30"
+        }
+       ],
+       "rests": [
+        "eight",
+        "over"
+       ]
+      }
+     ]
+    },
+    {
+     "as": "lines",
+     "head": "When it is short",
+     "lines": [
+      {
+       "says": "October asks most of the basin, {w-oct} of what the month renews, and the mills still crush then. March asks least, {w-mar}."
+      }
+     ]
+    },
+    {
+     "as": "model",
+     "head": "What a general model draws",
+     "says": "The model takes in cane and mills it, so its water covers a mill and a distillery together.",
+     "streams": [
+      {
+       "id": "makeup_RO_water",
+       "says": "Fresh water, for its boiler and cooling towers"
+      },
+      {
+       "id": "ethanol",
+       "says": "Ethanol it makes"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "unknown": [
+  {
+   "id": "how-comes",
+   "asks": "How does the molasses travel to Sarina: by road, by rail or by sea?",
+   "settles": "The distillery’s receipts by mill, or the port’s record of molasses landed at Mackay.",
+   "views": [
+    "supply"
+   ]
+  },
+  {
+   "id": "share",
+   "asks": "How much molasses does each mill send?",
+   "settles": "The owner’s molasses by mill and by year.",
+   "views": [
+    "supply"
+   ]
+  },
+  {
+   "id": "store",
+   "asks": "How much molasses is in store when the crush ends, and where?",
+   "settles": "The size of the tanks at Sarina and at the mills.",
+   "views": [
+    "supply"
+   ]
+  },
+  {
+   "id": "sellers",
+   "asks": "Which petrol companies buy the fuel ethanol?",
+   "settles": "The owner’s customers, or the state’s returns by seller.",
+   "views": [
+    "markets"
+   ]
+  },
+  {
+   "id": "packed",
+   "asks": "How much ethanol goes to each use at Yarraville?",
+   "settles": "The Yarraville plant’s sales by product.",
+   "views": [
+    "markets"
+   ]
+  },
+  {
+   "id": "w-draw",
+   "asks": "How much water does the distillery draw, and from which creek, dam or bore?",
+   "settles": "A water licence in Queensland’s register under the distillery’s name.",
+   "views": [
+    "water"
+   ]
+  }
+ ],
+ "differ": [
+  {
+   "id": "parts",
+   "says": "Added up, what two companies say they send to Sarina is more than the distillery’s owner says it ferments. None of the three pages carries a year.",
+   "sides": [
+    {
+     "figure": "burdekin-says",
+     "who": "The distillery’s page, from the Burdekin"
+    },
+    {
+     "figure": "mackay-sells",
+     "who": "Mackay Sugar’s page, half of its molasses"
+    },
+    {
+     "figure": "ferments",
+     "who": "The molasses page, fermented in all"
+    }
+   ],
+   "views": [
+    "supply"
+   ]
+  },
+  {
+   "id": "made",
+   "says": "The state gives the distillery’s capacity and the owner its average output.",
+   "sides": [
+    {
+     "figure": "can",
+     "who": "The Queensland Government, capacity"
+    },
+    {
+     "figure": "makes",
+     "who": "The owner’s fact sheet, average for 2020 to 2024"
+    }
+   ],
+   "views": [
+    "markets"
+   ]
+  }
+ ]
+}

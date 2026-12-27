@@ -1,5 +1,5 @@
 // The drawers beside and below the drawing: streams, runs, sources and pins. The drawing stays in view with each.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowLeftRight, Download, Loader2, Search, X } from 'lucide-react';
 import { useStore } from '@/store';
 import { href } from '@/router';
@@ -9,21 +9,23 @@ import { streamName, streamRef, streamValue, type FlowsheetSheet, type SheetStre
 import type { EngineRun } from '@/lib/studies';
 import { Reading, Section, Tag, passageAt, refWords } from './bits';
 import { day } from './Chrome';
-import { phaseWords, plural } from './format';
+import { phaseOf, plural } from './format';
+import { keyOf } from './hands';
 import { runWords, useHeld } from './held';
-import { keepHeld, keepNow } from './keepPin';
-import { inputName, inputWords } from './inputs';
+import { keepHeld, keepNow, whereWords } from './keepPin';
+import { inputName } from './inputs';
 import { useReturnedFocus } from './keepFocus';
 import { parameterTarget, toneOf } from './lens';
 import { PinRow } from './PinRow';
-import { SET_BY, runName, useSheet, type SheetState, type Table } from './state';
+import { givenTo, holding, plantOf, setWords, titleOfRun, titleOnSheet } from './runNames';
+import { runName, useSheet, type Table } from './state';
 
 function Left({ title, children, action, testid }: { title: string; children: ReactNode; action?: ReactNode; testid: string }) {
   const set = useSheet((s) => s.set);
   const panel = useRef<HTMLElement>(null);
-  useReturnedFocus(panel);
+  useReturnedFocus(panel, ['li button:not(:disabled)']);
   return (
-    <aside ref={panel} className="absolute left-0 inset-y-0 w-[340px] max-w-[92vw] bg-surface-1 border-r border-line z-[12] flex flex-col" aria-label={title} data-testid={testid}>
+    <aside ref={panel} tabIndex={-1} className="of-pane absolute left-0 inset-y-0 w-[340px] max-w-[92vw] bg-surface-1 border-r border-line z-[12] flex flex-col" aria-label={title} data-testid={testid}>
       <div className="flex items-center gap-2 px-4 h-[52px] shrink-0 border-b border-line">
         <h2 className="text-[16px] font-semibold flex-1">{title}</h2>
         {action}
@@ -38,22 +40,16 @@ function Left({ title, children, action, testid }: { title: string; children: Re
 
 // ── Runs and records ─────────────────────────────────────────────────
 
-/** What somebody set for a run, each input by its name on the open sheet when that is the same plant; null for a run on the package's own. */
-function setIn(run: EngineRun, { sheet, report, units }: SheetState): string | null {
-  const set = run.inputs.filter((i) => i.quantity.origin && SET_BY.has(i.quantity.origin.kind));
-  const name = (key: string) => {
-    const spec = sheet && sheet.plant === run.plant ? report?.parameters?.specs.find((p) => p.key === key) : undefined;
-    return spec ? inputName(key, spec.label, sheet!) : key.replace(/^(unit|stream|rxn)\./, '').replace(/[._]/g, ' ');
-  };
-  const of = ({ name: key, quantity: q }: (typeof set)[number]) => `${name(key)} ${inputWords(q.value, { key, unit: q.unit ?? '' }, units).replace(/ /g, '\u00a0')}`;
-  return set.length ? `${set.slice(0, 2).map(of).join(', ')}${set.length > 2 ? ` and ${set.length - 2} more` : ''}` : null;
-}
-
 function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
   const s = useSheet();
   const id = run.sff?.recordId;
   const draft = s.drafts[run.id];
-  const set = setIn(run, s);
+  const title = titleOfRun(run, s);
+  const set = setWords(run, s);
+  // The same values solved twice are two runs of one name: the later says which holds them already.
+  const twin = set ? holding(givenTo(run), s.runs, { but: run.id }) : null;
+  const plant = plantOf(run, s);
+  const more = [plant, set && set.replace(/\u00a0/g, ' ') !== title.replace(/\u00a0/g, ' ') && `Set: ${set}`, twin && twin.at < run.at && `The same values as run ${twin.id.slice(0, 6)}`].filter(Boolean);
   // The pair this run was last set beside, when that baseline is still here to go back to.
   const against = id ? s.compared[id] : undefined;
   const base = against && s.runs?.find((r) => r.sff?.recordId === against);
@@ -62,12 +58,17 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
   return (
     <li className={cx('rounded-lg border px-3 py-2', on ? 'border-ink/60 bg-surface-0' : 'border-line')} data-testid="run-row" data-run={run.id}>
       <button type="button" className="block w-full text-left disabled:cursor-default" disabled={!id || (s.choosing && on)} onClick={() => id && (s.choosing && s.recordId ? void s.startCompare(s.recordId, id) : void s.open(id))}>
-        <span className="block text-[13.5px] leading-[18px] font-medium break-words">{titleOf(s, run)}</span>
+        <span className="block text-[13.5px] leading-[18px] font-medium break-words">{title}</span>
         <span className="block text-[12px] leading-[17px] text-ink-soft">
           <span className="font-num">{run.id.slice(0, 6)}</span>, {day(run.at)}
           {run.by && `, ${run.by}`}
         </span>
-        {!run.refused && run.engine === 'biosteam' && <span className="block text-[12px] leading-[17px] text-ink-soft break-words">{set ? `Set: ${set}` : 'Nothing set: the package’s own inputs'}</span>}
+        {!run.refused &&
+          more.map((w) => (
+            <span key={String(w)} className="block text-[12px] leading-[17px] text-ink-soft break-words">
+              {w}
+            </span>
+          ))}
         {run.refused && <span className="block text-[12px] leading-[17px] text-signal-warn mt-0.5 break-words">Did not finish: {run.refused}</span>}
         {!run.refused && !id && <span className="block text-[12px] text-ink-soft mt-0.5">Wrote no drawing.</span>}
       </button>
@@ -75,11 +76,11 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
         {on && !s.choosing && <span className="text-ink-soft">On the sheet</span>}
         {!s.choosing && draft && draft.changes.length > 0 && (
           <button type="button" className="min-h-6 text-violet hover:underline" onClick={() => void s.open(id!).then(() => s.set({ reviewing: true, sideOpen: true, side: 'inspector' }))}>
-            {draft.status === 'running' ? 'Its draft is running' : `Draft with ${plural(draft.changes.length, 'change')}`}
+            {draft.status === 'running' ? 'Its draft waits for its run' : `Draft with ${plural(draft.changes.length, 'change')}`}
           </button>
         )}
         {again && (
-          <button type="button" className={link} onClick={() => void s.startCompare(against!, id!)} title={`Beside ${titleOf(s, base)}`} data-testid="compare-again">
+          <button type="button" className={link} onClick={() => void s.startCompare(against!, id!)} title={`Beside ${titleOfRun(base, s)}`} data-testid="compare-again">
             <ArrowLeftRight size={11} aria-hidden /> Compare with {base.id.slice(0, 6)} again
           </button>
         )}
@@ -98,13 +99,11 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
   );
 }
 
-const titleOf = (s: SheetState, r: EngineRun) => s.scenarios?.find((x) => x.id === r.scenarioId)?.title ?? s.records?.find((x) => x.id === r.sff?.recordId)?.title ?? r.plant;
-
 export function RunsDrawer() {
   const s = useSheet();
   const [find, setFind] = useState('');
   const q = find.trim().toLowerCase();
-  const runs = (s.runs ?? []).filter((r) => !q || `${titleOf(s, r)} ${r.plant} ${r.configuration ?? ''} ${r.by} ${r.id}`.toLowerCase().includes(q));
+  const runs = (s.runs ?? []).filter((r) => !q || `${titleOfRun(r, s)} ${r.plant} ${r.configuration ?? ''} ${r.by} ${r.id}`.toLowerCase().includes(q));
   const others = (s.records ?? []).filter((r) => r.origin !== 'run' && (!q || `${r.title} ${r.source}`.toLowerCase().includes(q)));
   const here = s.compare ? [s.compare.base.recordId, s.compare.other.recordId] : [s.recordId];
   // A comparison reads best inside one plant, so its runs come first; a run with no drawing has nothing to lay beside.
@@ -116,10 +115,10 @@ export function RunsDrawer() {
       ]
     : [{ title: null, list: runs }];
   return (
-    <Left title={s.choosing ? 'Compare with…' : 'Runs'} testid="runs-drawer">
+    <Left key={s.choosing ? 'choose' : 'open'} title={s.choosing ? 'Compare with…' : 'Runs'} testid="runs-drawer">
       {s.choosing && s.sheet && (
         <p className="text-[13px] leading-[19px] text-ink-soft mb-2">
-          The baseline is {runName(s.sheet.runId)}, {s.sheet.scenarioTitle ?? s.sheet.title}. Choose the alternative.
+          The baseline is {runName(s.sheet.runId)}, {titleOnSheet(s.sheet, s)}. Choose the alternative.
         </p>
       )}
       <input className="input w-full mb-2" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find by name, plant or person" aria-label="Find a run" />
@@ -164,11 +163,11 @@ export function RunsDrawer() {
         </div>
       )}
       <p className="text-[12.5px] text-ink-soft mt-4">
-        <a className="underline" href={href('/proforma/studies')}>
+        <a className="inline-block py-1 -my-1 underline" href={href('/proforma/studies')}>
           Runs and studies
         </a>{' '}
         starts another plant.{' '}
-        <a className="underline" href={href('/flowsheets')}>
+        <a className="inline-block py-1 -my-1 underline" href={href('/flowsheets')}>
           Flowsheet files
         </a>{' '}
         imports a drawing.
@@ -179,15 +178,16 @@ export function RunsDrawer() {
 
 // ── Streams ──────────────────────────────────────────────────────────
 
+/** A stream by its name, its route and what a person asks of it first; a narrow table scrolls to the rest. */
 type Column = { id: string; label: string; field?: string; text?: (s: SheetStream) => string };
 const COLUMNS: Column[] = [
   { id: 'name', label: 'Stream', text: streamName },
-  { id: 'from', label: 'From', text: (s) => s.from ?? 'outside' },
+  { id: 'from', label: 'From', text: (s) => s.from ?? s.suppliedBy ?? 'outside' },
   { id: 'to', label: 'To', text: (s) => s.to ?? 'outside' },
-  { id: 'phase', label: 'Phase', text: (s) => phaseWords(s.phases) },
-  { id: 'temperature', label: 'Temperature', field: 'temperature' },
-  { id: 'pressure', label: 'Pressure', field: 'pressure' },
   { id: 'massFlow', label: 'Mass flow', field: 'massFlow' },
+  { id: 'temperature', label: 'Temperature', field: 'temperature' },
+  { id: 'phase', label: 'Phase', text: (s) => phaseOf(s) },
+  { id: 'pressure', label: 'Pressure', field: 'pressure' },
   { id: 'molarFlow', label: 'Molar flow', field: 'molarFlow' },
   { id: 'volumetricFlow', label: 'Volume flow', field: 'volumetricFlow' },
 ];
@@ -200,7 +200,7 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
   const { find, sort, here } = s.table;
   const table = (patch: Partial<Table>) => s.set({ table: { ...useSheet.getState().table, ...patch } });
   const panel = useRef<HTMLElement>(null);
-  useReturnedFocus(panel);
+  useReturnedFocus(panel, ['tr[aria-selected=true] button', 'tbody button']);
   const body = useRef<HTMLDivElement>(null);
   const area = sheet.areas.find((a) => a.id === s.scope.area);
   const cols = COLUMNS.filter((c) => !c.field || sheet.streams.some((x) => streamValue(x, c.field!)));
@@ -225,9 +225,11 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
   useLayoutEffect(() => {
     const project = useSheet.getState().project;
     if (body.current) body.current.scrollTop = top.current;
+    // The column it is sorted by is in sight, however far along the table it stands.
+    body.current?.querySelector('[aria-sort]:not([aria-sort=none])')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     return () => {
       const now = useSheet.getState();
-      if (now.project === project) now.set({ table: { ...now.table, top: top.current } });
+      if (now.project === project) now.set({ table: { ...now.table, top: top.current }, pointed: [] });
     };
   }, []);
   useEffect(() => {
@@ -242,6 +244,18 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
     s.select(ref, { reveal: true });
     if (tool === 'probe' && !probing) s.probeFrom(ref);
   };
+  // The rows are one stop for Tab, at the row in hand or else the selected one, and the arrows walk them.
+  const [hand, setHand] = useState<string | null>(null);
+  const stop = rows.find((r) => r.key === hand) ?? rows.find((r) => streamRef(r.key) === s.sel) ?? rows[0];
+  const toRow = (e: KeyboardEvent<HTMLElement>) => {
+    const at = rows.findIndex((r) => r.key === stop?.key);
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, PageDown: at + 8, PageUp: at - 8, Home: 0, End: rows.length - 1 }[e.key];
+    if (to === undefined || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const next = rows[Math.max(0, Math.min(rows.length - 1, to))];
+    body.current?.querySelector<HTMLElement>(`[data-ref="${CSS.escape(streamRef(next.key))}"] button`)?.focus();
+  };
   const save = () => {
     const cell = (x: unknown) => `"${String(x ?? '').replace(/"/g, '""')}"`;
     const units = (f: string) => sheet.streams.map((x) => streamValue(x, f)?.unit).find(Boolean) ?? '';
@@ -253,31 +267,31 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
     URL.revokeObjectURL(a.href);
   };
   return (
-    <section ref={panel} className="absolute bottom-0 right-0 bg-surface-1 border-t border-line z-[11] flex flex-col" style={{ left: 0, height }} aria-label="Stream table" data-testid="streams-drawer">
-      <div className="flex items-center gap-3 px-4 h-11 shrink-0">
+    <section ref={panel} tabIndex={-1} className="of-pane absolute bottom-0 right-0 bg-surface-1 border-t border-line z-[11] flex flex-col" style={{ left: 0, height }} aria-label="Stream table" data-testid="streams-drawer" onKeyDown={(e) => keyOf(e) === 'e' && !(e.ctrlKey || e.metaKey || e.altKey || e.repeat) && !(e.target as HTMLElement).closest('input') && save()}>
+      <div className="flex items-center gap-3 px-4 h-10 shrink-0 whitespace-nowrap">
         <h2 className="text-[15px] font-semibold">Streams</h2>
         <span className="text-[12.5px] text-ink-soft">{rows.length === sheet.streams.length ? rows.length : `${rows.length} of ${sheet.streams.length}`}</span>
-        <input className="input !h-8 w-[230px]" value={find} onChange={(e) => table({ find: e.target.value })} placeholder="Name, unit or component" aria-label="Find a stream" />
+        <input className="input !h-8 min-w-[90px] max-w-[230px] flex-[2_1_0%]" value={find} onChange={(e) => table({ find: e.target.value })} placeholder="Name, unit or component" aria-label="Find a stream" />
         {area && (
-          <label className="text-[12.5px] flex items-center gap-1.5">
+          <label className="text-[12.5px] flex items-center gap-1.5 min-h-6">
             <input type="checkbox" checked={here} onChange={(e) => table({ here: e.target.checked })} /> {area.label} alone
           </label>
         )}
         <span className="flex-1" />
-        <button type="button" className="btn btn-sm" onClick={save} title="The rows shown, in the record’s own units">
+        <button type="button" className="btn btn-sm" onClick={save} title="The rows shown, in the record’s own units (E)">
           <Download size={13} aria-hidden /> CSV
         </button>
         <button type="button" className="p-1.5 -mr-1.5 text-ink-soft hover:text-ink" aria-label="Close the stream table" onClick={() => s.set({ drawer: null })}>
           <X size={16} />
         </button>
       </div>
-      <div ref={body} className="flex-1 overflow-auto" onScroll={(e) => (top.current = e.currentTarget.scrollTop)}>
+      <div ref={body} className="flex-1 overflow-auto of-streams" onScroll={(e) => (top.current = e.currentTarget.scrollTop)}>
         <table className="w-full text-[12.5px] border-separate border-spacing-0">
-          <thead className="sticky top-0 bg-surface-1 z-[1]">
+          <thead className="sticky top-0 bg-surface-1 z-[2]">
             <tr>
               {cols.map((c) => (
-                <th key={c.id} className={cx('px-3 py-1.5 font-medium text-ink-soft border-y border-line whitespace-nowrap', c.field ? 'text-right' : 'text-left')} aria-sort={sort.id === c.id ? (sort.down ? 'descending' : 'ascending') : 'none'}>
-                  <button type="button" className="hover:text-ink" onClick={() => table({ sort: { id: c.id, down: sort.id === c.id ? !sort.down : !!c.field } })}>
+                <th key={c.id} className={cx('px-3 font-medium text-ink-soft border-y border-line whitespace-nowrap', c.field ? 'text-right' : 'text-left')} aria-sort={sort.id === c.id ? (sort.down ? 'descending' : 'ascending') : 'none'}>
+                  <button type="button" className="min-h-6 min-w-6 hover:text-ink" onClick={() => table({ sort: { id: c.id, down: sort.id === c.id ? !sort.down : !!c.field } })}>
                     {c.label}
                     {sort.id === c.id && <span aria-hidden>{sort.down ? ' ↓' : ' ↑'}</span>}
                   </button>
@@ -285,7 +299,7 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody onKeyDown={toRow}>
             {rows.map((r) => {
               const ref = streamRef(r.key);
               const on = s.sel === ref;
@@ -296,7 +310,7 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
                   data-ref={ref}
                   data-testid="stream-line"
                   aria-selected={on}
-                  className={cx('cursor-pointer', on ? 'bg-ink/10' : beside ? 'bg-ink/[0.045]' : 'hover:bg-ink/[0.03]')}
+                  className={cx('cursor-pointer', on ? 'is-on' : beside && 'is-beside')}
                   onClick={() => choose(ref)}
                   onMouseEnter={() => s.set({ pointed: [ref] })}
                   onMouseLeave={() => s.set({ pointed: [] })}
@@ -304,9 +318,24 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
                   {cols.map((c, i) => {
                     const v = c.field ? streamValue(r, c.field) : undefined;
                     return (
-                      <td key={c.id} className={cx('px-3 py-[5px] whitespace-nowrap border-b border-line/60', c.field && 'text-right')}>
+                      <td key={c.id} className={cx('px-3 py-[2px] whitespace-nowrap border-b border-line/60', c.field && 'text-right')}>
                         {i === 0 ? (
-                          <button type="button" className="font-num hover:underline" onClick={(e) => { e.stopPropagation(); choose(ref); }}>
+                          <button
+                            type="button"
+                            className="font-num min-h-6 min-w-6 max-w-full truncate block text-left hover:underline scroll-mt-10"
+                            title={streamName(r)}
+                            tabIndex={r === stop ? 0 : -1}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              choose(ref);
+                            }}
+                            // The row that holds the keyboard lights its stream on the drawing, as the row under the pointer does.
+                            onFocus={() => {
+                              setHand(r.key);
+                              s.set({ pointed: [ref] });
+                            }}
+                            onBlur={() => s.set({ pointed: [] })}
+                          >
                             {streamName(r)}
                           </button>
                         ) : c.field ? (
@@ -370,13 +399,13 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
       <p className="text-[13px] leading-[19px] mt-0.5 break-words">{sheet.source}</p>
       <p className="text-[12.5px] text-ink-soft mt-1">
         {[sheet.simulator, sheet.sffVersion && `format ${sheet.sffVersion}`, sheet.valid ? 'passes its format check' : 'does not pass its format check'].filter(Boolean).join(', ')}.{' '}
-        <a className="underline" href={href(`/flowsheets/${sheet.recordId}`)}>
+        <a className="inline-block py-1 -my-1 underline" href={href(`/flowsheets/${sheet.recordId}`)}>
           Its file
         </a>
         {sheet.runId && (
           <>
             {' and '}
-            <a className="underline" href={href(`/proforma/runs/${sheet.runId}`)}>
+            <a className="inline-block py-1 -my-1 underline" href={href(`/proforma/runs/${sheet.runId}`)}>
               its run’s report
             </a>
           </>
@@ -448,7 +477,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
                       {h.title || h.documentId}
                     </a>
                     {s.sel && (
-                      <button type="button" className="btn btn-sm ml-auto" onClick={() => keepNow('pin', { excerpt: h.text.slice(0, 1200), note: h.title || h.documentId, documentId: h.documentId, passageId: h.passageId, title: `A passage beside ${refWords(sheet, s.value ?? s.sel!)}` })}>
+                      <button type="button" className="btn btn-sm ml-auto" onClick={() => void keepNow('pin', { excerpt: h.text.slice(0, 1200), note: h.title || h.documentId, documentId: h.documentId, passageId: h.passageId, title: `A passage beside ${refWords(sheet, s.value ?? s.sel!)}` })}>
                         Keep beside {refWords(sheet, s.sel).slice(0, 18)}
                       </button>
                     )}
@@ -458,7 +487,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
             </>
           ) : docs && !docs.length ? (
             <p className="text-[12.5px]">
-              None yet. <a className="underline" href={href('/intake')}>Add papers in Intake</a>.
+              None yet. <a className="inline-block py-1 -my-1 underline" href={href('/intake')}>Add papers in Intake</a>.
             </p>
           ) : (
             (docs ?? []).slice(0, 30).map((d) => (
@@ -477,7 +506,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
 // ── Pins ─────────────────────────────────────────────────────────────
 
 /** The result pinned in sight and still to be kept: it stands at the head of the pins, where a person looks for it. */
-function InSight() {
+function InSight({ sheet }: { sheet: FlowsheetSheet | null }) {
   const held = useHeld((h) => h.held);
   const kept = useStore((x) => !!held?.pinId && x.pins.some((p) => p.id === held.pinId));
   if (!held || kept) return null;
@@ -488,9 +517,19 @@ function InSight() {
           {held.label}
           {held.reading && <span className="font-num ml-1.5">{held.reading}</span>}
         </span>
-        <span className="block text-[12px] leading-[17px] text-ink-soft mt-1">Pinned in sight on {runWords(held.runId)}, in this browser</span>
+        <span className="block text-[12px] leading-[17px] text-ink-soft mt-1">
+          Pinned in sight {whereWords(held.place.view.scope, sheet)}, {runWords(held.runId)}, in this browser
+        </span>
       </button>
-      <button type="button" className="btn btn-sm mt-1.5" onClick={() => void keepHeld()}>
+      <button
+        type="button"
+        className="btn btn-sm mt-1.5"
+        onClick={(e) => {
+          // This card goes once it is kept, and the keyboard goes to the drawer that lists it.
+          const drawer = e.currentTarget.closest('aside');
+          void keepHeld().then((ok) => ok && drawer?.focus({ preventScroll: true }));
+        }}
+      >
         Keep it with the project
       </button>
     </div>
@@ -511,14 +550,14 @@ export function PinsDrawer({ sheet }: { sheet: FlowsheetSheet | null }) {
       testid="pins-drawer"
       action={
         sheet && (
-          <button type="button" className="btn btn-sm" onClick={() => keepNow('view')}>
+          <button type="button" className="btn btn-sm" onClick={() => void keepNow('view')}>
             Save this view
           </button>
         )
       }
     >
       {pins.length > 0 && sheet && (
-        <label className="flex items-center gap-1.5 text-[12.5px] mb-2">
+        <label className="flex items-center gap-1.5 text-[12.5px] min-h-6 mb-1.5">
           <input type="checkbox" checked={!all} onChange={(e) => setAll(!e.target.checked)} /> On this record alone
         </label>
       )}
@@ -530,7 +569,7 @@ export function PinsDrawer({ sheet }: { sheet: FlowsheetSheet | null }) {
           </button>
         </p>
       )}
-      <InSight />
+      <InSight sheet={sheet} />
       {!list.length && (
         <p className="text-[13px] leading-[19px] text-ink-soft">
           A kept pin opens later on the same run, as you saw it, with your question on it. Open a value, choose Pin to hold it in sight, then Keep.
@@ -543,6 +582,7 @@ export function PinsDrawer({ sheet }: { sheet: FlowsheetSheet | null }) {
             <PinRow
               key={p.id}
               p={p}
+              sheet={sheet}
               title={rec?.title ?? null}
               gone={records !== null && !rec}
               day={day(p.at)}

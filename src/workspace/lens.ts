@@ -1,9 +1,10 @@
 // What each lens says about the same drawing: a pipe's colour, weight and reading, a unit's reading, and the legend
 // that explains them. A lens changes how a thing is drawn, and its place stays. A value the record leaves out has a look
 // of its own, missing.
-import { loopOf, streamValue, type FlowsheetSheet, type SheetArea, type SheetStream, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
+import { streamValue, type FlowsheetSheet, type SheetArea, type SheetStream, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
-import { brief, num, show, words, type Units } from './format';
+import { brief, num, show, showLike, words, type Units } from './format';
+import { heatIn, waysOf, WAYS, type Heat } from './heat';
 import { onALoop } from './loopLens';
 import type { PlanPipe } from './plan';
 import type { FlowBasis, Lens } from './state';
@@ -18,11 +19,15 @@ export interface PipeLook {
 }
 export interface Badge {
   text: string;
-  tone: 'in' | 'out' | 'plain' | 'person' | 'measured' | 'estimate' | 'package' | 'missing';
+  tone: 'in' | 'out' | 'plain' | 'quiet' | 'person' | 'measured' | 'estimate' | 'package' | 'missing';
   /** A symbol said beside the words, so the meaning stands without colour. */
   mark?: string;
+  /** The same for a person who hears the drawing, where signs stand for words. */
+  say?: string;
   /** Of the largest in the record, for a bar. */
   share?: number;
+  /** Both readings of a difference, the baseline's first, the change without its unit, and what the amount is of where the drawing leaves that open. */
+  pair?: { from: string; to: string; bare: string; of?: string };
 }
 export interface Key {
   look: 'line' | 'band' | 'width' | 'mark' | 'dash';
@@ -41,6 +46,8 @@ export interface LensView {
   unit: (u: SheetUnit) => Badge | null;
   area: (a: SheetArea) => Badge | null;
   title: string;
+  /** What a unit's reading is, where the title says something wider. */
+  reads?: string;
   keys: Key[];
   /** The basis and how missing data reads. */
   note: string;
@@ -66,7 +73,7 @@ export function lensesOf(sheet: FlowsheetSheet, report: RunReport | null): Recor
     process: null,
     temperature: has('temperature') ? null : 'The record states no stream temperature.',
     flow: has('massFlow') || has('molarFlow') || has('volumetricFlow') ? null : 'The record states no stream flow.',
-    duty: sheet.units.some((u) => typeof u.duty?.value === 'number' && u.duty.value !== 0) ? null : 'The record states no heat duty for its units.',
+    duty: sheet.units.some((u) => waysOf(u.heat).length) ? null : 'The record states no heat duty for its units.',
     cost: sheet.units.some((u) => typeof u.costs.installed?.value === 'number') ? null : 'The record ties no cost to its equipment.',
     evidence: report?.parameters ? null : sheet.runId ? 'This run lists no inputs with their origins.' : 'No run stands behind this record, so it lists no inputs with their origins.',
   };
@@ -100,19 +107,37 @@ export function parameterTarget(key: string, sheet: FlowsheetSheet): string | nu
   return null;
 }
 
-/** A run's inputs by the object they stand on: how many, and those a person or a reading or a model set. */
+/** Where the inputs are counted that stand on no unit and no stream, such as a rate of return: on the plant itself. */
+export const WHOLE = 'plant';
+interface Origins {
+  total: number;
+  tones: OriginTone[];
+  /** The inputs that were set, in the order of the tones. */
+  set: string[];
+}
+/** A run's inputs by the object they stand on, or the plant itself: how many, and those a person or a reading or a model
+ *  set. Every input of the run is counted once. */
 export function originsOn(sheet: FlowsheetSheet, report: RunReport | null) {
-  const on = new Map<string, { total: number; tones: OriginTone[] }>();
+  const on = new Map<string, Origins>();
   for (const v of report?.parameters?.values ?? []) {
-    const at = parameterTarget(v.key, sheet);
-    if (!at) continue;
-    const e = on.get(at) ?? { total: 0, tones: [] };
+    const at = parameterTarget(v.key, sheet) ?? WHOLE;
+    const e = on.get(at) ?? { total: 0, tones: [], set: [] };
     e.total += 1;
     const t = toneOf(v.origin);
-    if (t) e.tones.push(t);
+    if (t) {
+      e.tones.push(t);
+      e.set.push(v.key);
+    }
     on.set(at, e);
   }
   return on;
+}
+
+/** What is said of the inputs the drawing has no place for. */
+function wholeWords(e: Origins | undefined): string {
+  if (!e) return '';
+  const set = e.set.length ? `${[...new Set(e.tones)].map((t) => MARKS[t].mark).join('')} ${e.set.length} set` : 'all the package’s own';
+  return ` The whole plant’s own ${e.total}, finance and utilities, ${e.total === 1 ? 'stands' : 'stand'} on no unit: ${set}.`;
 }
 
 /** The legend's line for the pipes that close a recycle, which the drawing gives two arrowheads. */
@@ -121,16 +146,15 @@ const returning = (sheet: FlowsheetSheet): Key[] => (sheet.recycles.length ? [{ 
 const plainPipe = (streams: SheetStream[], st: { returns: boolean; main: boolean }): PipeLook => ({
   colour: st.returns ? RETURN : st.main ? PIPE : QUIET,
   width: st.main ? 5.5 : 3.2,
-  label: streams.length === 1 ? streams[0].id || null : null,
+  label: streams.length === 1 ? streams[0].id || null : `${streams.length} streams`,
   missing: false,
 });
 
 /** The lens over the drawing open: over one utility loop it reads the loop's own values. */
-export function lensView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: Units, report: RunReport | null, loop?: string | null): LensView {
+export function lensView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: Units, report: RunReport | null, loop?: UtilityLoop | null): LensView {
   const v = plantView(sheet, lens, basis, units, report);
   const view: LensView = { ...v, look: (p) => v.pipe(p.streams, p) };
-  const l = loopOf(sheet, loop);
-  return l ? onALoop(view, l, units) : view;
+  return loop ? onALoop(view, loop, units) : view;
 }
 
 function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: Units, report: RunReport | null): Omit<LensView, 'look'> {
@@ -183,36 +207,34 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
     };
   }
   if (lens === 'duty') {
-    const max = Math.max(...sheet.units.map((u) => Math.abs(typeof u.duty?.value === 'number' ? u.duty.value : 0)), 1e-9);
-    const badge = (u: SheetUnit): Badge | null => {
-      const d = u.duty;
-      if (!d || typeof d.value !== 'number' || Math.abs(d.value) < max * 1e-6) return null;
-      const s = show(Math.abs(d.value), d.unit, units);
-      return { text: `${num(Number(s.text.replace(/,/g, '')), 3)} ${s.unit}`, tone: d.value > 0 ? 'in' : 'out', mark: d.value > 0 ? '+' : '−', share: Math.abs(d.value) / max };
+    const whole = (h: Heat | null | undefined) => (h ? h.taken + h.given + h.passed : 0);
+    const most = Math.max(...sheet.units.map((u) => whole(u.heat)), 1e-9);
+    // Every figure stands in the unit that suits the largest, so two units' heat can be set beside each other.
+    const read = (h: Partial<Heat> | null | undefined, one: Badge['tone'] | null): Badge | null => {
+      const ways = waysOf(h, most * 1e-6).map((x) => ({ ...x, at: showLike(x.size, most, 'kJ/hr', units) }));
+      if (!ways.length) return null;
+      const alike = ways.every((x) => x.at.unit === ways[0].at.unit);
+      return {
+        text: alike ? `${ways.map((x) => `${WAYS[x.way].sign}${x.at.text}`).join(' ')} ${ways[0].at.unit}` : ways.map((x) => `${WAYS[x.way].sign}${words(x.at)}`).join(' '),
+        say: ways.map((x) => `${WAYS[x.way].does} ${words(x.at)}`).join(' and '),
+        tone: one ?? (ways.length > 1 ? 'plain' : ({ taken: 'in', given: 'out', passed: 'quiet' } as const)[ways[0].way]),
+      };
     };
     return {
       lens,
       title: 'Heat duty',
       pipe: (streams, st) => ({ ...plainPipe(streams, st), colour: QUIET, label: null }),
-      unit: badge,
-      area: (a) => {
-        const vals = sheet.units.filter((u) => a.unitIds.includes(u.id)).flatMap((u) => (typeof u.duty?.value === 'number' ? [u.duty] : []));
-        const sum = (sign: 1 | -1) => vals.reduce((n, d) => n + Math.max(0, sign * (d.value as number)), 0);
-        const [i, o] = [sum(1), sum(-1)];
-        if (i + o < max * 1e-6) return null;
-        const unit = vals[0].unit;
-        // Both figures stand on one line of a card, in the unit of the larger.
-        const top = Math.max(i, o);
-        const whole = show(top, unit, units);
-        const part = (n: number) => num((n / top) * Number(whole.text.replace(/,/g, '')), 3);
-        const parts = [i > 0 ? `+${part(i)}` : '', o > 0 ? `−${part(o)}` : ''].filter(Boolean);
-        return { text: `${parts.join(' ')} ${whole.unit}`, tone: 'plain' };
+      unit: (u) => {
+        const b = read(u.heat, null);
+        return b && { ...b, share: whole(u.heat) / most };
       },
+      area: (a) => read(heatIn(sheet.units.filter((u) => a.unitIds.includes(u.id))), 'plain'),
       keys: [
-        { look: 'mark', colour: RETURN, mark: '+', text: 'Heat added to the process' },
-        { look: 'mark', colour: PIPE, mark: '−', text: 'Heat removed from it' },
+        { look: 'mark', colour: RETURN, mark: '+', text: 'Taken from a heating utility' },
+        { look: 'mark', colour: PIPE, mark: '−', text: 'Given to a cooling utility' },
+        ...(sheet.units.some((u) => u.heat?.passed) ? [{ look: 'mark' as const, colour: 'rgb(var(--ink-soft))', mark: '⇄', text: 'Passed between process streams' }] : []),
       ],
-      note: 'From this run. A closed area adds what its units take and give, apart. A unit that states no duty has no mark.',
+      note: `${sheet.runId ? 'From this run.' : 'From this file.'} An area adds what its units take and what they give, apart. Bar: a unit’s heat against the most any unit has.`,
     };
   }
   if (lens === 'cost') {
@@ -237,7 +259,7 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
   }
   if (lens === 'evidence') {
     const on = originsOn(sheet, report);
-    const say = (e: { total: number; tones: OriginTone[] } | undefined): Badge | null => {
+    const say = (e: Pick<Origins, 'total' | 'tones'> | undefined): Badge | null => {
       if (!e) return null;
       const t = (['measured', 'person', 'estimate'] as const).find((x) => e.tones.includes(x));
       if (!t) return { text: `${e.total}`, tone: 'package', mark: '○' };
@@ -263,7 +285,7 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
         { look: 'mark', colour: 'rgb(var(--ink))', mark: MARKS.estimate.mark, text: 'Set on a model’s estimate' },
         { look: 'mark', colour: 'rgb(var(--ink-soft))', mark: '○', text: 'Inputs left at the package’s own values' },
       ],
-      note: 'Counts inputs, by where each came from. Review decisions are kept with the records, apart from this.',
+      note: `Counts inputs, by where each came from.${wholeWords(on.get(WHOLE))}`,
     };
   }
   return {

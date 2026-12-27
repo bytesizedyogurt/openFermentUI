@@ -19,8 +19,9 @@ import type { components } from '@/api/types.gen';
 import type { LiveConversation } from './postdoc';
 import { ServiceDown, ServiceRefused, call } from './http';
 
-/** Each kind of row a project keeps of its pages: every field of `ProjectState` that holds rows. */
-type StateKind = Exclude<keyof ProjectState, 'depositedBy' | 'refused'>;
+/** Each kind of row a project keeps of its pages: every field of `ProjectState` that holds rows a page sends. A question
+ *  beside a figure is the map's to send (lib/questions.ts). */
+type StateKind = Exclude<keyof ProjectState, 'depositedBy' | 'refused' | 'questions'>;
 
 /** A row the service keeps that does not read as its kind, and why; the store says each in words. */
 export type RefusedRow = components['schemas']['RefusedRow'];
@@ -64,6 +65,7 @@ export const EMPTY_STATE: ProjectState = {
   conversations: [],
   pins: [],
   contexts: [],
+  questions: [],
   depositedBy: {},
   refused: [],
 };

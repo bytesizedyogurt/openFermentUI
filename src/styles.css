@@ -538,9 +538,45 @@ input[type='range'].touch-range::-moz-range-thumb {
 }
 
 /* ── The workspace (ADR-019) ─────────────────────────────────────────── */
-::placeholder {
+/* Named with their fields, as the reset names them, so this colour is the one that stands. */
+input::placeholder,
+textarea::placeholder {
   color: rgb(var(--ink-soft));
   opacity: 1;
+}
+/* The stream table: the name stays in sight while the rest scrolls, over paper of its own that takes the row's tint. In a
+   narrow table a long name gives way to the columns beside it; its row and its button say it whole. */
+.of-streams {
+  container-type: inline-size;
+  scroll-padding: 32px 0 0 132px;
+}
+.of-streams tbody tr:hover {
+  --row: rgb(var(--ink) / 0.03);
+}
+.of-streams tbody tr.is-beside {
+  --row: rgb(var(--ink) / 0.045);
+}
+.of-streams tbody tr.is-on {
+  --row: rgb(var(--ink) / 0.1);
+}
+.of-streams :is(td, th) {
+  background: linear-gradient(var(--row, transparent), var(--row, transparent)) rgb(var(--surface-1));
+}
+.of-streams :is(td, th):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+@container (max-width: 940px) {
+  .of-streams :is(td, th) {
+    padding-inline: 7px;
+  }
+  .of-streams :is(td, th):first-child {
+    padding-left: 16px;
+  }
+  .of-streams tbody td:first-child {
+    max-width: calc(14ch + 23px);
+  }
 }
 .of-frame-bar {
   background: rgb(var(--frame));
@@ -624,6 +660,21 @@ input[type='range'].touch-range::-moz-range-thumb {
   outline: 2px solid rgb(var(--accent));
   outline-offset: -3px;
   border-radius: 0;
+}
+/* A panel that scrolls clips a ring drawn round it, so its own stands inside its edge. */
+/* The same mark once more over the title's plate, which would otherwise wipe out its corner. */
+.of-stage:has(> .of-sheet:focus-visible:not([data-by='pointer']))::after,
+.of-stage:has(> * > .of-sheet:focus-visible:not([data-by='pointer']))::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: -3px;
+}
+.of-pane:focus-visible {
+  outline-offset: -3px;
 }
 .of-sheet[data-by='pointer']:focus-visible {
   outline: none;
@@ -727,7 +778,11 @@ input[type='range'].touch-range::-moz-range-thumb {
 .of-area-open rect {
   fill: rgb(var(--ink) / 0.05);
 }
-.of-area-open path {
+.of-area-open .of-area-reach {
+  fill: transparent;
+  stroke: none;
+}
+.of-area-open path:not(.of-area-reach) {
   fill: none;
   stroke: rgb(var(--ink-soft));
   stroke-linecap: round;
@@ -740,10 +795,10 @@ input[type='range'].touch-range::-moz-range-thumb {
 .of-area .of-area-open:hover rect {
   fill: rgb(var(--frame));
 }
-.of-area:hover .of-area-open path {
+.of-area:hover .of-area-open path:not(.of-area-reach) {
   stroke: rgb(var(--ink));
 }
-.of-area .of-area-open:hover path {
+.of-area .of-area-open:hover path:not(.of-area-reach) {
   stroke: rgb(var(--frame-ink));
 }
 /* A utility loop: lines that stand for duties, the values on them, and a unit outside the total. */
@@ -755,6 +810,9 @@ input[type='range'].touch-range::-moz-range-thumb {
 .of-apart {
   fill: rgb(var(--ink) / 0.02);
   stroke: rgb(var(--ink) / 0.38);
+}
+.of-absent > g:not(.of-badge) {
+  opacity: 0.45;
 }
 .of-sheet .of-unit-note {
   fill: rgb(var(--ink-soft));
@@ -781,6 +839,8 @@ input[type='range'].touch-range::-moz-range-thumb {
 }
 .of-loop-word text {
   fill: rgb(var(--ink));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   paint-order: stroke;
   stroke: rgb(var(--sheet));
   stroke-width: 3px;
@@ -788,29 +848,18 @@ input[type='range'].touch-range::-moz-range-thumb {
 .of-loop-word .of-loop-value {
   font-weight: 650;
 }
-.of-sheet .of-loop-word .of-loop-small,
-.of-sheet .of-loop-word .of-loop-line,
-.of-sheet .of-loop-word .of-caps {
-  font-family: 'IBM Plex Mono', ui-monospace, monospace;
-}
-.of-loop-word .of-loop-small,
-.of-loop-word .of-caps {
-  fill: rgb(var(--ink-soft));
-  font-weight: 400;
-}
-.of-loop-word .of-loop-line {
-  font-weight: 500;
-}
-.of-loop-word .of-caps {
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
 .of-loop-word.of-dim {
   opacity: 0.2;
 }
-.of-loop-leader {
-  fill: none;
-  stroke: rgb(var(--ink) / 0.5);
+.of-loop-word .of-quiet,
+.of-sheet .of-badge .of-quiet {
+  fill: rgb(var(--ink-soft));
+  font-weight: 500;
+}
+.of-loop-word .of-violet,
+.of-sheet .of-badge .of-violet {
+  fill: rgb(var(--violet));
+  font-weight: 600;
 }
 .of-frame text {
   fill: rgb(var(--ink));
@@ -867,6 +916,7 @@ input[type='range'].touch-range::-moz-range-thumb {
 .of-sheet .of-badge text {
   fill: rgb(var(--ink));
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .of-badge .of-badge-bar {
   fill: rgb(var(--ink) / 0.72);
@@ -892,12 +942,13 @@ input[type='range'].touch-range::-moz-range-thumb {
   fill: rgb(var(--ink-soft));
   font-weight: 500;
 }
-.of-badge-diff rect:first-child {
+.of-badge-diff rect:first-child,
+.of-badge-asked rect:first-child {
   fill: rgb(var(--violet-wash));
   stroke: rgb(var(--violet));
 }
-.of-sheet .of-badge-diff text {
-  fill: rgb(var(--violet));
+.of-badge-asked rect:first-child {
+  stroke-width: 2;
 }
 .of-badge-lead rect:first-child,
 .of-badge-set rect:first-child {
@@ -969,6 +1020,9 @@ input[type='range'].touch-range::-moz-range-thumb {
 .of-chip-leader {
   fill: none;
   stroke: rgb(var(--violet));
+}
+.of-chip-leader.of-quiet {
+  stroke: rgb(var(--ink-soft));
 }
 .of-sheet .of-callout text {
   fill: rgb(var(--ink));

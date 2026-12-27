@@ -113,6 +113,7 @@ def test_a_plant_not_on_the_shelf_is_not_found():
 
 def test_bounds_are_conventions_each_with_its_reason():
     assert library._bounds("unit.R301.T", "K", "number")[:2] == (0.0, None)
+    assert library._bounds("unit.H401.dT", "K", "number")[:2] == library._bounds("unit.H401.dP0", "Pa", "number")[:2] == (None, None), "a difference has no floor"
     assert library._bounds("tea.operating_days", "d/yr", "number")[:2] == (0.0, 365.0)
     assert library._bounds("tea.income_tax", "", "number")[:2] == (0.0, 1.0)
     low, high, why = library._bounds("stream.sugarcane.price", "USD/kg", "number")
@@ -296,4 +297,4 @@ def test_the_flowsheets_unnamed_scope_sets_its_default_configuration_alone(worke
 class SimpleParameters:
     """What `parameters` answers for the scope test: one spec, the moisture."""
 
-    specs = [type("Spec", (), {"key": "feed.moisture", "unit": ""})()]
+    specs = [type("Spec", (), {"key": "feed.moisture", "unit": "", "limits": None})()]

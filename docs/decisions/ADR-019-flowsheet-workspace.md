@@ -41,10 +41,26 @@ Option 3.
 - **The drawing holds still.** The layout is computed from the record's connections alone, so a value,
   a lens, a selection or a run of the same plant moves nothing. A fitted drawing follows the window
   and grows back when a drawer leaves; a camera a person has moved stays where they put it.
+- **The camera has one rule.** A person moves it, and so does a request to see something: Find, a
+  numbered input, the two ends of a probe. A request moves it by the least that brings what was asked
+  for whole into the canvas no panel, legend or pinned card covers, and draws it smaller where moving
+  alone falls short. A probe brings both ends and the way between them. A pointer, a lens and a late
+  answer move nothing. A panel that hides the selection pushes the drawing aside and gives the place
+  back when it closes (`src/workspace/camera.ts`, `useCamera.ts`; `pnpm check:flowsheet`,
+  `probe-framed`).
+- **Words keep their size and take turns.** The layout leaves room for words that stand about 12 px
+  tall when the drawing is fitted. What a person has in hand (the selection, a trace, a probe's ends, a
+  change between two runs) is set at full size first. Another reading that has no room waits, the main
+  route's stands apart with a leader where one is clear, and the status bar counts what is hidden
+  (`src/workspace/place.ts`; `readable`).
 - **The frame.** A graphite bar and rail stand round every screen: Sheet, Streams, Runs, Sources and
   Pins on the rail, the specialist screens under More.
 - **What is kept where.** Pins are project rows (`openferment.pins`, migration 0011) with their refs
-  and their view, reopened on the record they were made on. Drafts, the camera and the open panel are
+  and their view, reopened on the record they were made on. The view is the run, the lens, the area or
+  the utility loop, and the camera with the part of the drawing in sight. The place belongs to what a
+  pin is: one quantity kept in its area and again on a loop is two pins, and each opens its own. A
+  canvas of another size shows the same part whole, moved by the least that keeps what was read in
+  sight, and a run that holds no such loop says so. Drafts, the camera and the open panel are
   preferences of the browser, a set for each project (ADR-014). A draft that runs is an ordinary
   scenario and run (ADR-006), and its baseline is untouched.
 - **Symbols are generic.** A unit's drawing comes from its simulator class or its type

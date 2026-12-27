@@ -4,9 +4,8 @@
 // person's name where it can (a check asked for; an extraction once the
 // budget allows); otherwise the button takes the person to the place the
 // gate names and the proposal records that they took it. The name on the
-// button is the reviewer name from Settings: with none set, the buttons say
-// so and do nothing, because an unsigned carry-out is what the gates exist
-// to prevent.
+// button is the person's: with none given yet, a press asks for it, because an
+// unsigned carry-out is what the gates exist to prevent.
 //
 // A Guild proposal is about a person, and shows only where the check rules
 // would show a check (OF-BLD-016 §1.R finding 9, `shownProposals`): to the
@@ -16,6 +15,7 @@
 import { useEffect, useState } from 'react';
 import { Inbox } from 'lucide-react';
 import { useStore, reviewerName } from '@/store';
+import { askName } from '@/lib/askName';
 import { navigate } from '@/router';
 import { carryOut, dismiss, listProposals, needsActing, shownProposals, type Proposal } from '@/lib/proposals';
 import { useGuild } from './GuildBits';
@@ -47,17 +47,18 @@ export function ProposalsCard() {
   if (!serviceUp || shown.length === 0) return null;
 
   const run = async (p: Proposal, verb: 'carry-out' | 'dismiss') => {
-    if (!person) return;
     if (verb === 'carry-out' && needsActing(p) && !guild.actingId) {
       setProblem('Choose who you are acting as on Guild first: a check is asked for by a person on Guild.');
       return;
     }
+    const by = await askName();
+    if (!by) return;
     setBusy(p.id);
     setProblem(null);
     try {
       const acting = p.module === 'guild' ? guild.actingId : null;
       const done =
-        verb === 'carry-out' ? await carryOut(p.id, person, acting) : await dismiss(p.id, person, 'dismissed on Home');
+        verb === 'carry-out' ? await carryOut(p.id, by, acting) : await dismiss(p.id, by, 'dismissed on Home');
       setItems((xs) => xs.filter((x) => x.id !== p.id));
       if (verb === 'carry-out' && !p.server && p.route) navigate(p.route);
       if (verb === 'carry-out' && done.result) setProblem(null);
@@ -79,11 +80,6 @@ export function ProposalsCard() {
       <p className="text-caption text-ink-soft mt-1">
         Postdoc asked for these at a gate and wrote nothing. Each waits for a person; the button carries it out in your name.
       </p>
-      {!person && (
-        <p className="text-caption text-signal-warn mt-1" data-testid="home-proposals-unsigned">
-          Set a reviewer name in Settings → Corpus to act on them.
-        </p>
-      )}
       {problem && (
         <p className="text-caption text-signal-warn mt-1" role="alert">
           {problem}
@@ -101,11 +97,11 @@ export function ProposalsCard() {
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Button
                 size="sm"
-                disabled={!person || busy === p.id}
+                disabled={busy === p.id}
                 onClick={() => run(p, 'carry-out')}
                 title={
                   !person
-                    ? 'Set a reviewer name first'
+                    ? p.how
                     : p.module === 'guild' && guild.acting
                       ? `${p.how} — as ${person}, acting as ${guild.acting.name} on Guild`
                       : `${p.how} — as ${person}`
@@ -113,7 +109,7 @@ export function ProposalsCard() {
               >
                 {p.how}
               </Button>
-              <Button size="sm" disabled={!person || busy === p.id} onClick={() => run(p, 'dismiss')}>
+              <Button size="sm" disabled={busy === p.id} onClick={() => run(p, 'dismiss')}>
                 Dismiss
               </Button>
             </div>

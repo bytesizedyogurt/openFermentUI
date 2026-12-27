@@ -2,14 +2,14 @@
 // identifier, a file, or pasted text, collected into the open project's
 // corpus in Sci RAG Kit; and the documents the project holds.
 //
-// Every addition is signed with the reviewer name typed in Settings and kept
+// Every addition is signed with the person's name and kept
 // on the project's link with the reason given, so the list can say who
 // brought each document in and why. Not collected is shown as the service
 // said it, reason and all; nothing is retried behind the reader's back.
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ClipboardPaste, FileUp, Link2, Loader2 } from 'lucide-react';
 import { useStore } from '@/store';
-import { href } from '@/router';
+import { askName } from '@/lib/askName';
 import { IntakeDown, licenceWords } from '@/lib/intake';
 import {
   LICENCE_CLASSES,
@@ -47,7 +47,6 @@ function said(e: unknown): string {
 const NEWEST = 5;
 
 export function CollectCard() {
-  const reviewer = useStore((s) => s.reviewer).trim();
   const projectId = useStore((s) => s.projectId);
   const serviceUp = useStore((s) => s.serviceUp);
   const hydrateOverlay = useStore((s) => s.hydrateOverlay);
@@ -86,16 +85,18 @@ export function CollectCard() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!reviewer || busy || !ready) return;
+    if (busy || !ready) return;
+    const by = await askName();
+    if (!by) return;
     setBusy(true);
     setLast(null);
     try {
       const outcome =
         mode === 'identifier'
-          ? await collect({ identifier: identifier.trim(), by: reviewer, reason })
+          ? await collect({ identifier: identifier.trim(), by, reason })
           : mode === 'file' && file
-            ? await uploadDocument(file, { by: reviewer, title, licenceClass, reason })
-            : await pasteDocument({ title, text, url, by: reviewer, licenceClass, licence: '', reason });
+            ? await uploadDocument(file, { by, title, licenceClass, reason })
+            : await pasteDocument({ title, text, url, by, licenceClass, licence: '', reason });
       setLast(outcome);
       if (outcome.status !== 'failed') {
         setIdentifier('');
@@ -227,15 +228,10 @@ export function CollectCard() {
           maxLength={2000}
         />
         <div className="flex items-center gap-2">
-          <Button type="submit" variant="primary" size="sm" disabled={!reviewer || busy || !ready || serviceUp === false}>
+          <Button type="submit" variant="primary" size="sm" disabled={busy || !ready || serviceUp === false}>
             {busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : null}
             {busy ? 'Collecting…' : 'Collect'}
           </Button>
-          {!reviewer && (
-            <span className="text-caption text-ink-soft">
-              Type your name in <a href={href('/settings/corpus')}>Settings</a> first: every addition is signed.
-            </span>
-          )}
         </div>
       </form>
 

@@ -27,7 +27,7 @@ control.
   answer) and sets it for the request; it runs after `guard.py`, so a refused request never
   reaches the database. A store reads the project from `projects.current()`, and a store call in
   a request that names none is a 422 that says which header to send. `/api/health` and
-  `/api/projects` act in no project, so a page that remembers a project the database no longer
+  `/api/projects` (and, since ADR-021, `/api/places`) act in no project, so a page that remembers a project the database no longer
   holds can still recover.
 - **Commands and the MCP server** name the project once, in `OPENFERMENT_PROJECT`; the MCP server
   reads it, and the database address, from the environment or `core/.env` by those two names

@@ -44,6 +44,7 @@ import {
   X,
 } from 'lucide-react';
 import { useProtocol, useStore } from '@/store';
+import { askName } from '@/lib/askName';
 import { href, navigate } from '@/router';
 import type { Step } from '@/lib/protocols';
 import { measuresOf, predictionsOf } from '@/lib/studies';
@@ -1130,7 +1131,6 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
   const closeDeposition = useStore((s) => s.closeDeposition);
   const toast = useStore((s) => s.toast);
   // A reading names the person who took it (measurements.py refuses one kept with no name).
-  const reviewer = useStore((s) => s.reviewer.trim());
   // The project's rows still on their way from the service: nothing to say yet, and nothing to tap.
   const loading = useStore((s) => s.projectId !== null && s.stateSeen === null && s.stateProblem === null);
   const [closing, setClosing] = useState(false);
@@ -1212,21 +1212,11 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
               The list is the locked runbook&rsquo;s: these are the measures the readings are judged against.
             </p>
           </div>
-          {!reviewer && (
-            <p className="text-reading text-ink mt-5" data-testid="deposition-bench-name">
-              A reading names the person who took it: set your name in{' '}
-              <a className="text-accent underline underline-offset-2 inline-flex items-center min-h-[44px]" href={href('/settings/corpus')}>
-                Settings
-              </a>{' '}
-              first, and then begin.
-            </p>
-          )}
           <div className="flex flex-wrap items-center gap-3 mt-5">
             <Button
               variant="primary"
               style={{ minHeight: 56, fontSize: 17 }}
-              disabled={!reviewer}
-              onClick={() => beginDeposition(deposition.id)}
+              onClick={async () => (await askName()) && beginDeposition(deposition.id)}
               data-testid="deposition-bench-begin"
             >
               <Play size={17} /> Begin recording

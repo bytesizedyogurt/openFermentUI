@@ -3,7 +3,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight, MoreHorizontal } from 'lucide-react';
 import { Popover, cx } from '@/components/ui';
 import { loopOf, parseRef, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
-import { lacksUnit, listed, recorded, share as percent, showValue, type Named, type Shown } from './format';
+import { columnsOf, lacksUnit, listed, recorded, share as percent, showValue, type Named, type Shown } from './format';
 import { useSheet } from './state';
 
 /** An object's tag, as the drawing writes it; choosing it goes there. */
@@ -14,8 +14,8 @@ export function Tag({ to, children, quiet, keepProbe, keepReview }: { to: string
     <button
       type="button"
       className={cx(
-        'font-num text-[12px] leading-[18px] rounded px-1.5 py-px max-w-full truncate align-baseline',
-        quiet ? 'border border-line bg-surface-1 hover:border-ink/50' : 'bg-ink text-surface-1 hover:bg-ink/80',
+        'font-num text-[12px] leading-[18px] rounded px-1.5 -my-0.5 min-w-6 max-w-full truncate align-baseline',
+        quiet ? 'py-0.5 border border-line bg-surface-1 hover:border-ink/50' : 'py-[3px] bg-ink text-surface-1 hover:bg-ink/80',
       )}
       onClick={() => goTo(to, { keepProbe, keepReview })}
       onMouseEnter={() => set({ pointed: [to] })}
@@ -36,7 +36,7 @@ export function Reading({ v, strong, as }: { v: Named; strong?: boolean; as?: Sh
   const s = as ?? showValue(v, units);
   const missing = v.value === null || v.value === undefined;
   return (
-    <span className={cx(typeof v.value === 'string' ? 'break-words' : 'whitespace-nowrap', missing ? 'text-ink-soft italic' : 'text-ink')} title={recorded(v)}>
+    <span className={cx(typeof v.value === 'string' ? 'break-words' : 'whitespace-nowrap', missing ? 'text-ink-soft italic' : v.impossible ? 'text-signal-error' : 'text-ink')} title={recorded(v)}>
       <span className={cx(typeof v.value === 'number' && 'font-num', strong && 'font-semibold')}>{s.text}</span>
       {s.unit && <span className="text-ink-soft ml-1">{s.unit}</span>}
       {lacksUnit(v) && <span className="text-ink-soft italic text-[12px] font-normal ml-1.5">no unit stated</span>}
@@ -45,7 +45,7 @@ export function Reading({ v, strong, as }: { v: Named; strong?: boolean; as?: Sh
 }
 
 /** A part of a whole as a bar, with both amounts written under it. */
-export function ShareBar({ share, part, whole, of }: { share: number; part: Named; whole: Named; /** What the whole is, for a person who cannot see the bar. */ of: string }) {
+export function ShareBar({ share, part, whole, of, said }: { share: number; part: Named; whole: Named; /** What the whole is, for a person who cannot see the bar. */ of: string; /** The words for the share, where the part stands beside the bar already. */ said?: string }) {
   const units = useSheet((s) => s.units);
   const size = (v: Named) => showValue({ ...v, value: typeof v.value === 'number' ? Math.abs(v.value) : v.value }, units);
   const [a, b] = [size(part), size(whole)];
@@ -54,20 +54,24 @@ export function ShareBar({ share, part, whole, of }: { share: number; part: Name
       <div className="h-2.5 rounded-[3px] bg-line overflow-hidden" role="img" aria-label={`${percent(share)} of ${of}`}>
         <div className="h-full bg-violet border-r-2 border-surface-1 box-content" style={{ width: `${Math.min(100, Math.max(0.8, share * 100))}%` }} />
       </div>
-      <div className="flex justify-between gap-3 mt-1.5 font-num text-[12.5px] leading-[17px]">
-        <span className="text-violet">
-          {a.text} {a.unit}
-        </span>
-        <span className="text-ink-soft">
-          {b.text} {b.unit} in all
-        </span>
-      </div>
+      {said ? (
+        <p className="mt-1 text-[13px] leading-[18px]">{said}</p>
+      ) : (
+        <div className="flex justify-between gap-3 mt-1.5 font-num text-[12.5px] leading-[17px]">
+          <span className="text-violet">
+            {a.text} {a.unit}
+          </span>
+          <span className="text-ink-soft">
+            {b.text} {b.unit} in all
+          </span>
+        </div>
+      )}
     </div>
   );
 }
 
 /** One of the record's values, a row that asks where it comes from. Long words and lists take a line of their own under the label. */
-export function ValueRow({ v, label }: { v: SheetValue; label?: string }) {
+export function ValueRow({ v, label, as }: { v: SheetValue; label?: string; /** How it is written in the column it stands in. */ as?: Shown }) {
   const investigate = useSheet((s) => s.investigate);
   const on = useSheet((s) => s.value === v.ref);
   const drafted = useSheet((s) => {
@@ -85,12 +89,17 @@ export function ValueRow({ v, label }: { v: SheetValue; label?: string }) {
             {list.slice(0, 3).join(', ')} <span className="font-sans text-ink-soft">and {list.length - 3} more</span>
           </span>
         ) : (
-          <Reading v={v} />
+          <Reading v={v} as={as} />
+        )}
+        {v.impossible && (
+          <span className="block text-[12px] leading-[16px] text-signal-error" data-testid="value-impossible" title={v.impossible}>
+            no unit can have this
+          </span>
         )}
         {drafted && (
           <span className="block text-violet">
             <span aria-hidden>→ </span>
-            <Reading v={drafted} />
+            <Reading v={{ ...drafted, unitBasis: v.unitBasis }} />
             <span className="sr-only"> proposed</span>
           </span>
         )}
@@ -99,7 +108,14 @@ export function ValueRow({ v, label }: { v: SheetValue; label?: string }) {
   );
 }
 
-export function Section({ title, count, open: first = true, children, id }: { title: string; count?: number; open?: boolean; children: ReactNode; id?: string }) {
+/** Values one under the other, the heat, the mass and the money among them each in one unit down the list. */
+export function ValueRows({ list }: { list: SheetValue[] }) {
+  const units = useSheet((s) => s.units);
+  const write = columnsOf(list, units);
+  return list.map((v) => <ValueRow key={v.ref} v={v} as={write(v)} />);
+}
+
+export function Section({ title, count, open: first = true, children, id, folded }: { title: string; count?: number; open?: boolean; children: ReactNode; id?: string; /** What stays in sight while it is closed. */ folded?: ReactNode }) {
   const [open, setOpen] = useState(first);
   const body = useId();
   return (
@@ -114,6 +130,7 @@ export function Section({ title, count, open: first = true, children, id }: { ti
           {children}
         </div>
       )}
+      {!open && folded}
     </section>
   );
 }

@@ -190,6 +190,13 @@ failure (a worker that crashed or timed out) said as the job failed and raised w
 the next ask answers the computation from its artifact and writes the file again. A refusal it
 raises carries the receipt's id as `run_id`. It answers the artifact.
 
+Two asks of one run at one moment are one computation. `run`, `run_engine` and `compute_kept` answer
+a run one ask at a time in the service's process, by the project and the run's id (`_once`): the first
+ask reads the row or computes, and an ask that comes before it ends waits and is given the same
+outcome, the report, the refusal or the failure, with nothing computed, said or kept a second time. An
+ask that comes after reads the row, and one that comes after a failure, which keeps no row, computes
+afresh.
+
 A call outside these rules is refused (`ValueError`) and keeps nothing. The same run kept twice
 is one row, answered as it was first kept: when the project holds the row already, done with its
 SFF record or its words, or as a receipt, keep_run answers it from the store, writes nothing and
@@ -224,6 +231,37 @@ reads its absence as no outputs. A run's `diagnostics` stand beside `outputs`, a
 reads none of them. A comparison sets runs' outputs side by side, and a runbook
 predicts an entry by `values.<name>` (`docs/api/studies.md`).
 
+## Design inputs
+
+A plant's parameters include each unit's design inputs (`unit.<id>.<input>`), which BioSTEAM holds as
+bare numbers. `core/openferment_core/workers/design_inputs.py` is the one table of what each is counted
+in and what it can be. An entry gives the unit, the words of the installed package it was read from and
+the file they stand in; `core/tests/test_design_inputs.py` finds those words again, and
+`test_design_inputs_sim.py` solves two columns and works their heights out again from the spacing. A name
+that means two things in two classes has an entry for each: `V` is a share of vapour on an exchanger and
+a volume on a crystallizer. An SFF record's own inputs are read by the same table (`docs/api/sff.md`).
+The same file says what the plant's own settings have to be (`SETTINGS`), each with the line it rests on:
+a year's operating days, the start-up and loan times, the feed's moisture and shares, and a conversion.
+
+A parameter's spec says it in two fields:
+
+| Field | What it holds |
+|---|---|
+| `unitBasis` | `{source, words, evidence, noun}`: what the unit rests on. `source` is `engine` for a unit BioSTEAM's source states, `open` where its own words leave it open (a furnace pressure its comment gives in Pa and as 500 psig), and `file` for a unit an SFF file writes beside the value. `evidence` is the phrase and its file, and `noun` what stands where a unit would: `of the tray spacing`, `shells` |
+| `limits` | `{above, atLeast, below, atMost, whole, words, why, customary}`: what a value has to be for the model to mean anything by it. `words` finish “it has to be …”. `customary` is a range the source gives and holds no value to |
+
+A limit and a bound do two things. A value outside a bound (`min`, `max`) is kept, flagged
+(`outOfBounds`) and runs. A value outside a limit is refused in words that name the input, the value and
+what it has to be (`params.limits_check`), at every door and before the worker is asked: a scenario being
+made, a scenario being run, a library run and the tools that reach either. The worker holds the same
+table and refuses the value by itself. Zero is judged input by input: a tray spacing of zero is refused,
+and a pressure drop or a residence time of zero runs. An input that neither the table nor its unit speaks
+for has no limit, and is told so.
+
+A run kept before the limits opens as it was kept. Its report names the input and its value
+(`parameters.impossible`, by the parameter's key), and the run is left out of every demonstrated effect
+(`docs/api/sff.md`, Influence).
+
 ## Replay
 
 `POST /api/biorepo/artifacts/{id}/replay` runs a run's artifact again from its basis alone. A
@@ -256,3 +294,16 @@ Lists are compared in order.
 | `GET /api/runs/{id}` | `{run, artifact, flowsheet, parameters}`: one run's report; 404 for a run the project does not hold. `parameters` is a library run's parameters as the parameter panel reads them (a `ParamScope` of kind `library`): each as its plant declares it, its value the run's, a person's assumption, a model's estimate or a deposition's reading where the run set one and the library's own default elsewhere, a value outside its bounds flagged (`outOfBounds`) and kept as set, built from the run's artifact alone (`engine/runs.py` `parameters_of`); null for a refused run and for a run of any other tool |
 | `GET /api/biorepo/artifacts/{id}/tables` | A run's tables as every reader reads them (`ProformaTables`, `proforma.tables_of`): the flowsheet it ran, what made the tables, the base case's TEA, streams, units and utility duties, its diagram or the words for why it has none, and its units in run order. A Proforma run, a library run and a run kept from a retired reference entry hold them, and a run kept before runs carried their tables reads with empty ones; 404 for an artifact the project does not hold, 409 for one damaged on disk, 422 in words for one of another tool. A read: it computes nothing |
 | `GET /api/biorepo/artifacts/{id}/checks` | A run's checks against its package's own test (a list of `RegressionCheck`, ADR-013): each of the test's values beside what the run computed, with whether it holds within the test's tolerance. A Proforma scenario's run, and a run of a plant whose package test asserts no values, answer an empty list; the same refusals as the tables |
+
+## A model before any project
+
+The map shows a library plant beside a reference site before a person has a project (ADR-022). That sheet is a preview: a
+cache of what the worker built once at the package's own values, kept as an SFF file in the data directory. It is no run. It
+has no row, no id and no maker, and nothing reads it but the two routes below, which are unscoped.
+
+| Route | What it does |
+|---|---|
+| `GET /api/library/{plant}/preview` | `LibraryPreview`: `status` is `ready`, `building` or `unavailable`, with the reason in `words`. While it is building, `forSeconds` and `mayTakeSeconds` say how the wait stands. Once ready: `sheet` (the same `FlowsheetSheet` a run's sheet is), `jobs` (each unit's job), `sizes` (each unit's recorded diameter and length, and whether it lies or stands; `drawing` is the outline a drawing rule gives a unit whose record states a volume, a tube length with an area, or a pump's motor, with the rule in `words` and the sides it worked out in `derived`: a picture's proportion that no run reads), `changes` (what openFerment changes so that the plant builds here), the package and the simulator. `?configuration=` names one the plant has. An unknown plant is a 404 |
+| `GET /api/library/{plant}/preview/scales?ref=unit:{id}` | `ScaleLadder`: one unit of a ready preview, wider and closer, as a run's scales are answered |
+
+A person's own copy is an ordinary run: `POST /api/library/{plant}/run` in a project of theirs.

@@ -17,6 +17,8 @@ export type InfluenceEnd = S['InfluenceEnd'];
 export type InfluenceQuantity = S['InfluenceQuantity'];
 /** One run of a demonstration: what it set the input to, what it gave, and its change against the run it is set beside. */
 export type InfluenceRun = S['InfluenceRun'];
+/** What the comparable runs tried: the one input they differ in, a pair with its values, and where the open run stands. */
+export type InfluenceTested = S['InfluenceTested'];
 /** `yes` or `no` when the record settles the rung, `unknown` when it leaves it open. */
 export type InfluenceStep = S['InfluenceStep'];
 export type InfluenceStanding = S['InfluenceVerdict']['standing'];

@@ -9,13 +9,13 @@ import type { Constituent, FenceData, FenceStream, FenceUtility, ScaleFact, Scal
 import { parseRef, type FlowsheetSheet } from '@/lib/sheet';
 import { askHere } from '../asking';
 import { Section } from '../bits';
-import { inUnits, num, prettyUnit, share as percent, showValue, words } from '../format';
+import { inUnits, num, prettyUnit, share as percent, showValue, unsaid, words } from '../format';
 import { TITLE } from '../Head';
 import { named, owned, useHeld } from '../held';
-import { Influence } from '../InfluencePanel';
+import { Influence, InfluenceTold } from '../InfluencePanel';
 import { useSheet } from '../state';
 import { contextOf, crossingOf, stopOf, useScale } from './store';
-import { isGeneral, standingOf } from './words';
+import { isGeneral, sizeWords, standingOf } from './words';
 import { lengthWords } from './ladder';
 
 export function StopPanel({ sheet }: { sheet: FlowsheetSheet }) {
@@ -36,17 +36,25 @@ export function StopPanel({ sheet }: { sheet: FlowsheetSheet }) {
   const askable = !!stop.ref || !!crossingOf(stop, s.picked)?.ref;
   const proof = shared(stop.features);
   const [span] = stop.span ? sentences(stop.span.words) : [''];
+  // A view as large as one of its own sizes says its width by that one.
+  const sized = stop.features.some((f) => Math.abs(f.metres - (stop.span?.metres ?? 0)) < 1e-9 * f.metres);
+  const states = facts.filter((f) => !general.has(f.label));
   return (
     <div className="p-4" data-testid="stop-panel" data-stop={stop.id}>
       <Removed />
-      <p className="mb-2.5">
-        <span className="sc-chip" data-standing={stop.standing}>
-          {standingOf(stop)}
-        </span>
-      </p>
       <h2 className={TITLE}>{stop.label}</h2>
       {record && <p className="text-[12.5px] leading-[18px] text-ink-soft mt-0.5">{kindWords(record.kind)}, {record.standing === 'verified' ? 'verified' : 'assumed for this study'}</p>}
-      <p className="text-[13.5px] leading-[20px] mt-2 break-words">{read(stop.words)}</p>
+      {/* Whose picture it is stands by the title on the glass. */}
+      <p className="text-[13.5px] leading-[20px] mt-2 break-words">{unsaid(read(stop.words), `${standingOf(stop)}.`)}</p>
+      <p className="text-[12.5px] leading-[18px] text-ink-soft mt-1 break-words" data-testid="stop-source">
+        {stop.sourceUrl ? (
+          <a className="underline decoration-dotted underline-offset-2 hover:decoration-solid" href={stop.sourceUrl} target="_blank" rel="noreferrer">
+            {stop.source} <ExternalLink size={12} className="inline align-[-1px]" aria-label="opens in a new tab" />
+          </a>
+        ) : (
+          stop.source
+        )}
+      </p>
       <div className="flex flex-wrap items-center gap-1.5 mt-3">
         {askable && (
           <button type="button" className="btn btn-sm" onClick={() => askHere()} data-testid="stop-ask">
@@ -62,9 +70,8 @@ export function StopPanel({ sheet }: { sheet: FlowsheetSheet }) {
       </div>
 
       <div className="mt-4">
-        {stop.view === 'fence' && <Matter stop={stop} sheet={sheet} />}
         <Crossing stop={stop} sheet={sheet} />
-        {stop.view !== 'fence' && <Matter stop={stop} sheet={sheet} />}
+        {stop.view === 'fence' && <Matter stop={stop} sheet={sheet} />}
         {record && (record.readings ?? []).length > 0 && (
           <Section title="Readings" count={record.readings!.length}>
             {record.readings!.map((r, i) => (
@@ -77,25 +84,15 @@ export function StopPanel({ sheet }: { sheet: FlowsheetSheet }) {
             ))}
           </Section>
         )}
-        {[
-          { title: 'What it states', list: facts.filter((f) => !general.has(f.label)) },
-          { title: 'The pure chemical, general reference', list: facts.filter((f) => general.has(f.label)) },
-        ].map(
-          ({ title, list }) =>
-            list.length > 0 && (
-              <Section key={title} title={title} count={list.length}>
-                {list.map((f, i) => (
-                  <Fact key={`${f.label}/${i}`} f={ours ? { ...f, value: inUnits(f.value, units, true) } : f} show={s.show} />
-                ))}
-              </Section>
-            ),
-        )}
+        <Facts key={`${stop.id}/states`} title="What it states" list={states} ours={ours} />
+        {stop.view !== 'fence' && <Matter stop={stop} sheet={sheet} />}
+        <Facts key={`${stop.id}/pure`} title="The pure chemical, general reference" list={facts.filter((f) => general.has(f.label))} ours={ours} />
         {(stop.features.length > 0 || stop.span) && (
           <Section title="Sizes" count={stop.features.length || undefined}>
-            {stop.span && (
+            {stop.span && !sized && (
               <div className="of-row">
                 <span className="text-ink-soft">This view</span>
-                <span className="text-right" title={stop.span.words}>{span.length > LONG + 8 ? lengthWords(stop.span.metres, 4) : span.replace(/\.$/, '')}</span>
+                <span className="text-right" title={stop.span.words}>{span.length > LONG + 8 ? lengthWords(stop.span.metres, 4) : sizeWords(span)}</span>
               </div>
             )}
             {stop.features.map((f) => (
@@ -105,17 +102,8 @@ export function StopPanel({ sheet }: { sheet: FlowsheetSheet }) {
             {stop.resolution && <p className="text-[12.5px] leading-[18px] text-ink-soft mt-1.5">{stop.resolution.words}</p>}
           </Section>
         )}
-        <Section title="Source">
-          <p className="text-[13px] leading-[19px] break-words">
-            {stop.sourceUrl ? (
-              <a className="underline decoration-dotted underline-offset-2 hover:decoration-solid" href={stop.sourceUrl} target="_blank" rel="noreferrer">
-                {stop.source} <ExternalLink size={12} className="inline align-[-1px]" aria-label="opens in a new tab" />
-              </a>
-            ) : (
-              stop.source
-            )}
-          </p>
-          <dl className="mt-1.5">
+        <Section title="Date and area">
+          <dl>
             <Line label={isGeneral(stop.standing) ? 'Read on' : 'Date'} value={stop.date ?? 'No date is stated'} quiet={!stop.date} />
             <Line label="Area it speaks for" value={stop.scope ?? 'No area is stated'} quiet={!stop.scope} />
             {record && <Line label="Kept by" value={`${record.by}, ${new Date(record.at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}`} />}
@@ -142,6 +130,7 @@ function Crossing({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
     { title: 'Feeds', rows: d.feeds.map(stream) },
     { title: 'Products', rows: d.products.map(stream) },
     { title: 'Wastes and vents', rows: d.wastes.map(stream) },
+    { title: 'Water that goes round inside', rows: d.within.map(stream) },
   ].filter((g) => g.rows.length);
   return (
     <>
@@ -175,7 +164,30 @@ function Crossing({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
   );
 }
 
-function Fact({ f, show }: { f: ScaleFact; show: (ref: string) => void }) {
+/** How many of a view's facts stand open; the rest wait behind a button, so the answer under them stays in sight. */
+const FEW = 7;
+
+function Facts({ title, list, ours }: { title: string; list: ScaleFact[]; ours: boolean }) {
+  const units = useSheet((x) => x.units);
+  const show = useScale((x) => x.show);
+  const [all, setAll] = useState(false);
+  if (!list.length) return null;
+  const folds = list.length > FEW + 1;
+  return (
+    <Section title={title} count={list.length}>
+      {(all || !folds ? list : list.slice(0, FEW)).map((f, i) => (
+        <Fact key={`${f.label}/${i}`} f={ours ? { ...f, value: sizeWords(inUnits(f.value, units, true)) } : f} title={f.value} show={show} />
+      ))}
+      {folds && (
+        <button type="button" className="min-h-[26px] text-left text-[12.5px] text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? 'Show fewer' : `Show ${list.length - FEW} more`}
+        </button>
+      )}
+    </Section>
+  );
+}
+
+function Fact({ f, title, show }: { f: ScaleFact; /** The figure as the record writes it. */ title: string; show: (ref: string) => void }) {
   const long = f.value.length > 24;
   const words = (
     <>
@@ -185,7 +197,7 @@ function Fact({ f, show }: { f: ScaleFact; show: (ref: string) => void }) {
   );
   // A fact with a ref is a value of the sheet; one of anything else stays words.
   return f.ref && parseRef(f.ref) ? (
-    <button type="button" className={cx('of-row group', long && '!grid-cols-1')} onClick={() => show(f.ref!)} title={`Go back to the sheet at ${f.label.toLowerCase()}`} data-testid="stop-fact" data-ref={f.ref}>
+    <button type="button" className={cx('of-row group', long && '!grid-cols-1')} onClick={() => show(f.ref!)} title={`${title}. Go back to the sheet at ${f.label.toLowerCase()}`} data-testid="stop-fact" data-ref={f.ref}>
       <span className="text-ink-soft break-words">{f.label}</span>
       <span className={cx('min-w-0 break-words', !long && 'text-right')}>
         {f.value}
@@ -193,7 +205,7 @@ function Fact({ f, show }: { f: ScaleFact; show: (ref: string) => void }) {
       </span>
     </button>
   ) : (
-    <div className={cx('of-row', long && '!grid-cols-1')}>{words}</div>
+    <div className={cx('of-row', long && '!grid-cols-1')} title={title}>{words}</div>
   );
 }
 
@@ -208,13 +220,14 @@ function shared(features: ScaleFeature[]): string | null {
 
 /** A size in this view, to mark on the glass and the ruler. What the source says of it goes under it where it is a sentence. */
 function Size({ f, proof, on, pick }: { f: ScaleFeature; proof: string | null; on: boolean; pick: () => void }) {
-  const said = proof ? f.words.slice(0, -proof.length).trim().replace(/\.$/, '') : f.words;
-  const long = said.length > LONG;
+  const own = proof ? f.words.slice(0, -proof.length) : f.words;
+  const long = own.trim().length > LONG;
+  const size = long ? lengthWords(f.metres, 4) : sizeWords(own);
   return (
-    <button type="button" className="of-row" data-on={on} aria-pressed={on} title="Mark it on the glass and the ruler" onClick={pick}>
+    <button type="button" className="of-row" data-on={on} aria-pressed={on} title={`${f.words} Mark it on the glass and the ruler`} onClick={pick} data-testid="stop-size" data-key={f.key}>
       <span className="text-ink-soft break-words">{f.label}</span>
-      <span className="text-right whitespace-nowrap">{long ? lengthWords(f.metres, 4) : said}</span>
-      {long && <span className="col-span-2 text-[12.5px] leading-[18px] text-ink-soft">{said}</span>}
+      <span className="text-right whitespace-nowrap">{size}</span>
+      {long && <span className="col-span-2 text-[12.5px] leading-[18px] text-ink-soft">{unsaid(own.trim(), `${size}.`)}</span>}
     </button>
   );
 }
@@ -256,8 +269,12 @@ function asked(stop: ScaleStop, sheet: FlowsheetSheet): string {
   const ref = stop.ref!;
   if (ref.startsWith('component:')) return ref.slice('component:'.length);
   const of = parseRef(ref) ? owned(sheet, ref) : null;
+  if (of && ref.startsWith('unit:')) return of;
   return !of || named(sheet, ref) === stop.label ? 'this' : of;
 }
+/** The unit whose view stands beside a value of its own: its material and its shape are on the glass, and the question is of
+ *  its inputs. */
+const ownUnit = (ref: string, on: string, sheet: FlowsheetSheet): string | null => (ref.startsWith('unit:') && on.startsWith(`${ref}:`) ? named(sheet, ref) : null);
 
 /** Whether this view mattered to that value. */
 function Matter({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
@@ -279,9 +296,12 @@ function Matter({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
     );
   if (!stop.ref || !at || stop.ref === at.ref) return null;
   const on = at.ref;
+  const own = ownUnit(stop.ref, on, sheet);
   return (
-    <Section title={`Did ${asked(stop, sheet)} matter to ${at.words}?`}>
-      {owed ? <p className="text-[13px] leading-[19px] text-ink-soft">This is on its way to the service. The answer comes once it is kept.</p> : <Influence of={stop.ref} on={on} recordId={sheet.recordId} dense />}
+    <Section title={own ? `Did an input of ${own} move ${at.words}?` : `Did ${asked(stop, sheet)} matter to ${at.words}?`} folded={owed ? null : <InfluenceTold of={stop.ref} on={on} recordId={sheet.recordId} />}>
+      {owed ? <p className="text-[13px] leading-[19px] text-ink-soft">This is on its way to the service. The answer comes once it is kept.</p> : <Influence key={`${stop.ref}/${on}`} of={stop.ref} on={on} recordId={sheet.recordId} dense />}
+      {own && <p className="mt-1 text-[12.5px] leading-[18px] text-ink-soft" data-testid="influence-scope">The answer is about the inputs that runs have tried. It leaves the material and the shape drawn here open.</p>}
+      {isGeneral(stop.standing) && <p className="mt-1 text-[12.5px] leading-[18px] text-ink-soft">Reference facts describe the world. They cannot establish what caused a result of this run.</p>}
     </Section>
   );
 }

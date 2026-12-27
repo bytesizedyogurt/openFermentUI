@@ -1,5 +1,6 @@
 // The graphite frame round every screen (ADR-019): the rail of the sheet's places with the specialist screens under
 // More, and the bar that says where a person is, finds things, compares and starts a scenario.
+import { mapLeft } from '@/atlas/pages/words';
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import {
   Activity,
@@ -12,6 +13,7 @@ import {
   LayoutGrid,
   ListChecks,
   Loader2,
+  Map as MapIcon,
   Moon,
   Pin,
   Play,
@@ -26,23 +28,31 @@ import {
   Undo2,
   type LucideIcon,
 } from 'lucide-react';
+import { usePlantRun } from '@/lib/plantRun';
 import { useStore } from '@/store';
-import { href, navigate, useRoute } from '@/router';
-import { DESTINATIONS } from '@/data/nav';
+import { href, navigate, parseHash, useRoute } from '@/router';
+import { DESTINATIONS, PROJECTS } from '@/data/nav';
 import { JobsPanel } from './JobsTray';
 import { ProjectSwitch } from './ProjectSwitch';
 import { Popover, closePopover, cx } from './ui';
-import { loopOf, parseRef, plantName, streamName } from '@/lib/sheet';
+import { askName } from '@/lib/askName';
+import { parseRef, plantName, streamName } from '@/lib/sheet';
 import { LoopList } from '@/workspace/Chrome';
+import { loopHere } from '@/workspace/loopPlan';
+import { besideOf } from '@/workspace/marks';
 import { nextStep, runName, stageOf, useSheet, whenOpen, type Drawer, type SheetState, type Stage } from '@/workspace/state';
 import { useScale } from '@/workspace/scale/store';
 
+const sheetAddress = (project: string) => `#/p/${encodeURIComponent(project)}`;
 /** The open project's sheet, or the list of projects when none is open. */
 export function goSheet(then?: () => void) {
   const project = useStore.getState().projectId;
-  navigate(project ? `/p/${encodeURIComponent(project)}` : '/');
+  navigate(project ? sheetAddress(project) : PROJECTS);
   if (project && then) whenOpen(project, then);
 }
+/** The map: with the open study's own place on it from inside a project, the whole of it from anywhere else. */
+export const mapAddress = (project: string | null) => (project ? `#/p/${encodeURIComponent(project)}/map` : mapLeft());
+export const goMap = () => navigate(mapAddress(parseHash().project));
 
 export function useOnSheet(): boolean {
   const route = useRoute();
@@ -67,9 +77,14 @@ export function WorkspaceRail() {
   const setUI = useStore((s) => s.setUI);
   // Every place but the sheet reads a flowsheet, so they open once the project has one.
   const empty = useSheet((s) => s.project === projectId && !s.loading && !s.sheet && s.records !== null && !s.records.length);
-  const elsewhere = !onSheet && route.path !== '/';
+  const elsewhere = !onSheet && route.path !== PROJECTS;
+  const none = useStore((s) => s.projects?.length === 0);
   return (
     <nav className="of-rail hidden md:flex flex-col w-[74px] shrink-0 px-1.5 py-2 gap-0.5 overflow-y-auto" aria-label="Primary">
+      <a className="of-rail-item" href={mapAddress(route.project)} title="Reference sites and studies on the map (G then M)" data-testid="rail-map">
+        <MapIcon size={19} aria-hidden />
+        Map
+      </a>
       {PLACES.map((p) => {
         const on = onSheet && drawer === p.id;
         return (
@@ -96,6 +111,11 @@ export function WorkspaceRail() {
           </button>
         );
       })}
+      {(none || (projectId && empty)) && (
+        <p className="px-1 pt-2 text-center text-[12px] leading-[15px]" data-testid="rail-waits">
+          {none ? 'These open with your first project' : 'These open once a plant has run'}
+        </p>
+      )}
       <span className="flex-1 min-h-3" />
       <Popover
         openOnHover={false}
@@ -130,8 +150,8 @@ export function WorkspaceRail() {
               <a href={href('/settings/appearance')} className="flex-1 rounded-md px-2 py-1.5 text-[13px] hover:bg-ink/5">
                 Settings
               </a>
-              <a href="#/" className="flex-1 rounded-md px-2 py-1.5 text-[13px] hover:bg-ink/5">
-                All projects
+              <a href={href(PROJECTS)} className="flex-1 rounded-md px-2 py-1.5 text-[13px] hover:bg-ink/5" onClick={closePopover} data-testid="all-projects">
+                Projects
               </a>
             </li>
           </ul>
@@ -163,7 +183,7 @@ function stepsOf(s: SheetState): Step[] {
   const { grouped } = scope;
   const plant: Step = { label: plantName(sheet.title), title: `${sheet.title}: the whole plant`, go: () => s.goScope({ area: null, grouped }, { sel: null, frame: 'fit' }) };
   const area = sheet.areas.find((a) => a.id === scope.area);
-  const loop = loopOf(sheet, scope.loop);
+  const loop = loopHere(sheet, besideOf(s.compare), scope.loop)?.loop;
   const inside: Step[] = area
     ? [{ label: area.label, title: area.basisWords, go: () => s.goScope({ area: area.id, grouped }, { sel: null, frame: 'fit' }) }]
     : loop
@@ -283,7 +303,7 @@ const NEXT: Record<Stage, { label: string; title: string; icon: LucideIcon }> = 
   none: { label: 'New scenario', title: 'Propose changes to the run on the sheet, then run them', icon: Plus },
   fixed: { label: 'New scenario', title: 'This record has no model behind it: see where a scenario can start', icon: Plus },
   draft: { label: 'Review draft', title: 'Every proposed value beside the baseline, then the run', icon: ListChecks },
-  running: { label: 'See the run', title: 'The draft is running', icon: Loader2 },
+  running: { label: 'See the run', title: 'The draft waits for its run: see where it stands', icon: Loader2 },
   refused: { label: 'Review draft', title: 'The run did not go through. The draft is kept, with what stopped it.', icon: TriangleAlert },
   done: { label: 'Compare result', title: 'The draft ran: set its result beside the baseline', icon: GitCompareArrows },
   compare: { label: 'Back', title: 'Put the comparison away and return to where it started, as you left it', icon: Undo2 },
@@ -302,15 +322,20 @@ export function WorkspaceHeader() {
   const empty = useSheet((s) => s.project === projectId && !s.loading && !s.sheet && s.records !== null && !s.records.length);
   const stage = useSheet((s) => (s.project === projectId ? stageOf(s) : 'none'));
   const onSheet = useOnSheet();
+  const choosing = useRoute().path === '/proforma/studies';
+  const asked = usePlantRun((s) => !!s.asked);
   const set = useSheet((s) => s.set);
   const next = NEXT[stage];
   // The way back names the run it goes to.
   const back = useSheet((s) => (s.compare ? `Back to ${runName(s.compare.before.runId)}` : null));
 
-  const startCompare = () => goSheet(() => set({ drawer: 'runs', choosing: true }));
+  const startCompare = () => goSheet(() => {
+    // A comparison that came up while this press waited has its answer already.
+    if (!useSheet.getState().compare) set({ drawer: 'runs', choosing: true });
+  });
   return (
     <header className="of-frame-bar h-14 shrink-0 flex items-center gap-2.5 pl-3 pr-3 relative z-[30]">
-      <a href="#/" className="flex items-center gap-2 shrink-0" title="All projects" aria-label="openFerment: all projects">
+      <a href="#/" className="flex items-center gap-2 shrink-0" title="Map" aria-label="openFerment: the map" data-testid="mark">
         <svg width={26} height={26} viewBox="0 0 26 26" aria-hidden>
           <path d="M9 3h8M10.5 3v6.2L5 19.4A2.6 2.6 0 0 0 7.3 23h11.4a2.6 2.6 0 0 0 2.3-3.6L15.5 9.2V3" fill="none" stroke="rgb(var(--lime))" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
           <path d="M8 17.5h10" stroke="rgb(var(--lime))" strokeWidth={1.9} strokeLinecap="round" />
@@ -326,16 +351,19 @@ export function WorkspaceHeader() {
         <Search size={15} aria-hidden /> <span className="hidden sm:inline">Find</span>
         <span className="hidden lg:inline text-[12px] text-[rgb(var(--frame-soft))]">⌘K</span>
       </button>
-      {projectId && stage !== 'compare' && (
-        <button type="button" className="of-frame-btn hidden md:inline-flex" onClick={startCompare} disabled={empty || (onSheet && !sheet)} title={empty ? 'Opens when the project has a flowsheet' : 'Compare the run on the sheet with another (C)'} data-testid="compare">
+      {projectId && !empty && stage !== 'compare' && (
+        <button type="button" className="of-frame-btn max-md:!hidden" onClick={startCompare} disabled={onSheet && !sheet} title="Compare the run on the sheet with another (C)" data-testid="compare">
           <GitCompareArrows size={15} aria-hidden /> Compare
         </button>
       )}
       {projectId && (
         empty ? (
-          <a className="of-frame-btn of-lime" href={href('/proforma/studies')} title="Choose a model plant and run it" data-testid="run-a-plant">
-            <Play size={15} aria-hidden /> Run a plant
-          </a>
+          // The empty sheet has the plant and its run on it, and Studies has every plant.
+          !onSheet && !choosing && (
+            <a className="of-frame-btn of-lime" href={sheetAddress(projectId)} title={asked ? 'Where the plant’s run stands' : 'The model plant, ready to run'} data-testid="run-a-plant">
+              {asked ? <Loader2 size={15} className="motion-safe:animate-spin" aria-hidden /> : <Play size={15} aria-hidden />} {asked ? 'See the run' : 'Run a plant'}
+            </a>
+          )
         ) : (
           <button type="button" className="of-frame-btn of-lime" onClick={() => goSheet(nextStep)} title={next.title} data-stage={stage} data-testid="new-scenario-draft">
             <next.icon size={15} className={cx(stage === 'running' && 'motion-safe:animate-spin')} aria-hidden /> <span className="hidden sm:inline">{stage === 'compare' ? back : next.label}</span>
@@ -362,16 +390,23 @@ export function WorkspaceHeader() {
         label="You and this window"
         trigger={(p) => (
           <button {...p} type="button" className="of-frame-btn !border-transparent !px-1.5" title="Your name and how this window looks">
-            <span className={cx('text-[12.5px] truncate max-w-[9rem]', !reviewer && 'text-[rgb(var(--lime))]')} data-testid="signed-in">
-              {reviewer || 'No reviewer name set'}
+            <span className={cx('text-[12.5px] truncate max-w-[9rem]', !reviewer && 'text-[rgb(var(--frame-soft))]')} data-testid="signed-in">
+              {reviewer || 'Your name'}
             </span>
           </button>
         )}
       >
         <div className="text-[13px] space-y-1 -m-1">
-          <a className="block rounded-md px-2 py-1.5 hover:bg-ink/5" href={href('/settings/corpus')} title={reviewer ? `Decisions and assumptions are signed ${reviewer}` : undefined}>
-            {reviewer ? 'Change your reviewer name' : 'Set your reviewer name'}
-          </a>
+          {reviewer ? (
+            <a className="block rounded-md px-2 py-1.5 hover:bg-ink/5" href={href('/settings/corpus')} onClick={closePopover} title={`What you keep is kept as ${reviewer}`}>
+              Change your name
+            </a>
+          ) : (
+            <button type="button" className="w-full text-left rounded-md px-2 py-1.5 hover:bg-ink/5" onClick={() => void askName()} data-testid="give-name">
+              Give your name
+              <span className="block text-[12px] leading-[16px] text-ink-soft">Asked for when you first keep something.</span>
+            </button>
+          )}
           <button type="button" className="w-full flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-ink/5" onClick={() => setUI({ theme: ui.theme === 'bench' ? 'night' : 'bench' })} aria-label="Toggle theme">
             {ui.theme === 'bench' ? <Moon size={14} aria-hidden /> : <Sun size={14} aria-hidden />}
             {ui.theme === 'bench' ? 'Dark' : 'Light'} appearance <span className="kbd ml-auto">⇧T</span>

@@ -42,3 +42,10 @@ A deleted piece proves needed: restore it from `alpha-1.0` with a decision recor
 - Both stand unchanged at `alpha-1.0`: the module at `src/engine/geneos/enumeration.ts`, and
   `EnumerationFunnel` in `src/screens/RunbookDetail.tsx`. A funnel that proves needed returns from
   there with a decision record, under the revisit condition above.
+
+### The directory of four reference sites (2026-12-26)
+
+- The seed stays deleted. The owner authorized one directory of content on 26 December 2026: what public
+  documents say of four ethanol plants, in `src/atlas/sites/sites.json`, for the map alone (ADR-021). It
+  restores nothing from `alpha-1.0`. `core/tests/test_no_seed.py` keeps every check it had and adds the
+  directory's own: one file, four ids, read by the client, named by no other file and reachable by no run.

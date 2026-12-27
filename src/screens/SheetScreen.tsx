@@ -1,10 +1,17 @@
 // The project's first screen: one plant as a drawing, with everything the record says of it a selection away
 // (ADR-019). The drawing keeps its place while panels, lenses, traces and comparisons come and go over it.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, FileUp, FlaskConical, Loader2, PanelRightClose, Sheet as SheetIcon, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { Noted } from '@/components/Noted';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { BookOpen, Factory, FileUp, FlaskConical, Loader2, PanelRightClose, Play, Sheet as SheetIcon, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { useStore } from '@/store';
-import { href, navigate } from '@/router';
+import { atlasOf, href, navigate, parseHash } from '@/router';
+import { RunProgress, RunTrouble } from '@/components/PlantRun';
+import { StudySite } from '@/components/StudySite';
 import { cx } from '@/components/ui';
+import { offered, runnable, type LibraryPlant } from '@/lib/library';
+import { askName } from '@/lib/askName';
+import { useKeptRun, usePlantRun } from '@/lib/plantRun';
+import { libraryShelf } from '@/lib/studies';
 import { parseRef, targetOf } from '@/lib/sheet';
 import { askAbout } from '@/workspace/bits';
 import { Canvas, type CanvasHandle, type Insets } from '@/workspace/Canvas';
@@ -13,11 +20,14 @@ import { ComparePanel } from '@/workspace/ComparePanel';
 import { DraftLine } from '@/workspace/DraftLine';
 import { DraftReview } from '@/workspace/DraftReview';
 import { follow, neighbours, realRef } from '@/workspace/graph';
-import { HeldPin } from '@/workspace/HeldPin';
+import { goesOn, keyOf, takesText, useWholePress } from '@/workspace/hands';
+import { toSheet, useHeld } from '@/workspace/held';
+import { HeldAnswer, HeldPin, WIDTH } from '@/workspace/HeldPin';
 import { Inspector } from '@/workspace/Inspector';
-import { useStepFocus } from '@/workspace/keepFocus';
+import { useSideFocus, useStepFocus } from '@/workspace/keepFocus';
+import { thingsOf } from '@/workspace/keepPin';
 import { lensView, lensesOf } from '@/workspace/lens';
-import { diffsOf, marksOf } from '@/workspace/marks';
+import { besideOf, diffsOf, marksOf } from '@/workspace/marks';
 import { PinsDrawer, RunsDrawer, SourcesDrawer, StreamsDrawer, drawerHeight } from '@/workspace/Panels';
 import { planOf } from '@/workspace/plan';
 import { Composer, PostdocDock } from '@/workspace/PostdocDock';
@@ -27,12 +37,15 @@ import { StopPanel } from '@/workspace/scale/StopPanel';
 import { useScale } from '@/workspace/scale/store';
 import { useShape } from '@/workspace/shape';
 import { changedInputs, draftOf, exists, useSheet } from '@/workspace/state';
+import { tell } from '@/workspace/tell';
 
 const NO_CHANGES: never[] = [];
 
 /** The side panel's width beside the drawing, and the strip its closed tabs keep at the edge. */
 const SIDE = 384;
 const EDGE = 66;
+/** A window that gives the drawing and the panel less than this between them has room for one at a time. */
+const NARROW = 826;
 
 export function SheetScreen({ project, recordId, at }: { project: string; recordId?: string; at?: string }) {
   const s = useSheet();
@@ -41,11 +54,11 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   // On the scale stage the drawing waits underneath, and the panel is about the view on the glass.
   const scaled = useScale((x) => x.stop);
   const writing = useScale((x) => !!x.form?.open);
+  const held = useHeld((x) => !!x.held);
   const [canvas, setCanvas] = useState<CanvasHandle | null>(null);
   const [scale, setScale] = useState(1);
+  const [unsaid, setUnsaid] = useState(0);
   const [size, setSize] = useState({ w: 0, h: 0, beside: 0 });
-  // What a link asked for that this project or its record could not give, said until the person closes it.
-  const [astray, setAstray] = useState<string | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const { sheet, enter, leave } = s;
   // A link names its record: the one left open earlier stays off the screen while the one asked for comes.
@@ -59,15 +72,14 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       await useSheet.getState().arrive(project, recordId, { sel: target, value: at && at !== target ? at : null }, () => live);
       if (!live) return;
       const { missing, sheet: now, recordId: opened, goTo, set } = useSheet.getState();
-      if (missing === recordId) {
-        set({ missing: null });
-        setAstray(`The link names record ${recordId}. This project holds no such record; it may belong to another project.`);
-      } else if (now && opened === recordId && at) {
+      if (missing === recordId) set({ missing: null, astray: `The link names record ${recordId}. This project holds no such record; it may belong to another project.` });
+      else if (now && opened === recordId && at) {
         if (exists(now, target)) goTo(target!);
         // A run's own result stands on no one thing, so it opens where the sheet stands.
-        else if (!exists(now, at)) setAstray(`${sayRef(at)} is not on this record. The record itself is open.`);
+        else if (!exists(now, at)) set({ astray: `${sayRef(at)} is not on this record. The record itself is open.` });
       }
-      navigate('/', { replace: true });
+      // A person who has gone on to the map meanwhile keeps the address they went to.
+      if (!atlasOf(parseHash())) navigate('/', { replace: true });
     })();
     return () => {
       live = false;
@@ -75,39 +87,58 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
     };
   }, [project, recordId, at, enter, leave]);
 
-  useEffect(() => {
+  const measure = useCallback(() => {
     const el = stage.current;
-    if (!el) return;
     // Both widths are read at once, so a panel on its way in never counts as a window of another shape.
-    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight, beside: el.closest('[data-testid=sheet-screen]')!.clientWidth - el.clientWidth }));
-    ro.observe(el);
+    if (el) setSize({ w: el.clientWidth, h: el.clientHeight, beside: el.closest('[data-testid=sheet-screen]')!.clientWidth - el.clientWidth });
+  }, []);
+  useEffect(() => {
+    if (!stage.current) return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(stage.current);
     return () => ro.disconnect();
-  }, [sheet === null || coming]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sheet === null || coming, measure]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The side panel has taken its room, or given it back, by the time it is drawn.
+  useLayoutEffect(measure, [measure, s.sideOpen]);
 
   // Every run of a plant is set out alike, so two of them compare in place.
-  const shape = useShape(size, size.beside, size.w > 0);
-  const plan = useMemo(() => (sheet ? planOf(sheet, s.scope, shape) : null), [sheet, s.scope, shape]);
+  const shape = useShape(size, size.beside, SIDE, size.w > 0);
+  // A loop seats the units of both runs of a comparison, so each keeps its place whichever is shown.
+  const beside = besideOf(s.compare);
+  const plan = useMemo(() => (sheet ? planOf(sheet, s.scope, shape, beside) : null), [sheet, s.scope, shape, beside]);
   const areas = useMemo(() => new Map(sheet?.units.flatMap((u) => (u.area ? [[u.id, u.area] as const] : [])) ?? []), [sheet]);
-  const pinned = useMemo(() => new Set(pins.filter((p) => p.flowsheetId === sheet?.recordId).flatMap((p) => p.refs.flatMap((r) => [targetOf(r) ?? r, r]))), [pins, sheet]);
+  const pinned = useMemo(() => new Set(pins.filter((p) => p.flowsheetId === sheet?.recordId).flatMap((p) => thingsOf(p).flatMap((r) => [targetOf(r) ?? r, r]))), [pins, sheet]);
   const diff = useMemo(() => diffsOf(s.compare, s.lens, s.basis, s.units, s.scope.loop), [s.compare, s.lens, s.basis, s.units, s.scope.loop]);
   const set = useMemo(() => changedInputs(s.compare), [s.compare]);
   // A comparison marks what two finished runs set; a draft's own marks come back with its run.
   const changes = (s.compare ? null : draft?.changes) ?? NO_CHANGES;
-  const marks = useMemo(() => (sheet ? marksOf(sheet, changes, diff, pinned, s.pathShown, set, s.units) : null), [sheet, changes, diff, pinned, s.pathShown, set, s.units]);
-  const view = useMemo(() => (sheet ? lensView(sheet, s.lens, s.basis, s.units, s.report, s.scope.loop) : null), [sheet, s.lens, s.basis, s.units, s.report, s.scope.loop]);
+  const marks = useMemo(() => (sheet ? marksOf(sheet, changes, diff, pinned, s.pathShown, set, s.units, s.compare?.showing ?? null) : null), [sheet, changes, diff, pinned, s.pathShown, set, s.units, s.compare?.showing]);
+  const view = useMemo(() => (sheet ? lensView(sheet, s.lens, s.basis, s.units, s.report, plan?.loop?.loop) : null), [sheet, s.lens, s.basis, s.units, s.report, plan?.loop?.loop]);
 
+  // The panel stands beside the stage. In a window too narrow for both it lies over the drawing: what is selected stays
+  // clear of it, and the controls it covers go.
+  const whole = size.w + size.beside;
+  const over = s.sideOpen && whole < NARROW;
+  // The stage is measured a moment after the panel opens, so what stands on it is set out for the width it comes to.
+  const stageW = s.sideOpen && !over ? whole - SIDE : size.w;
   const leftOpen = s.drawer !== null && s.drawer !== 'streams';
-  const left = leftOpen && size.w > 800 ? 340 : 0;
-  // In a narrow window the panel lies over the drawing: what is selected stays clear of it, and the controls it covers go.
-  const over = s.sideOpen && size.beside < SIDE;
-  const right = !s.sideOpen ? EDGE : over ? SIDE : 0;
+  const left = leftOpen && stageW > 800 ? 340 : 0;
+  const right = !s.sideOpen ? EDGE : size.beside < SIDE ? SIDE : 0;
   const under = s.drawer === 'streams' ? drawerHeight(size.h) : 0;
   const bottom = under + 72;
-  const width = size.w - left;
+  const width = stageW - left;
   const tight = width < 760;
-  const folded = width < 940 || under > 0;
-  const top = titleRoom(width, !!sheet && (!sheet.runnable || (!s.compare && !!draft?.changes.length && (!s.sideOpen || s.reviewing))));
+  // A loop's own words say what its lines are, so its legend opens where there is room for both.
+  // In a low window an open one would reach the side panel's tabs.
+  const folded = width < (s.scope.loop ? 1240 : 940) || under > 0 || (size.h > 0 && size.h < 640);
+  const title = { room: width, inside: !!(s.scope.area || s.scope.loop), covered: over };
+  const top = titleRoom(title, !sheet ? 0 : Number(!sheet.runnable || (!s.compare && !!draft?.changes.length && (!s.sideOpen || s.reviewing))) + Number(!!sheet?.runId));
   const free: Insets = useMemo(() => ({ top, right, bottom, left }), [top, right, bottom, left]);
+  // In a narrow window a drawer lies over the title and the controls, and what is selected still moves out from under it.
+  const bare: Insets = useMemo(() => ({ top, right, bottom, left: leftOpen && stageW > 340 + 180 ? 340 : left }), [top, right, bottom, left, leftOpen, stageW]);
+  // Words over the drawing stand beside the held result's card where there is room, so both are read.
+  const by = left + 16 + WIDTH + 12;
+  const room = size.w - right - by - 16;
   const handle = useCallback((h: CanvasHandle) => setCanvas(h), []);
 
   // What the side panel holds: another step is a panel of its own, read from its top.
@@ -116,20 +147,23 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   const step = s.side === 'postdoc' ? 'postdoc' : writing ? 'writing' : scaled ? `scale/${scaled}` : s.reviewing ? `review/${sheet?.recordId}` : comparing ? 'compare' : reading;
   const panel = useRef<HTMLDivElement>(null);
   useStepFocus(panel, step, s.value);
+  useSideFocus(panel, s.sideOpen);
+
+  const pressed = useWholePress();
 
   // Keys belong to the sheet while nobody is typing and nothing stands over it.
   const canvasRef = useRef(canvas);
   canvasRef.current = canvas;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null;
+      const el = e.target;
       if (e.defaultPrevented || e.altKey) return;
-      if (el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)) return;
-      if (e.metaKey || e.ctrlKey) {
-        // Undo and redo belong to the draft of the run on the sheet, and a comparison shows none.
-        const st = useSheet.getState();
-        if (e.key.toLowerCase() !== 'z' || st.compare || !draftOf(st)) return;
-        (e.shiftKey ? st.redo : st.undo)();
+      if (takesText(el)) {
+        // Escape leaves the field first, for the panel or the drawer it stands in. The next one is theirs.
+        if (e.key !== 'Escape' || !el.closest('[data-testid=sheet-screen]')) return;
+        const holds = el.closest<HTMLElement>('[tabindex="-1"]');
+        if (holds) holds.focus({ preventScroll: true });
+        else toSheet();
         e.preventDefault();
         return;
       }
@@ -138,9 +172,22 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       const st = useSheet.getState();
       // The scale stage has keys of its own while it is up.
       if (!st.sheet || useScale.getState().stop) return;
+      if (e.metaKey || e.ctrlKey) {
+        // Undo and redo belong to the draft of the run on the sheet, and a comparison shows none.
+        if (e.key.toLowerCase() !== 'z' || st.compare || !draftOf(st)) return;
+        (e.shiftKey ? st.redo : st.undo)();
+        e.preventDefault();
+        return;
+      }
       const target = realRef(st.sel);
+      const way = (dir: 'upstream' | 'downstream') => () => (target && !target.startsWith('area:') ? st.set({ walk: follow(st.sheet!, target, dir) }) : tell(`Choose a unit or a stream first, to follow ${dir} from it.`));
       const does: Record<string, () => void> = {
-        Escape: () => (useScale.getState().problem ? useScale.setState({ problem: null }) : void st.escape()),
+        // A view on its way is the newest thing asked for, so it is the first put away.
+        Escape: () => {
+          if (useScale.getState().callOff()) return;
+          if (useScale.getState().problem) useScale.setState({ problem: null });
+          else st.escape();
+        },
         v: () => st.setTool('pick'),
         h: () => st.setTool('pan'),
         p: () => st.setTool('probe'),
@@ -150,7 +197,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
         '=': () => canvasRef.current?.zoom(1.25),
         '-': () => canvasRef.current?.zoom(0.8),
         '0': () => canvasRef.current?.to(1),
-        b: () => st.back(),
+        b: () => (st.past.length ? st.back() : tell('This is the first view, so there is none to go back to.')),
         s: () => st.set({ drawer: st.drawer === 'streams' ? null : 'streams' }),
         c: () => (st.compare ? void st.exitCompare() : st.set({ drawer: 'runs', choosing: true })),
         i: () => st.set(st.sideOpen ? { sideOpen: false } : { sideOpen: true, side: 'inspector' }),
@@ -158,16 +205,21 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
         w: () => void useScale.getState().open({ way: 'out' }),
         d: () => void useScale.getState().open({ way: 'in' }),
         u: () => document.querySelector<HTMLButtonElement>('[data-testid=utilities]')?.click(),
-        n: () => target?.startsWith('unit:') && st.set({ walk: neighbours(st.sheet!, [target.slice(5)], target) }),
-        '[': () => target && !target.startsWith('area:') && st.set({ walk: follow(st.sheet!, target, 'upstream') }),
-        ']': () => target && !target.startsWith('area:') && st.set({ walk: follow(st.sheet!, target, 'downstream') }),
+        n: () => {
+          const units = target?.startsWith('unit:') ? [target.slice(5)] : st.sheet!.areas.find((a) => `area:${a.id}` === target)?.unitIds;
+          if (units) st.set({ walk: neighbours(st.sheet!, units, target!) });
+          else tell('Choose a unit or an area first, to light its neighbours.');
+        },
+        '[': way('upstream'),
+        ']': way('downstream'),
       };
-      const lens = LENSES[Number(e.key) - 1];
-      if (e.key !== '0' && lens) {
+      const key = keyOf(e);
+      const lens = LENSES[Number(key) - 1];
+      if (key !== '0' && lens) {
         if (!lensesOf(st.sheet, st.report)[lens.id]) st.set({ lens: lens.id });
-      } else if (e.shiftKey && e.key.length === 1 && e.key !== '+') return;
-      else if (does[e.key]) does[e.key]();
-      else return;
+      } else if (e.shiftKey && key.length === 1 && key !== '+') return;
+      else if (!does[key]) return;
+      else if (!e.repeat || goesOn(key)) does[key]();
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
@@ -182,14 +234,24 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
         </p>
       </Middle>
     );
-  if (!sheet || !plan || !marks || !view) return <Start project={project} astray={astray} />;
+  if (!sheet || !plan || !marks || !view) return <Start project={project} />;
 
   return (
-    <div className="h-full flex min-h-0 relative" data-testid="sheet-screen">
+    <div className="h-full flex min-h-0 relative" data-testid="sheet-screen" {...pressed}>
       <div className="flex-1 min-w-0 flex flex-col">
-        <div ref={stage} className="relative flex-1 min-h-0 overflow-hidden">
-          <Canvas plan={plan} sheet={sheet} view={view} areas={areas} free={free} marks={marks} handle={handle} onScale={setScale} />
-          <TitleBar sheet={sheet} report={s.report} free={free} width={size.w} covered={over} />
+        <div
+          ref={stage}
+          className="of-stage relative flex-1 min-h-0 overflow-hidden"
+          onFocus={(e) => {
+            // In a narrow window a drawer lies over some of the drawing's own controls. It goes when the keyboard comes to one.
+            if (!leftOpen || left) return;
+            const r = e.target.getBoundingClientRect();
+            const over = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('[data-testid$=-drawer]');
+            if (over && !over.contains(e.target)) s.set({ drawer: null, choosing: false });
+          }}
+        >
+          <Canvas plan={plan} sheet={sheet} view={view} areas={areas} free={bare} marks={marks} handle={handle} onScale={setScale} onUnsaid={setUnsaid} />
+          <TitleBar sheet={sheet} report={s.report} free={free} on={title} />
           <HeldPin sheet={sheet} free={free} height={size.h} />
           <ScaleDoor sheet={sheet} right={right} />
           <FootBar free={free}>
@@ -198,7 +260,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
               <>
                 <ToolStrip tight={tight} width={width} />
                 <div className={cx('justify-self-end max-w-full flex flex-col items-end gap-2', width < 660 && 'absolute right-0 bottom-[calc(100%+8px)]')}>
-                  <Legend key={folded ? 't' : 'w'} view={view} plan={plan} marks={marks} scale={scale} tight={folded} />
+                  <Legend key={folded ? 't' : 'w'} view={view} plan={plan} marks={marks} scale={scale} tight={folded} unsaid={unsaid} />
                   {!s.sideOpen && <AskEntry sheet={sheet} tight={tight} />}
                 </div>
               </>
@@ -209,14 +271,9 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
               <Loader2 size={14} className="animate-spin" aria-hidden /> Reading the record
             </div>
           )}
-          {(s.problem || s.missing || astray) && (
-            <Notice
-              onClose={() => {
-                s.set({ problem: null, missing: null });
-                setAstray(null);
-              }}
-            >
-              {astray ?? `${s.problem ?? 'The record asked for is not in this project any more.'} The sheet still shows the last record read.`}
+          {(s.problem || s.missing || s.astray) && (
+            <Notice beside={held && room > 320 ? { left: by, top: top + 2, maxWidth: Math.min(460, room) } : undefined} onClose={() => s.set({ problem: null, missing: null, astray: null })}>
+              {s.astray ?? `${s.problem ?? 'The record asked for is not in this project any more.'} The sheet still shows the last record read.`}
             </Notice>
           )}
           {s.drawer === 'streams' && <StreamsDrawer sheet={sheet} height={under} />}
@@ -225,10 +282,10 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
           {s.drawer === 'pins' && <PinsDrawer sheet={sheet} />}
           {!s.sideOpen && <EdgeTabs under={s.drawer === 'streams' ? under : 0} />}
         </div>
-        <StatusBar sheet={sheet} plan={plan} />
+        <StatusBar sheet={sheet} plan={plan} unsaid={unsaid} />
       </div>
       {s.sideOpen && (
-        <aside style={{ width: SIDE }} className="max-w-full shrink-0 border-l border-line bg-surface-1 flex flex-col min-h-0 max-[900px]:absolute max-[900px]:inset-y-0 max-[900px]:right-0 max-[900px]:z-[20]" aria-label="Inspector and Postdoc" data-testid="sheet-side">
+        <aside style={{ width: SIDE }} className={cx('max-w-full shrink-0 border-l border-line bg-surface-1 flex flex-col min-h-0', over && 'absolute inset-y-0 right-0 z-[20]')} aria-label="Inspector and Postdoc" data-testid="sheet-side">
           <div className="h-[46px] shrink-0 flex items-stretch border-b border-line px-2" role="tablist" aria-label="Side panel">
             {(['inspector', 'postdoc'] as const).map((t) => (
               <button
@@ -250,7 +307,8 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
             </button>
           </div>
           {!s.reviewing && <DraftLine panel />}
-          <div className="flex-1 min-h-0 overflow-y-auto !outline-none" key={step} id="sheet-panel" ref={panel} tabIndex={-1}>
+          <div className="of-pane flex-1 min-h-0 overflow-y-auto" key={step} id="sheet-panel" ref={panel} tabIndex={-1}>
+            {s.side === 'inspector' && !writing && !scaled && !s.reviewing && <HeldAnswer sheet={sheet} />}
             {s.side === 'postdoc' ? (
               <PostdocDock sheet={sheet} />
             ) : writing ? (
@@ -273,9 +331,9 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
 }
 
 /** A few words over the drawing about something that did not go as asked. */
-function Notice({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+function Notice({ children, beside, onClose }: { children: React.ReactNode; beside?: React.CSSProperties; onClose: () => void }) {
   return (
-    <div className="absolute z-[14] top-[132px] left-1/2 -translate-x-1/2 of-float px-4 py-3 text-[13px] leading-[19px] w-max max-w-[min(460px,90%)] flex items-start gap-3" role="alert" data-testid="sheet-notice">
+    <div className={cx('absolute z-[14] of-float px-4 py-3 text-[13px] leading-[19px] w-max flex items-start gap-3', !beside && 'top-[132px] left-1/2 -translate-x-1/2 max-w-[min(460px,90%)]')} style={beside} role="alert" data-testid="sheet-notice">
       <span className="break-words min-w-0">{children}</span>
       <button type="button" className="btn btn-sm shrink-0" onClick={onClose}>
         Close
@@ -299,8 +357,119 @@ function Middle({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * The model plant and the one press that draws it: the run and its wait. The sheet opens by itself when the run ends.
+ */
+function FirstRun({ project }: { project: string }) {
+  const { asked, report, problem, ask, clear } = usePlantRun();
+  const [plant, setPlant] = useState<LibraryPlant | null>(null);
+  const [unread, setUnread] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
+  const wait = useRef<HTMLDivElement>(null);
+
+  useKeptRun(project);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    setUnread(null);
+    libraryShelf(ctrl.signal)
+      .then((shelf) => {
+        const { first } = offered(shelf);
+        setPlant(first);
+        if (!first) setUnread('No plant of the installed package was built here.');
+      })
+      .catch((e: unknown) => !ctrl.signal.aborted && setUnread(e instanceof Error ? e.message : String(e)));
+    return () => ctrl.abort();
+  }, [again]);
+  // A run with a drawing opens it. One with none stays here and says so.
+  const drawn = !!report?.run.sff;
+  useEffect(() => {
+    if (!drawn) return;
+    const ref = usePlantRun.getState().opens;
+    clear();
+    void useSheet
+      .getState()
+      .enter(project)
+      .then(() => {
+        const { sheet, goTo } = useSheet.getState();
+        if (ref && sheet && exists(sheet, ref)) goTo(ref);
+      });
+  }, [drawn, clear, project]);
+  const press = async () => {
+    if (!plant) return;
+    const by = await askName();
+    if (!by) return;
+    ask({ project, plant: plant.id, configuration: runnable(plant).configurations[0] ?? null, by });
+    // The keyboard goes on to the wait.
+    requestAnimationFrame(() => wait.current?.focus({ preventScroll: true }));
+  };
+
+  if (unread)
+    return (
+      <div className="mt-5 text-[13.5px] leading-[20px]" role="alert">
+        The model plants could not be read. {unread}
+        <button type="button" className="btn mt-2 flex" onClick={() => setAgain((n) => n + 1)}>
+          Try again
+        </button>
+      </div>
+    );
+  const size = plant?.builds?.find((b) => b.ok && (b.configuration ?? null) === (runnable(plant).configurations[0] ?? null))?.units;
+  // openFerment's own flowsheet says in its title what it starts from.
+  const [, name, from] = (plant?.kind === 'flowsheet' && /^((.+?) to [^,]+)/.exec(plant.title ?? '')) || [];
+  const example = name ? { name, from: from.toLowerCase() } : null;
+  return (
+    <section ref={wait} tabIndex={-1} className="mt-5 rounded-lg border border-line bg-surface-1 p-5 outline-none" aria-label="The model plant" data-testid="first-run">
+      <div className="flex gap-4">
+        <Factory size={22} className="shrink-0 mt-0.5" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[16px] leading-[22px] font-semibold break-words" data-testid="first-run-title">
+            {plant ? (example?.name ?? plant.title ?? 'The model plant') : 'Reading the installed plants'}
+          </h2>
+          <p className="text-[13.5px] leading-[20px] text-ink-soft min-h-[20px]">
+            {example && `This example models ${example.from} and belongs to no facility. `}
+            {plant && `${size ? `${size} units, solved` : 'Solved'} by BioSTEAM on the package’s own values, as `}
+            {(plant || asked) && <span className="font-num text-[12.5px] break-all" data-testid="first-run-plant">{plant?.id ?? asked?.plant}</span>}
+          </p>
+          {asked ? (
+            <div className="mt-4">
+              <RunProgress after="The flowsheet opens here by itself." />
+            </div>
+          ) : (
+            <>
+              {problem && (
+                <div className="mt-4">
+                  <RunTrouble problem={problem} />
+                </div>
+              )}
+              {report && !drawn && (
+                <p className="mt-4 text-[13.5px] leading-[20px]" role="alert">
+                  The run finished and wrote no drawing{report.run.sffRefused ? `: ${report.run.sffRefused}` : '.'}{' '}
+                  <a className="underline" href={href(`/proforma/runs/${report.run.id}`)}>Read its report</a>
+                </p>
+              )}
+              {problem?.kind === 'refused' ? (
+                <a className="btn of-lime !py-2 !px-4 !text-[14px] mt-4" href={href('/proforma/studies')} data-testid="first-run-other">
+                  <Factory size={15} aria-hidden /> Choose another plant
+                </a>
+              ) : (
+                <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <button type="button" className="btn of-lime !min-h-[44px] !px-4 !text-[14px]" disabled={!plant} aria-describedby="first-run-says" onClick={() => void press()} data-testid="first-run-go">
+                    <Play size={15} aria-hidden /> {problem ? 'Run it again' : 'Run the plant'}
+                  </button>
+                  <span id="first-run-says" className="text-[13px] leading-[18px] text-ink-soft" data-testid="first-run-says">
+                    A first run takes a minute or so, then the flowsheet opens here.
+                  </span>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /** A project with nothing to draw yet, or one whose records could not be read. */
-function Start({ project, astray }: { project: string; astray: string | null }) {
+function Start({ project }: { project: string }) {
   const s = useSheet();
   const name = useStore((x) => x.projects?.find((p) => p.id === project)?.name ?? project);
   if (s.listProblem)
@@ -315,18 +484,31 @@ function Start({ project, astray }: { project: string; astray: string | null }) 
         </button>
       </Middle>
     );
+  const notes = useStore.getState().projects?.find((p) => p.id === project)?.description;
   const some = (s.records?.length ?? 0) > 0;
   const ways = [
-    { icon: FlaskConical, to: '/proforma/studies', title: 'Run a plant', words: 'Choose a model plant, run it, and its drawing opens here.' },
-    { icon: FileUp, to: '/flowsheets', title: 'Import a flowsheet file', words: 'An SFF file opens as a drawing you can read and trace.' },
+    some
+      ? { icon: FlaskConical, to: '/proforma/studies', title: 'Run a plant', words: 'Choose a model plant, run it, and its drawing opens here.' }
+      : { icon: FlaskConical, to: '/proforma/studies', title: 'Choose another plant', words: 'Every plant of the installed package, in the configurations it built in.' },
+    { icon: FileUp, to: '/flowsheets', title: 'Import a flowsheet file', words: 'A flowsheet file opens as a drawing you can read and trace.' },
     { icon: BookOpen, to: '/intake', title: 'Start from papers', words: 'Collect documents and keep the values they report.' },
   ];
   return (
     <Middle>
       <h1 className="text-[24px] leading-[30px] font-semibold">{s.missing ? 'The record you had open is gone' : some ? name : `${name} has no flowsheet yet`}</h1>
       <p className="mt-2 text-[14px] leading-[21px] text-ink-soft">
-        {astray ?? s.problem ?? (s.missing ? 'It is not in this project any more. Your drafts are still kept.' : some ? 'Its records are listed under Runs. The newest opens from here.' : 'The sheet draws a plant from its record. There are three ways to get one.')}
+        {s.astray ?? s.problem ?? (s.missing ? 'It is not in this project any more. Your drafts are still kept.' : some ? 'Its records are listed under Runs. The newest opens from here.' : 'Run the model plant, and its drawing opens here.')}
       </p>
+      {notes && (
+        <p className="mt-3 text-[14px] leading-[21px] max-w-[68ch] break-words" data-testid="study-notes-kept">
+          <Noted text={notes} />
+        </p>
+      )}
+      <div className="mt-3">
+        <StudySite project={project} />
+      </div>
+      {!some && <FirstRun project={project} />}
+      {!some && <h2 className="mt-6 -mb-3 of-label">Or start another way</h2>}
       <ul className="mt-5 divide-y divide-line border-y border-line">
         {some && (
           <li>

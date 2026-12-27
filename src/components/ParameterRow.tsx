@@ -66,8 +66,8 @@ interface ParameterRowProps {
   value: ParameterValue | null;
   /** This browser's override of the parameter, when a person made one. */
   override: Override | null;
-  /** The reviewer name edits are kept under; empty disables every edit control. */
-  reviewer: string;
+  /** A name is held to keep edits under. Without one a typed value waits until the person is done with its field, and the panel asks. */
+  named: boolean;
   /** Show the value and its source alone. */
   readOnly?: boolean;
   /** The service's warning when the value lies outside its bounds (kept, never clamped). */
@@ -83,9 +83,6 @@ interface ParameterRowProps {
   /** A reading the person chose, with why it stands for the parameter in their words: the panel keeps it as the override. */
   onRead?: (reading: ChosenReading, note: string | null) => void;
 }
-
-/** Where the settings that hold the reviewer name live. */
-const REVIEWER_SETTINGS = '/settings/corpus';
 
 /**
  * A citation chip inside the panel as a bench-sized touch target
@@ -340,19 +337,29 @@ function NumberBox({
   onNumber,
   onEmpty,
   testId,
+  waits,
 }: {
   label: string;
   value: number | null;
   disabled: boolean;
+  /** Give the number once the person is done with the field; what they typed stays in it until it is kept. */
+  waits: boolean;
   onNumber: (n: number) => void;
   onEmpty?: () => void;
   testId: string;
 }) {
   const [draft, setDraft] = useState(value == null ? '' : String(value));
   const [editing, setEditing] = useState(false);
+  const said = useRef('');
   useEffect(() => {
-    if (!editing) setDraft(value == null ? '' : String(value));
-  }, [value, editing]);
+    if (!editing && !waits) setDraft(value == null ? '' : String(value));
+  }, [value, editing, waits]);
+  // The same words are asked about once: a person who said no goes on without being asked again.
+  const done = () => {
+    if (!waits || !draft.trim() || !Number.isFinite(Number(draft)) || said.current === draft || Number(draft) === value) return;
+    said.current = draft;
+    onNumber(Number(draft));
+  };
   return (
     <input
       type="number"
@@ -364,10 +371,19 @@ function NumberBox({
       value={draft}
       disabled={disabled}
       onFocus={() => setEditing(true)}
-      onBlur={() => setEditing(false)}
+      onBlur={() => {
+        setEditing(false);
+        done();
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter') return;
+        said.current = '';
+        done();
+      }}
       onChange={(e) => {
         const text = e.target.value;
         setDraft(text);
+        if (waits) return;
         if (text.trim() === '') {
           onEmpty?.();
           return;
@@ -387,8 +403,9 @@ function Slider({
   spec,
   min,
   max,
-  value,
+  value: set,
   disabled,
+  waits,
   onNumber,
 }: {
   spec: ParameterSpec;
@@ -396,10 +413,21 @@ function Slider({
   max: number;
   value: number | null;
   disabled: boolean;
+  /** Give the number once the person lets go. */
+  waits: boolean;
   onNumber: (n: number) => void;
 }) {
   const log = spec.scale === 'log' && min > 0 && max > min;
   const label = `${spec.label} slider`;
+  const [held, setHeld] = useState<number | null>(null);
+  const value = held ?? set;
+  const move = (n: number) => (waits ? setHeld(n) : onNumber(n));
+  const letGo = () => {
+    if (held === null) return;
+    onNumber(held);
+    setHeld(null);
+  };
+  const ends = { onPointerUp: letGo, onKeyUp: letGo };
   if (log) {
     const span = Math.log(max / min);
     const pos = value == null || value <= 0 ? 0 : Math.round((Math.log(value / min) / span) * LOG_STEPS);
@@ -416,7 +444,8 @@ function Slider({
         step={1}
         value={Math.max(0, Math.min(LOG_STEPS, pos))}
         disabled={disabled}
-        onChange={(e) => onNumber(Number((min * Math.exp((Number(e.target.value) / LOG_STEPS) * span)).toPrecision(4)))}
+        {...ends}
+      onChange={(e) => move(Number((min * Math.exp((Number(e.target.value) / LOG_STEPS) * span)).toPrecision(4)))}
       />
     );
   }
@@ -433,7 +462,8 @@ function Slider({
       step={spec.step ?? (max - min) / 200}
       value={value == null ? min : Math.max(min, Math.min(max, value))}
       disabled={disabled}
-      onChange={(e) => onNumber(Number(Number(e.target.value).toPrecision(6)))}
+      {...ends}
+      onChange={(e) => move(Number(Number(e.target.value).toPrecision(6)))}
     />
   );
 }
@@ -558,7 +588,7 @@ export function ParameterRow({
   spec,
   value,
   override,
-  reviewer,
+  named,
   readOnly,
   warning,
   records,
@@ -569,7 +599,6 @@ export function ParameterRow({
   onRead,
 }: ParameterRowProps) {
   const labelId = useId();
-  const named = reviewer.trim() !== '';
   // A person may change a parameter whose rule takes a person's value; a
   // convention stated in words, or a library's default alone, is shown.
   const editable = !readOnly && spec.sourceRule.includes('assumption');
@@ -628,14 +657,6 @@ export function ParameterRow({
           {warning}
         </p>
       )}
-      {editable && !named && (
-        <p className="text-caption text-ink-soft mt-0.5" data-testid="param-need-reviewer">
-          <a className="text-accent hover:underline inline-flex items-center min-h-[44px]" href={href(REVIEWER_SETTINGS)}>
-            Set a reviewer name in Settings
-          </a>{' '}
-          to change it: a change is a named assumption.
-        </p>
-      )}
       {editable && (
         <div className="mt-1 flex flex-wrap items-end gap-3" data-testid="param-edit">
           {words ? (
@@ -645,7 +666,6 @@ export function ParameterRow({
                 className="input min-h-[44px]"
                 aria-label={`${spec.label} choice`}
                 data-testid="param-choice"
-                disabled={!named}
                 value={typeof override?.value === 'string' ? override.value : typeof value?.value === 'string' ? value.value : ''}
                 onChange={(e) => keep({ value: e.target.value, low: null, high: null })}
               >
@@ -663,14 +683,14 @@ export function ParameterRow({
             <>
               <label className="text-caption text-ink-soft">
                 <span className="block">Your value{unitWords(spec) ? ` (${unitWords(spec)})` : ''}</span>
-                <NumberBox label={`${spec.label} value`} testId="param-value-input" value={typed} disabled={!named} onNumber={(n) => keep({ value: n })} />
+                <NumberBox label={`${spec.label} value`} testId="param-value-input" value={typed} disabled={false} waits={!named} onNumber={(n) => keep({ value: n })} />
               </label>
               {spec.min != null && spec.max != null && spec.max > spec.min && (
                 <label className="text-caption text-ink-soft flex-1 min-w-[160px]">
                   <span className="block">
                     Within <span className="font-num">{boundsWords(spec)}</span>
                   </span>
-                  <Slider spec={spec} min={spec.min} max={spec.max} value={typed ?? current} disabled={!named} onNumber={(n) => keep({ value: n })} />
+                  <Slider spec={spec} min={spec.min} max={spec.max} value={typed ?? current} disabled={false} waits={!named} onNumber={(n) => keep({ value: n })} />
                 </label>
               )}
             </>
@@ -678,7 +698,7 @@ export function ParameterRow({
         </div>
       )}
       {editable && !words && offersReadings && onRead && (
-        <Readings spec={spec} override={override} scope={scope} disabled={!named} onRead={onRead} />
+        <Readings spec={spec} override={override} scope={scope} disabled={false} onRead={onRead} />
       )}
       {editable && !words && !read && (
         <details className="mt-1" data-testid="param-more">
@@ -693,7 +713,8 @@ export function ParameterRow({
                 label={`${spec.label} low`}
                 testId="param-low-input"
                 value={override?.low ?? null}
-                disabled={!named || !override}
+                disabled={!override}
+                waits={!named}
                 onNumber={(n) => keep({ low: n })}
                 onEmpty={() => override && keep({ low: null })}
               />
@@ -704,7 +725,8 @@ export function ParameterRow({
                 label={`${spec.label} high`}
                 testId="param-high-input"
                 value={override?.high ?? null}
-                disabled={!named || !override}
+                disabled={!override}
+                waits={!named}
                 onNumber={(n) => keep({ high: n })}
                 onEmpty={() => override && keep({ high: null })}
               />
@@ -716,7 +738,7 @@ export function ParameterRow({
                 aria-label={`${spec.label} basis`}
                 data-testid="param-note-input"
                 value={override?.note ?? ''}
-                disabled={!named || !override}
+                disabled={!override}
                 onChange={(e) => keep({ note: e.target.value || null })}
               />
             </label>

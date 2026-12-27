@@ -21,6 +21,7 @@ import json
 import logging
 import os
 import queue
+import re
 import threading
 from pathlib import Path
 from typing import Any
@@ -126,6 +127,7 @@ from .models import (
     Project,
     ProjectCreate,
     LibraryParameters,
+    LibraryPreview,
     LibraryRunRequest,
     RunReport,
     EngineInfo,
@@ -134,6 +136,7 @@ from .models import (
     EngineRunRequest,
     Refusal,
     ScenarioCreate,
+    ScenarioRunRead,
     StudyRequest,
     StudyScenario,
     DepositionReading,
@@ -142,6 +145,7 @@ from .models import (
     Runbook,
     RunbookCreate,
     StudyComparison,
+    StudyPlace,
     LibraryShelf,
     PackageRegression,
     ReplayResult,
@@ -207,7 +211,7 @@ _OWN_NAMES = ", ".join(f"`{s}`" for s in guard.OWN_SUFFIXES[:-1]) + f" or `{guar
 DESCRIPTION = (
     "A request acts in the project its `X-OpenFerment-Project` header or `?project=` names (ADR-005): a project the "
     "database does not hold is a 404 in words, an id that is no project id a 422, and a request naming none is a 422 "
-    "in words at its first store call; `/api/health` and `/api/projects` act in no project. A request that changes "
+    "in words at its first store call; `/api/health`, `/api/projects` and `/api/places` act in no project. A request that changes "
     "something (POST, PUT, PATCH, DELETE) passes the guard when its Host is an IP address, a name with no dot, a "
     f"name ending {_OWN_NAMES}, or a name `OPENFERMENT_ALLOWED_HOSTS` lists, and its Origin, when it sends one, is "
     "that same host and port; a script sends none. A request that arrived through Tailscale Funnel changes nothing. "
@@ -216,9 +220,18 @@ DESCRIPTION = (
 app = FastAPI(title="openferment-core", version="0.1.0", description=DESCRIPTION)
 
 
-# What acts in no project: health, and the projects themselves. A page that
+# What acts in no project: health, the projects themselves, and where they stand on the map. A page that
 # remembers a project the database no longer holds can still ask these.
-UNSCOPED = ("/api/health", "/api/projects")
+UNSCOPED = ("/api/health", "/api/projects", "/api/places")
+# So does a library plant drawn before any project (ADR-022), whose siblings under /api/library act in one.
+_PREVIEW = re.compile(r"/api/library/[^/]+/preview(/|$)")
+
+
+def unscoped(path: str) -> bool:
+    """Whether a path, a route's or a request's, acts in no project."""
+    return path.startswith(UNSCOPED) or _PREVIEW.match(path) is not None
+
+
 # What a scoped operation answers for a project the database does not hold
 # (act_in_the_named_project), declared on each.
 NO_SUCH_PROJECT = "The project the request names is one the database does not hold, in words."
@@ -237,7 +250,8 @@ NO_SUCH_PROJECT = "The project the request names is one the database does not ho
 AS_KEPT = frozenset({"Runbook", "RunbookStage", "Prediction", "Measure", "Range", "RunbookDraft",
                      "Deposition", "DepositionEntry", "DepositionObservation", "Reconciliation",
                      "ReconciliationDelta", "MeasuredEvidence", "MeasuredConditions", "ProformaScenario",
-                     "TrainMade", "Override", "Pin", "PinCamera", "ContextRecord", "ContextReading", "AuditRow"})
+                     "TrainMade", "Override", "Pin", "PinCamera", "PinBox", "ContextRecord", "ContextReading", "FigureQuestion",
+                     "AuditRow"})
 SCHEMA_REF = "#/components/schemas/"
 
 
@@ -320,7 +334,7 @@ def _scoped_openapi() -> dict[str, Any]:
     _required_as_written(schema)
     refusal = {"application/json": {"schema": {"$ref": "#/components/schemas/Refusal"}}}
     for path, item in schema.get("paths", {}).items():
-        scoped = not path.startswith(UNSCOPED)
+        scoped = not unscoped(path)
         for method, operation in item.items():
             if method not in ("get", "post", "put", "patch", "delete"):
                 continue
@@ -392,7 +406,7 @@ async def act_in_the_named_project(request: Request, call_next):
     if not request.url.path.startswith(("/api/", "/rag/")):
         return await call_next(request)
     named = request.headers.get(projects.HEADER) or request.query_params.get(projects.QUERY)
-    if named is None or request.url.path.startswith(UNSCOPED):
+    if named is None or unscoped(request.url.path):
         with projects.using(None):
             return await call_next(request)
     named = named.strip()
@@ -1439,6 +1453,43 @@ def library_regression(plant: str, configuration: str | None = None) -> PackageR
     return _library.regression(plant, configuration)
 
 
+_PREVIEW_REFUSALS: dict[int | str, dict[str, Any]] = {
+    404: {"model": Refusal, "description": "The library's shelf holds no plant of that id, or its preview is not built yet: in words."},
+    422: {"model": Refusal, "description": "The plant cannot be built: it offers no plant, takes another configuration, or names no such thing on its sheet. In words."}}
+
+
+@app.get("/api/library/{plant}/preview", response_model=LibraryPreview, responses=_PREVIEW_REFUSALS)
+def library_preview(plant: str, configuration: str | None = None) -> LibraryPreview:
+    """A plant of the shelf at the library's own values, drawn before any
+    project (engine/preview.py, ADR-022): its sheet, the job of each unit and
+    the sizes a layout draws. The first request begins one build in the
+    background and answers `building` at once; the file it leaves serves every
+    later one. It keeps no row, acts in no project, and no run reads it."""
+    from .engine import preview
+
+    _library_plant(plant)
+    try:
+        return preview.preview(plant, configuration)
+    except _library.LibraryRefused as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@app.get("/api/library/{plant}/preview/scales", response_model=ScaleLadder, responses=_PREVIEW_REFUSALS)
+def library_preview_scales(plant: str, configuration: str | None = None, ref: str = Query("", max_length=400)) -> ScaleLadder:
+    """The views that hold something for one thing on a plant's preview, as
+    `GET /api/flowsheets/{id}/scales` gives them for a kept record, with no
+    context record beside them. 404 until the preview is built."""
+    from .engine import preview, sheet
+
+    _library_plant(plant)
+    try:
+        return preview.ladder(plant, configuration, ref)
+    except preview.NotBuilt as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except (_library.LibraryRefused, sheet.RefRefused) as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
 @app.post("/api/library/{plant}/run", response_model=RunReport, responses={
     404: {"model": Refusal, "description": "The library's shelf holds no plant of that id: in words, naming what it holds."},
     422: {"model": Refusal, "description": "A value refused before anything runs, nothing kept; or values the plant "
@@ -1631,6 +1682,19 @@ def study_scenario_run(scenario_id: str, asked: StudyRequest) -> RunReport:
         raise HTTPException(status_code=422, detail=str(e)) from e
     except (WorkerError, WorkerCrashed, WorkerTimeout) as e:
         raise HTTPException(status_code=503, detail=f"the Proforma simulator could not run {scenario_id}: {e}") from e
+
+
+@app.get("/api/studies/scenarios/{scenario_id}/run-state", responses={404: {
+    "model": Refusal, "description": "The project holds no scenario of that id, in words."}})
+def study_scenario_run_state(scenario_id: str) -> ScenarioRunRead:
+    """What became of the scenario's run, for a page that asked for it and
+    lost the answer: under way in this process, done with its run's id,
+    refused or failed in words, or none kept and none under way, when asking
+    for the run again is safe. A run of another scenario stays out."""
+    try:
+        return _scenarios.run_state(scenario_id)
+    except _scenarios.ScenarioNotFound as e:
+        raise HTTPException(status_code=404, detail=str(e).strip("'\"")) from e
 
 
 @app.get("/api/studies/comparisons")
@@ -2930,6 +2994,16 @@ def projects_get(project_id: str) -> Project:
     if found is None:
         raise HTTPException(status_code=404, detail=f"no project named {project_id!r}")
     return found
+
+
+@app.get("/api/places", response_model=list[StudyPlace])
+def places_list() -> list[StudyPlace]:
+    """Where every project's study stands on the map: each site record a
+    person kept with its coordinates, and the reference site it was started
+    from (ADR-021). Needs no project of its own."""
+    from . import project_state
+
+    return project_state.places()
 
 
 # ── What a project keeps of its pages (stage 2, project_state.py) ──────

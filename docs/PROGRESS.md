@@ -8,12 +8,100 @@ session continues from this file and `git log` alone.
 
 ## Resume
 
-**Newest work: the flowsheet workspace, on `claude/flowsheet-workspace`** (December 2026, cut from `d8f85db`, the head of
-`claude/alpha-2-2-fixes`; its merge waits on the owner). A project opens on its flowsheet, a result is traced and pinned, an
-alternative is drafted, run and compared, and the view goes outward to the site and inward to a molecule (ADR-019, ADR-020).
+**Newest work: the industry map, on `claude/field-to-market`** (27 December 2026, the owner's word "yes to all, execute the plan
+in its entirety", which answers the nine decisions of `docs/INDUSTRY-MAP-PLAN.md` §9). Each plant gains four views that
+speak of its industry: Supply, Industry, Markets and Water. Public tables and quoted statements fill them, five marks say whose word a
+figure is, and every figure opens to its row, its page or its arithmetic. ADR-024 holds the rules.
 
-- Check it out: `git fetch origin claude/flowsheet-workspace && git checkout claude/flowsheet-workspace`; the environment is
-  item 2 below. Migrations 0011 (pins) and 0012 (context records) are new: `pnpm db:migrate`.
+- Done: phases 0 to 4, on the first four plants, and phase 5: a page for any of 50 goods and any country, and "Making X in Y"
+  (`src/atlas/chain/world.ts`, `src/atlas/pages/useWorld.ts`, `scripts/atlas-cases/world.ts`). The data and its door (`src/atlas/chain/`), the script that reads the public files
+  (`scripts/atlas-chain.py`, `scripts/atlas_chain/`), the three views (`src/atlas/pages/Chain.tsx`), the shapes on the map
+  (`src/atlas/map/shapes.ts`), the rules as checks (`scripts/chain-checks.ts`, run by `pnpm check:state`). `From` and `To` on a
+  plant's board open its Supply and its Markets.
+- Phase 6 is done too: a Water view on each plant, month by month (`scripts/atlas_chain/water.py`, `src/atlas/pages/ModelDraws.tsx`,
+  `scripts/atlas-cases/water.ts`).
+- Phase 7: a case as of a day (`src/atlas/chain/asof.ts`, `pages/{day.ts,AsOf.tsx}`), a question beside a figure
+  (`src/lib/questions.ts`, `pages/Questions.tsx`, row kind `questions`, migration 0013: run `pnpm db:migrate`), and a case to take
+  away (`src/atlas/chain/{casefile,picture}.ts`, `pages/TakeAway.tsx`).
+- The fifth case (decision 8): the works at Limeira that makes pectin from orange peel, with no library model beside it
+  (`src/atlas/chain/sites/limeira.json`, `scripts/atlas_chain/br.py`, the notes in ADR-021, ADR-022 and ADR-024).
+- The reading test is done: five AI readers, all six questions answered, nine stumbles mended (`docs/INDUSTRY-MAP-PLAN.md` §12). A
+  person's trial is still owed.
+- Next: a pull request into `main` (decision 9; the merge is the owner's).
+- Check it: `pnpm build && pnpm check:atlas`; the cases of this work are in
+  `scripts/atlas-cases/{chain,world,water,record}.ts`.
+
+**Before it: field to market, on `claude/field-to-market`** (27 December 2026, the owner's word "Execute the plan in its
+entirety"; cut from `claude/site-zoom` at `bff9dff`). `docs/FIELD-TO-MARKET-PLAN.md` is the plan, in three parts: motion that
+stays under the hand, graphics drawn from the record, and where each plant's feedstock grows and its products go. ADR-023
+holds the rules for land and market. The plan's §16 says how each phase came out, what was left and what is unproven.
+
+- Done: every phase, 0 to 7. The last: the tour (`Take the tour`, `src/atlas/site/Tour.tsx`, at `#/site/<id>/tour`), two processes
+  linked job by job (`src/atlas/site/Lanes.tsx`), the audit's section "Field to market".
+- Settled by the owner on 27 December 2026: CROPGRIDS under CC BY 4.0, the rail at the foot with the chips as its two ends, and Brazil's
+  trade brought back from EPE's table.
+- Check it: `pnpm build && pnpm check:atlas`.
+
+Before it, **closer than the map, on `claude/site-zoom`** (27 December 2026, the owner's word to carry out
+`docs/SITE-ZOOM-PLAN.md`; cut from `claude/four-places`). Zooming in on one of the four plants opens its published process,
+then a step with what it rests on, then a general library model drawn, laid out at its recorded sizes, and down to a unit's
+trays. Two processes stand lane over lane. The plan's §14 has the measurements, the departures and what stays unproven.
+
+- Done: `src/atlas/site/` (the client), `core/openferment_core/engine/{preview,sheet_jobs}.py` with its two unscoped routes
+  (the service), ADR-022, a note on ADR-021.
+- Check it: `pnpm build && pnpm check:atlas`, whose seventeen `site-*` cases are this work's.
+- Its fallback is `claude/four-places` at `7f67d44`, green in CI.
+
+Before it, four places, one engineering workspace, on `claude/four-places` (26 December 2026, the owner's 24-hour brief). The
+bare address is a map with four documented plants; a person reads a case, compares two, keeps a private study, opens its sheet
+and comes back to the same point. `docs/FOUR-PLACES.md` is this work's own note: the clock, the last tested commit, the next
+command, what is measured and what is open. Read it before anything else here.
+
+- Done: one owner for a gesture (`src/lib/gesture.ts`), the zoom of the sheet and the scale stage rebuilt on it; the map
+  (`src/atlas/`), its directory of four sites, the case pages, the comparison and the study kept from a site (ADR-021); the name asked
+  at the first save (`src/lib/askName.ts`); the passage between a plant's fence and its point on the map.
+- Check it: `pnpm check:atlas` walks the map and its pages, `pnpm check:flowsheet` the workspace, its cases `zoom` and
+  `map-passage` the way between the two.
+- Its fallback is `claude/flowsheet-repairs` at `c59538f`, green in CI.
+
+Before it, the Mac preview, on `claude/flowsheet-repairs` (26 December 2026, the owner's brief "Finish the Mac preview").
+One file, `Start openFerment.command`, starts the whole application from an extracted ZIP on an Apple Silicon Mac with Docker
+Desktop and nothing else (`scripts/preview/`, the README's first section, `docs/runbooks/mac-preview.md`).
+
+- Done: the launcher. It gets its own Node, uv, pnpm, Python and C compiler with consent, keeps projects in a Docker volume
+  named apart from the folder, stops at a failed migration, and says "ready" after a real read of the projects. Held by
+  `core/tests/test_preview.py`, and on a real Mac without Docker by `.github/workflows/mac-preview.yml`.
+- Found on the way: BioSTEAM's `numpoly` has no build for Apple Silicon, so a Mac without Apple's tools could not install it; the
+  launcher compiles it with Zig. A plant that fails for a missing Python module is no longer kept as the plant's refusal.
+- The comparison's opening view, the construction view's evidence and the first five minutes went on into the four places work.
+
+Before it, the flowsheet repairs, on the same branch (December 2026, cut from `main` at `5ff5a2a`, the merge of
+#19; its own merge waits on the owner). Five failures of the workspace are repaired at their origin, each held by a browser
+regression on the real service, and a visual pass over the same screens follows.
+
+- Done: 1, an impossible design value is refused before it reaches the solver (`workers/design_inputs.py`); 2, a zoom's late
+  answer never opens over a newer selection (`src/workspace/scale/store.ts`); 3, a loop's equipment and branches keep their
+  places in both runs of a comparison (`src/workspace/loopPlan.ts`, `loopSays.ts`, `loopCompare.ts`, `LoopChanges.tsx`); 4, a
+  kept result reopens its loop, lens, trace and view (`keepPin.ts`, `HeldPin.tsx`); 5, a lost reply is settled with the saved
+  run (`GET /api/studies/scenarios/{id}/run-state`, `src/lib/studies.ts`).
+- The visual pass, first part: the two weakest frames read whole. A fitted loop keeps its words at 12 px in a small window, and
+  a probe brings both ends and the way between them into the free canvas (`camera.ts`, `useCamera.ts`, `place.ts`, `overview.ts`;
+  the camera's rule is in ADR-019).
+- The visual pass, second part: the keyboard and focus, the lists and run names, and the panels are joined. A wheel zoom over
+  every unit sets its words about half as often.
+- Stopped here at the owner's word, 26 December 2026. Two builders' branches wait to be joined onto this one, each cut from
+  `bd6a5c2`: `wip/pass-draft` (the draft, the wait for an answer, the comparison's steps) and `wip/pass-scales` (the scale
+  stage). The last commit on each is unfinished work, kept as it stood and unchecked.
+- Next: join those two (`git cherry-pick bd6a5c2..origin/wip/pass-draft`, then the scales), look at the eight scenes again, one
+  adversarial review of the whole diff, then the closing gates: `pnpm verify`, `pnpm prove`, `pnpm smoke`, `pnpm test:sim`,
+  `pnpm test:lit` and the whole of `pnpm check:flowsheet`. None of the gates has run on the joined tree.
+- Check it: `pnpm check:state` holds the client's rules, and `pnpm check:flowsheet` walks the repairs in Chromium.
+
+Before it came the flowsheet workspace (December 2026, merged into `main` as #18 and #19). A project opens on its flowsheet, a
+result is traced and pinned, an alternative is drafted, run and compared, and the view goes outward to the site and inward to a
+molecule (ADR-019, ADR-020).
+
+- Migrations 0011 (pins) and 0012 (context records) came with it: `pnpm db:migrate`. The environment is item 2 below.
 - See it: `pnpm build && pnpm prove --keep`, then `docs/runbooks/flowsheet-workspace.md`, a five-minute walkthrough on the
   proof's own runs.
 - Where it lives: the service in `core/openferment_core/engine/` (`sheet.py`, `sheet_trace.py`, `sheet_loops.py`,
@@ -21,7 +109,7 @@ alternative is drafted, run and compared, and the view goes outward to the site 
   `scripts/walk.ts` and `scripts/walk-view.ts`, the client's rules in `scripts/check-state.ts`.
 - What waits: Known debts, Open, the rows naming ADR-020.
 
-The items below are alpha 2.2's, which this branch stands on.
+The items below are alpha 2.2's, which both stand on.
 
 1. Branch: `claude/alpha-2-2-base`, cut from `main` at `112eb8b` (the merge of #16, alpha 2.1).
    `git fetch origin claude/alpha-2-2-base && git checkout claude/alpha-2-2-base`. The work is the
@@ -291,6 +379,21 @@ DOI or PMID. Each now reads the project's rows.
 
 ## Last green runs
 
+The industry map (2026-12-27, `91ad5d1` with the words of the commit after it): `pnpm verify` exit 0 on sixteen stages; `test:core` 3,681
+passed, 1 skipped, `test:sim` 150, `test:lit` 10; `pnpm prove` 104 checks in 195 s; `check:atlas` 136 cases on a fresh database, `site-opens`
+run alone after a slow frame beside two other browsers; `check:flowsheet` 20 cases in 728 s; CI `verify` and the Mac launcher's
+`mac-preview` success on `91ad5d1` and `e30135b`.
+
+Field to market (2026-12-27, `265cd13`): `pnpm verify` exit 0 on sixteen stages; `test:core` 3,672 passed, 1 skipped, `test:sim` 150,
+`test:lit` 10; `pnpm prove` 104 checks in 217 s; `check:atlas` 99 cases; `check:flowsheet` 20 cases in 722 s; CI `verify` success.
+
+Closer than the map (2026-12-27, the commit after `e62e0ed`): every stage of `pnpm verify`, run stage by stage; `test:core` 3,662 passed,
+1 skipped, `test:sim` 150, `test:lit` 10; `pnpm prove` 104 checks in 251 s; `check:atlas` 60 cases on a fresh database;
+`check:flowsheet` 20 cases, `map-passage` on its corrected script; CI `verify` success on `4c5dafd`.
+
+Four places (2026-12-26, `4bee4ca`): `pnpm verify` exit 0 on sixteen stages; `pnpm prove` 104 checks in 197 s; `check:atlas` 42
+cases; `check:flowsheet` 20 cases; `test:core` 3,655 passed, `test:sim` 147, `test:lit` 10; CI `verify` success.
+
 | When (UTC) | Suite | Result | Time | Commit |
 |---|---|---|---|---|
 | 2026-10-30 03:43 | `pnpm test:core` | 2165 passed, 1 skipped, 172 deselected | 5 min 35 s | `d19224f` (baseline) |
@@ -481,6 +584,10 @@ USD and an ask's 8 USD (`core/.env`, the prompt's §4).
 | [018](decisions/ADR-018-lesson-body.md) | A lesson keeps its body in the lesson catalogue | accepted, alpha 2.2 E.12a (the owner may reverse it) |
 | [019](decisions/ADR-019-flowsheet-workspace.md) | The project opens on its flowsheet | accepted, the design brief of December 2026 (the owner may reverse it) |
 | [020](decisions/ADR-020-one-continuous-view.md) | One continuous view: utility loops, the influence ladder, and scales | accepted, the owner's holiday brief of December 2026 (the owner may reverse it) |
+| [021](decisions/ADR-021-map-first-screen.md) | The map is the first screen, with a directory of four reference sites | accepted, the owner's brief of 26 December 2026 (the owner may reverse it) |
+| [022](decisions/ADR-022-model-previews.md) | A library plant can be drawn before any project, as a cached preview | accepted, 27 December 2026, on the owner's word to carry out `docs/SITE-ZOOM-PLAN.md` (the owner may reverse it) |
+| [023](decisions/ADR-023-land-and-market.md) | The map shows where feedstock grows and where products go, from named public sources | accepted, 27 December 2026, on the owner's word to carry out `docs/FIELD-TO-MARKET-PLAN.md` (the owner may reverse it) |
+| [024](decisions/ADR-024-industry-chain.md) | A plant's industry stands on the map from public tables and quoted statements, each figure open to its source | accepted, 27 December 2026, on the owner's word "yes to all, execute the plan in its entirety" (the owner may reverse it) |
 
 ## Departures from the execution prompt
 
@@ -668,6 +775,7 @@ the line that records the decision and the decision record it stands under.
 
 | Debt | Paid by |
 |---|---|
+| On a phone, many studies on one spot can push a mark past the edge of the map: with 39 studies kept, five of them on one point, one mark of the five stood outside at 390×844 (`map-shows-all` on a worn database). `7f67d44` does the same | a group mark for studies that share a spot, or a bound on how far marks move apart (`src/atlas/map/place.ts`) |
 | Postdoc proposes no change of its own in an answer: the service has no field for one (`AnswerPlan` carries claims alone), so **Try a change** on an answer offers the settable inputs its values rest on, and the cards that would show a proposal are proved on a stand-in answer. The question's second end (`on`) and the influence verdict reach Postdoc as words in the question, with no tool of their own (ADR-020) | a session that builds the service side: `AnswerPlan.changes`, `on` in the ask context, and a tool over `sheet_influence.influence` |
 | Postdoc's answers on the sheet are proved with a stand-in: on 25 December 2026 the API rejected the key this container's session carries, and the panel says so and offers to ask again (ADR-020) | a working key in `core/.env`, then one question from a pinned duty |
 | A reload keeps a conversation and drops two things of a turn: its pinned end and its offered changes (ADR-020) | a field for each on the turn, with the first row |
@@ -4171,3 +4279,23 @@ On `claude/alpha-2-2-fixes`, cut from `claude/alpha-2-2-bughunt` at `fa8db4a`, i
     and a browser step that stops names what it waited for.
   - Left undone: Postdoc proposes no change in its own words and has no influence tool (Known debts), and no live answer was read, since the
     API rejects this container's key.
+- Closer than the map (27 December 2026), on `claude/site-zoom` from `7f67d44`: the plan's six phases (`docs/SITE-ZOOM-PLAN.md` §14, ADR-022).
+  - Commits: `dcd6eb2` the service's preview, `4c5dafd` the client, `e62e0ed` two faults the recording of the descent showed (a card out of sight
+    among studies, the trays opened off the middle by `Closer:`), each with a check that failed on the build before.
+  - `check:flowsheet`'s `map-passage` failed in two scenes, here and at `7f67d44` alike: placing a study now asks who signs it (ADR-021), and the
+    script gave no name. It signs now, and its nine checks hold.
+  - `test:core` in four parts dealt by measured time: under three minutes on this machine, from six.
+- Field to market (27 December 2026), on `claude/field-to-market` from `bff9dff`: the plan's phases 0 to 7 (`docs/FIELD-TO-MARKET-PLAN.md` §16, ADR-023).
+  - Commits: `3a18c30`, `8a8a168` and `121ebd1` motion, `e7f78b0` reach, `d03a04b` the rail, the card and the board's arrival, `0b4e00f` relief,
+    growing land and trade, `b62210a` drawings from the record and flow, `5553bcf` the tour and the linked lanes. CI was red on `b62210a` for a
+    stale `COMPONENTS.md`, and green on `5e2a574`.
+  - Four readers then went over the whole branch, and each finding was held against the running app: 36 of 37 stood. `265cd13`
+    mends them, with the new cases `touch-holds`, `pass-pressed`, `map-rests`, `foot-reads` and `unit-flies`, each of which failed on the build before.
+  - Taken on the owner's delegating word and theirs to turn: CROPGRIDS under CC BY 4.0 (`core/licences.toml`), and the rail along the foot.
+- The industry map (27 December 2026), on `claude/field-to-market` after `265cd13`: the plan's phases 0 to 7 and its fifth case
+  (`docs/INDUSTRY-MAP-PLAN.md` §12, ADR-024). `git log 265cd13..` names each step. The fifth case is `e30135b`.
+  - The reading test found what no check had: two voices in one marked sentence, the key to the marks at a page's foot, one hatching with
+    two meanings, and country names on their neighbours. The commit after `e30135b` mends them, and `check:state` and the cases
+    `readers-stumbled` and `unfolds-where-it-was` hold them.
+  - The names were wrong on the world map because a name with no room stepped 34 pixels aside at every scale, which is 8 degrees
+    there. The step now follows the scale (`stepAside`, `src/atlas/map/place.ts`).

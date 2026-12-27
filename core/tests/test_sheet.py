@@ -177,6 +177,19 @@ def test_a_heaters_duty_carries_its_utilitys_efficiency_and_a_coolers_is_its_str
     assert {c.target for c in supplied.contributors} >= {"unit:E2", "unit:K1"}
 
 
+def test_a_units_heat_stands_apart_by_the_way_it_goes(held, toolkit):  # noqa: F811
+    s = {u.id: u.heat for u in sheet.sheet(held, project_id=PROJECT).units}
+    ways = {k: (h.taken, h.given, h.passed) for k, h in s.items() if h is not None}
+    assert ways["E1"] == (1000.0, 0.0, 0.0), "what the steam gives it, before the efficiency takes its part"
+    assert ways["E2"] == (0.0, 50.0, 0.0) and ways["K1"] == (0.0, 70.0, 0.0)
+    assert ways["X1"] == (0.0, 0.0, 300.0), "an exchanger between two streams takes from no utility and gives to none"
+    assert s["W1"] is None, "what a unit supplies to the site is its loop's total"
+    doc = plant()
+    next(u for u in doc["units"] if u["id"] == "K1")["utility_consumption_results"]["steam"] = 400.0
+    both = next(u for u in sheet.sheet(kept(doc), project_id=PROJECT).units if u.id == "K1")
+    assert (both.heat.taken, both.heat.given, both.heat.passed) == (400.0, 70.0, 0.0)
+
+
 def test_an_exchanger_that_does_not_balance_is_given_no_duty(toolkit):  # noqa: F811
     doc = plant()
     next(x for x in doc["streams"] if x["id"] == "cooled")["stream_properties"]["enthalpy_flow"] = 50.0
@@ -367,6 +380,23 @@ def test_a_phase_written_as_a_number_is_read_as_its_digits(toolkit):  # noqa: F8
         for c in s["stream_properties"].get("composition", []):
             c["phase"] = 1
     assert {p for s in sheet.sheet(kept(doc), project_id=PROJECT).streams for p in s.phases} == {"1"}
+
+
+def test_a_stream_whose_volume_contradicts_its_phase_says_which_it_speaks_for(toolkit):  # noqa: F811
+    """At 300 K and 100 kPa an ideal gas fills 24.94 m3/kmol, and a liquid a small part of one."""
+    def read(phase: str, volume: float, pressure: float = 100000.0) -> str | None:
+        doc = plant()
+        doc["quantity_units_global"] |= {"molar_flow": {"aliases": ["total_molar_flow"], "quantity_units": "kmol/hr"},
+                                         "volumetric_flow": {"aliases": ["total_volumetric_flow"], "quantity_units": "m3/hr"}}
+        held = next(s for s in doc["streams"] if s["id"] == "cold")["stream_properties"]
+        held |= {"total_molar_flow": 2.0, "total_volumetric_flow": volume, "pressure": pressure, "phases": {phase: held["phases"]["l"]}}
+        got = next(s for s in sheet.sheet(kept(doc), project_id=PROJECT).streams if s.key == "cold")
+        assert got.phases == [phase], "the record's own phase stands"
+        return got.density
+
+    assert (read("l", 49.0), read("g", 0.036)) == ("gas", "liquid")
+    assert (read("l", 0.036), read("g", 49.0)) == (None, None)
+    assert read("l", 0.036, pressure=1e8) is None, "a liquid under great pressure keeps its phase"
 
 
 def by_phase() -> dict:

@@ -42,6 +42,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Play } from 'lucide-react';
 import { useStore } from '@/store';
+import { askName } from '@/lib/askName';
 import { href, navigate } from '@/router';
 import { Button, Modal, cx } from './ui';
 import { ReadingChoice } from './ReadingOrigin';
@@ -197,8 +198,8 @@ function ShelfScenario({ open, onClose, initialFlowsheet = null, attachFit = nul
   }, [flowsheet?.id, open]);
 
   const parts = needsParts && vessel && trainRun ? { vessel, trainRun } : null;
-  const create = () => {
-    if (!flowsheet || !name.trim() || (needsParts && !parts)) return;
+  const create = async () => {
+    if (!flowsheet || !name.trim() || (needsParts && !parts) || !(await askName())) return;
     const id = createScenario(flowsheet.id, name, parts);
     onClose();
     navigate(attachFit ? sendFitPath(id, attachFit) : `/proforma/scenario/${id}`);
@@ -393,7 +394,6 @@ type Listed = { readings: DepositionReading[] | null; problem: string | null };
  * own value or to a deposition's reading, the scenario made and run in their name, and the new run's page opened.
  */
 function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: () => void; report: RunReport }) {
-  const reviewer = useStore((s) => s.reviewer).trim();
   const run = report.run;
   const scope = report.parameters;
   const [words, setWords] = useState('');
@@ -451,7 +451,7 @@ function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: ()
   const chosenOf = (s: Setting) =>
     s.source === 'reading' && s.reading ? (listed[s.unit]?.readings?.find((r) => r.ref === s.reading) ?? null) : null;
 
-  const make = () => {
+  const make = async () => {
     const at = new Date().toISOString();
     const bad = settings.find((s) => s.source === 'typed' && (s.value.trim() === '' || !Number.isFinite(Number(s.value))));
     if (bad) {
@@ -463,21 +463,23 @@ function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: ()
       setProblem(`${unread.label}: choose the reading it rests on, or type your own value.`);
       return;
     }
+    const by = await askName();
+    if (!by) return;
     const values: ScenarioValue[] = settings.map((s) => {
       const r = chosenOf(s);
       return r
         ? { key: s.key, quantity: { value: r.value, unit: r.unit, origin: { kind: 'measurement', ref: r.ref, note: s.readingNote.trim() || null } } }
         : {
             key: s.key,
-            quantity: { value: Number(s.value), unit: s.unit, origin: { kind: 'person-assumption', by: reviewer, at, note: s.note.trim() || note.trim() || null } },
+            quantity: { value: Number(s.value), unit: s.unit, origin: { kind: 'person-assumption', by, at, note: s.note.trim() || note.trim() || null } },
           };
     });
     setBusy(true);
     setProblem(null);
-    makeScenario({ title: title.trim(), plant: run.plant, configuration: run.configuration ?? null, values, note: note.trim() || null, by: reviewer })
+    makeScenario({ title: title.trim(), plant: run.plant, configuration: run.configuration ?? null, values, note: note.trim() || null, by })
       .then((scenario) => {
         setMade(scenario.id);
-        return runScenario(scenario.id, reviewer);
+        return runScenario(scenario.id, by);
       })
       .then((rep) => {
         onClose();
@@ -603,12 +605,11 @@ function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: ()
         <div className="flex flex-wrap items-center gap-2">
           <input className="input text-body" aria-label="The scenario's title" placeholder="What the scenario asks" value={title} onChange={(e) => setTitle(e.target.value)} />
           <input className="input text-body flex-1 min-w-48" aria-label="What the scenario rests on" placeholder="What it rests on, in words" value={note} onChange={(e) => setNote(e.target.value)} />
-          <Button variant="primary" disabled={busy || !reviewer || settings.length === 0 || !title.trim()} onClick={make} data-testid="run-make-scenario-go">
+          <Button variant="primary" disabled={busy || settings.length === 0 || !title.trim()} onClick={make} data-testid="run-make-scenario-go">
             <Play size={14} /> {busy ? 'Running…' : 'Make the scenario and run it'}
           </Button>
           <Button onClick={onClose}>Cancel</Button>
         </div>
-        {!reviewer && <p className="text-caption text-ink-soft mt-1">A scenario is made in a person&rsquo;s name: set yours in Settings first.</p>}
         {problem && (
           <p className="text-caption text-signal-warn mt-1" data-testid="run-make-scenario-problem">
             {problem}

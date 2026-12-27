@@ -46,7 +46,8 @@ its things rest on. Alpha 2.2 E.18: a thing titles its configurations, each
 title one of them and words, through the worker's answer as through a model,
 a title outside them breaking the contract as a stray default does; and the
 kinetics engine titles each kept fit, forecast and simulation with its kind
-and when the project kept it.
+and when the project kept it. Two asks of one run of a contract engine at one
+moment reach its worker once.
 """
 from __future__ import annotations
 
@@ -70,6 +71,8 @@ from openferment_core.literature import KIT_SETTINGS
 from openferment_core.models import (CONFIGURATION_MAX, CONFIGURATION_TITLE_MAX, EngineCheck, EngineInput,
                                      EngineParameter, EngineRun, EngineThing, ParameterSpec, Quantity)
 from openferment_core.workers import WorkerCrashed, WorkerTimeout, sample_worker, withheld
+
+from test_runs import at_once  # noqa: F401
 
 SAMPLE_ENTRY = "openferment_core.engine.sample:SAMPLE"
 ROOT = Path(__file__).resolve().parents[2]
@@ -405,6 +408,11 @@ def test_a_run_the_engine_refuses_is_kept_as_a_receipt_and_answered_from_it(engi
     assert receipt.status == "refused" and receipt.refused == refused.json()["detail"] and receipt.artifactId is None
     monkeypatch.setattr(SAMPLE, "compute", lambda *a, **k: pytest.fail("a receipt is answered without the worker"))
     assert client.post("/api/engines/sample/run", json={"thing": "refuses"}).status_code == 422
+
+
+def test_two_asks_of_one_run_at_one_moment_reach_the_worker_once(engines, at_once):  # noqa: F811
+    first, second = at_once(lambda: SAMPLE.run("placeholder", None, [given("a-parameter", 2.5)], "Ada Moreno"))
+    assert first == second and runs.listed("sample") == [first] and at_once.computed == ["engine.sample"]
 
 
 def test_a_replay_holds_the_run_to_the_precision_the_thing_states(engines):

@@ -201,8 +201,8 @@ def test_the_rows_a_project_keeps_are_served_as_kept_and_keep_their_optional_fie
     found = classes()
     rows = {"Deposition", "DepositionEntry", "DepositionObservation", "Reconciliation", "ReconciliationDelta",
             "MeasuredEvidence", "MeasuredConditions", "ProformaScenario", "TrainMade", "Override",
-            "Pin", "ContextRecord", "ContextReading"}
-    named_alone = {"Override", "Pin", "ContextRecord", "ContextReading"}
+            "Pin", "PinCamera", "PinBox", "ContextRecord", "ContextReading"}
+    named_alone = {"Override", "Pin", "PinCamera", "PinBox", "ContextRecord", "ContextReading"}
     assert rows <= api.AS_KEPT
     for name in rows:
         assert schemas[name].get("required", []) == pydantic_required(found[name]), name
@@ -211,6 +211,7 @@ def test_the_rows_a_project_keeps_are_served_as_kept_and_keep_their_optional_fie
     assert all(schemas[name].get("additionalProperties") is True for name in rows - named_alone)
     assert all("additionalProperties" not in schemas[name] for name in named_alone)
     assert {"id", "kind", "title", "flowsheetId", "refs", "by", "at"} == set(schemas["Pin"]["required"])
+    assert {"x", "y", "k"} == set(schemas["PinCamera"]["required"])
     assert {"id", "kind", "name", "source", "standing", "by", "at"} == set(schemas["ContextRecord"]["required"])
     assert {"correctedAt"}.isdisjoint(schemas["DepositionEntry"]["required"])
     assert {"sampleTimes", "seriesRoles"}.isdisjoint(schemas["Deposition"]["required"])

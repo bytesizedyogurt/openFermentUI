@@ -1,8 +1,10 @@
 // The drawing in words, for a person who moves over it by keyboard and hears where they have come to.
 import { loopOf, parseRef, streamName, type FlowsheetSheet } from '@/lib/sheet';
 import { plural, showValue, words, type Units } from './format';
-import type { LensView } from './lens';
+import type { Badge, LensView } from './lens';
 import type { Plan } from './plan';
+
+const aloud = (b: Badge) => b.say ?? [b.mark, b.text].filter(Boolean).join(' ');
 
 export function sayRef(ref: string, sheet: FlowsheetSheet, plan: Plan, view: LensView, units: Units): string {
   const p = parseRef(ref);
@@ -12,12 +14,12 @@ export function sayRef(ref: string, sheet: FlowsheetSheet, plan: Plan, view: Len
     if (!u) return '';
     const b = view.unit(u);
     const [i, o] = [sheet.streams.filter((x) => x.to === u.id).length, sheet.streams.filter((x) => x.from === u.id).length];
-    return `${[u.id, u.type, area(u.area)].filter(Boolean).join(', ')}. ${plural(i, 'stream')} in, ${o} out.${b ? ` ${view.loop ? 'Duty' : view.title}: ${b.mark ?? ''} ${b.text}.` : ''}`;
+    return `${[u.id, u.type, area(u.area)].filter(Boolean).join(', ')}. ${plural(i, 'stream')} in, ${o} out.${b ? ` ${view.reads ?? view.title}: ${aloud(b)}.` : ''}`;
   }
   if (p?.kind === 'area') {
     const a = sheet.areas.find((x) => x.id === p.id);
     const b = a && view.area(a);
-    return a ? `${a.label}, ${plural(a.unitIds.length, 'unit')}.${b ? ` ${view.title}: ${b.text}.` : ''} Enter opens it.` : '';
+    return a ? `${a.label}, ${plural(a.unitIds.length, 'unit')}.${b ? ` ${view.title}: ${aloud(b)}.` : ''} Enter opens it.` : '';
   }
   if (p?.kind === 'loop') {
     const l = loopOf(sheet, p.id);
@@ -30,5 +32,5 @@ export function sayRef(ref: string, sheet: FlowsheetSheet, plan: Plan, view: Len
   const read = v && view.lens !== 'process' ? ` ${view.title}: ${v}.` : '';
   if (streams.length > 1) return `${plural(streams.length, 'stream')} drawn as one: ${streams.slice(0, 4).map(streamName).join(', ')}${streams.length > 4 ? ` and ${streams.length - 4} more` : ''}.${read}`;
   const [x] = streams;
-  return `Stream ${streamName(x)}, from ${x.from ?? 'outside'} to ${x.to ?? 'outside'}.${read}`;
+  return `Stream ${streamName(x)}, from ${x.from ?? x.suppliedBy ?? 'outside'} to ${x.to ?? 'outside'}.${read}`;
 }

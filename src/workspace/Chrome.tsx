@@ -31,24 +31,27 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Popover, closePopover, cx } from '@/components/ui';
-import { loopOf, loopRef, plantName, type FlowsheetSheet } from '@/lib/sheet';
+import { isImpossible, loopRef, plantName, type FlowsheetSheet } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
+import { placeName, placeOf } from '@/lib/studyPlaces';
+import { useStore } from '@/store';
 import { askAbout } from './bits';
 import { textScale, tooFar } from './camera';
 import type { CanvasHandle, Insets } from './Canvas';
 import { DraftLine } from './DraftLine';
 import { plural, showValue, words } from './format';
+import { titleOnSheet } from './runNames';
 import { realRef } from './graph';
-import { inSentence, named } from './held';
+import { inSentence, named, toSheet } from './held';
 import { BASIS_WORDS, bases, lensesOf, type Key, type LensView } from './lens';
 import { openLoop } from './LoopPanel';
-import { piped } from './loopPlan';
-import { diffsOf, samePlant, type Marks } from './marks';
-import { crowded } from './place';
+import { loopHere, piped } from './loopPlan';
+import { besideOf, diffsOf, samePlant, type Marks } from './marks';
 import type { Plan } from './plan';
 import { LookButtons } from './scale/Door';
 import { useScale } from './scale/store';
 import { useSheet, type Lens, type Tool } from './state';
+import { tell } from './tell';
 
 export const LENSES: { id: Lens; label: string; icon: LucideIcon }[] = [
   { id: 'process', label: 'Process', icon: Workflow },
@@ -70,28 +73,39 @@ function walk(e: KeyboardEvent<HTMLDivElement>) {
   next?.click();
 }
 
-/** What is drawn, by its plain name: the plant, one of its areas, or a utility loop. */
-function drawnName(sheet: FlowsheetSheet, scope: { area: string | null; loop?: string | null }): string {
-  return loopOf(sheet, scope.loop)?.label ?? sheet.areas.find((a) => a.id === scope.area)?.label ?? plantName(sheet.title);
+/** What is drawn, by its plain name: the plant, one of its areas, or a utility loop, which one run of a comparison may lack. */
+function drawnName(sheet: FlowsheetSheet, beside: FlowsheetSheet | null, scope: { area: string | null; loop?: string | null }): string {
+  return loopHere(sheet, beside, scope.loop)?.loop.label ?? sheet.areas.find((a) => a.id === scope.area)?.label ?? plantName(sheet.title);
 }
 
 /** Whose numbers these are: the scenario's name, the package's own run, or the kind of file. */
-export const runName = (sheet: FlowsheetSheet): string => sheet.scenarioTitle ?? (sheet.runId ? 'Package’s own run' : sheet.origin === 'library' ? 'Library file' : 'Imported file');
+export const runName = (sheet: FlowsheetSheet): string => titleOnSheet(sheet);
 
-/** The room the title takes at the top of a stage this wide, which the drawing keeps clear; `line`: a line about the record or its draft stands under it. */
-export const titleRoom = (width: number, line: boolean) => (width < STACKED ? 118 : 94) + (line ? 24 : 0) + (width < 740 ? 44 : 0);
-/** Under this width the ways into the drawing take a row of their own under the run. */
+/** What the title is set out for: the width it has, whether it names a part of the plant, and whether the side panel covers the lenses. */
+interface TitleOn {
+  room: number;
+  inside: boolean;
+  covered: boolean;
+}
+/** Under this width the lenses take a row of their own under the title. */
+const WRAPS = 740;
+/** Under this width the ways into the drawing take a row of their own under the run, unless the lenses have left them
+ *  the whole width and they are the few that a part of the plant has. */
 const STACKED = 1130;
+const apart = ({ room, inside, covered }: TitleOn) => room < STACKED && !(inside && !covered && room >= 522 && room < WRAPS);
+/** The room the title takes at the top of the stage, which the drawing keeps clear; `lines`: how many about the record or its draft stand under it. */
+export const titleRoom = (on: TitleOn, lines: number) => (apart(on) ? 118 : 94) + 24 * lines + (on.room < WRAPS && !on.covered ? 44 : 0);
 /** Under this width, with a drawer and the panel both open, the foot of the drawing keeps its buttons alone. */
 const SLIM = 540;
 
 const LINK = 'inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-[13px] text-ink-soft hover:text-ink hover:bg-ink/[0.06] whitespace-nowrap';
 
 /** The title and the lenses. The lenses step aside while the panel covers their side of a narrow window. */
-export function TitleBar({ sheet, report, free, width, covered }: { sheet: FlowsheetSheet; report: RunReport | null; free: Insets; width: number; covered: boolean }) {
+export function TitleBar({ sheet, report, free, on }: { sheet: FlowsheetSheet; report: RunReport | null; free: Insets; on: TitleOn }) {
   const s = useSheet();
   const why = lensesOf(sheet, report);
-  const room = width - free.left;
+  const { room, covered } = on;
+  const stacked = apart(on);
   const c = s.compare;
   const run = s.runs?.find((r) => r.id === sheet.runId);
   return (
@@ -99,9 +113,9 @@ export function TitleBar({ sheet, report, free, width, covered }: { sheet: Flows
       <div className="min-w-0 basis-[290px] grow max-w-[680px]">
         <div className="of-title pointer-events-auto w-fit max-w-full">
           <h1 className="text-[24px] leading-[30px] font-semibold tracking-[-0.015em] truncate" title={sheet.title} data-testid="sheet-title">
-            {drawnName(sheet, s.scope)}
+            {drawnName(sheet, besideOf(c), s.scope)}
           </h1>
-          <div className={cx('flex mt-0.5', room < STACKED ? 'flex-col items-start' : 'items-center gap-2')}>
+          <div className={cx('flex mt-0.5', stacked ? 'flex-col items-start' : 'items-center gap-2')}>
             {c ? (
               <div className="inline-flex of-float !shadow-none p-0.5" role="radiogroup" aria-label="Which run the sheet shows" onKeyDown={walk}>
                 {(['base', 'other'] as const).map((k) => (
@@ -120,9 +134,10 @@ export function TitleBar({ sheet, report, free, width, covered }: { sheet: Flows
                 <ChevronDown size={14} className="shrink-0" aria-hidden />
               </button>
             )}
-            <Ways sheet={sheet} ruled={room >= STACKED} />
+            <Ways sheet={sheet} ruled={!stacked} />
           </div>
           {!sheet.runnable && <ReadOnly />}
+          <General sheet={sheet} />
           {/* The panel says the same at its own head while it stands open. */}
           {(!s.sideOpen || s.reviewing) && <DraftLine />}
         </div>
@@ -224,6 +239,8 @@ export function LoopList({ sheet }: { sheet: FlowsheetSheet }) {
             aria-current={s.scope.loop === l.id ? 'true' : undefined}
             onClick={(e) => {
               openLoop(l);
+              // The keyboard goes on in the drawing the choice opens.
+              toSheet();
               closePopover(e);
             }}
             data-testid="loop-choice"
@@ -242,6 +259,25 @@ export function LoopList({ sheet }: { sheet: FlowsheetSheet }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The site a study refers to, where the sheet shows what a general model gave: the two stand apart, since no site has a
+ *  verified model of its own. Null where the study has none. */
+export function useGeneral(sheet: FlowsheetSheet | null): string | null {
+  const place = useStore((x) => (x.stateSeen ? placeOf(x.contexts) : null));
+  return sheet?.runId && place ? placeName(place) : null;
+}
+function General({ sheet }: { sheet: FlowsheetSheet }) {
+  const site = useGeneral(sheet);
+  if (!sheet.runId) return null;
+  const says = `A general model that describes no facility.${site ? ` This study refers to ${site}.` : ''}`;
+  return (
+    // One line. The second sentence stands whole beside the first, or stays under the pointer where there is no room for it.
+    <p className="text-[13px] leading-[19px] h-[19px] overflow-hidden flex flex-wrap gap-x-1 text-ink-soft" title={says} data-testid="general-model">
+      <span className="text-ink font-medium truncate max-w-full">A general model that describes no facility.</span>
+      {site && <span className="max-w-full">This study refers to {site}.</span>}
+    </p>
   );
 }
 
@@ -298,7 +334,7 @@ export function ToolStrip({ tight, width }: { tight: boolean; width: number }) {
           >
             <t.icon size={16} aria-hidden />
             {!tight && t.label}
-            {t.id === 'probe' && width >= SLIM && (
+            {t.id === 'probe' && width >= STACKED && (
               <span className="of-key" aria-hidden>
                 P
               </span>
@@ -317,7 +353,7 @@ export function CameraCluster({ canvas, scale, tight, width }: { canvas: CanvasH
       <button type="button" className="of-tool !px-0" aria-label="Zoom out" title="Zoom out (−)" onClick={() => canvas?.zoom(1 / 1.25)}>
         <Minus size={15} aria-hidden />
       </button>
-      {width >= SLIM && (
+      {width >= STACKED && (
         <span className="font-num text-[12.5px] w-[42px] text-center" aria-live="off">
           {Math.round(scale * 100)}%
         </span>
@@ -330,9 +366,9 @@ export function CameraCluster({ canvas, scale, tight, width }: { canvas: CanvasH
         <Scan size={15} aria-hidden /> {!tight && 'Fit'}
       </button>
       <Rule />
-      <LookButtons tight={width < STACKED} />
+      <LookButtons tight={width < SLIM} />
       <Rule />
-      <button type="button" className="of-tool !px-0" aria-label="Back to the view before" title="Back to the view before (B)" aria-keyshortcuts="B" disabled={!s.past.length} onClick={s.back} data-testid="sheet-back">
+      <button type="button" className="of-tool !px-0" aria-label="Back to the view before" title={s.past.length ? 'Back to the view before (B)' : 'This is the first view, so there is none to go back to'} aria-keyshortcuts="B" aria-disabled={!s.past.length} onClick={() => (s.past.length ? s.back() : tell('This is the first view, so there is none to go back to.'))} data-testid="sheet-back">
         <Undo2 size={16} aria-hidden />
       </button>
     </div>
@@ -401,26 +437,38 @@ function Swatch({ k }: { k: Entry }) {
   );
 }
 
-export function Legend({ view, plan, marks, scale, tight }: { view: LensView; plan: Plan; marks: Marks; scale: number; tight: boolean }) {
+export function Legend({ view, plan, marks, scale, tight, unsaid }: { view: LensView; plan: Plan; marks: Marks; scale: number; tight: boolean; unsaid: number }) {
   const [open, setOpen] = useState(!tight);
   const { compare, basis, units } = useSheet();
   const moved = useMemo(() => (compare ? [...diffsOf(compare, view.lens, basis, units, view.loop?.id).values()].filter((b) => b.mark).length : null), [compare, view.lens, basis, units, view.loop]);
   // A mark is explained where one is drawn: a recycle inside a closed area shows none, and far off no reading stands.
   const s = Math.min(textScale(scale), plan.words);
   const far = tooFar(plan, s);
-  const waiting = useMemo(() => !far && crowded(plan, view, s, far, marks, null).size > 0, [plan, view, s, far, marks]);
+  const bands = view.keys.filter((k) => k.look === 'band');
   const keys: Entry[] = [
     ...view.keys.filter((k) => (!k.returns || plan.pipes.some((p) => p.returns)) && !(far && k.look === 'mark')),
     ...(!view.loop && plan.pipes.some((p) => p.streams.length > 1) ? [{ look: 'several' as const, text: 'Several streams drawn as one' }] : []),
-    ...(plan.nodes.some((n) => n.kind === 'unit' && marks.finding.has(n.ref)) ? [{ look: 'finding' as const, text: 'The format check has a finding' }] : []),
+    ...(plan.nodes.some((n) => n.kind === 'unit' && marks.never.has(n.ref)) ? [{ look: 'finding' as const, text: 'An input no unit can have' }] : plan.nodes.some((n) => n.kind === 'unit' && marks.finding.has(n.ref)) ? [{ look: 'finding' as const, text: 'The format check has a finding' }] : []),
   ];
-  const subject = { process: view.loop ? 'duties, flows and temperatures' : 'mass flow', temperature: 'temperature', flow: 'flow', duty: 'heat duty', cost: 'installed cost', evidence: null }[view.lens];
+  const subject = { process: view.loop ? 'duties, flows and temperatures' : 'heat and mass flows', temperature: 'temperature', flow: 'flow', duty: 'heat', cost: 'installed cost', evidence: null }[view.lens];
   return (
     <div className={cx('of-float px-3 py-1.5', open ? 'w-[230px]' : 'max-w-[230px]')} data-testid="sheet-legend">
       <button type="button" className="w-full flex items-center justify-between gap-3 text-[12px] font-semibold min-h-[24px]" aria-expanded={open} aria-label={`Legend: ${view.title}`} onClick={() => setOpen(!open)}>
         {open ? view.title : 'Legend'}
         {open ? <ChevronDown size={13} aria-hidden /> : <ChevronUp size={13} aria-hidden />}
       </button>
+      {/* Folded, a lens that speaks by colour keeps its scale in sight. */}
+      {!open && bands.length > 0 && (
+        <span className="block pb-0.5" data-testid="legend-scale">
+          <span className="flex h-2 rounded-[2px] overflow-hidden" aria-hidden>
+            {bands.map((k) => <i key={k.text} className="flex-1" style={{ background: k.colour }} />)}
+          </span>
+          <span className="mt-0.5 flex justify-between text-[11px] leading-[13px] tnum text-ink-soft">
+            <span>{bands[0].text.split('–')[0]}</span>
+            <span>{bands[bands.length - 1].text.split('–')[1]}</span>
+          </span>
+        </span>
+      )}
       {open && (
         <div className="pb-1">
           <ul className="space-y-1 mt-0.5">
@@ -438,7 +486,7 @@ export function Legend({ view, plan, marks, scale, tight }: { view: LensView; pl
           )}
           {(view.note || far) && (
             <p className="text-[11.5px] leading-[15px] text-ink-soft mt-1.5">
-              {far ? 'Tags and readings appear as you zoom in. Point at a unit or a pipe to read it from here.' : `${view.note}${waiting ? ' Words with no room here wait for a closer view.' : ''}`}
+              {far ? 'Tags and readings appear as you zoom in. Point at a unit or a pipe to read it from here.' : `${view.note}${unsaid ? ' Words with no room here wait for a closer view.' : ''}`}
             </p>
           )}
         </div>
@@ -447,21 +495,26 @@ export function Legend({ view, plan, marks, scale, tight }: { view: LensView; pl
   );
 }
 
-export function StatusBar({ sheet, plan }: { sheet: FlowsheetSheet; plan: Plan }) {
+export function StatusBar({ sheet, plan, unsaid }: { sheet: FlowsheetSheet; plan: Plan; unsaid: number }) {
   const s = useSheet();
   const shown = plan.nodes.filter((n) => n.kind === 'unit').length;
-  const failing = sheet.findings.filter((f) => f.status !== 'pass').length;
+  const failing = sheet.findings.filter((f) => f.status !== 'pass' && !isImpossible(f)).length;
+  const never = sheet.findings.filter(isImpossible).length;
   return (
     <div className="h-7 shrink-0 border-t border-line bg-surface-1 px-3 flex items-center gap-4 text-[12px] text-ink-soft whitespace-nowrap overflow-hidden" data-testid="sheet-status">
-      <span>
-        {s.scope.loop ? `${plural(shown, 'unit')} drawn here, ` : s.scope.area !== null ? `${plural(shown, 'unit')} here, ` : ''}
-        {plural(sheet.units.length, 'unit')} and {plural(sheet.streams.length, 'stream')} in the plant
-      </span>
-      {sheet.recycles.length > 0 && <span className="hidden lg:inline">{plural(sheet.recycles.length, 'recycle')}</span>}
-      {failing > 0 && <span className="hidden lg:inline">{plural(failing, 'format finding')}</span>}
-      <span className="flex-1" />
+      {/* What does not fit on the line goes whole, the last named first. */}
+      <div className="flex-1 min-w-0 h-7 leading-7 flex flex-wrap gap-x-4 overflow-hidden">
+        <span>
+          {s.scope.loop ? `${plural(shown, 'unit')} drawn here, ` : s.scope.area !== null ? `${plural(shown, 'unit')} here, ` : ''}
+          {plural(sheet.units.length, 'unit')} and {plural(sheet.streams.length, 'stream')} in the plant
+        </span>
+        {never > 0 && <span className="text-signal-error font-medium">{plural(never, 'impossible input')}</span>}
+        {unsaid > 0 && <span title="Zoom in, or point at a pipe or a unit, to read it">{plural(unsaid, 'label')} hidden at this size</span>}
+        {sheet.recycles.length > 0 && <span>{plural(sheet.recycles.length, 'recycle')}</span>}
+        {failing > 0 && <span>{plural(failing, 'format finding')}</span>}
+      </div>
       {s.listProblem && <span className="text-signal-warn truncate">The service is not answering; the sheet is as last read.</span>}
-      <button type="button" className="hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.set({ units: s.units === 'plant' ? 'recorded' : 'plant' })} title="Values stay as recorded; this changes how they are written">
+      <button type="button" className="shrink-0 min-h-6 hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.set({ units: s.units === 'plant' ? 'recorded' : 'plant' })} title="Values stay as recorded; this changes how they are written">
         Units: {s.units === 'plant' ? 'plant' : 'as recorded'}
       </button>
     </div>

@@ -1,0 +1,2284 @@
+{
+ "site": "limeira",
+ "edition": "2026-12-27.1",
+ "sources": [
+  {
+   "id": "ibge-pam",
+   "title": "Produção Agrícola Municipal, table 1613",
+   "publisher": "Instituto Brasileiro de Geografia e Estatística (IBGE)",
+   "url": "https://sidra.ibge.gov.br/tabela/1613",
+   "date": "2026",
+   "kind": "government",
+   "readOn": "2026-12-27",
+   "note": "The statistics office’s own data service. Its terms for this table were not found, so single figures are quoted."
+  },
+  {
+   "id": "usda-citrus",
+   "title": "Citrus Annual, Brazil (BR2025-0052)",
+   "publisher": "USDA Foreign Agricultural Service",
+   "url": "https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=Citrus%20Annual_Brasilia_Brazil_BR2025-0052.pdf",
+   "date": "2026-01-06",
+   "kind": "government",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "comex",
+   "title": "Comex Stat, exports by municipality",
+   "publisher": "Ministério do Desenvolvimento, Indústria, Comércio e Serviços",
+   "url": "https://comexstat.mdic.gov.br/pt/municipio",
+   "date": "2026-12-04",
+   "kind": "government",
+   "readOn": "2026-12-27",
+   "note": "It counts by who declares the export. Its terms allow no derived work, so single figures are quoted."
+  },
+  {
+   "id": "fundecitrus",
+   "title": "Tree Inventory and Orange Crop Forecast, 2026/27",
+   "publisher": "Fundecitrus",
+   "url": "https://www.fundecitrus.com.br/wp-content/uploads/2026/06/2026_06_10_Tree-Inventory-and-Orange-Crop-Forecast-2026-2027.pdf",
+   "date": "2026-06-10",
+   "kind": "other",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "broto",
+   "title": "Safra de laranja em fevereiro de 2026: indústrias reduzem moagem na reta final da temporada",
+   "publisher": "Broto Notícias",
+   "url": "https://noticias.broto.com.br/cotacoes/safra-de-laranja-em-fevereiro-de-2026-industrias-reduzem-moagem-na-reta-final-da-temporada/",
+   "date": "2026-03-01",
+   "kind": "other",
+   "readOn": "2026-12-27",
+   "note": "A farm paper, for one season."
+  },
+  {
+   "id": "unesp",
+   "title": "Undergraduate thesis on citrus pulp, Jaboticabal",
+   "publisher": "Universidade Estadual Paulista (UNESP)",
+   "url": "https://repositorio.unesp.br/server/api/core/bitstreams/e52924b8-7fbd-460e-b9d9-a69255da474f/content",
+   "date": "2022",
+   "kind": "thesis",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "ippa",
+   "title": "How is Pectin Made?",
+   "publisher": "International Pectin Producers Association",
+   "url": "https://pectinproducers.com/factsheet-hub/how-is-pectin-made/",
+   "date": "2026-03-26",
+   "kind": "other",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "scot",
+   "title": "Carta Insumos: o mercado de polpa cítrica em 2019",
+   "publisher": "Scot Consultoria",
+   "url": "https://www.scotconsultoria.com.br/noticias/cartas/50825/carta-insumos-o-mercado-de-polpa-citrica-em-2019",
+   "date": "2019-07-01",
+   "kind": "other",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "fibre",
+   "title": "CP Kelco ramps up citrus fiber production",
+   "publisher": "FoodIngredientsFirst",
+   "url": "https://www.foodingredientsfirst.com/news/cp-kelco-ramps-up-citrus-fiber-production-with-us50m-investment-in-brazilian-facility.html",
+   "date": "2021-09-10",
+   "kind": "other",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "nbr",
+   "title": "CP Kelco announces approval to build new citrus peel plant in Latin America",
+   "publisher": "Nutraceutical Business Review",
+   "url": "https://nutraceuticalbusinessreview.com/news/article_page/CP_Kelco_announces_approval_to_build_new_citrus_peel_plant_in_Latin_America/108267",
+   "date": "2015-05-12",
+   "kind": "other",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "moneytimes",
+   "title": "Laranja tem, faltava rendimento: assim a Cargill entra na pectina, onde só tinha a CP Kelco",
+   "publisher": "Money Times",
+   "url": "https://www.moneytimes.com.br/laranja-tem-faltava-rendimento-assim-a-cargill-entra-na-pectina-onde-so-tinha-a-cp-kelco/",
+   "date": "2021-09-03",
+   "kind": "other",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "gazeta-beb",
+   "title": "Fábrica da Cargill em Bebedouro produz 6 mil toneladas de pectina por ano",
+   "publisher": "Gazeta de Bebedouro",
+   "url": "https://gazetadebebedouro.com.br/fabrica-da-cargill-em-bebedouro-produz-6-mil-toneladas-de-pectina-por-ano/",
+   "date": "2022-09-23",
+   "kind": "other",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "bebedouro",
+   "title": "The town hall’s page on the opening of Cargill’s works",
+   "publisher": "Prefeitura de Bebedouro",
+   "url": "https://www.bebedouro.sp.gov.br/portal/index.php/ver-todas-as-noticias",
+   "date": "2022-09",
+   "kind": "government",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "chemeng",
+   "title": "CP Kelco to expand pectin production in Brazil",
+   "publisher": "Chemical Engineering",
+   "url": "https://www.chemengonline.com/cp-kelco-to-expand-pectin-production-in-brazil/?printmode=1",
+   "date": "2019-03-12",
+   "kind": "other",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "ar-2026",
+   "title": "Annual Report 2026",
+   "publisher": "Tate & Lyle, as Ingredion publishes it among the documents of its offer",
+   "url": "https://www.ingredion.com/na/en-us/legal/offer-communications-docs/project-rubicon-tate-lyle-2026-annual-report.pdf",
+   "date": "2026-05-20",
+   "kind": "operator",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "w-ana",
+   "title": "Outorgas emitidas, spreadsheet of water permits",
+   "publisher": "Agência Nacional de Águas e Saneamento Básico (ANA)",
+   "url": "https://www.gov.br/ana/pt-br/assuntos/regulacao-e-fiscalizacao/outorga/outorgas-emitidas",
+   "date": "2026-12-27",
+   "kind": "regulator",
+   "readOn": "2026-12-27",
+   "note": "Its terms allow no derived work, so single figures are quoted."
+  }
+ ],
+ "statements": [
+  {
+   "key": "here-grown",
+   "says": "Orchards of Limeira gave 18,400 tonnes of oranges in 2025, and 39,037 in 2021.",
+   "of": "Limeira",
+   "quote": "Limeira (SP), Laranja, Quantidade produzida, Toneladas: 2021 39037; 2025 18400",
+   "translated": "Limeira (SP), oranges, quantity produced, tonnes: 2021 39037; 2025 18400",
+   "source": "ibge-pam",
+   "locator": "Table 1613, variable 214, municipality 3526902",
+   "date": "2026",
+   "figures": [
+    {
+     "value": 18400,
+     "unit": "tonnes",
+     "asWritten": "18400",
+     "measures": "Oranges grown in Limeira, 2025"
+    },
+    {
+     "value": 39037,
+     "unit": "tonnes",
+     "asWritten": "39037",
+     "measures": "Oranges grown in Limeira, 2021"
+    }
+   ]
+  },
+  {
+   "key": "near-grown",
+   "says": "Casa Branca grew 505,000 tonnes of oranges in 2025, Mogi Guaçu 334,560 and Itapetininga 406,467.",
+   "of": "São Paulo state",
+   "quote": "Laranja, Quantidade produzida, Toneladas, 2025: Casa Branca (SP) 505000; Itapetininga (SP) 406467; Mogi Guaçu (SP) 334560",
+   "translated": "Oranges, quantity produced, tonnes, 2025: Casa Branca (SP) 505000; Itapetininga (SP) 406467; Mogi Guaçu (SP) 334560",
+   "source": "ibge-pam",
+   "locator": "Table 1613, variable 214",
+   "date": "2026",
+   "figures": [
+    {
+     "value": 505000,
+     "unit": "tonnes",
+     "asWritten": "505000",
+     "measures": "Oranges grown in Casa Branca, 2025"
+    },
+    {
+     "value": 406467,
+     "unit": "tonnes",
+     "asWritten": "406467",
+     "measures": "Oranges grown in Itapetininga, 2025"
+    },
+    {
+     "value": 334560,
+     "unit": "tonnes",
+     "asWritten": "334560",
+     "measures": "Oranges grown in Mogi Guaçu, 2025"
+    }
+   ]
+  },
+  {
+   "key": "all-grown",
+   "says": "The statistics office counts 16,562,775 tonnes of oranges for Brazil in 2025, and 12,269,593 of them in São Paulo.",
+   "of": "Brazil",
+   "quote": "Laranja, Quantidade produzida, Toneladas, 2025: Brasil 16562775; São Paulo 12269593",
+   "translated": "Oranges, quantity produced, tonnes, 2025: Brazil 16562775; São Paulo 12269593",
+   "source": "ibge-pam",
+   "locator": "Table 1613, variable 214",
+   "date": "2026",
+   "figures": [
+    {
+     "value": 16562775,
+     "unit": "tonnes",
+     "asWritten": "16562775",
+     "measures": "Oranges grown in Brazil, 2025"
+    },
+    {
+     "value": 12269593,
+     "unit": "tonnes",
+     "asWritten": "12269593",
+     "measures": "Oranges grown in São Paulo, 2025"
+    }
+   ]
+  },
+  {
+   "key": "belt",
+   "says": "Most of Brazil’s oranges grow in one belt, in São Paulo and the west of Minas Gerais.",
+   "of": "Brazil",
+   "quote": "The citrus belt, which is composed of the northwest of São Paulo state and the western part of Minas Gerais state, known as “Triângulo Mineiro”, is the main production region in Brazil.",
+   "source": "usda-citrus",
+   "locator": "Page 3, on production",
+   "date": "2026-01-06"
+  },
+  {
+   "key": "picked",
+   "says": "Early kinds are picked from May to August, middle kinds from July to October, and late kinds from October to January.",
+   "of": "the citrus belt",
+   "quote": "early-season varieties, typically harvested between May and August […] mid-season varieties, harvested between July and October […] late-season varieties, whose harvest occurs predominantly between October and January",
+   "source": "fundecitrus",
+   "locator": "PDF page 32",
+   "date": "2026-06-10"
+  },
+  {
+   "key": "mills-slow",
+   "says": "By the end of February 2026 most juice mills had slowed down. Milling on a large scale was expected again between April and May.",
+   "of": "Brazil’s juice mills",
+   "quote": "grande parte das indústrias já migrou para uma operação em ritmo gradual. […] A previsão de retomada do processamento em larga escala nas indústrias de suco ocorre entre abril e maio, tracionada pela entrada das frutas precoces e temporãs.",
+   "translated": "most of the industry has already moved to a gradual pace. […] Large-scale processing at the juice mills is expected to resume between April and May, drawn by the arrival of early and out-of-season fruit.",
+   "source": "broto",
+   "locator": "Body of the article",
+   "date": "2026-03-01"
+  },
+  {
+   "key": "half",
+   "says": "About half of the weight of citrus fruit is pulp, peel and seeds.",
+   "of": "citrus in general",
+   "quote": "Cerca de 50% do peso das frutas cítricas correspondem a bagaço, casca e sementes",
+   "translated": "About 50% of the weight of citrus fruit is bagasse, peel and seeds",
+   "source": "unesp",
+   "locator": "PDF page 14",
+   "date": "2022",
+   "figures": [
+    {
+     "value": 50,
+     "unit": "%",
+     "asWritten": "50%",
+     "measures": "The part of a citrus fruit that is pulp, peel and seeds, by weight"
+    }
+   ]
+  },
+  {
+   "key": "spoils",
+   "says": "Wet peel spoils fast, so it is washed and dried at once. Dry, it can travel and wait.",
+   "of": "the process in general",
+   "quote": "Wet pomace and citrus peel deteriorate very rapidly so they are washed and dried immediately to ensure they can be transported to the pectin factory in perfect condition. This means they can also be stored for longer periods",
+   "source": "ippa",
+   "locator": "On drying the peel",
+   "date": "2026-03-26"
+  },
+  {
+   "key": "pulp-made",
+   "says": "A farm consultancy reckoned in 2019 that Brazil would make about 1.4 million tonnes of dried citrus pulp for feed that season.",
+   "of": "Brazil",
+   "quote": "serão produzidas aproximadamente 1,4 milhão de toneladas de polpa cítrica nesta temporada",
+   "translated": "about 1.4 million tonnes of citrus pulp will be produced this season",
+   "source": "scot",
+   "locator": "Body of the letter",
+   "date": "2019-07-01",
+   "figures": [
+    {
+     "value": 1.4,
+     "unit": "million tonnes",
+     "asWritten": "1,4 milhão de toneladas",
+     "measures": "Dried citrus pulp Brazil would make in the season 2019/20"
+    }
+   ]
+  },
+  {
+   "key": "fibre",
+   "says": "The company makes citrus fibre from peel too, at Matão, up to about 5,000 tonnes a year once a second line stood.",
+   "of": "the company",
+   "quote": "The expansion will add a second NUTRAVA Citrus Fiber production line to the company’s facility in Matão, Brazil, increasing total capacity to around 5,000 metric tons.",
+   "source": "fibre",
+   "locator": "Body of the article",
+   "date": "2021-09-10",
+   "figures": [
+    {
+     "value": 5000,
+     "unit": "tonnes",
+     "asWritten": "around 5,000 metric tons",
+     "measures": "Citrus fibre the company can make at Matão in a year"
+    }
+   ]
+  },
+  {
+   "key": "rival",
+   "says": "Cargill makes pectin at Bebedouro, 6 thousand tonnes a year in the words of a local paper.",
+   "of": "Cargill",
+   "quote": "unidade de Bebedouro que produz seis mil toneladas de pectina, por ano",
+   "translated": "Bebedouro unit, which produces six thousand tonnes of pectin a year",
+   "source": "gazeta-beb",
+   "locator": "First paragraph",
+   "date": "2022-09-23",
+   "figures": [
+    {
+     "value": 6000,
+     "unit": "tonnes",
+     "asWritten": "seis mil toneladas",
+     "measures": "Pectin Cargill makes at Bebedouro in a year"
+    }
+   ]
+  },
+  {
+   "key": "to-europe",
+   "says": "Pectin works of Cargill’s in Europe still needed to bring in Brazilian orange peel, a business paper wrote in 2021.",
+   "of": "Cargill",
+   "quote": "ainda, necessita importar casca de laranja brasileira para suprir a oferta",
+   "translated": "still needs to import Brazilian orange peel to meet supply",
+   "source": "moneytimes",
+   "locator": "Body of the article",
+   "date": "2021-09-03"
+  },
+  {
+   "key": "short",
+   "says": "In 2015 the company spoke of a shortage of citrus peel all over the world.",
+   "of": "the company",
+   "quote": "As we address the current global shortage of citrus peel and the continuing growth in pectin demand, building a new peel facility is a strategic investment",
+   "source": "nbr",
+   "locator": "Body of the article",
+   "date": "2015-05-12"
+  },
+  {
+   "key": "juice-towns",
+   "says": "Of the fruit juice sent abroad in 2025, Matão declared 934 thousand tonnes, Araraquara 612, Colina 270 and Bebedouro 182.",
+   "of": "towns of São Paulo",
+   "quote": "2009, 2025, kg: Matão - SP 933943904; Araraquara - SP 612364608; Colina - SP 269994401; Bebedouro - SP 181735305",
+   "source": "comex",
+   "locator": "Exports by municipality, heading 2009, 2025",
+   "date": "2026-12-04",
+   "figures": [
+    {
+     "value": 933943904,
+     "unit": "kg",
+     "asWritten": "933943904",
+     "measures": "Fruit juice declared at Matão for sending abroad, 2025"
+    },
+    {
+     "value": 612364608,
+     "unit": "kg",
+     "asWritten": "612364608",
+     "measures": "Fruit juice declared at Araraquara for sending abroad, 2025"
+    },
+    {
+     "value": 269994401,
+     "unit": "kg",
+     "asWritten": "269994401",
+     "measures": "Fruit juice declared at Colina for sending abroad, 2025"
+    },
+    {
+     "value": 181735305,
+     "unit": "kg",
+     "asWritten": "181735305",
+     "measures": "Fruit juice declared at Bebedouro for sending abroad, 2025"
+    }
+   ]
+  },
+  {
+   "key": "sent-here",
+   "says": "Limeira declared 9,134 tonnes sent abroad in 2025 under the heading that holds pectin and other plant extracts. China took 3,059, Thailand 1,260, India 1,063 and the United States 1,054.",
+   "of": "Limeira",
+   "quote": "1302, Limeira - SP, 2025, kg: 9134412 […] China 3059280; Tailândia 1260340; Índia 1062730; Estados Unidos 1053600",
+   "translated": "1302, Limeira - SP, 2025, kg: 9134412 […] China 3059280; Thailand 1260340; India 1062730; United States 1053600",
+   "source": "comex",
+   "locator": "Exports by municipality, heading 1302, 2025",
+   "date": "2026-12-04",
+   "figures": [
+    {
+     "value": 9134412,
+     "unit": "kg",
+     "asWritten": "9134412",
+     "measures": "Sent abroad from Limeira under heading 1302, 2025"
+    },
+    {
+     "value": 3059280,
+     "unit": "kg",
+     "asWritten": "3059280",
+     "measures": "Of it, to China"
+    },
+    {
+     "value": 1260340,
+     "unit": "kg",
+     "asWritten": "1260340",
+     "measures": "Of it, to Thailand"
+    },
+    {
+     "value": 1062730,
+     "unit": "kg",
+     "asWritten": "1062730",
+     "measures": "Of it, to India"
+    }
+   ]
+  },
+  {
+   "key": "sent-2017",
+   "says": "Limeira declared 6,509 tonnes sent abroad in 2017 under the heading that holds pectin and other plant extracts.",
+   "of": "Limeira",
+   "quote": "1302, Limeira - SP, 2017, kg: 6508685",
+   "source": "comex",
+   "locator": "Exports by municipality, heading 1302, 2017",
+   "date": "2026-12-04",
+   "figures": [
+    {
+     "value": 6508685,
+     "unit": "kg",
+     "asWritten": "6508685",
+     "measures": "Sent abroad from Limeira under heading 1302, 2017"
+    }
+   ]
+  },
+  {
+   "key": "own-works",
+   "says": "The owner lists four places that make pectin: Lille Skensved in Denmark, Großenbrode in Germany, and Limeira and Matão in Brazil.",
+   "of": "the owner",
+   "quote": "Pectin • Lille Skensved, Denmark • Großenbrode, Germany • Limeira, São Paulo, Brazil • Matão, São Paulo, Brazil",
+   "source": "ar-2026",
+   "locator": "PDF page 4 (printed page 2)",
+   "date": "2026-05-20"
+  },
+  {
+   "key": "rival-works",
+   "says": "Cargill makes pectin in four towns: Bebedouro in Brazil, Malchin in Germany, Redon in France and Milazzo in Italy.",
+   "of": "Cargill",
+   "quote": "A fábrica é a quarta do mundo com foco em pectina – as demais estão localizadas em Malchin (Alemanha), Redon (França) e Milazzo (Itália)",
+   "translated": "The factory is the fourth in the world with a focus on pectin – the others are in Malchin (Germany), Redon (France) and Milazzo (Italy)",
+   "source": "bebedouro",
+   "locator": "Item 23770, on the opening",
+   "date": "2022-09"
+  },
+  {
+   "key": "used-in",
+   "says": "The company says pectin goes into foods, drinks, personal care products and other consumer goods.",
+   "of": "the company",
+   "quote": "GENU Pectin is a specialty ingredient made from citrus peel and used in a wide range of foods, beverages, personal care products and other consumer goods.",
+   "source": "chemeng",
+   "locator": "Last paragraph",
+   "date": "2019-03-12"
+  },
+  {
+   "key": "yogurt",
+   "says": "In Asia it sees growth in drinking yogurt and protein drinks, which need pectin.",
+   "of": "the company",
+   "quote": "In Asia, for example, we see robust growth in drinking yogurts and low pH protein drinks, in which pectin is an essential ingredient",
+   "source": "chemeng",
+   "locator": "Second paragraph",
+   "date": "2019-03-12"
+  },
+  {
+   "key": "w-permit",
+   "says": "A permit of July 2020 let the company draw water at four points in Limeira, 2,069,550, 547,500, 146,000 and 146,000 cubic metres a year. It ran out on 21 July 2025.",
+   "of": "the company at Limeira",
+   "quote": "CP KELCO BRASIL S/A. […] Captação […] 3781/2020 […] 21/07/2020 […] 21/07/2025 […] VolumeAnual_m³ 2069550 […] 547500 […] 146000 […] 146000",
+   "translated": "CP KELCO BRASIL S/A. […] Abstraction […] 3781/2020 […] from 21 July 2020 […] to 21 July 2025 […] annual volume, m³: 2069550 […] 547500 […] 146000 […] 146000",
+   "source": "w-ana",
+   "locator": "The four rows of act 3781/2020",
+   "date": "2026-12-27",
+   "figures": [
+    {
+     "value": 2069550,
+     "unit": "m³ a year",
+     "asWritten": "2069550",
+     "measures": "Water the permit of 2020 allowed at point 1"
+    },
+    {
+     "value": 547500,
+     "unit": "m³ a year",
+     "asWritten": "547500",
+     "measures": "Water the permit of 2020 allowed at point 2"
+    },
+    {
+     "value": 146000,
+     "unit": "m³ a year",
+     "asWritten": "146000",
+     "measures": "Water the permit of 2020 allowed at point 3"
+    },
+    {
+     "value": 146000,
+     "unit": "m³ a year",
+     "asWritten": "146000",
+     "measures": "Water the permit of 2020 allowed at point 4"
+    }
+   ]
+  },
+  {
+   "key": "w-later",
+   "says": "A permit of March 2025 lets it draw 35 cubic metres an hour, 20 hours a day, until March 2030.",
+   "of": "the company at Limeira",
+   "quote": "CP KELCO BRASIL S/A. […] Captação […] 1884 […] 21/03/2025 […] 21/03/2030 […] Vazão_1__m³/h 35 […] Horas_dia1 20",
+   "translated": "CP KELCO BRASIL S/A. […] Abstraction […] 1884 […] from 21 March 2025 […] to 21 March 2030 […] flow, m³ an hour: 35 […] hours a day: 20",
+   "source": "w-ana",
+   "locator": "The row of act 1884",
+   "date": "2026-12-27",
+   "figures": [
+    {
+     "value": 35,
+     "unit": "m³ an hour",
+     "asWritten": "35",
+     "measures": "Water the permit of 2025 allows in an hour"
+    },
+    {
+     "value": 20,
+     "unit": "hours a day",
+     "asWritten": "20",
+     "measures": "Hours a day it may be drawn"
+    }
+   ]
+  }
+ ],
+ "figures": {
+  "crop": {
+   "says": "Oranges grown in Brazil",
+   "cell": [
+    "br-oranges",
+    "2025-26",
+    "crop"
+   ],
+   "show": {
+    "unit": "million tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "mills": {
+   "says": "Oranges sent to be processed in Brazil",
+   "cell": [
+    "br-oranges",
+    "2025-26",
+    "mills"
+   ],
+   "show": {
+    "unit": "million tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "fresh": {
+   "says": "Oranges eaten fresh in Brazil",
+   "cell": [
+    "br-oranges",
+    "2025-26",
+    "fresh"
+   ],
+   "show": {
+    "unit": "million tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "had": {
+   "says": "Oranges Brazil had: grown and brought in",
+   "work": {
+    "sum": [
+     "crop",
+     {
+      "table": "br-oranges",
+      "column": "brought",
+      "rows": [
+       "2025-26"
+      ]
+     }
+    ]
+   },
+   "show": {
+    "unit": "million tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "mills-part": {
+   "says": "The mills’ part of the oranges Brazil had",
+   "work": {
+    "share": [
+     "mills",
+     "had"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "half": {
+   "says": "The part of a citrus fruit that is pulp, peel and seeds",
+   "statement": "half",
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "left": {
+   "says": "Pulp, peel and seeds left at Brazil’s mills, wet",
+   "work": {
+    "product": [
+     "mills",
+     "half"
+    ]
+   },
+   "if": "Half of the weight of the fruit stays behind at every mill, as a thesis counts it for citrus.",
+   "show": {
+    "unit": "million tonnes",
+    "by": 1e-05,
+    "digits": 1,
+    "why": "a part in a hundred, and a thousand tonnes to the million"
+   }
+  },
+  "here": {
+   "says": "Oranges grown in Limeira",
+   "statement": "here-grown",
+   "n": 0,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   },
+   "when": "2025"
+  },
+  "here-then": {
+   "says": "Oranges grown in Limeira",
+   "statement": "here-grown",
+   "n": 1,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   },
+   "when": "2021"
+  },
+  "casa": {
+   "says": "Oranges grown in Casa Branca",
+   "statement": "near-grown",
+   "n": 0,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 0
+   },
+   "when": "2025"
+  },
+  "mogi": {
+   "says": "Oranges grown in Mogi Guaçu",
+   "statement": "near-grown",
+   "n": 2,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 0
+   },
+   "when": "2025"
+  },
+  "ibge": {
+   "says": "Oranges grown in Brazil, by the statistics office",
+   "statement": "all-grown",
+   "n": 0,
+   "show": {
+    "unit": "million tonnes",
+    "by": 1e-06,
+    "digits": 1
+   },
+   "when": "2025"
+  },
+  "ibge-sp": {
+   "says": "Oranges grown in São Paulo, by the statistics office",
+   "statement": "all-grown",
+   "n": 1,
+   "show": {
+    "unit": "million tonnes",
+    "by": 1e-06,
+    "digits": 1
+   },
+   "when": "2025"
+  },
+  "sp-part": {
+   "says": "São Paulo’s part of Brazil’s oranges",
+   "work": {
+    "share": [
+     "ibge-sp",
+     "ibge"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "to-matao": {
+   "says": "From the works to the middle of Matão",
+   "work": {
+    "apart": [
+     "plant",
+     [
+      -48.43,
+      -21.61
+     ]
+    ]
+   },
+   "show": {
+    "unit": "km",
+    "digits": 0
+   }
+  },
+  "to-casa": {
+   "says": "From the works to the middle of Casa Branca",
+   "work": {
+    "apart": [
+     "plant",
+     [
+      -47.088,
+      -21.801
+     ]
+    ]
+   },
+   "show": {
+    "unit": "km",
+    "digits": 0
+   }
+  },
+  "to-mogi": {
+   "says": "From the works to the middle of Mogi Guaçu",
+   "work": {
+    "apart": [
+     "plant",
+     [
+      -47.029,
+      -22.232
+     ]
+    ]
+   },
+   "show": {
+    "unit": "km",
+    "digits": 0
+   }
+  },
+  "to-bebe": {
+   "says": "From the works to the middle of Bebedouro",
+   "work": {
+    "apart": [
+     "plant",
+     [
+      -48.511,
+      -20.94
+     ]
+    ]
+   },
+   "show": {
+    "unit": "km",
+    "digits": 0
+   }
+  },
+  "pulp-made": {
+   "says": "Dried citrus pulp Brazil would make",
+   "statement": "pulp-made",
+   "show": {
+    "unit": "million tonnes",
+    "digits": 1
+   },
+   "when": "season 2019/20"
+  },
+  "pulp-sent": {
+   "says": "Feed of plant leftovers, citrus pulp among it, that Brazil sent abroad",
+   "cell": [
+    "world-sent",
+    "bra",
+    "citrus-pulp"
+   ],
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 0
+   }
+  },
+  "fibre": {
+   "says": "Citrus fibre the company can make at Matão",
+   "statement": "fibre",
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 0
+   },
+   "when": "announced in 2021"
+  },
+  "rival": {
+   "says": "Pectin Cargill makes at Bebedouro in a year",
+   "statement": "rival",
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 0
+   },
+   "when": "2022"
+  },
+  "size": {
+   "says": "Pectin the works said it can make in a year",
+   "fact": "capacity",
+   "show": {
+    "unit": "thousand tonnes",
+    "digits": 0
+   },
+   "when": "2017"
+  },
+  "spent": {
+   "says": "Spent pulp sold as cattle feed in a year",
+   "fact": "spent",
+   "show": {
+    "unit": "thousand tonnes",
+    "digits": 0
+   },
+   "when": "2017"
+  },
+  "de": {
+   "says": "Pectin Germany sent abroad",
+   "cell": [
+    "world-sent",
+    "deu",
+    "pectin"
+   ],
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "br": {
+   "says": "Pectin Brazil sent abroad",
+   "cell": [
+    "world-sent",
+    "bra",
+    "pectin"
+   ],
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "world": {
+   "says": "Pectin that crossed a border",
+   "cell": [
+    "world-traded",
+    "2024",
+    "pectin"
+   ],
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   },
+   "when": "2024"
+  },
+  "br-part": {
+   "says": "Brazil’s part of the pectin that crossed a border",
+   "work": {
+    "share": [
+     "br",
+     "world"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "paid": {
+   "says": "What was paid for it",
+   "cell": [
+    "world-paid",
+    "2024",
+    "pectin"
+   ],
+   "show": {
+    "unit": "million US dollars",
+    "by": 0.001,
+    "digits": 0
+   },
+   "when": "2024"
+  },
+  "price": {
+   "says": "What a kilogram of pectin sold for between two countries",
+   "work": {
+    "ratio": [
+     "paid",
+     "world"
+    ]
+   },
+   "show": {
+    "unit": "US dollars",
+    "by": 1,
+    "digits": 2,
+    "why": "a thousand dollars a tonne is a dollar a kilogram"
+   }
+  },
+  "here-sent": {
+   "says": "Sent abroad from Limeira under the heading that holds pectin",
+   "statement": "sent-here",
+   "n": 0,
+   "show": {
+    "unit": "tonnes",
+    "by": 0.001,
+    "digits": 0
+   },
+   "when": "2025"
+  },
+  "to-china-sent": {
+   "says": "Of it, to China",
+   "statement": "sent-here",
+   "n": 1,
+   "show": {
+    "unit": "tonnes",
+    "by": 0.001,
+    "digits": 0
+   },
+   "when": "2025"
+  },
+  "to-thai-sent": {
+   "says": "Of it, to Thailand",
+   "statement": "sent-here",
+   "n": 2,
+   "show": {
+    "unit": "tonnes",
+    "by": 0.001,
+    "digits": 0
+   },
+   "when": "2025"
+  },
+  "to-india-sent": {
+   "says": "Of it, to India",
+   "statement": "sent-here",
+   "n": 3,
+   "show": {
+    "unit": "tonnes",
+    "by": 0.001,
+    "digits": 0
+   },
+   "when": "2025"
+  },
+  "here-china": {
+   "says": "China’s part of it",
+   "work": {
+    "share": [
+     "to-china-sent",
+     "here-sent"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   },
+   "when": "2025"
+  },
+  "here-2017": {
+   "says": "Sent abroad from Limeira under the heading that holds pectin",
+   "statement": "sent-2017",
+   "show": {
+    "unit": "tonnes",
+    "by": 0.001,
+    "digits": 0
+   },
+   "when": "2017"
+  },
+  "juice": {
+   "says": "Orange juice Brazil sent abroad",
+   "cell": [
+    "world-sent",
+    "bra",
+    "orange-juice"
+   ],
+   "show": {
+    "unit": "million tonnes",
+    "by": 1e-06,
+    "digits": 2
+   }
+  },
+  "juice-world": {
+   "says": "Orange juice that crossed a border",
+   "cell": [
+    "world-traded",
+    "2024",
+    "orange-juice"
+   ],
+   "show": {
+    "unit": "million tonnes",
+    "by": 1e-06,
+    "digits": 2
+   },
+   "when": "2024"
+  },
+  "juice-part": {
+   "says": "Brazil’s part of the orange juice that crossed a border",
+   "work": {
+    "share": [
+     "juice",
+     "juice-world"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "oil": {
+   "says": "Orange oil Brazil sent abroad",
+   "cell": [
+    "world-sent",
+    "bra",
+    "orange-oil"
+   ],
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   }
+  },
+  "oil-world": {
+   "says": "Orange oil that crossed a border",
+   "cell": [
+    "world-traded",
+    "2024",
+    "orange-oil"
+   ],
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 0.001,
+    "digits": 1
+   },
+   "when": "2024"
+  },
+  "oil-part": {
+   "says": "Brazil’s part of the orange oil that crossed a border",
+   "work": {
+    "share": [
+     "oil",
+     "oil-world"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "juice-matao": {
+   "says": "Fruit juice Matão declared for sending abroad",
+   "statement": "juice-towns",
+   "n": 0,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 1e-06,
+    "digits": 0
+   },
+   "when": "2025"
+  },
+  "juice-arar": {
+   "says": "Fruit juice Araraquara declared for sending abroad",
+   "statement": "juice-towns",
+   "n": 1,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 1e-06,
+    "digits": 0
+   },
+   "when": "2025"
+  },
+  "juice-colina": {
+   "says": "Fruit juice Colina declared for sending abroad",
+   "statement": "juice-towns",
+   "n": 2,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 1e-06,
+    "digits": 0
+   },
+   "when": "2025"
+  },
+  "juice-bebe": {
+   "says": "Fruit juice Bebedouro declared for sending abroad",
+   "statement": "juice-towns",
+   "n": 3,
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 1e-06,
+    "digits": 0
+   },
+   "when": "2025"
+  },
+  "w-p0": {
+   "says": "Water the permit of 2020 allowed at point 1",
+   "statement": "w-permit",
+   "n": 0,
+   "show": {
+    "unit": "m³",
+    "digits": 0
+   }
+  },
+  "w-p1": {
+   "says": "Water the permit of 2020 allowed at point 2",
+   "statement": "w-permit",
+   "n": 1,
+   "show": {
+    "unit": "m³",
+    "digits": 0
+   }
+  },
+  "w-p2": {
+   "says": "Water the permit of 2020 allowed at point 3",
+   "statement": "w-permit",
+   "n": 2,
+   "show": {
+    "unit": "m³",
+    "digits": 0
+   }
+  },
+  "w-p3": {
+   "says": "Water the permit of 2020 allowed at point 4",
+   "statement": "w-permit",
+   "n": 3,
+   "show": {
+    "unit": "m³",
+    "digits": 0
+   }
+  },
+  "w-might": {
+   "says": "Water the permit of 2020 allowed in a year",
+   "work": {
+    "sum": [
+     "w-p0",
+     "w-p1",
+     "w-p2",
+     "w-p3"
+    ]
+   },
+   "show": {
+    "unit": "million m³",
+    "by": 1e-06,
+    "digits": 1
+   },
+   "when": "until July 2025"
+  },
+  "w-might-day": {
+   "says": "The same in a day",
+   "work": {
+    "ratio": [
+     "w-might",
+     {
+      "is": 365,
+      "says": "days in a year"
+     }
+    ]
+   },
+   "show": {
+    "unit": "m³",
+    "digits": 0
+   },
+   "when": "until July 2025"
+  },
+  "w-hour": {
+   "says": "Water the permit of 2025 allows in an hour",
+   "statement": "w-later",
+   "n": 0,
+   "show": {
+    "unit": "m³",
+    "digits": 0
+   }
+  },
+  "w-hours": {
+   "says": "Hours a day it may be drawn",
+   "statement": "w-later",
+   "n": 1,
+   "show": {
+    "unit": "hours",
+    "digits": 0
+   }
+  },
+  "w-now": {
+   "says": "Water the permit of 2025 allows in a day",
+   "work": {
+    "product": [
+     "w-hour",
+     "w-hours"
+    ]
+   },
+   "show": {
+    "unit": "m³",
+    "digits": 0
+   }
+  },
+  "w-sep": {
+   "says": "Drawn from the basin in September",
+   "cell": [
+    "water-br",
+    "642786",
+    "m09"
+   ],
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "w-jan": {
+   "says": "Drawn from the basin in January",
+   "cell": [
+    "water-br",
+    "642786",
+    "m01"
+   ],
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  }
+ },
+ "card": {
+  "in": [
+   {
+    "says": "Orange peel, left once a mill has pressed the juice. Its documents name no mill and give no amount.",
+    "rests": [
+     "fact:feedstock"
+    ],
+    "mark": "unknown"
+   },
+   {
+    "says": "Brazil sent {mills} of oranges to its mills in the year to June 2026."
+   }
+  ],
+  "made": [
+   {
+    "says": "Pectin. In 2017 the works said it can make {size} a year."
+   }
+  ],
+  "out": [
+   {
+    "says": "Customers in Brazil and large buyers abroad, whom it leaves unnamed.",
+    "rests": [
+     "fact:buyers"
+    ]
+   },
+   {
+    "says": "In 2025 a Chinese dairy group signed for more, a local paper wrote.",
+    "rests": [
+     "fact:china"
+    ]
+   },
+   {
+    "says": "Limeira declared {here-sent} sent abroad in 2025, under a heading that holds pectin and other plant extracts."
+   }
+  ]
+ },
+ "views": [
+  {
+   "id": "supply",
+   "title": "Where the peel comes from",
+   "opens": {
+    "km": 420
+   },
+   "tour": {
+    "says": "Supply. Brazil grew {crop} of oranges in the year to June 2026, and {mills-part} went to mills that press juice. The peel they leave is what this works runs on."
+   },
+   "layers": [
+    {
+     "as": "outline",
+     "areas": "br-limeira",
+     "says": "Limeira, the municipality the works stands in"
+    },
+    {
+     "as": "places",
+     "statement": "near-grown",
+     "what": "A town that grows many oranges",
+     "key": "A town that grows many oranges",
+     "under": 1500,
+     "ink": "grown",
+     "places": [
+      {
+       "name": "Casa Branca",
+       "at": [
+        -47.088,
+        -21.801
+       ],
+       "note": "The dot stands at the middle of the municipality."
+      },
+      {
+       "name": "Mogi Guaçu",
+       "at": [
+        -47.029,
+        -22.232
+       ],
+       "note": "The dot stands at the middle of the municipality."
+      }
+     ]
+    },
+    {
+     "as": "places",
+     "statement": "juice-towns",
+     "what": "A town that declares much juice for export",
+     "key": "A town that declares much juice for export",
+     "under": 2500,
+     "places": [
+      {
+       "name": "Matão",
+       "at": [
+        -48.43,
+        -21.61
+       ],
+       "note": "The dot stands at the middle of the municipality."
+      },
+      {
+       "name": "Araraquara",
+       "at": [
+        -48.181,
+        -21.792
+       ],
+       "note": "The dot stands at the middle of the municipality."
+      },
+      {
+       "name": "Colina",
+       "at": [
+        -48.589,
+        -20.746
+       ],
+       "note": "The dot stands at the middle of the municipality."
+      },
+      {
+       "name": "Bebedouro",
+       "at": [
+        -48.511,
+        -20.94
+       ],
+       "note": "The dot stands at the middle of the municipality."
+      }
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "as": "lines",
+     "head": "This plant",
+     "lines": [
+      {
+       "says": "It makes pectin from orange peel, what is left once a mill has pressed the juice.",
+       "rests": [
+        "fact:feedstock"
+       ]
+      },
+      {
+       "says": "Peel reaches it by way of a drying plant of its own at Matão, {to-matao} away.",
+       "rests": [
+        "fact:drying"
+       ]
+      },
+      {
+       "says": "Its documents name no mill the peel comes from, and give no amount.",
+       "rests": [
+        "fact:suppliers"
+       ],
+       "mark": "unknown"
+      }
+     ]
+    },
+    {
+     "as": "split",
+     "head": "Where Brazil’s oranges went",
+     "note": "July 2025 to June 2026, an estimate",
+     "whole": "had",
+     "slices": [
+      {
+       "figure": "mills",
+       "label": "To mills, for juice"
+      },
+      {
+       "figure": "fresh",
+       "label": "Eaten fresh"
+      }
+     ]
+    },
+    {
+     "as": "lines",
+     "head": "Harvest and peel",
+     "lines": [
+      {
+       "says": "Brazil grew {crop}, and {mills} went to the mills."
+      },
+      {
+       "says": "About {half} of a citrus fruit is pulp, peel and seeds."
+      },
+      {
+       "says": "If that holds at every mill, they were left with about {left} of it, wet."
+      },
+      {
+       "says": "Mills are where the peel is. How many oranges each town’s mills took in, nobody publishes.",
+       "rests": [
+        "belt"
+       ],
+       "mark": "unknown"
+      }
+     ]
+    },
+    {
+     "as": "lines",
+     "head": "Oranges round the works",
+     "note": "2025, by municipality",
+     "lines": [
+      {
+       "says": "Limeira itself grew {here:n} thousand tonnes, down from {here-then:n} in 2021."
+      },
+      {
+       "says": "Mogi Guaçu, {to-mogi} away, grew {mogi}. Casa Branca, {to-casa} away, grew {casa}."
+      },
+      {
+       "says": "São Paulo grew {sp-part} of Brazil’s oranges."
+      }
+     ]
+    },
+    {
+     "as": "lines",
+     "head": "Who else wants the peel",
+     "lines": [
+      {
+       "says": "Cattle. Mills dry and press what is left into pellets: about {pulp-made} in the season 2019/20, a consultancy reckoned."
+      },
+      {
+       "says": "Buyers abroad. Brazil sent out {pulp-sent} in 2024 under the code that holds citrus pulp, with other plant leftovers for feed."
+      },
+      {
+       "says": "Cargill, which makes pectin at Bebedouro, {to-bebe} away: {rival} a year, a local paper wrote. Its works in Europe still needed Brazilian peel in 2021.",
+       "rests": [
+        "to-europe"
+       ]
+      },
+      {
+       "says": "The company itself, for citrus fibre at Matão: up to {fibre} a year."
+      },
+      {
+       "says": "In 2015 the company spoke of a shortage of peel all over the world.",
+       "rests": [
+        "short"
+       ]
+      },
+      {
+       "says": "Whether any peel is promised before the fruit is picked, no document read here says.",
+       "rests": [
+        "fact:suppliers"
+       ],
+       "mark": "unknown"
+      }
+     ]
+    },
+    {
+     "as": "steps",
+     "head": "How it gets here",
+     "steps": [
+      {
+       "trade": "growing",
+       "name": "Grown",
+       "lines": [
+        {
+         "says": "Most of Brazil’s oranges grow in one belt, in São Paulo and the west of Minas Gerais.",
+         "rests": [
+          "belt"
+         ]
+        }
+       ]
+      },
+      {
+       "trade": "harvest",
+       "name": "Picked",
+       "lines": [
+        {
+         "says": "Early, middle and late kinds follow each other from May to January.",
+         "rests": [
+          "picked"
+         ]
+        }
+       ]
+      },
+      {
+       "trade": "juice",
+       "name": "Pressed",
+       "lines": [
+        {
+         "says": "Mills press the juice. In 2025 the most was declared for export at Matão, {juice-matao}, and Araraquara, {juice-arar}."
+        }
+       ]
+      },
+      {
+       "trade": "storage",
+       "name": "Washed and dried",
+       "lines": [
+        {
+         "says": "Wet peel spoils fast. Washed and dried, it can travel and wait.",
+         "rests": [
+          "spoils"
+         ]
+        },
+        {
+         "says": "The works has a drying plant at Matão, {to-matao} away."
+        }
+       ]
+      },
+      {
+       "trade": "chemicals",
+       "name": "Pectin drawn out",
+       "lines": [
+        {
+         "says": "Nitric acid draws the pectin out of the peel in stirred tanks, and a filter parts it from the pulp.",
+         "rests": [
+          "fact:route"
+         ]
+        }
+       ]
+      }
+     ],
+     "year": [
+      {
+       "name": "Early fruit",
+       "spans": [
+        {
+         "from": "05-01",
+         "to": "08-31"
+        }
+       ],
+       "rests": [
+        "picked"
+       ]
+      },
+      {
+       "name": "Middle",
+       "spans": [
+        {
+         "from": "07-01",
+         "to": "10-31"
+        }
+       ],
+       "rests": [
+        "picked"
+       ]
+      },
+      {
+       "name": "Late fruit",
+       "spans": [
+        {
+         "from": "01-01",
+         "to": "01-31"
+        },
+        {
+         "from": "10-01",
+         "to": "12-31"
+        }
+       ],
+       "rests": [
+        "picked"
+       ]
+      },
+      {
+       "name": "Mills slow",
+       "spans": [
+        {
+         "from": "02-01",
+         "to": "04-15"
+        }
+       ],
+       "rests": [
+        "mills-slow"
+       ]
+      }
+     ],
+     "yearOf": "The citrus belt and Brazil’s juice mills"
+    },
+    {
+     "as": "lines",
+     "head": "The months a works like this could run",
+     "lines": [
+      {
+       "says": "Fruit is picked from May to January, and in February and March most mills slow down.",
+       "rests": [
+        "picked",
+        "mills-slow"
+       ]
+      },
+      {
+       "says": "Dried peel can be kept, so a pectin works can run through the months without fruit.",
+       "rests": [
+        "spoils"
+       ]
+      },
+      {
+       "says": "Which months this one runs, no document read here says.",
+       "rests": [
+        "fact:route"
+       ],
+       "mark": "unknown"
+      }
+     ]
+    },
+    {
+     "as": "series",
+     "head": "Oranges sent to be processed",
+     "note": "Brazil, July to June; the last is a forecast",
+     "rows": {
+      "table": "br-oranges",
+      "column": "mills"
+     },
+     "show": {
+      "unit": "million tonnes",
+      "by": 0.001,
+      "digits": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "industry",
+   "title": "Who makes pectin, and who sells it",
+   "opens": {
+    "box": [
+     -62,
+     -34,
+     24,
+     62
+    ]
+   },
+   "tour": {
+    "says": "Industry. Germany sent {de} of pectin abroad in 2024, and Brazil {br}. Two companies make it in Brazil, at Limeira and at Bebedouro.",
+    "rests": [
+     "own-works",
+     "rival-works"
+    ]
+   },
+   "layers": [
+    {
+     "as": "places",
+     "statement": "own-works",
+     "what": "Another place this owner makes pectin",
+     "key": "Another place this owner makes pectin",
+     "places": [
+      {
+       "name": "Lille Skensved",
+       "at": [
+        12.13,
+        55.52
+       ]
+      },
+      {
+       "name": "Großenbrode",
+       "at": [
+        11.09,
+        54.37
+       ]
+      },
+      {
+       "name": "Matão",
+       "at": [
+        -48.43,
+        -21.61
+       ]
+      }
+     ]
+    },
+    {
+     "as": "places",
+     "statement": "rival",
+     "what": "Where Cargill makes pectin in Brazil",
+     "key": "Where Cargill makes pectin in Brazil",
+     "places": [
+      {
+       "name": "Bebedouro",
+       "at": [
+        -48.511,
+        -20.94
+       ]
+      }
+     ]
+    },
+    {
+     "as": "places",
+     "statement": "rival-works",
+     "what": "A place Cargill makes pectin in Europe",
+     "key": "A place Cargill makes pectin in Europe",
+     "places": [
+      {
+       "name": "Malchin",
+       "at": [
+        12.77,
+        53.74
+       ]
+      },
+      {
+       "name": "Redon",
+       "at": [
+        -2.08,
+        47.65
+       ]
+      },
+      {
+       "name": "Milazzo",
+       "at": [
+        15.24,
+        38.22
+       ]
+      }
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "as": "lines",
+     "head": "The works",
+     "lines": [
+      {
+       "says": "In 2017 this one said it can make {size} a year."
+      },
+      {
+       "says": "In 2019 it announced 10 % more, a trade magazine wrote.",
+       "rests": [
+        "fact:growth"
+       ]
+      },
+      {
+       "says": "Its owner makes pectin in Denmark and Germany too.",
+       "rests": [
+        "own-works"
+       ]
+      },
+      {
+       "says": "Cargill opened a works at Bebedouro in 2021: {rival} a year, a local paper wrote."
+      }
+     ]
+    },
+    {
+     "as": "bars",
+     "head": "Who sends pectin abroad",
+     "note": "2024",
+     "rows": {
+      "table": "world-sent",
+      "column": "pectin",
+      "top": 12
+     },
+     "show": {
+      "unit": "tonnes",
+      "digits": 0
+     },
+     "fold": 6
+    },
+    {
+     "as": "lines",
+     "head": "What crosses borders",
+     "note": "2024",
+     "lines": [
+      {
+       "says": "{world} of pectin went from one country to another. {br-part} of it left Brazil."
+      },
+      {
+       "says": "It was sold for {paid}, or {price} a kilogram."
+      }
+     ]
+    },
+    {
+     "as": "series",
+     "head": "Pectin that crossed a border",
+     "note": "all countries, each year",
+     "rows": {
+      "table": "world-traded",
+      "column": "pectin"
+     },
+     "show": {
+      "unit": "thousand tonnes",
+      "by": 0.001,
+      "digits": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "markets",
+   "title": "Where it goes, and who uses it",
+   "opens": {
+    "box": [
+     -120,
+     -40,
+     140,
+     60
+    ]
+   },
+   "tour": {
+    "says": "Markets. Brazil sent {br} of pectin abroad in 2024, most of all to China. It sets jam, and keeps yogurt drinks smooth.",
+    "rests": [
+     "used-in"
+    ]
+   },
+   "layers": [],
+   "parts": [],
+   "tabs": [
+    {
+     "id": "pectin",
+     "label": "Pectin",
+     "title": "Where the pectin goes",
+     "layers": [
+      {
+       "as": "ways",
+       "table": "ways-pectin",
+       "column": "tonnes",
+       "show": {
+        "unit": "tonnes",
+        "digits": 0
+       },
+       "key": "Pectin Brazil sent abroad, 2024",
+       "rows": [
+        "bra-chn",
+        "bra-usa",
+        "bra-tha",
+        "bra-ind",
+        "bra-mex",
+        "bra-dnk",
+        "bra-vnm",
+        "bra-tur",
+        "bra-isr",
+        "bra-kor"
+       ]
+      }
+     ],
+     "parts": [
+      {
+       "as": "lines",
+       "head": "This plant",
+       "lines": [
+        {
+         "says": "In 2017 it said it supplies customers in Brazil and large buyers abroad, and named none.",
+         "rests": [
+          "fact:buyers"
+         ]
+        },
+        {
+         "says": "In 2025 the company signed with Yili, a Chinese dairy group, to make and send more.",
+         "rests": [
+          "fact:china"
+         ]
+        }
+       ]
+      },
+      {
+       "as": "lines",
+       "head": "What left Limeira",
+       "note": "2025",
+       "lines": [
+        {
+         "says": "Limeira declared {here-sent} sent abroad under a heading that holds pectin and other plant extracts. {here-china} of it went to China."
+        },
+        {
+         "says": "This is the one pectin works the documents read here place in the town.",
+         "rests": [
+          "own-works"
+         ]
+        }
+       ]
+      },
+      {
+       "as": "said",
+       "head": "The first buyers of it",
+       "note": "2025",
+       "bars": [
+        {
+         "figure": "to-china-sent",
+         "label": "China"
+        },
+        {
+         "figure": "to-thai-sent",
+         "label": "Thailand"
+        },
+        {
+         "figure": "to-india-sent",
+         "label": "India"
+        }
+       ]
+      },
+      {
+       "as": "bars",
+       "head": "Pectin Brazil sent abroad",
+       "note": "the whole country, 2024",
+       "rows": {
+        "table": "ways-pectin",
+        "column": "tonnes",
+        "rows": [
+         "bra-chn",
+         "bra-usa",
+         "bra-tha",
+         "bra-ind",
+         "bra-mex",
+         "bra-dnk",
+         "bra-vnm",
+         "bra-tur",
+         "bra-isr",
+         "bra-kor"
+        ]
+       },
+       "show": {
+        "unit": "tonnes",
+        "digits": 0
+       },
+       "fold": 6
+      },
+      {
+       "as": "lines",
+       "head": "Who uses it",
+       "lines": [
+        {
+         "says": "Makers of foods, drinks and personal care products.",
+         "rests": [
+          "used-in"
+         ]
+        },
+        {
+         "says": "Drinking yogurt and protein drinks in Asia need it, the company says.",
+         "rests": [
+          "yogurt"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "feed",
+     "label": "Spent pulp",
+     "title": "Where the pulp goes",
+     "opens": {
+      "km": 700
+     },
+     "layers": [
+      {
+       "as": "outline",
+       "areas": "br-limeira",
+       "says": "Limeira, the municipality the works stands in"
+      }
+     ],
+     "parts": [
+      {
+       "as": "lines",
+       "head": "This plant",
+       "lines": [
+        {
+         "says": "In 2017 it sold {spent} a year of spent pulp, wet, to 700 farmers for their cattle.",
+         "rests": [
+          "fact:spent"
+         ]
+        },
+        {
+         "says": "They farm in São Paulo state and the south of Minas Gerais.",
+         "rests": [
+          "fact:spent"
+         ]
+        }
+       ]
+      },
+      {
+       "as": "lines",
+       "head": "Water for fields",
+       "lines": [
+        {
+         "says": "The water that washed the peel goes to farm land, for its water and its nutrients.",
+         "rests": [
+          "fact:effluent"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "juice",
+     "label": "Juice and oil",
+     "title": "Where the juice goes",
+     "layers": [
+      {
+       "as": "ways",
+       "table": "ways-orange-juice",
+       "column": "tonnes",
+       "show": {
+        "unit": "thousand tonnes",
+        "by": 0.001,
+        "digits": 0
+       },
+       "key": "Orange juice Brazil sent abroad, 2024",
+       "rows": [
+        "bra-usa",
+        "bra-bel",
+        "bra-nld",
+        "bra-gbr",
+        "bra-chn",
+        "bra-irl",
+        "bra-jpn",
+        "bra-esp"
+       ]
+      }
+     ],
+     "parts": [
+      {
+       "as": "lines",
+       "head": "The mills before it",
+       "note": "2024",
+       "lines": [
+        {
+         "says": "The peel comes with juice, so it follows the juice trade. Brazil sent {juice} of orange juice abroad, {juice-part} of all that crossed a border."
+        },
+        {
+         "says": "Mills press an oil out of the skin first. Brazil sent {oil} of it, {oil-part} of the trade."
+        }
+       ]
+      },
+      {
+       "as": "bars",
+       "head": "Orange juice Brazil sent abroad",
+       "note": "the whole country, 2024",
+       "rows": {
+        "table": "ways-orange-juice",
+        "column": "tonnes",
+        "rows": [
+         "bra-usa",
+         "bra-bel",
+         "bra-nld",
+         "bra-gbr",
+         "bra-chn",
+         "bra-irl",
+         "bra-jpn",
+         "bra-esp"
+        ]
+       },
+       "show": {
+        "unit": "thousand tonnes",
+        "by": 0.001,
+        "digits": 0
+       },
+       "fold": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "water",
+   "title": "The water it draws on",
+   "opens": {
+    "km": 360
+   },
+   "month": "m09",
+   "layers": [
+    {
+     "as": "areas",
+     "areas": "water-br",
+     "table": "water-br",
+     "column": "m01",
+     "each": true,
+     "ink": "drawn",
+     "nameless": true,
+     "show": {
+      "unit": "%"
+     },
+     "steps": [
+      10,
+      20,
+      40,
+      80
+     ],
+     "key": "Drawn in {month}, % of the water the month renews"
+    },
+    {
+     "as": "outline",
+     "areas": "water-br",
+     "only": [
+      "642786"
+     ],
+     "says": "The river basin the plant stands in"
+    }
+   ],
+   "parts": [
+    {
+     "as": "lines",
+     "head": "This plant",
+     "lines": [
+      {
+       "says": "A permit let the company draw up to {w-might} a year in Limeira, about {w-might-day} a day. It ran out in July 2025.",
+       "rests": [
+        "w-permit"
+       ]
+      },
+      {
+       "says": "A later one, good until March 2030, allows {w-now} a day."
+      },
+      {
+       "says": "What it draws in truth, the register leaves out.",
+       "rests": [
+        "w-permit"
+       ],
+       "mark": "unknown"
+      },
+      {
+       "says": "The water that washed the peel is used again on farm land.",
+       "rests": [
+        "fact:effluent"
+       ]
+      }
+     ]
+    },
+    {
+     "as": "months",
+     "head": "Month by month",
+     "note": "in a usual year",
+     "table": "water-br",
+     "row": "642786",
+     "says": "In {month}, farms, towns and works in the river basin round the plant draw {drawn} the water the month renews.",
+     "year": [
+      {
+       "name": "Early fruit",
+       "spans": [
+        {
+         "from": "05-01",
+         "to": "08-31"
+        }
+       ],
+       "rests": [
+        "picked"
+       ]
+      },
+      {
+       "name": "Middle",
+       "spans": [
+        {
+         "from": "07-01",
+         "to": "10-31"
+        }
+       ],
+       "rests": [
+        "picked"
+       ]
+      },
+      {
+       "name": "Late fruit",
+       "spans": [
+        {
+         "from": "01-01",
+         "to": "01-31"
+        },
+        {
+         "from": "10-01",
+         "to": "12-31"
+        }
+       ],
+       "rests": [
+        "picked"
+       ]
+      }
+     ]
+    },
+    {
+     "as": "lines",
+     "head": "When it is short",
+     "lines": [
+      {
+       "says": "September asks most of the basin, {w-sep} of what the month renews, and fruit is being picked then. January asks least, {w-jan}."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "unknown": [
+  {
+   "id": "which-mills",
+   "asks": "Which juice mills send their peel here, and how much in a year?",
+   "settles": "The owner’s list of suppliers, or a mill’s own report.",
+   "views": [
+    "supply"
+   ]
+  },
+  {
+   "id": "promised",
+   "asks": "Is any peel promised to other buyers before the fruit is picked?",
+   "settles": "A supply contract, or a filing with the competition authority on the sale of the company.",
+   "views": [
+    "supply"
+   ]
+  },
+  {
+   "id": "runs",
+   "asks": "In which months does the works run, and when does it stop?",
+   "settles": "Its operating licence, or the operator.",
+   "views": [
+    "supply"
+   ]
+  },
+  {
+   "id": "size-now",
+   "asks": "What can the works make today, after the growth announced in 2019?",
+   "settles": "The owner’s next statement of what each works can make.",
+   "views": [
+    "industry"
+   ]
+  },
+  {
+   "id": "stays",
+   "asks": "How much of its pectin stays in Brazil?",
+   "settles": "The company’s own sales, since trade data count what leaves the country.",
+   "views": [
+    "markets"
+   ]
+  },
+  {
+   "id": "w-draw",
+   "asks": "How much water does the works draw, and was its permit of 2020 renewed?",
+   "settles": "The state water agency’s register, and the works’ own meter readings.",
+   "views": [
+    "water"
+   ]
+  }
+ ],
+ "differ": [
+  {
+   "id": "crop",
+   "says": "Two offices count Brazil’s oranges. One counts July to June, the other the calendar year, each in its own way.",
+   "sides": [
+    {
+     "figure": "crop",
+     "who": "USDA, July 2025 to June 2026"
+    },
+    {
+     "figure": "ibge",
+     "who": "IBGE, 2025"
+    }
+   ],
+   "views": [
+    "supply"
+   ]
+  },
+  {
+   "id": "size",
+   "says": "The works said what it can make. The trade record of the same year holds more, under a heading that is wider than pectin.",
+   "sides": [
+    {
+     "figure": "size",
+     "who": "the operator, March 2017"
+    },
+    {
+     "figure": "here-2017",
+     "who": "Comex Stat, declared at Limeira in 2017"
+    }
+   ],
+   "views": [
+    "industry",
+    "markets"
+   ]
+  }
+ ]
+}

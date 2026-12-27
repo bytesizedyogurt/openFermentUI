@@ -46,9 +46,19 @@ export interface Schematic {
   /** The clear glass, in pixels: the view's own page at zoom 1. */
   size: { w: number; h: number };
   zoom: number;
+  /** The part of that page on the glass now, in the page's own pixels. */
+  seen: { x: number; y: number; w: number; h: number };
   picked: string | null;
   pick: (key: string | null) => void;
   go: (stopId: string) => void;
+}
+
+/** A part of a view's world, in its metres. */
+export interface Part {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
 }
 
 export interface Near {
@@ -61,14 +71,18 @@ export interface Near {
 export interface ScaleViewSpec {
   metric?: (p: Metric) => ReactElement;
   schematic?: (p: Schematic) => ReactElement;
-  /** The camera that shows the stop whole. Left out, the stage centres the stop's own span on the origin. */
-  home?: (stop: ScaleStop) => ScaleCam;
+  /** The camera that shows the stop whole, with its sizes beside it, on a glass so large. Left out, the stage centres the
+   *  stop's own span on the origin. */
+  home?: (stop: ScaleStop, glass: { w: number; h: number } | null) => ScaleCam;
   /** The point a closer view grows from, in this view's metres. Left out, the origin; null where any place in
    *  the view will do, as the standard air stands over any place on Earth. */
   focusFor?: (stop: ScaleStop) => { x: number; y: number } | null;
   /** The nearest place to `from` that a closer view may also grow from, where it has many: a wall runs all round its shell.
    *  `beyond` says that `from` lies on bare paper, outside everything the view draws to a size. */
   nearFor?: (stop: ScaleStop, from: { x: number; y: number }) => Near | null;
+  /** Whether any of what this view draws to its size lies in a part of its world. A hand goes on into a view only while some
+   *  of it is in sight. Left out, the point the view grows from has to be. */
+  within?: (stop: ScaleStop, part: Part) => boolean;
   /** Views that name one world draw in one set of coordinates, so going between them is one unbroken zoom and the camera
    *  carries over: a column's shell, trays and wall. */
   world?: string | ((stop: ScaleStop) => string | null);

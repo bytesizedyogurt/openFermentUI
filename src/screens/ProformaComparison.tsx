@@ -17,18 +17,30 @@
 //                origin, the library's default where a library run set none;
 //                a dash marks a run that holds no such value (a comparison
 //                that holds a run of another engine, `study comparison 2`).
-import { useEffect, useState } from 'react';
-import { BookOpen, Download } from 'lucide-react';
-import type { ComparisonReport, EngineRun } from '@/lib/studies';
+//
+// Two runs that each have a drawing are read as the sheet reads them as well:
+// their inputs by the names and in the units it writes, what limits a
+// conclusion from them, and the way back to them there, on the loop, the lens
+// and the selection their pin holds.
+import { useEffect, useMemo, useState } from 'react';
+import { BookOpen, Download, GitCompareArrows } from 'lucide-react';
+import { useStore } from '@/store';
+import type { ComparisonReport, EngineRun, StudyScenario } from '@/lib/studies';
 import { href } from '@/router';
 import { exportCSV } from '@/lib/csv';
 import { stamp } from '@/lib/proforma';
-import { StudiesDown, comparisonReport, listRuns } from '@/lib/studies';
+import { StudiesDown, comparisonReport, listRuns, listScenarios, runReport } from '@/lib/studies';
 import { ranWhat } from '@/lib/pureos';
 import { Callout, Card, LinkButton, PageHeader } from '@/components/ui';
 import { ProvenanceBadge } from '@/components/Provenance';
 import { Tornado, type TornadoRow } from '@/components/figures';
+import { goSheet } from '@/components/Shell';
 import { ORIGIN_WORDS } from '@/screens/ProformaRun';
+import { limitsOf, noEvidence, unmatchedIn } from '@/workspace/compare';
+import { inputName, inputWords, writtenIn } from '@/workspace/inputs';
+import { pinOfPair, reopen, scopeOf, whereWords } from '@/workspace/keepPin';
+import { titleOfRun } from '@/workspace/runNames';
+import { changedInputs, sheetOf, useSheet, type TwoRuns } from '@/workspace/state';
 
 const problemOf = (e: unknown) => (e instanceof StudiesDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof Error ? e.message : String(e));
 
@@ -61,32 +73,33 @@ function comparedOf(report: ComparisonReport): { runs: ComparedRun[]; rows: Comp
 }
 
 /**
- * An output's name in words, by its key in the comparison (`price.<attribute>`, the run's price block, as
- * core/openferment_core/tools/engine.py PRICE_WORDS says each; `outputs.<key>`, a flowsheet's outputs); the
- * key itself for one this table does not name. The table below the figure keeps every key.
+ * An output's name in words, by its key in the comparison (`price.<attribute>`, the run's price block;
+ * `outputs.<key>`, a flowsheet's outputs), as the sheet names each (_RUN_LABELS,
+ * core/openferment_core/engine/sheet.py; `check:state` holds the two together); the key itself for one this
+ * table does not name.
  */
 const OUTPUT_WORDS: Record<string, string> = {
-  'price.solvedPrice': 'Selling price solved at the rate of return',
-  'price.packagePrice': 'Product price as the package sets it',
+  'price.solvedPrice': 'Solved selling price',
+  'price.packagePrice': 'Product price the package holds',
   'price.IRR': 'Internal rate of return',
-  'price.NPV': 'Net present value',
+  'price.sales': 'Sales in a year',
+  'price.material_cost': 'Material cost in a year',
+  'price.utility_cost': 'Utility cost in a year',
+  'price.installed_equipment_cost': 'Installed equipment cost',
   'price.TCI': 'Total capital investment',
   'price.FCI': 'Fixed capital investment',
-  'price.installed_equipment_cost': 'Installed equipment cost',
-  'price.sales': 'Yearly sales',
-  'price.material_cost': 'Yearly material cost',
-  'price.utility_cost': 'Yearly utility cost',
-  'price.FOC': 'Fixed operating cost',
-  'price.VOC': 'Variable operating cost',
+  'price.FOC': 'Fixed operating cost in a year',
+  'price.VOC': 'Variable operating cost in a year',
+  'price.NPV': 'Net present value at the package’s price',
   'price.feedstockKgPerH': 'Feedstock flow',
-  'outputs.mespUsdPerKg': 'Minimum selling price per kg',
-  'outputs.mespUsdPerGal': 'Minimum selling price per gallon',
-  'outputs.ethanolKgPerH': 'Ethanol made per hour',
-  'outputs.dryFeedKgPerH': 'Dry feed per hour',
-  'outputs.ethanolKgPerKgDryFeed': 'Ethanol per kg of dry feed',
-  'outputs.ethanolDensityKgPerGal': 'Ethanol mass per gallon',
+  'outputs.mespUsdPerKg': 'Least selling price, per kg',
+  'outputs.mespUsdPerGal': 'Least selling price, per gallon',
+  'outputs.ethanolKgPerH': 'Ethanol product flow',
+  'outputs.dryFeedKgPerH': 'Dry feedstock flow',
+  'outputs.ethanolKgPerKgDryFeed': 'Ethanol yield on dry feedstock',
+  'outputs.ethanolDensityKgPerGal': 'Ethanol density the package holds',
 };
-export const outputWords = (key: string) => OUTPUT_WORDS[key] ?? key;
+const outputWords = (key: string) => OUTPUT_WORDS[key] ?? key;
 
 /** One Tornado row per output whose every later change is a number, in percent; the rest are said in the table alone. */
 function changeRows(rows: ComparedRow[]): TornadoRow[] {
@@ -107,6 +120,9 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
   const [problem, setProblem] = useState<string | null>(null);
   // The project's runs rows, by id: each compared run is named from its own (`ranWhat`), as Studies names it.
   const [rows, setRows] = useState<Map<string, EngineRun>>(new Map());
+  const [scenarios, setScenarios] = useState<StudyScenario[] | null>(null);
+  const project = useStore((s) => s.projectId);
+  const pins = useStore((s) => s.pins);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -118,8 +134,31 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
     listRuns(ctrl.signal)
       .then((list) => setRows(new Map(list.map((r) => [r.id, r]))))
       .catch(() => undefined);
+    listScenarios(ctrl.signal)
+      .then(setScenarios)
+      .catch(() => undefined);
     return () => ctrl.abort();
   }, [comparisonId]);
+
+  // The two records behind a comparison of two runs, and both with their reports once they are read.
+  const ids = report?.comparison.runIds.length === 2 ? report.comparison.runIds : null;
+  const [one, two] = (ids ?? []).map((id) => rows.get(id)?.sff?.recordId);
+  const [both, setBoth] = useState<TwoRuns | null>(null);
+  useEffect(() => {
+    setBoth(null);
+    if (!project || !ids || !one || !two) return;
+    let live = true;
+    Promise.all([sheetOf(project, one), sheetOf(project, two), runReport(ids[0]), runReport(ids[1])])
+      .then(([base, other, baseReport, otherReport]) => live && setBoth({ base, other, baseReport, otherReport }))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project, one, two]);
+  const pin = one && two ? pinOfPair(pins, { base: one, other: two }) : null;
+  const limits = useMemo(() => (both ? [...noEvidence(both), ...((l) => (l.clear ? [l.clear] : l.list))(limitsOf(both, changedInputs(both), unmatchedIn(both)))] : []), [both]);
+  const openThere = () => goSheet(() => void (pin ? reopen(pin) : useSheet.getState().startCompare(one!, two!)));
 
   const c = report?.comparison ?? null;
   const out = report ? comparedOf(report) : null;
@@ -127,7 +166,13 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
   // (studies/comparisons.py), whose outputs each come in the unit their run's artifact states, and one whose runs
   // state an output in two or more units is version 3, a row a unit.
   const libraryOnly = report?.artifact.toolVersion === 'study comparison 1';
-  const names = (out?.runs ?? []).map((_, i) => `Run ${i + 1}`);
+  const pair = out?.runs.length === 2;
+  const names = pair ? ['Baseline', 'Alternative'] : (out?.runs ?? []).map((_, i) => `Run ${i + 1}`);
+  const first = pair ? 'the baseline' : 'run 1';
+  const nameOf = (r: ComparedRun) => {
+    const run = rows.get(r.artifactId);
+    return run ? titleOfRun(run, { runs: [...rows.values()], scenarios, records: null, sheet: both?.base ?? null, report: both?.baseReport ?? null, units: 'plant' }) : null;
+  };
   // The outputs no later run moved take no row in the figure; the sentence under it names them.
   const changed = out ? changeRows(out.rows) : [];
   const still = changed.filter((r) => r.values.every((v) => v === 0));
@@ -136,6 +181,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
   const rowsBody = (out?.rows ?? []).map((r) => [r.key, r.unit || '—', ...r.values.map(shown), ...r.change.slice(1).map(pct)]);
   // Each row is known by its key and its unit: a key the runs state in two units is two rows.
   const rowKeys = (out?.rows ?? []).map((r) => JSON.stringify([r.key, r.unit]));
+  const specOf = (key: string) => both && [both.baseReport, both.otherReport].flatMap((r) => r?.parameters?.specs ?? []).find((p) => p.key === key);
   const valuesHead = ['Value', ...names];
   const valuesBody = (out?.values ?? []).map((v) => [
     v.key,
@@ -156,13 +202,18 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
             <span className="flex flex-wrap items-center gap-2">
               <ProvenanceBadge p={c.provenance} />
               <span>
-                {c.runIds.length} runs set side by side for {c.by || 'nobody named'}, {stamp(c.at)}. Each change is reckoned from the first run.
+                {c.runIds.length} runs set side by side for {c.by || 'nobody named'}, {stamp(c.at)}. Each change is reckoned from {first}.{pin && ` Kept under Pins ${whereWords(scopeOf(pin), both?.base ?? null)}.`}
               </span>
             </span>
           )
         }
         actions={
           <>
+            {one && two && (
+              <button type="button" className="btn btn-primary" onClick={openThere} title={pin ? `Opens as it was kept, ${whereWords(scopeOf(pin), both?.base ?? null)}` : 'Opens the two runs beside each other on the drawing'} data-testid="comparison-open">
+                <GitCompareArrows size={14} aria-hidden /> Open on the sheet
+              </button>
+            )}
             {c && <LinkButton to={`/biorepo/artifacts/${c.artifactId}`}>Its artifact</LinkButton>}
             <LinkButton to="/proforma/studies">
               <BookOpen size={14} /> Studies
@@ -187,26 +238,37 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
               {out.runs.map((r, i) => (
                 <li key={r.artifactId}>
                   <a className="font-num underline underline-offset-2 hover:text-accent" href={href(`/proforma/runs/${r.artifactId}`)}>
-                    {r.artifactId}
+                    {r.artifactId.slice(0, 6)}
                   </a>{' '}
+                  {nameOf(r) && <span className="font-medium">{nameOf(r)}, </span>}
                   {rows.get(r.artifactId) ? ranWhat(rows.get(r.artifactId)!) : `${r.plant ?? 'a run'}${r.configuration ? ` (${r.configuration})` : ''}`}
                   {rows.get(r.artifactId) && rows.get(r.artifactId)!.engine !== 'biosteam' ? ` on ${rows.get(r.artifactId)!.engine}` : ''}, {r.provenance}
-                  {i === 0 && <span className="text-ink-soft"> · each change is reckoned from this run</span>}
+                  {pair && <span className="text-ink-soft">, the {names[i].toLowerCase()}</span>}
                 </li>
               ))}
             </ol>
+            {limits.length > 0 && (
+              <div className="mt-3 pt-3 border-t border-line" data-testid="comparison-limits">
+                <h3 className="font-medium mb-1">What limits this comparison</h3>
+                {limits.map((w) => (
+                  <p key={w} className="text-body">
+                    {w}
+                  </p>
+                ))}
+              </div>
+            )}
           </Card>
 
           <Tornado
-            title="How far does each run move each output from the first?"
-            drawn={`One row per output that moved, every later change a number, sorted by how far it moved; each bar is ${names.length > 2 ? 'a later run’s' : 'the second run’s'} change from run 1.`}
+            title={pair ? 'How far does the alternative move each output from the baseline?' : 'How far does each run move each output from the first?'}
+            drawn={`One row per output that moved, every later change a number, sorted by how far it moved; each bar is ${pair ? 'the alternative’s' : 'a later run’s'} change from ${first}.`}
             series={names.slice(1)}
-            unit="% from run 1"
+            unit={`% from ${first}`}
             rows={moved}
             provenance={c.provenance}
             csvName={`comparison-${c.id}-changes`}
             empty={{
-              what: changed.length ? 'no later run moved an output from run 1.' : 'each output here is a number in some of these runs alone.',
+              what: changed.length ? `no later run moved an output from ${first}.` : 'each output here is a number in some of these runs alone.',
               where: 'A bar is drawn for an output every run answers with a number; the table below holds every number, run by run.',
             }}
             notes={[
@@ -243,7 +305,8 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
                     <tr key={rowKeys[i]} className="border-b border-line/50" data-testid="comparison-row">
                       {r.map((cell, j) => (
                         <td key={j} className={j < 2 ? 'py-1 pr-2 font-num' : 'py-1 px-1.5 text-right font-num'}>
-                          {cell}
+                          {j === 0 && outputWords(cell) !== cell && <span className="font-sans">{outputWords(cell)} </span>}
+                          {j === 0 && outputWords(cell) !== cell ? <span className="text-ink-soft">{cell}</span> : cell}
                         </td>
                       ))}
                     </tr>
@@ -277,15 +340,23 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
                       </tr>
                     </thead>
                     <tbody>
-                      {valuesBody.map((r) => (
-                        <tr key={r[0]} className="border-b border-line/50 align-top" data-testid="comparison-value">
-                          {r.map((cell, j) => (
-                            <td key={j} className="py-1 pr-2 font-num">
-                              {cell}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
+                      {valuesBody.map((r, i) => {
+                        // Named and written as the sheet writes it, with the recorded words on hover.
+                        const spec = specOf(r[0]);
+                        const as = spec && { ...spec, written: writtenIn(spec, both!.base) };
+                        return (
+                          <tr key={r[0]} className="border-b border-line/50 align-top" data-testid="comparison-value">
+                            {r.map((cell, j) => {
+                              const x = j ? out!.values[i].values[j - 1] : null;
+                              return (
+                                <td key={j} className="py-1 pr-2 font-num" title={as ? cell : undefined}>
+                                  {!as || (x && x.origin == null) ? cell : !x ? <span className="font-sans">{inputName(as.key, as.label, both!.base)}</span> : `${inputWords(x.value, as, 'plant')} (${ORIGIN_WORDS[x.origin!] ?? x.origin}${x.by ? `, ${x.by}` : ''}${x.ref ? `, reading ${x.ref}` : ''})`}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

@@ -8,6 +8,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, Check, SkipForward, X } from 'lucide-react';
 import { useStore, provenanceOf, aggregateExclusion, isAggregatable, EXCLUSION_NOTE, useSkillById } from '@/store';
+import { askName } from '@/lib/askName';
 import { href, navigate } from '@/router';
 import type { FieldId } from '@/data/ontology';
 import type { LessonBlock } from '@/lib/catalogues';
@@ -159,7 +160,8 @@ function MiniQueue() {
       })()
     : record.quote;
 
-  const decide = (action: 'accept' | 'reject' | 'skip') => {
+  const decide = async (action: 'accept' | 'reject' | 'skip') => {
+    if (action !== 'skip' && !(await askName())) return;
     if (action !== 'skip') reviewDecide(record.id, action, { reason: 'wrong value' });
     setDecided((d) => [...d, record.id]);
     setIdx((i) => i + 1);

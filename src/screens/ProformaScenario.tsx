@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, GitCompare, Pin, PinOff, Play, Route } from 'lucide-react';
 import { overridesFor, proformaScope, useStore } from '@/store';
+import { askName } from '@/lib/askName';
 import { href, navigate, useRoute } from '@/router';
 import type { ParamScope } from '@/lib/params';
 import type { CeilingCheck, CeilingRow, FermosFitInfo, FlowsheetInfo, ProformaScenarioInfo, Scenario, ScenarioInput } from '@/lib/proforma';
@@ -600,7 +601,6 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
   const togglePin = useStore((s) => s.togglePin);
   const recordScenarioRun = useStore((s) => s.recordScenarioRun);
   // The person asking for a run: its row is created by them (alpha 2.2 D3).
-  const reviewer = useStore((s) => s.reviewer).trim();
   const flowsheetId = scenario.flowsheetId ?? scenario.modelId;
   // OF-BLD-020 §6.1: what a scenario on custom_train_v1 is built from.
   const parts = partsOf(scenario);
@@ -807,8 +807,10 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
   const labels = inputLabels(bound?.inputs ?? null, flowsheet);
   const unitLabels = inputLabels(bound?.inputs ?? null, flowsheet, true);
 
-  const go = () => {
+  const go = async () => {
     if (!bound) return;
+    const by = await askName();
+    if (!by) return;
     setRunning(true);
     setRunProblem(null);
     // The run carries the scope's overrides of the inputs its flowsheet
@@ -830,7 +832,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
       flowsheet: flowsheetId,
       overrides: sent,
       specs: runSpecs(panel, flowsheet, bound),
-      by: reviewer,
+      by,
       host,
       fits,
       ...(parts ? { vessel: parts.vessel, trainRun: parts.trainRun } : {}),
@@ -1036,7 +1038,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
             <Button
               variant="primary"
               onClick={go}
-              disabled={running || starting || !bound || bound.waiting.length > 0 || refused !== null || !reviewer || financeWaits}
+              disabled={running || starting || !bound || bound.waiting.length > 0 || refused !== null || financeWaits}
             >
               <Play size={14} /> {running ? 'Simulating…' : view ? 'Run the scenario again' : 'Run the scenario'}
             </Button>
@@ -1047,11 +1049,6 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
               </span>
             )}
           </div>
-          {!reviewer && (
-            <p className="text-caption text-ink-soft mt-2" data-testid="run-needs-name">
-              A run is asked for in a person&rsquo;s name: set yours in Settings first.
-            </p>
-          )}
           {financeWaits && (
             <p className="text-caption text-ink-soft mt-2" data-testid="run-waits-panel">
               Run waits for the parameter panel, which names the unit of each Finance value this scenario sets.

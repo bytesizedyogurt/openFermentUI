@@ -310,6 +310,8 @@ pins = _scoped("pins", updated=True)
 # What stands round a plant, as a person keeps it with its source
 # (project_state.py): one row a record, kept whole by its id.
 contexts = _scoped("contexts", updated=True)
+# What a person asked beside a figure on the map (ADR-024): the figure by its key and the words, whole in the body.
+questions = _scoped("questions", updated=True)
 
 jobs = _scoped("jobs", Column("kind", Text, nullable=False), Column("state", Text, nullable=False), updated=True)
 

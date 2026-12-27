@@ -1,5 +1,6 @@
 // The question a person is following: out to the site, or in by construction, contents or calculation. A path the record
 // cannot fill stays in the row with its reason.
+import { tell } from '../tell';
 import type { KeyboardEvent } from 'react';
 import { Boxes, Factory, MapPin, Sigma } from 'lucide-react';
 import type { ScaleLadder, ScalePathKey } from '@/lib/scales';
@@ -34,14 +35,14 @@ export function Paths({ ladder, path, tight, choose }: { ladder: ScaleLadder; pa
             aria-checked={path === p.key}
             aria-disabled={!open}
             tabIndex={path === p.key ? 0 : -1}
-            className={`of-tool !px-2.5 !h-8 ${open ? '' : 'opacity-55 !cursor-not-allowed'}`}
+            className={`of-tool ${tight ? '!px-2' : '!px-2.5'} !h-8 ${open ? '' : 'opacity-55 !cursor-not-allowed'}`}
             title={why ?? `${p.label}: ${question ?? ''}`}
             aria-label={why ? `${p.label}: not in this record. ${why}` : p.label}
-            onClick={() => open && choose(p.key)}
+            onClick={() => (open ? choose(p.key) : why && tell(`${p.label}: ${why}`))}
             data-testid={`path-${p.key}`}
           >
-            <p.Icon size={14} aria-hidden />
-            {(!tight || path === p.key) && p.label}
+            {!tight && <p.Icon size={14} aria-hidden />}
+            {p.label}
           </button>
         );
       })}

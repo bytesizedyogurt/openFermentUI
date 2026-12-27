@@ -8,7 +8,7 @@ export function Mark({ x, y, to, first, second, asked, r = 11, w }: { x: number;
   // The words stand on the side of their leader that has room.
   const left = tx + long + 14 > w - 12;
   const n = Math.hypot(tx - x, ty - y) || 1;
-  const box = { x: left ? tx - long - 12 : tx, y: ty - (second ? 17 : 10), w: long + 14, h: second ? 37 : 22 };
+  const box = { x: Math.max(4, Math.min(left ? tx - long - 12 : tx, w - long - 18)), y: ty - (second ? 17 : 10), w: long + 14, h: second ? 37 : 22 };
   return (
     <g>
       <circle cx={x} cy={y} r={r} fill="none" stroke={c} strokeWidth={1.8} />
@@ -27,4 +27,4 @@ export function Mark({ x, y, to, first, second, asked, r = 11, w }: { x: number;
 }
 
 /** How large a length is on this glass, for one too small to see. */
-export const onGlass = (px: number): string => (px < 0.001 ? 'under a thousandth of a pixel on this glass' : px < 0.95 ? `${Number(px.toPrecision(1))} of a pixel on this glass` : `${Math.round(px)} pixels on this glass`);
+export const onGlass = (px: number): string => (px < 0.001 ? 'under a thousandth of a pixel on this glass' : px < 0.95 ? `${Number(px.toPrecision(1))} of a pixel on this glass` : `${Math.round(px)} ${Math.round(px) === 1 ? 'pixel' : 'pixels'} on this glass`);

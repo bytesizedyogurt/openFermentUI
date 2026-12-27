@@ -61,7 +61,7 @@ function say(at: Pointed, sheet: FlowsheetSheet, plan: Plan, view: LensView, bas
     const temp = loop[side];
     const name = `${loop.label.replace(/ loop$/, '')} ${side}`;
     if (view.lens === 'temperature' || !one) return { tag: null, name, from, to, label: 'Temperature', reading: temp ? words(showValue(temp, units)) : null, missing: 'The file states no temperature here.' };
-    if (view.lens === 'duty' || !one.flow) return { tag: null, name, from, to, label: 'Duty', reading: heat(one.duty, units), note: one.flow ? undefined : 'The file gives nothing to work a flow out from.' };
+    if (view.lens === 'duty' || !one.flow) return { tag: null, name, from, to, label: 'Duty', reading: heat(one.duty, loop, units), note: one.flow ? undefined : 'The file gives nothing to work a flow out from.' };
     return { tag: null, name, from, to, label: 'Flow', reading: words(showValue(one.flow, units)) };
   }
   const place = (id: string | null | undefined, s?: SheetStream) => id ?? (s?.unresolved ? 'an open end' : 'outside the plant');
@@ -70,7 +70,7 @@ function say(at: Pointed, sheet: FlowsheetSheet, plan: Plan, view: LensView, bas
     if (streams.length === 1) {
       const [s] = streams;
       const named = !!s.name && s.name !== s.id;
-      return { tag: s.id || s.key, name: named ? streamName(s).replace(/_/g, ' ') : '', from: place(s.from, s), to: place(s.to, s), ...readingOf(streams, view, basis, units) };
+      return { tag: s.id || s.key, name: named ? streamName(s).replace(/_/g, ' ') : '', from: place(s.from ?? s.suppliedBy, s), to: place(s.to, s), ...readingOf(streams, view, basis, units) };
     }
     if (!streams.length) return null;
     const area = (id: string | undefined) => (id?.startsWith('area:') ? sheet.areas.find((a) => a.id === id.slice(5))?.label : undefined) ?? 'outside the plant';
@@ -80,12 +80,12 @@ function say(at: Pointed, sheet: FlowsheetSheet, plan: Plan, view: LensView, bas
   const p = parseRef(at.ref);
   if (p?.kind === 'stream') {
     const s = sheet.streams.find((x) => x.key === p.id);
-    return s ? { tag: s.id || s.key, name: s.name && s.name !== s.id ? streamName(s).replace(/_/g, ' ') : '', from: place(s.from, s), to: place(s.to, s), ...readingOf([s], view, basis, units) } : null;
+    return s ? { tag: s.id || s.key, name: s.name && s.name !== s.id ? streamName(s).replace(/_/g, ' ') : '', from: place(s.from ?? s.suppliedBy, s), to: place(s.to, s), ...readingOf([s], view, basis, units) } : null;
   }
   if (p?.kind === 'unit') {
     const u = sheet.units.find((x) => x.id === p.id);
     const b = u && view.unit(u);
-    return u ? { tag: u.id, name: u.type, ...(b ? { label: view.loop ? 'Duty' : view.title, reading: `${b.mark ? `${b.mark} ` : ''}${b.text}` } : {}) } : null;
+    return u ? { tag: u.id, name: u.type, ...(b ? { label: view.reads ?? view.title, reading: `${b.mark ? `${b.mark} ` : ''}${b.text}` } : {}) } : null;
   }
   if (p?.kind === 'area') {
     const a = sheet.areas.find((x) => x.id === p.id);

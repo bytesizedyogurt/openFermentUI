@@ -19,7 +19,8 @@ Proforma screens' rows in the same table are kind `proforma`):
 | `by`, `at` | Who made it, when |
 
 A scenario is checked against the plant's parameters when it is made: a key the plant does not
-read back, a unit it does not use, a parameter it reads back in words, a quantity carrying a
+read back, a unit it does not use, a value the input cannot have (`docs/api/runs.md`, Design
+inputs), a parameter it reads back in words, a quantity carrying a
 basis, or a key set twice is refused in words. A reading stands in its own unit where that unit
 converts into the parameter's (Measurements, below), and the run sets it in the parameter's. Running it makes an engine run on the biosteam
 engine's one path for a library plant (`engine/biosteam.py` `run_plant`, the path `POST
@@ -30,8 +31,10 @@ person's or a model's, `measured` when its values are readings beside records an
 defaults, and names the scenario (`scenarioId`). A plant that takes a configuration, made with none, is checked against its
 default's parameters (`engine/biosteam.py` `default_configuration`) and runs in its default, its
 `configuration` kept as made. A kept value its plant's parameters refuse when it is run (a key
-the plant no longer reads, a unit it no longer uses) is refused before anything runs, a 422 in
-words at the route and the tool's refusal in words, and keeps nothing.
+the plant no longer reads, a unit it no longer uses, a value the input cannot have) is refused before
+anything runs, a 422 in words at the route and the tool's refusal in words, and keeps nothing. A scenario
+kept before the plant's list named the unit of a design input holds its number with the word the list had
+then: it runs as the run it had, under that run's id.
 
 | Route | What it does |
 |---|---|
@@ -39,6 +42,28 @@ words at the route and the tool's refusal in words, and keeps nothing.
 | `POST /api/studies/scenarios` | `{title, plant, configuration?, values, note?, by}`: checked and kept |
 | `GET /api/studies/scenarios/{id}` | One scenario; 404 for one the project does not hold |
 | `POST /api/studies/scenarios/{id}/run` | `{by}`: the engine run's report (`{run, artifact, flowsheet}`); a plant's refusal 422 in its words, the receipt kept with the scenario; a kept value the plant's parameters refuse 422 in words, nothing kept |
+| `GET /api/studies/scenarios/{id}/run-state` | What became of the scenario's run (`ScenarioRunRead`, below); 404 for a scenario the project does not hold |
+
+### What became of a run
+
+A page whose answer was lost on the way asks what became of the run before it says anything of it
+(`scenarios.run_state`): `{scenarioId, state, runId, words}`, the `state` one of five:
+
+| `state` | When | Beside it |
+|---|---|---|
+| `running` | An ask for the run is under way in the service's process, from the moment it came until its run is kept with the scenario | |
+| `done` | The project keeps the run | `runId` |
+| `refused` | The plant refused the values as it solved, or they were refused before anything ran | `words`; `runId` the receipt, for the plant's refusal |
+| `failed` | The last ask this process saw failed and kept no run | `words`, the error's type and words |
+| `none` | The project keeps no run of the scenario and none is under way: asking for the run again is safe | |
+
+The first that holds is answered: an ask under way; then how the last ask ended where it kept no run;
+then the newest run the project keeps of the scenario, one its `runIds` hold or a row that names it
+(`scenarioId`), kept as the service stopped before the scenario was told. A run of the plant or of
+another scenario stays out, and the same scenario in another project has a state of its own there. What
+an ask ended in without a row is held by the service's process, so after a restart the state is read
+from the rows alone. The page keeps the scenario's id with the draft as soon as it is known, and making the
+scenario again from the same values gives the same id, so the run is found after a reload too.
 
 ### Measurements
 
@@ -95,7 +120,7 @@ replaces it with the person's own. The state door keeps a reading in its own uni
 scenario's scope alone, and refuses one on any other scope in words. A deposition records
 readings at the bench against a locked runbook's measures alone, with no protocol's steps
 (RunbookDetail, *The readings alone*,
-`/runbooks/depositions/<id>/bench`), once the person has set their name in Settings.
+`/runbooks/depositions/<id>/bench`), once the person has given their name, which the first press asks for.
 
 A reading's ref keeps naming one entry: each deposition, entry, observation and measured evidence
 id is unique across page loads (`timeId`), and the service keeps a deposition the bench's way
@@ -122,6 +147,12 @@ saved share their tables with a study's scenario and a model's kept train; a pag
 id of one of those is refused in words naming it, and that row stays as its own door kept it (bug
 hunt H5-03).
 
+A pin says where it was read: its `runId`, its `lens`, its `area` or its utility `loop` (the agent's id),
+whether the plant was `grouped`, and its `camera`, whose `box` is the part of the drawing in sight between the
+panels, in the drawing's own coordinates. Two pins of one value kept in two places are two rows, and each opens
+where it was read. `loop` and `box` are optional: a row kept before them is served as it was, and its loop is
+read from the bare ref `loop:<id>` among its `refs`, which a pin on a loop lists still, after what it holds.
+
 What stands round a plant is kept as a `ContextRecord` (kind `contexts`, migration 0012): its `kind`
 (`site`, `district`, `city`, `watershed`, `weather` or `region`), a name, the `source` it was read at with
 its address and date, the `scope` it speaks for, `readings` each with a unit and a period, a note, and
@@ -130,6 +161,17 @@ it for one. `span` is how far across it is, in mm, cm, m, km, in, ft or mi, and 
 states no size. `latitude` and `longitude` come together, in degrees, north and east positive. A person
 keeps one through the page: no tool writes one, a model's estimate in one is refused, and no run reads one.
 `GET /api/flowsheets/{id}/scales` places them outward by span (`docs/api/sff.md`).
+A study's own site may carry a `reference`, `{site, edition}`: the reference site of the application's
+directory it was started from and the edition it was read in (ADR-021). The service keeps both words and
+looks neither up. `GET /api/places` acts in no project and answers a `StudyPlace` for every site record
+that gives its coordinates: its project's id and name, the record's id, name, coordinates and standing, its
+`reference`, and when it was kept. A row that does not read is left out there and named by `GET /api/state`.
+
+What a person asks beside a figure of the map is kept as a `FigureQuestion` (kind `questions`, migration 0013): the `subject` (a
+plant, a good or a country), the `figure`'s key, the `address` it stands at, `about` (the figure as it read then), the person's
+`words`, `by` and `at`. Write one with `PUT /api/state/questions/{id}` and take it back with `DELETE`; an address is one of the
+map's own (`#/…`), and an extra field is refused. No run, record or module reads one. `GET /api/places` serves a study's questions
+with its place, so the map shows them beside their figures in any browser (ADR-024).
 
 A scope's overrides are one row a key (bug hunt H7-04). A page writes a scope with
 `PUT /api/state/overrides/{scope}`, `{by, value, base}`: `value` the scope's list as the page now
@@ -169,7 +211,7 @@ or 2 and their id. The artifact's output:
 |---|---|
 | `runs` | Each run's artifact id, plant (a contract engine's run names its thing, a Proforma run its flowsheet), configuration and provenance |
 | `rows` | `[{key, unit, values, change}]`: every output any run answers, each run's value (null for a run with no output of that key), and its relative change from the first run's. A library run's are every number of its price block (`price.<key>`, in BioSTEAM's TEA units) and of a flowsheet's outputs (`outputs.<key>`), read from its artifact as they have always been read; a run of any other engine's are its outputs.values (`values.<name>`, each in its unit; `docs/api/runs.md`, Outputs), a value named `price.<key>` or `outputs.<key>` in the library's row of that key. A key the runs state in two or more units has a row a unit, standing together in the order the runs give the units, each run's value in the row of the unit it states and null in the others, so each change is reckoned within one unit; a row in a unit the first run states no value in holds no change |
-| `values` | `[{key, values: [{value, unit, origin, by}]}]`: every value any run set for itself (`basis.is_set`: a person's assumption, a model's estimate, a deposition's reading; a contract engine's run's by its basis name, `value <key>`), each run's value with its origin, a reading's cell with its `ref` beside. At version 1, a run that set none has the library's own default (`library-default`, `by` the package module). At version 2, a library run that set none has that default where its plant declares the value, and every other cell of a value its run holds none of has `value`, `unit`, `origin` and `by` null: a contract engine's artifact keeps no default. At version 3, the cells are version 1's for library runs alone and version 2's for a comparison that holds a run of another engine |
+| `values` | `[{key, values: [{value, unit, origin, by}]}]`: every value any run set for itself (`basis.is_set`: a person's assumption, a model's estimate, a deposition's reading; a contract engine's run's by its basis name, `value <key>`), each run's value with its origin, a reading's cell with its `ref` beside. At version 1, a run that set none has the library's own default (`library-default`, `by` the package module). Where a run set a design input in the unit BioSTEAM counts it in, every library run's cell of that row is in it. At version 2, a library run that set none has that default where its plant declares the value, and every other cell of a value its run holds none of has `value`, `unit`, `origin` and `by` null: a contract engine's artifact keeps no default. At version 3, the cells are version 1's for library runs alone and version 2's for a comparison that holds a run of another engine |
 
 A run its plant refused has no artifact and is refused here in words; so are one run alone, a run
 named twice, and a run the project does not hold.

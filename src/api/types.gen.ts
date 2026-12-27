@@ -1616,6 +1616,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/{plant}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Library Preview
+         * @description A plant of the shelf at the library's own values, drawn before any
+         *     project (engine/preview.py, ADR-022): its sheet, the job of each unit and
+         *     the sizes a layout draws. The first request begins one build in the
+         *     background and answers `building` at once; the file it leaves serves every
+         *     later one. It keeps no row, acts in no project, and no run reads it.
+         */
+        get: operations["library_preview_api_library__plant__preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/{plant}/preview/scales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Library Preview Scales
+         * @description The views that hold something for one thing on a plant's preview, as
+         *     `GET /api/flowsheets/{id}/scales` gives them for a kept record, with no
+         *     context record beside them. 404 until the preview is built.
+         */
+        get: operations["library_preview_scales_api_library__plant__preview_scales_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/library/{plant}/regression": {
         parameters: {
             query?: never;
@@ -1819,6 +1865,28 @@ export interface paths {
          *     the GET may.
          */
         post: operations["params_resolve_api_params__scope__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Places List
+         * @description Where every project's study stands on the map: each site record a
+         *     person kept with its coordinates, and the reference site it was started
+         *     from (ADR-021). Needs no project of its own.
+         */
+        get: operations["places_list_api_places_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2844,6 +2912,29 @@ export interface paths {
          *     keeps nothing.
          */
         post: operations["study_scenario_run_api_studies_scenarios__scenario_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/studies/scenarios/{scenario_id}/run-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Study Scenario Run State
+         * @description What became of the scenario's run, for a page that asked for it and
+         *     lost the answer: under way in this process, done with its run's id,
+         *     refused or failed in words, or none kept and none under way, when asking
+         *     for the run again is safe. A run of another scenario stays out.
+         */
+        get: operations["study_scenario_run_state_api_studies_scenarios__scenario_id__run_state_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4191,6 +4282,7 @@ export interface components {
             note?: string | null;
             /** Readings */
             readings?: components["schemas"]["ContextReading"][];
+            reference?: components["schemas"]["SiteReference"] | null;
             /** Scope */
             scope?: string | null;
             /** Source */
@@ -4585,6 +4677,7 @@ export interface components {
             key: string;
             /** Label */
             label: string;
+            limits: components["schemas"]["ValueLimits"] | null;
             /** Max */
             max: number | null;
             /** Min */
@@ -4609,6 +4702,7 @@ export interface components {
             symbol: string;
             /** Unit */
             unit: string;
+            unitBasis: components["schemas"]["UnitBasis"] | null;
             /** Value */
             value: number | string | null;
         };
@@ -4973,6 +5067,8 @@ export interface components {
             view: "fence";
             /** Wastes */
             wastes: components["schemas"]["FenceStream"][];
+            /** Within */
+            within: components["schemas"]["FenceStream"][];
         };
         /**
          * FenceStream
@@ -5211,6 +5307,31 @@ export interface components {
             id: string;
             /** Text */
             text: string;
+        };
+        /**
+         * FigureQuestion
+         * @description A question a person raised beside a figure on the map (ADR-024): the
+         *     page it was raised on, the figure by its key there, how the figure read
+         *     at that moment, and the question in their words. It is a person's note,
+         *     and no run reads one.
+         */
+        FigureQuestion: {
+            /** About */
+            about: string;
+            /** Address */
+            address: string;
+            /** At */
+            at: string;
+            /** By */
+            by: string;
+            /** Figure */
+            figure: string;
+            /** Id */
+            id: string;
+            /** Subject */
+            subject: string;
+            /** Words */
+            words: string;
         };
         /**
          * FitFeed
@@ -5700,7 +5821,8 @@ export interface components {
          * @description GET /api/flowsheets/{id}/influence: whether one thing affected one
          *     value of a run, as far as the record shows. `steps` are always the three
          *     rungs in one order; `lastVerified` is the last step the record
-         *     establishes and `missing` what would settle the next one.
+         *     establishes and `missing` what would settle the next one. `tested` is what
+         *     the comparable runs tried, null when no two can be set side by side.
          */
         Influence: {
             /** Lastverified */
@@ -5711,6 +5833,7 @@ export interface components {
             on: components["schemas"]["InfluenceEnd"];
             /** Steps */
             steps: components["schemas"]["InfluenceStep"][];
+            tested: components["schemas"]["InfluenceTested"] | null;
             verdict: components["schemas"]["InfluenceVerdict"];
         };
         /**
@@ -5790,6 +5913,34 @@ export interface components {
             standing: "yes" | "no" | "unknown";
             /** Words */
             words: string;
+        };
+        /**
+         * InfluenceTested
+         * @description What the runs of the last rung tried: `input`, the one input they differ
+         *     in, whatever was asked about, and `runs`, the pair told in words, each with
+         *     its value of that input and what it gave. `moved` is `yes` when the value
+         *     asked of moved, `no` when it held still and `unknown` when the runs leave
+         *     it open, with `leftOpen` for what leaves it so. `here` is where the open run stands: in that `pair`, in `another`
+         *     pair of the same input, or `outside` them all, with `why`.
+         */
+        InfluenceTested: {
+            /**
+             * Here
+             * @enum {string}
+             */
+            here: "pair" | "another" | "outside";
+            input: components["schemas"]["InfluenceEnd"];
+            /** Leftopen */
+            leftOpen: string | null;
+            /**
+             * Moved
+             * @enum {string}
+             */
+            moved: "yes" | "no" | "unknown";
+            /** Runs */
+            runs: components["schemas"]["InfluenceRun"][];
+            /** Why */
+            why: string | null;
         };
         /**
          * InfluenceVerdict
@@ -6050,6 +6201,47 @@ export interface components {
             title: string | null;
         };
         /**
+         * LibraryPreview
+         * @description GET /api/library/{plant}/preview: a library plant at the library's own
+         *     values, drawn before any project (ADR-022). `building` while the first
+         *     build is under way, with how long it has taken and how long one may take;
+         *     `unavailable` with the reason in `words`. It is a cache of software output:
+         *     no row, in no project, and no run reads it. `jobs` says in one word what
+         *     each unit does, a reading by openFerment that no record states.
+         */
+        LibraryPreview: {
+            /** Builtat */
+            builtAt: string | null;
+            /** Changes */
+            changes: string[];
+            /** Configuration */
+            configuration: string | null;
+            /** Forseconds */
+            forSeconds: number | null;
+            /** Jobs */
+            jobs: {
+                [key: string]: "feed" | "prepare" | "pretreat" | "hydrolyse" | "ferment" | "separate" | "product" | "coproduct" | "supply";
+            };
+            /** Maytakeseconds */
+            mayTakeSeconds: number | null;
+            /** Package */
+            package: string;
+            /** Plant */
+            plant: string;
+            sheet: components["schemas"]["FlowsheetSheet"] | null;
+            /** Simulator */
+            simulator: string;
+            /** Sizes */
+            sizes: components["schemas"]["PreviewSize"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "building" | "unavailable";
+            /** Words */
+            words: string;
+        };
+        /**
          * LibraryRunRequest
          * @description POST /api/library/{plant}/run: the configuration (None: the plant's
          *     default, as the biosteam engine names it), the values set for the run,
@@ -6240,7 +6432,8 @@ export interface components {
          *     gives the loop's flow back. A unit that `saves` passes heat between the
          *     plant's own streams: its duty is taken off the load, and it has no
          *     share and no flow. So does one whose duty runs the other way from the
-         *     loop's other users, its `words` saying so.
+         *     loop's other users, its `words` saying so. A unit that puts the agent
+         *     itself into the process sends none back (`returns` false).
          */
         LoopUser: {
             /**
@@ -6250,6 +6443,11 @@ export interface components {
             counted: boolean;
             duty: components["schemas"]["SheetValue"];
             flow: components["schemas"]["SheetValue"] | null;
+            /**
+             * Returns
+             * @default true
+             */
+            returns: boolean;
             /**
              * Saves
              * @default false
@@ -6777,6 +6975,10 @@ export interface components {
          * @description GET /api/params/{scope}: a scope's specs with their current values.
          */
         ParamScope: {
+            /** Impossible */
+            impossible: {
+                [key: string]: string;
+            };
             /**
              * Kind
              * @enum {string}
@@ -6798,8 +7000,8 @@ export interface components {
         /**
          * ParameterSpec
          * @description One parameter as its model, unit or flowsheet declares it. No value
-         *     lives here but the stated convention and the bounds, each with its
-         *     reason.
+         *     lives here but the stated convention, the bounds and the limits, each with
+         *     its reason.
          */
         ParameterSpec: {
             /** Boundsreason */
@@ -6818,6 +7020,7 @@ export interface components {
             key: string;
             /** Label */
             label: string;
+            limits: components["schemas"]["ValueLimits"] | null;
             /** Max */
             max: number | null;
             /** Min */
@@ -6838,6 +7041,7 @@ export interface components {
             symbol: string;
             /** Unit */
             unit: string;
+            unitBasis: components["schemas"]["UnitBasis"] | null;
         };
         /**
          * ParameterValue
@@ -6943,9 +7147,10 @@ export interface components {
          * Pin
          * @description Something a person kept from a flowsheet's sheet: a `pin` (what was
          *     pointed at, with the question it answers and a note) or a `view` (how the
-         *     sheet was looked at: its lens, its area, its grouping, its camera). It
-         *     names things by ref and copies no value: opening one reads the record
-         *     again. `excerpt` holds words kept from an answer, whose turn it names.
+         *     sheet was looked at: its lens, its area, its grouping, its utility loop,
+         *     its camera). It names things by ref and copies no value: opening one reads
+         *     the record again. `excerpt` holds words kept from an answer, whose turn it
+         *     names.
          */
         Pin: {
             /** Area */
@@ -6976,6 +7181,8 @@ export interface components {
             kind: "pin" | "view";
             /** Lens */
             lens?: string | null;
+            /** Loop */
+            loop?: string | null;
             /** Note */
             note?: string | null;
             /** Passageid */
@@ -6995,12 +7202,29 @@ export interface components {
             turnId?: string | null;
         };
         /**
+         * PinBox
+         * @description A part of a drawing, in the drawing's own coordinates.
+         */
+        PinBox: {
+            /** H */
+            h: number;
+            /** W */
+            w: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /**
          * PinCamera
          * @description Where a sheet was looked at from: its offset and its scale, the size of
          *     the drawing they were taken over (`of`, which a window of another shape
-         *     changes), and whether the drawing was fitted `whole`.
+         *     changes), whether the drawing was fitted `whole`, and the part of it in
+         *     sight between the panels (`box`), which a canvas of another size shows
+         *     again. A camera kept before `box` was has none.
          */
         PinCamera: {
+            box?: components["schemas"]["PinBox"] | null;
             /** K */
             k: number;
             /** Of */
@@ -7273,6 +7497,61 @@ export interface components {
             unit: string;
             /** Value */
             value: number;
+        };
+        /**
+         * PreviewDrawing
+         * @description The outline a drawing rule gives a unit whose record leaves it out
+         *     (engine/drawings.py), in metres. `derived` names the sides the rule worked
+         *     out, `refs` the recorded values it started from, and `words` says the rule.
+         *     It is a picture's proportion: no run, scenario or record reads it.
+         */
+        PreviewDrawing: {
+            /**
+             * Count
+             * @default 1
+             */
+            count: number;
+            /** Derived */
+            derived: ("diameter" | "length")[];
+            /** Diameter */
+            diameter: number;
+            /**
+             * Family
+             * @enum {string}
+             */
+            family: "vessel" | "exchanger" | "pump";
+            /** Length */
+            length: number;
+            /** Lying */
+            lying: boolean;
+            /** Refs */
+            refs: string[];
+            /** Size */
+            size: ("small" | "middle" | "large") | null;
+            /** Tubes */
+            tubes: number | null;
+            /** Words */
+            words: string;
+        };
+        /**
+         * PreviewSize
+         * @description The one body of a unit that a layout draws to size, in metres. A
+         *     length the file leaves out is null. `lying` says that its length runs
+         *     along the ground; null where the file states no way it stands. `drawing`
+         *     is the outline a rule gives a unit whose record states none.
+         */
+        PreviewSize: {
+            /** Count */
+            count: number | null;
+            diameter: components["schemas"]["ScaleLength"] | null;
+            drawing: components["schemas"]["PreviewDrawing"] | null;
+            /** Label */
+            label: string;
+            length: components["schemas"]["ScaleLength"] | null;
+            /** Lying */
+            lying: boolean | null;
+            /** Unitid */
+            unitId: string;
         };
         /**
          * PriorTurn
@@ -7744,6 +8023,8 @@ export interface components {
             };
             /** Pins */
             pins: components["schemas"]["Pin"][];
+            /** Questions */
+            questions: components["schemas"]["FigureQuestion"][];
             /** Refused */
             refused: components["schemas"]["RefusedRow"][];
             /** Runbooklocks */
@@ -8684,7 +8965,8 @@ export interface components {
          * @description One shell drawn to scale: a column, a section of a divided one, a
          *     reactor. `length` runs along its axis; `trays` is how many tray spacings
          *     its height holds, with the clear heights under and over them, given where
-         *     they give the recorded height back.
+         *     they give the recorded height back. `noSpacing` says in a few words why a
+         *     body with counted stages has no `spacing`.
          */
         ScaleBody: {
             above: components["schemas"]["ScaleLength"] | null;
@@ -8695,6 +8977,8 @@ export interface components {
             /** Label */
             label: string;
             length: components["schemas"]["ScaleLength"] | null;
+            /** Nospacing */
+            noSpacing: string | null;
             openArea: components["schemas"]["ScaleSaid"] | null;
             spacing: components["schemas"]["ScaleLength"] | null;
             stages: components["schemas"]["ScaleSaid"] | null;
@@ -9062,6 +9346,26 @@ export interface components {
             value: number | null;
         };
         /**
+         * ScenarioRunRead
+         * @description GET /api/studies/scenarios/{id}/run-state: what became of the
+         *     scenario's run, as the service can say it now, for a page that asked for
+         *     the run and lost the answer. It is this scenario's alone: a run of any
+         *     other scenario stays out.
+         */
+        ScenarioRunRead: {
+            /** Runid */
+            runId: string | null;
+            /** Scenarioid */
+            scenarioId: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "done" | "refused" | "failed" | "none";
+            /** Words */
+            words: string | null;
+        };
+        /**
          * ScenarioRunsResponse
          * @description GET /api/proforma/runs: a scenario's newest run on this service, or
          *     None when it has none.
@@ -9242,7 +9546,9 @@ export interface components {
         };
         /**
          * SheetFinding
-         * @description A validator's finding, placed on the units and streams its words name.
+         * @description A validator's finding, placed on the units and streams its words name,
+         *     or the sheet's own (`INPUT-LIMITS`): an input the record holds at a value
+         *     no unit of its class can have.
          */
         SheetFinding: {
             /** Checkid */
@@ -9316,13 +9622,18 @@ export interface components {
          * SheetStream
          * @description A stream. `key` is its id, or `#<index>` in the file's list when the
          *     id is empty or repeated. `unresolved` says, in words, which unit it names
-         *     that the file does not list.
+         *     that the file does not list. `suppliedBy` is the unit whose utility loop
+         *     a stream with no source is drawn from. `density` is the phase the
+         *     stream's own volume speaks for, stated only where it contradicts the one
+         *     in `phases`.
          */
         SheetStream: {
             /** Composition */
             composition: components["schemas"]["SheetFraction"][];
             /** Compositionbasis */
             compositionBasis: ("mass" | "mol") | null;
+            /** Density */
+            density: ("gas" | "liquid") | null;
             /** Findings */
             findings: number[];
             /** From */
@@ -9340,6 +9651,8 @@ export interface components {
              * @enum {string}
              */
             role: "internal" | "feed" | "product" | "unresolved";
+            /** Suppliedby */
+            suppliedBy: string | null;
             /** To */
             to: string | null;
             /** Unresolved */
@@ -9352,8 +9665,10 @@ export interface components {
          * @description A unit operation with every value the file states for it. `findings`
          *     are indexes into the sheet's findings; `connected` is false for a unit
          *     no stream touches. `duty` is the heat added to the process, positive
-         *     when heat goes in; its note says how it was read. `note` says what an id
-         *     the file gives to two units leaves unknown of this one.
+         *     when heat goes in; its note says how it was read. `heat` is what its
+         *     utilities bring and take, apart, and null for a unit that exchanges
+         *     none. `note` says what an id the file gives to two units leaves unknown
+         *     of this one.
          */
         SheetUnit: {
             /** Area */
@@ -9367,6 +9682,7 @@ export interface components {
             duty: components["schemas"]["SheetValue"] | null;
             /** Findings */
             findings: number[];
+            heat: components["schemas"]["UnitHeat"] | null;
             /** Id */
             id: string;
             /** Method */
@@ -9394,11 +9710,15 @@ export interface components {
          *     to vary this value, when the run's parameters name one.
          */
         SheetValue: {
+            /** Again */
+            again: string | null;
             /**
              * Group
              * @enum {string}
              */
             group: "input" | "result" | "utility" | "cost" | "derived" | "stream" | "run";
+            /** Impossible */
+            impossible: string | null;
             /** Label */
             label: string;
             /** Note */
@@ -9412,6 +9732,7 @@ export interface components {
              * @default
              */
             unit: string;
+            unitBasis: components["schemas"]["UnitBasis"] | null;
             /** Value */
             value: boolean | number | string | null;
         };
@@ -9611,6 +9932,18 @@ export interface components {
              * @enum {string}
              */
             status: "cold" | "starting" | "ready" | "failed";
+        };
+        /**
+         * SiteReference
+         * @description The reference site a study was started from, and the edition of the
+         *     application's directory it was read in (ADR-021). The directory belongs to
+         *     the page: the service keeps the two words and looks neither up.
+         */
+        SiteReference: {
+            /** Edition */
+            edition: string;
+            /** Site */
+            site: string;
         };
         /**
          * StateKept
@@ -9868,6 +10201,37 @@ export interface components {
             runIds: string[];
             /** Title */
             title: string;
+        };
+        /**
+         * StudyPlace
+         * @description GET /api/places: where one project's study stands, from the site record
+         *     a person kept in it (`ContextRecord`): the project, the record, its
+         *     coordinates, whether a person verified the place or assumed it, and the
+         *     reference site it was started from, with the questions the study keeps.
+         */
+        StudyPlace: {
+            /** At */
+            at: string;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Name */
+            name: string;
+            /** Projectid */
+            projectId: string;
+            /** Projectname */
+            projectName: string;
+            /** Questions */
+            questions: components["schemas"]["FigureQuestion"][];
+            /** Recordid */
+            recordId: string;
+            reference: components["schemas"]["SiteReference"] | null;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "verified" | "assumed";
         };
         /**
          * StudyRequest
@@ -10831,6 +11195,29 @@ export interface components {
             remedy: string;
         };
         /**
+         * UnitBasis
+         * @description What the unit beside an input rests on. `file`: the record's file writes
+         *     it beside the value. `engine`: the engine's own source states what it
+         *     counts the input in, and `evidence` is the phrase that says so with the
+         *     file it stands in, while a record the engine wrote holds a bare number.
+         *     `open`: the engine's own words leave the unit unsettled, so none is given
+         *     and `words` say why. `noun` stands where a unit would for a number that
+         *     has none: `of the tray spacing`, `shells`.
+         */
+        UnitBasis: {
+            /** Evidence */
+            evidence: string | null;
+            /** Noun */
+            noun: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "file" | "engine" | "open";
+            /** Words */
+            words: string;
+        };
+        /**
          * UnitDefault
          * @description A parameter's default as the class gives it, read from its code in
          *     the worker, and where it was read; None when the class gives none or
@@ -10843,6 +11230,31 @@ export interface components {
             readFrom: string;
             /** Value */
             value: number | string | null;
+        };
+        /**
+         * UnitHeat
+         * @description The heat a unit exchanges, in kJ/hr, each way by itself and none of
+         *     them negative: `taken` from the agents that heat it, `given` to the
+         *     agents that cool it, and `passed` from one process stream to another
+         *     with no agent between them. An agent the unit supplies to the site counts
+         *     in none of the three.
+         */
+        UnitHeat: {
+            /**
+             * Given
+             * @default 0
+             */
+            given: number;
+            /**
+             * Passed
+             * @default 0
+             */
+            passed: number;
+            /**
+             * Taken
+             * @default 0
+             */
+            taken: number;
         };
         /**
          * UnitNeed
@@ -11104,6 +11516,37 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * ValueLimits
+         * @description What a value has to be to be one of the input's at all, in the
+         *     parameter's own unit: what its engine refuses, and what the quantity's
+         *     meaning rules out. A value outside is refused before anything runs, and one
+         *     a record kept is named where it is read. A spec's `min` and `max` are its
+         *     customary bounds, and a value past those is flagged and runs. `words`
+         *     finish “it has to be …”, and `why` says what makes it so. `customary` is a
+         *     range the engine's own source gives and holds no value to, in words.
+         */
+        ValueLimits: {
+            /** Above */
+            above: number | null;
+            /** Atleast */
+            atLeast: number | null;
+            /** Atmost */
+            atMost: number | null;
+            /** Below */
+            below: number | null;
+            /** Customary */
+            customary: string | null;
+            /**
+             * Whole
+             * @default false
+             */
+            whole: boolean;
+            /** Why */
+            why: string | null;
+            /** Words */
+            words: string;
         };
         /**
          * ValueTrace
@@ -14784,6 +15227,91 @@ export interface operations {
             };
         };
     };
+    library_preview_api_library__plant__preview_get: {
+        parameters: {
+            query?: {
+                configuration?: string | null;
+            };
+            header?: never;
+            path: {
+                plant: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryPreview"];
+                };
+            };
+            /** @description The library's shelf holds no plant of that id, or its preview is not built yet: in words. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description The plant cannot be built: it offers no plant, takes another configuration, or names no such thing on its sheet. In words. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    library_preview_scales_api_library__plant__preview_scales_get: {
+        parameters: {
+            query?: {
+                configuration?: string | null;
+                ref?: string;
+            };
+            header?: never;
+            path: {
+                plant: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScaleLadder"];
+                };
+            };
+            /** @description The library's shelf holds no plant of that id, or its preview is not built yet: in words. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description The plant cannot be built: it offers no plant, takes another configuration, or names no such thing on its sheet. In words. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
     library_regression_api_library__plant__regression_get: {
         parameters: {
             query?: {
@@ -15161,6 +15689,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    places_list_api_places_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyPlace"][];
                 };
             };
         };
@@ -17369,6 +17917,52 @@ export interface operations {
                 };
             };
             /** @description The project the request names is one the database does not hold, in words. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_scenario_run_state_api_studies_scenarios__scenario_id__run_state_get: {
+        parameters: {
+            query?: {
+                /** @description The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place. */
+                project?: string;
+            };
+            header?: {
+                /** @description The project the request acts in; ?project= in its place. */
+                "X-OpenFerment-Project"?: string;
+            };
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioRunRead"];
+                };
+            };
+            /** @description The project holds no scenario of that id, in words. A project the request names that the database does not hold is a 404 too, in words. */
             404: {
                 headers: {
                     [name: string]: unknown;

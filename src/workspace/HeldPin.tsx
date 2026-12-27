@@ -1,22 +1,24 @@
 // The held result, over the drawing under its title. It says what was read, where, and of which run, and stays as it was
 // while the person goes on looking. The next thing they choose becomes the other end of a question about it, in one
 // line; the inspector stays on what they chose.
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { BookmarkCheck, BookmarkPlus, CornerUpLeft, GitCompareArrows, MessageSquareText, Pin, RefreshCw, TriangleAlert, X } from 'lucide-react';
 import { useStore } from '@/store';
 import { cx } from '@/components/ui';
 import { parseRef, targetOf, type FlowsheetSheet, type ProbeResult } from '@/lib/sheet';
 import { askHere, useAsking } from './asking';
-import type { Insets } from './Canvas';
-import { goPlace, inSentence, movedOn, named, newerRun, otherEnd, relationOf, resultOn, runWords, toSheet, useHeld, type Held } from './held';
+import { inSight, type Insets } from './camera';
+import { goPlace, inSentence, movedOn, named, newerRun, otherEnd, owned, relationOf, resultOn, runWords, toSheet, useHeld, type Held } from './held';
 import { Influence } from './InfluencePanel';
 import { keepHeld } from './keepPin';
+import { titleOfId } from './runNames';
 import { RULER } from './scale/Ruler';
 import { useScale } from './scale/store';
 import { scopeKey, useSheet, type SheetState } from './state';
+import { tell } from './tell';
 
-/** The card's width, and the least room beside it for a drawing to be worth looking at. */
-const WIDTH = 344;
+/** The card's width. */
+export const WIDTH = 344;
 /** Where the card stands on the scale stage: right of the ruler, under the view's title. */
 const ON_STAGE = { left: RULER + 14, top: 104 };
 
@@ -49,6 +51,13 @@ export function HeldPin({ sheet, free, height }: { sheet: FlowsheetSheet; free: 
   const staged = useScale((x) => x.stop !== null);
   const root = useRef<HTMLDivElement>(null);
   const under = useUnderTitle(root, staged);
+  useEffect(() => {
+    const card = staged ? null : root.current?.querySelector('[data-testid=held]');
+    if (!card) return;
+    const o = new ResizeObserver(() => useHeld.setState({ tall: Math.round(card.getBoundingClientRect().height) }));
+    o.observe(card);
+    return () => o.disconnect();
+  }, [held, staged]);
   // On a narrow window the side panel lies over the stage's right part.
   const over = staged && free.right > 200 ? free.right : 0;
   if (!held && !answer && !arrived.length) return null;
@@ -77,6 +86,7 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
   const [problem, setProblem] = useState<string | null>(null);
   const moved = movedOn(s, held);
   const newer = newerRun(s.runs, held.runId);
+  const title = titleOfId(held.runId, s) ?? held.runTitle;
   const box = useRef<HTMLElement>(null);
   // On another run the card says whose result it is, and what the person is reading there stays in sight as well.
   const reading = other ?? (mine ? null : (s.value ?? s.sel));
@@ -103,11 +113,11 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
             </p>
           )}
         </div>
-        <p className="text-[12px] leading-[17px] text-ink-soft truncate" title={`${held.runTitle}, ${runWords(held.runId)}`} data-testid="held-run">
-          <span className="font-num text-ink">{runWords(held.runId)}</span>, {held.runTitle}
+        <p className="text-[12px] leading-[17px] text-ink-soft truncate" title={`${title}, ${runWords(held.runId)}`} data-testid="held-run">
+          <span className="font-num text-ink">{runWords(held.runId)}</span>, {title}
         </p>
         <div className="flex items-center gap-0.5 mt-0.5 -ml-2">
-          <Do icon={<CornerUpLeft size={13} aria-hidden />} run={() => void giveBack()} off={moved ? null : 'You are where it was read'} says="Back to where it was read: the same view, lens and selection" id="held-return">
+          <Do icon={<CornerUpLeft size={13} aria-hidden />} run={() => void giveBack()} off={moved ? null : 'You are where it was read'} says="Back to where it was read: the same view, colours and selection" id="held-return">
             Return
           </Do>
           <Do icon={<MessageSquareText size={13} aria-hidden />} run={() => askHere(!mine)} says="Ask Postdoc about this" id="held-ask">
@@ -127,7 +137,6 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
           </Do>
         </div>
       </div>
-      {h.naming && !kept && <Name />}
       {problem && (
         <p className="px-3 py-2 border-t border-line text-[12.5px] leading-[18px]" role="alert">
           {problem}
@@ -142,8 +151,8 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
 /** The held result over a view of another scale: one line under the view's title, so the drawing keeps its room. The way
  *  back is the stage's own button. */
 function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: string | null }) {
-  const h = useHeld();
   const kept = useKept(held);
+  const title = useSheet((s) => titleOfId(held.runId, s)) ?? held.runTitle;
   const quiet = (words: string) => <span className="sr-only">{words}</span>;
   return (
     <section className="of-float !rounded-[8px] pointer-events-auto max-w-full !border-violet/50 overflow-hidden" aria-label={`Held: ${held.label}`} data-testid="held" data-record={held.recordId} data-here={mine}>
@@ -157,7 +166,7 @@ function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: 
             {held.reading}
           </span>
         )}
-        <span className="font-num text-[12px] text-ink-soft whitespace-nowrap max-[900px]:hidden" title={held.runTitle} data-testid="held-run">
+        <span className="font-num text-[12px] text-ink-soft whitespace-nowrap max-[900px]:hidden" title={title} data-testid="held-run">
           {runWords(held.runId)}
         </span>
         <span className="flex items-center shrink-0">
@@ -178,7 +187,6 @@ function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: 
           </Do>
         </span>
       </div>
-      {h.naming && !kept && <Name />}
       {problem && (
         <p className="px-3 py-2 border-t border-line text-[12.5px] leading-[18px]" role="alert">
           {problem}
@@ -212,7 +220,7 @@ function useClearAtHold(box: RefObject<HTMLElement>, held: Held, top: number) {
     const across = fits.right && (right <= down || !fits.down);
     const to = { ...cam, x: cam.x + (across ? right : 0), y: cam.y + (across ? 0 : down), whole: false };
     s.setCam(to);
-    const place = { ...held.place, view: { ...held.place.view, cam: to } };
+    const place = { ...held.place, view: { ...held.place.view, cam: to }, sight: inSight(to) };
     cleared.current = { place, top };
     useHeld.getState().set({ held: { ...held, place } });
     // Asked once for each result, as it is taken up, and again when a line over the card moves it down.
@@ -246,7 +254,7 @@ function useClearOf(box: RefObject<HTMLElement>, target: string | null, held: He
 }
 
 /** The pin's own row under Pins, with the keyboard on its question. */
-function openPin(id: string) {
+export function openPin(id: string) {
   useSheet.getState().set({ drawer: 'pins', choosing: false });
   requestAnimationFrame(() => {
     const row = document.getElementById(`pin-${id}`);
@@ -271,42 +279,12 @@ function Do({ icon, run, says, off, lit, id, children }: { icon: ReactNode; run:
       className={cx('inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-[12.5px] font-medium', off ? 'text-ink-soft cursor-default' : 'hover:bg-ink/[0.07]', lit && 'text-violet')}
       aria-disabled={!!off}
       title={off ?? says}
-      onClick={off ? undefined : run}
+      onClick={off ? () => tell(off) : run}
       data-testid={id}
     >
       {icon}
       {children}
     </button>
-  );
-}
-
-/** Asked once, where the pin is: whose name it is kept in. */
-function Name() {
-  const [name, setName] = useState('');
-  const setReviewerName = useStore((x) => x.setReviewerName);
-  const setHeld = useHeld((h) => h.set);
-  const id = useId();
-  return (
-    <form
-      className="px-3 py-2.5 border-t border-line"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!name.trim()) return;
-        setReviewerName(name.trim());
-        keepHeld();
-        toButton('held-kept');
-      }}
-    >
-      <label htmlFor={id} className="block text-[12.5px] leading-[18px]">
-        A pin is kept in your name, so the project shows who kept it.
-      </label>
-      <div className="flex gap-1.5 mt-1.5">
-        <input id={id} className="input !text-[13px]" autoFocus autoComplete="name" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), setHeld({ naming: false }), toButton('held-keep'))} data-testid="held-name" />
-        <button type="submit" className="btn btn-sm btn-violet" disabled={!name.trim()}>
-          Keep
-        </button>
-      </div>
-    </form>
   );
 }
 
@@ -331,16 +309,17 @@ function Other({ held, sheet, other, asking }: { held: Held; sheet: FlowsheetShe
   }, [key, held.project, held.recordId, held.ref, other]);
   const r = got.key === key ? got.r : undefined;
   const name = named(sheet, other);
+  const read = asking && s.sideOpen && s.side === 'inspector' && !s.reviewing;
   return (
     <div className="border-t border-line min-h-0 flex flex-col" data-testid="held-other">
       <div className="px-3 pt-2 pb-2.5">
         <p className="text-[13px] leading-[19px]" aria-live="polite">
           and <span className="font-semibold">{name}</span>
-          {r ? `: ${relationWords(r, held)}` : r === null ? ': the service did not answer how they are tied' : <span className="text-ink-soft">: reading how they are tied</span>}
+          {r ? `: ${relationWords(r, held, sheet)}` : r === null ? ': the service did not answer how they are tied' : <span className="text-ink-soft">: reading how they are tied</span>}
         </p>
         <div className="flex flex-wrap gap-1.5 mt-1.5">
-          <button type="button" className="btn btn-sm" aria-expanded={asking} onClick={() => set({ asking: !asking })} data-testid="held-matter">
-            {asking ? 'Close the answer' : 'Did it matter to this run?'}
+          <button type="button" className="btn btn-sm" aria-expanded={read} onClick={() => (read ? set({ asking: false }) : askMatter())} data-testid="held-matter">
+            {read ? 'Close the answer' : 'Did it matter to this run?'}
           </button>
           <button
             type="button"
@@ -358,18 +337,50 @@ function Other({ held, sheet, other, asking }: { held: Held; sheet: FlowsheetShe
           </button>
         </div>
       </div>
-      {asking && (
-        <div className="border-t border-line px-3 py-3 overflow-y-auto overscroll-contain min-h-0" tabIndex={0} role="region" style={{ outlineOffset: -3 }} aria-label={`Did ${name} matter to ${held.label}?`}>
-          <Influence of={other} on={resultOn(sheet, held.ref) ?? held.ref} recordId={held.recordId} dense />
-        </div>
-      )}
     </div>
   );
 }
 
+/** The answer is asked for: it opens at the head of the side panel, and the keyboard goes to it. */
+function askMatter() {
+  useHeld.getState().set({ asking: true });
+  useSheet.getState().set({ side: 'inspector', sideOpen: true, reviewing: false });
+  requestAnimationFrame(() => {
+    document.getElementById('sheet-panel')?.scrollTo({ top: 0 });
+    document.querySelector<HTMLElement>('[data-testid=held-answer] h2')?.focus({ preventScroll: true });
+  });
+}
+
+/** Whether what is chosen now mattered to the held result, read in the side panel, so the two stay in sight on the drawing. */
+export function HeldAnswer({ sheet }: { sheet: FlowsheetSheet }) {
+  const s = useSheet();
+  const { held, asking, set } = useHeld();
+  const other = otherEnd(s, held);
+  if (!held || !asking || !other || sheet.recordId !== held.recordId) return null;
+  const close = () => {
+    set({ asking: false });
+    toButton('held-matter');
+  };
+  return (
+    <section className="p-4 border-b border-line" data-testid="held-answer">
+      <div className="flex items-start gap-2 mb-2">
+        <h2 className="flex-1 min-w-0 text-[13px] leading-[19px] font-semibold break-words" tabIndex={-1}>
+          Did {owned(sheet, other)} matter to {owned(sheet, held.ref)}?
+        </h2>
+        <button type="button" className="shrink-0 w-7 h-7 -mt-1 -mr-1.5 grid place-items-center rounded text-ink-soft hover:text-ink hover:bg-ink/[0.07]" aria-label="Close the answer" title="Close the answer" onClick={close}>
+          <X size={15} aria-hidden />
+        </button>
+      </div>
+      <Influence of={other} on={resultOn(sheet, held.ref) ?? held.ref} recordId={held.recordId} dense />
+    </section>
+  );
+}
+
 /** How the two are tied, short enough for one line: the loop they share first, then the way the material runs. */
-function relationWords(r: ProbeResult, held: Held): string {
-  const a = held.target ? (parseRef(held.target)?.id ?? held.label) : `the ${inSentence(held.label)}`;
+function relationWords(r: ProbeResult, held: Held, sheet: FlowsheetSheet): string {
+  // A tag stands by itself; a loop and a result of the plant are called by their names.
+  const thing = held.target ? named(sheet, held.target) : held.label;
+  const a = held.target && !held.target.startsWith('loop:') ? thing : `the ${inSentence(thing)}`;
   const runs = r.paths[0]?.direction;
   const way = r.relation === 'series' ? (runs === 'b-to-a' ? `upstream of ${a}` : `downstream of ${a}`) : r.relation === 'recycle' ? `in a recycle with ${a}` : r.relation === 'parallel' ? `on a branch beside ${a}` : null;
   if (r.loop) return `on the same ${r.loop.label.toLowerCase()}${way ? `, and ${way}` : ''}`;

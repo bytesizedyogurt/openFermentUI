@@ -1,6 +1,7 @@
 // The words the stage, its ruler and its panel share.
 import type { ScaleStanding, ScaleStop } from '@/lib/scales';
 import { wide } from './inward/ink';
+import { num } from '../format';
 import { useSheet } from '../state';
 import { lengthWords } from './ladder';
 
@@ -20,6 +21,9 @@ export function standingOf(stop: ScaleStop): string {
 }
 /** The pictures that are no record of this project keep a hatched border. */
 export const isGeneral = (s: ScaleStanding) => s === 'reference' || s === 'representative';
+
+/** A size the service wrote as a sentence, as the drawing writes it: four figures, and no full stop. */
+export const sizeWords = (said: string) => said.trim().replace(/\.$/, '').replace(/-?\d[\d,]*\.\d+(?= (?:ft|in|m|cm|mm|µm|nm)\b)/g, (n) => num(Number(n.replace(/,/g, ''))));
 
 export const across = (metres: number) => `${lengthWords(metres)} across`;
 

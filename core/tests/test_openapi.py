@@ -24,8 +24,9 @@ def test_every_route_carries_its_project_scope():
     seen = list(operations(doc))
     assert seen and all(op.get("x-openferment-scope") in ("project", "none") for _, _, op in seen)
     unscoped = {path for path, _, op in seen if op["x-openferment-scope"] == "none"}
-    assert unscoped == {p for p, _, _ in seen if p.startswith(api.UNSCOPED)}
-    assert {"/api/health", "/api/projects"} <= unscoped
+    assert unscoped == {p for p, _, _ in seen if api.unscoped(p)}
+    assert {"/api/health", "/api/projects", "/api/places", "/api/library/{plant}/preview", "/api/library/{plant}/preview/scales"} <= unscoped
+    assert "/api/library" not in unscoped and "/api/library/{plant}/run" not in unscoped
     for path, method, op in seen:
         named = [p for p in op.get("parameters", []) if p.get("name") == projects.HEADER and p.get("in") == "header"]
         assert bool(named) == (op["x-openferment-scope"] == "project"), f"{method} {path}"

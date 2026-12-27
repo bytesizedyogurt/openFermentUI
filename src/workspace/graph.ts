@@ -89,7 +89,7 @@ export function follow(sheet: FlowsheetSheet, start: string, way: 'upstream' | '
     streams.add(s.key);
     const u = up ? s.from : s.to;
     if (!u) {
-      stops.push(`${streamName(s)} ${s.unresolved ? 'ends at an unresolved connection' : up ? 'enters from outside the plant' : 'leaves the plant'}`);
+      stops.push(`${streamName(s)} ${s.unresolved ? 'ends at an unresolved connection' : up && s.suppliedBy ? `is a utility from ${s.suppliedBy}` : up ? 'enters from outside the plant' : 'leaves the plant'}`);
       continue;
     }
     if (units.has(u)) {
@@ -158,4 +158,25 @@ export function constituentWalk(sheet: FlowsheetSheet, component: string, from: 
 export function routeWalk(sheet: FlowsheetSheet): Walk | null {
   const m = sheet.mainRoute;
   return m && { kind: 'route', title: 'Feedstock to product', words: m.words, unitIds: m.unitIds, streamKeys: m.streamKeys, open: [], from: unitRef(m.unitIds[0]) };
+}
+
+/** The shortest way that material takes between two units or streams, whichever of them it reaches first: the units and streams along it, the two ends among them. Empty where no way joins them. */
+export function wayBetween(sheet: FlowsheetSheet, a: string, b: string): string[] {
+  const from = (ref: string) => (ref.startsWith('stream:') ? sheet.streams.filter((s) => streamRef(s.key) === ref) : outletsOf(sheet, ref.slice(5)));
+  const walk = (start: string, goal: string): string[] | null => {
+    const todo: string[][] = [[start]];
+    const seen = new Set([start]);
+    for (let way = todo.shift(); way; way = todo.shift()) {
+      const at = way[way.length - 1];
+      if (at === goal) return way;
+      const next = at.startsWith('stream:') ? from(at).flatMap((s) => (s.to ? [unitRef(s.to)] : [])) : from(at).map((s) => streamRef(s.key));
+      for (const n of next)
+        if (!seen.has(n)) {
+          seen.add(n);
+          todo.push([...way, n]);
+        }
+    }
+    return null;
+  };
+  return [walk(a, b), walk(b, a)].filter((w): w is string[] => !!w).sort((x, y) => x.length - y.length)[0] ?? [];
 }

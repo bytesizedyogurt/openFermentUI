@@ -1,0 +1,336 @@
+// The panel of one view of a plant's chain: where its feedstock comes from, the industry it stands in, where its products go.
+// It says in words and lists what the map draws, so a person who never looks at the map loses nothing.
+import { ArrowLeft, ChevronDown, ChevronRight, Map as MapIcon } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useQuestions } from '@/lib/questions';
+import { plural } from '@/workspace/format';
+import type { Book } from '../chain';
+import { documentsOf, sift, stands } from '../chain/asof';
+import { monthOf, type Key } from '../chain/layers';
+import type { ViewId } from '../chain/types';
+import { marksIn } from '../chain/work';
+import { page } from '../chain/world';
+import { sizeOf } from '../map/shapes';
+import { beneathThis } from '../site/ladder';
+import { AsOf, AsOfOpener, Held, useAsked } from './AsOf';
+import { FigurePage, MarkKey, PartOf, StatementPage, Swatch, Fig, type Opens } from './ChainParts';
+import { Panel } from './Inspector';
+import { AllQuestions, Asked, byFigure } from './Questions';
+
+const VIEWS: { id: ViewId; label: string }[] = [
+  { id: 'supply', label: 'Supply' },
+  { id: 'industry', label: 'Industry' },
+  { id: 'markets', label: 'Markets' },
+  { id: 'water', label: 'Water' },
+];
+
+/** The three answers on a plant's card, each the way into its view. */
+export function CardLines({ book, onView }: { book: Book; onView: (view: ViewId) => void }) {
+  const rows: { side: 'in' | 'made' | 'out'; label: string; view: ViewId; goes: string }[] = [
+    { side: 'in', label: 'Comes from', view: 'supply', goes: 'where it comes from' },
+    { side: 'made', label: 'Made here', view: 'industry', goes: 'the industry it stands in' },
+    { side: 'out', label: 'Goes to', view: 'markets', goes: 'where it goes' },
+  ];
+  const unknown = book.unknowns();
+  const { day } = useAsked();
+  const [asks, setAsks] = useState(false);
+  const marks = useMemo(() => [...new Set(Object.values(book.chain.card).flat().map((l) => book.line(l).mark))], [book]);
+  return (
+    <div data-testid="card-lines">
+      {rows.map((r) => ({ ...r, kept: sift(book.chain.card[r.side].map((l) => ({ ...book.line(l), says: l.says })), (l) => l, day) })).map((r) => (
+        <button key={r.side} type="button" className="ch-card" onClick={() => onView(r.view)} data-testid="card-line" data-side={r.side} aria-label={`${r.label}: ${r.kept.shown.map((l) => l.text).join(' ')} See ${r.goes}`}>
+          <span className="at-label">{r.label}</span>
+          <span className="ch-card-lines">
+            {r.kept.shown.map((said) => (
+              <span key={said.says} data-mark={said.mark}>
+                <Swatch mark={said.mark} />
+                <span>{said.text}</span>
+              </span>
+            ))}
+            {r.kept.later + r.kept.undated > 0 && <Held of={r.kept} />}
+          </span>
+          <ChevronRight size={16} aria-hidden />
+        </button>
+      ))}
+      <MarkKey of={marks} />
+      {unknown.length > 0 && (
+        <>
+          <button type="button" className="ch-card-unknown" onClick={() => setAsks(!asks)} aria-expanded={asks} data-testid="card-unknown">
+            <Swatch mark="unknown" /> <span>{plural(unknown.length, 'question')} nobody has answered in public</span> <ChevronDown size={16} aria-hidden />
+          </button>
+          {asks && (
+            <ul className="ch-card-asks">
+              {unknown.map((u) => (
+                <li key={u.id}>
+                  <button type="button" onClick={() => onView(u.views[0])} data-testid="card-asks">
+                    {u.asks}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+const RESTS = 'What this rests on';
+export interface ChainPanelProps {
+  /** What it tells of, and where its own Back goes. */
+  name: string;
+  back: { label: string; go: () => void };
+  foot?: ReactNode;
+  book: Book;
+  view: ViewId;
+  tab?: string;
+  /** What is opened over the view: a figure, a cell, or `say:` and the keys of statements. */
+  figure?: string;
+  onView: (view: ViewId) => void;
+  onTab: (tab: string) => void;
+  onOpen: Opens;
+  /** Back from what was opened last. */
+  onBack: () => void;
+  onClose: () => void;
+  folded: boolean;
+  onFold: (folded: boolean) => void;
+  narrow: boolean;
+  box?: Ref<HTMLElement>;
+}
+export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, onView, onTab, onOpen, onBack, onClose, folded, onFold, narrow, box }: ChainPanelProps) {
+  const view = book.chain.views.find((v) => v.id === id)!;
+  const on = view.tabs?.find((t) => t.id === tab) ?? view.tabs?.[0];
+  const month = monthOf(view, tab);
+  const parts = useMemo(() => [...view.parts, ...(on?.parts ?? [])], [view, on]);
+  const marks = useMemo(() => marksIn(book, parts), [book, parts]);
+  const keys = figure?.startsWith('say:') ? figure.slice(4).split('#')[0].split('+') : null;
+  const f = figure && !keys ? book.open(figure) : null;
+  const title = on?.title ?? view.title;
+  const pane = useRef<HTMLDivElement>(null);
+  /** How far a view was read, given back as a figure closes. */
+  const read = useRef(new Map<string, number>());
+  const place = `${id}/${on?.id ?? ''}/${figure ?? ''}`;
+  useEffect(() => {
+    const el = pane.current?.parentElement;
+    if (!el) return;
+    el.scrollTop = read.current.get(place) ?? 0;
+    const keep = () => read.current.set(place, el.scrollTop);
+    el.addEventListener('scroll', keep, { passive: true });
+    return () => el.removeEventListener('scroll', keep);
+  }, [place, folded]);
+  /** A view gone to by its name opens at its top. */
+  const afresh = (of: string) => read.current.forEach((_, k) => k.startsWith(of) && read.current.delete(k));
+  // The keyboard goes to what has opened, and back to the number it was opened from.
+  const was = useRef(figure);
+  useEffect(() => {
+    const from = was.current;
+    was.current = figure;
+    if (from === figure) return;
+    const root = pane.current?.closest('section');
+    const key = !figure && from ? from : null;
+    const back = key && root?.querySelector<HTMLElement>(`[data-figure="${CSS.escape(key)}"], [data-rests="${CSS.escape(key.replace(/^say:/, ''))}"]`);
+    if (root?.contains(document.activeElement) || document.activeElement === document.body) (back || root?.querySelector<HTMLElement>('[data-heading]'))?.focus({ preventScroll: true });
+  }, [figure]);
+  const opened = f ? f.words : keys ? RESTS : null;
+  // One press back goes to what this was opened from, so it is called by that name.
+  const [path, query] = (opened && beneathThis()?.split('?')) || [];
+  const before = new URLSearchParams(query).get('figure');
+  const backTo = path && path !== window.location.hash.split('?')[0] ? 'Back' : before ? (before.startsWith('say:') ? RESTS : (book.open(before)?.words ?? title)) : title;
+  const questions = useQuestions(book.site.id);
+  const asked = useMemo(() => byFigure(questions), [questions]);
+  const panel = (
+    <Panel
+      box={box}
+      testid="chain-panel"
+      label={name === title ? title : `${name}: ${title}`}
+      foot={opened ? null : foot}
+      over={
+        <button type="button" className="ch-back" onClick={opened ? onBack : up.go} data-testid={opened ? 'figure-back' : 'back-to-card'}>
+          <ArrowLeft size={13} aria-hidden /> {opened ? backTo : up.label}
+        </button>
+      }
+      title={opened ?? title}
+      under={f ? f.says : undefined}
+      onClose={onClose}
+      closes={`Close ${name}`}
+      folded={folded}
+      onUnfold={() => onFold(false)}
+      top={
+        opened || folded ? null : (
+          <>
+            {book.chain.views.length > 1 && <nav className="ch-views" aria-label="The chain round this plant">
+              {VIEWS.filter((v) => book.chain.views.some((x) => x.id === v.id)).map((v) => (
+                <button key={v.id} type="button" aria-current={v.id === id ? 'page' : undefined} onClick={() => (afresh(`${v.id}/`), onView(v.id))} data-testid="chain-view" data-view={v.id}>
+                  {v.label}
+                </button>
+              ))}
+            </nav>}
+            {view.tabs && (
+              <div className="ch-tabs" role="tablist" aria-label="Product">
+                {view.tabs.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={t.id === on?.id}
+                    tabIndex={t.id === on?.id ? 0 : -1}
+                    onClick={() => (afresh(`${id}/${t.id}/`), onTab(t.id))}
+                    onKeyDown={(e) => {
+                      const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+                      if (!by) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      const next = view.tabs![(view.tabs!.indexOf(t) + by + view.tabs!.length) % view.tabs!.length];
+                      onTab(next.id);
+                      e.currentTarget.parentElement?.querySelector<HTMLElement>(`[data-tab="${next.id}"]`)?.focus();
+                    }}
+                    data-testid="chain-tab"
+                    data-tab={t.id}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {narrow && (
+              <button type="button" className="of-tool ch-show-map" onClick={() => onFold(true)} data-testid="show-on-map">
+                <MapIcon size={15} aria-hidden /> Show on the map
+              </button>
+            )}
+          </>
+        )
+      }
+    >
+      <div ref={pane} className="px-2.5" data-view={id} data-tab={on?.id}>
+        {f ? (
+          <FigurePage key={f.id} book={book} of={f} onOpen={onOpen} onView={(v) => (v === 'card' ? up.go() : onView(v as ViewId))} />
+        ) : keys ? (
+          <StatementPage book={book} keys={keys} />
+        ) : figure ? (
+          <p className="ch-soft">Nothing here goes by that name.</p>
+        ) : (
+          <>
+            <AsOf documents={() => documentsOf(book.site, book)} />
+            <MarkKey of={marks} />
+            {parts.map((p) => (
+              <PartOf key={`${on?.id}${p.head}${p.as}`} book={book} part={p} month={month} onMonth={onTab} onOpen={onOpen} />
+            ))}
+            <Differs book={book} view={id} onOpen={onOpen} />
+            <Unknowns book={book} view={id} />
+            <AllQuestions onOpen={onOpen} />
+            <Worldwide book={book} view={id} tab={on?.id} />
+            <AsOfOpener />
+          </>
+        )}
+      </div>
+    </Panel>
+  );
+  return <Asked.Provider value={asked}>{panel}</Asked.Provider>;
+}
+
+/** The goods a view of a plant names, each on its own page. */
+function Worldwide({ book, view, tab }: { book: Book; view: ViewId; tab?: string }) {
+  const here = [`${book.site.id}/${view}`, `${book.site.id}/${view}/${tab}`];
+  const goods = book.shelf.goods.filter((g) => g.seen?.some((s) => here.includes(s)));
+  return goods.length ? <PartOf book={book} part={{ as: 'leads', head: 'Across the world', leads: goods.map((g) => ({ to: page.good(g.id), label: g.name, note: 'who grows, makes and trades it' })) }} onOpen={() => undefined} /> : null;
+}
+function Differs({ book, view, onOpen }: { book: Book; view: ViewId; onOpen: Opens }) {
+  const { day, ask } = useAsked();
+  const { shown: all, ...held } = sift(
+    book.chain.differ.filter((d) => d.views.includes(view)),
+    // Two sides stand against each other, so a disagreement begins when the second comes out.
+    (d) => { const sides = d.sides.map((s) => book.figure(s.figure)); return sides.find((s) => stands(s, day) === 'later') ?? sides.find((s) => s.undated) ?? sides[0]; },
+    day,
+  );
+  if (!all.length && !held.later && !held.undated) return null;
+  return (
+    <section className="ch-part" data-testid="differs">
+      <div className="ch-head">
+        <h3>Sources disagree</h3>
+      </div>
+      {all.map((d) => (
+        <div key={d.id} className="ch-differ">
+          <p>{d.says}</p>
+          <ul>
+            {d.sides.map((s) => {
+              const f = book.figure(s.figure);
+              return (
+                <li key={s.figure}>
+                  <Swatch mark={f.mark} />
+                  <span>
+                    <Fig of={f} onOpen={onOpen} /> {s.who}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+      <Held of={held} what="difference" onShow={ask} />
+    </section>
+  );
+}
+function Unknowns({ book, view }: { book: Book; view: ViewId }) {
+  const all = book.unknowns(view);
+  if (!all.length) return null;
+  return (
+    <section className="ch-part" data-testid="unknowns">
+      <div className="ch-head">
+        <h3>Unknown</h3>
+        <span>no public source we have read says</span>
+      </div>
+      <ul className="ch-lines">
+        {all.map((u) => (
+          <li key={u.id} data-mark="unknown" data-testid="unknown">
+            <Swatch mark="unknown" />
+            <p>
+              {u.asks} <span className="ch-soft">To settle it: {u.settles[0].toLowerCase() + u.settles.slice(1)}</span>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** What the shapes on the map stand for, those in sight alone. */
+export function ChainLegend({ keys, layers }: { keys: Key[]; layers: string[] }) {
+  return (
+    <>
+      {keys
+        .filter((k) => layers.includes(k.id))
+        .map((k) => (
+          <div key={k.id} className="at-legend" data-testid="legend-chain" data-as={k.as}>
+            {k.size && k.as !== 'bands' && <i className="ch-key-dot" data-as={k.as} aria-hidden style={{ width: 2 * sizeOf(k.as as 'dots', k.size.share), height: 2 * sizeOf(k.as as 'dots', k.size.share) }} />}
+            {k.size && k.as === 'bands' && <i className="ch-key-band" aria-hidden style={{ height: sizeOf('bands', k.size.share) }} />}
+            {k.as === 'places' && <i className="ch-key-place" data-ink={k.ink} aria-hidden />}
+            {(k.as === 'outline' || k.as === 'lines') && <i className="ch-key-line" data-as={k.as} aria-hidden />}
+            {k.as === 'rings' && <i className="ch-key-ring" aria-hidden />}
+            {k.size?.words && <span className="tabular-nums">{k.size.words}</span>}
+            <span>{k.says}</span>
+            {k.steps && (
+              <span className="at-legend-steps tabular-nums">
+                {k.steps.map((s, i) => (
+                  <span key={s}>
+                    <i aria-hidden data-ink={k.ink} style={{ '--s': `var(--grown-${i + 1})`, '--grown': 1 } as React.CSSProperties} />
+                    {s}
+                  </span>
+                ))}
+                {k.holes && (
+                  <span title={k.holes}>
+                    <i aria-hidden data-hole />
+                    {k.ink ? k.holes : 'unpublished'}
+                  </span>
+                )}
+              </span>
+            )}
+            {k.by && (
+              <a href={k.by.url} target="_blank" rel="noreferrer">
+                {k.by.name}
+              </a>
+            )}
+          </div>
+        ))}
+    </>
+  );
+}

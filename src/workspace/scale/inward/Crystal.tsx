@@ -96,7 +96,7 @@ export function CrystalWorld(p: Metric) {
           {c.element}
         </text>
       )}
-      <Dim g={g} dir="h" a={l} b={right} at={Math.min(b + r + 34, g.b - 78)} edge={b < g.b - 100 ? [b + r, b + r] : null} first={metric(c.edge)} second="edge of the cell" name={feature?.label ?? 'Edge of the cell'} on={p.picked === key} pick={() => p.pick(key)} />
+      <Dim g={g} dir="h" a={l} b={right} at={Math.min(b + r + 34, g.b - 38)} edge={b < g.b - 60 ? [b + r, b + r] : null} first={metric(c.edge)} second="edge of the cell" name={feature?.label ?? 'Edge of the cell'} on={p.picked === key} pick={() => p.pick(key)} />
       {top > g.t + 8 && <Words x={(l + right) / 2 + (s * DEEP[0]) / 2} y={Math.max(g.t + 16, top - s * DEEP[1] - r - 14)} anchor="middle" strong size={13}>{`${c.cell.charAt(0).toUpperCase()}${c.cell.slice(1)} cell`}</Words>}
       <FootNote g={g} lines={['The edge is to scale, and the atoms are drawn small. A piece of metal is many such crystals, turned every way.']} />
     </g>

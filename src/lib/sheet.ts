@@ -13,6 +13,8 @@ import { call } from './http';
 type S = components['schemas'];
 
 export type FlowsheetSheet = S['FlowsheetSheet'];
+/** A finding of the sheet's own: an input the record holds at a value no unit of its class can have (engine/sheet.py). */
+export const isImpossible = (f: S['SheetFinding']): boolean => f.checkId === 'INPUT-LIMITS';
 export type SheetUnit = S['SheetUnit'];
 export type SheetStream = S['SheetStream'];
 export type SheetValue = S['SheetValue'];
@@ -39,7 +41,7 @@ export const typeWords = (type: string): string =>
     .join(' ');
 
 /** A sheet as its readers take it: its unit types in words, and its loops a list where the file gives none. */
-const readable = (sheet: FlowsheetSheet): FlowsheetSheet => ({
+export const readable = (sheet: FlowsheetSheet): FlowsheetSheet => ({
   ...sheet,
   loops: sheet.loops ?? [],
   units: sheet.units.map((u) => ({ ...u, type: typeWords(u.type) })),

@@ -49,6 +49,14 @@ PIN = {"id": "pin-1", "kind": "pin", "title": "A placeholder pin", "question": "
        "probe": {"a": "unit:M1", "b": "unit:R1"}, "by": "Ada Moreno", "at": AT}
 VIEW = {"id": "pin-2", "kind": "view", "title": "A placeholder view", "flowsheetId": "sff-placeholder", "refs": [],
         "lens": "heat", "area": "300", "grouped": True, "camera": {"x": 0, "y": -1.5, "k": 1}, "by": "Ada Moreno", "at": AT}
+# A value kept on a utility loop: the loop by its field and by its bare ref, the camera with the part it showed.
+ON_LOOP = {"id": "pin-3", "kind": "pin", "title": "A placeholder value", "question": None, "note": None,
+           "flowsheetId": "sff-placeholder", "runId": "a-placeholder-run",
+           "refs": ["unit:R1:derived.duty", "unit:R1", "loop:a_placeholder_agent"], "lens": "duty", "area": None,
+           "grouped": True, "loop": "a_placeholder_agent",
+           "camera": {"x": 24, "y": 150.5, "k": 0.5, "of": "900x400", "whole": False,
+                      "box": {"x": -48, "y": -61, "w": 1960, "h": 1240}},
+           "trace": "unit:R1:derived.duty", "probe": None, "by": "Ada Moreno", "at": AT}
 # What stands round a plant, as a person keeps it from a source they name (engine/scales.py reads it), every number a placeholder.
 SITE = {"id": "ctx-1", "kind": "site", "name": "A placeholder site", "span": {"value": 2, "unit": "km"}, "latitude": 10.5, "longitude": -20.25,
         "source": "A placeholder source", "sourceUrl": "https://example.org/site", "date": "2026-10", "scope": "A placeholder area", "readings": [],
@@ -56,13 +64,13 @@ SITE = {"id": "ctx-1", "kind": "site", "name": "A placeholder site", "span": {"v
 WEATHER = {"id": "ctx-2", "kind": "weather", "name": "A placeholder station", "source": "A placeholder source", "standing": "verified", "by": "Ada Moreno", "at": AT,
            "readings": [{"label": "A placeholder reading", "value": 7.5, "unit": "degC", "period": "a placeholder month"}]}
 EMPTY = {"depositions": [], "measuredEvidence": [], "runbooks": [], "runbookLocks": {}, "overrides": {}, "fits": {},
-         "scenarios": [], "trains": {}, "conversations": [], "pins": [], "contexts": [], "depositedBy": {}, "refused": []}
+         "scenarios": [], "trains": {}, "conversations": [], "pins": [], "contexts": [], "questions": [], "depositedBy": {}, "refused": []}
 
 
 def test_a_new_project_keeps_nothing_and_says_so_by_kind():
     kept = project_state.load()
     assert kept == {"depositions": [], "measuredEvidence": [], "runbooks": [], "fits": {}, "scenarios": [],
-                    "trains": {}, "conversations": [], "pins": [], "contexts": [], "runbookLocks": {}, "overrides": {}, "depositedBy": {}}
+                    "trains": {}, "conversations": [], "pins": [], "contexts": [], "questions": [], "runbookLocks": {}, "overrides": {}, "depositedBy": {}}
     assert client().get("/api/state").json() == EMPTY == project_state.state().model_dump(mode="json")
 
 
@@ -485,7 +493,7 @@ PAGE_ROWS = [("depositions", "dep-1", DEPOSITION), ("depositions", "dep-2", CLOS
              ("scenarios", "sc-2", COMPOSITE), ("trains", "tr-1", TRAIN), ("trains", "tr-2", BUILT),
              ("overrides", "proforma:sc-1", PANEL), ("fits", "sc-1", {"mu_max": "0123456789abcdef"}),
              ("runbookLocks", "rb-1", {"lockedAt": AT, "lockHash": "abc"}), ("pins", "pin-1", PIN), ("pins", "pin-2", VIEW),
-             ("contexts", "ctx-1", SITE), ("contexts", "ctx-2", WEATHER)]
+             ("pins", "pin-3", ON_LOOP), ("contexts", "ctx-1", SITE), ("contexts", "ctx-2", WEATHER)]
 
 
 def test_a_pin_is_kept_changed_and_taken_back_and_one_that_does_not_read_is_refused_in_words():
@@ -498,6 +506,18 @@ def test_a_pin_is_kept_changed_and_taken_back_and_one_that_does_not_read_is_refu
     assert c.delete("/api/state/pins/pin-1", params={"by": "Ada Moreno"}).json()["removed"] is True
     assert c.get("/api/state").json()["pins"] == []
     assert [(a.action, a.target) for a in audit.read()] == [("keep_pins", "pin-1"), ("remove_pins", "pin-1")]
+
+
+def test_a_pin_keeps_its_loop_and_one_kept_before_pins_had_one_reads_as_it_was():
+    c = client()
+    for row in (PIN, ON_LOOP):
+        kept_before_its_model("pins", row["id"], row)
+    served = {p["id"]: p for p in c.get("/api/state").json()["pins"]}
+    assert served == {"pin-1": PIN, "pin-3": ON_LOOP}
+    assert "loop" not in served["pin-1"] and served["pin-3"]["camera"]["box"]["w"] == 1960
+    bare = {**ON_LOOP["camera"], "box": {"x": 0, "y": 0}}
+    r = c.put("/api/state/pins/pin-3", json={"by": "Ada Moreno", "value": {**ON_LOOP, "camera": bare}})
+    assert r.status_code == 422 and "camera.box.w" in r.json()["detail"]
 
 
 def test_text_cut_through_a_character_is_refused_and_the_project_still_loads():
@@ -548,6 +568,74 @@ def test_a_models_estimate_never_becomes_a_context_record():
         {"label": "A placeholder reading", "value": 1, "unit": "degC", "origin": {"kind": "model-estimate", "by": "a model", "at": AT}}]}})
     assert r.status_code == 422 and "estimate" in r.json()["detail"]
     assert client().get("/api/state").json()["contexts"] == []
+
+
+REFERENCE = {"site": "a-placeholder-site", "edition": "2026-01-01"}
+
+
+def test_a_study_keeps_the_reference_site_and_the_edition_it_was_started_from():
+    c = client()
+    kept = {**SITE, "reference": REFERENCE}
+    assert c.put("/api/state/contexts/ctx-1", json={"by": "Ada Moreno", "value": kept}).status_code == 200
+    assert c.put("/api/state/contexts/ctx-2", json={"by": "Ada Moreno", "value": WEATHER}).status_code == 200
+    served = {r["id"]: r for r in c.get("/api/state").json()["contexts"]}
+    assert served["ctx-1"]["reference"] == REFERENCE and "reference" not in served["ctx-2"]
+
+
+@pytest.mark.parametrize("value, says", [
+    ({**SITE, "reference": {"site": "A Site", "edition": "2026"}}, "reference.site"),
+    ({**SITE, "reference": {"site": "a-site", "edition": " "}}, "reference.edition"),
+    ({**SITE, "reference": {"site": "a-site"}}, "reference.edition"),
+    ({**SITE, "kind": "city", "reference": REFERENCE}, "belongs to the study's own site"),
+])
+def test_a_reference_that_does_not_read_is_refused_in_words(value, says):
+    c = client()
+    r = c.put("/api/state/contexts/ctx-1", json={"by": "Ada Moreno", "value": value})
+    assert r.status_code == 422 and says in r.json()["detail"]
+    assert c.get("/api/state").json()["contexts"] == []
+
+
+QUESTION = {"id": "q-1", "subject": "a-placeholder-site", "figure": "a-figure", "address": "#/site/a-placeholder-site/supply?figure=a-figure",
+            "about": "A placeholder figure as it read", "words": "Whose count is this?", "by": "Ada Moreno", "at": AT}
+
+
+def test_a_question_beside_a_figure_is_kept_in_a_study_and_read_with_its_place():
+    """A person's note (ADR-024): kept and taken back like a pin, served with the study's place, and no other project's."""
+    c = client()
+    assert c.put("/api/state/contexts/ctx-1", json={"by": "Ada Moreno", "value": {**SITE, "reference": REFERENCE}}).status_code == 200
+    assert c.put("/api/state/questions/q-1", json={"by": "Ada Moreno", "value": QUESTION}).status_code == 200
+    assert c.get("/api/state").json()["questions"] == [QUESTION]
+    assert [p["questions"] for p in c.get("/api/places").json()] == [[QUESTION]]
+    assert c.post("/api/projects", json={"id": "elsewhere", "name": "Elsewhere", "by": "Ada Moreno"}).status_code < 300
+    assert c.get("/api/state", headers={"X-OpenFerment-Project": "elsewhere"}).json()["questions"] == []
+    assert c.delete("/api/state/questions/q-1", params={"by": "Ada Moreno"}).json()["removed"] is True
+    assert [p["questions"] for p in c.get("/api/places").json()] == [[]]
+
+
+@pytest.mark.parametrize("wrong, says", [
+    ({"words": " "}, "has words"), ({"figure": ""}, "figure"), ({"address": "https://elsewhere.example/"}, "address"), ({"value": 3}, "value"),
+])
+def test_a_question_that_does_not_read_is_refused_in_words(wrong, says):
+    c = client()
+    r = c.put("/api/state/questions/q-1", json={"by": "Ada Moreno", "value": {**QUESTION, **wrong}})
+    assert r.status_code == 422 and "does not read as a question beside a figure" in r.json()["detail"] and says in r.json()["detail"]
+    assert c.get("/api/state").json()["questions"] == []
+
+
+def test_every_projects_places_are_read_without_opening_one():
+    """GET /api/places names no project: it answers the site records with coordinates, whose project each is, and what it
+    was started from. Another kind of record, and a site without coordinates, stand in none."""
+    c = client()
+    assert c.get("/api/places", headers={"X-OpenFerment-Project": ""}).json() == []
+    assert c.post("/api/projects", json={"id": "elsewhere", "name": "Elsewhere", "by": "Ada Moreno"}).status_code < 300
+    there = {"X-OpenFerment-Project": "elsewhere"}
+    for row, headers in (({**SITE, "reference": REFERENCE}, {}), (WEATHER, {}), ({**SITE, "id": "ctx-3", "latitude": None, "longitude": None}, {}),
+                         ({**SITE, "id": "ctx-4", "kind": "city"}, {}), ({**SITE, "latitude": -5}, there)):
+        assert c.put(f"/api/state/contexts/{row['id']}", json={"by": "Ada Moreno", "value": row}, headers=headers).status_code == 200
+    read = c.get("/api/places", headers={"X-OpenFerment-Project": "no-such-project"}).json()
+    assert [(p["projectName"], p["recordId"], p["latitude"], p["standing"], p["reference"]) for p in read] == [
+        (read[0]["projectName"], "ctx-1", 10.5, "assumed", REFERENCE), ("Elsewhere", "ctx-1", -5, "assumed", None)]
+    assert read[1]["projectId"] == "elsewhere"
 
 
 def as_the_page_writes(value: Any) -> str:

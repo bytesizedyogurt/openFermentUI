@@ -1,0 +1,20 @@
+[
+  { "id": "growing", "name": "Growing crops", "isic": "011" },
+  { "id": "harvest", "name": "Harvesting, baling and cane loading", "isic": "0161" },
+  { "id": "grain-trade", "name": "Trading grain", "isic": "4620" },
+  { "id": "storage", "name": "Storing", "isic": "5210" },
+  { "id": "road", "name": "Hauling by road", "isic": "4923" },
+  { "id": "rail", "name": "Hauling by rail", "isic": "4912" },
+  { "id": "sea", "name": "Shipping by sea", "isic": "5012" },
+  { "id": "pipeline", "name": "Moving by pipeline", "isic": "4930" },
+  { "id": "sugar", "name": "Making sugar", "isic": "1072" },
+  { "id": "juice", "name": "Pressing fruit", "isic": "1030" },
+  { "id": "chemicals", "name": "Making basic chemicals, fuel ethanol among them", "isic": "2011" },
+  { "id": "fuel-trade", "name": "Blending and selling fuel", "isic": "4661" },
+  { "id": "feed", "name": "Making animal feed", "isic": "1080" },
+  { "id": "oils", "name": "Refining oils and biodiesel", "isic": "1040" },
+  { "id": "drinks", "name": "Making drinks", "isic": "1104" },
+  { "id": "care", "name": "Making cleaners and cosmetics", "isic": "2023" },
+  { "id": "medicine", "name": "Making medicines", "isic": "2100" },
+  { "id": "food", "name": "Making other foods", "isic": "1079" }
+]

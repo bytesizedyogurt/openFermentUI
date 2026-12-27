@@ -166,8 +166,8 @@ def test_a_reading_corrected_by_one_still_waiting_to_be_read_back_says_the_newer
 
 
 @pytest.mark.parametrize("by, said", [
-    ("", "was kept by a browser with no person's name set, and a measurement names the person who took it: set your "
-         "name in Settings before you deposit"),
+    ("", "was kept by a browser with no person's name set, and a measurement names the person who took it: give your "
+         "name before you deposit"),
     (project_state.UNNAMED, "was kept by a browser with no person's name set"),
     ("test", "was kept under the name 'test', which names nobody: 'test' is a placeholder"),
 ])

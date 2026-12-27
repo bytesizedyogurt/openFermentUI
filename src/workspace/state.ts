@@ -4,7 +4,8 @@
 // Everything here belongs to one project. `enter` puts the project's own view back and drops the last project's whole,
 // so a selection, a draft or an answer never crosses from one to another. The view and the drafts are this browser's
 // (localStorage, an entry each a project): a view is a preference, and a draft is work nobody has run. What a person keeps
-// (a pin, a scenario, a run, a comparison) is the service's.
+// (a pin, a scenario, a run, a comparison) is the service's. A draft whose run was asked for is waited for in its own
+// project, open or closed, until the service says what became of it (`follow`).
 import { create } from 'zustand';
 import {
   listFlowsheets,
@@ -13,8 +14,11 @@ import {
   makeScenario,
   runReport,
   runScenario,
+  scenarioRunState,
   type EngineRun,
   type RunReport,
+  type ScenarioCreate,
+  type ScenarioRunRead,
   type ScenarioValue,
   type SFFFlowsheet,
   type StudyScenario,
@@ -23,9 +27,11 @@ import { ServiceDown, ServiceRefused } from '@/lib/http';
 import { getSheet, loopOf, parseRef, probe as askProbe, targetOf, traceValue, type FlowsheetSheet, type ProbeResult, type ValueTrace } from '@/lib/sheet';
 import { useStore } from '@/store';
 import type { Units } from './format';
-import { areasAt, onLoop, realRef, type Walk } from './graph';
-import { inputWords } from './inputs';
+import { areasAt, onLoop, realRef, type Walk, wayBetween } from './graph';
+import { inListed, inputWords } from './inputs';
+import type { Box } from './layout';
 import { parameterTarget } from './lens';
+import { besideOf } from './marks';
 import { opensGrouped, type Scope } from './plan';
 
 export interface Camera {
@@ -38,6 +44,8 @@ export interface Camera {
   of?: string;
   /** Where the person had it before a panel that opened pushed it aside, while nobody has moved it since. */
   from?: { x: number; y: number; k: number };
+  /** On the camera of a pin opened again, until the canvas has taken it: the part of the drawing it showed, null where the pin was kept before that was. */
+  box?: Box | null;
 }
 export type Tool = 'pick' | 'pan' | 'probe' | 'region';
 export type Lens = 'process' | 'temperature' | 'flow' | 'duty' | 'cost' | 'evidence';
@@ -73,9 +81,18 @@ export interface Change {
   note: string;
   /** The unit the sheet writes it in, where the parameter list leaves one out. */
   written?: string;
+  /** What stands after a number that has no unit: “shells”, “of the tray spacing”. */
+  noun?: string | null;
   /** The model that proposed the value, while it stands as proposed; a value a person set names no model. */
   estimate?: string | null;
 }
+
+/**
+ * What a draft's `problem` says. `refused` and `failed`: how the calculation ended, in the service's words. `unknown`: an
+ * answer was lost, and what became of the run is being looked for or no run of it is kept. `unreachable`: the service
+ * does not answer. `note`: a plain remark.
+ */
+export type ProblemKind = 'refused' | 'failed' | 'unknown' | 'unreachable' | 'note';
 
 export interface Draft {
   baseRunId: string;
@@ -85,13 +102,16 @@ export interface Draft {
   changes: Change[];
   past: Change[][];
   future: Change[][];
+  /** `running` from the press until it is known what became of the run, whatever happens to the answer on the way, or the person stops waiting. */
   status: 'editing' | 'running' | 'refused' | 'done';
   problem: string | null;
-  /** The run ended because the service stopped answering; its own answer is unknown. */
+  kind?: ProblemKind | null;
+  /** An earlier page's word for a refusal that was a lost answer; `keptDrafts` reads it, and nothing writes it. */
   cut?: boolean;
+  /** Kept as soon as the service names it: what became of the run is asked by it, after a reload too. */
   scenarioId: string | null;
   resultRunId: string | null;
-  /** When its run was asked for. */
+  /** When its run was asked for, which tells one ask from the next. */
   startedAt?: string | null;
   /** The burst of arrow keys its last edit came from, so keys pressed together are one edit. */
   visit?: string | null;
@@ -111,6 +131,9 @@ export interface Comparison {
   kept: string | null;
 }
 
+/** The two runs of a comparison, as they were kept: each sheet with its report. */
+export type TwoRuns = Pick<Comparison, 'base' | 'other' | 'baseReport' | 'otherReport'>;
+
 /** The stream table as a person left it. */
 export interface Table {
   find: string;
@@ -127,6 +150,8 @@ interface Probing {
   b: string | null;
   result: ProbeResult | null;
   problem: string | null;
+  /** The second choice came back to the first thing, or to a value of its own. */
+  same?: boolean;
 }
 
 interface Kept {
@@ -165,6 +190,8 @@ export interface SheetState extends Kept {
   problem: string | null;
   /** The record a kept view named is gone from the project. */
   missing: string | null;
+  /** What a link or a pin asked for that its record could not give, said until the person closes it or opens another. */
+  astray: string | null;
   runs: EngineRun[] | null;
   records: SFFFlowsheet[] | null;
   scenarios: StudyScenario[] | null;
@@ -197,14 +224,15 @@ export interface SheetState extends Kept {
   talks: Record<string, string>;
   table: Table;
   /** Raised to ask the canvas for a camera move: what to frame, and how. */
-  ask: { n: number; frame: 'fit' | 'focus' | 'reveal'; refs: string[] };
+  ask: { n: number; frame: 'fit' | 'focus' | 'reveal'; refs: string[]; way?: string[] };
 
   enter: (project: string) => Promise<void>;
   /** Follows a link to a record. `live` says whether the page that followed it is still up. */
   arrive: (project: string, recordId: string, at?: { sel?: string | null; value?: string | null }, live?: () => boolean) => Promise<void>;
   leave: () => void;
   refreshLists: () => Promise<void>;
-  open: (recordId: string, at?: { sel?: string | null; value?: string | null; view?: Partial<View> }) => Promise<void>;
+  /** True when the record came onto the sheet, and no later one was asked for meanwhile. It waits for `beside` too, the other run of a comparison to come. */
+  open: (recordId: string, at?: { sel?: string | null; value?: string | null; view?: Partial<View>; beside?: string }) => Promise<boolean>;
   set: (patch: Partial<SheetState>) => void;
   remember: () => void;
   back: () => void;
@@ -236,12 +264,14 @@ export interface SheetState extends Kept {
   redo: () => void;
   patchDraft: (patch: Partial<Pick<Draft, 'title' | 'note'>>) => void;
   discardDraft: () => void;
+  /** Ask for the draft's run and wait until it is known what became of it. While it is out a second press asks nothing. */
   runDraft: () => Promise<void>;
-  /** Wait for the runs that drafts say are under way and this page did not ask for: asked in another window, or before a reload. */
+  /** Look for the runs that drafts wait for and this page did not ask for: asked in another window, or before a reload. */
   followRuns: () => void;
   /** Give up waiting for the run; the draft can be changed and run again. */
   stopWaiting: () => void;
-  startCompare: (baseRecord: string, otherRecord: string) => Promise<void>;
+  /** Lays two records over one another, the second in sight unless `showing` says the first. It is done once both are up; their reports follow. */
+  startCompare: (baseRecord: string, otherRecord: string, showing?: Comparison['showing']) => Promise<void>;
   swapCompare: () => void;
   showSide: (which: 'base' | 'other') => void;
   /** Back to the run and the place the comparison was started from. A draft whose run was compared has done its work and goes, unless the person goes back to it. */
@@ -299,10 +329,17 @@ function store(key: string, value: unknown) {
     /* a full or closed store keeps nothing, and the page works without it */
   }
 }
+/** The drafts this browser keeps of a project. One an earlier page kept as cut off is a run asked for whose end is still to be found. */
+const keptDrafts = (project: string): Record<string, Draft> =>
+  Object.fromEntries(Object.entries(stored<Record<string, Draft>>(draftsKey(project))).map(([k, d]) => [k, d!.status === 'refused' && d!.cut ? { ...d!, ...NO_PROBLEM, status: 'running' as const, cut: false } : d!]));
 function readKept(project: string): Kept {
-  // A draft whose scenario was made may be running at the service still, and `follow` waits for its answer.
+  // A run asked for is looked for before anything is said of it. With no scenario to ask about, the draft goes back to
+  // the person, unless this page is still asking for it.
   const drafts = Object.fromEntries(
-    Object.entries(stored<Record<string, Draft>>(draftsKey(project))).map(([k, d]) => [k, d!.status === 'running' && !d!.scenarioId ? { ...d!, status: 'editing' as const, problem: 'The page closed before the run was asked for. Nothing ran.' } : d!]),
+    Object.entries(keptDrafts(project)).map(([k, d]) => [
+      k,
+      d.status !== 'running' || waits.has(waitOf(project, d)) ? d : d.scenarioId ? { ...d, ...NO_PROBLEM } : { ...d, status: 'editing' as const, problem: LEFT, kind: 'note' as const },
+    ]),
   );
   return { ...FRESH, ...stored<Kept>(keyOf(project)), drafts };
 }
@@ -336,7 +373,13 @@ function keepDrafts(project: string, now: Record<string, Draft>, was: Record<str
 /** The origins of a value somebody set for a run; the rest are the package's own. */
 export const SET_BY = new Set<string>(['person-assumption', 'model-estimate', 'measurement']);
 const say = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const NO_ANSWER = 'This page stopped waiting for the run. The service gives the same run for the same values, so running the draft again is safe.';
+const NO_PROBLEM = { problem: null, kind: null };
+const SAME = 'The service gives the same run for the same values, so';
+const LEFT = `The page was left as this run was being asked for. ${SAME} running it now is safe.`;
+const STOPPED = `This page stopped waiting for the run. ${SAME} running the draft again is safe.`;
+const LOST = 'The answer to this run was lost on the way, and the service is being asked what became of it.';
+const SILENT = 'The service does not answer.';
+const NONE = 'The service keeps no run of this draft and has none under way, so running it again is safe.';
 /** A run that ends while the person is on another screen, or on another record's sheet, says so there; its own sheet shows it. */
 function tell(project: string, baseRecordId: string, t: { kind: 'success' | 'warn'; text: string }) {
   if (typeof window === 'undefined' || useStore.getState().projectId !== project) return;
@@ -346,11 +389,19 @@ function tell(project: string, baseRecordId: string, t: { kind: 'success' | 'war
 }
 export const scopeKey = (s: Scope) => (s.loop ? `loop:${s.loop}` : s.area !== null ? `area:${s.area}` : s.grouped ? 'plant:grouped' : 'plant:open');
 
-/** Drafts whose run this page asked for, and those it follows, by `<project>/<run>`. */
-const asked = new Set<string>();
-const followed = new Set<string>();
-const WAIT_MS = 10 * 60_000;
-/** A page on its way out has its calls cut off, which says nothing of the run: the next page follows it. */
+/** The runs this page waits for, each by its project, the run it starts from and the moment it was asked for. */
+const waits = new Set<string>();
+const waitOf = (project: string, d: Draft) => `${project}/${d.baseRunId}/${d.startedAt}`;
+/** How often the service is asked what became of a run, how long it has to answer, and the longest pause while it answers nothing. */
+const LOOK_MS = 2000;
+const ANSWER_MS = 10_000;
+const PAUSE_MS = 8000;
+/** Making a scenario waits for the worker, which may have to start first and to finish another run. A draft that has waited this long for its scenario, asked for in another window, was left. */
+const NAMED_MS = 300_000;
+/** How often the service has to say that it has no run of the draft before it is believed: with the run's own answer lost, and with it out still. */
+const HEARD = { lost: 2, out: 5 };
+const after = (ms: number) => new Promise<undefined>((go) => setTimeout(go, ms));
+/** A page on its way out has its calls cut off, which says nothing of the service: the next page looks for the run. */
 let leaving = false;
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeunload', () => {
@@ -407,7 +458,7 @@ export const useSheet = create<SheetState>((set, get) => {
     // What a person goes to is what the panel shows; a draft under review waits behind its button.
     ...(ref ? { sideOpen: true, ...(keepReview ? {} : { reviewing: false }) } : {}),
   });
-  const askFor = (frame: 'fit' | 'focus' | 'reveal', refs: string[] = []) => set((s) => ({ ask: { n: s.ask.n + 1, frame, refs } }));
+  const askFor = (frame: 'fit' | 'focus' | 'reveal', refs: string[] = [], way?: string[]) => set((s) => ({ ask: { n: s.ask.n + 1, frame, refs, way } }));
   /** A probe with one end takes the next unit or stream a person goes to. */
   const answers = (s: SheetState, ref: string | null): ref is string => !!s.probing && s.probing.b === null && isEnd(ref) && ref !== targetOf(s.probing.a);
   /** Opens a value's trace and the panel with it. One that is put back leaves the panel as the person has it. */
@@ -443,29 +494,119 @@ export const useSheet = create<SheetState>((set, get) => {
       const typed = Object.fromEntries(Object.entries(s.typed).filter(([k]) => !k.startsWith(`${runId}/`) || same(k.slice(runId.length + 1))));
       return { drafts, typed };
     });
-  /** Wait for a run another page asked for, or this one before it was reloaded. The scenario names its run once the service has kept it. */
-  const follow = async (project: string, baseRunId: string) => {
-    const k = `${project}/${baseRunId}`;
-    if (asked.has(k) || followed.has(k)) return;
-    followed.add(k);
-    const now = () => (get().project === project && !asked.has(k) && get().drafts[baseRunId]?.status === 'running' ? get().drafts[baseRunId] : null);
-    for (let d = now(); d; d = now()) {
-      try {
-        const [scenarios, runs] = await Promise.all([listScenarios(), listRuns()]);
-        const last = scenarios.find((x) => x.id === d!.scenarioId)?.runIds.slice(-1)[0];
-        const run = runs.find((r) => r.id === last);
-        if (run && now()) {
-          set({ scenarios, runs });
-          putDraft(baseRunId, { ...now()!, ...(run.refused ? { status: 'refused' as const, problem: run.refused } : { status: 'done' as const, resultRunId: run.id }) });
-          break;
-        }
-      } catch {
-        /* the service may be starting again; the next look tells */
+  /**
+   * The one way from a draft whose run was asked for to what became of it, in the draft's own project whichever one is
+   * open, for as long as the draft waits for that ask. The run's own answer counts after that too, while the draft
+   * names the scenario that ran.
+   *
+   * A press makes the scenario and asks for its run, once. The answer can be lost with the run under way or kept, so
+   * whatever comes of it the service is asked what became of this scenario before anything is said (`scenarioRunState`,
+   * which a run of another scenario never answers). A page that finds a run asked for in another window, or before it
+   * was loaded, looks alone.
+   */
+  const follow = async (project: string, runId: string, press?: Press) => {
+    const open = () => get().project === project;
+    // The page holds the open project's drafts, and the browser keeps every other's.
+    const read = () => (open() ? get().drafts : stored<Record<string, Draft>>(draftsKey(project)))[runId];
+    const asked = read();
+    if (asked?.status !== 'running' || waits.has(waitOf(project, asked))) return;
+    /** The draft while it waits for this ask; `late`, after the wait as well, for as long as it names the scenario that ran. */
+    const mine = (late = false) => {
+      const d = read();
+      if (!d || d.startedAt !== asked.startedAt) return null;
+      return d.status === 'running' || (late && !!d.scenarioId && d.status !== 'done') ? d : null;
+    };
+    const put = (patch: Partial<Draft>, late = false) => {
+      const d = mine(late);
+      if (d && open()) putDraft(runId, { ...d, ...patch });
+      else if (d) keepDrafts(project, { [runId]: { ...d, ...patch } }, {});
+      return d;
+    };
+    // The run's own answer while it is out: how it says the wait ends, or null once it is lost.
+    let reply = null as Promise<Ending | null> | null;
+
+    /** One look. A press's first makes the scenario and asks for its run; every other asks what became of it. */
+    const look = async (d: Draft): Promise<Ending | null> => {
+      if (d.scenarioId) {
+        const { state, ...rest } = await scenarioRunState(d.scenarioId, AbortSignal.timeout(ANSWER_MS), project);
+        return state === 'running' ? null : { state, ...rest };
       }
-      if (Date.now() - Date.parse(d.startedAt ?? '') > WAIT_MS && now()) putDraft(baseRunId, { ...now()!, status: 'editing', problem: NO_ANSWER });
-      await new Promise((r) => setTimeout(r, 2000));
+      if (!press) return Date.now() - Date.parse(d.startedAt ?? '') < NAMED_MS ? null : { state: 'note', words: LEFT };
+      const { id } = await makeScenario(await scenarioOf(project, d, press), project);
+      if (put({ scenarioId: id }))
+        reply = runScenario(id, press.by, project).then(
+          (r): Ending => ({ state: 'done', runId: r.run.id }),
+          (e): Ending | null => (e instanceof ServiceRefused && e.status === 422 ? { state: 'refused', words: e.message } : null),
+        );
+      return null;
+    };
+    /** What a look that failed leaves known: how the wait ends, or null when it goes on and the draft says why. */
+    const unheard = (e: unknown, sid: string | null): Ending | null => {
+      const down = e instanceof ServiceDown ? e.kind : null;
+      const words = e instanceof ServiceDown ? `${down === 'silent' ? SILENT : e.message} ${e.remedy}` : say(e);
+      // The scenario was refused, or the service could not make it, or this page could not.
+      if (!sid && down !== 'silent' && down !== 'lost') return { state: e instanceof ServiceRefused && e.status < 500 ? 'refused' : e instanceof ServiceRefused || down ? 'failed' : 'note', words };
+      // A project that holds no such scenario keeps no run of it.
+      if (e instanceof ServiceRefused && e.status === 404 && e.message.includes(sid!)) return { state: 'none' };
+      // While the run's own answer may still come, one look that went unanswered is no news of it.
+      if (!leaving && (down === 'silent' || !reply)) put(down === 'silent' ? { problem: words, kind: 'unreachable' } : { problem: down === 'lost' ? LOST : words, kind: 'unknown' });
+      return null;
+    };
+    /** What the wait came to. How a run ended is the draft's after the wait too, and the list of runs has it either way. */
+    const end = async ({ state, runId: kept = null, words }: Ending) => {
+      if (state === 'done') {
+        // The list comes first, so the result has its name and its drawing when the draft says it is done. Its answer may be lost too.
+        for (let n = 0; n < 3 && open(); n += 1) {
+          if (n) await after(LOOK_MS);
+          await Promise.race([get().refreshLists(), after(ANSWER_MS)]);
+          if (!get().listProblem) break;
+        }
+        const d = put({ ...NO_PROBLEM, status: 'done', resultRunId: kept }, true);
+        if (d) tell(project, d.baseRecordId, { kind: 'success', text: `The alternative finished: ${d.title.trim() || draftTitle(d.changes)}.` });
+        return;
+      }
+      const ran = state === 'refused' || state === 'failed';
+      const said = words || (ran ? 'The service gave no reason.' : NONE);
+      const d = put(ran ? { status: 'refused', problem: said, kind: state } : { status: 'editing', problem: said, kind: state === 'none' ? 'unknown' : 'note' }, ran);
+      if (d) tell(project, d.baseRecordId, { kind: 'warn', text: state === 'refused' ? 'The draft’s values were refused. They are kept, with the reason.' : state === 'failed' ? 'The draft’s run failed. Your proposed values are kept, with the reason.' : said });
+      if (ran && open()) void get().refreshLists();
+    };
+
+    const wait = waitOf(project, asked);
+    waits.add(wait);
+    let none = 0;
+    let pause = LOOK_MS;
+    try {
+      for (let d = mine(); d; d = mine()) {
+        let ending: Ending | null;
+        try {
+          ending = await look(d);
+          pause = LOOK_MS;
+          // With the answer lost and no run heard of, the draft is still looking for one; anything else the service says settles what was said before.
+          if (ending?.state === 'none' && !reply) put({ problem: LOST, kind: 'unknown' });
+          else if (d.problem) put(NO_PROBLEM);
+        } catch (e) {
+          ending = unheard(e, d.scenarioId);
+          pause = Math.min(pause * 1.5, PAUSE_MS);
+        }
+        // A kept run is believed at once, and an ending with none kept once the run's own answer is lost: until then it may
+        // be an earlier ask's. That there is no run at all is heard more than once, since the ask may still be on its way.
+        none = ending?.state === 'none' ? none + 1 : 0;
+        if (ending && (ending.runId || (none ? none >= (reply ? HEARD.out : HEARD.lost) : !reply))) {
+          if (ending.runId) reply = null;
+          return await end(ending);
+        }
+        const answer = await Promise.race([...(reply ? [reply] : []), after(pause)]);
+        if (answer === undefined) continue;
+        reply = null;
+        if (answer) return await end(answer);
+        none = 0;
+      }
+    } finally {
+      waits.delete(wait);
+      // The run's own answer can be out when the wait is over: the person stopped it, or the service had no run yet. It counts when it comes.
+      void reply?.then((answer) => answer && end(answer));
     }
-    followed.delete(k);
   };
   const changeDraft = (next: (c: Change[]) => Change[], visit?: string) => {
     const s = get();
@@ -492,7 +633,7 @@ export const useSheet = create<SheetState>((set, get) => {
       visit: visit ?? null,
       future: [],
       status: 'editing',
-      problem: null,
+      ...NO_PROBLEM,
       scenarioId: null,
       resultRunId: null,
     });
@@ -508,6 +649,7 @@ export const useSheet = create<SheetState>((set, get) => {
     loading: false,
     problem: null,
     missing: null,
+    astray: null,
     runs: null,
     records: null,
     scenarios: null,
@@ -547,6 +689,7 @@ export const useSheet = create<SheetState>((set, get) => {
         loading: true,
         problem: null,
         missing: null,
+        astray: null,
         runs: null,
         records: null,
         scenarios: null,
@@ -593,7 +736,7 @@ export const useSheet = create<SheetState>((set, get) => {
     refreshLists: async () => {
       const project = get().project;
       try {
-        const [runs, records, scenarios] = await Promise.all([listRuns(), listFlowsheets(), listScenarios()]);
+        const [runs, records, scenarios] = await Promise.all([listRuns(undefined, undefined, project), listFlowsheets(undefined, project), listScenarios(undefined, project)]);
         if (get().project === project) set({ runs, records, scenarios, listProblem: null });
       } catch (e) {
         if (get().project === project) set({ listProblem: say(e) });
@@ -602,7 +745,7 @@ export const useSheet = create<SheetState>((set, get) => {
 
     open: async (recordId, at) => {
       const project = get().project;
-      if (!project) return;
+      if (!project) return false;
       sheetCall?.abort();
       const mine = (sheetCall = new AbortController());
       traceCall?.abort();
@@ -610,8 +753,8 @@ export const useSheet = create<SheetState>((set, get) => {
       const had = get().sheet;
       set({ loading: true, problem: null });
       try {
-        const sheet = await sheetOf(project, recordId);
-        if (mine.signal.aborted || get().project !== project) return;
+        const [sheet] = await Promise.all([sheetOf(project, recordId), at?.beside && sheetOf(project, at.beside).catch(() => null)]);
+        if (mine.signal.aborted || get().project !== project) return false;
         const s = get();
         // Another run of the same plant keeps the place, the lens and the selection; another plant starts at its overview.
         const same = !!had && had.plant !== null && had.plant === sheet.plant && had.configuration === sheet.configuration;
@@ -629,6 +772,7 @@ export const useSheet = create<SheetState>((set, get) => {
           recordId,
           compare: null,
           missing: null,
+          astray: null,
           loading: false,
           scope: { ...scope, area, loop: loopOf(sheet, scope.loop)?.id ?? null },
           lens: at?.view?.lens ?? s.lens,
@@ -639,10 +783,12 @@ export const useSheet = create<SheetState>((set, get) => {
         if (at?.view?.cam) get().setCam(at.view.cam);
         if (value) void openValue(value, [], resumed);
         get().readReport();
+        return true;
       } catch (e) {
-        if (mine.signal.aborted || get().project !== project) return;
+        if (mine.signal.aborted || get().project !== project) return false;
         if (e instanceof ServiceRefused && e.status === 404) set({ loading: false, missing: recordId, ...(had ? {} : { recordId: null }) });
         else set({ loading: false, problem: say(e) });
+        return false;
       }
     },
 
@@ -679,7 +825,8 @@ export const useSheet = create<SheetState>((set, get) => {
         ...NO_VALUE,
         past: s.past.slice(0, -1),
         scope: v.scope,
-        cams: v.cam ? { ...s.cams, [scopeKey(v.scope)]: v.cam } : s.cams,
+        // A copy, so that the canvas sees a camera come back that the store has held all through a glide.
+        cams: v.cam ? { ...s.cams, [scopeKey(v.scope)]: { ...v.cam } } : s.cams,
         sel: exists(sheet, v.sel) || (v.sel && !realRef(v.sel)) ? v.sel : null,
         lens: v.lens,
         walk: null,
@@ -691,10 +838,12 @@ export const useSheet = create<SheetState>((set, get) => {
         editing: null,
       });
       const here = (ref: string) => targetOf(ref) === null || exists(sheet, targetOf(ref));
+      // A probe asked from an open value stands over it again.
+      if (v.value && here(v.value)) void openValue(v.value, v.trail, true);
       if (v.probe && here(v.probe.a) && here(v.probe.b)) {
         get().probeFrom(v.probe.a);
         void get().probeTo(v.probe.b);
-      } else if (v.value && here(v.value)) void openValue(v.value, v.trail, true);
+      }
     },
 
     goScope: (scope, opts) => {
@@ -730,6 +879,12 @@ export const useSheet = create<SheetState>((set, get) => {
       const sheet = s.sheet;
       const target = targetOf(ref) ?? ref;
       const p = parseRef(target);
+      // A branch that only the other run of a comparison has is looked at on that run, where the loop holds it.
+      const beside = besideOf(s.compare);
+      if (sheet && beside && s.scope.loop && !onLoop(sheet, s.scope.loop, target) && onLoop(beside, s.scope.loop, target)) {
+        get().showSide(s.compare!.showing === 'base' ? 'other' : 'base');
+        return get().goTo(ref, opts);
+      }
       if (!sheet || !p || !exists(sheet, target)) return;
       const homes = areasAt(sheet, target);
       const { area, grouped, loop } = s.scope;
@@ -774,7 +929,7 @@ export const useSheet = create<SheetState>((set, get) => {
       const s = get();
       if (tool === 'probe') {
         const from = s.value ?? realRef(s.sel);
-        set({ tool, region: [], walk: null, side: 'inspector', sideOpen: true, probing: from ? { a: from, b: null, result: null, problem: null } : null });
+        set({ tool, hover: null, region: [], walk: null, side: 'inspector', sideOpen: true, probing: from ? { a: from, b: null, result: null, problem: null } : null });
         return;
       }
       set({ tool, ...(s.probing && s.probing.b === null ? { probing: null } : {}) });
@@ -795,6 +950,9 @@ export const useSheet = create<SheetState>((set, get) => {
         set({ sel: ends[0], ...NO_VALUE });
       }
       set({ pathShown: 0, hover: null, probing: { a, b: ref, result: null, problem: null }, tool: 'pick', sideOpen: true, side: 'inspector' });
+      // The camera is asked once, here: the answer that comes later finds the drawing where the person has it.
+      const [from, to] = ends.map((e) => e ?? '');
+      askFor('reveal', [from, to], wayBetween(s.sheet, from, to));
       const recordId = s.sheet.recordId;
       const put = (answer: Pick<Probing, 'result' | 'problem'>) => {
         const now = get();
@@ -812,7 +970,7 @@ export const useSheet = create<SheetState>((set, get) => {
       set((s) => {
         // An answered question goes back to what it was asked of.
         const from = s.probing?.b && !s.value ? targetOf(s.probing.a) : null;
-        return { probing: null, tool: s.tool === 'probe' ? 'pick' : s.tool, ...(from ? { sel: from } : {}) };
+        return { probing: null, hover: null, tool: s.tool === 'probe' ? 'pick' : s.tool, ...(from ? { sel: from } : {}) };
       });
     },
 
@@ -820,12 +978,15 @@ export const useSheet = create<SheetState>((set, get) => {
       const s = get();
       if (s.reviewing) set({ reviewing: false });
       else if (s.editing) set({ editing: null });
-      else if (s.probing || s.tool === 'probe') get().clearProbe();
+      // What waits for an answer is the newest thing asked for; a drawer stands over what the panel reads.
+      else if (s.choosing && s.drawer === 'runs') set({ drawer: null, choosing: false });
+      else if (s.tool === 'probe' || (s.probing && !s.probing.b)) get().clearProbe();
       else if (s.tool !== 'pick') set({ tool: 'pick' });
+      else if (s.drawer) set({ drawer: null, choosing: false });
+      else if (s.probing) get().clearProbe();
       else if (s.walk) set({ walk: null });
       else if (s.region.length) set({ region: [] });
       else if (s.value) void get().investigate(null);
-      else if (s.drawer) set({ drawer: null, choosing: false });
       else if (s.sel) set({ sel: null });
       else if (s.sideOpen) set({ sideOpen: false });
       else return false;
@@ -856,12 +1017,12 @@ export const useSheet = create<SheetState>((set, get) => {
     undo: () => {
       const d = draftNow();
       if (!d || !d.past.length || d.status === 'running') return;
-      putDraft(d.baseRunId, { ...d, changes: d.past[d.past.length - 1], past: d.past.slice(0, -1), future: [d.changes, ...d.future], visit: null, status: 'editing', problem: null, scenarioId: null, resultRunId: null });
+      putDraft(d.baseRunId, { ...d, changes: d.past[d.past.length - 1], past: d.past.slice(0, -1), future: [d.changes, ...d.future], visit: null, status: 'editing', ...NO_PROBLEM, scenarioId: null, resultRunId: null });
     },
     redo: () => {
       const d = draftNow();
       if (!d || !d.future.length || d.status === 'running') return;
-      putDraft(d.baseRunId, { ...d, changes: d.future[0], past: [...d.past, d.changes], future: d.future.slice(1), visit: null, status: 'editing', problem: null, scenarioId: null, resultRunId: null });
+      putDraft(d.baseRunId, { ...d, changes: d.future[0], past: [...d.past, d.changes], future: d.future.slice(1), visit: null, status: 'editing', ...NO_PROBLEM, scenarioId: null, resultRunId: null });
     },
     patchDraft: (patch) => {
       const d = draftNow();
@@ -875,57 +1036,12 @@ export const useSheet = create<SheetState>((set, get) => {
     },
 
     runDraft: async () => {
-      const s = get();
+      const { project, sheet, report, scenarios } = get();
       const d = draftNow();
-      const project = s.project;
-      const sheet = s.sheet;
       const by = useStore.getState().reviewer.trim();
       if (!d || !sheet?.plant || !project || d.status === 'running' || !d.changes.length || !by) return;
-      const startedAt = new Date().toISOString();
-      // An answer belongs to the draft that asked for it, while that draft still waits.
-      const put = (patch: Partial<Draft>) => {
-        const now = get().project === project ? get().drafts[d.baseRunId] : undefined;
-        if (now?.status === 'running' && now.startedAt === startedAt) putDraft(d.baseRunId, { ...now, ...patch });
-      };
-      asked.add(`${project}/${d.baseRunId}`);
-      putDraft(d.baseRunId, { ...d, status: 'running', problem: null, cut: false, startedAt, scenarioId: null, resultRunId: null });
-      const note = d.note.trim() || null;
-      try {
-        // A scenario's values lie over the package's own, so what the baseline set goes in with the draft's changes.
-        let set: ScenarioValue[];
-        if (sheet.scenarioId) {
-          const base = s.scenarios?.find((x) => x.id === sheet.scenarioId) ?? (await listScenarios()).find((x) => x.id === sheet.scenarioId);
-          if (!base) throw new Error('The scenario behind this run could not be read, so its values cannot be carried into a new one.');
-          set = base.values;
-        } else {
-          const report = s.report?.run.id === d.baseRunId ? s.report : await runReport(d.baseRunId);
-          const keys = new Set(report.parameters?.specs.map((p) => p.key));
-          set = report.run.inputs.filter((i) => keys.has(i.name) && i.quantity.origin && SET_BY.has(i.quantity.origin.kind)).map((i) => ({ key: i.name, quantity: i.quantity }));
-        }
-        const changed = new Set(d.changes.map((c) => c.key));
-        const values: ScenarioValue[] = [
-          ...set.filter((v) => !changed.has(v.key)),
-          ...d.changes.map((c) => ({
-            key: c.key,
-            quantity: { value: c.value, unit: c.unit, origin: { kind: c.estimate ? ('model-estimate' as const) : ('person-assumption' as const), by: c.estimate || by, at: c.at, note: c.note.trim() || note } },
-          })),
-        ];
-        const scenario = await makeScenario({ title: d.title.trim() || draftTitle(d.changes), plant: sheet.plant, configuration: sheet.configuration, values, note, by });
-        put({ scenarioId: scenario.id });
-        const rep = await runScenario(scenario.id, by);
-        // The list comes first, so the result has its name and its drawing when the draft says it is done.
-        if (get().project === project) await get().refreshLists();
-        put({ status: 'done', resultRunId: rep.run.id });
-        tell(project, d.baseRecordId, { kind: 'success', text: `The alternative finished: ${scenario.title}.` });
-      } catch (e) {
-        if (leaving) return;
-        const cut = !(e instanceof ServiceRefused) || e.status >= 500;
-        put({ status: 'refused', cut, problem: e instanceof ServiceDown ? `${e.message} ${e.remedy}` : say(e) });
-        tell(project, d.baseRecordId, { kind: 'warn', text: 'The draft did not run through. Your proposed values are kept.' });
-        if (get().project === project) void get().refreshLists();
-      } finally {
-        asked.delete(`${project}/${d.baseRunId}`);
-      }
+      putDraft(d.baseRunId, { ...d, ...NO_PROBLEM, status: 'running', startedAt: new Date().toISOString(), scenarioId: null, resultRunId: null });
+      await follow(project, d.baseRunId, { by, sheet, report: report?.run.id === d.baseRunId ? report : null, scenarios });
     },
     followRuns: () => {
       const { project, drafts } = get();
@@ -933,10 +1049,10 @@ export const useSheet = create<SheetState>((set, get) => {
     },
     stopWaiting: () => {
       const d = draftNow();
-      if (d?.status === 'running') putDraft(d.baseRunId, { ...d, status: 'editing', problem: NO_ANSWER });
+      if (d?.status === 'running') putDraft(d.baseRunId, { ...d, status: 'editing', problem: STOPPED, kind: 'note' });
     },
 
-    startCompare: async (baseRecord, otherRecord) => {
+    startCompare: async (baseRecord, otherRecord, showing = 'other') => {
       const s = get();
       const project = s.project;
       if (!project || !s.recordId) return;
@@ -948,36 +1064,45 @@ export const useSheet = create<SheetState>((set, get) => {
       const before = s.compare?.before ?? { recordId: s.recordId, runId: s.sheet?.runId ?? null, view: { ...viewNow(), cam: cams[key] ?? null }, cams, past: s.past, basis: s.basis, drawer: choosing ? null : s.drawer, side: s.side, sideOpen: s.sideOpen };
       sheetCall?.abort();
       const mine = (sheetCall = new AbortController());
+      const failed = (e: unknown) => {
+        if (!mine.signal.aborted && get().project === project) set({ loading: false, problem: say(e) });
+      };
       set({ loading: true, problem: null });
       try {
         const [base, other] = await Promise.all([sheetOf(project, baseRecord), sheetOf(project, otherRecord)]);
         if (mine.signal.aborted || get().project !== project) return;
-        const keepSel = s.sel && exists(other, s.sel) ? s.sel : null;
+        const sheet = showing === 'base' ? base : other;
+        // What is selected as the two come up, which a person may have picked while they were on their way.
+        const { sel } = get();
         set({
           ...LAID,
           compared: { ...s.compared, [otherRecord]: baseRecord },
-          compare: { base, other, baseReport: null, otherReport: null, showing: 'other', before, step: null, kept: null },
-          sheet: other,
-          recordId: otherRecord,
+          compare: { base, other, baseReport: null, otherReport: null, showing, before, step: null, kept: null },
+          sheet,
+          recordId: sheet.recordId,
           report: null,
           reportProblem: null,
           loading: false,
-          sel: keepSel,
+          sel: exists(sheet, sel) ? sel : null,
           sideOpen: true,
           side: 'inspector',
           drawer: null,
           choosing: false,
         });
-        const reports = await Promise.all([base.runId ? runReport(base.runId) : null, other.runId ? runReport(other.runId) : null]);
-        // The pair may have been swapped while its reports were read.
-        set((x) => {
-          const c = x.compare;
-          if (!c || ![base, other].includes(c.base) || ![base, other].includes(c.other)) return {};
-          const [baseReport, otherReport] = c.base === base ? reports : [reports[1], reports[0]];
-          return { compare: { ...c, baseReport, otherReport }, report: c.showing === 'base' ? baseReport : otherReport };
-        });
+        // The two records are up, and their reports are read behind them.
+        void Promise.all([base.runId ? runReport(base.runId) : null, other.runId ? runReport(other.runId) : null])
+          .then((reports) =>
+            // The pair may have been swapped while its reports were read.
+            set((x) => {
+              const c = x.compare;
+              if (!c || ![base, other].includes(c.base) || ![base, other].includes(c.other)) return {};
+              const [baseReport, otherReport] = c.base === base ? reports : [reports[1], reports[0]];
+              return { compare: { ...c, baseReport, otherReport }, report: c.showing === 'base' ? baseReport : otherReport };
+            }),
+          )
+          .catch(failed);
       } catch (e) {
-        if (!mine.signal.aborted && get().project === project) set({ loading: false, problem: say(e) });
+        failed(e);
       }
     },
     swapCompare: () =>
@@ -1017,10 +1142,13 @@ useSheet.subscribe((s, was) => {
 });
 if (typeof window !== 'undefined')
   window.addEventListener('storage', (e) => {
-    const project = useSheet.getState().project;
+    const { project, drafts: was, followRuns, refreshLists } = useSheet.getState();
     if (!project || e.key !== draftsKey(project)) return;
-    useSheet.setState({ drafts: stored<Record<string, Draft>>(e.key) as Record<string, Draft> });
-    useSheet.getState().followRuns();
+    const drafts = keptDrafts(project);
+    useSheet.setState({ drafts });
+    followRuns();
+    // A run that another window waited for is done here too, and this window's list has yet to hold it.
+    if (Object.entries(drafts).some(([k, d]) => d.status === 'done' && was[k]?.status !== 'done')) void refreshLists();
   });
 
 let waiting: { project: string; run: () => void } | null = null;
@@ -1038,7 +1166,7 @@ function goOn(s: SheetState) {
 useSheet.subscribe(goOn);
 
 /** What the two runs were given differently, the baseline's value first. */
-export function changedInputs(c: Comparison | null) {
+export function changedInputs(c: TwoRuns | null) {
   const { baseReport, otherReport } = c ?? {};
   // Two plants have inputs of their own, and a key both use belongs to other equipment in each.
   if (!c || !baseReport || !otherReport || c.base.plant !== c.other.plant) return [];
@@ -1058,6 +1186,46 @@ export const draftTitle = (changes: Change[], units: Units = 'plant') =>
 
 export const draftOf = (s: SheetState): Draft | null => (s.sheet?.runId && s.drafts[s.sheet.runId]) || null;
 
+/** How the wait for a run ends: as the service says of it (`scenarioRunState`), or with a remark of this page's own. */
+interface Ending {
+  state: Exclude<ScenarioRunRead['state'], 'running'> | 'note';
+  runId?: string | null;
+  words?: string | null;
+}
+
+/** What the page holds as a person presses Run: who asks, and the run the draft starts from. */
+interface Press {
+  by: string;
+  sheet: FlowsheetSheet;
+  report: RunReport | null;
+  scenarios: StudyScenario[] | null;
+}
+
+/** The scenario a draft asks for. Each change holds the moment it was made, so the same draft is the same scenario however often it is made. */
+async function scenarioOf(project: string, d: Draft, { by, sheet, ...held }: Press): Promise<ScenarioCreate> {
+  const note = d.note.trim() || null;
+  // A scenario's values lie over the package's own, so what the baseline set goes in with the draft's changes.
+  const report = held.report ?? (await runReport(d.baseRunId, undefined, project));
+  let set: ScenarioValue[];
+  if (sheet.scenarioId) {
+    const base = held.scenarios?.find((x) => x.id === sheet.scenarioId) ?? (await listScenarios(undefined, project)).find((x) => x.id === sheet.scenarioId);
+    if (!base) throw new Error('The scenario behind this run could not be read, so its values cannot be carried into a new one.');
+    set = base.values;
+  } else {
+    const keys = new Set(report.parameters?.specs.map((p) => p.key));
+    set = report.run.inputs.filter((i) => keys.has(i.name) && i.quantity.origin && SET_BY.has(i.quantity.origin.kind)).map((i) => ({ key: i.name, quantity: i.quantity }));
+  }
+  const changed = new Set(d.changes.map((c) => c.key));
+  const values: ScenarioValue[] = [
+    ...set.filter((v) => !changed.has(v.key)),
+    ...d.changes.map((c) => ({
+      key: c.key,
+      quantity: { value: c.value, unit: c.unit, origin: { kind: c.estimate ? ('model-estimate' as const) : ('person-assumption' as const), by: c.estimate || by, at: c.at, note: c.note.trim() || note } },
+    })),
+  ].map((v) => inListed(v, report));
+  return { title: d.title.trim() || draftTitle(d.changes), plant: sheet.plant!, configuration: sheet.configuration, values, note, by };
+}
+
 /** Where the run on the sheet stands on the way to an alternative. `fixed`: a record with no model to run. */
 export type Stage = 'none' | 'fixed' | 'draft' | 'running' | 'refused' | 'done' | 'compare';
 export function stageOf(s: SheetState): Stage {
@@ -1067,6 +1235,9 @@ export function stageOf(s: SheetState): Stage {
   const d = draftOf(s);
   return !d || (d.status === 'editing' && !d.changes.length) ? 'none' : d.status === 'editing' ? 'draft' : d.status;
 }
+
+/** Values the engine refused are refused again. A run that failed, and a scenario the service would not make, may go through at the next press. */
+export const isFinal = (d: Draft) => d.status === 'refused' && d.kind !== 'failed' && !!d.scenarioId;
 
 /** A run by the first six of its id, as every place on the sheet writes it. */
 export const runName = (runId: string | null | undefined) => (runId ? `run ${runId.slice(0, 6)}` : 'the record');

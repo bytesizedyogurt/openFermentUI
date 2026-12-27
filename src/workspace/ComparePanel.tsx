@@ -2,20 +2,18 @@
 // where on the sheet. The way back to the run the comparison started from stands at its head. Keeping the comparison
 // has the service work the differences out again and hold them.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowLeftRight, ArrowRight, Check, ChevronLeft, ChevronRight, Info, Loader2, Pin as PinIcon, TriangleAlert } from 'lucide-react';
-import { useStore } from '@/store';
-import { href } from '@/router';
-import { compareRuns } from '@/lib/studies';
+import { ArrowLeft, ArrowLeftRight, ArrowRight, ChevronLeft, ChevronRight, Info, TriangleAlert } from 'lucide-react';
 import { cx } from '@/components/ui';
-import { plantName, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
+import { plantName, targetOf, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
 import { Reading, Section, Tag, refWords } from './bits';
-import { runName as nameIn } from './Chrome';
-import { differenceOf, limitsOf, movedOn, pairsAt, pairsOf, unmatchedIn, type Difference, type Pair, type Unmatched } from './compare';
-import { NameHere } from './DraftReview';
+import { LENSES, runName as nameIn } from './Chrome';
+import { differenceOf, limitsOf, movedOn, noEvidence, pairsAt, pairsOf, unmatchedIn, type Difference, type Pair, type Unmatched } from './compare';
 import { paired, plural, recorded, showValue } from './format';
-import { givenBy, inputName, inputShown, outsideBounds, writtenIn } from './inputs';
+import { givenBy, impossible, inputName, inputShown, outsideBounds, writtenIn, type Spec } from './inputs';
 import { useKeptFocus } from './keepFocus';
-import { keepNow } from './keepPin';
+import { KeepPair } from './KeepPair';
+import { LoopChanges } from './LoopChanges';
+import { loopChange } from './loopCompare';
 import { samePlant } from './marks';
 import { changedInputs, runName, useSheet } from './state';
 
@@ -53,7 +51,10 @@ function PairRow({ p, on, onPick, mono, title }: { p: Pair; on?: boolean; onPick
   const inside = (
     <>
       <span className="flex items-baseline justify-between gap-3">
-        <span className={cx('break-words min-w-0', mono && 'font-num')}>{p.label}</span>
+        <span className="break-words min-w-0">
+          <span className={cx(mono && 'font-num')}>{p.label}</span>
+          {p.of && <span className="text-ink-soft"> {p.of}</span>}
+        </span>
         {d.kind === 'moved' && (
           <span className={by} title={`Alternative minus baseline: ${d.exact}`}>
             <span aria-hidden>{d.up ? '▲ ' : '▼ '}</span>
@@ -116,17 +117,20 @@ function Pairs({ pairs, none, most = 40 }: { pairs: Pair[]; none?: string; most?
   );
 }
 
-/** One run's own value of an input, with who gave it and any bound it lies past. */
-function Given({ value, of, origin, outside }: { value: SheetValue['value']; of: { key: string; unit: string; written: string }; origin: string; outside: string | null }) {
-  const s = inputShown(value, of, useSheet((x) => x.units));
+/** One run's own value of an input, with who gave it and any limit or bound it lies past. */
+function Given({ value, of, origin }: { value: SheetValue['value']; of: Spec & { written: string }; origin: string }) {
+  const units = useSheet((x) => x.units);
+  const s = inputShown(value, of, units);
+  const never = impossible(of, value, units);
+  const outside = never ? `It ${never}.` : outsideBounds(of, value, units);
   return (
-    <span className="flex-1 min-w-0">
+    <span className="flex-1 min-w-0" data-impossible={!!never || undefined}>
       <span title={recorded({ value, unit: of.written })}>
         <span className="font-num">{s.text}</span>
         {s.unit && <span className="text-ink-soft ml-1">{s.unit}</span>}
       </span>
       <span className="block text-[12px] leading-[16px] text-ink-soft">{givenBy(origin)}</span>
-      {outside && <span className="block text-[12px] leading-[16px] text-signal-warn mt-0.5">{outside}</span>}
+      {outside && <span className={cx('block text-[12px] leading-[16px] mt-0.5', never ? 'text-signal-error' : 'text-signal-warn')}>{outside}</span>}
     </span>
   );
 }
@@ -178,7 +182,8 @@ const Note = ({ warn, children }: { warn?: boolean; children: ReactNode }) => (
 
 const FOCUS = {
   first: ['[data-testid=compare-back]'],
-  next: {},
+  // Kept, the button gives way to the word that says so.
+  next: { 'compare-keep': '[data-testid=compare-kept]', 'compare-write': '[data-testid=compare-kept]' },
   home: ['[data-testid=trace-back]', '[data-testid=new-scenario-draft]'],
 };
 
@@ -186,23 +191,34 @@ export function ComparePanel() {
   const s = useSheet();
   const c = s.compare!;
   const { base, other, baseReport, otherReport } = c;
-  const reviewer = useStore((x) => x.reviewer.trim());
-  const [keeping, setKeeping] = useState<'name' | 'saving' | { problem: string } | null>(null);
   const inputs = useMemo(() => changedInputs(c), [c]);
   const unmatched = useMemo(() => unmatchedIn(c), [c]);
-  const limits = useMemo(() => limitsOf(c, inputs, unmatched), [c, inputs, unmatched]);
+  const limits = useMemo(() => limitsOf(c, inputs, unmatched, s.units), [c, inputs, unmatched, s.units]);
+  const never = useMemo(() => noEvidence(c), [c]);
   const same = samePlant(c);
   const results = useMemo(() => {
-    const all = pairsOf(base.results, other.results);
+    const all = pairsOf(base.results, other.results).filter((p) => !(p.a ?? p.b)?.again);
     return same ? all : all.filter((p) => p.a && p.b);
   }, [base, other, same]);
-  const moved = useMemo(() => movedOn(c, s.lens, s.basis), [c, s.lens, s.basis]);
-  const lensWords = s.lens === 'cost' ? 'installed cost' : s.lens === 'duty' ? 'heat duty' : s.lens === 'temperature' ? 'temperature' : 'flow';
+  const loop = same ? s.scope.loop : null;
+  const onLoop = useMemo(() => loopChange(c, loop), [c, loop]);
+  const moved = useMemo(() => movedOn(c, s.lens, s.basis, loop), [c, s.lens, s.basis, loop]);
+  // The loop's own arithmetic lists the branches by their duty, so the list under it is for the other readings.
+  const listed = same && !(onLoop && ['process', 'duty'].includes(s.lens));
+  const lensWords = s.lens === 'cost' ? 'installed cost' : s.lens === 'duty' ? 'heat' : s.lens === 'temperature' ? 'temperature' : loop || s.lens === 'flow' ? 'flow' : 'heat or flow';
+  // The plain drawing's list is Flow's and Duty's together, so those two are named for it.
+  const elsewhere = useMemo(() => (listed && !moved.length ? LENSES.filter((l) => l.id !== s.lens && l.id !== 'process').map((l) => ({ ...l, n: movedOn(c, l.id, s.basis, loop).length })).filter((l) => l.n) : []), [listed, moved, c, s.lens, s.basis, loop]);
   const at = moved.findIndex((m) => m.ref === c.step);
   const go = (n: number) => {
     const m = moved[(n + moved.length) % moved.length];
     if (!m) return;
     s.set({ compare: { ...c, step: m.ref } });
+    if (loop) {
+      // A loop's drawing holds every branch at once: what is stepped to is brought into sight, and nothing else moves.
+      if (m.ref.startsWith('loop:')) void s.investigate(m.ref);
+      else s.goTo(m.ref);
+      return;
+    }
     // Framed with its surroundings, so a stream comes with the names and the change written at its ends.
     s.goTo(m.ref, { focus: true });
   };
@@ -220,26 +236,10 @@ export function ComparePanel() {
   const spot = useRef<HTMLDivElement>(null);
   const first = useRef(s.sel);
   useEffect(() => {
-    if (s.sel !== first.current && s.sel !== useSheet.getState().compare?.step) spot.current?.scrollIntoView({ block: 'nearest' });
+    if (s.sel !== first.current && s.sel !== targetOf(useSheet.getState().compare?.step)) spot.current?.scrollIntoView({ block: 'nearest' });
     first.current = s.sel;
   }, [s.sel]);
 
-  const keep = async () => {
-    if (!base.runId || !other.runId) return;
-    if (!reviewer) {
-      setKeeping('name');
-      return;
-    }
-    setKeeping('saving');
-    try {
-      const r = await compareRuns({ runIds: [base.runId, other.runId], title: `${nameOf(other, same)} against ${nameOf(base, same)}`.slice(0, 200), by: reviewer });
-      setKeeping(null);
-      const now = useSheet.getState().compare;
-      if (now?.base === base && now.other === other) s.set({ compare: { ...now, kept: r.comparison.id } });
-    } catch (e) {
-      setKeeping({ problem: e instanceof Error ? e.message : String(e) });
-    }
-  };
   const from = c.before.runId ? s.drafts[c.before.runId] : undefined;
   const drafted = from?.status === 'done' && [base.runId, other.runId].includes(from.resultRunId);
   const origin = [base, other].find((x) => x.recordId === c.before.recordId);
@@ -256,7 +256,7 @@ export function ComparePanel() {
           </button>
         )}
       </div>
-      <h2 className="text-[19px] leading-[25px] font-semibold !outline-none" tabIndex={-1}>
+      <h2 className="text-[19px] leading-[25px] font-semibold" tabIndex={-1}>
         What changed
       </h2>
       <div className="mt-2.5 rounded-lg border border-line overflow-hidden" role="radiogroup" aria-label="Which run the sheet shows">
@@ -297,35 +297,20 @@ export function ComparePanel() {
         <button type="button" className="btn btn-sm" onClick={s.swapCompare} title="Make the alternative the baseline">
           <ArrowLeftRight size={13} aria-hidden /> Swap
         </button>
-        {c.kept ? (
-          <a className="btn btn-sm" href={href(`/proforma/comparisons/${c.kept}`)}>
-            <Check size={13} aria-hidden /> Kept: open its page
-          </a>
-        ) : (
-          base.runId &&
-          other.runId && (
-            <button type="button" className="btn btn-sm" disabled={keeping === 'saving'} title="The service compares the two runs and keeps the result with the project" onClick={() => void keep()} data-testid="compare-keep">
-              {keeping === 'saving' && <Loader2 size={13} className="animate-spin" aria-hidden />} Keep this comparison
-            </button>
-          )
-        )}
-        <button type="button" className="btn btn-sm" onClick={() => keepNow('pin', { title: `${nameOf(other, same)} against ${nameOf(base, same)}` })}>
-          <PinIcon size={13} aria-hidden /> Keep under Pins
-        </button>
+        <KeepPair c={c} title={`${nameOf(other, same)} against ${nameOf(base, same)}`} />
       </div>
-      {keeping === 'name' && !reviewer && (
-        <div className="mt-2 text-[13px]">
-          A comparison is kept in a person’s name.
-          <NameHere />
+      {never.length > 0 && (
+        <div className="mt-3 rounded-lg border border-signal-error/50 p-3 text-[13px] leading-[19px]" role="note" data-testid="compare-impossible">
+          {never.map((w) => (
+            <p key={w} className="flex gap-2">
+              <TriangleAlert size={14} className="text-signal-error shrink-0 mt-[3px]" aria-hidden /> <span>{w}</span>
+            </p>
+          ))}
         </div>
-      )}
-      {typeof keeping === 'object' && keeping && (
-        <p className="text-[13px] text-signal-error mt-2" role="alert">
-          {keeping.problem}
-        </p>
       )}
 
       <div className="mt-3">
+        {onLoop && <LoopChanges key={onLoop.id} c={c} change={onLoop} />}
         <div ref={spot} className="scroll-mt-2">
           {s.sel && here.length > 0 && (
             <Section title={`At ${refWords(base, s.sel)}`}>
@@ -344,9 +329,9 @@ export function ComparePanel() {
                 <div key={i.key} className="py-1.5 text-[13px] leading-[19px] border-b border-line last:border-0" data-testid="set-row" data-key={i.key}>
                   <Named name={inputName(i.key, i.spec.label, base)} at={i.target} />
                   <div className="flex items-start gap-2 mt-0.5">
-                    <Given value={i.a} of={{ ...i.spec, written: writtenIn(i.spec, base) }} origin={i.aOrigin} outside={outsideBounds(i.spec, i.a, s.units)} />
+                    <Given value={i.a} of={{ ...i.spec, written: writtenIn(i.spec, base) }} origin={i.aOrigin} />
                     <ArrowRight size={12} className="text-ink-soft shrink-0 mt-1" aria-label="to" />
-                    <Given value={i.b} of={{ ...i.spec, written: writtenIn(i.spec, base) }} origin={i.bOrigin} outside={outsideBounds(i.spec, i.b, s.units, i.a)} />
+                    <Given value={i.b} of={{ ...i.spec, written: writtenIn(i.spec, base) }} origin={i.bOrigin} />
                   </div>
                 </div>
               ))
@@ -369,10 +354,21 @@ export function ComparePanel() {
           <Pairs pairs={results} none="No result of one run has the same name in the other." />
           <p className="text-[12px] leading-[17px] text-ink-soft mt-1.5">Each change is the alternative minus the baseline, with its share of the baseline. A heat duty and the heat of a utility are compared by their size. Values within one part in a hundred thousand count as the same.</p>
         </Section>
-        {same && (
-          <Section title={`Where the ${lensWords} moved`} count={moved.length}>
+        {listed && (
+          <Section title={s.lens === 'evidence' ? 'Where readings moved' : `Where ${lensWords.replace(' or ', ' and ')} moved`} count={s.lens === 'evidence' ? undefined : moved.length}>
             {moved.length === 0 ? (
-              <p className="text-[13px] text-ink-soft">No recorded {lensWords} differs. Another lens over the drawing may show a difference.</p>
+              <div className="text-[13px] leading-[19px] text-ink-soft">
+                <p>{s.lens === 'evidence' ? (elsewhere.length ? 'This lens shows what each value rests on. The readings that differ are under:' : 'No reading on the drawing differs.') : `No recorded ${lensWords} differs${elsewhere.length ? ', and these readings do:' : ', and no other lens holds a difference.'}`}</p>
+                {elsewhere.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-1.5">
+                    {elsewhere.map((l) => (
+                      <button key={l.id} type="button" className="btn btn-sm min-h-7" title={`Show the ${l.label} lens`} onClick={() => s.set({ lens: l.id })}>
+                        <l.icon size={13} aria-hidden /> {l.label}, {l.n} moved
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             ) : (
               <>
                 <div className="flex items-center gap-1.5 mb-1">

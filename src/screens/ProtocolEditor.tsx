@@ -18,6 +18,7 @@ import {
   Link2,
 } from 'lucide-react';
 import { useProtocol, useSkills, useStore } from '@/store';
+import { askName } from '@/lib/askName';
 import { href, navigate } from '@/router';
 import type { Material, Protocol, ProtocolVersion, ScalingClass, Step } from '@/lib/protocols';
 import { renderStepText, scaleMaterial, batchLabel } from '@/engine/scale';
@@ -155,6 +156,8 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
     setMaterials((m) => m.map((mat, k) => (k === i ? { ...mat, ...patch } : mat)));
 
   const save = async () => {
+    const by = await askName();
+    if (!by) return;
     setSaving(true);
     const why = await keepProtocolVersion(protocolId, draftVersion);
     setSaving(false);
@@ -166,7 +169,7 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
     logActivity({
       at: new Date().toISOString().slice(0, 16).replace('T', ' '),
       icon: 'file',
-      text: `${protocol.title} — version ${draftVersion.version} kept in ${reviewer}\u2019s name`,
+      text: `${protocol.title} — version ${draftVersion.version} kept in ${by}\u2019s name`,
       href: `#/runbooks/protocols/${protocolId}`,
       provenance: 'user',
     });
@@ -210,24 +213,12 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
               <Eye size={14} /> {preview ? 'Hide preview' : 'Preview at scale'}
             </Button>
             <Button onClick={() => navigate(`/runbooks/protocols/${protocolId}`)}>Cancel</Button>
-            <Button variant="primary" disabled={blocking.length > 0 || !reviewer} onClick={() => setConfirmOpen(true)}>
+            <Button variant="primary" disabled={blocking.length > 0} onClick={() => setConfirmOpen(true)}>
               <Save size={14} /> Save as v{draftVersion.version}
             </Button>
           </>
         }
       />
-
-      {!reviewer && (
-        <div className="mb-4">
-          <Callout kind="warn" title="A version is kept in a person's name">
-            Set your reviewer name in{' '}
-            <a className="text-accent hover:underline" href={href('/settings/corpus')}>
-              Settings
-            </a>{' '}
-            before saving; the service keeps each version with who kept it.
-          </Callout>
-        </div>
-      )}
 
       {problems.length > 0 && (
         <div className="mb-4 space-y-2">
@@ -575,7 +566,7 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
         )}
         <div className="flex justify-end gap-2 mt-4">
           <Button onClick={() => setConfirmOpen(false)}>Back to editing</Button>
-          <Button variant="primary" disabled={saving || !reviewer} onClick={() => void save()}>
+          <Button variant="primary" disabled={saving} onClick={() => void save()}>
             <Save size={14} /> {saving ? 'Keeping…' : 'Keep this version'}
           </Button>
         </div>

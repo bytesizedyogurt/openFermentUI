@@ -151,3 +151,7 @@ scope whose write the service answered while the read was out keeps what the pag
 added a key still land twice: the second puts back a key taken back between them, since the service cannot tell a key
 never kept from one taken back. A row the service keeps whole (a scenario, a train) takes whichever copy reaches it
 last (the Open table).
+
+Note, 27 December 2026 (ADR-024, phase 7): one thing more stays in the browser. A question raised beside a figure of the map has
+no project until its writer names one, so it waits under the key `openferment-map-questions`, outside the Durable snapshot and
+its queue, and leaves it for the study's own rows (kind `questions`) once the service has kept it there.

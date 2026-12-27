@@ -121,6 +121,8 @@ engineering sheet, every value the file states placed on the unit or stream it b
 outputs of the run beside it when the run is held. Nothing is simulated and no worker starts. A
 record never changes, so its parsed sheet is kept in memory. Both styles are read: 0.2.4's bare
 numbers under `quantity_units_global`, and the inline `{value, units}` of 0.0.6 and before. A unit of measure is shown as the file writes it.
+A design input the file writes as a bare number takes the unit BioSTEAM's source counts it in, for that class of unit and in a file BioSTEAM
+wrote (`docs/api/runs.md`, Design inputs); `unitBasis` says which of the two a unit is, and a file of another simulator claims none.
 
 - **Refs.** Everything on a sheet has a name the trace, the probe, a pin and a citation use:
   `unit:<id>`; `unit:<id>:<group>.<key>`, with group `input`, `result`, `utility`, `cost` or
@@ -133,14 +135,21 @@ numbers under `quantity_units_global`, and the inline `{value, units}` of 0.0.6 
 - **Units.** Each has its symbol, its area, its values with their units, its reactions, its cost
   totals and, where the record says it, its `duty`: the heat added to the process, positive when
   heat goes in, with a note saying how it was read. A unit whose own streams deny that its
-  utilities' heat reaches the process is given no duty. Where the file gives one id to two units, the
+  utilities' heat reaches the process is given no duty. Its `heat` tells the same heat by the way it goes, in kJ/hr and
+  each without a sign: `taken` from the heating utilities, `given` to the cooling ones, and `passed` between process
+  streams where no utility is on the unit (what a heat exchanger network spares, or the duty of an exchanger with a
+  stream on either side). A column takes and gives at once, so its `duty` is what is left of the two. What the units take
+  adds up to the loads of the heating loops, and what they give to those of the cooling loops with the users the loads leave
+  out; `passed` is in neither. Where the file gives one id to two units, the
   second is `<id>#2`, both have a `note`, and the streams, which say the id alone, stand on the first:
   each unit's utilities, costs and values are its own, no parameter sets either, and no stream confirms them.
 - **Areas** come from the hundreds of the unit ids (`Area 400`), a unit with no such number
   joins the area all its connections lead to, and the rest stand in `Site and shared`. The labels are openFerment's; the file states no areas.
 - **Recycles** are the groups of units that each feed the others, with the streams that close them.
   **The main route** follows back from the named product by the widest mass flow entering each unit.
-- **Findings** are the validation's, set on the units and streams their paths name.
+- **Findings** are the validation's, set on the units and streams their paths name, and one of the sheet's own:
+  `INPUT-LIMITS`, an error on a unit that holds an input at a value no unit of its class can have. The value
+  itself says it in `impossible`.
 - `settable` on a value is the run parameter a scenario may set for it. A record with no run beside
   it has none, and `notRunnable` says why.
 - **Loops** (`loops`) are the heating and cooling loops, below.
@@ -156,7 +165,7 @@ draws no pipe, so each number is read from those duties and from the supplier's 
 |---|---|
 | `id`, `label`, `kind` | the agent, its name, `cooling` or `heating` |
 | `supplier`, `supplierWords` | the one unit that supplies it (null when the file names none, or several), and what the file writes on it |
-| `users` | largest first, each with its `duty`, its `share` of the counted load, its `flow`, `counted`, `saves` and `words` |
+| `users` | largest first, each with its `duty`, its `share` of the counted load, its `flow`, `counted`, `saves`, `returns` and `words` |
 | `load` | the duties of the counted users in kJ/hr, added up, less what a heat exchanger network saves; `closes` says whether that gives back the total written on the supplier to one part in a thousand |
 | `supply` | the temperature the file states for the agent |
 | `return` | the temperature of the stream the supplier drains from the returned agent (a tower's blowdown) |
@@ -168,6 +177,15 @@ flow the file states on the supplier to one part in a thousand; else `limits` sa
 misses or which statement is lacking. With no enthalpies to check it, a `return` is given alone and
 its trace is `recorded`. A user the supplier's total leaves out stays in the list with `counted`
 false, no share and no flow. Each value of a loop has a trace like any other.
+
+A supplier may use a second agent to give away the heat of the one it supplies, as a chilled water
+package gives its loop's heat to the cooling water. Where its two duties cancel to one part in a
+thousand and it writes no third, the heat of a unit on the first loop is on the second as well: the
+probe says by which supplier, and a trace of the second loop's load reads through to that unit.
+
+BioSTEAM's `SteamMixer` puts its steam into the process. Such a user has `returns` false, and its
+duty's trace gives back what the package writes there: the enthalpy of the steam and of the process
+water it takes in, over the share of the agent's heat that reaches the process.
 
 A `HeatExchangerNetwork` passes heat between the plant's own streams. BioSTEAM writes on it the new
 demand less the units' own, so what it saves stands under a turned sign: that user `saves`, its duty
@@ -220,8 +238,10 @@ relate. A value stands on its unit or stream.
 | `same` | both stand on one thing |
 
 `loop` names the heating or cooling loop two units both stand on, `{id, label, words}`, whatever else
-relates them. A loop is an end too: beside a unit on it the answer is `shared`, beside another loop
-the units that stand on both, and beside anything else the streams to the nearest unit on it.
+relates them; where they stand on none together, the one their heat meets in because a supplier hands
+its own loop's heat on. A loop is an end too: beside a unit on it, or one whose heat reaches it that
+way, the answer is `shared`, beside another loop the units that stand on both, and beside anything else
+the streams to the nearest unit on it.
 
 Utilities are duties on units in an SFF file, and `limits` says that their pipes are not drawn. Nearly
 every unit of a plant draws electricity, so it is listed in `shared` and is no relation by itself. Two
@@ -252,6 +272,13 @@ for the last, the runs:
 | `used` | the model read it for this value: an input of the run, set or left at the package's value, or a value of the file, that the trace reaches. A fixed input counts. For a chemical, a stream the trace names carries it, and the words name the property package |
 | `demonstrated` | two runs of this project, both solved again, differ in it alone and the value moved |
 
+`tested` is what those runs tried, as fields: `input`, the one input they differ in, with its ref and its
+name; `moved`, whether the value asked of moved, held still (`no`) or is left open (`unknown`), with
+`leftOpen` for what leaves it so; `runs`, the pair told in words, each with its value of the input and
+what it gave; and `here`, whether the open run is one of that `pair`, stands in `another` pair of the
+same input, or is `outside` them all, with `why`. A question about a whole unit is answered by the input of it the runs changed, and the verdict's
+title names that input. `tested` is null where no two runs can be set side by side.
+
 What stands upstream went into the solution of the whole plant, so it is `connected` and `used` stays
 `unknown` until the trace reaches it. A relation that only balances a flow against its neighbours says
 nothing of which was set first, and leaves `used` `unknown` too, as does a second way the trace holds a
@@ -260,7 +287,8 @@ answered alike.
 
 Streams and loops carry material and heat. A price, a cost or a term of the cash flow is tied to a flow
 or a duty by a trace or a pair of runs alone. A unit the supplier's total leaves out of a loop is tied to
-nothing by it: the file does not say what supplies that unit.
+nothing by it: the file does not say what supplies that unit. One whose heat reaches the loop through a
+supplier of another loop is tied to it, and the words give each step.
 
 A value that is an input itself is held, and `used` is `no` for what stands upstream, when the run set
 it, or when a run solved again left it alone and reads the package's own value. A unit may work such a
@@ -269,8 +297,10 @@ leaves the step `unknown`. So does an imported file, which states the input and 
 
 Runs are paired when they are of one engine, plant and configuration, on the same versions, and every
 input they were given is the same but one, an input set to the package's own value reading as left
-alone. A pair is `runs[]` rows: the first of a group has `against` null, and each other names the run it
-is set `against` and its `change`, its value less that run's. Up to twenty pairs are read and six
+alone. A run that was given a value its input cannot have is left out of every pair, and the words name the run,
+the input and the value: the simulator answered it, and no plant stands behind the answer. A pair is
+`runs[]` rows: the first of a group has `against` null, and each other names the run it is set `against`
+and its `change`, its value less that run's. Up to twenty pairs are read and six
 listed, those that show the value move first; pairs left unread are counted, and with any unread a value
 that held still stays `unknown`. A value moved when it changed by more than one part in a hundred thousand,
 and held still when it came back the same to one part in 10¹², which two runs solved alike give for a number
@@ -279,8 +309,19 @@ change the input together with others are left out and counted in the words.
 
 A run that set nothing is read as the package built the plant, and any other is solved again. Solving
 again moves recycles and the duties on them by itself, by any amount, so a pair that mixes the two shows
-no effect however far the value moved. Its rows are listed, and `missing` asks for two runs that each set
-the input.
+no effect however far the value moved. Where two runs solved again differ in the input, they are the
+evidence, and the words say that the run read as built stands in no pair. Where none do, the mixed pair is
+listed, and `missing` asks for one more run beside the one that was solved again. One run stands for each
+value of the input: one solved again before one read as built, then the one that set it and the fewest
+others.
+
+A loop's load can hold while its parts move against each other. The step is then `no`, for the load came
+back the same, and the words give each part that moved, with what moved behind a supplier that hands its
+own loop's heat on; the verdict stays `used`, and nothing is missing.
+
+A size of a unit's design (a height, a wall, an area) is worked out by BioSTEAM once the streams are
+solved, so no stream carries it on: `connected` is `no` beside a duty or a flow. Beside a cost it is
+`unknown`, since the file does not say which sizes each cost rests on.
 
 `verdict.standing` is one of five:
 
@@ -348,12 +389,16 @@ numbers, and a bare one is used in two cases alone, with the reason in its `word
   and diameter in feet, or the weight of a column from its height, diameter and wall in feet and inches
   with a steel density BioSTEAM holds, each to one part in a thousand.
 - **BioSTEAM's source states what the number is counted in.** A column's `tray_spacing` is in millimetres
-  and its `weir_height` is a fraction of that spacing (`units/distillation.py`).
+  and its `weir_height` is a fraction of that spacing (`units/distillation.py`; `docs/api/runs.md`, Design inputs).
+
+A spacing that is missing, one no column can have and one whose unit is unknown are three things: the body's
+`noSpacing` says which, `skipped` says why, and no tray is drawn from any of them.
 
 Every other bare length is left out, and `skipped` gives the number the file writes. A unit with volumes or
 areas and no length is a schematic whose `skipped` counts them and names the largest. A column's tray
 spacings and the clear heights at its ends are given when they add up to the recorded height by the
-package's own relation. A nozzle is named by its stream; `end` is `top` or `bottom` when the stream's
+package's own relation, which takes 3.28 feet for a metre: the recorded height is the file's, in feet, and
+its metres are 0.3048 of them each. A nozzle is named by its stream; `end` is `top` or `bottom` when the stream's
 composition is the one the column was asked for there. The record states no height and no bore for a nozzle.
 
 ### The fence
@@ -363,6 +408,13 @@ bought, sold, made and used, a use of zero included; the streams drawn with no f
 `closure`, the mass in against the mass out, added up by code. Where the two differ by more than one part
 in a thousand, `closure` names the unit most of the difference stands at. A product is a stream the file
 lists as one or gives a price above zero.
+
+`within` holds water that goes round inside. BioSTEAM's `ProcessWaterCenter` writes each water it sends
+out as the sum of the plant's own water feeds and draws no stream from the one to the others, so a file
+shows that water once as leaving and once as entering. An outlet of the centre stands in `within` when one
+set of the plant's feeds of water alone, and one only, adds up to it to one part in a thousand million; it
+and those feeds then cross no fence and stand in neither total. Where two sets could be it, the file's own
+picture stays.
 
 ### General references
 

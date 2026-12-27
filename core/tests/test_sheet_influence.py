@@ -257,7 +257,7 @@ def test_an_input_the_model_works_out_is_no_input_held(worker, monkeypatch):
     for one in (rid, moved):
         got = ask(one, "unit:X1", "unit:E2:input.T")
         assert got.verdict.standing == "connected" and got.steps[1].standing == "unknown" and "works it out as the plant is solved" in got.steps[1].words, one
-    assert other.id[:8] in ask(rid, "unit:X1", "unit:E2:input.T").steps[1].words
+    assert other.id[:6] in ask(rid, "unit:X1", "unit:E2:input.T").steps[1].words
     # and the run that has it so says where the number came from
     assert "the package starts from" in ask(moved, "unit:E2:input.T").steps[1].words
 
@@ -337,9 +337,12 @@ def test_a_run_read_as_built_beside_one_solved_again_shows_no_effect_however_far
     got = ask(rid, of)
     step = got.steps[2]
     assert step.standing == "unknown" and got.verdict.standing not in ("demonstrated", "excluded")
-    assert built.id[:8] in step.words and "as the package built the plant" in step.words
+    assert built.id[:6] in step.words and "as the package built the plant" in step.words
     assert [r.runId for r in step.runs] == [built.id, changed.id] and step.runs[1].change.value
-    assert "Two runs" in got.missing and "both solved again" in got.missing
+    # the pair as fields says which of the two leaves it open
+    assert got.tested.moved == "unknown" and got.tested.leftOpen.startswith(f"Run {built.id[:6]} set nothing")
+    # the run that was solved again needs one more beside it, and its own value is no other one
+    assert got.missing.startswith("One more run") and changed.id[:6] in got.missing and "both solved again" in got.missing
 
 
 def test_two_runs_solved_again_settle_what_a_run_read_as_built_seems_to_show(worker, monkeypatch):
@@ -350,7 +353,116 @@ def test_two_runs_solved_again_settle_what_a_run_read_as_built_seems_to_show(wor
     for one in (rid, two):
         got = ask(one, f"run-input:{CANE}")
         assert got.verdict.standing == "excluded" and got.steps[2].standing == "no", one
-        assert "solving again can move a value by itself" in got.steps[2].words
+        assert "olving again can move a value by itself" in got.steps[2].words
+
+
+def test_a_run_solved_again_with_the_same_inputs_stands_for_the_one_read_as_built(worker):
+    built, rid = made()
+    again, two = made(E2_T=DEFAULTS["unit.E2.T"])
+    far, three = made(E2_T=310.0)
+    for one in (rid, two, three):
+        step = ask(one, "unit:E2:input.T").steps[2]
+        assert step.standing == "yes" and {r.runId for r in step.runs} == {again.id, far.id}, one
+        assert "One pair of runs differs" in step.words and built.id[:6] not in step.words
+    mine = ask(rid, "unit:E2:input.T").steps[2].words
+    assert "This run set nothing" in mine and f"Run {again.id[:6]} holds the same inputs and was solved again" in mine
+
+
+def test_the_pair_that_answers_for_a_unit_names_the_input_it_tried_and_where_the_open_run_stands(worker):
+    built, as_built = made()
+    first, one = made(E2_T=302.0)
+    second, two = made(E2_T=304.0)
+    third, three = made(E2_T=309.0)
+    _, elsewhere = made(E2_T=306.0, price=0.07)
+    for rid in (one, two):
+        got = ask(rid, "unit:E2")
+        tried = got.tested
+        assert (tried.input.ref, tried.moved, tried.leftOpen, tried.here, tried.why) == ("unit:E2:input.T", "yes", None, "pair", None)
+        assert got.verdict.title == f"Yes: E2's heat duty moved with {tried.input.label}"
+        # the pair holds the values the two runs read and gave, and the same rows stand under the last rung
+        assert {(r.runId, r.setTo.value, r.gave.value) for r in tried.runs} == {(first.id, 302.0, value_of(one, DUTY)), (second.id, 304.0, value_of(two, DUTY))}
+        assert tried.runs[1].against == tried.runs[0].runId and all(r in got.steps[2].runs for r in tried.runs)
+    assert ask(three, "unit:E2").tested.here == "pair" and third.id in {r.runId for r in ask(three, "unit:E2").tested.runs}
+    # a run that set nothing, and one with another input changed as well, are outside, and it says why
+    left = ask(as_built, "unit:E2").tested
+    assert left.here == "outside" and "set nothing" in left.why and built.id not in {r.runId for r in left.runs}
+    apart = ask(elsewhere, "unit:E2").tested
+    assert apart.here == "outside" and "as well" in apart.why
+    # asked of the input itself, the title says "it"
+    assert ask(one, "unit:E2:input.T").verdict.title == "Yes: E2's heat duty moved with it"
+
+
+def test_a_temperature_a_unit_holds_at_its_outlet_is_named_by_it(worker, monkeypatch):
+    from openferment_core.engine import sheet_influence
+
+    _, one = made(E2_T=302.0)
+    made(E2_T=304.0)
+    assert ask(one, "unit:E2").tested.input.label == "E2's outlet temperature"
+    monkeypatch.setattr(sheet_influence, "_outlet_held", lambda read, u: [])
+    assert ask(one, "unit:E2").tested.input.label == "E2's temperature"
+
+
+def test_a_thing_no_two_runs_try_has_no_test_to_show(worker):
+    _, one = made(E2_T=302.0)
+    got = ask(one, "unit:E2")
+    assert got.tested is None and "No two runs of this project differ in E2's temperature alone" in got.steps[2].words
+    # a pair that left the value where it was says so of the one input tried
+    made(E2_T=302.0, price=0.09)
+    still = ask(one, f"run-input:{CANE}").tested
+    assert still.moved == "no" and still.input.label.endswith("price") and still.input.ref.endswith(CANE.rpartition(".")[2])
+
+
+def handed_on(given: dict) -> dict:
+    """The plant with K2's cooling water in the tower's total, and K3 giving the chilled water as much less heat as E2 gives
+    the cooling water more, so the total on W1 stays where it is."""
+    doc = PLANT_FOR(given)
+    unit = {u["id"]: u for u in doc["units"]}
+    chilled = 80.0 + unit["E2"]["utility_consumption_results"]["cooling_water"]
+    unit["K2"]["utility_consumption_results"] = {"chilled_water": chilled, "cooling_water": -chilled}
+    unit["K3"]["utility_consumption_results"] = {"chilled_water": -chilled}
+    unit["W1"]["utility_consumption_results"]["cooling_water"] = 150.0
+    unit["W1"]["design_results"]["Flow rate"] = 7.5
+    return doc
+
+
+def test_a_total_that_held_while_its_parts_moved_says_which_parts_and_asks_for_no_run(worker, monkeypatch):
+    monkeypatch.setitem(globals(), "plant_for", handed_on)
+    _, one = made(E2_T=302.0)
+    made(E2_T=304.0)
+    for of, moved_by in (("unit:E2:input.T", "It"), ("unit:E2", "E2's outlet temperature")):
+        got = ask(one, of, "loop:cooling_water:load")
+        assert got.verdict.standing == "used" and got.verdict.title == f"{moved_by} moved the parts of the cooling water loop's load, and the total held", of
+        assert got.steps[2].standing == ("no" if of != "unit:E2" else got.steps[2].standing) and got.missing is None
+        assert "E2 gives" in got.lastVerified and "less and K2" in got.lastVerified and "K2 passes on the heat of the chilled water, where K3 gives" in got.lastVerified
+    # the same two runs still show the duty itself move
+    assert ask(one, "unit:E2:input.T").verdict.standing == "demonstrated"
+
+
+def test_a_total_that_held_with_every_part_in_place_is_a_value_that_held(worker):
+    _, one = made(price=0.06)
+    made(price=0.08)
+    got = ask(one, f"run-input:{CANE}", "loop:cooling_water:load")
+    assert got.verdict.standing == "excluded" and "its parts" not in got.steps[2].words
+
+
+def sized(given: dict) -> dict:
+    doc = PLANT_FOR(given)
+    e2 = next(u for u in doc["units"] if u["id"] == "E2")
+    e2 |= {"design_results": {"Area": 12.0}, "quantity_units_for_design_results": {"Area": "m^2"}}
+    return doc
+
+
+def test_a_size_of_a_units_design_stands_apart_from_its_heat_and_leaves_its_cost_open(worker, monkeypatch):
+    monkeypatch.setitem(globals(), "plant_for", sized)
+    _, rid = made(E2_T=302.0)
+    made(E2_T=304.0)
+    got = ask(rid, "unit:E2:result.Area")
+    assert got.steps[0].standing == "no" and "a result of E2's design" in got.steps[0].words and "once the streams are solved" in got.steps[0].words
+    assert got.verdict.standing == "unknown" and got.missing.startswith("The effect of E2's temperature")
+    priced = ask(rid, "unit:E2:result.Area", PRICE)
+    assert priced.steps[0].standing == "unknown" and "which of them each cost rests on" in priced.steps[0].words
+    # what a unit gives off is no size of it
+    assert ask(rid, "unit:W1:result.Flow rate").steps[0].words.count("design") == 0
 
 
 def held_until(hold: float):
@@ -372,6 +484,7 @@ def test_a_change_the_solver_could_have_left_is_neither_shown_nor_ruled_out(work
     got = ask(one, "run-input:unit.J1.hold")
     assert got.steps[2].standing == "unknown" and got.verdict.standing not in ("demonstrated", "excluded")
     assert got.steps[2].runs[1].change.value == pytest.approx(moved) and "less than one part in a hundred thousand" in got.steps[2].words
+    assert got.tested.moved == "unknown" and "less than one part in a hundred thousand" in got.tested.leftOpen
     assert "further apart" in got.missing
 
 
@@ -388,6 +501,7 @@ def test_a_move_under_other_settings_is_no_answer_for_a_run_whose_own_pairs_held
     got = ask(own, "run-input:unit.J1.hold")
     assert got.steps[2].standing == "unknown" and got.verdict.standing not in ("demonstrated", "excluded")
     assert "Both differ from this run in E2's temperature" in got.steps[2].words and "held still, so the effect at this run's own settings is open" in got.steps[2].words
+    assert (got.tested.moved, got.tested.leftOpen) == ("unknown", "In the pair set beside this run, E2's heat duty held still.")
 
 
 def test_two_numbers_the_arithmetic_leaves_near_nothing_show_no_effect():
@@ -408,6 +522,7 @@ def test_pairs_left_unread_leave_a_value_that_held_still_open(worker, monkeypatc
     runs_ = [made(J1_hold=float(h)) for h in range(3, 7)]
     got = ask(runs_[0][1], "run-input:unit.J1.hold")
     assert got.steps[2].standing == "unknown" and "1 more pair" in got.steps[2].words and got.verdict.standing != "excluded"
+    assert (got.tested.moved, got.tested.leftOpen) == ("unknown", "1 more pair was not read.")
 
 
 def test_runs_that_differ_in_the_input_and_state_no_such_value_are_said_so(worker, monkeypatch):
@@ -571,7 +686,7 @@ def test_the_route_answers_and_refuses_in_words(worker, client):  # noqa: F811
     _, rid = made()
     path = f"/api/flowsheets/{rid}/influence"
     got = client.get(path, params={"of": "unit:E2:input.T", "on": DUTY})
-    assert got.status_code == 200 and set(got.json()) == {"of", "on", "verdict", "steps", "lastVerified", "missing"}
+    assert got.status_code == 200 and set(got.json()) == {"of", "on", "verdict", "steps", "lastVerified", "missing", "tested"}
     for of in ("", "x", "unit:NONE", "context:none", "context:", "reference:none", "component:", "run-input:none", "run-input:", "context:\x00", "unit:E2\x00", "component:\x00"):
         bad = client.get(path, params={"of": of, "on": DUTY})
         assert bad.status_code == 422 and bad.json()["detail"], of

@@ -1,6 +1,6 @@
 // Home (OF-DES-001 §8.1) — orient any persona in five seconds: what is in the
 // corpus, where you left off, and what to do next. Three bands plus a rail.
-import { HomeStart } from '@/components/HomeStart';
+import { FirstProject, HomeStart } from '@/components/HomeStart';
 import React, { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   AlertTriangle,
@@ -321,7 +321,7 @@ const ENTRY_CARDS: {
   {
     to: '/runbooks/protocols',
     title: 'Run a protocol',
-    where: 'Protocols → Deposition',
+    where: 'Protocols → the bench',
     desc: 'Scale a verified procedure to your batch size and execute it at the bench.',
     Icon: ClipboardList,
   },
@@ -359,6 +359,7 @@ export default function Home() {
   const reviewQueue = useStore((s) => s.reviewQueue);
   const reviewIndex = useStore((s) => s.reviewIndex);
   const projectId = useStore((s) => s.projectId);
+  const projects = useStore((s) => s.projects);
   const studies = useStudiesCounted(projectId);
 
   const [showAllActivity, setShowAllActivity] = useState(false);
@@ -469,14 +470,34 @@ export default function Home() {
     pinnedScenarios.length > 0 ||
     runbooksWaiting.length > 0;
 
+  const unread = useStore((s) => s.projectsProblem !== null && s.stateSeen === null);
   const shownActivity = showAllActivity ? activity : activity.slice(0, 12);
+
+  // With no project held there is one thing to do, and the start says it.
+  if (projects?.length === 0)
+    return (
+      <div className="max-w-[640px]">
+        <PageHeader title="Start your first project" subtitle="A project holds its plants, runs, papers and pins. Name it, then run a plant and read its flowsheet." />
+        <FirstProject />
+      </div>
+    );
 
   // Everything below the project list counts the open project's work, so with none open the list stands alone.
   if (!projectId)
     return (
       <div className="max-w-[1000px]">
-        <PageHeader title="Open a project" subtitle="A project holds its plants, runs, papers and pins. Open one, or make a new one." />
+        <PageHeader title="Projects" subtitle="A project holds its plants, runs, papers and pins. Open one, or make a new one." />
         <HomeStart />
+      </div>
+    );
+
+  // Its counts come from the service. Until they are read there is nothing true to say of them.
+  if (unread)
+    return (
+      <div className="max-w-[1000px]">
+        <PageHeader title="Projects" subtitle="A project holds its plants, runs, papers and pins. Open one, or make a new one." />
+        <HomeStart />
+        <p className="text-[14px] leading-[21px] text-ink-soft" data-testid="home-unread">What the open project holds has not been read yet.</p>
       </div>
     );
 
@@ -484,9 +505,8 @@ export default function Home() {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0">
         <PageHeader
-          eyebrow="openFerment"
-          title="Bioprocess literature you can operate on"
-          subtitle="Ask Postdoc about the documents your project holds, verify every extracted number against the span it came from, turn verified parameters into runnable protocols, and model what they cost at scale."
+          title="Projects"
+          subtitle="A project holds its plants, runs, papers and pins. Open one, or make a new one."
         />
 
         <HomeStart />
@@ -504,7 +524,7 @@ export default function Home() {
               </Explain>
             }
           >
-            <span id="home-vitals">Project vitals</span>
+            <span id="home-vitals">What {projects?.find((p) => p.id === projectId)?.name ?? 'the open project'} holds</span>
           </SectionTitle>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">

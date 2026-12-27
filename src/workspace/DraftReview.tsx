@@ -15,8 +15,9 @@ import { useSeconds } from './DraftLine';
 import { num, plural } from './format';
 import { entryOf, givenBy, impossible, inputName, inputWords, outsideBounds, setValues, settable, writtenIn, type Spec } from './inputs';
 import { useKeptFocus } from './keepFocus';
+import { signer } from './keepPin';
 import { parameterTarget } from './lens';
-import { draftOf, draftTitle, runName, useSheet, type Change, type Draft } from './state';
+import { draftOf, draftTitle, isFinal, runName, useSheet, type Change, type Draft } from './state';
 
 interface Input {
   spec: Spec;
@@ -77,7 +78,7 @@ function InputFinder() {
   );
   return (
     <div data-testid="input-finder">
-      <input className="input w-full" placeholder={`Find among ${all.length} inputs`} aria-label="Find an input" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="input w-full" placeholder={`Find among ${all.length} you can change`} aria-label="Find an input" value={q} onChange={(e) => setQ(e.target.value)} />
       {lead.length > 0 && (
         <div className="mt-3">
           <div className="of-label">{s.value && behind.size ? `${trace!.label} rests on` : `Inputs of ${lead[0].at!.split(':')[1]}`}</div>
@@ -132,7 +133,8 @@ function ChangeRow({ c, sheet, report, locked }: { c: Change; sheet: FlowsheetSh
   const s = useSheet();
   const at = parameterTarget(c.key, sheet);
   const spec = settable(report, c.key)?.spec;
-  const outside = spec ? (impossible(spec, c.value) ?? outsideBounds(spec, c.value, s.units, c.base)) : null;
+  const never = spec && impossible(spec, c.value, s.units);
+  const outside = never ? `${c.label} ${never}.` : spec ? outsideBounds(spec, c.value, s.units) : null;
   const origin = report?.parameters?.values.find((v) => v.key === c.key)?.origin ?? '';
   const look = 'block w-full text-left min-w-0';
   const body = (
@@ -228,27 +230,7 @@ function HeldFixed({ draft, sheet, report }: { draft: Draft; sheet: FlowsheetShe
   );
 }
 
-/** The signature a scenario is made with, typed where it is missing. */
-export function NameHere() {
-  const [name, setName] = useState('');
-  const keep = useStore((x) => x.setReviewerName);
-  return (
-    <form
-      className="mt-1.5 flex gap-1.5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (name.trim()) keep(name.trim());
-      }}
-    >
-      <input className="input flex-1 min-w-0" value={name} maxLength={200} placeholder="Your name" aria-label="Your name, kept as the reviewer name" onChange={(e) => setName(e.target.value)} data-testid="draft-name" />
-      <button type="submit" className="btn btn-sm" disabled={!name.trim()}>
-        Use it
-      </button>
-    </form>
-  );
-}
-
-/** A refusal in the service's words, with the units and the proposals it bears on. */
+/** What became of the run, or of the asking for it, in words. A refusal and a failure bring the service's own, with the units and the proposals they bear on. */
 function Diagnostic({ draft, sheet }: { draft: Draft; sheet: FlowsheetSheet }) {
   const s = useSheet();
   const card = useRef<HTMLDivElement>(null);
@@ -267,29 +249,26 @@ function Diagnostic({ draft, sheet }: { draft: Draft; sheet: FlowsheetSheet }) {
   );
   const about = draft.changes.filter((c) => said.includes(c.key) || (c.key.startsWith('feed.') && /\bfeed\b/.test(said)) || named.some((u) => c.key.split('.')[1] === u.id));
   const suspects = about.length ? about : draft.changes;
+  const kept = (
+    <p className="mt-1.5 text-ink-soft">
+      Your proposed values are kept, and {runName(sheet.runId)} is as it was.
+    </p>
+  );
   if (draft.status !== 'refused')
     return (
-      <p className="rounded-lg border border-line p-3 text-[13px] leading-[19px]" role="status" data-testid="draft-problem" ref={card}>
-        {said}
-      </p>
-    );
-  if (draft.cut)
-    return (
-      <div className="rounded-lg border border-signal-warn/60 p-3 text-[13px] leading-[19px]" role="alert" data-testid="draft-problem" ref={card}>
-        <h3 className="font-semibold flex items-center gap-1.5">
-          <TriangleAlert size={14} className="text-signal-warn shrink-0" aria-hidden /> The run was cut off
-        </h3>
-        <p className="mt-1 break-words">{said.charAt(0).toUpperCase() + said.slice(1)}</p>
-        {more}
-        <p className="mt-1.5 text-ink-soft">Your proposed values are kept, and {runName(sheet.runId)} is as it was. If the service finished the run, pressing Run it again gives that same one.</p>
+      <div className="rounded-lg border border-line p-3 text-[13px] leading-[19px]" role="status" data-testid="draft-problem" data-kind={draft.kind ?? 'note'} ref={card}>
+        <p>{said}</p>
+        {(draft.kind ?? 'note') !== 'note' && kept}
       </div>
     );
+  const failed = draft.kind === 'failed';
   return (
-    <div className="rounded-lg border border-signal-warn/60 p-3 text-[13px] leading-[19px]" role="alert" data-testid="draft-problem" ref={card}>
+    <div className="rounded-lg border border-signal-warn/60 p-3 text-[13px] leading-[19px]" role="alert" data-testid="draft-problem" data-kind="refused" ref={card}>
       <h3 className="font-semibold flex items-center gap-1.5">
-        <TriangleAlert size={14} className="text-signal-warn shrink-0" aria-hidden /> The run did not go through
+        <TriangleAlert size={14} className="text-signal-warn shrink-0" aria-hidden /> {failed ? 'The run failed' : 'The run did not go through'}
       </h3>
       <p className="mt-1">
+        {failed && 'The calculation stopped before it had a result, and running it again is safe. '}
         {about.length
           ? `The service’s words bear on ${about.map((c) => c.label).join(' and ')}.`
           : `${named.length ? `The service stopped at ${named.map((u) => u.id).join(' and ')}. ` : ''}${draft.changes.length > 1 ? 'Any of the proposed inputs may be behind it.' : `${draft.changes[0]?.label ?? 'The draft'} is the one input proposed.`}`}
@@ -306,11 +285,11 @@ function Diagnostic({ draft, sheet }: { draft: Draft; sheet: FlowsheetSheet }) {
           ))}
         </p>
       )}
-      <p className="mt-1.5 text-ink-soft">Your proposed values are kept, and {runName(sheet.runId)} is as it was.</p>
+      {kept}
       <div className="mt-2 flex flex-wrap gap-1.5">
-        {suspects.slice(0, 3).map((c) => (
-          <button key={c.key} type="button" className="btn btn-sm" onClick={() => s.set({ editing: c.key })}>
-            <Pencil size={12} aria-hidden /> Correct {c.label}
+        {suspects.slice(0, 3).map((c, i) => (
+          <button key={c.key} type="button" className={cx('btn btn-sm !whitespace-normal text-left', i === 0 && isFinal(draft) && !s.editing && 'of-lime')} onClick={() => s.set({ editing: c.key })} data-testid={i === 0 ? 'draft-correct' : undefined}>
+            <Pencil size={12} className="shrink-0" aria-hidden /> Correct {c.label}
           </button>
         ))}
       </div>
@@ -327,7 +306,7 @@ interface Issue {
 }
 
 /** What still has to be settled before the run, each with its way out; a warning lets the run go on. */
-function issuesOf(draft: Draft, report: RunReport | null, sheet: FlowsheetSheet, s: ReturnType<typeof useSheet.getState>, reviewer: string): Issue[] {
+function issuesOf(draft: Draft, report: RunReport | null, sheet: FlowsheetSheet, s: ReturnType<typeof useSheet.getState>): Issue[] {
   const out: Issue[] = [];
   const edit = (key: string, label: string) => (
     <button type="button" className="btn btn-sm mt-1.5" onClick={() => s.set({ editing: key })}>
@@ -341,10 +320,11 @@ function issuesOf(draft: Draft, report: RunReport | null, sheet: FlowsheetSheet,
     const n = readNumber(typed.value);
     const now = draft.changes.find((c) => c.key === p.spec.key)?.value ?? p.value;
     if (Number.isFinite(n) && entry.from(n) === now) continue;
+    const never = Number.isFinite(n) ? impossible(p.spec, entry.from(n), typed.in ?? s.units) : 'has to be a number to join the draft';
     out.push({
       key: `typed/${p.spec.key}`,
       stops: true,
-      words: Number.isFinite(n) ? `“${typed.value}” is typed for ${p.name} and waits to join the draft.` : `“${typed.value}” is typed for ${p.name}. It has to be a number to join the draft.`,
+      words: never ? `“${`${typed.value} ${Number.isFinite(n) ? entry.unit : ''}`.trim()}” is typed for ${p.name}, which ${never}.` : `“${typed.value}” is typed for ${p.name} and waits to join the draft.`,
       fix: s.editing === p.spec.key ? undefined : edit(p.spec.key, 'Finish it'),
     });
   }
@@ -368,16 +348,19 @@ function issuesOf(draft: Draft, report: RunReport | null, sheet: FlowsheetSheet,
         </span>
       ),
     });
-  if (!reviewer && draft.changes.length) out.push({ key: 'name', stops: true, words: 'A scenario is made in a person’s name, and this window has none.', fix: <NameHere /> });
   const never = draft.changes.flatMap((c) => {
     const spec = settable(report, c.key)?.spec;
-    const why = spec && impossible(spec, c.value);
+    const why = spec && impossible(spec, c.value, s.units);
     return why ? [{ c, why }] : [];
   });
-  for (const { c, why } of never) out.push({ key: `never/${c.key}`, stops: true, words: `${c.label} is ${inputWords(c.value, c, s.units)}. ${why}`, fix: edit(c.key, 'Correct it') });
+  for (const { c, why } of never) out.push({ key: `never/${c.key}`, stops: true, words: `${c.label} is ${inputWords(c.value, c, s.units)}, and it ${why}.`, fix: edit(c.key, 'Correct it') });
+  // What the baseline was given goes in too, so an input it holds at a value no unit can have is corrected here.
+  for (const [key, why] of Object.entries(report?.parameters?.impossible ?? {}))
+    if (!draft.changes.some((c) => c.key === key))
+      out.push({ key: `held/${key}`, stops: true, words: `The run this starts from holds an input at a value no unit can have, and the alternative would take it over. ${why}`, fix: edit(key, 'Change it too') });
   const past = draft.changes.filter((c) => {
     const spec = settable(report, c.key)?.spec;
-    return spec && !impossible(spec, c.value) && outsideBounds(spec, c.value, undefined, c.base);
+    return spec && !impossible(spec, c.value) && outsideBounds(spec, c.value);
   });
   if (past.length)
     out.push({
@@ -467,7 +450,7 @@ function Head({ title }: { title: string }) {
   const set = useSheet((s) => s.set);
   return (
     <div className="flex items-start justify-between gap-2">
-      <h2 className="text-[19px] leading-[25px] font-semibold !outline-none" tabIndex={-1}>
+      <h2 className="text-[19px] leading-[25px] font-semibold" tabIndex={-1}>
         {title}
       </h2>
       <button type="button" className="w-7 h-7 grid place-items-center -mr-1.5 text-ink-soft hover:text-ink" aria-label="Close; the draft stays" title="Close; the draft stays" onClick={() => set({ reviewing: false, editing: null })}>
@@ -506,11 +489,10 @@ const LONG_S = 60;
 const FOCUS = {
   first: ['[data-testid=change-value]', '[data-testid=draft-start] [aria-label="Find an input"]'],
   next: {
-    'draft-run': '[data-testid=draft-compare]',
+    'draft-run': '[data-testid=draft-compare], [data-testid=draft-correct]',
     'draft-undo': '[data-testid=draft-redo]',
     'draft-redo': '[data-testid=draft-undo]',
     'draft-reset': '[data-testid=draft-undo]',
-    'draft-name': '[data-testid=draft-title]',
     'draft-issues': '[data-testid=draft-title]',
   },
   home: ['[data-testid=new-scenario-draft]'],
@@ -521,7 +503,6 @@ export function DraftReview() {
   const { report, runs, editing } = s;
   const sheet = s.sheet!;
   const draft = useSheet(draftOf);
-  const reviewer = useStore((x) => x.reviewer.trim());
   const seconds = useSeconds(draft?.startedAt);
   const panel = useRef<HTMLDivElement>(null);
   useKeptFocus(panel, FOCUS);
@@ -540,12 +521,17 @@ export function DraftReview() {
 
   const running = draft.status === 'running';
   const done = draft.status === 'done';
-  const issues = done || running ? [] : issuesOf(draft, report, sheet, s, reviewer);
+  const final = isFinal(draft);
+  const issues = done || running ? [] : issuesOf(draft, report, sheet, s);
   const stops = issues.filter((i) => i.stops).length;
   const result = done ? runs?.find((r) => r.id === draft.resultRunId) : null;
   const versions = report?.run.versions ?? {};
   const engine = report?.run.engine === 'biosteam' ? `BioSTEAM ${versions.biosteam ?? ''}`.trim() : (report?.run.engine ?? 'The engine');
   const inList = draft.changes.some((c) => c.key === editing);
+  /** Runs the draft that was open at the press, in the person's name; the draft stays as it is where they give none. */
+  const run = async () => {
+    if ((await signer()) && draftOf(useSheet.getState())?.baseRunId === draft.baseRunId) await s.runDraft();
+  };
   return (
     <div className="flex flex-col min-h-full" data-testid="draft-review" ref={panel}>
       <div className="p-4 pb-5 space-y-4 flex-1">
@@ -632,17 +618,28 @@ export function DraftReview() {
                 </div>
               ) : (
                 <p className="mt-1 text-[13px] text-ink-soft">
-                  It wrote no drawing. <a className="underline" href={href(`/proforma/runs/${draft.resultRunId}`)}>Read its report</a>.
+                  {result ? 'It wrote no drawing.' : 'The project keeps it, and its list of runs has yet to be read here.'}{' '}
+                  {!result && (
+                    <>
+                      <button type="button" className="underline" onClick={() => void s.refreshLists()}>
+                        Read the list
+                      </button>
+                      {', or '}
+                    </>
+                  )}
+                  <a className="underline" href={href(`/proforma/runs/${draft.resultRunId}`)}>{result ? 'Read' : 'read'} its report</a>.
                 </p>
               )}
             </div>
           ) : (
             <>
-              <button type="button" className={cx('btn of-lime w-full justify-center !py-2 !text-[14px]', running && 'opacity-60 cursor-default')} disabled={stops > 0 || !draft.changes.length} aria-disabled={running} onClick={() => !running && void s.runDraft()} data-testid="draft-run">
+              <button type="button" className={cx('btn w-full justify-center !py-2 !text-[14px]', !final && 'of-lime', running && 'opacity-60 cursor-default')} disabled={stops > 0 || !draft.changes.length || final} aria-disabled={running} onClick={() => !running && void run()} data-testid="draft-run">
                 {running ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Play size={15} aria-hidden />}
                 {running ? (
-                  <span className="tabular-nums">Running, {seconds} s</span>
-                ) : draft.status === 'refused' ? (
+                  <span className="tabular-nums">
+                    {draft.kind === 'unreachable' ? 'Waiting for the service' : draft.kind === 'unknown' ? 'Looking for the run' : 'Running'}, {seconds} s
+                  </span>
+                ) : draft.status === 'refused' || draft.kind === 'unknown' ? (
                   'Run it again'
                 ) : (
                   'Run this scenario'
@@ -650,10 +647,12 @@ export function DraftReview() {
               </button>
               <p className="text-[12px] leading-[17px] text-ink-soft" aria-live="polite" data-testid="draft-will">
                 {running
-                  ? `${runName(sheet.runId).replace(/^r/, 'R')} stays open to read, and you can go anywhere while this runs. The first run after the service starts takes about half a minute.`
+                  ? draft.kind
+                    ? 'This page goes on asking, and the draft shows its run as soon as the service says what became of it. You can go anywhere meanwhile.'
+                    : `${runName(sheet.runId).replace(/^r/, 'R')} stays open to read, and you can go anywhere while this runs. The first run after the service starts takes about half a minute.`
                   : stops
                     ? `${plural(stops, 'thing')} above ${stops === 1 ? 'has' : 'have'} to be settled first.`
-                    : draft.status === 'refused' && !draft.cut
+                    : final
                       ? 'The same values get the same answer. Change one of them first.'
                       : `One run: ${engine} solves the whole plant with ${draft.changes.length === 1 ? 'this value' : `these ${draft.changes.length} values`}. Pressing twice, or reloading the page, still makes one run.`}
                 {running && (
@@ -662,7 +661,7 @@ export function DraftReview() {
                     <button type="button" className="underline decoration-dotted underline-offset-2 hover:text-ink" onClick={() => s.set({ reviewing: false })}>
                       Back to the sheet
                     </button>
-                    {seconds > LONG_S && (
+                    {(seconds > LONG_S || draft.kind) && (
                       <>
                         {' '}
                         <button type="button" className="underline decoration-dotted underline-offset-2 hover:text-ink" onClick={s.stopWaiting}>

@@ -75,6 +75,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowUp, Download, Plus, Trash2 } from 'lucide-react';
 import { href, navigate, useRoute } from '@/router';
 import { overridesFor, timeId, useStore } from '@/store';
+import { askName } from '@/lib/askName';
 import { paramScope, type ParamAsk, type ParameterSpec, type ParamScope } from '@/lib/params';
 import { PRODUCT_WORDS, productWords } from '@/lib/geneos';
 import { STATE_WORDS, fermosHarvest, fermosSimulations, type FermosHarvest, type SimulationSummary } from '@/lib/fermos';
@@ -514,14 +515,16 @@ function Builder({
   const inFlight = useRef<AbortController | null>(null);
   useEffect(() => () => inFlight.current?.abort(), []);
   const canRun = !!fresh && fresh.ok && !busy;
-  const doRun = () => {
+  const doRun = async () => {
     if (!canRun) return;
+    const by = await askName();
+    if (!by) return;
     inFlight.current?.abort();
     const ctrl = new AbortController();
     inFlight.current = ctrl;
     setBusy(true);
     setRunProblem(null);
-    runTrain({ train: spec, inputs, by: reviewer }, ctrl.signal)
+    runTrain({ train: spec, inputs, by }, ctrl.signal)
       .then((r) => !ctrl.signal.aborted && setRun(r))
       .catch((e: unknown) => {
         if (ctrl.signal.aborted) return;
@@ -553,9 +556,10 @@ function Builder({
     change({ units: units.map((u, n) => (n === i ? { ...u, outlets: { ...u.outlets, [port]: to } } : u)) });
 
   const savedSame = saved ? sameTrain(saved.train, spec) : false;
-  const doSave = () => {
-    if (!reviewer) return;
-    saveTrain(spec, reviewer);
+  const doSave = async () => {
+    const by = await askName();
+    if (!by) return;
+    saveTrain(spec, by);
     if (routeId !== draft.id) navigate(builderPath(draft.id), { replace: true });
   };
   const placeRefusals = (place: string) => fresh?.places[place] ?? [];
@@ -582,7 +586,7 @@ function Builder({
               {!products.includes(draft.product) && <option value={draft.product}>{draft.product}</option>}
             </select>
           </label>
-          <Button variant="primary" onClick={doSave} disabled={!reviewer} className="min-h-[44px]" data-testid="builder-save">
+          <Button variant="primary" onClick={() => void doSave()} className="min-h-[44px]" data-testid="builder-save">
             Save
           </Button>
           <Button onClick={() => setPricing(true)} className="min-h-[44px]" data-testid="builder-price">
@@ -590,14 +594,7 @@ function Builder({
           </Button>
         </div>
         <p className="text-caption text-ink-soft mt-1" data-testid="builder-saved" data-saved={saved ? (savedSame ? 'same' : 'changed') : 'no'}>
-          {!reviewer ? (
-            <>
-              <a className="text-accent hover:underline" href={href('/settings/corpus')}>
-                Set a reviewer name in Settings
-              </a>{' '}
-              to save: a train is kept under the name of who saved it.
-            </>
-          ) : saved ? (
+          {saved ? (
             savedSame ? (
               `Saved in this project ${stamp(saved.savedAt)} by ${saved.by}.`
             ) : (

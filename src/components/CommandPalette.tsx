@@ -14,6 +14,7 @@ import {
   Boxes,
   ChevronsLeftRight,
   ChevronsRightLeft,
+  Map as MapIcon,
   MapPin,
   ClipboardList,
   GitBranch,
@@ -44,9 +45,10 @@ import { useAsking } from '@/workspace/asking';
 import { askAbout } from '@/workspace/bits';
 import { LENSES, day } from '@/workspace/Chrome';
 import { openLoop } from '@/workspace/LoopPanel';
+import { titleOfRun } from '@/workspace/runNames';
 import { useScale } from '@/workspace/scale/store';
 import { useSheet } from '@/workspace/state';
-import { goSheet, useOnSheet } from './Shell';
+import { goSheet, mapAddress, useOnSheet } from './Shell';
 import { cx } from './ui';
 
 const GROUP_WORDS: Record<Item['group'], string> = { Sheet: 'On the sheet', Navigate: 'Navigate', Actions: 'Actions', Ask: 'Ask' };
@@ -122,7 +124,6 @@ export function CommandPalette() {
   const sheet = useSheet((s) => s.sheet);
   const report = useSheet((s) => s.report);
   const runs = useSheet((s) => s.runs);
-  const sheetRecords = useSheet((s) => s.records);
   const sheetScenarios = useSheet((s) => s.scenarios);
   const sheetProject = useSheet((s) => s.project);
   const beside = useOnSheet() && !!sheet;
@@ -157,7 +158,7 @@ export function CommandPalette() {
       ...sheet.streams.map((x): Item => ({ id: `st-${x.key}`, group: 'Sheet', label: `Stream ${streamName(x)}`, hint: `${x.from ?? 'outside'} → ${x.to ?? 'outside'}`, aliases: [x.id ?? '', x.name ?? ''].filter(Boolean), icon: GitBranch, run: go(streamRef(x.key)) })),
       ...sheet.areas.map((a): Item => ({ id: `ar-${a.id}`, group: 'Sheet', label: a.label, hint: `${a.unitIds.length} units: ${a.leading.join(', ')}`, icon: SheetIcon, run: () => goSheet(() => s().goScope({ area: a.id, grouped: s().scope.grouped }, { sel: null, frame: 'fit' })) })),
       ...sheet.loops.map((l): Item => ({ id: `lo-${l.id}`, group: 'Sheet', label: l.label, hint: `${l.kind} utility, ${l.users.length} units`, aliases: ['utility', 'utilities'], icon: Droplets, run: () => goSheet(() => openLoop(l)) })),
-      ...(runs ?? []).flatMap((r): Item[] => (r.sff ? [{ id: `run-${r.id}`, group: 'Sheet', label: sheetScenarios?.find((x) => x.id === r.scenarioId)?.title ?? sheetRecords?.find((x) => x.id === r.sff!.recordId)?.title ?? r.plant, hint: `run ${r.id.slice(0, 6)}, ${day(r.at)}`, aliases: [r.id], icon: LineChart, run: () => goSheet(() => void s().open(r.sff!.recordId)) }] : [])),
+      ...(runs ?? []).flatMap((r): Item[] => (r.sff ? [{ id: `run-${r.id}`, group: 'Sheet', label: titleOfRun(r), hint: `run ${r.id.slice(0, 6)}, ${day(r.at)}`, aliases: [r.id], icon: LineChart, run: () => goSheet(() => void s().open(r.sff!.recordId)) }] : [])),
       command('probe', Spline, 'Probe: how are two things related?', 'P', () => s().setTool('probe'), ['related', 'relationship', 'between']),
       command('compare', GitCompareArrows, 'Compare with another run', 'C', () => s().set({ drawer: 'runs', choosing: true })),
       ...(sheet.runnable ? [command('draft', Plus, 'New scenario from this run', 'propose changes, then run', () => s().set({ reviewing: true, sideOpen: true, side: 'inspector' }), ['change', 'draft', 'what if'])] : []),
@@ -169,9 +170,9 @@ export function CommandPalette() {
       command('closer', ChevronsRightLeft, 'Look closer into what is selected', 'D', () => void useScale.getState().open({ way: 'in' }), ['scale', 'inside', 'construction', 'contents', 'zoom in', 'molecule']),
       command('around', MapPin, 'Add what stands round the plant', 'a site, a city, a watershed or the weather, from a source', () => useScale.getState().write(), ['context', 'site', 'location', 'weather', 'watershed']),
       command('whole', Maximize, 'Whole plant', 'fit the drawing', () => s().goScope({ area: null, grouped: s().scope.grouped }, { sel: null, frame: 'fit' }), ['overview', 'zoom out']),
-      ...LENSES.filter((l) => !away[l.id]).map((l) => command(`lens-${l.id}`, l.icon, `Show ${l.label.toLowerCase()}`, `lens, ${LENSES.indexOf(l) + 1}`, () => s().set({ lens: l.id }))),
+      ...LENSES.filter((l) => !away[l.id]).map((l) => command(`lens-${l.id}`, l.icon, `Show ${l.label.toLowerCase()}`, `view, ${LENSES.indexOf(l) + 1}`, () => s().set({ lens: l.id }))),
     ];
-  }, [sheet, report, runs, sheetRecords, sheetScenarios, project, sheetProject]);
+  }, [sheet, report, runs, sheetScenarios, project, sheetProject]);
 
   const { items } = useMemo<{ items: Item[] }>(() => {
     // Built from the vocabulary module, so a name
@@ -179,12 +180,13 @@ export function CommandPalette() {
     const nav: Item[] = [
       ...(project
         ? [
-            { id: 'n-sheet', group: 'Navigate' as const, label: 'Sheet', hint: 'the project’s plant as a drawing', aliases: ['home', 'flowsheet', 'drawing', 'start'], icon: SheetIcon, run: () => navigate('/') },
-            { id: 'n-overview', group: 'Navigate' as const, label: 'Project overview', hint: 'conversations and the live trace', aliases: ['dashboard', 'home'], icon: FlaskConical, run: () => navigate('/overview') },
+            { id: 'n-sheet', group: 'Navigate' as const, label: 'Sheet', hint: 'the project’s plant as a drawing', aliases: ['home', 'flowsheet', 'drawing', 'start'], icon: SheetIcon, run: () => goSheet() },
+            { id: 'n-overview', group: 'Navigate' as const, label: 'Project overview', hint: 'conversations and the live trace', aliases: ['dashboard', 'home'], icon: FlaskConical, run: () => navigate(`/p/${encodeURIComponent(project)}/overview`) },
           ]
         : []),
-      { id: 'n-home', group: 'Navigate', label: 'All projects', hint: 'open or start a project', aliases: ['home', 'projects'], icon: Boxes, run: () => { window.location.hash = '/'; } },
-      ...RAIL.filter((r) => r.to !== '/').map((r) => ({
+      { id: 'n-map', group: 'Navigate', label: 'Map', hint: 'reference sites and studies', aliases: ['world', 'atlas', 'places', 'sites', 'home'], icon: MapIcon, run: () => { window.location.hash = '/'; } },
+      ...(project ? [{ id: 'n-own-map', group: 'Navigate' as const, label: 'This study on the map', hint: 'its place, and what is kept round it', aliases: ['map', 'location', 'place'], icon: MapPin, run: () => navigate(mapAddress(project)) }] : []),
+      ...RAIL.map((r) => ({
         id: `n-${r.label.toLowerCase()}`,
         group: 'Navigate' as const,
         label: r.label,

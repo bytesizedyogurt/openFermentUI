@@ -41,6 +41,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FermosFitInfo } from '@/lib/proforma';
 import { overridesFor, useStore } from '@/store';
+import { askName } from '@/lib/askName';
 import { href, useRoute } from '@/router';
 import { EngineRunLink } from '@/components/EngineRunLink';
 import { Button, Callout, SectionTitle } from '@/components/ui';
@@ -424,7 +425,6 @@ export default function FermOSSimulate() {
   const scope = chosen ? familyScope(chosen.id) : '';
   const overrides = useStore(overridesFor(scope));
   const overridesKey = JSON.stringify(overrides);
-  const reviewer = useStore((s) => s.reviewer).trim();
   // The family's own specs name the unit each override is sent in (lib/params.ts, `inputsOf`).
   const specs = chosen?.specs ?? [];
 
@@ -488,11 +488,13 @@ export default function FermOSSimulate() {
   const refused = binding?.refused ?? null;
   const canRun = !!ask && ready && !!binding && waiting.length === 0 && !refused && !busy;
 
-  const simulate = () => {
+  const simulate = async () => {
     if (!ask || !canRun) return;
+    const by = await askName();
+    if (!by) return;
     setBusy(true);
     setRunProblem(null);
-    fermosSimulate(ask, overrides, specs, reviewer)
+    fermosSimulate(ask, overrides, specs, by)
       .then(setResult)
       .catch((e: unknown) => {
         setResult(null);
@@ -648,7 +650,7 @@ export default function FermOSSimulate() {
                   </li>
                 ))}
               </ul>
-              <p className="text-ink-soft mt-1">Type each in the panel under your reviewer name, or choose a strain, sugar or fit whose records bind it.</p>
+              <p className="text-ink-soft mt-1">Type each in the panel, kept beside your name, or choose a strain, sugar or fit whose records bind it.</p>
             </div>
           )}
           {binding && waiting.length === 0 && refused && (

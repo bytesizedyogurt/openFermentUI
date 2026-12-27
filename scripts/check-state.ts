@@ -13,7 +13,8 @@
  * for the run it made names it (src/lib/pureos.ts, `ranWhat`; alpha 2.2
  * E.18); the refusals an SFF import answers
  * in the service's words (src/lib/http.ts), a refusal of a request's own
- * fields among them; and the unit each person's change is sent in
+ * fields among them, and an answer lost on the way, which the service's health
+ * tells from a service that is down; and the unit each person's change is sent in
  * (src/lib/params.ts, `inputsOf`), a panel that shows part of its scope
  * among them, a deposition's reading sent as the reading it names, in its own
  * value and unit where its row keeps them (alpha 2.2 E.17), and a change kept
@@ -45,15 +46,19 @@
  * decision on a reload, and a correction with no reviewer name, refused in words with nothing kept
  * (src/lib/review.ts `publishedOf`; src/store.ts `editRecord`); and the fits fermOS → Forecast offers after a reload,
  * the project's kept fits read from the service beside the session's (src/lib/fermos.ts `keptFits`, `forecastFits`;
- * src/screens/FermOSForecast.tsx); and the pins and views kept from a flowsheet's sheet, the tags of an answer that
+ * src/screens/FermOSForecast.tsx); and the pins and views kept from a flowsheet's sheet, each told apart by the place
+ * it was read in and opened there again, on a canvas of another size and on a run that holds no such loop among them,
+ * its save staying with its project (src/workspace/keepPin.ts, src/workspace/camera.ts), the tags of an answer that
  * point at it (src/lib/tags.ts), and a question asked from any surface as one turn, with what it points at
  * (src/lib/askPostdoc.ts); and the scale stage, whose views hand over in
  * turn both ways and give the sheet back as it was left (src/workspace/scale),
- * with the context records a person keeps (src/lib/contexts.ts); and a draft over a run, the one run it asks for and
- * what two runs say against each other (src/workspace/state.ts, src/workspace/compare.ts). Run by `pnpm check:state`, offline: the
+ * with the context records a person keeps (src/lib/contexts.ts); and a draft over a run, the one run it asks for, what
+ * became of that run whatever happens to its answer, and what two runs say against each other
+ * (src/workspace/state.ts, src/workspace/compare.ts). Run by `pnpm check:state`, offline: the
  * service is a stand-in for `fetch`. A fixture of a shape the service's
  * models define is a whole value of its generated type (src/api/types.gen.ts).
  */
+import { chainChecks } from './chain-checks';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
@@ -78,8 +83,9 @@ import { loadOverlay } from '../src/lib/intake';
 import { publishedOf, recordOf, type Candidate, type Overlay, type ReviewDecision } from '../src/lib/review';
 import { ONTOLOGY } from '../src/data/ontology';
 import { bodyWords, edited, type CatalogueEntry } from '../src/lib/catalogues';
-import { ServiceDown, ServiceRefused, call, detailWords } from '../src/lib/http';
-import { runnable, type LibraryPlant } from '../src/lib/library';
+import { NOT_RUNNING, ServiceDown, ServiceRefused, call, detailWords } from '../src/lib/http';
+import { START_COMMAND } from '../src/lib/postdoc';
+import { offered, runnable, type LibraryPlant, type LibraryShelf } from '../src/lib/library';
 import { inputsOf, readingLeftTheList } from '../src/lib/params';
 import { ranWhat, trainInputs, unitScope, type TrainSpec } from '../src/lib/pureos';
 import {
@@ -97,7 +103,11 @@ import {
   runSpecs,
   stampsIn,
 } from '../src/lib/proforma';
-import { RAIL } from '../src/data/nav';
+import { PROJECTS, RAIL } from '../src/data/nav';
+import { atlasOf } from '../src/router';
+import { askName, useAsking } from '../src/lib/askName';
+import { projectId, siteRecord } from '../src/lib/startStudy';
+import { positionIn, positionWords, editionWords, siteWords } from '../src/lib/studyPlaces';
 import { COMPONENTS } from '../src/data/components';
 import { stubsFor, type SubsystemOwner } from '../src/data/subsystems';
 import { idTail, shortCite } from '../src/lib/cite';
@@ -140,7 +150,7 @@ const aScenario = (id: string, more: Partial<Scenario> = {}): Scenario => ({
 });
 const aSpec = (key: string, unit: string, group = 'parameters'): ParameterSpec => ({
   key, label: key, symbol: '', gloss: '', dimension: '', unit, min: null, max: null, step: null, scale: 'linear', group,
-  sourceRule: ['assumption'], note: null, boundsReason: 'a placeholder bound', choices: null, convention: null,
+  sourceRule: ['assumption'], note: null, boundsReason: 'a placeholder bound', choices: null, convention: null, unitBasis: null, limits: null,
 });
 const anOverride = (scope: string, key: string, value: number | string, more: Partial<Override> = {}): Override => ({
   scope, key, value, by: 'Ada', at: AT, origin: 'person-assumption', ...more,
@@ -887,6 +897,9 @@ const aCandidate = (id: string, field: string): Candidate => ({
   const own = runnable(plant([{ configuration: null, ok: true }]));
   check('a plant that takes no configuration runs in its own', JSON.stringify(own.configurations) === '[null]', JSON.stringify(own));
   check('a plant that never built is offered in none', runnable(plant([{ ok: false, error: 'no' }])).configurations.length === 0);
+  const shelf = (...plants: [string, string, boolean][]) => ({ plants: plants.map(([id, kind, ok]) => ({ ...plant([{ ok }]), id, kind })) }) as unknown as LibraryShelf;
+  const { plants, first } = offered(shelf(['library', 'plant', true], ['own', 'flowsheet', true], ['broken', 'flowsheet', false], ['part', 'module', true]));
+  check('the plants offered are those that built here, openFerment’s own flowsheet first', plants.map((p) => p.id).join() === 'library,own' && first?.id === 'own' && offered(shelf(['library', 'plant', true])).first?.id === 'library' && offered(shelf()).first === null, `${plants.map((p) => p.id).join()} | ${first?.id}`);
 }
 
 // ── the configurations a thing of another engine is offered in (alpha 2.2 E.18; src/lib/studies.ts) ──
@@ -958,6 +971,47 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
   check('a source the service could not fetch is its refusal, in its words', unfetched instanceof ServiceRefused && unfetched.status === 502, String(unfetched));
   const proxy = await callAgainst({ status: 502 }, false);
   check('a 502 with no words and no health is the service down', proxy instanceof ServiceDown, String(proxy));
+}
+
+/** A call whose answer is lost, before it begins or part of the way through one of status `partway`, with what is said of it and how often the service's health was asked. */
+async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Promise<{ e: unknown; asked: number }> {
+  const real = globalThis.fetch;
+  let asked = 0;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    if (String(input).startsWith('/api/health') && ++asked && healthy) return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    if (!partway || asked) throw new TypeError('fetch failed');
+    return new Response(new ReadableStream({ start: (c) => c.error(new TypeError('network error')) }), { status: partway });
+  }) as typeof fetch;
+  try {
+    await call('/api/runs', init);
+    return { e: null, asked };
+  } catch (e) {
+    return { e, asked };
+  } finally {
+    globalThis.fetch = real;
+  }
+}
+{
+  const kind = (r: { e: unknown }) => (r.e instanceof ServiceDown ? r.e.kind : null);
+  const says = (r: { e: unknown }) => (r.e instanceof ServiceDown ? `${r.e.message} ${r.e.remedy}` : String(r.e));
+  const [lost, partway, write] = [await loseAnswer(true), await loseAnswer(true, {}, 200), await loseAnswer(true, { method: 'POST' })];
+  check(
+    'an answer lost before it begins or part of the way through is said as lost, with the service running and nothing about starting it',
+    [lost, partway, write].every((r) => kind(r) === 'lost' && r.asked === 1 && !says(r).includes(START_COMMAND) && !says(r).includes(NOT_RUNNING)),
+    [lost, partway].map(says).join(' | '),
+  );
+  const [unread, wordless] = [await loseAnswer(true, { method: 'POST' }, 422), await callAgainst({ status: 422 })];
+  check('a refusal whose reason was cut off on the way is a lost answer, and one that came whole with no reason stands by its status',
+    kind(unread) === 'lost' && unread.asked === 1 && wordless instanceof ServiceRefused && wordless.message === 'The service answered 422.', `${says(unread)} | ${wordless}`);
+  check('a write whose answer was lost may be done, and the words say to look first', /may have done what was asked/.test(says(write)) && !/may have done/.test(says(lost)), says(write));
+  const down = await loseAnswer(false);
+  check('a service whose health goes unanswered too is said to be down, with the command that starts it', kind(down) === 'silent' && says(down).startsWith(NOT_RUNNING) && says(down).includes(START_COMMAND), says(down));
+  const left = new AbortController();
+  left.abort();
+  const late = AbortSignal.timeout(1);
+  await new Promise((go) => setTimeout(go, 20));
+  const [gaveUp, ranOut] = [await loseAnswer(true, { signal: left.signal }), await loseAnswer(true, { signal: late })];
+  check('a call its page gave up asks nothing of the service, and one that ran out of time asks for its health', gaveUp.asked === 0 && gaveUp.e instanceof ServiceDown && ranOut.asked === 1 && kind(ranOut) === 'lost', `${gaveUp.asked} ${ranOut.asked}`);
 }
 
 // ── a request's own fields refused, and a page older than the service (alpha 2.2 C.2) ──
@@ -1670,7 +1724,7 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
   );
 
   // Every destination on the rail is named on Settings → Architecture, read at its rail address.
-  const unmapped = RAIL.filter((r) => r.to !== '/' && !COMPONENTS.some((c) => c.owner === r.label && (c.surfacedAs ?? '').includes(r.to)));
+  const unmapped = RAIL.filter((r) => r.to !== PROJECTS && !COMPONENTS.some((c) => c.owner === r.label && (c.surfacedAs ?? '').includes(r.to)));
   check('every destination on the rail is a named component, read at its rail address', unmapped.length === 0, unmapped.map((r) => r.label).join(', '));
 
   // A link back to a rail destination names it by its rail label (the reader's crumb said "Library" for BioRepo).
@@ -1871,7 +1925,7 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
       check(
         `an edit with no reviewer name is refused in words and keeps nothing (service ${serviceUp ? 'answering' : 'away'})`,
         kept === false && after?.value === 2.32 && !after.corrected && after.audit.length === 0 &&
-          !(id in useStore.getState().decisionAt) && Object.keys(owed).length === 0 && /reviewer name/.test(said) && asked.length === 0,
+          !(id in useStore.getState().decisionAt) && Object.keys(owed).length === 0 && /person’s name/.test(said) && asked.length === 0,
         JSON.stringify({ kept, value: after?.value, corrected: after?.corrected, audit: after?.audit, owed, said, asked }),
       );
     }
@@ -2416,6 +2470,315 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
   }
 }
 
+// ── a kept result and the place it was read in ─────────────────────────
+//
+// A pin is told from another by its record, its run, what is kept of them and where that stood: one quantity in its
+// area and again on a loop is two pins, and each opens its own place (src/workspace/keepPin.ts). Its camera comes back
+// as it stood in the window it was kept in, and shows the same part of the drawing in any other
+// (src/workspace/camera.ts).
+{
+  const { useSheet } = await import('../src/workspace/state');
+  const { useHeld } = await import('../src/workspace/held');
+  const { keepHeld, keepNow, keptAs, openResult, readingOf, reopen, scopeOf, whereWords } = await import('../src/workspace/keepPin');
+  const { roomIs } = await import('../src/workspace/camera');
+  type Sheet = import('../src/lib/sheet').FlowsheetSheet;
+  type Value = import('../src/lib/sheet').SheetValue;
+  const W = () => useSheet.getState();
+  const H = () => useHeld.getState().held;
+  const S = () => useStore.getState();
+  const was = { sheet: W(), held: useHeld.getState(), pins: S().pins, reviewer: S().reviewer };
+  const real = globalThis.fetch;
+  const value = (ref: string, label: string, v: number): Value => ({ ref, label, value: v, unit: 'MW' }) as Value;
+  const [duty, load] = ['unit:E1:derived.duty', 'loop:water:load'];
+  const unit = (id: string, v: number) => ({ id, type: 'Placeholder', name: null, area: 'A', symbol: 'package', values: [], duty: value(`unit:${id}:derived.duty`, 'Heat duty', v), costs: { installed: null, purchase: null } }) as unknown as Sheet['units'][number];
+  const water = { id: 'water', label: 'Water loop', kind: 'cooling', supplier: null, supply: null, return: null, flow: null, load: value(load, 'Load', 9), users: ['E1', 'E2'].map((unitId) => ({ unitId, flow: null })) } as unknown as Sheet['loops'][number];
+  /** A run of one plant, by its duty; `loops` is what the record holds of them. */
+  const sheetOf = (runId: string, v: number, loops = [water]): Sheet => ({
+    recordId: `rec-${runId}`, title: 'A placeholder plant', source: '', origin: 'run', runId, plant: 'placeholder', configuration: null, scenarioId: null, scenarioTitle: null, simulator: null, sffVersion: null,
+    provenance: null, runnable: true, notRunnable: null, valid: true, areas: [{ id: 'A', label: 'Area A', unitIds: ['E1', 'E2'], leading: [] }] as unknown as Sheet['areas'], components: [], findings: [], mainRoute: null, recycles: [], results: [], streams: [],
+    units: [unit('E1', v), unit('E2', -1)], loops,
+  });
+  const sheets = new Map([sheetOf('k1', -4), sheetOf('k2', -5), sheetOf('k3', -4, []), sheetOf('k4', -6), sheetOf('k5', -7), sheetOf('k6', -8)].map((x) => [x.recordId, x]));
+  const asked: string[] = [];
+  /** A record asked for the first time waits here until the check lets it through. */
+  let door = Promise.resolve();
+  const shut = () => {
+    let open = () => {};
+    door = new Promise((go) => (open = go));
+    return open;
+  };
+  globalThis.fetch = (async (url: string) => {
+    const [, recordId, what] = /flowsheets\/([^/?]+)\/(\w+)/.exec(String(url)) ?? [];
+    asked.push(String(url));
+    if (what === 'sheet') await door;
+    const body = what === 'sheet' ? (sheets.get(recordId) ?? { detail: 'This project holds no such record.' }) : what ? { ref: decodeURIComponent(String(url).split('ref=')[1] ?? '') } : { run: { inputs: [] } };
+    return new Response(JSON.stringify(body), { status: 'detail' in body ? 404 : 200, headers: { 'Content-Type': 'application/json' } });
+  }) as typeof fetch;
+  /** The sheet as a person has it: a value open under a lens, on a loop or in an area, the paper where they left it. */
+  const at = (run: string, scope: { area: string | null; loop?: string }, open: string, cam = { x: 24, y: 150, k: 0.5 }) =>
+    useSheet.setState({ sheet: sheets.get(`rec-${run}`), recordId: `rec-${run}`, compare: null, probing: null, region: [], scope: { grouped: true, ...scope }, lens: 'duty', sel: open.split(':').slice(0, 2).join(':'), value: open, cams: { [scope.loop ? `loop:${scope.loop}` : `area:${scope.area}`]: { ...cam, of: '900x400', whole: false } } });
+  /** Pin, then Keep, as the two buttons do. */
+  const keep = async () => (await keepNow('pin'), await keepHeld(), S().pins[S().pins.length - 1]);
+  const mark = () => keptAs(S().pins, openResult(W()));
+  const stood = () => JSON.stringify([W().recordId, W().scope.loop ?? W().scope.area, W().lens, W().sel, W().value]);
+  /** A pin as the service gives back one kept before pins had the field. */
+  const old = ({ loop: _loop, ...p }: Pin, refs: string[]): Pin => ({ ...p, id: `old-${refs.length}`, refs, camera: null });
+  try {
+    useStore.setState({ pins: [], reviewer: 'A. Placeholder' });
+    useSheet.setState({ project: 'kept', runs: [], records: [], scenarios: [], past: [], drawer: null });
+    roomIs({ x: 0, y: 120, w: 980, h: 620 });
+
+    at('k1', { area: null, loop: 'water' }, duty);
+    const onLoop = await keep();
+    check('a value kept on a loop keeps the loop, by its field and last among its refs', onLoop.loop === 'water' && onLoop.refs.join() === `${duty},unit:E1,loop:water` && onLoop.lens === 'duty', JSON.stringify(onLoop));
+    check('and with its camera the part of the drawing that was in sight', JSON.stringify(onLoop.camera?.box) === JSON.stringify({ x: -48, y: -60, w: 1960, h: 1240 }), JSON.stringify(onLoop.camera));
+    const again = mark();
+    at('k1', { area: 'A' }, duty, { x: -30, y: 10, k: 1.1 });
+    const [open, inArea] = [mark(), await keep()];
+    check('the same value in its area is another pin, and each place finds its own', again === onLoop.id && open === null && S().pins.length === 2 && inArea.loop === null && inArea.area === 'A' && mark() === inArea.id && H()?.pinId === inArea.id, JSON.stringify([again, open, mark()]));
+    useSheet.setState({ lens: 'flow', cams: {} });
+    const looked = mark();
+    at('k2', { area: 'A' }, duty);
+    const otherRun = mark();
+    at('k1', { area: 'A' }, 'unit:E2:derived.duty');
+    check('another lens and another camera are the same pin, another run and another unit are none', looked === inArea.id && otherRun === null && mark() === null, JSON.stringify([looked, otherRun, mark()]));
+    const says = (p: Pin, run: string) => `${whereWords(scopeOf(p), sheets.get(`rec-${run}`)!)}: ${readingOf(p, sheets.get(`rec-${run}`)!, 'plant')}`;
+    check('each says where it stands, and gives its value off its own run alone', says(onLoop, 'k1') === 'on the water loop: −4 MW' && says(inArea, 'k1') === 'in Area A: −4 MW' && says(onLoop, 'k2') === 'on the water loop: null', [says(onLoop, 'k1'), says(inArea, 'k1'), says(onLoop, 'k2')].join(' | '));
+
+    at('k2', { area: null, loop: 'water' }, load);
+    const ofLoop = await keep();
+    const opened = async (p: Pin) => ((await reopen(p)) ? stood() : 'gone');
+    const went = [await opened(onLoop), await opened(inArea), await opened(ofLoop)];
+    check('each opens on its own run, loop or area, lens, selection and value', went.join('\n') === [['rec-k1', 'water', 'duty', 'unit:E1', duty], ['rec-k1', 'A', 'duty', 'unit:E1', duty], ['rec-k2', 'water', 'duty', 'loop:water', load]].map((x) => JSON.stringify(x)).join('\n'), went.join(' '));
+    await reopen(onLoop);
+    const cam = W().cams['loop:water'];
+    check('at the camera it was kept with, held again as the pin it is', cam.x === 24 && cam.y === 150 && cam.k === 0.5 && JSON.stringify(cam.box) === JSON.stringify(onLoop.camera!.box) && H()?.pinId === onLoop.id && H()?.reading === '−4 MW' && mark() === onLoop.id, JSON.stringify([cam, H()?.reading]));
+
+    const [named, bare] = [old(onLoop, ['loop:water', duty, 'unit:E1']), old(onLoop, [duty, 'unit:E1'])];
+    const before = [await opened(named), await opened({ ...bare, area: null })];
+    check('a pin kept before opens on the loop its bare ref names, and over the plant where it names none', before[0] === went[0] && before[1] === JSON.stringify(['rec-k1', null, 'duty', 'unit:E1', duty]) && W().astray === null, before.join(' '));
+
+    useHeld.getState().drop();
+    useSheet.setState({ cams: {} });
+    const lost = [await opened({ ...onLoop, flowsheetId: 'rec-k3', runId: 'k3' }), W().astray, H()?.reading];
+    check('where the run holds no such loop the sheet opens in the unit’s area, and says so', lost[0] === JSON.stringify(['rec-k3', 'A', 'duty', 'unit:E1', duty]) && lost[1] === '“E1 heat duty” was kept on the water loop. Run k3 holds no such loop, so the sheet opened in Area A, where E1 stands.' && lost[2] === '−4 MW' && Object.keys(W().cams).length === 0, lost.join(' '));
+    useHeld.getState().drop();
+    asked.length = 0;
+    const none = [await opened({ ...ofLoop, flowsheetId: 'rec-k3', runId: 'k3' }), W().astray];
+    check('and of the loop’s own load it reads and holds nothing', none[0] === JSON.stringify(['rec-k3', null, 'duty', null, null]) && !!none[1]?.includes('so there is nothing of it to read here') && H() === null && !asked.some((u) => u.includes('/trace')), none.join(' '));
+
+    // Two ends and two runs, kept on the loop.
+    at('k1', { area: null, loop: 'water' }, duty);
+    W().setTool('probe');
+    await W().probeTo('unit:E2');
+    const pair = await keep();
+    check('a probe asked from an open value is kept as the relation the panel shows', pair.title === 'E1 heat duty and E2' && pair.probe?.a === duty && pair.probe.b === 'unit:E2' && pair.loop === 'water' && mark() === pair.id && readingOf(pair, W().sheet, 'plant') === null, JSON.stringify(pair));
+    await reopen(inArea);
+    await reopen(pair);
+    const over = [W().scope.loop, W().probing?.a, W().probing?.b, H()?.pinId === pair.id].join(' ');
+    W().clearProbe();
+    check('and opens on the loop with both its ends, over the value it was asked from', over === `water ${duty} unit:E2 true` && W().value === duty && W().sel === 'unit:E1', `${over} ${W().value}`);
+    useSheet.setState({ value: null });
+    W().probeFrom('unit:E2');
+    await W().probeTo('unit:E1');
+    const turned = await keep();
+    await reopen(inArea);
+    await reopen(turned);
+    check('the same two turned round are another relation, opened with the end selected that was', turned.id !== pair.id && [W().probing?.a, W().probing?.b, W().sel].join() === 'unit:E2,unit:E1,unit:E1', [turned.refs, W().probing?.a, W().probing?.b, W().sel].join(' '));
+    const sides: string[] = [];
+    for (const side of ['base', 'other'] as const) {
+      at('k1', { area: null, loop: 'water' }, duty);
+      await W().startCompare('rec-k1', 'rec-k2', side);
+      await W().investigate(duty);
+      const kept = await keep();
+      await reopen(inArea);
+      const ok = await reopen(kept);
+      const c = W().compare;
+      sides.push([ok, c?.base.recordId, c?.other.recordId, c?.showing, W().scope.loop, W().lens, W().value === duty, mark() === kept.id].join(' '));
+    }
+    check('a value read on either side of a comparison opens on the loop, on that side of the same two runs', sides.join() === ['base', 'other'].map((x) => `true rec-k1 rec-k2 ${x} water duty true true`).join(), sides.join());
+    const settle = () => new Promise((go) => setTimeout(go, 5));
+    await W().exitCompare();
+    const left = stood();
+    W().back();
+    await settle();
+    check('leaving it goes to that place on the run that was read, and one step back from there to where the pin was opened', left === JSON.stringify(['rec-k2', 'water', 'duty', 'unit:E1', duty]) && stood() === went[1], `${left} ${stood()}`);
+
+    // An answer names the record it was asked on, which may be either side of a comparison or neither.
+    at('k1', { area: null, loop: 'water' }, duty);
+    await W().startCompare('rec-k1', 'rec-k2');
+    const answered = async (runId: string) => (await keepNow('pin', { title: 'A placeholder question', turnId: 't-1', excerpt: 'A placeholder answer', flowsheetId: `rec-${runId}`, runId, refs: ['unit:E1'] }), S().pins[S().pins.length - 1]);
+    const of = [await answered('k1'), await answered('k2'), await answered('k3')].map((p) => [p.flowsheetId, p.compareTo, p.runId, p.loop].join(' '));
+    check('an answer about either side keeps both in their order, and one about another run keeps that run alone', of.join() === 'rec-k1 rec-k2 k1 water,rec-k1 rec-k2 k2 water,rec-k3  k3 water', of.join());
+
+    // The last thing a person asked for stands, whatever comes late.
+    at('k1', { area: 'A' }, 'unit:E2:derived.duty');
+    useSheet.setState({ value: null });
+    const spot = await keep();
+    let letIn = shut();
+    const two = [onLoop, spot].map((p) => reopen({ ...p, flowsheetId: 'rec-k4', runId: 'k4' }));
+    letIn();
+    const came = (await Promise.all(two)).join();
+    check('of two pins asked for while their record comes, the later one opens whole and the earlier leaves nothing of its own', came === 'false,true' && stood() === JSON.stringify(['rec-k4', 'A', 'duty', 'unit:E2', null]) && H()?.pinId === spot.id && H()?.ref === 'unit:E2', `${came} ${stood()} ${H()?.label}`);
+    const then = stood();
+    letIn = shut();
+    const opening = reopen({ ...onLoop, compareTo: 'rec-k5' });
+    await settle();
+    const waits = stood();
+    letIn();
+    await opening;
+    check('a kept comparison comes up once both of its runs are at hand', waits === then && W().compare?.other.recordId === 'rec-k5' && stood() === went[0], `${waits} ${stood()}`);
+    await W().exitCompare();
+    const half = [await opened({ ...onLoop, compareTo: 'rec-gone' }), W().compare, W().problem];
+    check('and where the other run is gone it opens on the one it was read on, and says so', half[0] === went[0] && half[1] === null && String(half[2]).includes('no such record'), JSON.stringify(half));
+    letIn = shut();
+    const comparing = W().startCompare('rec-k1', 'rec-k6');
+    W().select('unit:E2');
+    letIn();
+    await comparing;
+    check('a unit picked while a comparison is on its way stays picked', W().compare?.other.recordId === 'rec-k6' && W().sel === 'unit:E2' && W().value === null, stood());
+
+    // Kept by somebody who has yet to give a name: asked at the press, and what is kept is what stood there then.
+    await W().exitCompare();
+    const { askName, useAsking } = await import('../src/lib/askName');
+    useStore.setState({ pins: [], reviewer: '', guildHydrated: true, toasts: [] });
+    useAsking.setState({ mounted: true, answer: null });
+    /** Press, let what the dialog waits for come, do what may happen meanwhile, and answer it. */
+    const answer = async (press: () => Promise<boolean>, name: string | null, meanwhile = () => {}) => {
+      const going = press();
+      await settle();
+      const up = useAsking.getState().answer !== null;
+      meanwhile();
+      if (name) S().setReviewerName(name);
+      useAsking.getState().answer?.(name);
+      return `${up} ${await going}`;
+    };
+    const elsewhere = () => useSheet.setState({ scope: { area: 'A', grouped: true }, lens: 'flow', sel: 'unit:E2', value: null, cams: { 'area:A': { x: 1, y: 2, k: 3, of: '900x400' } } });
+    at('k1', { area: null, loop: 'water' }, duty);
+    useHeld.getState().drop();
+    const holding = await keepNow('pin');
+    check('holding a result in sight asks for no name', holding && H()?.ref === duty && useAsking.getState().answer === null && !S().pins.length);
+    const [heldAs, stoodAs] = [JSON.stringify(H()), JSON.stringify(W())];
+    const refused = [await answer(keepHeld, null), await answer(() => keepNow('view'), null), await answer(() => keepNow('pin', { title: 'A placeholder passage', excerpt: 'Words' }), null)];
+    check('Cancel keeps nothing, says nothing, and leaves the held result and the view as they were', refused.join() === 'true false,true false,true false' && !S().pins.length && !S().toasts.length && JSON.stringify(H()) === heldAs && JSON.stringify(W()) === stoodAs, refused.join());
+    const viewed = await answer(() => keepNow('view'), 'Ada', elsewhere);
+    const [seen] = S().pins;
+    check('a view is kept as it stood at the press, in the name given', viewed === 'true true' && S().pins.length === 1 && seen.kind === 'view' && seen.by === 'Ada' && seen.loop === 'water' && seen.lens === 'duty' && seen.trace === duty && seen.camera?.k === 0.5, JSON.stringify(seen));
+    useStore.setState({ pins: [], reviewer: '' });
+    const keptThen = await answer(keepHeld, 'Ada', elsewhere);
+    const [own] = S().pins;
+    check('a held result is kept with the place it was read in, and its card says so', keptThen === 'true true' && own?.by === 'Ada' && own.loop === 'water' && own.lens === 'duty' && own.trace === duty && own.camera?.k === 0.5 && H()?.pinId === own.id, JSON.stringify(own));
+    useStore.setState({ pins: [], reviewer: '' });
+    const gone = await answer(() => keepNow('view'), 'Ada', () => useSheet.setState({ project: 'another' }));
+    check('and what was pressed in one project is never kept in another', gone === 'true false' && !S().pins.length && (await askName()) === 'Ada', gone);
+    useAsking.setState({ mounted: false, answer: null });
+  } finally {
+    globalThis.fetch = real;
+    roomIs(null);
+    useSheet.setState(was.sheet, true);
+    useHeld.setState(was.held, true);
+    useStore.setState({ pins: was.pins, reviewer: was.reviewer });
+  }
+}
+{
+  // The camera of a kept result, in the free canvas it was kept in and in others.
+  const { bring, fitTo, freeBox, inSight, leastClear, MAX_K, roomIs, sameRoom } = await import('../src/workspace/camera');
+  type Box = import('../src/workspace/layout').Box;
+  const free = { top: 120, right: 0, bottom: 72, left: 0 };
+  const [wide, small, tall] = [{ w: 980, h: 816 }, { w: 820, h: 716 }, { w: 566, h: 900 }];
+  const glass = (b: Box, c: { x: number; y: number; k: number }) => ({ x: b.x * c.k + c.x, y: b.y * c.k + c.y, w: b.w * c.k, h: b.h * c.k });
+  const inside = (a: Box, b: Box) => a.x >= b.x - 0.01 && a.y >= b.y - 0.01 && a.x + a.w <= b.x + b.w + 0.01 && a.y + a.h <= b.y + b.h + 0.01;
+  const kept = { x: -200, y: 40, k: 0.7 };
+  roomIs(freeBox(wide, free));
+  const part = inSight(kept)!;
+  roomIs(null);
+  check('the window it was kept in is known by the part it showed, and a panel or another window is another', sameRoom(kept, part, wide, free) && !sameRoom(kept, part, small, free) && !sameRoom(kept, part, wide, { ...free, left: 340 }), JSON.stringify(part));
+  const framed = [small, tall].map((size) => ({ room: freeBox(size, free), seen: glass(part, fitTo(part, size, free, 0, MAX_K)) }));
+  check('another shows that part whole, as large as it fits', framed.every(({ room, seen }) => inside(seen, room) && Math.min(room.w - seen.w, room.h - seen.h) < 0.01), JSON.stringify(framed));
+  const to = fitTo(part, small, free, 0, MAX_K);
+  const [card, legend] = [{ x: 16, y: 122, w: 344, h: 84 }, { x: 574, y: 414, w: 230, h: 230 }];
+  /** A thing on the drawing that stands at this place on the glass. */
+  const thing = (x: number, y: number): Box => ({ x: (x - to.x) / to.k, y: (y - to.y) / to.k, w: 80 / to.k, h: 60 / to.k });
+  const moved = (b: Box) => {
+    const c = leastClear(to, [b], small, free, () => [card, legend])!;
+    const seen = glass(b, c);
+    const clear = [card, legend].every((o) => seen.x >= o.x + o.w || seen.x + seen.w <= o.x || seen.y >= o.y + o.h || seen.y + seen.h <= o.y);
+    return `${Math.round(c.x - to.x)},${Math.round(c.y - to.y)} ${c.k === to.k && clear && inside(seen, freeBox(small, free))}`;
+  };
+  const places = [thing(400, 300), thing(100, 170), thing(-30, 300), thing(600, 420)].map(moved);
+  check('what was read stands in the free canvas, clear of the card and the legend, by the least move that gets it there', places.join(' ') === '0,0 true 0,50 true 44,0 true 0,-80 true', places.join(' '));
+
+  // Several things at once: the two ends of a question with what lies between them.
+  const seen = (boxes: Box[], c: { x: number; y: number; k: number } | null) => !!c && boxes.every((b) => {
+    const g = glass(b, c);
+    return inside(g, freeBox(small, free)) && [card, legend].every((o) => g.x >= o.x + o.w || g.x + g.w <= o.x || g.y >= o.y + o.h || g.y + g.h <= o.y);
+  });
+  const over = () => [card, legend];
+  const [apart, edge, wideApart] = [[thing(400, 150), thing(420, 300)], [thing(300, 230), thing(780, 230)], [thing(-400, 230), thing(900, 230)]];
+  const still = bring(to, () => apart, small, free, over);
+  check('two ends that stand in sight leave the camera as it is', still === to);
+  const slid = bring(to, () => edge, small, free, over);
+  check('one that is cut at the edge brings both in by a move alone', seen(edge, slid) && slid!.k === to.k, JSON.stringify(slid));
+  const drawn = bring(to, () => wideApart, small, free, over, 0.3);
+  check('two that the room cannot hold are drawn smaller by the least that holds them, and by no more than is let', seen(wideApart, drawn) && drawn!.k < to.k && !seen(wideApart, bring({ ...drawn!, k: drawn!.k / 0.97 }, () => wideApart, small, free, over)) && bring(to, () => wideApart, small, free, over, 0.9) === null, JSON.stringify(drawn));
+
+  // What stays whole on the way into a comparison.
+  const { staysWhole } = await import('../src/workspace/camera');
+  const [fit, aside, hand] = [{ x: 24, y: 156, k: 0.61 }, { x: 364, y: 118, k: 0.61 }, { x: -106, y: 196, k: 0.61 }];
+  const push = { from: fit, to: aside };
+  check('a fitted drawing stays fitted, and one that a panel pushed is fitted again as a comparison begins', staysWhole(fit, fit, null, false) && staysWhole(aside, fit, push, true) && !staysWhole(aside, fit, push, false));
+  check('a view a person set stays theirs, a pushed one among them', !staysWhole(hand, fit, null, true) && !staysWhole(hand, fit, push, true) && !staysWhole(aside, fit, { from: hand, to: aside }, true) && !staysWhole(fit, null, null, true));
+}
+{
+  // A pin on its way when another project opens goes to the project it was kept in, and shows there alone.
+  const { setOpenProjectId } = await import('../src/lib/project');
+  const S = () => useStore.getState();
+  const was = S();
+  const real = globalThis.fetch;
+  const rows: Record<string, Map<string, unknown>> = { first: new Map(), second: new Map() };
+  const waiting: (() => void)[] = [];
+  const sent: string[] = [];
+  let shut = true;
+  globalThis.fetch = (async (_url: string, init?: RequestInit) => {
+    const project = new Headers(init?.headers).get('X-OpenFerment-Project')!;
+    if (init?.method !== 'PUT') return new Response(JSON.stringify({ ...EMPTY_STATE, pins: [...rows[project].values()] }));
+    sent.push(project);
+    if (shut) await new Promise<void>((go) => waiting.push(go));
+    const { value } = JSON.parse(String(init.body)) as { value: Pin };
+    rows[project].set(value.id, value);
+    return new Response(JSON.stringify({ kind: 'pins', id: value.id, value }));
+  }) as typeof fetch;
+  /** What a page that loads in a project does with what this browser still owes. */
+  const load = async (project: string) => {
+    setOpenProjectId(project);
+    useStore.setState({ projectId: project, pins: [], stateSeen: null });
+    await S().hydrateProjectState();
+  };
+  const settle = () => new Promise((go) => setTimeout(go, 5));
+  const here = () => S().pins.map((p) => p.id).join();
+  const stop = watchProjectRows();
+  try {
+    useStore.setState({ stateOutbox: [], stateLegacy: null });
+    await load('first');
+    S().keepPin({ id: 'pin-late', kind: 'pin', title: 'A placeholder pin', flowsheetId: 'rec-1', refs: ['unit:E1', 'loop:water'], loop: 'water', by: 'Ada', at: AT });
+    await settle();
+    await load('second');
+    const during = [here(), S().stateOutbox.map((x) => x.project).join()].join('/');
+    shut = false;
+    waiting.forEach((go) => go());
+    await settle();
+    const after = [here(), S().stateOutbox.length].join('/');
+    await load('first');
+    check('a pin still on its way when another project opens lands in its own, shows in no other, and is there on the way back',
+      sent.every((p) => p === 'first') && during === '/first' && after === '/0' && rows.second.size === 0 && rows.first.size === 1 && here() === 'pin-late', JSON.stringify({ sent, during, after, back: here() }));
+  } finally {
+    stop();
+    globalThis.fetch = real;
+    setOpenProjectId(was.projectId);
+    useStore.setState(was, true);
+  }
+}
+
 // ── the scale stage ────────────────────────────────────────────────────
 //
 // The views stand on one line of metres. A hand that magnifies goes through each of them in turn, comes back through the
@@ -2469,6 +2832,14 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
   check('and every view inside a unit, both ways', walk(down, 'vessel', 1).join() === 'vessel,internals,wall,metal,crystal' && walk(down, 'crystal', -1).join() === 'crystal,metal,wall,internals,vessel,sheet',
     `${walk(down, 'vessel', 1)} | ${walk(down, 'crystal', -1)}`);
 
+  // A hand goes only where views run on into each other. Everything else is a press.
+  const built = new Set(['vessel', 'internals', 'wall']);
+  const same = (a: Stop, b: Stop) => built.has(a.id) && built.has(b.id);
+  const byHand = (id: string, path: Stop['path'] = 'construction') => scale.handRoute(scale.routeOf(ladder, path), id, same).map((x) => x.id).join();
+  check('a hand on the fence or inside a unit goes along one unbroken way, from the map to the wall', byHand('fence') === 'the-map,fence,sheet,vessel,internals,wall' && byHand('wall') === byHand('fence'), `${byHand('fence')} | ${byHand('wall')}`);
+  check('the air, the planet, a crystal and a molecule open by a press alone', ['atmosphere', 'earth', 'yard', 'crystal', 'metal'].every((id) => byHand(id) === id) && byHand('stream', 'contents') === 'the-map,fence,sheet,stream' && byHand('molecule', 'contents') === 'molecule', ['atmosphere', 'crystal'].map((x) => byHand(x)).join(' | '));
+  check('past the fence a press goes to the map, and from the planet back towards the plant', scale.pressed(down, 'fence', -1)?.id === 'the-map' && scale.pressed(down, 'earth', 1)?.id === 'atmosphere' && scale.pressed(down, 'earth', -1) === null);
+
   const meets = down.flatMap((wide, i) => {
     const near = down[i + 1];
     return near && scale.metresOf(wide) !== null && scale.metresOf(near) !== null ? [{ wide, near, out: scale.edgeSpan(down, near.id, -1)!, back: scale.edgeSpan(down, wide.id, 1)! }] : [];
@@ -2510,6 +2881,18 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
     JSON.stringify([empty('wall', 1e-4), empty('crystal', 1e-7)]));
   check('a length is said in the unit a person would use', [scale.lengthWords(21.812), scale.lengthWords(0.0111125), scale.lengthWords(3.12e-10), scale.lengthWords(1.2756e7), scale.lengthWords(1.496e11), scale.lengthWords(0)].join() ===
     '21.8 m,11.1 mm,0.312 nm,12,800 km,150 million km,0 m', [scale.lengthWords(21.812), scale.lengthWords(0.0111125), scale.lengthWords(3.12e-10), scale.lengthWords(1.2756e7), scale.lengthWords(1.496e11), scale.lengthWords(0)].join());
+  const { sizeWords } = await import('../src/workspace/scale/words');
+  const sizes = ['71.5604 ft, 21.81 m.', '0.4375 in, 11.11 mm.', '450 mm', 'Height: 1,234.567 ft'].map(sizeWords);
+  check('a size of the service’s is written with the figures of the drawing and no full stop', sizes.join('|') === '71.56 ft, 21.81 m|0.4375 in, 11.11 mm|450 mm|Height: 1,235 ft', sizes.join('|'));
+  const { firstSentences } = await import('../src/workspace/scale/inward/ink');
+  // With no page to measure in, a letter counts for half its size.
+  const note = ['Heads are drawn by custom. The record states no shape for them.', 'The feed stands on its stage.'];
+  const told = [60, 34, 18].map((letters) => firstSentences(note, 10, letters * 5, 2).join(' '));
+  check('a note at the foot of a drawing keeps to two lines, in whole sentences', told[0] === note.join(' ') && told[1] === note[0] && told[2] === 'Heads are drawn by custom.', told.join(' | '));
+  const { rowsOf } = await import('../src/workspace/scale/inward/Plate');
+  const readings = ['Mass flow', 'Molar flow', 'Volumetric flow', 'Temperature', 'Pressure', 'Enthalpy flow'].map((label) => ({ label, text: '1,234 kmol/h', note: '', title: label }));
+  const plates = [900, 420, 300].map((w) => rowsOf(readings, w).map((r) => r.length));
+  check('a plate holds every reading, on as many lines as its width asks for', plates.every((r) => r.reduce((n, x) => n + x, 0) === 6) && plates.map((r) => r.length).join() === '1,2,3', JSON.stringify(plates));
   const tenths = scale.ticks(-3, 3, true);
   check('the ruler marks each power of ten, and 2 and 5 in each where they are asked for', scale.ticks(-3, 3, false).length === 7 && tenths.length === 19 && tenths.filter((t) => t.kind === 'part').every((t) => /^[25]/.test(t.at.toExponential())));
 
@@ -2531,13 +2914,19 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
     const left = still();
     await Z().open({ ref: 'unit:V1', way: 'in', path: 'construction' });
     check('a look inside opens the first view of the path, asked for by its ref', Z().stop === 'vessel' && asked.length === 1 && asked[0].endsWith('/api/flowsheets/run-a/scales?ref=unit%3AV1'), `${Z().stop} ${asked}`);
-    Z().look({ ...Z().cam, span: 0.004 });
+    /** A hand that brings the glass to a width in one turn, a gesture of its own each time. */
+    let hand = 0;
+    const span = (metres: number, id = (hand -= 1)) => Z().zoom({ x: 0, y: 0 }, Z().cam.span / metres, { id, at: performance.now(), coasting: false });
+    // The placeholder draws nothing of its trays, so the hand holds there, and a press goes on.
+    span(0.004);
+    const unseen = Z().stop === 'vessel' && Z().cam.span > 1;
+    Z().to('internals');
     const [near, kept] = [Z().stop, Z().cam.span];
-    check('the glass hands over as it closes in, and the step is on the trail', near === 'internals' && Z().trail.length === 1, `${near} ${kept}`);
+    check('the glass goes on into nothing that is out of sight, a press goes there, and the step is on the trail', unseen && near === 'internals' && Z().trail.length === 1, `${near} ${kept}`);
     Z().setAuto(false);
-    for (const span of [1e-9, 1e6, 0.5]) Z().look({ cx: 0, cy: 0, span });
-    check('a held view stays through every size', Z().stop === 'internals' && Z().cam.span === 0.5);
-    Z().look({ cx: 0, cy: 0, span: 2e7 });
+    for (const m of [1e-9, 1e6, 0.5]) span(m);
+    check('a held view stays through every size', Z().stop === 'internals' && Math.abs(Z().cam.span - 0.5) < 1e-9);
+    span(2e7);
     Z().setAuto(true);
     check('Auto taken up again goes to the view that belongs at that width, and Back returns', Z().stop === 'earth' && Z().trail.length === 2, String(Z().stop));
     Z().back();
@@ -2559,6 +2948,123 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
     check('the plant opens on its fence, with the ladder of the plant', Z().stop === 'fence' && asked.length === 2 && !asked[1].includes('ref='), `${Z().stop} ${asked[1]}`);
     useSheet.setState({ project: 'another', sheet: null });
     check('another project takes the ladder, the trail and the view with it', Z().stop === null && Z().ladder === null && Z().trail.length === 0 && Z().project === 'another');
+
+    // Answers held at the door and let through in any order, each a success or a failure.
+    const door = new Map<string, { ok: () => void; fail: () => void }>();
+    globalThis.fetch = ((url: string) =>
+      new Promise<Response>((yes) => {
+        const ref = new URL(String(url), 'http://x').searchParams.get('ref') ?? 'plant';
+        const own = { ...ladder, focus: { ref, label: ref } };
+        door.set(`${/flowsheets\/([^/]+)/.exec(String(url))![1]} ${ref}`, {
+          ok: () => yes(new Response(JSON.stringify(own), { headers: { 'Content-Type': 'application/json' } })),
+          fail: () => yes(new Response(JSON.stringify({ detail: `No views of ${ref}.` }), { status: 422, headers: { 'Content-Type': 'application/json' } })),
+        });
+      })) as typeof fetch;
+    const settle = () => new Promise((r) => setTimeout(r, 5));
+    const answer = async (what: string, how: 'ok' | 'fail' = 'ok') => {
+      await settle();
+      door.get(what)![how]();
+      await settle();
+    };
+    const V = (id: string) => ({ id, type: 'Placeholder', area: 'A', symbol: 'unknown', connected: true, method: null, note: null, duty: null, values: [], costs: { purchase: [], other: [] }, findings: [], reactions: [], thermo: [] }) as unknown as import('../src/lib/sheet').SheetUnit;
+    const plantOf = (recordId: string) => ({ ...unit, recordId, units: [V('V1'), V('V2')] });
+    let n = 0;
+    /** A fresh record, so no ladder is held for it yet. */
+    const start = (project = 'late') => {
+      door.clear();
+      const recordId = `run-${++n}`;
+      useSheet.setState({ project, sheet: plantOf(recordId), recordId, scope: { area: null, grouped: false }, sel: null, value: null, past: [], cams: {} });
+      return recordId;
+    };
+    const S = () => useSheet.getState();
+    const quiet = () => Z().stop === null && !Z().loading && Z().coming === null && Z().problem === null && Z().trail.length === 0;
+    const look = (id: string) => (S().goTo(`unit:${id}`), Z().open({ way: 'in' }));
+
+    let rec = start();
+    void look('V1');
+    const waits = Z().loading && /V1/.test(Z().coming ?? '');
+    S().goTo('unit:V2');
+    const called = quiet();
+    const steps = S().past.length;
+    await answer(`${rec} unit:V1`);
+    check('a view asked for of one unit opens nothing once a person has gone to another: the sheet, its steps back and the wait stay as they are',
+      waits && called && quiet() && S().sel === 'unit:V2' && S().past.length === steps, `${waits} ${called} ${Z().stop} ${S().sel} ${S().past.length}/${steps}`);
+
+    rec = start();
+    void look('V1');
+    void look('V2');
+    await answer(`${rec} unit:V1`);
+    const held = Z().loading && Z().stop === null;
+    await answer(`${rec} unit:V2`);
+    check('of two views asked for, the first answer ends no wait and the second opens with its own name home', held && !Z().loading && Z().focus === 'unit:V2' && Z().ladder?.focus?.ref === 'unit:V2' && Z().home.ref === 'unit:V2' && /V2/.test(Z().home.words) && Z().trail.length === 0,
+      JSON.stringify([held, Z().focus, Z().home]));
+    Z().close();
+    check('and Return comes back to that unit', S().sel === 'unit:V2' && Z().stop === null);
+
+    for (const how of ['ok', 'fail'] as const) {
+      rec = start();
+      void look('V1');
+      void look('V2');
+      await answer(`${rec} unit:V2`);
+      const shown = JSON.stringify([Z().stop, Z().focus, Z().home, Z().trail.length, Z().move.n]);
+      await answer(`${rec} unit:V1`, how);
+      check(`an older answer that comes after a newer view changes nothing: ${how === 'ok' ? 'a success' : 'a failure'}`, JSON.stringify([Z().stop, Z().focus, Z().home, Z().trail.length, Z().move.n]) === shown && Z().problem === null && !Z().loading, `${shown} ${Z().problem}`);
+      Z().close();
+    }
+
+    rec = start();
+    void look('V1');
+    void look('V2');
+    void look('V1');
+    await answer(`${rec} unit:V2`, 'fail');
+    const mute = Z().loading && Z().problem === null;
+    await answer(`${rec} unit:V1`);
+    check('from one unit to another and back, the last question is the one answered', mute && Z().focus === 'unit:V1' && Z().home.ref === 'unit:V1' && Z().trail.length === 0 && Z().problem === null, `${mute} ${Z().focus}`);
+    Z().close();
+
+    rec = start();
+    void look('V1');
+    const off = Z().callOff();
+    await answer(`${rec} unit:V1`, 'fail');
+    check('a view called off opens nothing and says nothing, and with none on its way there is none to call off', off && quiet() && !Z().callOff() && S().sel === 'unit:V1');
+    void look('V1');
+    await settle();
+    await answer(`${rec} unit:V1`, 'fail');
+    check('the failure of the last view asked for is said', Z().problem === 'No views of unit:V1.' && !Z().loading && Z().stop === null, String(Z().problem));
+
+    rec = start();
+    void look('V1');
+    const gone = rec;
+    rec = start();
+    await settle();
+    const run2 = quiet();
+    void look('V1');
+    start('elsewhere');
+    await settle();
+    check('another run and another project each call off the view asked for before', run2 && quiet() && gone !== rec && Z().project === 'elsewhere', `${run2} ${Z().loading} ${Z().project}`);
+
+    rec = start();
+    void look('V1');
+    S().setCam({ x: 5, y: 6, k: 2 } as never);
+    await answer(`${rec} unit:V1`);
+    // The drawing lies still beneath the view, and writes where it came to rest a moment after the view has opened.
+    S().setCam({ x: 5, y: 6, k: 3 } as never);
+    Z().close();
+    check('a drawing moved by hand while a view is read is the place Return comes back to', JSON.stringify(S().cams).includes('"k":3'), JSON.stringify(S().cams));
+
+    rec = start();
+    void look('V1');
+    await answer(`${rec} unit:V1`);
+    const [first, deep] = [Z().stop, Z().ladder];
+    void Z().open({ ref: 'stream:s1', path: 'contents' });
+    Z().closer();
+    const moved = Z().stop;
+    await answer(`${rec} stream:s1`);
+    check('on the stage, a step made while a further view is read stands, and the late one leaves the trail alone', moved !== first && Z().stop === moved && Z().ladder === deep && Z().trail.length === 1 && !Z().loading, `${first} ${moved} ${Z().stop} ${Z().trail.length}`);
+    void Z().open({ ref: 'stream:s2', path: 'contents' });
+    S().goTo('unit:V2');
+    await answer(`${rec} stream:s2`);
+    check('and a step on the sheet puts the stage away for good', quiet() && S().sel === 'unit:V2');
   } finally {
     globalThis.fetch = real;
     useSheet.setState(before, true);
@@ -2586,13 +3092,140 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
   check('the subscriber that sends the project’s rows compares its context records', readFileSync(join(import.meta.dirname, '../src/store.ts'), 'utf8').includes('s.contexts === prev.contexts'));
 }
 
+// ── how things move ────────────────────────────────────────────────────
+// Springs, coasting, soft ends and a hand's speed (src/lib/motion.ts).
+{
+  const { coasted, MOTION, SHIPPED, soft, sound, Speed, spring, unsoft } = await import('../src/lib/motion');
+  const at = (to: number, v: number, t: number, s = MOTION.settle) => spring(s, 0, v, to, t);
+  check('motion: a spring starts where it was let go, at the speed it was let go at, and stands at its end', at(1, 3, 0).x === 0 && at(1, 3, 0).v === 3 && Math.abs(at(1, 3, 1.5).x - 1) < 1e-6);
+  const way = Array.from({ length: 100 }, (_, i) => at(1, 0, i / 100).x);
+  check('motion: the spring of a view goes there with no swing past it', way.every((x, i) => x <= 1 + 1e-9 && (!i || x >= way[i - 1] - 1e-9)));
+  const [half, whole] = [at(1, 2, 0.05), at(1, 2, 0.1)];
+  const then = spring(MOTION.settle, half.x, half.v, 1, 0.05);
+  check('motion: a spring taken up again in the middle goes on as if it had been left alone', Math.abs(then.x - whole.x) < 1e-9 && Math.abs(then.v - whole.v) < 1e-9);
+  const swings = Array.from({ length: 200 }, (_, i) => spring(MOTION.give, 1, 0, 0, i / 200).x);
+  check('motion: the way back from an end swings past it by a hair, and stands', Math.min(...swings) < 0 && Math.min(...swings) > -0.05 && Math.abs(swings[199]) < 1e-3);
+  check('motion: a coast slows by itself, and goes as far as its speed says', coasted(1, 100).gone < 100 && coasted(1, 5000).v < 0.001 && Math.abs(coasted(1, 1e5).gone - -1 / Math.log(MOTION.coast)) < 1e-6);
+  check('motion: an end gives less the further it is pushed, never the whole glass, and says what push it shows', soft(100, 800) < 100 * MOTION.soft && soft(1e6, 800) < 800 && soft(-60, 800) === -soft(60, 800) && Math.abs(unsoft(soft(240, 800), 800) - 240) < 1e-6);
+  const hand = new Speed();
+  for (let i = 0; i <= 6; i++) hand.add(i * 16, 8);
+  check('motion: a hand let go in motion has the speed of its last moments, and one that rested has none', Math.abs(hand.read(96).x - 0.5) < 0.05 && hand.read(300).x === 0);
+  const notch = new Speed();
+  for (const part of [0.11, 0.06, 0.05, 0.03]) notch.add(40, part);
+  const lone = notch.read(40).x;
+  notch.add(100, 0.25);
+  check('motion: a notch of a wheel, taken in several frames, has no speed of its own, and two close together have', lone === 0 && Math.abs(notch.read(100).x - 0.25 / 60) < 1e-9);
+  check('motion: a kept sheet gives only numbers that can be used', JSON.stringify(sound({ coast: 1.2, travel: 3, settle: { response: -1, damping: 1 }, restMs: Number.NaN })) === '{"travel":3}' && MOTION.travel === SHIPPED.travel);
+}
+
+// ── a hand's gestures ──────────────────────────────────────────────────
+// One reading of the wheel, the trackpad and the fingers for every surface (src/lib/gesture.ts).
+{
+  const { readWheel, RESTING, Fingers, Pressure, THROUGH } = await import('../src/lib/gesture');
+  type Way = [dx: number, dy: number, at: number, pinch?: boolean, mode?: number];
+  const play = (turns: Way[]) => {
+    let run = RESTING;
+    return turns.map(([dx, dy, at, pinch = false, mode = 0]) => {
+      const r = readWheel(run, { dx, dy, at, pinch, mode });
+      run = r.run;
+      return r.turn;
+    });
+  };
+  const ids = (turns: Way[]) => new Set(play(turns).map((t) => t.id)).size;
+  const slant: Way[] = Array.from({ length: 24 }, (_, i) => [i % 2 ? 9 : 7, i % 2 ? 7 : 8, i * 16]);
+  check('a slide at a slant does one thing from where its way is settled', new Set(play(slant).slice(4).map((t) => t.way)).size === 1);
+  check('a slide that is all but sideways pans, though its first turns lean the other way', play([[-1, 2, 0], [-6, 5, 16], [-9, 4, 32], [-9, 10, 48], [-9, 12, 64]]).slice(2).every((t) => t.way === 'pan'));
+  check('a turn of the wheel after a rest sets out anew', play([[30, 0, 0], [0, 30, 100], [0, 30, 600]]).map((t) => t.way).join(' ') === 'pan pan zoom' && ids([[0, 30, 0], [0, 30, 600]]) === 2);
+  // Fingers leave the pad and the run dies away over half a second.
+  const fling: Way[] = [...[8, 24, 46, 60, 52], ...Array.from({ length: 30 }, (_, i) => 44 * Math.pow(0.9, i))].map((v, i) => [0, v, i * 16]);
+  const flung = play(fling);
+  check('a run that dies away is one gesture, and its tail is known for one', new Set(flung.map((t) => t.id)).size === 1 && !flung.slice(0, 5).some((t) => t.coasting) && flung.slice(14).every((t) => t.coasting));
+  const turnedBack = play([...fling.slice(0, 12), [0, -6, 12 * 16], [0, -20, 13 * 16]]);
+  check('a turn back is a new gesture in the event that makes it, and goes the other way at once', turnedBack[12].id === turnedBack[11].id + 1 && turnedBack[12].ln > 0 && !turnedBack[12].coasting);
+  check('a stray event of under a pixel turns nothing round', ids([...fling.slice(0, 12), [0, -0.4, 12 * 16], [0, 9, 13 * 16]]) === 1);
+  // The page is held up for 300 ms as the view a flick opened is laid out: what dwindles after it is the same flick.
+  const paused = (has: boolean) => {
+    let run = RESTING;
+    for (const [dx, dy, at] of fling.slice(0, 14)) run = readWheel(run, { dx, dy, at, mode: 0, pinch: false }).run;
+    const next = (dy: number) => readWheel(run, { dx: 0, dy, at: run.at + 300, mode: 0, pinch: false }, has).run.id - run.id;
+    return [next(run.last * 0.9), next(run.last * 3), next(-6)].join();
+  };
+  check('a flick held up by the view it opened stays one flick, and a stronger push or a turn back after the pause is a new one', paused(true) === '0,1,1' && paused(false) === '1,1,1', `${paused(true)} ${paused(false)}`);
+  const again = play([...fling.slice(0, 20), [0, 40, 20 * 16], [0, 60, 21 * 16]]);
+  check('a fresh push in the middle of a run that dies away is a gesture of its own', again[20].id === again[19].id + 1 && !again[20].coasting);
+  // A browser that is busy hands over two events as one, twice the size of its neighbours.
+  const merged = (one: (i: number) => number, n: number): Way[] => Array.from({ length: n }, (_, i) => [0, i % 5 === 4 ? 2 * one(i) : one(i), i * 16]);
+  check('two events that come as one leave a steady run one gesture', ids(merged(() => 60, 40)) === 1);
+  check('and a run that dies away', ids(merged((i) => 60 * Math.pow(0.93, i), 40)) === 1);
+  const [px, line, pinch, small] = [play([[0, 32, 0]]), play([[0, 2, 0, false, 1]]), play([[0, -4, 0, true]]), play([[0, 0.25, 0]])];
+  check('lines and pixels turn alike, a pinch closes in, and a fraction of a pixel counts', px[0].ln === line[0].ln && pinch[0].ln > 0 && small[0].ln < 0 && small[0].ln > -0.001, `${px[0].ln} ${line[0].ln}`);
+  check('there and back is the same size again', Math.abs(play(Array.from({ length: 40 }, (_, i): Way => [0, i < 20 ? 17 : -17, i * 16])).reduce((n, t) => n + t.ln, 0)) < 1e-12);
+
+  const f = new Fingers();
+  f.press(1, { x: 100, y: 100 });
+  f.press(2, { x: 200, y: 100 });
+  const did = f.move(2, { x: 300, y: 120 })!;
+  check('two fingers are read by the place between them and how far apart they are', did.from.x === 150 && did.to.x === 200 && did.to.y === 110 && Math.abs(did.by - Math.hypot(200, 20) / 100) < 1e-12);
+  f.lift(1);
+  check('the finger that stays goes on as one, and a pointer that is up moves nothing', f.move(2, { x: 310, y: 120 })!.by === 1 && f.move(1, { x: 0, y: 0 }) === null);
+
+  const p = new Pressure();
+  const turn = (id: number, coasting = false) => ({ id, way: 'zoom' as const, ln: 0, dx: 0, dy: 0, coasting, at: 1e9 });
+  const [one_, two_] = [p.add('a', THROUGH * 0.6, turn(-5)), p.add('a', THROUGH * 0.6, turn(-5))];
+  p.clear();
+  p.add('a', THROUGH * 0.9, turn(-6));
+  const other = p.add('b', THROUGH * 0.6, turn(-6));
+  p.clear();
+  const tail = Array.from({ length: 40 }, () => p.add('a', THROUGH * 0.6, turn(-7, true))).some(Boolean);
+  check('an end gives way to a push towards one place, starts again for another, and never to a dying run', !one_ && two_ && !other && !tail);
+}
+
+// ── keys, presses and slides on the sheet ───────────────────────────────
+// What a hand means by what it does (src/workspace/hands.ts), and what Escape takes back (src/workspace/state.ts).
+{
+  const { goesOn, isDouble, keyOf } = await import('../src/workspace/hands');
+  const { useSheet } = await import('../src/workspace/state');
+  const key = (k: string, shiftKey = false) => keyOf({ key: k, shiftKey });
+  check('Caps Lock leaves every letter its own key, and Shift goes on making another', key('S') === 's' && key('s') === 's' && key('S', true) === 'S' && key('+', true) === '+' && key('Escape') === 'Escape' && key('ArrowUp', true) === 'ArrowUp');
+  check('a key held down goes on zooming and moving, and does anything else once', ['+', '=', '-', 'ArrowLeft', 'ArrowDown'].every(goesOn) && !['s', 'i', 'd', 'b', '0', 'Escape', '['].some(goesOn));
+
+  const one = { t: 0, x: 10, y: 10 };
+  check('two presses close in time and place are one double press, and a finger has more room', isDouble(one, { t: 350, x: 12, y: 11 }) && !isDouble(one, { t: 700, x: 10, y: 10 }) && !isDouble(one, { t: 90, x: 10, y: 18 }) && isDouble(one, { t: 90, x: 10, y: 18 }, true));
+
+  const was = useSheet.getState();
+  const S = () => useSheet.getState();
+  try {
+    const walk = { kind: 'upstream', from: 'unit:U1', title: '', words: '', unitIds: ['U1'], streamKeys: [], open: [] } as unknown as typeof was.walk;
+    const asked = { a: 'unit:U1', b: null, result: null, problem: null };
+    // What stands open, in the order Escape puts it away, one press each.
+    const open = { reviewing: false, editing: null, tool: 'region' as const, probing: null, drawer: 'streams' as const, choosing: false, walk, value: 'unit:U1:duty', sel: 'unit:U1', sideOpen: true, sheet: null };
+    const stands = () => [S().tool === 'pick' ? '' : 'tool', S().drawer, S().walk && 'walk', S().value && 'value', S().sel && 'sel', S().sideOpen && 'panel'].filter(Boolean).join(' ');
+    useSheet.setState(open);
+    const steps = [stands()];
+    while (steps.length < 9 && S().escape()) steps.push(stands());
+    check('Escape puts away one thing at a time, and a drawer before the value under it',
+      steps.join(' / ') === 'tool streams walk value sel panel / streams walk value sel panel / walk value sel panel / value sel panel / sel panel / panel / ', steps.join(' / '));
+    useSheet.setState({ ...open, walk: null, tool: 'pan', drawer: 'runs', choosing: true });
+    S().escape();
+    check('choosing what to compare with is the first thing Escape calls off', S().drawer === null && !S().choosing && S().tool === 'pan');
+    useSheet.setState({ ...open, walk: null, tool: 'probe', probing: asked, hover: 'unit:U2' });
+    S().escape();
+    const lit = S().hover;
+    useSheet.setState({ hover: 'unit:U2' });
+    S().setTool('probe');
+    check('a probe called off, or begun, has no second end lit from the one before', lit === null && S().hover === null && S().drawer === 'streams', JSON.stringify({ lit, now: S().hover, drawer: S().drawer }));
+  } finally {
+    useSheet.setState(was, true);
+  }
+}
+
 // ── a draft, its run and the comparison ─────────────────────────────────
 //
 // A draft holds proposed values over a run that stays as it is. Its history takes one step an edit, a run is asked for
 // once, a refusal keeps every value, and two runs are compared by numbers their records state.
 {
-  const { useSheet, draftOf } = await import('../src/workspace/state');
-  const { differenceOf, limitsOf, pairsAt } = await import('../src/workspace/compare');
+  const { useSheet, draftOf, isFinal, stageOf } = await import('../src/workspace/state');
+  const { differenceOf, limitsOf, noEvidence, pairsAt } = await import('../src/workspace/compare');
   type Sheet = import('../src/lib/sheet').FlowsheetSheet;
   type Value = import('../src/lib/sheet').SheetValue;
   const W = () => useSheet.getState();
@@ -2665,22 +3298,29 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
       await new Promise((go) => setTimeout(go, 20));
       check('a link to the record on the sheet lands at once, and a unit chosen before the lists come stays chosen', atOnce === null && W().sel === 'unit:V1', `${atOnce} ${W().sel}`);
       globalThis.fetch = real;
-      useSheet.setState({ project, sheet, recordId, sel: null, past: [], runs: [], records: null, scenarios: [] });
+      useSheet.setState({ project, sheet, recordId, sel: null, past: [], runs: [], records: null, scenarios: [], report: null });
     }
 
     const sent: string[] = [];
+    const bodies: { values?: { key: string; quantity: { value: number; unit: string } }[] }[] = [];
     let refuse = '';
+    // The baseline was kept when its list gave the gap no unit, and it was given a bench reading too.
+    const given = (key: string, unit: string, kind: string) => ({ key, quantity: { value: 450, unit, origin: { kind, by: 'A. Reader', at: '2026-01-01T00:00:00Z' } } });
     globalThis.fetch = (async (url: string, init?: RequestInit) => {
       const to = String(url);
       if (init?.method === 'POST') sent.push(to);
+      if (init?.method === 'POST' && /scenarios$/.test(to)) bodies.push(JSON.parse(String(init.body)));
       const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
       if (/\/run$/.test(to)) return refuse ? reply({ detail: refuse }, 422) : reply({ run: { id: 'r2' } });
       if (init?.method === 'POST') return reply({ id: 'ssc-new', title: 'The alternative' });
-      return reply(/scenarios$/.test(to) ? [{ id: 'ssc-base', values: [] }] : []);
+      if (/\/runs\/r1$/.test(to)) return reply({ run: { id: 'r1', inputs: [] }, parameters: { specs: [{ key: 'unit.V2.gap', unit: 'mm' }, { key: 'unit.V2.read', unit: 'K' }], values: [] } });
+      return reply(/scenarios$/.test(to) ? [{ id: 'ssc-base', values: [given('unit.V2.gap', '', 'person-assumption'), given('unit.V2.read', 'degC', 'measurement')] }] : []);
     }) as typeof fetch;
     refuse = 'V1 could not be solved at this temperature';
     await W().runDraft();
-    check('a refused run keeps the draft and the service’s own words', draftOf(W())?.status === 'refused' && draftOf(W())?.cut === false && values() === '303' && draftOf(W())!.problem!.includes(refuse), JSON.stringify(draftOf(W())));
+    const went = Object.fromEntries((bodies[0]?.values ?? []).map((v) => [v.key, `${v.quantity.value} ${v.quantity.unit}`]));
+    check('what the baseline set goes in with the draft, in the unit its input is listed in now, and a bench reading in its own', went['unit.V2.gap'] === '450 mm' && went['unit.V2.read'] === '450 degC' && went['unit.V1.T'] === '303 K', JSON.stringify(went));
+    check('a refused run keeps the draft and the service’s own words', draftOf(W())?.status === 'refused' && draftOf(W())?.kind === 'refused' && values() === '303' && draftOf(W())!.problem!.includes(refuse), JSON.stringify(draftOf(W())));
     refuse = '';
     sent.length = 0;
     await Promise.all([W().runDraft(), W().runDraft()]);
@@ -2690,6 +3330,354 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
     globalThis.fetch = real;
     useSheet.setState(was, true);
     useStore.setState({ reviewer });
+  }
+
+  // The service may finish a run and its answer never arrive. The draft asks what became of its own scenario before it
+  // says anything, says what is so meanwhile, and finds its run by itself. The run's own answer is let through, held or
+  // cut as each check needs, and the pauses between looks pass a hundred times as fast.
+  {
+    const { setOpenProjectId, openProjectId, PROJECT_HEADER } = await import('../src/lib/project');
+    const { DraftLine } = await import('../src/workspace/DraftLine');
+    const { createElement } = await import('react');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    /** A part of the sheet as it is drawn now. A render in Node reads a store's first state, so the present one is laid over it meanwhile. */
+    const drawn = (part: Parameters<typeof renderToStaticMarkup>[0]) => {
+      const now = [useSheet, useStore].map((store) => ({ first: store.getInitialState(), was: { ...store.getInitialState() }, is: store.getState() }));
+      for (const { first, is } of now) Object.assign(first, is);
+      try {
+        return renderToStaticMarkup(part);
+      } finally {
+        for (const { first, was: before } of now) Object.assign(first, before);
+      }
+    };
+    type Became = Pick<import('../src/lib/studies').ScenarioRunRead, 'state'> & { runId?: string; words?: string };
+    const pause = globalThis.setTimeout;
+    const until = async (ok: () => boolean) => {
+      for (let i = 0; i < 400 && !ok(); i += 1) await new Promise((go) => pause(go, 5));
+      return ok();
+    };
+    const browser = new Map<string, string>();
+    const drafts = 'openferment.sheet.lost.drafts';
+    const opened = openProjectId();
+    const asks: { what: string; project: string | null }[] = [];
+    const count = (what: string) => asks.filter((a) => a.what === what).length;
+    const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+    const cut = (): Promise<Response> => Promise.reject(new TypeError('connection reset'));
+    const never = () => new Promise<Response>(() => {});
+    let up = true;
+    let run: () => Promise<Response> = cut;
+    let make: (() => Promise<Response>) | null = null;
+    let became: Became | typeof cut = { state: 'none' };
+    // An older run of the same plant, made from another scenario, stands first in every list.
+    const older = { id: 'r9', scenarioId: 'ssc-other', status: 'done', plant: 'placeholder', at: AT };
+    let listed = [older];
+    const door = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const to = String(input).split('?')[0];
+      const what = to === '/api/health' ? 'health' : /\/run$/.test(to) ? 'run' : /\/run-state$/.test(to) ? 'look' : init?.method === 'POST' ? 'make' : 'read';
+      asks.push({ what, project: new Headers(init?.headers).get(PROJECT_HEADER) });
+      if (!up) return cut();
+      if (what === 'run') return run();
+      if (what === 'look') return typeof became === 'function' ? became() : reply({ scenarioId: 'ssc-new', runId: null, words: null, ...became });
+      if (what === 'make') return make ? make() : reply({ id: 'ssc-new', title: 'The alternative' });
+      if (/\/runs\/r1$/.test(to)) return reply({ run: { id: 'r1', inputs: [] }, parameters: { specs: [], values: [] } });
+      return reply(what === 'health' ? { ok: true } : /\/runs$/.test(to) ? listed : /scenarios$/.test(to) ? [{ id: 'ssc-base', values: [], runIds: [] }, { id: 'ssc-other', values: [], runIds: ['r9'] }] : []);
+    }) as typeof fetch;
+    /** What the draft showed since its press, each change once. */
+    const seen: string[] = [];
+    const words: string[] = [];
+    const stop = useSheet.subscribe((s) => {
+      const d = draftOf(s);
+      const now = d ? `${d.status}${d.kind ? ` (${d.kind})` : ''}` : 'no draft';
+      if (seen[seen.length - 1] !== now) seen.push(now);
+      if (d?.problem) words.push(d.problem);
+    });
+    const D = () => draftOf(W());
+    /** A new draft of one value in the project \`lost\`, and the press that runs it. */
+    const press = () => {
+      asks.length = words.length = 0;
+      browser.clear();
+      setOpenProjectId('lost');
+      useSheet.setState({ project: 'lost', sheet: sheetOf('r1'), recordId: 'rec-r1', drafts: {}, scenarios: [], runs: [], report: null, compare: null });
+      put(301);
+      seen.length = 0;
+      return W().runDraft();
+    };
+    try {
+      globalThis.fetch = door;
+      globalThis.setTimeout = ((go: () => void, ms = 0) => pause(go, ms >= 1000 ? ms / 100 : ms)) as typeof setTimeout;
+      Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k: string) => browser.get(k) ?? null, setItem: (k: string, v: string) => void browser.set(k, v), removeItem: (k: string) => void browser.delete(k) } });
+      useStore.setState({ reviewer: 'A. Placeholder' });
+
+      became = { state: 'done', runId: 'r2' };
+      await press();
+      check('a run whose answer was lost is found by its own scenario: the draft goes from running to done, with no word of trouble on the way',
+        seen.join(', ') === 'running, done' && D()?.resultRunId === 'r2' && words.length === 0 && count('run') === 1 && count('look') === 1, `${seen.join(', ')} ${D()?.resultRunId} ${JSON.stringify(words)}`);
+
+      became = { state: 'none' };
+      await press();
+      check('with no run kept and none under way the draft looks on until it has heard so twice, then says it, and that running it again is safe; an older run of another scenario is never taken for it',
+        seen.join(', ') === 'running, running (unknown), editing (unknown)' && D()?.status === 'editing' && D()?.kind === 'unknown' && D()?.resultRunId === null && /keeps no run .* running it again is safe/.test(D()?.problem ?? '') && count('look') === 2 && values() === '301', `${seen.join(', ')} ${D()?.problem}`);
+      run = async () => reply({ run: { id: 'r3' } });
+      await W().runDraft();
+      check('and asked for once more it ends in its run, with the last remark gone', D()?.status === 'done' && D()?.resultRunId === 'r3' && D()?.problem === null && count('run') === 2);
+
+      run = async () => reply({ detail: 'V1 was refused\nand why' }, 422);
+      await press();
+      const heard = JSON.stringify([D()?.status, D()?.kind, D()?.problem, count('look')]);
+      [run, became] = [cut, { state: 'refused', runId: 'r4', words: 'V1 was refused\nand why' }];
+      await press();
+      const found = JSON.stringify([D()?.status, D()?.kind, D()?.problem, count('look') - 1]);
+      check('a refusal is said in the service’s words, whether its own answer came or was lost', heard === '["refused","refused","V1 was refused\\nand why",0]' && found === heard && values() === '301', `${heard} ${found}`);
+      const engines = isFinal(D()!);
+      make = async () => reply({ detail: 'This page was loaded before the service changed: reload the page.' }, 422);
+      await press();
+      make = null;
+      check('values the engine refused wait for a change, and a scenario the service would not make can be asked for again', engines && D()?.status === 'refused' && D()?.kind === 'refused' && !isFinal(D()!), `${engines} ${D()?.status} ${D()?.scenarioId}`);
+      became = { state: 'failed', words: 'PlaceholderError: the solver stopped' };
+      await press();
+      check('a run that failed is told apart from values that were refused, since asking again may end otherwise', D()?.status === 'refused' && D()?.kind === 'failed' && !isFinal(D()!) && D()?.problem === 'PlaceholderError: the solver stopped', `${D()?.status} ${D()?.kind} ${D()?.problem}`);
+
+      became = { state: 'done', runId: 'r2' };
+      run = () => ((up = false), cut());
+      const wait = press();
+      const silent = (await until(() => D()?.kind === 'unreachable')) ? { ...D()! } : null;
+      void W().runDraft();
+      await until(() => count('health') > 3);
+      const still = values() === '301' && W().sheet?.runId === 'r1' && D()?.status === 'running';
+      up = true;
+      await wait;
+      check('while the service answers nothing the draft says that, with the command that starts it, and keeps its values over the same run; a press meanwhile asks nothing, and the draft finds its run once the service answers',
+        !!silent && silent.status === 'running' && /does not answer/.test(silent.problem ?? '') && !!silent.problem?.includes(START_COMMAND) && still && D()?.status === 'done' && D()?.resultRunId === 'r2' && D()?.problem === null && count('run') === 1 && count('make') === 1,
+        `${seen.join(', ')} ${silent?.problem} runs asked for ${count('run')}`);
+      run = async () => reply({ run: { id: 'r2' } });
+      const early = press();
+      up = false;
+      await until(() => D()?.kind === 'unreachable');
+      up = true;
+      await early;
+      check('a press the service never heard goes through once it answers', D()?.status === 'done' && count('run') === 1, `${seen.join(', ')} ${count('make')} ${count('run')}`);
+
+      await Promise.all([press(), W().runDraft(), W().runDraft()]);
+      check('three presses at one moment make one scenario and ask for one run', count('make') === 1 && count('run') === 1 && D()?.status === 'done', `${count('make')} ${count('run')}`);
+
+      let come = () => {};
+      const held = () => new Promise<Response>((go) => (come = () => go(reply({ run: { id: 'r2' } }))));
+      const slowly: [string, Became | typeof cut][] = [
+        ['the service says it is under way', { state: 'running' }],
+        ['the service says it is at the end of an earlier ask', { state: 'failed', words: 'an earlier ask that failed' }],
+        ['each look at it is lost', cut],
+      ];
+      for (const [meanwhile, answers] of slowly) {
+        [run, became] = [held, answers];
+        const slow = press();
+        await until(() => count('look') >= 3);
+        const quiet = seen.join(', ');
+        come();
+        await slow;
+        check(`a slow run stays running, with nothing said of it, until its answer comes: ${meanwhile}`, quiet === 'running' && D()?.status === 'done' && D()?.resultRunId === 'r2' && words.length === 0, `${quiet}, then ${seen.join(', ')}`);
+      }
+      [run, became] = [never, { state: 'done', runId: 'r2' }];
+      await press();
+      check('a run the service keeps ends the wait while its own answer is still out', D()?.status === 'done' && D()?.resultRunId === 'r2' && count('look') === 1);
+      became = { state: 'none' };
+      await press();
+      check('and an answer that never comes, for a run the service has none of, ends in words too', D()?.status === 'editing' && D()?.kind === 'unknown' && count('look') === 5, `${count('look')} ${D()?.problem}`);
+      {
+        [run, became] = [cut, async () => reply({ detail: 'the project holds no scenario ssc-new' }, 404)];
+        void press();
+        await until(() => D()?.status !== 'running');
+        const gone = `${D()?.status} ${count('look')}`;
+        became = async () => reply({ detail: 'Not Found' }, 404);
+        void press();
+        await until(() => count('look') >= 4);
+        const looking = `${D()?.status} ${D()?.kind}`;
+        W().stopWaiting();
+        check('a project that holds no such scenario keeps no run of it, and a 404 that names no scenario says nothing of the run', gone === 'editing 2' && looking === 'running unknown', `${gone}, ${looking}`);
+      }
+
+      // The wait can be over with the run's own answer out still: the person stopped it, or the service had no run yet.
+      const inList = () => !!W().runs?.some((r) => r.id === 'r2');
+      const stopped = async () => {
+        [run, became, listed] = [held, { state: 'running' }, [older]];
+        const given = press();
+        await until(() => count('look') >= 1);
+        W().stopWaiting();
+        await given;
+        listed = [{ ...older, id: 'r2', scenarioId: 'ssc-new' }, older];
+      };
+      await stopped();
+      const [asIs, line] = [`${D()?.status} ${D()?.kind}`, drawn(createElement(DraftLine))];
+      come();
+      await until(() => D()?.status === 'done');
+      check('a draft whose wait was stopped says that its run is waited for no longer, and has the run once its answer comes, with the list of runs read again',
+        asIs === 'editing note' && /no longer waited for/.test(line) && !/has not run/.test(line) && D()?.status === 'done' && D()?.resultRunId === 'r2' && D()?.problem === null && inList(), `${asIs} | ${line} | ${D()?.status} ${inList()}`);
+      await stopped();
+      put(302);
+      come();
+      await until(inList);
+      check('one changed meanwhile keeps its new value, and the run is in the list', D()?.status === 'editing' && values() === '302' && D()?.resultRunId === null && inList(), `${D()?.status} ${values()} ${inList()}`);
+      await stopped();
+      run = async () => reply({ detail: 'V1 was refused' }, 422);
+      const first = come;
+      await W().runDraft();
+      first();
+      await until(inList);
+      check('and one asked for again answers to its last ask alone', D()?.status === 'refused' && D()?.problem === 'V1 was refused' && inList(), `${D()?.status} ${D()?.problem}`);
+      [run, became] = [held, { state: 'none' }];
+      await press();
+      const none = `${D()?.status} ${D()?.kind}`;
+      come();
+      await until(() => D()?.status === 'done');
+      check('an answer that comes after the service said it had no run reaches the draft', none === 'editing unknown' && D()?.status === 'done' && D()?.resultRunId === 'r2' && D()?.problem === null, `${none}, then ${D()?.status}`);
+      listed = [older];
+
+      // Another project opened while the run is out. The draft waits on in its own, and every ask of the wait names it.
+      [run, became] = [never, { state: 'running' }];
+      const away = press();
+      await until(() => count('look') >= 1);
+      setOpenProjectId('elsewhere');
+      await W().enter('elsewhere');
+      const abroad = `${Object.keys(W().drafts).length} ${stageOf(W())}`;
+      asks.length = 0;
+      became = { state: 'done', runId: 'r2' };
+      await away;
+      const named = asks.filter((a) => a.what === 'look').map((a) => a.project).join();
+      const there = Object.keys(W().drafts).length;
+      setOpenProjectId('lost');
+      await W().enter('lost');
+      const back = W().drafts.r1;
+      check('a draft whose run is out waits on in its own project while another is open, asks in its own name, and is done on the way back; the other project shows nothing of it',
+        named === 'lost' && abroad === '0 none' && there === 0 && back?.status === 'done' && back.resultRunId === 'r2' && back.changes.length === 1, `${named} | ${abroad} | ${back?.status} ${back?.resultRunId}`);
+      {
+        // The same while the scenario is made, with the first answer to that lost.
+        [run, became, make] = [cut, { state: 'done', runId: 'r2' }, () => ((make = null), cut())];
+        const made = press();
+        await until(() => D()?.kind === 'unknown');
+        setOpenProjectId('elsewhere');
+        await W().enter('elsewhere');
+        await made;
+        setOpenProjectId('lost');
+        await W().enter('lost');
+        const wrote = asks.filter((a) => /make|run|look/.test(a.what)).map((a) => `${a.what} ${a.project}`).join(', ');
+        check('a scenario whose making went unanswered is asked for again, and then its run, in the draft’s own project whichever is open by then', wrote === 'make lost, make lost, run lost, look lost' && W().drafts.r1?.resultRunId === 'r2', `${wrote} | ${W().drafts.r1?.status}`);
+      }
+      {
+        // The project read again on the same page, as its "Try again" does, with the scenario still being made and with a look out.
+        const reread = async () => (useSheet.setState({ project: null }), W().enter('lost'));
+        let answer = () => {};
+        const waits = (body: unknown) => () => new Promise<Response>((go) => (answer = () => go(reply(body))));
+        [run, make, became] = [never, waits({ id: 'ssc-new', title: 'The alternative' }), waits({ scenarioId: 'ssc-new', state: 'done', runId: 'r2', words: null })];
+        void press();
+        await until(() => count('make') === 1);
+        await reread();
+        const making = W().drafts.r1?.status;
+        make = null;
+        answer();
+        await until(() => count('look') === 1);
+        await reread();
+        const looks = count('look');
+        answer();
+        await until(() => W().drafts.r1?.status === 'done');
+        check('a project read again on the same page leaves its one wait as it is', making === 'running' && looks === 1 && W().drafts.r1?.status === 'done' && count('run') === 1, `${making} ${looks} ${W().drafts.r1?.status}`);
+      }
+
+      // The page loaded again while the run is out: a module of its own, with what the browser kept and no wait under way.
+      const page = async (name: string) => ((await import(`../src/workspace/state.ts?${name}`)) as typeof import('../src/workspace/state')).useSheet;
+      became = { state: 'running' };
+      const gone = press();
+      await until(() => count('look') >= 1);
+      const left = browser.get(drafts)!;
+      W().stopWaiting();
+      await gone;
+      browser.set(drafts, left);
+      asks.length = 0;
+      const again = await page('loaded-again');
+      const now = () => again.getState().drafts.r1;
+      const entering = again.getState().enter('lost');
+      await until(() => count('look') >= 2);
+      const waiting = `${now()?.status} ${now()?.scenarioId}`;
+      became = { state: 'done', runId: 'r2' };
+      await until(() => now()?.status === 'done');
+      await entering;
+      check('a page loaded again while the run is out looks for it by the scenario kept with the draft, and asks for no second run', waiting === 'running ssc-new' && now()?.status === 'done' && now()?.resultRunId === 'r2' && count('run') === 0 && count('make') === 0 && JSON.parse(browser.get(drafts)!).r1.status === 'done', `${waiting}, ${now()?.status} ${now()?.resultRunId}`);
+
+      // What other pages left: a draft with no scenario to ask about, and an earlier page's word for a lost answer.
+      const kept = JSON.parse(left).r1;
+      browser.set(drafts, JSON.stringify({ r1: { ...kept, scenarioId: null }, r5: { ...kept, baseRunId: 'r5', status: 'refused', cut: true, problem: 'an older page said this', kind: undefined } }));
+      const older_ = await page('left-by-others');
+      const theirs = () => older_.getState().drafts;
+      await older_.getState().enter('lost');
+      await until(() => theirs().r5?.status === 'done');
+      check('a draft left before its scenario had a name goes back to the person with a remark and no claim that nothing ran, and one an earlier page called cut off is looked for',
+        theirs().r1?.status === 'editing' && theirs().r1.kind === 'note' && /running it now is safe/.test(theirs().r1.problem ?? '') && !/nothing ran/i.test(theirs().r1.problem ?? '') && theirs().r5?.status === 'done' && theirs().r5.resultRunId === 'r2',
+        `${theirs().r1?.problem} | ${theirs().r5?.status}`);
+
+      // Two windows of one browser share its drafts. The other one finds the run, and this one hears of it.
+      const hears: Record<string, (e: { key: string }) => void> = {};
+      browser.set(drafts, left);
+      became = { state: 'running' };
+      Object.defineProperty(globalThis, 'window', { configurable: true, value: { location: { hash: '' }, addEventListener: (type: string, to: (e: { key: string }) => void) => void (hears[type] = to) } });
+      const second = await page('second-window').finally(() => delete (globalThis as { window?: unknown }).window);
+      await second.getState().enter('lost');
+      asks.length = 0;
+      up = false;
+      hears.pagehide({ key: '' });
+      await until(() => count('health') >= 2);
+      const parting = second.getState().drafts.r1;
+      hears.pageshow({ key: '' });
+      await until(() => second.getState().drafts.r1?.kind === 'unreachable');
+      check('a page on its way out says nothing of the calls that were cut off with it, and one that stayed says what it finds', parting?.status === 'running' && !parting.problem && second.getState().drafts.r1?.kind === 'unreachable', `${parting?.status} ${parting?.problem}`);
+      up = true;
+      const before = second.getState().runs?.some((r) => r.id === 'r2');
+      listed = [{ ...older, id: 'r2', scenarioId: 'ssc-new' }, older];
+      browser.set(drafts, JSON.stringify({ r1: { ...kept, status: 'done', problem: null, resultRunId: 'r2' } }));
+      hears.storage({ key: drafts });
+      await until(() => !!second.getState().runs?.some((r) => r.id === 'r2'));
+      check('a run that another window found is in this window’s list as its draft is done here too', before === false && second.getState().drafts.r1?.status === 'done' && !!second.getState().runs?.some((r) => r.id === 'r2'));
+      listed = [older];
+      const elsewhere = (seconds: number) => {
+        browser.set(drafts, JSON.stringify({ r1: { ...kept, scenarioId: null, startedAt: new Date(Date.now() - seconds * 1000).toISOString() } }));
+        hears.storage({ key: drafts });
+        return new Promise((go) => pause(go, 120)).then(() => second.getState().drafts.r1);
+      };
+      const [cold, old] = [await elsewhere(90), await elsewhere(900)];
+      check('a draft whose scenario another window is still having made waits as long as a cold service may take, and one nobody named in a quarter of an hour was left',
+        cold?.status === 'running' && old?.status === 'editing' && /was left/.test(old.problem ?? ''), `${cold?.status} ${cold?.problem} | ${old?.status}`);
+
+      // A person on another screen is told how it ended, in words that are true of that ending.
+      const told: string[] = [];
+      const { toast, projectId } = useStore.getState();
+      Object.defineProperty(globalThis, 'window', { configurable: true, value: { location: { hash: '#/p/lost/overview' } } });
+      try {
+        useStore.setState({ projectId: 'lost', toast: (t) => void told.push(`${t.kind}: ${t.text}`) });
+        run = cut;
+        for (const end of [{ state: 'done', runId: 'r2' }, { state: 'refused', words: 'V1' }, { state: 'failed', words: 'V1' }, { state: 'none' }] as Became[]) {
+          became = end;
+          await press();
+        }
+        // A look can find the run while its own answer is out, and that answer comes after.
+        for (const end of [{ state: 'done', runId: 'r2' }, { state: 'refused', runId: 'r4', words: 'V1' }] as Became[]) {
+          let late = () => {};
+          run = () => new Promise<Response>((go) => (late = () => go(end.state === 'done' ? reply({ run: { id: 'r2' } }) : reply({ detail: 'V1' }, 422))));
+          became = end;
+          await press();
+          late();
+          await new Promise((go) => pause(go, 30));
+        }
+      } finally {
+        delete (globalThis as { window?: unknown }).window;
+        useStore.setState({ toast, projectId });
+      }
+      check('a person on another screen is told each ending for what it is, and once', told.length === 6 && /^success: The alternative finished/.test(told[0]) && /^warn: .*refused/.test(told[1]) && /^warn: .*failed/.test(told[2]) && /^warn: .*keeps no run/.test(told[3]), told.join(' | '));
+    } finally {
+      stop();
+      globalThis.fetch = real;
+      globalThis.setTimeout = pause;
+      delete (globalThis as { localStorage?: unknown }).localStorage;
+      setOpenProjectId(opened);
+      useSheet.setState(was, true);
+      useStore.setState({ reviewer });
+    }
   }
 
   const value = (v: number | null, unit = 'kg/hr'): Value => ({ ref: 'result:x', label: 'x', value: v, unit }) as Value;
@@ -2715,22 +3703,42 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
     const plain = pairsAt({ base: column(0, -20), other: column(0, -25) }, 'unit:V1');
     check('one that only cools has a duty of its own', !plain[0].net, JSON.stringify(plain[0]));
   }
-  const { impossible, inputWords, outsideBounds, stepOf } = await import('../src/workspace/inputs');
-  check('a count goes up by one, and a number that counts nothing by about a fiftieth', stepOf(2, 'unit.X1.N_shells') === 1 && stepOf(4, 'unit.R1.N') === 1 && stepOf(500, 'unit.X1.furnace_pressure') === 10 && stepOf(1.4, 'unit.D1.Nu') !== 1);
-  const shells = { key: 'unit.X1.N_shells', unit: '', label: 'X1: N_shells', min: null, max: null, boundsReason: '' } as unknown as Parameters<typeof outsideBounds>[0];
-  check('and a part of one is told', /2\.5 is no whole number/.test(outsideBounds(shells, 2.5, 'plant', 2) ?? '') && outsideBounds(shells, 3, 'plant', 2) === null);
-  const kelvin = { key: 'unit.V1.T', unit: 'K', label: 'V1 temperature' };
-  check('a temperature at or under absolute zero is refused before a run', !!impossible(kelvin, 0) && !!impossible(kelvin, -5) && !impossible(kelvin, 268));
-  const hours = { key: 'unit.X1.tau', unit: 'hr', label: 'X1: residence time' };
-  const press = { key: 'unit.X1.P', unit: 'Pa', label: 'X1: P' };
-  check('so is a time below zero and a pressure with none left, while no time at all and a pressure difference stand',
-    !!impossible(hours, -1) && !impossible(hours, 0) && !!impossible(press, 0) && !impossible(press, 1) && !impossible({ key: 'unit.X1.dP', unit: 'Pa', label: 'X1: dP' }, -1));
+  const { boundsOf, entryOf, impossible, inputShown, inputWords, isCount, stepOf, unitWords } = await import('../src/workspace/inputs');
+  const format = await import('../src/workspace/format');
+  const { words } = format;
+  type Spec = Parameters<typeof boundsOf>[0];
+  /** An input as the service lists it (engine/library.py `_spec`): its unit with what that rests on, and what its value has to be. */
+  const listed = (unit: string, limits: Partial<NonNullable<Spec['limits']>> | null, more: Partial<Spec> = {}): Spec =>
+    ({ key: 'unit.X1.x', label: 'X1: x', unit, min: null, max: null, unitBasis: null, limits: limits && { above: null, atLeast: null, below: null, atMost: null, whole: false, words: '', why: null, ...limits }, boundsReason: 'BioSTEAM states no bounds for this input', ...more }) as Spec;
+  const shells = listed('', { atLeast: 1, whole: true, words: 'a whole number, one or more' }, { unitBasis: { source: 'engine', words: 'BioSTEAM holds it as a number with no unit.', evidence: null, noun: 'shells' } });
+  check('a count goes up by one, and a number that counts nothing by about a fiftieth', stepOf(2, isCount(shells)) === 1 && !isCount(listed('', null)) && stepOf(500, isCount(listed('', null))) === 10 && stepOf(1.4) !== 1);
+  check('a count takes whole things alone, one or more', impossible(shells, 2.5) === 'has to be a whole number, one or more' && !!impossible(shells, 0) && impossible(shells, 3) === null);
+  check('and it reads with what it counts', words(inputShown(2, shells, 'plant')) === '2 shells' && unitWords(shells, 3) === '3 shells. BioSTEAM holds it as a number with no unit.', `${words(inputShown(2, shells, 'plant'))} | ${unitWords(shells, 3)}`);
+  const spacing = listed('mm', { above: 0, words: 'above zero', why: 'it is the height from one tray to the next' }, { unitBasis: { source: 'engine', words: 'BioSTEAM counts it in mm.', evidence: '“Tray spacing”, a file', noun: null }, boundsReason: 'it has to be above zero: it is the height from one tray to the next' });
+  check('a spacing of zero or under it is refused with its reason, and any length above it stands',
+    impossible(spacing, 0) === 'has to be above zero: it is the height from one tray to the next' && !!impossible(spacing, -450) && [450.5, 1e-9, 5000].every((v) => impossible(spacing, v) === null));
+  check('its unit and what it has to be are said beside the field', unitWords(spacing, 450) === 'BioSTEAM counts it in mm.' && boundsOf(spacing, entryOf(spacing, 500, 'plant')) === 'It has to be above zero: it is the height from one tray to the next.' && inputWords(450, spacing, 'plant') === '450 mm');
+  const kelvin = listed('K', { above: 0, words: 'above absolute zero', why: 'a temperature in kelvins starts there' });
+  check('a temperature at or under absolute zero is refused before a run, told in the degrees it is typed in', impossible(kelvin, 0) === 'has to be above absolute zero, −273.15 °C: a temperature in kelvins starts there' && impossible(kelvin, -5, 'recorded')?.startsWith('has to be above absolute zero: ') === true && !impossible(kelvin, 268));
+  const hours = listed('hr', { atLeast: 0, words: 'zero or longer' });
+  check('a zero stands wherever the input can be one: no time at all, no pressure lost', !!impossible(hours, -1) && !impossible(hours, 0) && !impossible(listed('Pa', null), 0) && !impossible(listed('Pa', null), -1));
+  const { lacksUnit, showValue: shown } = format;
+  const size = (unit: string, unitBasis: Value['unitBasis']) => ({ label: 'Tray spacing', value: 450, unit, unitBasis });
+  check('a size no file and no engine gives a unit says so, one the engine counts in millimetres reads in them, and one the engine leaves open is told',
+    lacksUnit(size('', null)) && !lacksUnit(size('mm', { source: 'engine', words: '', evidence: null, noun: null })) && lacksUnit(size('', { source: 'open', words: '', evidence: null, noun: null })) && !lacksUnit(size('', { source: 'engine', words: '', evidence: null, noun: 'of it' })));
+  check('a share says what it is a share of, and a missing value says nothing of the kind',
+    words(shown({ value: 0.1, unit: '', unitBasis: { source: 'engine', words: '', evidence: null, noun: 'of the tray spacing' } })) === '0.1 of the tray spacing' && words(shown({ value: null, unit: '', unitBasis: { source: 'engine', words: '', evidence: null, noun: 'shells' } })) === 'not stated');
   const said = [315.9, 321.15, 0.05158702927].map((v, i) => inputWords(v, { key: 'x', unit: i < 2 ? 'K' : 'USD/kg' }, 'plant')).join();
   check('an input stands as it was typed, and a longer number is rounded', said === '42.75 °C,48.0 °C,$0.05159/kg', said);
   check('two units are never subtracted', differenceOf({ a: value(1), b: value(1, 'K') }, 'recorded').kind === 'units');
   const c = { base: sheetOf('r1'), other: sheetOf('r2', 'another'), baseReport: null, otherReport: null } as unknown as Parameters<typeof limitsOf>[0];
   const apart = limitsOf(c, [], []);
   check('two plants are told apart in words, and no cause is claimed', apart.clear === null && /different plants/.test(apart.list[0]), JSON.stringify(apart));
+  const held = (impossible: Record<string, string>) => ({ run: { engine: 'e', versions: {}, inputs: [] }, parameters: { specs: [], values: [], impossible } });
+  const pairOf = (a: Record<string, string>, b: Record<string, string>) => ({ base: sheetOf('r1'), other: sheetOf('r2'), baseReport: held(a), otherReport: held(b) }) as unknown as Parameters<typeof noEvidence>[0];
+  const bad = pairOf({ 'unit.V1.gap': 'V1 gap is 0 mm, and it has to be above zero.' }, {});
+  check('a side given a value no unit can have is named as no evidence, and a comparison of two sound runs says nothing of it',
+    noEvidence(bad).length === 1 && noEvidence(bad)[0].startsWith('The baseline is no evidence of an effect. V1 gap is 0 mm') && limitsOf(bad, [], []).clear === null && noEvidence(pairOf({}, {})).length === 0 && limitsOf(pairOf({}, {}), [], []).clear !== null, JSON.stringify(noEvidence(bad)));
 }
 
 {
@@ -2740,6 +3748,8 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
   check('the service’s words are read in the units of the sheet, and a difference of two temperatures stays one',
     inUnits('1,000,000 kg/hr enters at 283.15 K', 'plant') === '1,000 t/h enters at 10.0 °C' && inUnits('-7,200 kJ/hr', 'plant') === '−2 kW' && inUnits('283.15 K', 'plant', true) === '10.0 °C'
       && inUnits('10 K apart', 'plant') === '10 K apart' && inUnits('5 m3/hr', 'plant') === '5 m³/h' && inUnits('1,000,000 kg/hr', 'recorded') === '1,000,000 kg/h');
+  check('two amounts in one sentence that differ are told apart, however close they lie', inUnits('at 1 it is 0.111112 USD/kg, and at 2 it is 0.111121 USD/kg, beside 0.2 USD/kg', 'plant') === 'at 1 it is $0.111112/kg, and at 2 it is $0.111121/kg, beside $0.2/kg'
+    && inUnits('from 300.001 K to 300.002 K', 'plant') === 'from 26.851 °C to 26.852 °C' && inUnits('7,200 kJ/hr here and 7,200 kJ/hr there', 'plant') === '2 kW here and 2 kW there', inUnits('at 1 it is 0.111112 USD/kg, and at 2 it is 0.111121 USD/kg, beside 0.2 USD/kg', 'plant'));
   const { paired, putIn } = await import('../src/workspace/format');
   const eq = (text: string) => putIn(text, 'plant');
   check('an equation’s numbers are read in the units of the sheet: a sum on the unit of its largest term, a share of one amount as an amount',
@@ -2784,23 +3794,246 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
   check('with nothing open, or the same in both, it says nothing more', askedOf(pair(null), 'plant') === null && askedOf(pair('unit:X1:derived.duty', sheet(-2, 300)), 'plant') === null);
   const c = pair('unit:X1:design.T');
   const held = diffsOf(c, 'process', 'massFlow', 'plant');
-  const set = [{ key: 'X1.T', target: 'unit:X1', label: 'T', unit: 'K', a: 310, b: 300 }] as unknown as Parameters<typeof marksOf>[5];
+  const set = [{ key: 'X1.T', target: 'unit:X1', label: 'T', unit: 'K', spec: { key: 'X1.T', unit: 'K' }, a: 310, b: 300 }] as unknown as Parameters<typeof marksOf>[5];
   const marks = marksOf(c.other, [], held, new Set(), 0, set, 'plant');
   check('an input a person had open is told once, as what was set', held.size === 1 && marks.set.size === 1 && marks.diff.size === 0, JSON.stringify([[...held], [...marks.set]]));
 }
 
 {
-  // A loop's drawing pipes the units that take the agent, and stands the others in a frame with no line to them.
-  const { loopPlan } = await import('../src/workspace/loopPlan');
-  type P = Parameters<typeof loopPlan>;
-  const user = (unitId: string, more: object = {}) => ({ unitId, duty: { ref: `unit:${unitId}:utility.water`, value: -5, unit: 'MW' }, share: 0.5, flow: null, counted: true, saves: false, words: null, ...more });
-  const loop = { id: 'water', kind: 'cooling', supplier: 'W1', supply: null, return: null, users: [user('E1'), user('E2'), user('N1', { saves: true, share: null }), user('B1', { counted: false, share: null })] };
-  const sheet = { units: ['W1', 'E1', 'E2', 'N1', 'B1'].map((id) => ({ id, type: 'Placeholder', symbol: 'package', values: [] })) };
-  const plan = loopPlan(sheet as unknown as P[0], loop as unknown as P[1], 1.5);
-  const seat = (id: string) => plan.nodes.find((n) => n.ref === `unit:${id}`)?.user;
-  const lined = new Set(plan.pipes.flatMap((p) => p.line?.users ?? []));
-  check('what heat integration saves is drawn beside its loop, with no pipe to it',
-    plan.nodes.length === 5 && [...lined].sort().join() === 'E1,E2' && !seat('N1')!.counted && !seat('B1')!.counted && seat('N1')!.words.join() !== seat('B1')!.words.join(), JSON.stringify([[...lined], seat('N1'), seat('B1')]));
+  // A utility loop: the units that take the agent are piped, the others stand in a frame of their own, and every one of
+  // them keeps its place whatever its load, whichever run of a comparison is on the sheet, and when one run lacks it.
+  const { loopHere, loopPlan } = await import('../src/workspace/loopPlan');
+  const { loopChange, exactly } = await import('../src/workspace/loopCompare');
+  const { sayChange } = await import('../src/workspace/LoopChanges');
+  const { differenceOf, inOther, limitsOf, movedOn } = await import('../src/workspace/compare');
+  const { diffsOf, dutySizes, marksOf } = await import('../src/workspace/marks');
+  const { WHOLE, lensView, originsOn } = await import('../src/workspace/lens');
+  const { sayLoop } = await import('../src/workspace/loopSays');
+  const { textScale } = await import('../src/workspace/camera');
+  const { column, columnsOf, inUnits, num, putIn, show, showChange, showValue, words: write } = await import('../src/workspace/format');
+  const { entryOf, inputWords } = await import('../src/workspace/inputs');
+  type Sheet = Parameters<typeof loopPlan>[0];
+  type Pair = Parameters<typeof diffsOf>[0] & object;
+  const MW = 3_600_000;
+  const AREA: Record<string, string> = { E1: 'one', E2: 'one', E3: 'two', E10: 'two', N1: 'two', B1: 'one', P1: 'three' };
+  const user = (unitId: string, mw: number, more: object = {}) => ({ unitId, duty: { ref: `unit:${unitId}:utility.water`, label: 'Water used', value: mw * MW, unit: 'kJ/hr' }, share: 0.5, flow: null, counted: true, saves: false, returns: true, words: '', ...more });
+  type User = ReturnType<typeof user>;
+  /** One run: its loops, each user list in the order the service gives it, the largest duty first. */
+  const run = (loops: Record<string, User[]>, supplier: Record<string, string> = { water: 'W1', cold: 'P1' }) => ({
+    plant: 'one', configuration: null, title: 'A plant', findings: [], streams: [], recycles: [], mainRoute: null, areas: ['one', 'two', 'three'].map((id) => ({ id, label: id, unitIds: [], leading: [] })), results: [],
+    units: ['W1', ...Object.keys(AREA)].map((id) => ({ id, type: 'Placeholder unit', symbol: 'package', area: AREA[id] ?? null, values: [], duty: null, costs: { installed: null, purchase: null } })),
+    loops: Object.entries(loops).map(([id, users]) => ({
+      id, label: `${id.charAt(0).toUpperCase()}${id.slice(1)} loop`, kind: 'cooling', supplier: supplier[id] ?? null, supplierWords: '', words: '', limits: [], supply: null, return: null, flow: null, closes: true,
+      load: { ref: `loop:${id}:load`, label: 'Loop heat load', unit: 'kJ/hr', value: Math.abs(exactly(users.filter((u) => u.counted).map((u) => u.duty.value))) },
+      users: [...users].sort((a, b) => Math.abs(b.duty.value) - Math.abs(a.duty.value)),
+    })),
+  }) as unknown as Sheet;
+  const both = (base: Sheet, other: Sheet, showing: 'base' | 'other' = 'other') => ({ base, other, showing, baseReport: null, otherReport: null, before: { view: { value: null } } }) as unknown as Pair;
+  /** Where each unit stands and where its branches begin and end, by its id. */
+  const places = (sheet: Sheet, beside: Sheet | null, id = 'water', aspect = 1.5) => {
+    const plan = loopPlan(sheet, beside, id, aspect);
+    const out: Record<string, string> = {};
+    for (const n of plan.nodes) out[n.ref] = `${n.body.x + n.body.w / 2},${n.body.y + n.body.h / 2}`;
+    for (const p of plan.pipes) if (p.line?.branch) out[`${p.line.side}:${p.line.branch.unit}`] = [p.line.branch.riser, p.line.branch.port].map((q) => `${q.x},${q.y}`).join(' ');
+    return { plan, out };
+  };
+  const alone = run({ water: [user('E1', -5), user('E2', -4), user('N1', -1, { saves: true, share: null }), user('B1', -3, { counted: false, share: null })] });
+  {
+    const { plan } = places(alone, null);
+    const seat = (id: string) => plan.nodes.find((n) => n.ref === `unit:${id}`)?.user;
+    const lined = new Set(plan.pipes.flatMap((p) => p.line?.users ?? []));
+    check('what heat integration saves is drawn beside its loop, with no pipe to it',
+      plan.nodes.length === 5 && [...lined].sort().join() === 'E1,E2' && !seat('N1')!.counted && !seat('B1')!.counted && seat('N1')!.words.join() !== seat('B1')!.words.join(), JSON.stringify([[...lined], seat('N1'), seat('B1')]));
+  }
+
+  for (const [who, users] of [['the lowest of its column', ['E1', 'E2', 'E3', 'E10', 'P1']], ['the only one', ['E1']]] as const) {
+    // Steam that goes into the process: every unit draws, and nothing comes back from the one that mixes it in.
+    const all = (mixes: string | null) => places(run({ water: users.map((id) => user(id, -2, id === mixes ? { returns: false } : {})) }), null);
+    const plain = all(null);
+    for (const mixes of users) {
+      const { plan, out } = all(mixes);
+      const back = new Set(plan.pipes.filter((p) => p.line!.side === 'return').flatMap((p) => p.line!.users));
+      const rest = users.filter((u) => u !== mixes);
+      const ends = plan.pipes.filter((p) => p.line!.side === 'return').map((p) => p.points[p.points.length - 1]);
+      const starts = new Set(plan.pipes.filter((p) => p.line!.side === 'return').map((p) => `${p.points[0].x},${p.points[0].y}`));
+      const loose = ends.filter((q) => !starts.has(`${q.x},${q.y}`)).length;
+      check(`a unit that mixes the agent into the process has a branch in and none back, and the others keep theirs (${mixes} of ${users.length}, ${who})`,
+        !!out[`supply:${mixes}`] && !out[`return:${mixes}`] && [...back].sort().join() === [...rest].sort().join() && loose === (rest.length ? 1 : 0)
+          && rest.every((u) => out[`return:${u}`] && out[`supply:${u}`]) && plan.nodes.find((n) => n.ref === `unit:${mixes}`)!.user!.counted, JSON.stringify({ back: [...back], loose, out }));
+    }
+    check(`and with every unit sending it back, each has both (${users.length})`, users.every((u) => plain.out[`return:${u}`]));
+  }
+
+  // The loads change places in the ranking between the two runs, and offset each other in the total.
+  const list = (e1: number, e3: number, more: User[] = []) => [user('E1', e1), user('E2', -4.25), user('E3', e3), user('E10', -0.31), user('B1', -8.5, { counted: false, share: null }), ...more];
+  const [first, second] = [run({ water: list(-19.87, -20.81), cold: [user('E2', -1)] }), run({ water: list(-21.18, -19.5), cold: [user('E2', -1)] })];
+  const order = (s: Sheet) => s.loops[0].users.map((u) => u.unitId).join();
+  const drift = (a: Record<string, string>, b: Record<string, string>) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]);
+  for (const aspect of [0.8, 1.2, 1.7, 2.4]) {
+    const [shown, swapped] = [places(first, second, 'water', aspect).out, places(second, first, 'water', aspect).out];
+    if (aspect === 1.7) check('the two runs of this check rank their loads in another order', order(first) !== order(second), `${order(first)} | ${order(second)}`);
+    check(`on a loop every unit and both ends of its branch keep one place in both runs, at aspect ${aspect}`, drift(shown, swapped).length === 0 && Object.keys(shown).length === 6 + 8, drift(shown, swapped).join());
+    check(`and one run alone sets them where the comparison does, at aspect ${aspect}`, drift(places(first, null, 'water', aspect).out, shown).length === 0);
+  }
+  {
+    // A branch, and then a whole loop, that one of the runs lacks.
+    const more = run({ water: list(-21.18, -19.5, [user('P1', -2)]), cold: [user('E2', -1)] });
+    const [without, withIt] = [places(first, more), places(more, first)];
+    const seat = (p: typeof without) => p.plan.nodes.find((n) => n.ref === 'unit:P1')!.user!;
+    check('a branch one run lacks keeps its seat there, says so, and has no line; every other unit stands where it stood',
+      !seat(without).counted && seat(without).words.join(' ') === 'No water in this run' && !without.out['supply:P1'] && !!withIt.out['supply:P1'] && seat(withIt).counted
+        && drift(without.out, withIt.out).every((k) => /P1$/.test(k) && k !== 'unit:P1'), JSON.stringify([seat(without), drift(without.out, withIt.out)]));
+    const change = loopChange({ base: first, other: more }, 'water')!;
+    const p1 = change.branches.find((b) => b.unitId === 'P1')!;
+    check('a branch one run lacks counts whole in the change, and its missing side stays missing', p1.a === null && p1.b === 2 * MW && p1.change === 2 * MW && p1.moved);
+    const dry = run({ water: list(-19.87, -20.81) });
+    const gone = places(dry, first, 'cold');
+    check('a loop one run lacks is drawn from the other with nothing piped, and both runs keep its places',
+      loopHere(dry, first, 'cold')!.gone && gone.plan.pipes.length === 0 && gone.plan.nodes.every((n) => n.user!.role === 'supplier' || !n.user!.counted) && drift(gone.out, places(first, dry, 'cold').out).every((k) => /^(supply|return):/.test(k))
+        && loopHere(dry, null, 'cold') === null && loopChange({ base: dry, other: first }, 'cold')!.a === null, JSON.stringify(gone.out));
+  }
+
+  // The arithmetic, at full precision.
+  const c = loopChange({ base: first, other: second }, 'water')!;
+  const by = (id: string) => c.branches.find((b) => b.unitId === id)!;
+  check('the branches’ changes add up to the change of the load at full precision, the furthest moved first',
+    Math.abs(c.sum - c.change) <= 1e-9 * c.a! && !c.moved && c.branches.filter((b) => b.moved).map((b) => b.unitId).sort().join() === 'E1,E3' && Math.abs(by('E1').change - 1.31 * MW) < 1e-3 && Math.abs(by('E3').change + 1.31 * MW) < 1e-3 && !c.branches.some((b) => b.unitId === 'B1'), JSON.stringify(c));
+  const back = loopChange({ base: second, other: first }, 'water')!;
+  check('swapping the runs turns every change round and moves nothing else', back.branches.every((b) => b.change === -by(b.unitId).change && b.a === by(b.unitId).b && b.b === by(b.unitId).a) && back.a === c.b && back.sum === -c.sum);
+  const saving = loopChange({ base: run({ water: [user('E1', -6), user('N1', 1, { saves: true })] }), other: run({ water: [user('E1', -6), user('N1', 2, { saves: true })] }) }, 'water')!;
+  check('what runs against a loop comes off its load', saving.a === 5 * MW && saving.b === 4 * MW && saving.sum === -MW && saving.branches.find((b) => b.unitId === 'N1')!.b === -2 * MW, JSON.stringify(saving));
+  check('a sum keeps what each addition would round away', exactly([1e16, 1, -1e16, 1]) === 2 && exactly([]) === 0);
+  const words = sayChange(c, 'plant');
+  check('a load that stands the same names the branches that moved against each other', words === 'E1 puts 1.310 MW more on the loop and E3 1.310 MW less, so its load is the same in both runs.', words);
+  const rising = sayChange(loopChange({ base: first, other: run({ water: list(-21.18, -20.81), cold: [user('E2', -1)] }) }, 'water')!, 'plant');
+  check('a load that moved says by how much, with the branch it came from', rising === 'E1 puts 1.310 MW more on the loop, so its load rises by 1.310 MW.', rising);
+  const listed = (lens: Parameters<typeof movedOn>[1]) => movedOn(both(first, second), lens, 'massFlow', 'water').map((m) => m.label).sort().join();
+  check('the list beside a loop names the branches its drawing marks, and none where the lens reads no amount', listed('process') === 'E1,E3' && listed('duty') === 'E1,E3' && listed('evidence') === '', [listed('process'), listed('duty'), listed('evidence')].join(' | '));
+  const on = (showing: 'base' | 'other') => [...diffsOf(both(first, second, showing), 'process', 'massFlow', 'plant', 'water')].map(([ref, b]) => `${ref} ${b.pair?.from}→${b.pair?.to} ${b.text}`).sort().join('; ');
+  check('either side of a comparison marks the same two readings and the same change on the same unit', on('base') === on('other') && on('base') === 'unit:E1 19.87→21.18 +1.310 MW; unit:E3 20.81→19.50 −1.310 MW', on('base'));
+  const size = (key: string, a: number, b: number) => dutySizes({ ref: `unit:E1:${key}`, value: a, unit: 'kJ/hr' } as never, { ref: `unit:E1:${key}`, value: b, unit: 'kJ/hr' } as never);
+  check('every duty of a unit moves the same way: more cooling is more, on a net duty and on a batch one', ['derived.duty', 'result.Duty', 'result.Batch duty'].every((k) => size(k, -4, -5)?.to === 5 && size(k, -4, -5)?.way === 'cooling') && size('result.Height', -4, -5) === null);
+  const zero = differenceOf({ a: { ref: 'unit:E1:cost', label: 'Cost', value: 0, unit: 'USD' }, b: { ref: 'unit:E1:cost', label: 'Cost', value: 4, unit: 'USD' } } as never, 'plant');
+  check('a baseline of nothing has no percent', zero.kind === 'moved' && zero.share === null && zero.zero, JSON.stringify(zero));
+  const v = (value: number) => ({ ref: 'unit:E1:utility.water', label: 'Water used', value, unit: 'kJ/hr' }) as never;
+  check('a sum that turns a duty’s sign reads the other run’s the same way round', inOther(5, v(-5), v(-6))?.value === 6 && inOther(-5, v(-5), v(-6))?.value === -6 && inOther(-5, v(-5), v(-5))?.differs === false && inOther(7, v(-5), v(-6)) === null);
+  const col = column([75.75 * MW], 'kJ/hr', 'plant');
+  const told = { parameters: { values: [['unit.E1.T', 'library-default'], ['unit.gone.T', 'library-default'], ['tea.IRR', 'assumption'], ['utility.price', 'library-default']].map(([key, origin]) => ({ key, origin, value: 1 })), specs: [] } } as never;
+  const origins = originsOn(first, told);
+  const evidence = lensView(first, 'evidence', 'massFlow', 'plant', told);
+  check('every input of a run is counted once, and one that stands on no unit is counted on the plant and said in the legend', [...origins.values()].reduce((n, e) => n + e.total, 0) === 4 && origins.get(WHOLE)?.set.join() === 'tea.IRR' && origins.get(WHOLE)?.total === 3 && /The whole plant’s own 3,.*◆ 1 set/.test(evidence.note), evidence.note);
+  const flows = columnsOf([430232.8, 1076, 133.7].map((value) => ({ value, unit: 'kg/hr' })), 'plant');
+  const said = (value: number, unit = 'kg/hr') => write(flows({ value, unit })!);
+  check('a list of flows stands in one unit at the same places, with one place more for its smallest', [430232.8, 1076, 133.7].map((n) => said(n)).join() === '430.23 t/h,1.08 t/h,0.13 t/h' && flows({ value: 1, unit: 'm3' }) === undefined, said(133.7));
+  const wide = column([1333763, 362.7, 0.4958, 0], 'kg/hr', 'plant', undefined, { fine: true });
+  check('an amount too small for its column says what it lies under, and nothing is nothing', [1333763, 362.7, 0.4958, 0].map((n) => wide.write(n)).join(' ') === '1,333.8 0.4 <0.1 0.0', [1333763, 362.7, 0.4958, 0].map((n) => wide.write(n)).join(' '));
+  check('a column of money stands in whole dollars', column([1613993.2, 40.6], 'USD', 'plant').write(40.6) === '$41' && column([1613993.2, 40.6], 'USD', 'plant').write(-1613993.2, true) === '−$1,613,993');
+  const parts = [21.6664, 41.4877, -37.4996].map((n) => n * MW);
+  const adds = column(parts, 'kJ/hr', 'plant', undefined, { sum: 25.6545 * MW });
+  const at = (n: number) => Number(adds.write(n).replace('−', '-'));
+  check('the figures of a sum add up as they are shown', Math.abs(parts.reduce((n, x) => n + at(x), 0) - at(25.6545 * MW)) < 1e-9, [...parts, 25.6545 * MW].map((n) => adds.write(n)).join(' '));
+  const step = (a: number, b: number, unit: string) => write(showChange(b - a, unit, 'plant', a));
+  check('a change between two shown figures is the one they give, and a small one keeps its own digits', step(320292.4, 334898.6, 'USD') === '+$14,607' && step(145587.4, 152226.6, 'USD') === '+$6,640' && step(0.65891, 0.66492, 'USD/kg') === '+$0.00601/kg' && step(19.8708 * MW, 19.8704 * MW, 'kJ/hr').startsWith('−'), [step(320292.4, 334898.6, 'USD'), step(145587.4, 152226.6, 'USD'), step(0.65891, 0.66492, 'USD/kg')].join(' '));
+  check('a very small number is a power of ten as it is written by hand', num(-9.476e-5) === '−9.48 × 10⁻⁵' && num(3.9106e-6) === '3.91 × 10⁻⁶' && num(1.2e12) === '1.2 × 10¹²' && inUnits('It is off by 3.1e-10.', 'plant') === 'It is off by 3.1 × 10⁻¹⁰.', num(-9.476e-5));
+  check('a rate of return is a percentage, and typed as one', write(showValue({ value: 0.1, unit: '', ref: 'run:price.IRR' })) === '10 %' && entryOf({ key: 'tea.IRR', unit: '' }, 0.1, 'plant').from(12) === 0.12 && inputWords(0.1, { key: 'tea.IRR', unit: '' }, 'plant') === '10 %' && write(showValue({ value: 0.35, unit: '', label: 'Income tax' })) === '0.35');
+  check('a duty in gigacalories an hour is written as the other heat flows are', write(show(1, 'Gcal/hr')) === '1.162 MW' && write(show(-17.09726024, 'Gcal/hr')) === '−19.87 MW' && write(show(1, 'Gcal/hr', 'recorded')) === '1 Gcal/h', write(show(-17.09726024, 'Gcal/hr')));
+  check('a sum over a share is put in whole', putIn('(94,417,469 + 45,026,084) / 0.9 kJ/hr', 'plant') === '(26.23 + 12.51) / 0.9 MW', putIn('(94,417,469 + 45,026,084) / 0.9 kJ/hr', 'plant'));
+  check('a column of amounts stands in one unit at the same places', col.unit === 'MW' && [19.87, 5.71, 75.748].map((n) => col.write(n * MW)).join() === '19.87,5.71,75.75' && column([1.31 * MW], 'kJ/hr', 'plant', 75 * MW).write(-1.31 * MW, true) === '−1.310' && column([1.31 * MW], 'kJ/hr', 'plant', 75 * MW).write(0, true) === '0.000');
+
+  // The words of a loop keep their size in a small window, and none stands on another.
+  const seven = run({ water: ['E1', 'E2', 'E3', 'E10', 'P1'].map((id, i) => user(id, -3 - i)).concat(user('B1', -8.5, { counted: false, share: null })) });
+  const eight = run({ water: ['E1', 'E2', 'E3', 'E10', 'P1'].map((id, i) => user(id, i ? -3 - i + (i === 2 ? 1.5 : 0) : -4.5)).concat(user('B1', -8.5, { counted: false, share: null })) });
+  const crowd: string[] = [];
+  for (const [w, h] of [[776, 456], [936, 560], [604, 330]]) {
+    const plan = loopPlan(eight, seven, 'water', w / h);
+    const k = Math.min(w / plan.w, h / plan.h, 1);
+    const s = Math.min(textScale(k), plan.words);
+    if (12 * s * k < 12 - 1e-6) crowd.push(`${w}×${h}: words stand ${(12 * s * k).toFixed(1)} px tall`);
+    const pair = both(seven, eight);
+    const marks = marksOf(eight, [], diffsOf(pair, 'process', 'massFlow', 'plant', 'water'), new Set(), 0, [], 'plant', 'other');
+    const said = sayLoop(plan, lensView(eight, 'process', 'massFlow', 'plant', null, plan.loop!.loop), marks, s, { sel: 'unit:E1', trace: null, change: loopChange(pair, 'water'), areas: new Map(), units: 'plant' });
+    const boxes = [...said.units].flatMap(([id, u]) => [{ id: `${id} tag`, box: u.tag }, ...(u.card ? [{ id: `${id} card`, box: u.card.box }] : []), ...(u.name ? [{ id: `${id} name`, box: u.name.box }] : [])]).concat(said.words.map((x) => ({ id: x.key, box: x.box })));
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => {
+      const [x, y] = [Math.min(a.box.x + a.box.w, b.box.x + b.box.w) - Math.max(a.box.x, b.box.x), Math.min(a.box.y + a.box.h, b.box.y + b.box.h) - Math.max(a.box.y, b.box.y)];
+      if (x > 0.5 && y > 0.5) crowd.push(`${w}×${h}: ${a.id} on ${b.id}`);
+    }));
+    for (const id of ['E1', 'E3']) if (!said.units.get(`unit:${id}`)?.card?.card.rows.flat().some((r) => /[▲▼]/.test(r.text))) crowd.push(`${w}×${h}: ${id} moved and shows no change`);
+    if (said.units.size !== plan.nodes.length) crowd.push(`${w}×${h}: a unit has no tag`);
+  }
+  check('in a small window a loop’s words stay 12 px tall or more, clear of each other, with a tag on every unit and the change on each branch that moved', crowd.length === 0, crowd.slice(0, 6).join('; '));
+
+  // What a comparison with the package's own run can show.
+  const report = (held: object[]) => ({ run: { engine: 'e', versions: {} }, parameters: { values: held, specs: [], impossible: {} } });
+  const spec = { key: 'unit.E1.T', label: 'E1: T', unit: 'K' };
+  const input = { key: spec.key, target: 'unit:E1', a: 321.15, b: 318.15, unit: 'K', spec, aOrigin: 'library-default', bOrigin: 'assumption' };
+  const compared = (a: string, b: string) => ({ ...both(first, second), baseReport: report([{ key: spec.key, value: 321.15, origin: a }]), otherReport: report([{ key: spec.key, value: 318.15, origin: b }]) }) as never;
+  const own = limitsOf(compared('library-default', 'assumption'), [input] as never, []);
+  check('beside the package’s own run a comparison says what solving again does, and which run leaves it out', own.clear === null && own.list.some((w) => /Solving again moves many readings/.test(w) && /set E1.* back to 48\.0 °C/.test(w)), JSON.stringify(own));
+  const twice = limitsOf(compared('assumption', 'assumption'), [input] as never, []);
+  check('two runs solved with one input apart are read as that input’s effect', twice.list.length === 0 && /One input differs/.test(twice.clear ?? ''), JSON.stringify(twice));
+
+  // On the plant, heat is told by the way it goes: a column takes steam and gives to water at once, an exchanger between
+  // two streams reaches no utility, and what moved between two runs stands on its unit first.
+  const { heatIn, waysOf } = await import('../src/workspace/heat');
+  const { crowded, endDiffers, overUnit } = await import('../src/workspace/place');
+  const { differences } = await import('../src/workspace/cards');
+  const V = (ref: string, label: string, value: number, unit: string) => ({ ref, label, value, unit });
+  /** A plant of four units in two areas: a column on both utilities, a cooler, an exchanger between streams, a tank that hands its feed on. */
+  const heated = (cooler: number, column: number, feed: number, runId: string | null = 'r') => {
+    const used = (id: string, agent: string, mw: number) => V(`unit:${id}:utility.${agent}`, `${agent === 'steam' ? 'Steam' : 'Cooling water'} used`, mw * MW, 'kJ/hr');
+    const unit = (id: string, area: string, heat: object | null, values: object[], duty: number | null) => ({ id, area, type: 'Placeholder unit', symbol: 'package', heat, values, duty: duty === null ? null : V(`unit:${id}:derived.duty`, 'Heat duty', duty * MW, 'kJ/hr'), costs: { installed: null, purchase: null } });
+    const stream = (key: string, from: string | null, to: string | null, flow: number) => ({ key, name: key, from, to, values: [V(`stream:${key}:massFlow`, 'Mass flow', flow, 'kg/hr')] });
+    return {
+      plant: 'one', configuration: null, title: 'A plant', runId, findings: [], recycles: [], mainRoute: null, results: [],
+      areas: [{ id: 'one', label: 'one', unitIds: ['K1', 'X1'], leading: [] }, { id: 'two', label: 'two', unitIds: ['C1', 'T1'], leading: [] }],
+      units: [
+        unit('K1', 'one', { taken: 30 * MW, given: column * MW, passed: 0 }, [used('K1', 'steam', 30), used('K1', 'water', -column)], 30 - column),
+        unit('X1', 'one', { taken: 0, given: 0, passed: 50 * MW }, [], 50),
+        unit('C1', 'two', { taken: 0, given: cooler * MW, passed: 0 }, [used('C1', 'water', -cooler)], -cooler),
+        unit('T1', 'two', null, [], null),
+      ],
+      streams: [stream('feed', null, 'T1', feed), stream('handed_on', 'T1', 'C1', feed), stream('other', null, 'K1', 7)],
+      loops: [
+        { id: 'steam', kind: 'heating', supplier: null, users: [{ unitId: 'K1', duty: used('K1', 'steam', 30), counted: true, saves: false, returns: true }], load: V('loop:steam:load', 'Load', 30 * MW, 'kJ/hr') },
+        { id: 'water', kind: 'cooling', supplier: null, users: [['K1', column], ['C1', cooler]].map(([id, mw]) => ({ unitId: id, duty: used(id as string, 'water', -(mw as number)), counted: true, saves: false, returns: true })), load: V('loop:water:load', 'Load', (column + cooler) * MW, 'kJ/hr') },
+      ],
+    } as unknown as Sheet;
+  };
+  const [cold, warm] = [heated(20, 5, 100), heated(21.3, 3.7, 90)];
+  const read = (sheet: Sheet) => lensView(sheet, 'duty', 'massFlow', 'plant', null);
+  const over = (id: string) => read(cold).unit(cold.units.find((u) => u.id === id)!);
+  check('a column wears what it takes and what it gives apart, and an exchanger between streams what it passes',
+    over('K1')?.text === '+30.00 −5.000 MW' && over('K1')?.say === 'takes 30.00 MW and gives 5.000 MW' && over('C1')?.text === '−20.00 MW' && over('X1')?.text === '⇄ 50.00 MW' && over('T1') === null, JSON.stringify(['K1', 'C1', 'X1', 'T1'].map(over)));
+  const load = (id: string) => cold.loops.find((l) => l.id === id)!.load!.value as number;
+  const areas = cold.areas.map((a) => heatIn(cold.units.filter((u) => a.unitIds.includes(u.id))));
+  check('what the areas take and give adds up to the loads of the loops, and heat passed between streams is in neither',
+    areas.reduce((n, a) => n + a.taken!, 0) === load('steam') && areas.reduce((n, a) => n + a.given!, 0) === load('water') && read(cold).area(cold.areas[0])?.text === '+30.00 −5.000 MW' && waysOf(areas[0]).length === 2, JSON.stringify(areas));
+  check('a file nothing was run for says its heat is the file’s', /^From this run\./.test(read(cold).note ?? '') && /^From this file\./.test(read(heated(20, 5, 100, null)).note ?? ''));
+
+  const held = both(cold, warm);
+  const marked = (lens: Parameters<typeof diffsOf>[1]) => [...diffsOf(held, lens, 'massFlow', 'plant')].map(([ref, b]) => `${ref} ${b.mark} ${b.text}${b.pair?.of ? ` ${b.pair.of}` : ''}`);
+  check('two offsetting changes of heat are marked first on the plain drawing, each on its unit, and the flows after them',
+    marked('process').slice(0, 2).sort().join('; ') === 'unit:C1 ▲ +1.300 MW cooling; unit:K1 ▼ −1.300 MW cooling' && marked('process').length === 4 && marked('duty').length === 2 && marked('evidence').length === 0, marked('process').join('; '));
+  const lines = (lens: Parameters<typeof movedOn>[1]) => movedOn(held, lens, 'massFlow').map((m) => `${m.ref} ${m.of ?? ''}`.trim());
+  check('the list beside it names the utility of each, and one change along a chain of streams once',
+    lines('process').slice(0, 2).sort().join('; ') === 'unit:C1:utility.water cooling water; unit:K1:utility.water cooling water' && lines('process').slice(2).join() === 'stream:feed and on through handed_on' && lines('evidence').length === 0, lines('process').join('; '));
+
+  // Closed areas and shared ends name what moved inside them; an open drawing shortens a change before it drops one.
+  const marks = marksOf(warm, [], diffsOf(held, 'process', 'massFlow', 'plant'), new Set(), 0, [], 'plant', 'other');
+  const first2 = [...marks.inside].map(([id, x]) => `${id}: ${x.tag} ${x.badge.mark} ${x.badge.text}, ${x.n}`).sort().join('; ');
+  check('a closed area names the largest change inside it and counts the rest', first2 === 'one: K1 ▼ −1.300 MW, 1; two: C1 ▲ +1.300 MW, 2', first2);
+  check('an end that stands for several streams says how many of them differ', endDiffers(warm.streams.filter((x) => !x.from), marks) === '1 differs' && endDiffers(warm.streams.slice(0, 1), marks) === '▼ −10 %' && endDiffers(warm.streams.slice(2), marks) === null, String(endDiffers(warm.streams.slice(0, 1), marks)));
+  const node = (id: string, x: number) => ({ id, kind: 'unit', label: id, lines: [], ref: `unit:${id}`, unit: warm.units.find((u) => u.id === id), body: { x, y: 200, w: 60, h: 50 }, box: { x: x - 10, y: 150, w: 80, h: 130 }, scale: 1 });
+  const room = (gap: number) => {
+    const plan = { nodes: [node('C1', 100), node('K1', 100 + gap), node('T1', 100 + 2 * gap)], pipes: [], route: { nodes: new Set(), pipes: new Set() }, words: 9, w: 800, h: 500 } as unknown as Parameters<typeof crowded>[0];
+    const view = lensView(warm, 'process', 'massFlow', 'plant', null);
+    const out = crowded(plan, view, 2, false, marks, false).quiet;
+    return ['C1', 'K1'].map((id) => (out.has(`over:${id}`) ? 'left out' : overUnit(plan.nodes.find((n) => n.id === id)!, view, marks, null, 2, out.has(`short:${id}`))!.card.rows.map((r) => r.map((p) => p.text).join('')).join(' / '))).join(' | ');
+  };
+  check('far off, two moved units say which way their heat goes, and where they stand close one says its change alone before either is left out',
+    room(400) === '▲ +1.300 MW cooling | ▼ −1.300 MW cooling' && room(230) === '▲ +1.300 MW | ▼ −1.300 MW cooling', [room(400), room(230)].join('; '));
+  const ways = differences({ text: '+1.300 MW', tone: 'plain', mark: '▲', pair: { from: '20.00', to: '21.30', bare: '▲ +1.300', of: 'cooling' } }, 'other').map((x) => x.rows.map((r) => r.map((p) => p.text).join('')).join(' / '));
+  check('a change of heat says which way it goes while there is room, and keeps its unit to the last', ways.join(' | ') === '20.00 → 21.30 / ▲ +1.300 MW cooling | ▲ +1.300 MW cooling | ▲ +1.300 MW', ways.join(' | '));
 }
 
 {
@@ -2822,7 +4055,7 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
 
 {
   // Whole-plant views of dense plants: every pipe on a line of its own, square, and clear of every name and its reading.
-  const { overview } = await import('../src/workspace/overview');
+  const { LEAST_WORDS, overview } = await import('../src/workspace/overview');
   const { endWidth, LEADING } = await import('../src/workspace/text');
   type O = Parameters<typeof overview>;
   const wrong: string[] = [];
@@ -2840,9 +4073,9 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
     }
     for (const id of ids) for (let i = 0; i < 4; i++) if (upTo(3)) ties.push({ id: `e${id}${i}`, from: i % 2 ? id : null, to: i % 2 ? null : id, streams: [stream(`e${id}${i}`, upTo(2) ? 'a name in two lines' : 'short')], main: false, returns: false });
     const sheet = { areas: ids.map((id) => ({ id, label: id, unitIds: [`U${id}`], leading: [] })), units: ids.map((id) => ({ id: `U${id}`, area: id, type: 'Placeholder', symbol: 'package' })), streams: [], mainRoute: { unitIds: main.map((id) => `U${id}`), streamKeys: [] } };
-    for (const aspect of [1.25, 1.75]) {
-      const plan = overview(sheet as unknown as O[0], ties as unknown as O[1], aspect);
-      const said = `${seed} at ${aspect}`;
+    for (const [wide, aspect, words] of [[1.25, 1.25, LEAST_WORDS], [1.85, 1.4, LEAST_WORDS], [2.35, 1.6, 3]]) {
+      const plan = overview(sheet as unknown as O[0], ties as unknown as O[1], wide, aspect, words);
+      const said = `${seed} at ${aspect}, words at ${words}`;
       const runs = plan.pipes.flatMap((p) => p.points.slice(1).map((b, i) => ({ id: p.id, a: p.points[i], b })));
       const span = (g: (typeof runs)[number], k: 'x' | 'y') => [Math.min(g.a[k], g.b[k]), Math.max(g.a[k], g.b[k])];
       for (const g of runs) if (Math.abs(g.a.x - g.b.x) > 0.5 && Math.abs(g.a.y - g.b.y) > 0.5) wrong.push(`${said}: ${g.id} slants`);
@@ -2853,10 +4086,10 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
         }
       }));
       const ends = plan.nodes.filter((n) => n.kind === 'end').map((n) => {
-        const w = endWidth(n.lines!, 1.75) - 18;
-        const top = n.at! - (n.lines!.length * LEADING * 1.75) / 2;
+        const w = endWidth(n.lines!, words) - 18;
+        const top = n.at! - (n.lines!.length * LEADING * words) / 2;
         const left = n.side === 'in' ? n.box.x + n.box.w - 12 - w : n.box.x + 14;
-        return { id: n.id, x0: left, x1: left + w, y0: top, y1: top + (n.lines!.length + 1) * LEADING * 1.75 };
+        return { id: n.id, x0: left, x1: left + w, y0: top, y1: top + (n.lines!.length + 1) * LEADING * words };
       });
       ends.forEach((e, i) => {
         for (const o of ends.slice(i + 1)) if (Math.min(e.x1, o.x1) > Math.max(e.x0, o.x0) && Math.min(e.y1, o.y1) > Math.max(e.y0, o.y0)) wrong.push(`${said}: ${e.id} over ${o.id}`);
@@ -2868,15 +4101,381 @@ async function callAgainst(answer: { status: number; body?: unknown }, healthy =
 }
 
 {
+  // A kept comparison is known by its two records in their order, wherever on the sheet it was kept, and its page names
+  // each output as the sheet does.
+  const { pinOfPair } = await import('../src/workspace/keepPin');
+  type Kept = Parameters<typeof pinOfPair>[0][number];
+  const pin = (id: string, at: string, more: object = {}) => ({ id, kind: 'pin', title: id, refs: [], flowsheetId: 'run-a', compareTo: 'run-b', area: null, grouped: true, loop: null, by: 'A person', at, ...more }) as unknown as Kept;
+  const pins = [pin('plant', '2026-01-01'), pin('loop', '2026-01-03', { loop: 'water' }), pin('later', '2026-01-02'), pin('answer', '2026-01-09', { turnId: 't' }), pin('swapped', '2026-01-09', { flowsheetId: 'run-b', compareTo: 'run-a' }), pin('view', '2026-01-09', { kind: 'view' }), pin('alone', '2026-01-09', { compareTo: null })];
+  const pair = { base: 'run-a', other: 'run-b' };
+  const on = (scope?: Parameters<typeof pinOfPair>[2]) => pinOfPair(pins, pair, scope)?.id;
+  check('a comparison is kept as its newest pin, on the part of the sheet asked about, and swapped it is another', on() === 'loop' && on({ area: null, grouped: true, loop: null }) === 'later' && on({ area: null, grouped: true, loop: 'water' }) === 'loop' && on({ area: 'one', grouped: true, loop: null }) === undefined && pinOfPair(pins, { base: 'run-b', other: 'run-a' })?.id === 'swapped');
+  const { readFileSync } = await import('node:fs');
+  const words = (file: string, from: string, quote: RegExp) => new Map([...readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').split(from)[1].split(/\n\};?\n/)[0].matchAll(quote)].map((m) => [m[1], m[2].replace(/’/g, "'")]));
+  const [page, sheet] = [words('src/screens/ProformaComparison.tsx', 'const OUTPUT_WORDS', /'([\w.]+)': '([^']+)'/g), words('core/openferment_core/engine/sheet.py', '_RUN_LABELS = {', /"([\w.]+)": "([^"]+)"/g)];
+  check('a comparison’s page calls each output what the sheet calls it', sheet.size > 10 && page.size === sheet.size && [...sheet].every(([k, w]) => page.get(k) === w), [...sheet].filter(([k, w]) => page.get(k) !== w).map(([k]) => k).join());
+}
+
+{
+  // One name for a run, wherever it is named: the scenario's, or what stands behind it where no scenario made it.
+  const { givenTo, holding, plantOf, setWords, titleOfId, titleOfRun, titleOnSheet } = await import('../src/workspace/runNames');
+  type Known = Parameters<typeof titleOfRun>[1] & object;
+  type Run = Parameters<typeof titleOfRun>[0];
+  const given = (name: string, value: number, kind = 'person-assumption', unit = 'K') => ({ name, quantity: { value, unit, origin: { kind } } });
+  const run = (id: string, inputs: object[] = [], more: object = {}) =>
+    ({ id, engine: 'biosteam', plant: 'one', configuration: null, status: 'done', at: `2026-01-0${id}T00:00:00Z`, by: 'A person', scenarioId: null, inputs: [given('basis', 1, 'convention'), ...inputs], sff: { recordId: `run-${id}` }, ...more }) as unknown as Run;
+  const [own, named, again, unnamed, other] = [run('1'), run('2', [given('unit.E1.T', 320)], { scenarioId: 's' }), run('3', [given('unit.E1.T', 320)], { scenarioId: 's' }), run('4', [given('unit.E1.T', 300)]), run('5', [], { plant: 'two' })];
+  const known = (runs: Run[]) => ({ runs, scenarios: [{ id: 's', title: 'A warmer outlet' }], records: [{ id: 'run-5', title: 'Another plant (made for a test): with words' }], sheet: null, report: null, units: 'plant' }) as unknown as Known;
+  const all = known([own, named, again, unnamed]);
+  const sheet = (runId: string | null, more: object = {}) => ({ runId, scenarioTitle: null, origin: runId ? 'run' : 'imported', title: 'A plant (with a long title)', ...more }) as unknown as Parameters<typeof titleOnSheet>[0];
+  check(
+    'a run has one name on its sheet, in a list and by its id alone',
+    titleOfRun(own, all) === 'Package’s own run' && titleOnSheet(sheet('1'), all) === titleOfRun(own, all) && titleOfId('1', all) === titleOfRun(own, all) && titleOfRun(named, all) === 'A warmer outlet' && titleOnSheet(sheet('2', { scenarioTitle: 'A warmer outlet' }), all) === titleOfId('2', all) && titleOnSheet(sheet(null), all) === 'Imported file' && titleOfId('9', all) === null,
+  );
+  check('a run somebody set values for outside a scenario is named by them, on its sheet too', titleOfRun(unnamed, all) === setWords(unnamed, all) && /^E1 T 26/.test(titleOfRun(unnamed, all)) && titleOnSheet(sheet('4'), all) === titleOfRun(unnamed, all), titleOfRun(unnamed, all));
+  check('the plant is said beside a run where the project has run more than one', plantOf(own, all) === null && plantOf(other, known([own, other])) === 'Another plant' && plantOf(own, known([own, other])) === 'one');
+  const draft = (value: number, unit = 'K') => ({ plant: 'one', configuration: null, set: [{ key: 'unit.E1.T', value, unit }] });
+  check(
+    'values solved already are known by the first run that holds them, in one unit, and a value of the package’s own leaves an input as it was',
+    holding(givenTo(again), all.runs, { but: '3' })?.id === '2' && holding(draft(300), all.runs)?.id === '4' && holding(draft(300, 'degC'), all.runs) === null && holding(draft(301), all.runs) === null && holding(draft(280), all.runs, { own: () => 280 })?.id === '1' && holding({ ...draft(300), plant: 'two' }, all.runs) === null,
+  );
+}
+
+{
   // From far off, tags and readings take turns: none stands on another, and the unit in hand keeps its own.
   const { crowded } = await import('../src/workspace/place');
   type Q = Parameters<typeof crowded>;
   const unit = (id: string, x: number) => ({ id, ref: `unit:${id}`, kind: 'unit', label: id, unit: { id }, box: { x, y: 0, w: 40, h: 40 }, body: { x, y: 0, w: 40, h: 40 } });
   const plan = { nodes: [unit('LONG-ONE', 0), unit('LONG-TWO', 60), unit('L3', 400)], pipes: [], frames: [{}], loop: undefined } as unknown as Q[0];
   const [view, marks] = [{ lens: 'process', unit: () => null, pipe: () => ({}) } as unknown as Q[1], { diff: new Map(), set: new Map() } as unknown as Q[4]];
-  const left = (s: number, first: string | null) => [...crowded(plan, view, s, false, marks, first)].join();
+  const left = (s: number, first: string | null) => [...crowded(plan, view, s, false, marks, true, first ? { s, refs: [first], traced: null } : undefined).quiet].join();
   check('a tag with no room waits for a closer view, and the unit in hand keeps its tag', left(1, null) === '' && left(2.4, null) === 'LONG-TWO' && left(2.4, 'unit:LONG-TWO') === 'LONG-ONE', [left(1, null), left(2.4, null), left(2.4, 'unit:LONG-TWO')].join(' | '));
+  const size = (s: number, large: number, refs: string[]) => [...crowded(plan, view, s, false, marks, true, { s: large, refs, traced: null }).size].map(([id, z]) => `${id} ${z}`).join();
+  check('what is in hand stands at its full size where that has room, and at the drawing’s where a word stands in its way',
+    size(1.2, 1.6, ['unit:L3']) === 'L3 1.6' && size(1.2, 1.6, []) === '' && size(1.2, 1.6, ['unit:LONG-ONE', 'unit:LONG-TWO']) === '' && size(2.4, 3, ['unit:L3', 'unit:LONG-ONE']) === 'L3 3,LONG-ONE 3', [size(1.2, 1.6, ['unit:L3']), size(1.2, 1.6, ['unit:LONG-ONE', 'unit:LONG-TWO']), size(2.4, 3, ['unit:L3', 'unit:LONG-ONE'])].join(' | '));
 }
+
+{
+  // A short pipe of the main route between two units has no room for its words: they stand apart with a leader, clear of
+  // both units, of every pipe and of every other word. A quiet pipe's words wait, and several streams say how many.
+  const { overlap, placeApart, placeLabels, speaks } = await import('../src/workspace/place');
+  type A = Parameters<typeof placeApart>;
+  const unit = (id: string, x: number) => ({ id, ref: `unit:${id}`, kind: 'unit', label: id, unit: { id }, box: { x, y: 100, w: 60, h: 60 }, body: { x, y: 100, w: 60, h: 60 } });
+  const stream = (key: string) => ({ key, id: key, from: null, to: null });
+  const pipe = (id: string, y: number, main: boolean, n = 1) => ({ id, streams: Array.from({ length: n }, (_, i) => stream(`${id}${n > 1 ? i : ''}`)), from: 'unit:P1', to: 'unit:P2', points: [{ x: 60, y }, { x: 100, y }], returns: false, main });
+  const nodes = [unit('P1', 0), unit('P2', 100)];
+  const plan = { nodes, pipes: [pipe('leading', 120, true), pipe('minor', 145, false)], frames: [], w: 160, h: 200, words: 3 } as unknown as A[0];
+  const { lensView } = await import('../src/workspace/lens');
+  const sheet = { streams: plan.pipes.flatMap((p) => p.streams), units: [], areas: [], recycles: [], loops: [], mainRoute: null, findings: [] } as unknown as Parameters<typeof lensView>[0];
+  const view = lensView(sheet, 'process', 'massFlow', 'plant', null);
+  const held = nodes.map((n) => ({ box: n.body, w: 14 })) as unknown as A[3];
+  const said = placeLabels(plan, view, 1, false, held, new Set());
+  const apart = placeApart(plan, view, 1, held, [], said, new Set(), 1);
+  const lines = plan.pipes.map((p) => ({ x: p.points[0].x, y: p.points[0].y - 2, w: 40, h: 4 }));
+  check('words of the main route with no room along their pipe stand apart with a leader, clear of units and pipes, and a quiet pipe’s wait',
+    said.size === 0 && apart.map((c) => c.id).join() === 'apart:leading' && !!apart[0].leader && ![...held.map((h) => h.box), ...lines].some((b) => overlap(b, apart[0].box) > 0), JSON.stringify([[...said.keys()], apart]));
+  const many = pipe('several', 120, false, 3) as unknown as Parameters<typeof speaks>[0];
+  check('several streams drawn as one say how many they are, and an end’s pipe leaves the words to its end', speaks(many, view) === '3 streams' && speaks({ ...many, from: 'end:in:x' }, view) === null, String(speaks(many, view)));
+}
+
+{
+  // ── the directory: five reference sites, each statement with its source ──
+  const { ABOUT, DIRECTORY, SITES, dated, evidenceSpan, factOf, familyWord, find, howExact, madeWord, operatorWords, quantitiesOf, quantityRows, rounded, dateWord } = await import('../src/atlas/sites');
+  const each = <T,>(of: (s: (typeof SITES)[number]) => T[]) => SITES.flatMap((s) => of(s).map((v) => [s, v] as const));
+  const bad = (rows: readonly (readonly [{ id: string }, unknown])[]) => rows.map(([s, v]) => `${s.id}: ${typeof v === 'string' ? v : JSON.stringify(v).slice(0, 90)}`).join(' | ');
+  const day = /^\d{4}(-\d{2}(-\d{2})?)?$/;
+  check('the directory holds the five places its owner allowed, each with an id of its own', DIRECTORY.sites.map((s) => s.id).sort().join() === 'costa-pinto,jewell,limeira,panipat,sarina' && /^\d{4}-\d{2}-\d{2}(\.\d+)?$/.test(DIRECTORY.edition));
+  const facts = each((s) => s.facts);
+  const loose = facts.filter(([s, f]) => {
+    const source = s.sources.find((x) => x.id === f.source);
+    return !source || !f.locator || !f.says || !f.label || !(f.date === null || day.test(f.date)) || !ABOUT.includes(f.about) || (f.review === 'read in the document') !== (source.readOn !== null) || (f.review === 'read in the document' && !f.quote);
+  });
+  check('every statement names a source of its site that was read, where in it, a date or none, its words and how far it was checked', facts.length > 0 && !loose.length, bad(loose));
+  const adrift = facts.filter(([s, f]) => (f.date === s.sources.find((x) => x.id === f.source)?.date) === !!f.datedBy);
+  check('a statement has the date of its document, and one with a date of its own says why', !adrift.length && facts.some(([, f]) => f.datedBy), bad(adrift));
+  const told = [dated(SITES.find((s) => s.id === 'panipat')!, factOf(SITES.find((s) => s.id === 'panipat')!, 'commissioned')!), dated(SITES.find((s) => s.id === 'jewell')!, factOf(SITES.find((s) => s.id === 'jewell')!, 'production')!)];
+  check('an undated page is said to be undated whenever the event was, and a page’s stamp is called one', told.join() === 'Operator’s page, no date stated,Operator’s page, stamped 22 December 2026', told.join());
+  const summed = each((s) => [...s.rests.feedstock, ...s.rests.route].filter((k) => !factOf(s, k)));
+  check('the lines on feedstock and route rest on statements that exist, and an operator is named with a document that was read', !summed.length && SITES.every((s) => s.rests.feedstock.length && s.rests.route.length && s.sources.some((x) => x.id === s.operator.source && x.readOn && x.date === s.operator.asOf) && operatorWords(s).startsWith(`${s.operator.name}, `)), bad(summed));
+  const stood = facts.filter(([, f]) => f.state !== undefined && (f.about !== 'unit' || !/\b20\d\d\b.*\.$/.test(f.state)));
+  check('a statement of how a unit stood is about the unit and says when', !stood.length && facts.some(([, f]) => f.state), bad(stood));
+  const many = each((s) => (s.facts.length < 6 || s.facts.length > 12 || new Set(s.facts.map((f) => f.key)).size !== s.facts.length || !['feedstock', 'route'].every((k) => s.facts.some((f) => f.key === k)) ? [s.facts.length] : []));
+  check('a site has six to twelve statements, each under a key of its own, its feedstock and its route among them', !many.length, bad(many));
+  // Where things come from and go to (ADR-023): each rests on a statement, and each dot stands where the ground has its name.
+  const reaches = each((s) => s.reach);
+  const [baseWorld, ...baseParts] = ['world', 'region-a', 'region-b', 'region-c', 'region-d'].map((n) => JSON.parse(readFileSync(join(import.meta.dirname, '..', 'src', 'atlas', 'base', `${n}.json`), 'utf8')) as { words: [string, string, number, number, ...unknown[]][] });
+  const harbours = (JSON.parse(readFileSync(join(import.meta.dirname, '..', 'src', 'atlas', 'base', 'ports.json'), 'utf8')) as { ports: [string, number, number][] }).ports;
+  const groundWords = [...[baseWorld, ...baseParts].flatMap((g) => g.words), ...harbours.map((p) => ['port', ...p] as const)];
+  const adriftReach = reaches.filter(([s, r]) => !factOf(s, r.fact) || !r.short || !['in', 'out'].includes(r.way) || (r.draw.as !== 'words' && !r.draw.places.length) || !s.pathway.some((p) => p.facts.includes(r.fact)));
+  check('what a plant takes in and sends out rests on a statement the plant’s pathway opens, and a plant with no way out keeps that among its open questions', reaches.length > 0 && SITES.every((s) => s.reach.some((r) => r.way === 'in') && (s.reach.some((r) => r.way === 'out') || s.open.some((o) => /name no destination/.test(o)))) && !adriftReach.length, bad(adriftReach));
+  const spots = reaches.flatMap(([s, r]) => (r.draw.as === 'words' ? [] : [...r.draw.places, ...(r.draw.as === 'places' && r.draw.via ? [r.draw.via] : [])].map((p) => [s, p] as const)));
+  const kmTo = (p: { latitude: number; longitude: number }, lon: number, lat: number) => Math.hypot((p.longitude - lon) * Math.cos((lat * Math.PI) / 180), p.latitude - lat) * 111.3;
+  const unmoored = spots.filter(([, p]) => {
+    const on = groundWords.filter(([, name]) => name === p.onGround);
+    // A country's dot stands at the country's own word, a town's within a town's breadth, a river's district along the river.
+    const near = on.some(([, , lon, lat]) => kmTo(p, lon, lat) < (p.kind === 'country' ? 700 : p.kind === 'district' ? 120 : 40));
+    return p.onGround ? !near : !p.note;
+  });
+  check('each place stands where the map’s ground has its name, or says where its dot stands and why', spots.length > 0 && !unmoored.length, bad(unmoored));
+  const overlong = reaches.filter(([, r]) => r.short.length > 70 || /\d/.test(r.short));
+  check('a line of reach is short and carries no figure', !overlong.length, bad(overlong));
+  const owned = reaches.filter(([s, r]) => (factOf(s, r.fact)?.about === 'company') !== /company/.test(r.short));
+  check('a line of reach that rests on a statement about the company says so', !owned.length && reaches.some(([, r]) => /company/.test(r.short)), bad(owned));
+  const long = each((s) => [...s.facts, s.position].flatMap((f) => [f.quote, f.translated ?? '']).filter((q) => q.split(/\s+/).length >= 40));
+  check('a quotation stays under forty words', !long.length, bad(long));
+  const sources = each((s) => s.sources);
+  const wrong = sources.filter(([, x]) => !/^https?:\/\//.test(x.url) || !x.title || !x.publisher || !(x.date === null || day.test(x.date)) || !(x.readOn === null || day.test(x.readOn)));
+  check('a source has its address, its publisher, a date or none, and the day it was read or that it stayed closed', !wrong.length && new Set(sources.map(([s, x]) => `${s.id}/${x.id}`)).size === sources.length, bad(wrong));
+  const placed = SITES.filter((s) => {
+    const p = s.position;
+    const source = s.sources.find((x) => x.id === p.source);
+    return !source || (source.readOn === null) !== (p.review !== 'read in the document') || !p.asWritten || !p.pointIs || !p.uncertaintyWhy || (p.uncertaintyKm === null) !== p.uncertaintyWhy.startsWith('Unknown.') || (p.uncertaintyKm === null) !== howExact(s).endsWith('how exact is unknown') || Math.abs(p.latitude) > 90 || Math.abs(p.longitude) > 180 || p.others.some((o) => !s.sources.some((x) => x.id === o.source));
+  });
+  check('a point says what it marks, as it was written, how far off it may be or that this is unknown, and by which document', !placed.length, placed.map((s) => s.id).join());
+  const amounts = facts.flatMap(([s, f]) => quantitiesOf(f).map((q) => [s, q] as const));
+  const digits = (n: number) => String(n).replace(/\D/g, '');
+  const changed = amounts.filter(([, q]) => !digits(Number(q.asWritten.replace(/(\d),(\d{3})/g, '$1$2').replace(/(\d),(\d)/, '$1.$2').match(/[\d.]+/)?.[0] ?? NaN)).startsWith(digits(q.value)) || !q.unit || !q.measures || !['ethanol', 'pectin', 'feedstock', 'power'].includes(q.counts));
+  check('every quantity keeps the figure its source wrote, in the unit it wrote it in, and says what it counts', amounts.length > 0 && !changed.length, bad(changed));
+  const off = amounts.filter(([, q]) => q.converted && Math.abs((q.value * q.converted.factor) / q.converted.value - 1) > 0.005);
+  check('a converted figure is the written one times its factor, rounded by less than half a hundredth', !off.length && amounts.some(([, q]) => rounded(q)), bad(off));
+  const named = each((s) => [...s.answer.map((a) => a.facts), ...s.pathway.map((p) => p.facts), ...(s.sideBySide?.rows.flatMap((r) => r.cells.map((c) => c.facts)) ?? [])]);
+  const lost = named.filter(([s, keys]) => !keys.length || keys.some((k) => k !== 'position' && !s.facts.some((f) => f.key === k)));
+  check('every part of an answer, a pathway and a pair set side by side opens statements that exist', !lost.length, bad(lost));
+  const strays = each((s) => [...s.pathway.filter((p) => (p.role === 'aside') !== !!p.beside || (p.beside?.step !== undefined && !s.pathway.some((q) => q.id === p.beside!.step && q.role !== 'aside'))).map((p) => p.id)]);
+  check('what stands beside a pathway names the step it joins, or serves the plant as a whole', !strays.length && SITES.some((s) => s.pathway.some((p) => p.beside && !p.beside.step)), bad(strays));
+  const sides = each((s) => s.differ.flatMap((d) => d.sides));
+  const vague = sides.filter(([s, d]) => {
+    if ('fact' in d) return !factOf(s, d.fact);
+    if ('point' in d) return !s.position.others.some((o) => o.source === d.point);
+    return !d.says || !s.sources.some((x) => x.id === d.source && x.readOn) || d.locator === '' || d.quote === '' || (d.quote ?? '').split(/\s+/).length >= 40 || Object.keys(d).sort().join() !== 'locator,quote,says,source';
+  });
+  check('each side of a difference is a statement, a published point, or a document that was read with its words and its place in it, or none said', SITES.every((s) => s.differ.length > 0 && s.differ.every((d) => d.sides.length > 1)) && !vague.length, bad(vague));
+  check('each page asks a question of its own, and names what is open and what to ask next', new Set(SITES.map((s) => s.question)).size === SITES.length && SITES.every((s) => s.open.length && s.nextQuestion.endsWith('?') && s.answer.length));
+  // A run takes inputs as { name, quantity: { value, unit, origin } } (docs/api/runs.md), and a scenario as assumptions and overrides.
+  const keys = new Set<string>();
+  JSON.stringify(DIRECTORY, (k, v) => (keys.add(k), v));
+  const inputs = ['inputs', 'origin', 'overrides', 'assumptions', 'parameters', 'settable', 'default', 'plant', 'engine', 'configuration'].filter((k) => keys.has(k));
+  check('nothing in the directory has a shape a run could read as an input', !inputs.length, inputs.join());
+  const finds: [string, string][] = [['Iowa', 'jewell'], ['Jewell', 'jewell'], ['corn', 'jewell'], ['sugarcane', 'costa-pinto,sarina'], ['bagasse', 'costa-pinto'], ['rice straw', 'panipat'], ['molasses', 'sarina'], ['Sao Paulo', 'costa-pinto,limeira'], ['são paulo', 'costa-pinto,limeira'], ['orange peel', 'limeira'], ['pectin', 'limeira'], ['laranja', 'limeira'], ['RAIZEN', 'costa-pinto'], ['usina', 'costa-pinto'], ['bagaco', 'costa-pinto'], ['Haryana', 'panipat'], ['parali', 'panipat'], ['IOCL', 'panipat'], ['queensland', 'sarina'], ['Horizon Ethanol', 'jewell'], ['cellulosic', 'costa-pinto,panipat'], ['usa', 'jewell'], ['zebra', '']];
+  const missed = finds.flatMap(([words, ids]) => {
+    const got = find(words).map((f) => f.site.id).sort().join();
+    return got === ids ? [] : [`${words}: ${got || 'nothing'}`];
+  });
+  check('search finds a place by its name, region, feedstock and other names, whatever the case and the accents', !missed.length && find('').length === SITES.length, missed.join(' | '));
+  check('a place found by a word the list leaves out says which word', find('parali')[0].by === 'parali' && find('Iowa')[0].by === null);
+  const [a, b] = [SITES.find((s) => s.id === 'costa-pinto')!, SITES.find((s) => s.id === 'panipat')!];
+  const rows = quantityRows(a, b);
+  check('two sites side by side keep capacity, ethanol made and a goal apart, and show every figure once',
+    rows.map((r) => r.head).join() === 'Ethanol capacity,Ethanol made,Ethanol goal,Other figures' && rows.flatMap((r) => r.cells.flat().flatMap((c) => c.quantities)).length === [a, b].flatMap((s) => s.facts.flatMap(quantitiesOf)).length && rows.every((r) => r.cells.flat().every((c) => c.quantities.every((q) => q.counts === 'ethanol' === r.made))));
+  const orange = SITES.find((s) => s.id === 'limeira')!;
+  check('a plant that makes something else stands under a head of its own, and a plant with no model beside it says so nowhere as one',
+    quantityRows(a, orange).map((r) => r.head).join() === 'Ethanol capacity,Ethanol made,Pectin capacity,Other figures' && !orange.model && madeWord(orange.family) === 'pectin' && familyWord(orange.family) === 'Citrus pectin' && SITES.filter((s) => !s.model).length === 1, quantityRows(a, orange).map((r) => r.head).join());
+  const mixed = SITES.flatMap((x) => SITES.filter((y) => y !== x).flatMap((y) => quantityRows(x, y).flatMap((r) => r.cells.filter((c) => c.some((d, i) => i > 0 && ABOUT.indexOf(c[i - 1].fact.about) > ABOUT.indexOf(d.fact.about))).map(() => `${x.id}/${y.id} ${r.head}`))));
+  check('the unit’s own figures stand before the mill’s and the company’s', !mixed.length, mixed.join());
+  const span = evidenceSpan(SITES.find((s) => s.id === 'sarina')!);
+  const cane = evidenceSpan(SITES.find((s) => s.id === 'costa-pinto')!);
+  check('the dates of the evidence are those of documents on the unit: a register beside it widens nothing', cane.first === '2016-04-28' && cane.last === '2026-04-30' && cane.read === 12, JSON.stringify(cane));
+  check('the span of the evidence counts what has no date and what stayed closed', span.closed === 1 && span.undated === 3 && span.read === 6 && span.first === '2025-06' && span.last === '2026-08-27' && dateWord(null) === 'no date stated' && dateWord('2025-06') === 'June 2025' && dateWord('2022-08-10') === '10 August 2022', JSON.stringify(span));
+}
+
+// ── a study and its place, an address and what it shows, and a name asked as something is signed (ADR-021) ──
+{
+  const addressOf = (hash: string, project: string | null, path: string) => atlasOf({ path, segments: path.split('/').filter(Boolean), query: new URLSearchParams(), hash, project });
+  const shows = (['/', '/map', '/site/jewell', '/case/panipat', '/compare/jewell', '/compare/jewell/sarina', '/projects', '/settings', '/overview'] as const).map((p) => `${p} ${JSON.stringify(addressOf(p, null, p))}`);
+  check(
+    'the bare address, a site, its case and a comparison are the map’s, and the projects and settings are screens of their own',
+    shows.join(' ') === '/ {"view":"map"} /map {"view":"map"} /site/jewell {"view":"site","a":"jewell"} /case/panipat {"view":"case","a":"panipat"} /compare/jewell {"view":"compare","a":"jewell"} /compare/jewell/sarina {"view":"compare","a":"jewell","b":"sarina"} /projects null /settings null /overview null',
+    shows.join(' '),
+  );
+  const inside = ['/', '/map', '/sheet/r', '/site/jewell'].map((p) => JSON.stringify(addressOf(`/p/x${p}`, 'x', p)));
+  check('inside a project its map is the map, and its sheet and every other address stay the project’s', inside.join() === 'null,{"view":"map"},null,null', inside.join());
+
+  const { EDITION, SITES } = await import('../src/atlas/sites');
+  const site = SITES[0];
+  const from = site.sources.find((x) => x.id === site.position.source)!;
+  const kept = siteRecord({ recordId: 'ctx-1', ground: { site, edition: EDITION }, note: ' why ' }, 'Ada', '2026-12-26T00:00:00Z');
+  check(
+    'a study started from a site keeps the site and its edition, the point’s own document, and the word assumed',
+    kept.kind === 'site' && kept.standing === 'assumed' && kept.reference?.site === site.id && kept.reference.edition === EDITION && kept.latitude === site.position.latitude && kept.longitude === site.position.longitude && kept.sourceUrl === from.url && !!kept.source.includes(from.title) && kept.by === 'Ada' && kept.note === 'why',
+    JSON.stringify(kept),
+  );
+  const facts = new Set(site.facts.flatMap((f) => (f.quantity ? [f.quantity.asWritten, String(f.quantity.value)] : [])));
+  check('and none of the site’s figures goes with it', !kept.readings?.length && kept.span === null && ![...facts].some((f) => JSON.stringify(kept.note ?? '').includes(f)));
+  const near = siteRecord({ recordId: 'ctx-2', ground: { at: { latitude: site.position.latitude + 0.0001, longitude: site.position.longitude }, name: 'Field' }, note: '' }, 'Ada', '2026-12-26T00:00:00Z');
+  check('a point beside a plant is joined to nothing, and names the person as its source', near.reference === null && near.sourceUrl === null && near.source === 'Chosen on the map by Ada' && !JSON.stringify(near).includes(site.name), JSON.stringify(near));
+
+  const now = siteWords({ name: site.name, standing: 'assumed', reference: { site: site.id, edition: EDITION } });
+  const older = siteWords({ name: site.name, standing: 'assumed', reference: { site: site.id, edition: '2000-01-01' } });
+  const gone = siteWords({ name: 'A mill', standing: 'assumed', reference: { site: 'a-mill', edition: '2000-01-01' } });
+  check(
+    'a study names its site with the edition it was read in, and says when the directory has a newer one of that site',
+    now.newer === null && now.says.includes(`one of the ${editionWords(EDITION)}`) && editionWords('2026-12-26.2') === 'reference sites of 26 December 2026 (edition 2 of that day)' && older.says.includes('1 January 2000') && !!older.newer?.startsWith('The reference sites have a newer edition.') && gone.newer === null && gone.says.includes('A mill'),
+    JSON.stringify([now, older, gone]),
+  );
+
+  const ids = [projectId('São João, 2 field', 'k3'), projectId('研究', 'k3'), projectId('a'.repeat(90), 'k3')];
+  check('a project made at a place has a readable id of its own', ids[0] === 'sao-joao-2-field-k3' && ids[1] === 'study-k3' && ids[2].length === 51, ids.join());
+
+  const typed = ['42.36, -93.63', '42.36,−93.63', '-12.5 130.25', '91, 0', '0, 181', 'Lagos', '42.36'].map((w) => JSON.stringify(positionIn(w)));
+  check(
+    'a typed latitude and longitude are read with either minus sign, and one off the globe is no place',
+    typed.join() === '{"latitude":42.36,"longitude":-93.63},{"latitude":42.36,"longitude":-93.63},{"latitude":-12.5,"longitude":130.25},null,null,null,null',
+    typed.join(),
+  );
+  check('a position is said with its half of the globe', positionWords({ latitude: -21.34, longitude: 149.2 }) === '21.3400° S, 149.2000° E', positionWords({ latitude: -21.34, longitude: 149.2 }));
+
+  // The question is asked once at a time, a name this browser holds answers it, and a page with nothing to ask with keeps nothing.
+  const was = useStore.getState().reviewer;
+  useStore.setState({ reviewer: '', guildHydrated: true });
+  useAsking.setState({ mounted: false, answer: null });
+  const nobody = await askName();
+  useAsking.setState({ mounted: true });
+  const first = askName();
+  await new Promise((r) => setTimeout(r, 0));
+  const second = await askName();
+  useAsking.getState().answer?.(null);
+  const cancelled = await first;
+  const third = askName();
+  await new Promise((r) => setTimeout(r, 0));
+  useAsking.getState().answer?.('Ada');
+  const given = await third;
+  useStore.setState({ reviewer: 'Ben' });
+  const known = await askName();
+  check('a name is asked once at a time; a cancel, a second press and a page with no dialog answer nobody', nobody === null && second === null && cancelled === null && given === 'Ada' && known === 'Ben' && useAsking.getState().answer === null, JSON.stringify([nobody, second, cancelled, given, known]));
+  useStore.setState({ reviewer: was });
+  useAsking.setState({ mounted: false, answer: null });
+
+  // Nobody is sent to another page for a name, and no control waits for one with a word about it.
+  const src = join(import.meta.dirname, '..', 'src');
+  const files = (readdirSync(src, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !/^api\//.test(f)).map((f) => ({ f, text: readFileSync(join(src, f), 'utf8') }));
+  const where = (says: RegExp) => files.filter((x) => says.test(x.text)).map((x) => x.f).sort().join(', ');
+  const sends = where(/(set|enter|give) your (reviewer )?name\b.{0,8}\b(first|then|in Settings)|reviewer name in Settings/i);
+  check('no screen sends a person to Settings for a name', !sends && files.some((x) => x.f.startsWith('workspace')), sends);
+  // The rail's own entry and the palette lead to that page, and it holds the one field beside the dialog's.
+  const [links, fields] = [where(/['"`]\/settings\/corpus/), where(/autoComplete="name"|(aria-label|placeholder)="Your name/)];
+  check('one dialog asks for a name, and nothing a person keeps is linked to Settings for one', links === 'components/CommandPalette.tsx, components/Shell.tsx' && fields === 'components/AskName.tsx, screens/Settings.tsx', `${links} | ${fields}`);
+}
+
+// ── the map ──────────────────────────────────────────────────────────
+{
+  const P = await import('../src/atlas/map/project');
+  const { apart, meets, placeTags, placeWords, sideBox, stepAside } = await import('../src/atlas/map/place');
+  const { setAside } = await import('../src/atlas/map/shapes');
+  const { read: readGround, unpack } = await import('../src/atlas/map/ground');
+  const base = await import('../src/atlas/base');
+  type MapPoint = import('../src/atlas/contract').MapPoint;
+  const { cellsOf } = await import('../src/atlas/map/cloth');
+  type Ground = import('../src/atlas/map/ground').Ground;
+  const near = (a: number, b: number, by: number) => Math.abs(a - b) <= by;
+  const at = (id: string, latitude: number, longitude: number, uncertaintyKm: number | null = null): MapPoint => ({ id, kind: 'site', name: id, tag: '', family: 'grain', precision: 'facility point', uncertaintyKm, latitude, longitude });
+  const four = [at('a', 42.33, -93.66, 0.4), at('b', -22.64, -47.68, 1.1), at('c', 29.48, 76.89), at('d', -21.43, 149.22)];
+  const none = { top: 0, right: 0, bottom: 0, left: 0 };
+  const wide = { w: 1280, h: 800 };
+
+  // The projection.
+  const back = four.map((p) => P.toEarth(P.placeOf(p)));
+  check('the map: a place comes back from the projection where it was', back.every((e, i) => near(e.latitude, four[i].latitude, 1e-9) && near(e.longitude, four[i].longitude, 1e-9)), JSON.stringify(back));
+  check('the map: the equator and Greenwich cross in its middle, and 85.05 degrees north is its top edge', P.toMap(0, 0).x === 0.5 && near(P.toMap(0, 0).y, 0.5, 1e-15) && near(P.toMap(0, 85.0511287798).y, 0, 1e-9));
+  check('the map: a pixel is shorter ground at 60 degrees than on the equator, by half', near(P.metresPer(P.toMap(0, 60).y, 4096) / P.metresPer(0.5, 4096), 0.5, 1e-9));
+  const bars = [[0.5, 1280], [P.toMap(0, 42.33).y, 1.3e8], [P.toMap(0, 60).y, 4e5]].map(([y, k]) => ({ ...P.scaleBar(y, k, 110), per: P.metresPer(y, k) }));
+  check('the map: the scale bar is a round length, no longer than its room, and as long as it says', bars.every((b) => {
+    const [n, unit] = b.words.split(' ');
+    const metres = Number(n.replace(/,/g, '')) * (unit === 'km' ? 1000 : 1);
+    return b.px <= 110 && b.px >= 40 && near(metres / b.per, b.px, 1e-6) && /^[125]0*$/.test(String(metres));
+  }), JSON.stringify(bars));
+
+  // A hand.
+  let cam = P.putAt(P.placeOf(four[0]), { x: 400, y: 300 }, 5e6, wide);
+  const hand = { x: 933, y: 171 };
+  const under = P.underGlass(hand, cam, wide);
+  for (let i = 0; i < 400; i++) cam = P.zoomTo(cam, wide, hand, cam.k * Math.exp(Math.sin(i * 1.7) * 0.4));
+  const strayed = P.onGlass(under, cam, wide);
+  check('the map: four hundred zooms round one place leave its ground there', Math.hypot(strayed.x - hand.x, strayed.y - hand.y) < 1e-4, JSON.stringify(strayed));
+  const low = P.held({ x: 1.25, y: 0.01, k: 200 }, wide);
+  check('the map: at its widest the world fills the glass, side to side and top to foot', low.k === 1280 && low.x === 0.25 && low.y * low.k >= 400 - 1e-9, JSON.stringify(low));
+  const phone = { w: 390, h: 844 };
+  check('the map: a tall glass shows the whole world and keeps it on the glass', P.held({ x: 0.5, y: 3, k: 390 }, phone).k === 390 && P.held({ x: 0.5, y: 3, k: 390 }, phone).y * 390 <= 422 + 1e-9);
+
+  // How close it goes.
+  const across = (p: { x: number; y: number }, points: MapPoint[]) => (P.closest(p, 900, base.HELD, points) > 0 ? (900 * P.EQUATOR * Math.cos((P.latitudeOf(p.y) * Math.PI) / 180)) / P.closest(p, 900, base.HELD, points) : 0);
+  const [iowa, brazil, , sea] = four.map(P.placeOf);
+  const spans = [across(iowa, four), across(brazil, four), across(brazil, []), across(sea, four), across(P.toMap(10, 50), four)];
+  check('the map: it goes as close as its ground bears: streets, a point’s own circle three times over, roads, coasts', spans.map((v) => Math.round(v)).join() === '300,6600,20000,20000,100000', spans.join());
+  const off = P.toMap(-47.68, -22.8);
+  check('the map: a point’s circle lets the map in at the point alone', Math.round(across(off, four)) === 20000, String(across(off, four)));
+
+  // Showing every point.
+  const windows: [number, number, typeof none][] = [[1280, 800, { ...none, top: 60, bottom: 60 }], [1440, 900, { ...none, top: 60 }], [1024, 640, { top: 64, right: 12, bottom: 64, left: 12 }], [390, 844, { ...none, top: 100, bottom: 60 }]];
+  check('the map: every point stands in the free map at each window', windows.every(([w, h, room]) => P.allShown(four.map(P.placeOf), P.showing(four.map(P.placeOf), { w, h }, room), { w, h }, room, 20)));
+  const pacific = [at('e', 0, 170), at('f', 5, -170)];
+  check('the map: two places either side of the date line are shown the short way', P.showing(pacific.map(P.placeOf), wide, none).k > 3000, String(P.showing(pacific.map(P.placeOf), wide, none).k));
+
+  // A flight.
+  const [from, to] = [P.framed(four[0], wide, none, base.HELD, four), P.framed(four[2], wide, none, base.HELD, four)];
+  const path = P.flight(from, to, wide);
+  const steps = Array.from({ length: 121 }, (_, i) => path.at(i / 120));
+  const jumps = steps.slice(1).map((c, i) => Math.abs(Math.log(c.k / steps[i].k)));
+  const ends = [steps[0], steps[120]];
+  check('the map: a flight between continents starts and ends exactly, stays inside the world, never jumps, and lasts at most 600 ms',
+    path.ms <= 600 && near(ends[0].x, from.x, 1e-9) && near(ends[0].k / from.k, 1, 1e-6) && ends[1].x === to.x && ends[1].k === to.k && steps.every((c) => c.k >= 1280 - 1e-6) && Math.max(...jumps) < 0.35, `${path.ms} ${Math.max(...jumps)}`);
+  const short = P.leastMove({ x: 1000, y: 300 }, { x: 0, y: 0, w: 900, h: 800 }, 40);
+  check('the map: a covered point comes back by the least move', !!short && short.x === -140 && short.y === 0 && P.leastMove({ x: 500, y: 300 }, { x: 0, y: 0, w: 900, h: 800 }, 40) === null);
+
+  // Words.
+  const spots = [{ x: 100, y: 100 }, { x: 100, y: 100 }, { x: 118, y: 104 }, { x: 400, y: 90 }];
+  const stood = apart(spots, 30, 1);
+  check('the map: marks on one spot part until each can be pressed, the one in hand stays, and one with room is on its point',
+    stood.every((p, i) => stood.every((q, j) => i === j || Math.hypot(p.x - q.x, p.y - q.y) > 29)) && stood[1].x === 100 && stood[3].x === 400, JSON.stringify(stood));
+  const tags = [{ x: 60, y: 60 }, { x: 150, y: 62 }, { x: 860, y: 60 }].map((p, i) => ({ id: String(i), at: p, r: 14, w: 110, h: 36, first: i === 1 }));
+  const sides = placeTags(tags, { x: 0, y: 0, w: 900, h: 500 });
+  const said = tags.filter((t) => sides.get(t.id)).map((t) => sideBox(t, sides.get(t.id)!));
+  check('the map: words of points stand clear of each other, of every mark and of the edge', said.length === 3 && said.every((b, i) => b.x >= 0 && b.x + b.w <= 900 && said.every((c, j) => i === j || !meets(b, c))) && sides.get('2') === 'left', JSON.stringify([...sides]));
+  const ground = placeWords([{ x: 200, y: 62 }, { x: 500, y: 300 }, { x: 520, y: 304 }].map((p, i) => ({ id: String(i), at: p, w: 60, h: 15, beside: false })), said, 10);
+  check('the map: a name of the ground gives way to a point’s words, and to a weightier name', ground.map((g) => g.id).join() === '1', ground.map((g) => g.id).join());
+  check('the map: a country’s name steps aside no further than its country reaches, and from the height of the world stays put', stepAside(2, 2.5) === 0 && stepAside(2, 4) === 24 && stepAside(2, 9) === 34);
+  const [one, two, alone] = [[-94.2, 42.5], [-94.2, 42.5], [-90, 41]].map(([longitude, latitude], i) => ({ id: String(i), name: '', at: { longitude, latitude }, share: 0.25, short: '', says: '' }));
+  const parted = setAside([one, two, alone]);
+  check('the map: two plants on one spot touch side by side, each to be seen and pressed, and one alone stands on its place', parted.size === 2 && !parted.has('2') && Math.abs(Math.hypot(parted.get('0')!.x - parted.get('1')!.x, parted.get('0')!.y - parted.get('1')!.y) - 13) < 1e-9, JSON.stringify([...parted]));
+  check('the map: a point says what its coordinate is worth, and says so where nobody knows', P.accuracy(four[1]) === 'facility point, within 1.1 km' && /unknown/.test(P.accuracy(four[3])), four.map((p) => P.accuracy(p)).join(' | '));
+
+  // Its own ground, as scripts/atlas-base.mjs wrote it.
+  const folder = join(import.meta.dirname, '..', 'src', 'atlas', 'base');
+  const files = readdirSync(folder).filter((f) => f.endsWith('.json') && f !== 'ports.json');
+  const held = files.map((f) => ({ f, size: readFileSync(join(folder, f)).length, g: JSON.parse(readFileSync(join(folder, f), 'utf8')) as Ground }));
+  check('the map: every file of its ground names its source, version, licence, address and the day it was read',
+    held.every(({ g }) => g.about.length > 0 && g.about.every((a) => a.source && a.version && /public domain/i.test(a.licence) && a.url.startsWith('https://') && a.credit && /^\d{4}-\d\d-\d\d$/.test(a.read))));
+  check('the map: the world is under 450 KB and each closer file under 250 KB', held.every(({ f, size }) => size < (f === 'world.json' ? 450_000 : 250_000)), held.map(({ f, size }) => `${f} ${size}`).join());
+  check('the map: a file for each closer box, and a box round each file', base.HELD.length === files.length - 1 && base.HELD.every((b) => held.some(({ g }) => g.box.join() === b.box.join())));
+  // Its shape and its land, as scripts/atlas-land.py wrote them.
+  const ports = JSON.parse(readFileSync(join(folder, 'ports.json'), 'utf8')) as { about: Record<string, string>; relief: Record<string, { box: number[] }>; ports: [string, number, number][] };
+  const sizeOf = (list: string[]) => list.reduce((n, f) => n + readFileSync(f).length, 0);
+  const relief = readdirSync(folder).filter((f) => f.endsWith('.webp'));
+  check('the map: the ports say whose they are and stand on the globe, and each relief has its box',
+    /public domain/i.test(ports.about.licence) && ports.about.url.startsWith('https://') && /^\d{4}-\d\d-\d\d$/.test(ports.about.read) && ports.ports.every(([n, x, y]) => n && Math.abs(x) <= 180 && Math.abs(y) <= 90) && relief.map((f) => f.slice(7, -5)).sort().join() === Object.keys(ports.relief).sort().join());
+  const landAt = join(folder, '..', 'land');
+  const lands = readdirSync(landAt).filter((f) => f.endsWith('.json') && f !== 'trade.json').map((f) => join(landAt, f));
+  check('the map: relief is under 250 KB in all, growing land under 250 KB, and the ports under 10 KB',
+    sizeOf(relief.map((f) => join(folder, f))) < 250_000 && sizeOf(lands) < 250_000 && sizeOf([join(folder, 'ports.json')]) < 10_000);
+  check('the map: a grid of growing land has a class for every cell of its box',
+    lands.every((f) => {
+      const g = JSON.parse(readFileSync(f, 'utf8')) as { box: number[]; step: number; cells: string; classes: number[] };
+      const classes = cellsOf(g, Math.round((g.box[2] - g.box[0]) / g.step) * Math.round((g.box[3] - g.box[1]) / g.step));
+      return classes.some((c) => c > 0) && classes.every((c) => c <= g.classes.length);
+    }));
+  const strays = held.filter(({ g }) => {
+    const lines = [...(g.states ?? []), ...(g.land ?? []).flat(), ...(g.roads ?? []).flatMap((r) => r.lines.map((l) => (typeof l === 'string' ? l : l[0])))];
+    return lines.some((l) => {
+      const xy = unpack(l, g.step);
+      return xy.some((v, i) => (i % 2 ? v < g.box[1] - 0.01 || v > g.box[3] + 0.01 : v < g.box[0] - 0.01 || v > g.box[2] + 0.01) || Number.isNaN(v));
+    });
+  });
+  check('the map: every line unpacks to places inside its own box', strays.length === 0, strays.map(({ f }) => f).join());
+  const world = held.find(({ f }) => f === 'world.json')!.g;
+  const names = new Set(readGround('world', world).words.map((w) => w.name));
+  check('the map: the world names its countries, states and towns', ['Brazil', 'India', 'Australia', 'Iowa', 'Queensland', 'São Paulo'].every((n) => names.has(n)) && world.words.every((w, i) => !i || w[4] >= world.words[i - 1][4]));
+}
+
+chainChecks(check);
 
 console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ The project rows are sent as the page changes them, and kept until the service answers; a refusal is never an outage.');
 process.exit(fails ? 1 : 0);

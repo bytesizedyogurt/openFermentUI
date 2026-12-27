@@ -6,7 +6,12 @@
 // prefix is read off here: `project` names it, and `path` and `segments` are
 // the module's own, so every screen reads the path it always read. A link or a
 // navigation to a plain path from inside a project stays inside it.
-import { useEffect, useState } from 'react';
+//
+// THE MAP (ADR-021). The bare address, a site, its case and a comparison of two
+// are the map's, and belong to no project; so is the list of projects.
+// `/p/:project/map` is the map with that project's own place on it.
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { AtlasRoute, Deep } from '@/atlas/pages/props';
 
 export interface Route {
   path: string; // "/biorepo/paper/SP-004", the project's prefix read off
@@ -17,9 +22,21 @@ export interface Route {
   project: string | null;
 }
 
+/** An id as an address writes it. One with a stray per cent sign is taken as it stands, and no project answers to it. */
+const idIn = (written: string): string => {
+  try {
+    return decodeURIComponent(written);
+  } catch {
+    return written;
+  }
+};
+
 const PREFIX = /^\/p\/([^/?]+)(\/[^?]*)?$/;
 
-function parseHash(): Route {
+/** Paths that belong to no project, whatever is open. */
+const OUTSIDE = new Set(['site', 'case', 'compare', 'good', 'country', 'projects']);
+
+export function parseHash(): Route {
   const raw = window.location.hash.replace(/^#/, '') || '/';
   const [pathPart, queryPart] = raw.split('?');
   const whole = pathPart || '/';
@@ -30,7 +47,7 @@ function parseHash(): Route {
     segments: path.split('/').filter(Boolean),
     query: new URLSearchParams(queryPart ?? ''),
     hash: raw,
-    project: named ? decodeURIComponent(named[1]) : null,
+    project: named ? idIn(named[1]) : null,
   };
 }
 
@@ -42,7 +59,7 @@ function addressedProject(): string | null {
 
 /** `to` inside the project the address names, when it is a plain app path. */
 function inProject(to: string, project: string | null = addressedProject()): string {
-  if (!project || !to.startsWith('/') || to.startsWith('/p/')) return to;
+  if (!project || !to.startsWith('/') || to.startsWith('/p/') || OUTSIDE.has(to.split(/[/?]/)[1])) return to;
   return `/p/${encodeURIComponent(project)}${to === '/' ? '' : to}`;
 }
 
@@ -55,7 +72,35 @@ if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', () => listeners.forEach((l) => l()));
 }
 
+/** What stands closer than the map at a site: its board, one step, the example model and one unit of it. */
+function deepOf(route: Route): Deep | undefined {
+  const [, , c, d, e] = route.segments.map(idIn);
+  const asked = (k: string) => route.query.get(k) || undefined;
+  if (c === 'ground' || c === 'board' || c === 'tour') return { at: c };
+  if (c === 'supply' || c === 'industry' || c === 'markets' || c === 'water') return { at: 'view', view: c, tab: d, figure: asked('figure') };
+  if (c === 'step' && d) return { at: 'step', step: d };
+  if (c === 'model') return { at: 'model', lens: asked('lens') === 'layout' ? 'layout' : 'process', job: asked('job'), area: asked('area'), unit: d === 'unit' ? e : undefined };
+  return undefined;
+}
+
+/** What the map shows at an address, or null where the address is another screen's. */
+export function atlasOf(route: Route): AtlasRoute | null {
+  const [a, b, c] = route.segments;
+  if (route.project) return a === 'map' && !b ? { view: 'map' } : null;
+  if (!a || a === 'map') return { view: 'map' };
+  if (a === 'site') return b ? { view: a, a: b, deep: deepOf(route) } : { view: 'map' };
+  if (a === 'case') return b ? { view: a, a: b } : { view: 'map' };
+  if (a === 'good') return { view: a, a: b && idIn(b), figure: route.query.get('figure') || undefined };
+  if (a === 'country') return b ? { view: a, a: idIn(b), b: c === 'make' && route.segments[3] ? idIn(route.segments[3]) : undefined, figure: route.query.get('figure') || undefined } : { view: 'good' };
+  if (a === 'compare') return { view: 'compare', a: b, b: c, lanes: route.segments[3] === 'boards' ? { job: route.segments[4] } : undefined };
+  return null;
+}
+
+/** The screen under the map keeps the address it was left at. */
+export const StandingRoute = createContext<Route | null>(null);
+
 export function useRoute(): Route {
+  const standing = useContext(StandingRoute);
   const [route, setRoute] = useState<Route>(parseHash);
   useEffect(() => {
     const l = () => setRoute(parseHash());
@@ -64,7 +109,7 @@ export function useRoute(): Route {
       listeners = listeners.filter((x) => x !== l);
     };
   }, []);
-  return route;
+  return standing ?? route;
 }
 
 export function navigate(to: string, opts?: { replace?: boolean }) {

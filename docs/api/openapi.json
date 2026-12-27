@@ -3350,6 +3350,16 @@
             "title": "Readings",
             "type": "array"
           },
+          "reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SiteReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "scope": {
             "anyOf": [
               {
@@ -4258,6 +4268,16 @@
             "title": "Label",
             "type": "string"
           },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueLimits"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "max": {
             "anyOf": [
               {
@@ -4337,6 +4357,16 @@
             "title": "Unit",
             "type": "string"
           },
+          "unitBasis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnitBasis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "value": {
             "anyOf": [
               {
@@ -4359,8 +4389,10 @@
           "gloss",
           "dimension",
           "unit",
+          "unitBasis",
           "min",
           "max",
+          "limits",
           "step",
           "scale",
           "group",
@@ -5305,6 +5337,13 @@
             },
             "title": "Wastes",
             "type": "array"
+          },
+          "within": {
+            "items": {
+              "$ref": "#/components/schemas/FenceStream"
+            },
+            "title": "Within",
+            "type": "array"
           }
         },
         "required": [
@@ -5312,6 +5351,7 @@
           "feeds",
           "products",
           "wastes",
+          "within",
           "utilities",
           "closure",
           "still"
@@ -6001,6 +6041,69 @@
           "text"
         ],
         "title": "FetchedSection",
+        "type": "object"
+      },
+      "FigureQuestion": {
+        "additionalProperties": false,
+        "description": "A question a person raised beside a figure on the map (ADR-024): the\npage it was raised on, the figure by its key there, how the figure read\nat that moment, and the question in their words. It is a person's note,\nand no run reads one.",
+        "properties": {
+          "about": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "About",
+            "type": "string"
+          },
+          "address": {
+            "maxLength": 1200,
+            "minLength": 1,
+            "pattern": "^#/",
+            "title": "Address",
+            "type": "string"
+          },
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "figure": {
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Figure",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "subject": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Subject",
+            "type": "string"
+          },
+          "words": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "subject",
+          "figure",
+          "address",
+          "about",
+          "words",
+          "by",
+          "at"
+        ],
+        "title": "FigureQuestion",
         "type": "object"
       },
       "FitFeed": {
@@ -7386,7 +7489,7 @@
         "type": "object"
       },
       "Influence": {
-        "description": "GET /api/flowsheets/{id}/influence: whether one thing affected one\nvalue of a run, as far as the record shows. `steps` are always the three\nrungs in one order; `lastVerified` is the last step the record\nestablishes and `missing` what would settle the next one.",
+        "description": "GET /api/flowsheets/{id}/influence: whether one thing affected one\nvalue of a run, as far as the record shows. `steps` are always the three\nrungs in one order; `lastVerified` is the last step the record\nestablishes and `missing` what would settle the next one. `tested` is what\nthe comparable runs tried, null when no two can be set side by side.",
         "properties": {
           "lastVerified": {
             "title": "Lastverified",
@@ -7416,6 +7519,16 @@
             "title": "Steps",
             "type": "array"
           },
+          "tested": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InfluenceTested"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "verdict": {
             "$ref": "#/components/schemas/InfluenceVerdict"
           }
@@ -7426,7 +7539,8 @@
           "verdict",
           "steps",
           "lastVerified",
-          "missing"
+          "missing",
+          "tested"
         ],
         "title": "Influence",
         "type": "object"
@@ -7617,6 +7731,71 @@
           "runs"
         ],
         "title": "InfluenceStep",
+        "type": "object"
+      },
+      "InfluenceTested": {
+        "description": "What the runs of the last rung tried: `input`, the one input they differ\nin, whatever was asked about, and `runs`, the pair told in words, each with\nits value of that input and what it gave. `moved` is `yes` when the value\nasked of moved, `no` when it held still and `unknown` when the runs leave\nit open, with `leftOpen` for what leaves it so. `here` is where the open run stands: in that `pair`, in `another`\npair of the same input, or `outside` them all, with `why`.",
+        "properties": {
+          "here": {
+            "enum": [
+              "pair",
+              "another",
+              "outside"
+            ],
+            "title": "Here",
+            "type": "string"
+          },
+          "input": {
+            "$ref": "#/components/schemas/InfluenceEnd"
+          },
+          "leftOpen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leftopen"
+          },
+          "moved": {
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ],
+            "title": "Moved",
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/InfluenceRun"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          }
+        },
+        "required": [
+          "input",
+          "moved",
+          "leftOpen",
+          "runs",
+          "here",
+          "why"
+        ],
+        "title": "InfluenceTested",
         "type": "object"
       },
       "InfluenceVerdict": {
@@ -8279,6 +8458,139 @@
         "title": "LibraryPlant",
         "type": "object"
       },
+      "LibraryPreview": {
+        "description": "GET /api/library/{plant}/preview: a library plant at the library's own\nvalues, drawn before any project (ADR-022). `building` while the first\nbuild is under way, with how long it has taken and how long one may take;\n`unavailable` with the reason in `words`. It is a cache of software output:\nno row, in no project, and no run reads it. `jobs` says in one word what\neach unit does, a reading by openFerment that no record states.",
+        "properties": {
+          "builtAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Builtat"
+          },
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "configuration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configuration"
+          },
+          "forSeconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forseconds"
+          },
+          "jobs": {
+            "additionalProperties": {
+              "enum": [
+                "feed",
+                "prepare",
+                "pretreat",
+                "hydrolyse",
+                "ferment",
+                "separate",
+                "product",
+                "coproduct",
+                "supply"
+              ],
+              "type": "string"
+            },
+            "title": "Jobs",
+            "type": "object"
+          },
+          "mayTakeSeconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maytakeseconds"
+          },
+          "package": {
+            "title": "Package",
+            "type": "string"
+          },
+          "plant": {
+            "title": "Plant",
+            "type": "string"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlowsheetSheet"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "simulator": {
+            "title": "Simulator",
+            "type": "string"
+          },
+          "sizes": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewSize"
+            },
+            "title": "Sizes",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "building",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plant",
+          "configuration",
+          "status",
+          "words",
+          "package",
+          "simulator",
+          "changes",
+          "builtAt",
+          "forSeconds",
+          "mayTakeSeconds",
+          "sheet",
+          "jobs",
+          "sizes"
+        ],
+        "title": "LibraryPreview",
+        "type": "object"
+      },
       "LibraryRunRequest": {
         "additionalProperties": false,
         "description": "POST /api/library/{plant}/run: the configuration (None: the plant's\ndefault, as the biosteam engine names it), the values set for the run,\nand who asks for the run. It holds these fields alone: a field it does\nnot name is refused.",
@@ -8731,7 +9043,7 @@
         "type": "object"
       },
       "LoopUser": {
-        "description": "A unit that draws on a loop. `duty` is the utility value the file\nwrites on it, under its own ref; `share` its part of the loop's counted\nload, null for a unit the supplier's total leaves out (`counted` false,\n`words` saying so); `flow` the agent it circulates, where the record\ngives the loop's flow back. A unit that `saves` passes heat between the\nplant's own streams: its duty is taken off the load, and it has no\nshare and no flow. So does one whose duty runs the other way from the\nloop's other users, its `words` saying so.",
+        "description": "A unit that draws on a loop. `duty` is the utility value the file\nwrites on it, under its own ref; `share` its part of the loop's counted\nload, null for a unit the supplier's total leaves out (`counted` false,\n`words` saying so); `flow` the agent it circulates, where the record\ngives the loop's flow back. A unit that `saves` passes heat between the\nplant's own streams: its duty is taken off the load, and it has no\nshare and no flow. So does one whose duty runs the other way from the\nloop's other users, its `words` saying so. A unit that puts the agent\nitself into the process sends none back (`returns` false).",
         "properties": {
           "counted": {
             "default": true,
@@ -8750,6 +9062,11 @@
                 "type": "null"
               }
             ]
+          },
+          "returns": {
+            "default": true,
+            "title": "Returns",
+            "type": "boolean"
           },
           "saves": {
             "default": false,
@@ -8790,6 +9107,7 @@
           "flow",
           "counted",
           "saves",
+          "returns",
           "words"
         ],
         "title": "LoopUser",
@@ -10167,6 +10485,13 @@
       "ParamScope": {
         "description": "GET /api/params/{scope}: a scope's specs with their current values.",
         "properties": {
+          "impossible": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Impossible",
+            "type": "object"
+          },
           "kind": {
             "enum": [
               "fermos-family",
@@ -10223,13 +10548,14 @@
           "specs",
           "values",
           "waiting",
-          "notes"
+          "notes",
+          "impossible"
         ],
         "title": "ParamScope",
         "type": "object"
       },
       "ParameterSpec": {
-        "description": "One parameter as its model, unit or flowsheet declares it. No value\nlives here but the stated convention and the bounds, each with its\nreason.",
+        "description": "One parameter as its model, unit or flowsheet declares it. No value\nlives here but the stated convention, the bounds and the limits, each with\nits reason.",
         "properties": {
           "boundsReason": {
             "title": "Boundsreason",
@@ -10282,6 +10608,16 @@
           "label": {
             "title": "Label",
             "type": "string"
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueLimits"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "max": {
             "anyOf": [
@@ -10350,6 +10686,16 @@
           "unit": {
             "title": "Unit",
             "type": "string"
+          },
+          "unitBasis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnitBasis"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -10359,8 +10705,10 @@
           "gloss",
           "dimension",
           "unit",
+          "unitBasis",
           "min",
           "max",
+          "limits",
           "step",
           "scale",
           "group",
@@ -10655,7 +11003,7 @@
         "type": "object"
       },
       "Pin": {
-        "description": "Something a person kept from a flowsheet's sheet: a `pin` (what was\npointed at, with the question it answers and a note) or a `view` (how the\nsheet was looked at: its lens, its area, its grouping, its camera). It\nnames things by ref and copies no value: opening one reads the record\nagain. `excerpt` holds words kept from an answer, whose turn it names.",
+        "description": "Something a person kept from a flowsheet's sheet: a `pin` (what was\npointed at, with the question it answers and a note) or a `view` (how the\nsheet was looked at: its lens, its area, its grouping, its utility loop,\nits camera). It names things by ref and copies no value: opening one reads\nthe record again. `excerpt` holds words kept from an answer, whose turn it\nnames.",
         "properties": {
           "area": {
             "anyOf": [
@@ -10770,6 +11118,17 @@
             ],
             "title": "Lens"
           },
+          "loop": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loop"
+          },
           "note": {
             "anyOf": [
               {
@@ -10872,9 +11231,48 @@
         "title": "Pin",
         "type": "object"
       },
-      "PinCamera": {
-        "description": "Where a sheet was looked at from: its offset and its scale, the size of\nthe drawing they were taken over (`of`, which a window of another shape\nchanges), and whether the drawing was fitted `whole`.",
+      "PinBox": {
+        "description": "A part of a drawing, in the drawing's own coordinates.",
         "properties": {
+          "h": {
+            "title": "H",
+            "type": "number"
+          },
+          "w": {
+            "title": "W",
+            "type": "number"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "title": "PinBox",
+        "type": "object"
+      },
+      "PinCamera": {
+        "description": "Where a sheet was looked at from: its offset and its scale, the size of\nthe drawing they were taken over (`of`, which a window of another shape\nchanges), whether the drawing was fitted `whole`, and the part of it in\nsight between the panels (`box`), which a canvas of another size shows\nagain. A camera kept before `box` was has none.",
+        "properties": {
+          "box": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PinBox"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "k": {
             "title": "K",
             "type": "number"
@@ -11685,6 +12083,176 @@
           "basis"
         ],
         "title": "Prediction",
+        "type": "object"
+      },
+      "PreviewDrawing": {
+        "description": "The outline a drawing rule gives a unit whose record leaves it out\n(engine/drawings.py), in metres. `derived` names the sides the rule worked\nout, `refs` the recorded values it started from, and `words` says the rule.\nIt is a picture's proportion: no run, scenario or record reads it.",
+        "properties": {
+          "count": {
+            "default": 1,
+            "title": "Count",
+            "type": "integer"
+          },
+          "derived": {
+            "items": {
+              "enum": [
+                "diameter",
+                "length"
+              ],
+              "type": "string"
+            },
+            "title": "Derived",
+            "type": "array"
+          },
+          "diameter": {
+            "title": "Diameter",
+            "type": "number"
+          },
+          "family": {
+            "enum": [
+              "vessel",
+              "exchanger",
+              "pump"
+            ],
+            "title": "Family",
+            "type": "string"
+          },
+          "length": {
+            "title": "Length",
+            "type": "number"
+          },
+          "lying": {
+            "title": "Lying",
+            "type": "boolean"
+          },
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Refs",
+            "type": "array"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "enum": [
+                  "small",
+                  "middle",
+                  "large"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
+          "tubes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tubes"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "family",
+          "diameter",
+          "length",
+          "lying",
+          "derived",
+          "tubes",
+          "size",
+          "count",
+          "refs",
+          "words"
+        ],
+        "title": "PreviewDrawing",
+        "type": "object"
+      },
+      "PreviewSize": {
+        "description": "The one body of a unit that a layout draws to size, in metres. A\nlength the file leaves out is null. `lying` says that its length runs\nalong the ground; null where the file states no way it stands. `drawing`\nis the outline a rule gives a unit whose record states none.",
+        "properties": {
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "diameter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleLength"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "drawing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviewDrawing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "length": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleLength"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lying": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lying"
+          },
+          "unitId": {
+            "title": "Unitid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unitId",
+          "label",
+          "diameter",
+          "length",
+          "lying",
+          "count",
+          "drawing"
+        ],
+        "title": "PreviewSize",
         "type": "object"
       },
       "PriorTurn": {
@@ -13023,6 +13591,13 @@
             "title": "Pins",
             "type": "array"
           },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/FigureQuestion"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
           "refused": {
             "items": {
               "$ref": "#/components/schemas/RefusedRow"
@@ -13071,6 +13646,7 @@
           "conversations",
           "pins",
           "contexts",
+          "questions",
           "depositedBy",
           "refused"
         ],
@@ -15323,7 +15899,7 @@
         "type": "object"
       },
       "ScaleBody": {
-        "description": "One shell drawn to scale: a column, a section of a divided one, a\nreactor. `length` runs along its axis; `trays` is how many tray spacings\nits height holds, with the clear heights under and over them, given where\nthey give the recorded height back.",
+        "description": "One shell drawn to scale: a column, a section of a divided one, a\nreactor. `length` runs along its axis; `trays` is how many tray spacings\nits height holds, with the clear heights under and over them, given where\nthey give the recorded height back. `noSpacing` says in a few words why a\nbody with counted stages has no `spacing`.",
         "properties": {
           "above": {
             "anyOf": [
@@ -15372,6 +15948,17 @@
                 "type": "null"
               }
             ]
+          },
+          "noSpacing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nospacing"
           },
           "openArea": {
             "anyOf": [
@@ -15462,6 +16049,7 @@
           "diameter",
           "wall",
           "spacing",
+          "noSpacing",
           "weir",
           "above",
           "below",
@@ -16462,6 +17050,56 @@
         "title": "ScenarioInput",
         "type": "object"
       },
+      "ScenarioRunRead": {
+        "description": "GET /api/studies/scenarios/{id}/run-state: what became of the\nscenario's run, as the service can say it now, for a page that asked for\nthe run and lost the answer. It is this scenario's alone: a run of any\nother scenario stays out.",
+        "properties": {
+          "runId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runid"
+          },
+          "scenarioId": {
+            "title": "Scenarioid",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "running",
+              "done",
+              "refused",
+              "failed",
+              "none"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "words": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Words"
+          }
+        },
+        "required": [
+          "scenarioId",
+          "state",
+          "runId",
+          "words"
+        ],
+        "title": "ScenarioRunRead",
+        "type": "object"
+      },
       "ScenarioRunsResponse": {
         "description": "GET /api/proforma/runs: a scenario's newest run on this service, or\nNone when it has none.",
         "properties": {
@@ -16888,7 +17526,7 @@
         "type": "object"
       },
       "SheetFinding": {
-        "description": "A validator's finding, placed on the units and streams its words name.",
+        "description": "A validator's finding, placed on the units and streams its words name,\nor the sheet's own (`INPUT-LIMITS`): an input the record holds at a value\nno unit of its class can have.",
         "properties": {
           "checkId": {
             "title": "Checkid",
@@ -17089,7 +17727,7 @@
         "type": "object"
       },
       "SheetStream": {
-        "description": "A stream. `key` is its id, or `#<index>` in the file's list when the\nid is empty or repeated. `unresolved` says, in words, which unit it names\nthat the file does not list.",
+        "description": "A stream. `key` is its id, or `#<index>` in the file's list when the\nid is empty or repeated. `unresolved` says, in words, which unit it names\nthat the file does not list. `suppliedBy` is the unit whose utility loop\na stream with no source is drawn from. `density` is the phase the\nstream's own volume speaks for, stated only where it contradicts the one\nin `phases`.",
         "properties": {
           "composition": {
             "items": {
@@ -17112,6 +17750,21 @@
               }
             ],
             "title": "Compositionbasis"
+          },
+          "density": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gas",
+                  "liquid"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Density"
           },
           "findings": {
             "items": {
@@ -17167,6 +17820,17 @@
             "title": "Role",
             "type": "string"
           },
+          "suppliedBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suppliedby"
+          },
           "to": {
             "anyOf": [
               {
@@ -17209,13 +17873,15 @@
           "composition",
           "compositionBasis",
           "unresolved",
+          "suppliedBy",
+          "density",
           "findings"
         ],
         "title": "SheetStream",
         "type": "object"
       },
       "SheetUnit": {
-        "description": "A unit operation with every value the file states for it. `findings`\nare indexes into the sheet's findings; `connected` is false for a unit\nno stream touches. `duty` is the heat added to the process, positive\nwhen heat goes in; its note says how it was read. `note` says what an id\nthe file gives to two units leaves unknown of this one.",
+        "description": "A unit operation with every value the file states for it. `findings`\nare indexes into the sheet's findings; `connected` is false for a unit\nno stream touches. `duty` is the heat added to the process, positive\nwhen heat goes in; its note says how it was read. `heat` is what its\nutilities bring and take, apart, and null for a unit that exchanges\nnone. `note` says what an id the file gives to two units leaves unknown\nof this one.",
         "properties": {
           "area": {
             "title": "Area",
@@ -17245,6 +17911,16 @@
             },
             "title": "Findings",
             "type": "array"
+          },
+          "heat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnitHeat"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "title": "Id",
@@ -17352,6 +18028,7 @@
           "thermo",
           "costs",
           "duty",
+          "heat",
           "connected",
           "note",
           "findings"
@@ -17362,6 +18039,17 @@
       "SheetValue": {
         "description": "One value on the sheet, in the file's own unit (or the run's), under\nthe ref that names it. `settable` is the run parameter a scenario may set\nto vary this value, when the run's parameters name one.",
         "properties": {
+          "again": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Again"
+          },
           "group": {
             "enum": [
               "input",
@@ -17374,6 +18062,17 @@
             ],
             "title": "Group",
             "type": "string"
+          },
+          "impossible": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Impossible"
           },
           "label": {
             "title": "Label",
@@ -17410,6 +18109,16 @@
             "title": "Unit",
             "type": "string"
           },
+          "unitBasis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnitBasis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "value": {
             "anyOf": [
               {
@@ -17433,9 +18142,12 @@
           "label",
           "value",
           "unit",
+          "unitBasis",
           "group",
           "note",
-          "settable"
+          "settable",
+          "impossible",
+          "again"
         ],
         "title": "SheetValue",
         "type": "object"
@@ -18045,6 +18757,31 @@
           "error"
         ],
         "title": "SimulatorStatus",
+        "type": "object"
+      },
+      "SiteReference": {
+        "description": "The reference site a study was started from, and the edition of the\napplication's directory it was read in (ADR-021). The directory belongs to\nthe page: the service keeps the two words and looks neither up.",
+        "properties": {
+          "edition": {
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Edition",
+            "type": "string"
+          },
+          "site": {
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Site",
+            "type": "string"
+          }
+        },
+        "required": [
+          "site",
+          "edition"
+        ],
+        "title": "SiteReference",
         "type": "object"
       },
       "StateKept": {
@@ -18682,6 +19419,78 @@
           "at"
         ],
         "title": "StudyComparison",
+        "type": "object"
+      },
+      "StudyPlace": {
+        "description": "GET /api/places: where one project's study stands, from the site record\na person kept in it (`ContextRecord`): the project, the record, its\ncoordinates, whether a person verified the place or assumed it, and the\nreference site it was started from, with the questions the study keeps.",
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "projectId": {
+            "title": "Projectid",
+            "type": "string"
+          },
+          "projectName": {
+            "title": "Projectname",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/FigureQuestion"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "recordId": {
+            "title": "Recordid",
+            "type": "string"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SiteReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "standing": {
+            "enum": [
+              "verified",
+              "assumed"
+            ],
+            "title": "Standing",
+            "type": "string"
+          }
+        },
+        "required": [
+          "projectId",
+          "projectName",
+          "recordId",
+          "name",
+          "latitude",
+          "longitude",
+          "standing",
+          "reference",
+          "at",
+          "questions"
+        ],
+        "title": "StudyPlace",
         "type": "object"
       },
       "StudyRequest": {
@@ -21501,6 +22310,54 @@
         "title": "TurnError",
         "type": "object"
       },
+      "UnitBasis": {
+        "description": "What the unit beside an input rests on. `file`: the record's file writes\nit beside the value. `engine`: the engine's own source states what it\ncounts the input in, and `evidence` is the phrase that says so with the\nfile it stands in, while a record the engine wrote holds a bare number.\n`open`: the engine's own words leave the unit unsettled, so none is given\nand `words` say why. `noun` stands where a unit would for a number that\nhas none: `of the tray spacing`, `shells`.",
+        "properties": {
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "noun": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noun"
+          },
+          "source": {
+            "enum": [
+              "file",
+              "engine",
+              "open"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "words",
+          "evidence",
+          "noun"
+        ],
+        "title": "UnitBasis",
+        "type": "object"
+      },
       "UnitDefault": {
         "description": "A parameter's default as the class gives it, read from its code in\nthe worker, and where it was read; None when the class gives none or\ndecides at run time.",
         "properties": {
@@ -21533,6 +22390,33 @@
           "readFrom"
         ],
         "title": "UnitDefault",
+        "type": "object"
+      },
+      "UnitHeat": {
+        "description": "The heat a unit exchanges, in kJ/hr, each way by itself and none of\nthem negative: `taken` from the agents that heat it, `given` to the\nagents that cool it, and `passed` from one process stream to another\nwith no agent between them. An agent the unit supplies to the site counts\nin none of the three.",
+        "properties": {
+          "given": {
+            "default": 0.0,
+            "title": "Given",
+            "type": "number"
+          },
+          "passed": {
+            "default": 0.0,
+            "title": "Passed",
+            "type": "number"
+          },
+          "taken": {
+            "default": 0.0,
+            "title": "Taken",
+            "type": "number"
+          }
+        },
+        "required": [
+          "taken",
+          "given",
+          "passed"
+        ],
+        "title": "UnitHeat",
         "type": "object"
       },
       "UnitNeed": {
@@ -22245,6 +23129,98 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "ValueLimits": {
+        "description": "What a value has to be to be one of the input's at all, in the\nparameter's own unit: what its engine refuses, and what the quantity's\nmeaning rules out. A value outside is refused before anything runs, and one\na record kept is named where it is read. A spec's `min` and `max` are its\ncustomary bounds, and a value past those is flagged and runs. `words`\nfinish “it has to be …”, and `why` says what makes it so. `customary` is a\nrange the engine's own source gives and holds no value to, in words.",
+        "properties": {
+          "above": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Above"
+          },
+          "atLeast": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atleast"
+          },
+          "atMost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atmost"
+          },
+          "below": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Below"
+          },
+          "customary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customary"
+          },
+          "whole": {
+            "default": false,
+            "title": "Whole",
+            "type": "boolean"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "above",
+          "atLeast",
+          "below",
+          "atMost",
+          "whole",
+          "words",
+          "why",
+          "customary"
+        ],
+        "title": "ValueLimits",
         "type": "object"
       },
       "ValueTrace": {
@@ -23279,7 +24255,7 @@
     }
   },
   "info": {
-    "description": "A request acts in the project its `X-OpenFerment-Project` header or `?project=` names (ADR-005): a project the database does not hold is a 404 in words, an id that is no project id a 422, and a request naming none is a 422 in words at its first store call; `/api/health` and `/api/projects` act in no project. A request that changes something (POST, PUT, PATCH, DELETE) passes the guard when its Host is an IP address, a name with no dot, a name ending `.local`, `.localhost` or `.ts.net`, or a name `OPENFERMENT_ALLOWED_HOSTS` lists, and its Origin, when it sends one, is that same host and port; a script sends none. A request that arrived through Tailscale Funnel changes nothing. A refusal is a status with its reason in `detail`, in words.",
+    "description": "A request acts in the project its `X-OpenFerment-Project` header or `?project=` names (ADR-005): a project the database does not hold is a 404 in words, an id that is no project id a 422, and a request naming none is a 422 in words at its first store call; `/api/health`, `/api/projects` and `/api/places` act in no project. A request that changes something (POST, PUT, PATCH, DELETE) passes the guard when its Host is an IP address, a name with no dot, a name ending `.local`, `.localhost` or `.ts.net`, or a name `OPENFERMENT_ALLOWED_HOSTS` lists, and its Origin, when it sends one, is that same host and port; a script sends none. A request that arrived through Tailscale Funnel changes nothing. A refusal is a status with its reason in `detail`, in words.",
     "title": "openferment-core",
     "version": "0.1.0"
   },
@@ -28663,6 +29639,151 @@
         "x-openferment-scope": "project"
       }
     },
+    "/api/library/{plant}/preview": {
+      "get": {
+        "description": "A plant of the shelf at the library's own values, drawn before any\nproject (engine/preview.py, ADR-022): its sheet, the job of each unit and\nthe sizes a layout draws. The first request begins one build in the\nbackground and answers `building` at once; the file it leaves serves every\nlater one. It keeps no row, acts in no project, and no run reads it.",
+        "operationId": "library_preview_api_library__plant__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plant",
+            "required": true,
+            "schema": {
+              "title": "Plant",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "configuration",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Configuration"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The library's shelf holds no plant of that id, or its preview is not built yet: in words."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The plant cannot be built: it offers no plant, takes another configuration, or names no such thing on its sheet. In words."
+          }
+        },
+        "summary": "Library Preview",
+        "x-openferment-scope": "none"
+      }
+    },
+    "/api/library/{plant}/preview/scales": {
+      "get": {
+        "description": "The views that hold something for one thing on a plant's preview, as\n`GET /api/flowsheets/{id}/scales` gives them for a kept record, with no\ncontext record beside them. 404 until the preview is built.",
+        "operationId": "library_preview_scales_api_library__plant__preview_scales_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plant",
+            "required": true,
+            "schema": {
+              "title": "Plant",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "configuration",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Configuration"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ref",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 400,
+              "title": "Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScaleLadder"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The library's shelf holds no plant of that id, or its preview is not built yet: in words."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The plant cannot be built: it offers no plant, takes another configuration, or names no such thing on its sheet. In words."
+          }
+        },
+        "summary": "Library Preview Scales",
+        "x-openferment-scope": "none"
+      }
+    },
     "/api/library/{plant}/regression": {
       "get": {
         "description": "The values the package's own test for this plant asserts, read from\nthe installed file; null when it has none. A read.",
@@ -29478,6 +30599,30 @@
         },
         "summary": "Params Resolve",
         "x-openferment-scope": "project"
+      }
+    },
+    "/api/places": {
+      "get": {
+        "description": "Where every project's study stands on the map: each site record a\nperson kept with its coordinates, and the reference site it was started\nfrom (ADR-021). Needs no project of its own.",
+        "operationId": "places_list_api_places_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StudyPlace"
+                  },
+                  "title": "Response Places List Api Places Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Places List",
+        "x-openferment-scope": "none"
       }
     },
     "/api/practice": {
@@ -33002,6 +34147,75 @@
           }
         },
         "summary": "Study Scenario Run",
+        "x-openferment-scope": "project"
+      }
+    },
+    "/api/studies/scenarios/{scenario_id}/run-state": {
+      "get": {
+        "description": "What became of the scenario's run, for a page that asked for it and\nlost the answer: under way in this process, done with its run's id,\nrefused or failed in words, or none kept and none under way, when asking\nfor the run again is safe. A run of another scenario stays out.",
+        "operationId": "study_scenario_run_state_api_studies_scenarios__scenario_id__run_state_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The project the request acts in; ?project= in its place.",
+            "in": "header",
+            "name": "X-OpenFerment-Project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place.",
+            "in": "query",
+            "name": "project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioRunRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The project holds no scenario of that id, in words. A project the request names that the database does not hold is a 404 too, in words."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Study Scenario Run State",
         "x-openferment-scope": "project"
       }
     },

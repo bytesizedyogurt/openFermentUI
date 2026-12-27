@@ -362,7 +362,9 @@ was found}, "parameters": [{"key", "label", "group", "unit", "value", "note", "k
 "text"}], "simulator", "package"}`. Keys: `stream.<id>.F_mass`, `stream.<id>.price`,
 `tea.<attribute>`, `utility.CEPCI`, `utility.electricity_price`, `utility.<agent>.<price>`,
 `unit.<id>.<design input>` (as the SFF toolkit's design-spec registry names a unit's inputs). A
-`text` parameter is read back and never set.
+`text` parameter is read back and never set. A design input's `unit` here is the word its name has always
+been listed under, since a replay holds a kept run to it; `docs/api/runs.md`, Design inputs, says where a
+reader gets the unit it is counted in.
 
 ### `library_run`
 
@@ -385,7 +387,8 @@ settings; the utility prices and cost index; the versions), `outputs` (`mespUsdP
 `mespUsdPerGal`, `ethanolKgPerH`, `dryFeedKgPerH`, `ethanolKgPerKgDryFeed`,
 `ethanolDensityKgPerGal`) and `outputUnits` (each output's unit). Its gates refuse in
 words before it runs: dry shares that do not sum to one, a moisture outside [0, 1), a reactant's
-conversions summing past one; a case BioSTEAM finds infeasible is refused with its
+conversions summing past one. A plant's run refuses a design input at a value its class cannot have
+(`workers/design_inputs.py`), as the service does before it asks; a case BioSTEAM finds infeasible is refused with its
 `InfeasibleRegion` words. Its export embeds the recipe (`metadata.reproducibility`).
 
 ### `library_cases`

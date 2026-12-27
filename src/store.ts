@@ -52,11 +52,13 @@ import {
   decisionKey,
   decisionsIn,
   holdDecision,
+  keptCalm,
   lastProject,
   loadDurable,
   owedGuild,
   rememberProject,
   saveDurable,
+  settleDurable,
   type DurableSnapshot,
   type ScenarioAssumption,
   type TrainMade,
@@ -802,7 +804,7 @@ interface OFState {
   /** Whether this browser can persist at all — surfaced honestly in Settings. */
   durableReady: boolean;
   /**
-   * The person deciding, as typed in Settings (OF-BLD-012.1 F2). Read through
+   * The person deciding, as they gave it (OF-BLD-012.1 F2). Read through
    * `reviewerName()` rather than directly, so every decision and every audit
    * line is signed the same way. Empty until set.
    */
@@ -826,7 +828,7 @@ interface OFState {
   /** Open another project. The page reloads, so nothing of the last one is left showing. */
   openProject: (id: string, opts?: { remember?: boolean }) => void;
   /** Make a project, signed with the reviewer name, and open it. */
-  createProject: (asked: { name: string; description?: string }) => Promise<Project>;
+  createProject: (asked: { name: string; description?: string }, before?: (project: string) => void) => Promise<Project>;
   /**
    * What the open project holds of its pages, as last loaded or sent: the
    * base the next change is compared with (lib/projectState.ts). Null until
@@ -1123,7 +1125,7 @@ export const useStore = create<OFState>()((set, get) => ({
   ui: {
     theme: initialTheme(),
     density: 'comfortable',
-    reducedMotion: false,
+    reducedMotion: keptCalm(),
     unitMode: 'published',
     paletteOpen: false,
     jobsOpen: false,
@@ -1172,8 +1174,8 @@ export const useStore = create<OFState>()((set, get) => ({
           // The address's project when the service holds it, else the one this browser remembers, else the only one.
           const keep = held(open) ? open : held(remembered) ? remembered : listed.length === 1 ? listed[0].id : null;
           // The project settles here, before the page reads what this browser owes the service, so the owed writes
-          // it takes are the kept project's; the browser remembers it.
-          if (keep !== open || keep !== remembered) setOpenProjectId(keep);
+          // it takes are the kept project's; the browser remembers it when it was opened here.
+          if (keep !== open || keep !== remembered) setOpenProjectId(keep, held(open) || held(remembered));
           set({ projects: listed, projectsProblem: null, projectId: keep });
         }
         projectSettled();
@@ -1210,14 +1212,18 @@ export const useStore = create<OFState>()((set, get) => ({
     if (there) setTimeout(() => window.history.replaceState(window.history.state, '', was), 0);
   },
 
-  createProject: async (asked) => {
+  createProject: async (asked, before) => {
     const by = reviewerName();
-    if (!by) throw new Error('Set your reviewer name in Settings first: a project is made in a person\'s name.');
+    if (!by) throw new Error('A project is made in a person’s name: give yours first.');
     const made = await call<Project>('/api/projects', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: asked.name, description: asked.description ?? '', by }),
     });
+    // What a person asked of the project before it was there is kept for the page that opens in it.
+    before?.(made.id);
+    // The page loads again in the project, and the name just typed has to be there when it does.
+    await settleDurable();
     get().openProject(made.id);
     // A page that stays (a run is going, and the person stayed at the prompt) lists the project made, once its
     // address is its own again (openProject), so nothing drawn in between names the new project.
@@ -1243,7 +1249,7 @@ export const useStore = create<OFState>()((set, get) => ({
         at: stamp(),
         icon: 'alert',
         text: `The service keeps ${r.kind} ${r.id}, which does not read as its kind, so this page leaves it out: ${r.why}`,
-        href: '#/',
+        href: '#/projects',
         provenance: 'user',
       });
     if (unread.length)
@@ -1264,7 +1270,7 @@ export const useStore = create<OFState>()((set, get) => ({
         at: stamp(),
         icon: 'upload',
         text: 'The depositions, locks, scenarios, trains and conversations this browser kept itself are being sent to the open project',
-        href: '#/',
+        href: '#/projects',
         provenance: 'user',
       });
     void get().flushProjectState();
@@ -1404,7 +1410,7 @@ export const useStore = create<OFState>()((set, get) => ({
             at: stamp(),
             icon: 'alert',
             text: `The service refused ${entry.kind} ${entry.id} and it was dropped: ${why}`,
-            href: '#/',
+            href: '#/projects',
             provenance: 'user',
           });
         if (refused.length)
@@ -1924,7 +1930,7 @@ export const useStore = create<OFState>()((set, get) => ({
 
   beginProtocol: async (protocol) => {
     const by = reviewerName();
-    if (!by) return 'Set your reviewer name in Settings first: a protocol is kept in a person\u2019s name.';
+    if (!by) return 'A protocol is kept in a person’s name: give yours first.';
     try {
       const kept = await makeProtocolOnService({ protocol, by });
       set((s) => ({ protocols: [...s.protocols.filter((p) => p.id !== kept.id), kept].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) }));
@@ -1936,7 +1942,7 @@ export const useStore = create<OFState>()((set, get) => ({
 
   keepProtocolVersion: async (protocolId, version) => {
     const by = reviewerName();
-    if (!by) return 'Set your reviewer name in Settings first: a version of a protocol is kept in a person\u2019s name.';
+    if (!by) return 'A version of a protocol is kept in a person’s name: give yours first.';
     try {
       const kept = await keepVersion(protocolId, { version, by });
       // The service answers the protocol whole, the new version its current one.
@@ -2305,7 +2311,7 @@ export const useStore = create<OFState>()((set, get) => ({
     if (protocol === undefined) return null;
     // The readings alone are measurements a run may rest on, and a
     // measurement names the person who took it (measurements.py), so they
-    // wait for a person's name in Settings.
+    // wait for a person's name, which the bench asks for.
     if (protocol === null && !reviewerName()) return null;
     // A reading's id names it for good (`<deposition id>/<entry id>`, the ref
     // a measurement origin carries), so a deposition's id holds across reloads.
@@ -2840,7 +2846,8 @@ export const useStore = create<OFState>()((set, get) => ({
         decisionAt,
         // Older snapshots predate the field; an unnamed reviewer is the
         // same as one who has not said yet (OF-BLD-012.1 F2).
-        reviewer: snap.reviewerName ?? '',
+        // A name given before this browser's store was read stands.
+        reviewer: get().reviewer.trim() || (snap.reviewerName ?? ''),
         // OF-BLD-016 §2.1 — older snapshots predate the switch; the current
         // position (off unless changed since load) stands.
         // OF-BLD-013 §1.3 — what Guild's ledger still owes the service, laid
@@ -4119,7 +4126,7 @@ async function rereadOverrides(project: string): Promise<void> {
       at: stamp(),
       icon: 'alert',
       text: `This page could not read the project's overrides again after the service refused a change, so it shows the change until the project loads again: ${e instanceof Error ? e.message : String(e)}`,
-      href: '#/',
+      href: '#/projects',
       provenance: 'user',
     });
     return;

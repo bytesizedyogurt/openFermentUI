@@ -35,6 +35,7 @@ import {
   type RunbookStatus,
 } from '@/lib/studies';
 import { useStore } from '@/store';
+import { askName } from '@/lib/askName';
 import { href, navigate } from '@/router';
 import { RUNBOOK_STATUS_LABEL, RUNBOOK_STATUS_NOTE } from '@/data/labels';
 import { lockIntact } from '@/engine/lock';
@@ -149,8 +150,8 @@ function BenchPanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
         {runbook.kind === 'research' && latest.r.outcome === 'confirmed' && (
           <Button
             variant="primary"
-            onClick={() => {
-              const id = promote(runbook.id);
+            onClick={async () => {
+              const id = (await askName()) && promote(runbook.id);
               if (id) navigate(`/runbooks/${id}`);
             }}
           >
@@ -304,8 +305,8 @@ function StatePanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
         <div className="flex flex-wrap gap-2 mt-3">
           <Button
             variant="primary"
-            onClick={() => {
-              const id = promote(runbook.id);
+            onClick={async () => {
+              const id = (await askName()) && promote(runbook.id);
               if (id) navigate(`/runbooks/${id}`);
             }}
           >
@@ -478,7 +479,7 @@ function PredictionPanel({ runbook }: { runbook: Runbook }) {
       <div className="mt-3 pt-3 border-t border-line flex flex-wrap items-center gap-2">
         {locked ? (
           <>
-            <Button onClick={() => { const id = supersede(runbook.id); if (id) navigate(`/runbooks/${id}`); }}>
+            <Button onClick={async () => { const id = (await askName()) && supersede(runbook.id); if (id) navigate(`/runbooks/${id}`); }}>
               <GitBranch size={14} /> Supersede to revise
             </Button>
             <span className="text-caption text-ink-soft">
@@ -491,7 +492,7 @@ function PredictionPanel({ runbook }: { runbook: Runbook }) {
           <>
             <Button
               variant="primary"
-              onClick={() => lock(runbook.id)}
+              onClick={async () => (await askName()) && lock(runbook.id)}
               disabled={predictions.length === 0}
             >
               <Lock size={14} /> Lock predictions
@@ -530,7 +531,6 @@ function StartDeposition({ runbook }: { runbook: Runbook }) {
   const depositions = useStore((s) => s.depositions);
   const openDeposition = useStore((s) => s.openDeposition);
   // A reading names the person who took it (measurements.py), so the readings alone wait for a name.
-  const reviewer = useStore((s) => s.reviewer.trim());
   const [pick, setPick] = useState(false);
   const [scale, setScale] = useState(1);
 
@@ -591,8 +591,8 @@ function StartDeposition({ runbook }: { runbook: Runbook }) {
           className="w-full text-left card p-3 mb-2 hover:border-accent/45 hover:bg-accent-wash/40 disabled:opacity-60"
           style={{ minHeight: 44 }}
           data-testid="deposition-readings-alone"
-          disabled={!reviewer}
-          onClick={() => {
+          onClick={async () => {
+            if (!(await askName())) return;
             const started = openDeposition(runbook.id, null, scale);
             setPick(false);
             if (started) navigate(`/runbooks/depositions/${encodeURIComponent(started.depositionId)}/bench`);
@@ -604,11 +604,6 @@ function StartDeposition({ runbook }: { runbook: Runbook }) {
             bench, with no protocol&rsquo;s steps around them
           </div>
         </button>
-        {!reviewer && (
-          <p className="text-caption text-ink-soft mb-2" data-testid="deposition-needs-name">
-            A reading names the person who took it: set yours in Settings first.
-          </p>
-        )}
         {protocols.length === 0 ? (
           <p className="text-body text-ink-soft mb-2" data-testid="no-protocols">
             No protocol is on file yet; the runbook&rsquo;s measures can be recorded alone.
@@ -637,7 +632,8 @@ function StartDeposition({ runbook }: { runbook: Runbook }) {
             <li key={p.id}>
               <button
                 className="w-full text-left card p-3 hover:border-accent/45 hover:bg-accent-wash/40"
-                onClick={() => {
+                onClick={async () => {
+                  if (!(await askName())) return;
                   const started = openDeposition(runbook.id, p.id, scale);
                   setPick(false);
                   if (started) navigate(`/runbooks/protocols/${p.id}/run/${started.runId}`);

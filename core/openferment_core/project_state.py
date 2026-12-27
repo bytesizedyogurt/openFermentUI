@@ -78,6 +78,7 @@ from .db import models as t
 from .db import rows
 from .models import (
     ContextRecord,
+    FigureQuestion,
     Deposition,
     LiveConversation,
     MeasuredEvidence,
@@ -88,6 +89,7 @@ from .models import (
     RefusedRow,
     Runbook,
     RunbookLock,
+    StudyPlace,
     TrainMade,
 )
 from .postdoc import conversations as _conversations
@@ -164,6 +166,7 @@ KINDS: dict[str, Kind] = {
              where=lambda: [t.trains.c.kind == "made"]),
         Kind("pins", t.pins, "proforma"),
         Kind("contexts", t.contexts, "proforma"),
+        Kind("questions", t.questions, "proforma"),
     )
 }
 # A deposition and a measurement are records of the bench, and a context
@@ -194,6 +197,7 @@ READERS: dict[str, tuple[TypeAdapter[Any], str]] = {
     "trains": (TypeAdapter(TrainMade), "a train the Builder saved"),
     "pins": (TypeAdapter(Pin), "a pin"),
     "contexts": (TypeAdapter(ContextRecord), "a context record"),
+    "questions": (TypeAdapter(FigureQuestion), "a question beside a figure"),
     LOCKS: (TypeAdapter(RunbookLock), "a lock"),
     OVERRIDES: (TypeAdapter(Override), "an override"),
     CONVERSATIONS: (TypeAdapter(LiveConversation), "a Live conversation"),
@@ -464,9 +468,45 @@ def state() -> ProjectState:
                        if (c := read(CONVERSATIONS, str(body.get("id")), body)) is not None],
         pins=[row for _, row in read_all("pins")],
         contexts=[row for _, row in read_all("contexts")],
+        questions=[row for _, row in read_all("questions")],
         depositedBy=held[MAKERS],
         refused=refused,
     )
+
+
+async def _places() -> list[StudyPlace]:
+    site = t.contexts.c.body["kind"].as_string() == "site"
+    async with db.session() as s:
+        found = (await s.execute(
+            select(t.projects.c.id, t.projects.c.name, t.contexts.c.body)
+            .join(t.contexts, t.contexts.c.project_id == t.projects.c.id).where(site)
+            .order_by(t.projects.c.created_at, t.projects.c.id, t.contexts.c.created_at, t.contexts.c.id))).all()
+        raised = (await s.execute(
+            select(t.questions.c.project_id, t.questions.c.body).order_by(t.questions.c.created_at, t.questions.c.id))).all()
+    asked: dict[str, list[FigureQuestion]] = {}
+    for pid, body in raised:
+        try:
+            asked.setdefault(pid, []).append(FigureQuestion.model_validate(body))
+        except ValidationError:
+            continue
+    out = []
+    for pid, name, body in found:
+        try:
+            r = ContextRecord.model_validate(body)
+        except ValidationError:
+            continue
+        if r.latitude is not None and r.longitude is not None:
+            out.append(StudyPlace(projectId=pid, projectName=name, recordId=r.id, name=r.name, latitude=r.latitude,
+                                  longitude=r.longitude, standing=r.standing, reference=r.reference, at=r.at,
+                                  questions=asked.get(pid, [])))
+    return out
+
+
+def places() -> list[StudyPlace]:
+    """Where every project's study stands: each site record that gives its
+    coordinates, the projects oldest first. It acts in no project. A row that
+    does not read is left out here and named where its own project loads."""
+    return db.run(_places())
 
 
 async def _kept(project_id: str, kind: str) -> list[Any]:

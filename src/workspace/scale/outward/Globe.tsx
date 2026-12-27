@@ -87,7 +87,7 @@ export function Globe(p: Metric) {
           a={cx - r}
           b={cx + r}
           // Over the globe while its top is in sight, clear of the line at the foot of the glass.
-          at={cy - r - 18 >= clear.y ? cy - r - 18 : clear.y + clear.h - 56}
+          at={cy - r - 18 >= clear.y ? cy - r - 18 : clear.y + clear.h - 16}
           edge={null}
           first={lengthWords(width.metres * 2, 5)}
           name="Earth across its equator"
