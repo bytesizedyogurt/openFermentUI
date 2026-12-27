@@ -3091,6 +3091,27 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('the subscriber that sends the project’s rows compares its context records', readFileSync(join(import.meta.dirname, '../src/store.ts'), 'utf8').includes('s.contexts === prev.contexts'));
 }
 
+// ── how things move ────────────────────────────────────────────────────
+// Springs, coasting, soft ends and a hand's speed (src/lib/motion.ts).
+{
+  const { coasted, MOTION, SHIPPED, soft, sound, Speed, spring, unsoft } = await import('../src/lib/motion');
+  const at = (to: number, v: number, t: number, s = MOTION.settle) => spring(s, 0, v, to, t);
+  check('motion: a spring starts where it was let go, at the speed it was let go at, and stands at its end', at(1, 3, 0).x === 0 && at(1, 3, 0).v === 3 && Math.abs(at(1, 3, 1.5).x - 1) < 1e-6);
+  const way = Array.from({ length: 100 }, (_, i) => at(1, 0, i / 100).x);
+  check('motion: the spring of a view goes there with no swing past it', way.every((x, i) => x <= 1 + 1e-9 && (!i || x >= way[i - 1] - 1e-9)));
+  const [half, whole] = [at(1, 2, 0.05), at(1, 2, 0.1)];
+  const then = spring(MOTION.settle, half.x, half.v, 1, 0.05);
+  check('motion: a spring taken up again in the middle goes on as if it had been left alone', Math.abs(then.x - whole.x) < 1e-9 && Math.abs(then.v - whole.v) < 1e-9);
+  const swings = Array.from({ length: 200 }, (_, i) => spring(MOTION.give, 1, 0, 0, i / 200).x);
+  check('motion: the way back from an end swings past it by a hair, and stands', Math.min(...swings) < 0 && Math.min(...swings) > -0.05 && Math.abs(swings[199]) < 1e-3);
+  check('motion: a coast slows by itself, and goes as far as its speed says', coasted(1, 100).gone < 100 && coasted(1, 5000).v < 0.001 && Math.abs(coasted(1, 1e5).gone - -1 / Math.log(MOTION.coast)) < 1e-6);
+  check('motion: an end gives less the further it is pushed, never the whole glass, and says what push it shows', soft(100, 800) < 100 * MOTION.soft && soft(1e6, 800) < 800 && soft(-60, 800) === -soft(60, 800) && Math.abs(unsoft(soft(240, 800), 800) - 240) < 1e-6);
+  const hand = new Speed();
+  for (let i = 0; i <= 6; i++) hand.add(i * 16, 8);
+  check('motion: a hand let go in motion has the speed of its last moments, and one that rested has none', Math.abs(hand.read(96).x - 0.5) < 0.05 && hand.read(300).x === 0);
+  check('motion: a kept sheet gives only numbers that can be used', JSON.stringify(sound({ coast: 1.2, travel: 3, settle: { response: -1, damping: 1 }, restMs: Number.NaN })) === '{"travel":3}' && MOTION.travel === SHIPPED.travel);
+}
+
 // ── a hand's gestures ──────────────────────────────────────────────────
 // One reading of the wheel, the trackpad and the fingers for every surface (src/lib/gesture.ts).
 {

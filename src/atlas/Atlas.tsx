@@ -23,6 +23,7 @@ import { OpenOwn, type OwnModel } from './site/OpenOwn';
 import { ask } from './site/previews';
 import { SiteCard } from './site/SiteCard';
 import { LEVEL, passage, usePair } from './site/passage';
+import { Tune } from './site/Tune';
 import { Layers } from './site/SiteStage';
 import { at, go, leftAt } from './pages/words';
 import { OpenExample } from './OpenExample';
@@ -186,6 +187,7 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
       ) : (
         <ComparePage a={siteOf(route.a)!} b={siteOf(route.b)!} onChange={(kept) => go(at.compare(kept.id))} />
       )}
+      {TUNES && <Tune />}
       {owning && <OpenOwn model={owning} from={owning.from} onClose={() => setOwning(null)} />}
       {example && <OpenExample from={example} onClose={() => setExample(null)} />}
       {started && (
@@ -196,6 +198,9 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
     </div>
   );
 }
+
+/** `/?tune` opens the tuning sheet for motion over whatever is looked at. */
+const TUNES = new URLSearchParams(window.location.search).has('tune');
 
 /** Whatever is opened over the page gives the keyboard back to where it was called from. */
 function Asked({ children }: { children: React.ReactNode }) {

@@ -66,14 +66,40 @@ export function usePreview(plant: string | null): Held | null {
 }
 
 const ladders = new Map<string, Promise<ScaleLadder>>();
+const here = new Map<string, ScaleLadder>();
+/** The same where it has already come, so that a view can open on it. */
+export const ladderHeld = (plant: string, ref: string): ScaleLadder | null => here.get(`${plant} ${ref}`) ?? null;
 /** One unit of a plant, wider and closer. */
 export function ladderOf(plant: string, ref: string): Promise<ScaleLadder> {
   const key = `${plant} ${ref}`;
   let l = ladders.get(key);
   if (!l) {
     l = call<ScaleLadder>(`/api/library/${encodeURIComponent(plant)}/preview/scales?ref=${encodeURIComponent(ref)}`);
-    l.catch(() => ladders.delete(key));
+    l.then((v) => here.set(key, v)).catch(() => ladders.delete(key));
     ladders.set(key, l);
   }
   return l;
+}
+
+/** How long a hand stays on a unit before its record is asked for, and how many are asked for at once. */
+const DWELL = 150;
+const MOST = 2;
+let dwell: ReturnType<typeof setTimeout> | undefined;
+let near = '';
+let on = 0;
+/** Reads a unit's record before a person goes in, once the hand has stayed on it. */
+export function ahead(plant: string, unit: string | null) {
+  const key = unit ? `${plant} unit:${unit}` : '';
+  if (key === near) return;
+  near = key;
+  clearTimeout(dwell);
+  if (!unit || ladders.has(key)) return;
+  dwell = setTimeout(() => {
+    if (on >= MOST) return;
+    on += 1;
+    void ladderOf(plant, `unit:${unit}`).then(
+      () => (on -= 1),
+      () => (on -= 1),
+    );
+  }, DWELL);
 }

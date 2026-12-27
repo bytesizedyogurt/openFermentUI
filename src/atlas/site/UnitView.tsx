@@ -13,7 +13,8 @@ import { isGeneral, standingOf } from '@/workspace/scale/words';
 import { LOOK, useFingers } from './fingers';
 import type { Way } from './ladder';
 import type { Give } from './ModelStage';
-import { ladderOf } from './previews';
+import { carry, still } from '@/lib/motion';
+import { ladderHeld, ladderOf } from './previews';
 
 type Unit = FlowsheetSheet['units'][number];
 const specOf = (s: ScaleStop) => INWARD[s.view] ?? {};
@@ -24,7 +25,7 @@ const worldOf = (s: ScaleStop) => {
 };
 
 export function UnitView({ plant, unit, give }: { plant: string; unit: Unit; give: Give }) {
-  const [ladder, setLadder] = useState<ScaleLadder | null>(null);
+  const [ladder, setLadder] = useState<ScaleLadder | null>(() => ladderHeld(plant, `unit:${unit.id}`));
   const [problem, setProblem] = useState<string | null>(null);
   const [again, setAgain] = useState(0);
   useEffect(() => {
@@ -54,8 +55,13 @@ export function UnitView({ plant, unit, give }: { plant: string; unit: Unit; giv
     );
   if (!ladder)
     return (
-      <div className="st-wait" role="status">
-        Reading {unit.id}.
+      // What the model's sheet already says of the unit stands from the first frame, while its scales are read.
+      <div className="st-wait" data-scrolls="" data-testid="unit-first">
+        <h2 tabIndex={-1} data-heading className="outline-none">
+          {unit.id}, {unit.type}
+        </h2>
+        <p role="status">Its drawing is on its way.</p>
+        <Values unit={unit} />
       </div>
     );
   if (!route.length)
@@ -105,21 +111,39 @@ function Scales({ unit, ladder, route, give }: { unit: Unit; ladder: ScaleLadder
   const short = Math.min(clear.w, clear.h);
   const home = useCallback((s: ScaleStop): ScaleCam => specOf(s).home?.(s, { w: clear.w, h: clear.h }) ?? { cx: 0, cy: 0, span: (metresOf(s) ?? 1) * 1.15 }, [clear]);
   const now = cam ?? home(stop);
-  const open = useCallback(
-    (s: ScaleStop) => {
-      setId(s.id);
-      setCam(drawn(s) ? home(s) : null);
-      setFlat({ x: 0, y: 0, zoom: 1 });
-      setPicked(null);
-    },
-    [home],
-  );
+  const flight = useRef<(() => void) | null>(null);
+  const halt = () => {
+    flight.current?.();
+    flight.current = null;
+  };
+  useEffect(() => halt, []);
+  const joins = (a: ScaleStop, b: ScaleStop) => drawn(a) && drawn(b) && worldOf(a) !== null && worldOf(a) === worldOf(b);
+  /** Stops that share one drawing are places in it, and the camera flies from one to the next. */
+  const open = (s: ScaleStop) => {
+    halt();
+    setId(s.id);
+    setFlat({ x: 0, y: 0, zoom: 1 });
+    setPicked(null);
+    const to = drawn(s) ? home(s) : null;
+    if (!to || !joins(stop, s) || still()) return setCam(to);
+    const from = now;
+    setCam(from);
+    const far = Math.log(to.span / from.span);
+    flight.current = carry('drift', { x: 0, v: 0 }, 1, ({ x }) => {
+      if (x === 1) return setCam(to);
+      const span = from.span * Math.exp(far * x);
+      // The ground between the two moves so that the place it goes to stays in line with the eye.
+      const share = Math.abs(far) < 1e-6 ? x : (span - from.span) / (to.span - from.span);
+      setCam({ span, cx: from.cx + (to.cx - from.cx) * share, cy: from.cy + (to.cy - from.cy) * share });
+    });
+  };
   const mid = { x: clear.x + clear.w / 2, y: clear.y + clear.h / 2 };
   const k = short / now.span;
 
   const next = beside(route, id, 1);
   const way: Way | null = next && { key: next.id, label: next.label.toLowerCase(), go: () => open(next) };
   const zoom = (p: { x: number; y: number }, by: number): { left: number; on?: Way | null } => {
+    halt();
     if (!drawn(stop)) {
       const z = Math.max(1, Math.min(SCHEMATIC_IN, flat.zoom * by));
       setFlat({ x: p.x - mid.x - ((p.x - mid.x - flat.x) / flat.zoom) * z, y: p.y - mid.y - ((p.y - mid.y - flat.y) / flat.zoom) * z, zoom: z });
@@ -127,7 +151,7 @@ function Scales({ unit, ladder, route, give }: { unit: Unit; ladder: ScaleLadder
       return { left: Math.log(by) - Math.log(z / flat.zoom), on: by > 1 ? way : undefined };
     }
     const widest = home(route[0]);
-    const joined = (s: ScaleStop | null) => !!s && drawn(s) && worldOf(s) !== null && worldOf(s) === worldOf(stop);
+    const joined = (s: ScaleStop | null) => !!s && joins(stop, s);
     const wider = beside(route, id, -1);
     // The shell, its trays and its wall are one drawing, so a hand goes through them without a stop.
     const most = joined(wider) || !wider ? widest.span : home(stop).span;
@@ -147,6 +171,7 @@ function Scales({ unit, ladder, route, give }: { unit: Unit; ladder: ScaleLadder
     return { x: p.x - (b.x - a.x), y: p.y - (b.y - a.y) };
   };
   const pan = (dx: number, dy: number) => {
+    halt();
     if (!drawn(stop)) return setFlat((f) => ({ ...f, x: f.x + dx, y: f.y + dy }));
     const h = home(route[0]);
     const hold = (v: number, c: number) => Math.max(c - h.span, Math.min(c + h.span, v));

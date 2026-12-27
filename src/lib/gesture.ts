@@ -29,6 +29,8 @@ export interface Turn {
   dy: number;
   /** The run is dying away by itself: fingers have left the pad. */
   coasting: boolean;
+  /** Events of the run that grew smaller, one after another. */
+  fades?: number;
   at: number;
 }
 
@@ -79,7 +81,7 @@ export function readWheel(was: Run, e: Wheel): { run: Run; turn: Turn } {
   const peak = Math.max(on?.peak ?? 0, size);
   const run: Run = { id: on ? on.id : was.id + 1, at: e.at, way, x: on ? x : dx, y: on ? y : dy, dir: (size >= 1 && dir) || on?.dir || dir, last: size < 1 && on ? on.last : size, peak, fading, pinch: e.pinch };
   const ln = way === 'zoom' ? -Math.max(-MOST, Math.min(MOST, dy)) * (e.pinch ? PINCH : WHEEL) : 0;
-  return { run, turn: { id: run.id, way, ln, dx, dy, coasting: fading >= 4 && size < peak * 0.8, at: e.at } };
+  return { run, turn: { id: run.id, way, ln, dx, dy, coasting: fading >= 4 && size < peak * 0.8, fades: fading, at: e.at } };
 }
 
 // ── what a gesture has opened ────────────────────────────────────────
@@ -93,8 +95,9 @@ export const opened = () => {
   spent = { id: run.id, at: performance.now() };
   views += 1;
 };
-/** Whether this gesture may still open a view. A steady hand goes on past one on purpose, after a rest (motion.ts). */
-export const mayOpen = (turn: Pick<Turn, 'id' | 'at' | 'coasting'>): boolean => turn.id !== spent.id || (!turn.coasting && turn.at - spent.at > MOTION.restMs);
+/** Whether this gesture may still open a view. A steady hand goes on past one on purpose, after a rest (motion.ts). A run
+ *  already in decline stays in the view it opened, however slowly a busy machine hands its events over. */
+export const mayOpen = (turn: Pick<Turn, 'id' | 'at' | 'coasting' | 'fades'>): boolean => turn.id !== spent.id || (!turn.coasting && (turn.fades ?? 0) < 3 && turn.at - spent.at > MOTION.restMs);
 /** What is left of a turn in the view its gesture has just opened: nothing of a run that dies away, and a steady one takes
  *  hold again little by little. */
 export const residual = (turn: Turn): number => (turn.id !== spent.id ? 1 : turn.coasting ? 0 : Math.max(0, Math.min(1, (turn.at - spent.at - 120) / 380)));

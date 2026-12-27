@@ -12,7 +12,7 @@ import { LOOK, PINCH, type Pinched } from './fingers';
 import { across, into, MAP, mapUnder, out, placeOf, to, wayIn, wayOut, type Place, type Way } from './ladder';
 import { modelOf } from './models';
 import { passage, usePair } from './passage';
-import { usePreview } from './previews';
+import { ahead, usePreview } from './previews';
 import { Push } from './push';
 import { regionOf } from './says';
 import { StepView } from './StepView';
@@ -88,6 +88,9 @@ export function Frame({ view, place, live: isLive, crumbs, wider, hands, busy, t
 
   const look = useCallback((p: { x: number; y: number } | null) => {
     const next = live.current.hands.closer(p);
+    const to = next?.to;
+    const plant = to?.site && modelOf(to.site)?.plant;
+    if (plant) ahead(plant, (to.deep?.at === 'model' && to.deep.unit) || null);
     setCloser((was) => (was?.key === next?.key && was?.label === next?.label ? was : next));
     const w = live.current.hands.wider?.() ?? null;
     setOwn((was) => (was?.key === w?.key ? was : w));

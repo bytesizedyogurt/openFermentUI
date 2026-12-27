@@ -98,7 +98,7 @@ class Passage {
     this.draw();
   }
   private bare() {
-    this.twins?.forEach((t) => [t.wide.el, t.close.el].forEach((e) => e.style.removeProperty('visibility')));
+    this.twins?.forEach((t) => [t.wide.el, t.close.el].forEach((e) => e.style.removeProperty('opacity')));
     this.leaf?.remove();
     this.air?.remove();
     this.carried?.clear();
@@ -129,7 +129,7 @@ class Passage {
   }
   /** A hand pushes towards `to`, by a share of the way. `go` opens it. */
   push(from: Place, to: Place, go: () => void, by: number, turn: Turn, { coasts = false } = {}): void {
-    if (!mayOpen(turn) || (turn.coasting && !coasts)) return this.lift();
+    if (!mayOpen(turn) || (turn.coasting && !coasts)) return this.lift(turn.at);
     const s = this.settling;
     if (s) {
       if (to.key === s.from.key) this.turnRound(go);
@@ -148,7 +148,7 @@ class Passage {
   }
   /** The hand goes on in the change it is making, whatever lies under it by now. */
   further(by: number, turn: Turn) {
-    if (!mayOpen(turn) || turn.coasting) return this.lift();
+    if (!mayOpen(turn) || turn.coasting) return this.lift(turn.at);
     if (!this.held) return;
     this.halt();
     this.move(by, turn);
@@ -172,13 +172,14 @@ class Passage {
       return this.finish();
     }
     // A wheel is turned notch by notch, with a rest after each that lets nothing go.
-    this.lifts = setTimeout(() => this.lift(), Math.abs(turn.dy) >= 60 && this.p < 0.5 ? LIFTS.notch : LIFTS.pad);
+    this.lifts = setTimeout(() => this.lift(turn.at), Math.abs(turn.dy) >= 60 && this.p < 0.5 ? LIFTS.notch : LIFTS.pad);
   }
-  /** The fingers have left: the change goes to the end it was heading for. */
-  lift() {
+  /** The fingers have left: the change goes to the end it was heading for. A pad says nothing as they leave, so the last
+   *  turn it gave is when. */
+  lift(at = performance.now()) {
     if (!this.held) return;
     this.halt();
-    const v = this.speed.read(performance.now()).x;
+    const v = this.speed.read(at).x;
     const to = this.p + v * MOTION.headingMs >= 0.5 ? 1 : 0;
     if (to) this.decide();
     this.run({ x: this.p, v: v * 1000 }, to);
@@ -357,7 +358,7 @@ class Passage {
       this.air.append(copy);
       this.twins.push({ wide: { el: was, box: w, grade: grade(was, w) }, close: { el, box: c, grade: grade(el, c) }, copy });
     }
-    this.twins.forEach((t) => [t.wide.el, t.close.el].forEach((e) => (e.style.visibility = 'hidden')));
+    this.twins.forEach((t) => [t.wide.el, t.close.el].forEach((e) => (e.style.opacity = '0')));
     host.append(this.leaf, this.air);
     return true;
   }
@@ -438,7 +439,7 @@ function copyOf(el: HTMLElement, box: Box): HTMLElement {
   const worn = getComputedStyle(el);
   for (const e of [copy, ...copy.querySelectorAll('[data-testid], [id]')]) for (const a of ['data-testid', 'id', 'data-twin', 'data-heading', 'tabindex', 'class']) if (a !== 'class' || e === copy) e.removeAttribute(a);
   for (const w of WORN) copy.style.setProperty(w, worn.getPropertyValue(w));
-  Object.assign(copy.style, { position: 'absolute', left: '0', top: '0', margin: '0', width: `${Math.ceil(box.w)}px`, transformOrigin: '0 0', visibility: 'visible' });
+  Object.assign(copy.style, { position: 'absolute', left: '0', top: '0', margin: '0', width: `${Math.ceil(box.w)}px`, transformOrigin: '0 0', opacity: '1' });
   copy.dataset.flies = el.dataset.twin!;
   return copy;
 }

@@ -14,7 +14,10 @@ const hash = (page: Page) => page.evaluate(() => window.location.hash.replace(/^
 const map = (page: Page) => page.getByTestId('atlas-map');
 const camera = async (page: Page) => (await map(page).getAttribute('data-cam'))!.split(',').map(Number);
 /** No view is on its way in or out, and nothing in the one that stands is moving. */
-const settle = (page: Page) => page.waitForFunction(() => !document.querySelector('[data-passing]') && document.getAnimations().every((a) => a.playState !== 'running' || !(a.effect as KeyframeEffect | null)?.target?.closest('.st-root')));
+const settle = async (page: Page) => {
+  await page.waitForTimeout(50);
+  await page.waitForFunction(() => !document.querySelector('[data-passing]') && document.getAnimations().every((a) => a.playState !== 'running' || !(a.effect as KeyframeEffect | null)?.target?.closest('.st-root')));
+};
 const middle = async (page: Page, selector: string) => {
   const r = (await page.locator(selector).first().boundingBox())!;
   return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
@@ -425,7 +428,17 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       seen.push(`${s.name}: ${id} with ${units} units, down to ${unit}`);
       if (s.id !== 'jewell') continue;
       // The chip and the list of stops open one and the same view of the trays.
-      const cam = () => page.getByTestId('unit-glass').getAttribute('data-cam');
+      // Stops that share a drawing are flown between, so each is read once the camera stands.
+      const cam = async () => {
+        const read = () => page.getByTestId('unit-glass').getAttribute('data-cam');
+        for (let was = await read(), same = 0; ; ) {
+          await page.waitForTimeout(60);
+          const now = await read();
+          same = now === was ? same + 1 : 0;
+          if (same === 3) return now;
+          was = now;
+        }
+      };
       await open(page, '/site/jewell/model/unit/T501');
       await page.reload();
       await page.getByTestId('unit-glass').waitFor();

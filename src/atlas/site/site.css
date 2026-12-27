@@ -1217,3 +1217,34 @@
     min-height: 44px;
   }
 }
+
+/* ── the tuning sheet for motion (/?tune) ───────────────────────────── */
+.st-tune {
+  position: fixed;
+  right: 12px;
+  bottom: 60px;
+  z-index: 60;
+  width: 300px;
+  max-height: calc(100vh - 140px);
+  overflow: auto;
+  padding: 12px 14px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.st-tune h2 {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.st-tune label,
+.st-tune div {
+  display: block;
+  margin-top: 8px;
+}
+.st-tune input {
+  width: 100%;
+  accent-color: rgb(var(--violet));
+}
+.st-tune p[role='status'] {
+  white-space: pre-wrap;
+}
