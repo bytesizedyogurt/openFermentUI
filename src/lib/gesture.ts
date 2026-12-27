@@ -11,6 +11,8 @@ import { MOTION } from './motion';
 
 /** Events further apart than this are two gestures, in ms. */
 const REST = 200;
+/** A view that has just opened may hold the page up for longer than that, and a run-out goes on beneath the pause. */
+const REST_OPENED = 700;
 /** How far two fingers go, in px, before their way is settled. */
 const SETTLES = 24;
 /** What a pixel of wheel magnifies by, as a natural logarithm: a mouse's notch is about a quarter larger. */
@@ -60,11 +62,13 @@ export interface Wheel {
   at: number;
 }
 
-/** One wheel event read as part of the run before it. */
-export function readWheel(was: Run, e: Wheel): { run: Run; turn: Turn } {
+/** One wheel event read as part of the run before it. `has` says that run has opened a view: a pause leaves what dwindles
+ *  after it the same run, so a flick held up by a busy page stays one flick. */
+export function readWheel(was: Run, e: Wheel, has = false): { run: Run; turn: Turn } {
   const unit = e.mode === 1 ? 16 : e.mode === 2 ? 400 : 1;
   const [dx, dy] = [e.dx * unit, e.dy * unit];
-  let on = e.at - was.at < REST && was.pinch === e.pinch ? was : null;
+  const dwindles = has && Math.abs(dy) < was.last && Math.sign(-dy) === was.dir;
+  let on = e.at - was.at < (dwindles ? REST_OPENED : REST) && was.pinch === e.pinch ? was : null;
   const [x, y] = [(on?.x ?? 0) + dx, (on?.y ?? 0) + dy];
   const settled = !!on && Math.hypot(on.x, on.y) >= SETTLES;
   const way = e.pinch ? 'zoom' : settled ? on!.way : Math.abs(x) > Math.abs(y) ? 'pan' : 'zoom';
@@ -170,8 +174,9 @@ export function listen(el: HTMLElement, hands: Hands, { from = el, name, takes }
   const wheel = (e: WheelEvent) => {
     if (e.defaultPrevented || (takes && !takes(e))) return;
     e.preventDefault();
-    const now = performance.now();
-    const read = readWheel(run, { dx: e.deltaX, dy: e.deltaY, mode: e.deltaMode, pinch: e.ctrlKey, at: now });
+    // The event's own time: a page held up gets several at once, and the hand gave them one after another.
+    const now = e.timeStamp || performance.now();
+    const read = readWheel(run, { dx: e.deltaX, dy: e.deltaY, mode: e.deltaMode, pinch: e.ctrlKey, at: now }, run.id === spent.id);
     run = read.run;
     traced({ at: now, by: name, delta: [e.deltaX, e.deltaY], pinch: e.ctrlKey, id: run.id, way: read.turn.way, ln: read.turn.ln, coasting: read.turn.coasting, share: residual(read.turn) });
     take(read.turn, e.clientX, e.clientY);

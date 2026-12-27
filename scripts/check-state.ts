@@ -3137,6 +3137,14 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const turnedBack = play([...fling.slice(0, 12), [0, -6, 12 * 16], [0, -20, 13 * 16]]);
   check('a turn back is a new gesture in the event that makes it, and goes the other way at once', turnedBack[12].id === turnedBack[11].id + 1 && turnedBack[12].ln > 0 && !turnedBack[12].coasting);
   check('a stray event of under a pixel turns nothing round', ids([...fling.slice(0, 12), [0, -0.4, 12 * 16], [0, 9, 13 * 16]]) === 1);
+  // The page is held up for 300 ms as the view a flick opened is laid out: what dwindles after it is the same flick.
+  const paused = (has: boolean) => {
+    let run = RESTING;
+    for (const [dx, dy, at] of fling.slice(0, 14)) run = readWheel(run, { dx, dy, at, mode: 0, pinch: false }).run;
+    const next = (dy: number) => readWheel(run, { dx: 0, dy, at: run.at + 300, mode: 0, pinch: false }, has).run.id - run.id;
+    return [next(run.last * 0.9), next(run.last * 3), next(-6)].join();
+  };
+  check('a flick held up by the view it opened stays one flick, and a stronger push or a turn back after the pause is a new one', paused(true) === '0,1,1' && paused(false) === '1,1,1', `${paused(true)} ${paused(false)}`);
   const again = play([...fling.slice(0, 20), [0, 40, 20 * 16], [0, 60, 21 * 16]]);
   check('a fresh push in the middle of a run that dies away is a gesture of its own', again[20].id === again[19].id + 1 && !again[20].coasting);
   // A browser that is busy hands over two events as one, twice the size of its neighbours.
