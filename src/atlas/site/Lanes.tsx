@@ -3,14 +3,14 @@
 // under the hand is lit in both lanes. A push on it opens that job at both plants side by side, and a push out returns.
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { begins, listen, mayOpen, opened, type Turn } from '@/lib/gesture';
+import { begins, listen, mayOpen, opened, pinches, type Turn } from '@/lib/gesture';
 import { carry, MOTION, Speed, still } from '@/lib/motion';
 import { plural } from '@/workspace/format';
 import { factOf, type Job, type ReferenceSite } from '../sites';
 import { Evidence } from '../pages/Evidence';
 import { at, go } from '../pages/words';
 import { Glyph } from './Glyph';
-import { into, opensFrom, out, to, unitsFor } from './ladder';
+import { across, into, opensFrom, out, to, unitsFor } from './ladder';
 import { JOB_WORDS, JOBS, modelOf } from './models';
 import { usePreview } from './previews';
 import { LEVEL } from './passage';
@@ -139,11 +139,18 @@ export function Lanes({ a, b, job }: { a: ReferenceSite; b: ReferenceSite; job?:
       clearTimeout(waits);
       if (q.current >= 1) return ends(1, 0);
       if (q.current <= 0) return ends(0, 0);
-      waits = setTimeout(() => lift(turn.at), Math.abs(turn.dy) >= 60 ? 520 : 140);
+      if (!pinches()) waits = setTimeout(() => lift(turn.at), Math.abs(turn.dy) >= 60 ? 520 : 140);
     };
+    let scrolled = -Infinity;
     const off = listen(el, { zoom, pan: () => {} }, { name: 'lanes', takes: (e) => {
       const w = e as WheelEvent;
-      return e.type !== 'wheel' || w.ctrlKey || (Math.abs(w.deltaX) < Math.abs(w.deltaY) && !scrolls(e, w.deltaY, el));
+      // A sheet half open is what the hand is turning, whatever could scroll beneath it.
+      if (e.type !== 'wheel' || w.ctrlKey || (q.current > 0 && q.current < 1)) return true;
+      if (Math.abs(w.deltaX) >= Math.abs(w.deltaY)) return false;
+      // What scrolls keeps the push that moved it to its end.
+      const on = scrolls(e, w.deltaY, el);
+      if (on) scrolled = performance.now();
+      return !on && performance.now() - scrolled > 320;
     } });
     let apart = 0;
     let id = 0;
@@ -161,16 +168,21 @@ export function Lanes({ a, b, job }: { a: ReferenceSite; b: ReferenceSite; job?:
       zoom({ x: (e.touches[0].clientX + e.touches[1].clientX) / 2 - o.x, y: (e.touches[0].clientY + e.touches[1].clientY) / 2 - o.y }, now / apart, { id, way: 'zoom', ln: Math.log(now / apart), dx: 0, dy: 0, coasting: false, at: performance.now() });
       apart = now;
     };
-    const end = () => (apart = 0);
+    const end = () => {
+      if (apart && q.current > 0 && q.current < 1) lift(performance.now());
+      apart = 0;
+    };
     el.addEventListener('touchstart', start, { passive: true });
     el.addEventListener('touchmove', move, { passive: false });
     el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
     return () => {
       off();
       clearTimeout(waits);
       el.removeEventListener('touchstart', start);
       el.removeEventListener('touchmove', move);
       el.removeEventListener('touchend', end);
+      el.removeEventListener('touchcancel', end);
     };
   }, [a.id, b.id, lanes, draw, settle]);
 
@@ -187,7 +199,7 @@ export function Lanes({ a, b, job }: { a: ReferenceSite; b: ReferenceSite; job?:
   }, [open]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as Element).tagName)) return;
       const way = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
       if (e.key === 'Escape' || (open && (e.key === '-' || e.key === '_'))) {
         e.preventDefault();
@@ -200,7 +212,7 @@ export function Lanes({ a, b, job }: { a: ReferenceSite; b: ReferenceSite; job?:
         const next = jobs[jobs.indexOf(open) + way];
         if (!next) return;
         e.preventDefault();
-        window.location.replace(to.lanes(a.id, b.id, next));
+        across(to.lanes(a.id, b.id, next));
       }
     };
     window.addEventListener('keydown', key);

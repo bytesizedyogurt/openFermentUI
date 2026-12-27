@@ -40,6 +40,24 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     say(of('board').hash === '/site/jewell/board' && of('back').hash === of('board').hash && (await hash(page)) === of('board').hash, 'the tour does not end on the board');
     say(of('step').hash.startsWith('/site/jewell/step/') && of('model').hash.startsWith('/site/jewell/model?job=') && of('unit').hash.startsWith('/site/jewell/model/unit/'), 'a stop stands at another address');
     say(seen.every((x) => x.says.length > 20 && !/undefined|null|NaN/.test(x.says)), 'a line is empty');
+    say(/name no destination/.test(of('world').says) && /name no place of origin/.test(of('supply').says), `the open questions go unsaid: ${of('world').says} ${of('supply').says}`);
+    // The way back from the board is the map the tour set out from.
+    await page.goBack();
+    await page.waitForFunction(() => window.location.hash === '#/');
+    // Each place a document names is said with its own time, and a statement about a company as one.
+    await open(page, '/site/costa-pinto/tour');
+    await stands(page, 'world');
+    const line = await page.getByTestId('tour-line').innerText();
+    say(line === 'Raízen Costa Pinto. Ethanol to Europe, from 2016 to June 2024, and the company’s ethanol to the United States, by August 2021.', line);
+    // The browser's own Back is a hand like any other.
+    await page.keyboard.press('Space');
+    for (const next of ['region', 'supply', 'board', 'step']) {
+      await page.keyboard.press('ArrowRight');
+      await stands(page, next);
+    }
+    await page.goBack();
+    await page.getByTestId('tour').waitFor({ state: 'detached' });
+    say((await hash(page)) === '/site/costa-pinto/board', `Back in the tour stands at ${await hash(page)}`);
     say(s > 20 && s < 75, `the tour took ${s.toFixed(0)} s`);
     return `nine stops in ${s.toFixed(0)} s, each at its own address, from “${of('world').says}” to the board again`;
   },
@@ -47,12 +65,16 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   'tour-hands-over': async (page) => {
     await open(page);
     await built(page);
-    await open(page, '/site/jewell');
+    // Chosen from the world: closing the panel gives that view back, and a tour that starts from the panel goes its own way.
+    await page.locator('[data-testid=map-point][data-id=jewell]').click();
+    const cam = async () => (await page.getByTestId('atlas-map').getAttribute('data-cam'))!.split(',').map(Number);
     await page.getByTestId('panel-tour').click();
     await stands(page, 'world');
     await page.keyboard.press('Space');
+    const world = await cam();
     await page.waitForTimeout(4600);
     say((await at(page)) === 'world', 'a paused tour went on');
+    say((await cam()).every((v, i) => Math.abs(v - world[i]) < 1e-6), 'the map left the first stop while it was held');
     for (const next of ['region', 'supply', 'board', 'step']) {
       await page.keyboard.press('ArrowRight');
       await stands(page, next);
@@ -73,6 +95,10 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.keyboard.press('Escape');
     await page.getByTestId('play-tour').click();
     await stands(page, 'world');
+    say((await cam()).every((v, i) => Math.abs(v / world[i] - 1) < 0.02), `the first stop stands at ${(await cam()).join()} from the map and at ${world.join()} from the panel`);
+    await page.getByTestId('tour-close').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => /^(play-tour|atlas-map)$/.test((document.activeElement as HTMLElement | null)?.dataset.testid ?? ''));
     return `space holds it, the arrows step both ways, and a touch takes over at ${step}`;
   },
 
@@ -129,6 +155,12 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.getByTestId('lanes-close').waitFor({ state: 'detached' });
     await step.click();
     await page.locator('[data-testid=lanes][data-job=ferment]').waitFor();
+    // What is typed in the search is typed there.
+    await page.getByTestId('atlas-find').click();
+    await page.keyboard.type('corn-et');
+    await page.keyboard.press('ArrowLeft');
+    say((await page.getByTestId('atlas-find').inputValue()) === 'corn-et' && (await hash(page)).endsWith('/boards/ferment'), 'the lanes took a key from the search');
+    await page.getByTestId('atlas-find').fill('');
     await page.getByTestId('lanes-return').click();
     await page.waitForFunction(() => window.location.hash.endsWith('/boards'));
     return `a job lights in both lanes, a push opens it at both plants with ${sides.map((s) => s.facts).join(' and ')} facts of their own, and a push out returns`;

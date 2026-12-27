@@ -29,7 +29,11 @@ export function useFingers(box: RefObject<HTMLElement>, pan: (dx: number, dy: nu
   useEffect(() => {
     const el = box.current;
     el?.addEventListener('wheel', halt, { passive: true });
+    // A press anywhere, on a stop beside the drawing or with a key, is the hand's next word.
+    const kinds = ['pointerdown', 'keydown'] as const;
+    kinds.forEach((k) => window.addEventListener(k, halt, { capture: true, passive: true }));
     return () => {
+      kinds.forEach((k) => window.removeEventListener(k, halt, { capture: true }));
       el?.removeEventListener('wheel', halt);
       halt();
     };

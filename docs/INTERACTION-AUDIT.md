@@ -119,7 +119,7 @@ Added on 27 December 2026 with `docs/FIELD-TO-MARKET-PLAN.md`, read on the produ
 | --- | --- | --- |
 | World to the inside of a unit, watched | the plant's marker, `Play the way down` | 2 |
 | World to any depth | the stop on the rail | 1, and a plant in hand |
-| Where a plant's ethanol goes, and its source | the plant's marker, the end of a line | 2 |
+| Where a plant's ethanol goes, and its source | the plant's marker, `Source` beside `To` | 2 |
 | One job at two plants | `Compare sites`, the second plant, `Compare the processes`, the step | 5 with the first marker |
 
 | Control | When it shows | What it does | Feedback | Way out | Test |

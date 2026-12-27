@@ -746,7 +746,8 @@ export class MapView {
       const p = this.point(r.point);
       if (!p || p.dim) continue;
       const share = this.open(r.point, now);
-      if (share !== this.lit.get(r.point)?.to) moves = true;
+      // A plant that was never in hand has nothing on its way.
+      if (share !== (this.lit.get(r.point)?.to ?? 0)) moves = true;
       let held = this.paths.get(r.id);
       if (held?.of !== r) this.paths.set(r.id, (held = { of: r, path: pathOf(r.path) }));
       drawReach(this.ctx, seen(held.path, placeOf(p), this.cam, this.glass), this.lines[r.way], { share, band: r.band, past: r.past });

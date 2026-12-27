@@ -25,7 +25,7 @@ trays. Two processes stand lane over lane. The plan's §14 has the measurements,
 
 - Done: `src/atlas/site/` (the client), `core/openferment_core/engine/{preview,sheet_jobs}.py` with its two unscoped routes
   (the service), ADR-022, a note on ADR-021.
-- Check it: `pnpm build && pnpm check:atlas`, whose eighteen `site-*` cases are this work's.
+- Check it: `pnpm build && pnpm check:atlas`, whose seventeen `site-*` cases are this work's.
 - Its fallback is `claude/four-places` at `7f67d44`, green in CI.
 
 Before it, four places, one engineering workspace, on `claude/four-places` (26 December 2026, the owner's 24-hour brief). The
@@ -4252,3 +4252,10 @@ On `claude/alpha-2-2-fixes`, cut from `claude/alpha-2-2-bughunt` at `fa8db4a`, i
   - `check:flowsheet`'s `map-passage` failed in two scenes, here and at `7f67d44` alike: placing a study now asks who signs it (ADR-021), and the
     script gave no name. It signs now, and its nine checks hold.
   - `test:core` in four parts dealt by measured time: under three minutes on this machine, from six.
+- Field to market (27 December 2026), on `claude/field-to-market` from `bff9dff`: the plan's phases 0 to 7 (`docs/FIELD-TO-MARKET-PLAN.md` §16, ADR-023).
+  - Commits: `3a18c30`, `8a8a168` and `121ebd1` motion, `e7f78b0` reach, `d03a04b` the rail, the card and the board's arrival, `0b4e00f` relief,
+    growing land and trade, `b62210a` drawings from the record and flow, `5553bcf` the tour and the linked lanes. CI was red on `b62210a` for a
+    stale `COMPONENTS.md`, and green on `5e2a574`.
+  - Four readers then went over the whole branch, and each finding was held against the running app: 36 of 37 stood. The commit after `5e2a574`
+    mends them, with the new cases `touch-holds`, `pass-pressed`, `map-rests`, `foot-reads` and `unit-flies`, each of which failed on the build before.
+  - Taken on the owner's delegating word and theirs to turn: CROPGRIDS under CC BY 4.0 (`core/licences.toml`), and the rail along the foot.

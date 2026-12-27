@@ -2,7 +2,7 @@
 // lies one stop closer or wider. The rail draws it (Rail.tsx) and the tour goes along it.
 import { create } from 'zustand';
 import type { ReferenceSite } from '../sites';
-import { cameByStep, MAP, mapUnder, out, placeAt, to, wayIn, type Place, type Way } from './ladder';
+import { cameByModel, cameByStep, MAP, mapUnder, out, placeAt, to, wayIn, type Place, type Way } from './ladder';
 import type { Preview } from './previews';
 import { regionOf, sourcesOf } from './says';
 
@@ -58,7 +58,7 @@ export function widerOf(at: Place, site: ReferenceSite, skip = false): Way | nul
   const back = (hash: string, label: string): Way => ({ key: hash, label, go: () => out(hash), to: placeAt(hash) });
   if (at.deep?.at === 'board') return { key: 'map', label: `the map of ${regionOf(site)}`, go: () => out(mapUnder(site.id)), to: MAP };
   if (at.deep?.at === 'step') return back(to.board(site.id), site.name);
-  if (at.deep?.at === 'model' && at.deep.unit) return back(to.model(site.id), 'the example model');
+  if (at.deep?.at === 'model' && at.deep.unit) return back(cameByModel(site.id) ?? to.model(site.id), 'the example model');
   if (at.deep?.at === 'model') {
     const step = site.pathway.find((s) => s.id === cameByStep(site.id)) ?? chiefStep(site);
     return skip ? back(to.board(site.id), site.name) : back(to.step(site.id, step.id), step.label);

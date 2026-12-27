@@ -54,6 +54,14 @@ def _several(held: dict[str, SheetValue]) -> tuple[int, str]:
     return 1, ""
 
 
+def _effects(read: Read, uid: str) -> int:
+    """How many effects an evaporator boils in, by the pressures the record lists. BioSTEAM adds the volume of each
+    effect's vessel into the one it records."""
+    at = read.values.get(f"unit:{uid}:input.P")
+    kind = next((u.type for u in read.sheet.units if u.id == uid), "")
+    return len(str(at.value).split(",")) if at is not None and at.value is not None and "multi-effect" in kind.lower() else 1
+
+
 def drawing(read: Read, uid: str, sizes: Sizes) -> PreviewDrawing | None:
     """The outline a rule gives a unit, or none where the record states one or says too little."""
     data, body = sizes.data, sizes.main
@@ -79,6 +87,8 @@ def drawing(read: Read, uid: str, sizes: Sizes) -> PreviewDrawing | None:
     if body is None and data.shape == "vessel" and volume is not None and volume.metres3:
         across = (4 * volume.metres3 / (math.pi * TALL)) ** (1 / 3)
         count, more = _several(held)
+        if (effects := _effects(read, uid)) > 1:
+            more = f" That volume is the sum over {effects} effects, and one vessel of the whole of it is drawn.{more}"
         called = read.values[volume.ref].label.lower() if volume.ref in read.values else "volume"
         return PreviewDrawing(family="vessel", diameter=across, length=TALL * across, lying=False, derived=["diameter", "length"], count=count, refs=[volume.ref] if volume.ref else [],
                               words=f"Drawn from its recorded {called} of {_written(volume.value, volume.unit)} at a height one and a half times its width. "

@@ -95,3 +95,8 @@ Zooming in on a plant now opens its published process, one step of it, and a gen
 gives way to the address of each stop, and starts when a person asks. Its lines are made from what the directory and the
 model's record hold, and no line is written for one plant. In `#/compare/<a>/<b>/boards` a job opens at both plants at once,
 and each side keeps its own documents.
+
+## Note, 27 December 2026: where things come from and go
+
+The directory's edition is `2026-12-27.3`. It adds statements with their sources, and a `reach` list for each site whose
+entries name those statements. ADR-023 holds the rules for them. A statement about a company stands as the company's.

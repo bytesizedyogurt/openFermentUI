@@ -4203,7 +4203,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   // Where things come from and go to (ADR-023): each rests on a statement, and each dot stands where the ground has its name.
   const reaches = each((s) => s.reach);
   const [baseWorld, ...baseParts] = ['world', 'region-a', 'region-b', 'region-c', 'region-d'].map((n) => JSON.parse(readFileSync(join(import.meta.dirname, '..', 'src', 'atlas', 'base', `${n}.json`), 'utf8')) as { words: [string, string, number, number, ...unknown[]][] });
-  const groundWords = [baseWorld, ...baseParts].flatMap((g) => g.words);
+  const harbours = (JSON.parse(readFileSync(join(import.meta.dirname, '..', 'src', 'atlas', 'base', 'ports.json'), 'utf8')) as { ports: [string, number, number][] }).ports;
+  const groundWords = [...[baseWorld, ...baseParts].flatMap((g) => g.words), ...harbours.map((p) => ['port', ...p] as const)];
   const adriftReach = reaches.filter(([s, r]) => !factOf(s, r.fact) || !r.short || !['in', 'out'].includes(r.way) || (r.draw.as !== 'words' && !r.draw.places.length) || !s.pathway.some((p) => p.facts.includes(r.fact)));
   check('what a plant takes in and sends out rests on a statement the plant’s pathway opens, and a plant with no way out keeps that among its open questions', reaches.length > 0 && SITES.every((s) => s.reach.some((r) => r.way === 'in') && (s.reach.some((r) => r.way === 'out') || s.open.some((o) => /name no destination/.test(o)))) && !adriftReach.length, bad(adriftReach));
   const spots = reaches.flatMap(([s, r]) => (r.draw.as === 'words' ? [] : [...r.draw.places, ...(r.draw.as === 'places' && r.draw.via ? [r.draw.via] : [])].map((p) => [s, p] as const)));
@@ -4212,11 +4213,13 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     const on = groundWords.filter(([, name]) => name === p.onGround);
     // A country's dot stands at the country's own word, a town's within a town's breadth, a river's district along the river.
     const near = on.some(([, , lon, lat]) => kmTo(p, lon, lat) < (p.kind === 'country' ? 700 : p.kind === 'district' ? 120 : 40));
-    return !near && !p.note;
+    return p.onGround ? !near : !p.note;
   });
   check('each place stands where the map’s ground has its name, or says where its dot stands and why', spots.length > 0 && !unmoored.length, bad(unmoored));
-  const overlong = reaches.filter(([, r]) => r.short.length > 60 || /\d/.test(r.short));
+  const overlong = reaches.filter(([, r]) => r.short.length > 70 || /\d/.test(r.short));
   check('a line of reach is short and carries no figure', !overlong.length, bad(overlong));
+  const owned = reaches.filter(([s, r]) => (factOf(s, r.fact)?.about === 'company') !== /company/.test(r.short));
+  check('a line of reach that rests on a statement about the company says so', !owned.length && reaches.some(([, r]) => /company/.test(r.short)), bad(owned));
   const long = each((s) => [...s.facts, s.position].flatMap((f) => [f.quote, f.translated ?? '']).filter((q) => q.split(/\s+/).length >= 40));
   check('a quotation stays under forty words', !long.length, bad(long));
   const sources = each((s) => s.sources);

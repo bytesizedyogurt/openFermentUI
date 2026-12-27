@@ -76,6 +76,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
         if (zoom === 0) say(drawn.length === units, `${drawn.length} of ${units} units are on the layout`);
         for (const t of drawn) {
           const s = by.get(t.id);
+          say(!/null|undefined|NaN/.test(t.says), `${t.id} says ${t.says}`);
           if (t.as === 'unsized') {
             say(!s?.diameter && !s?.drawing && /unstated/.test(t.says), `${t.id} has a size and is drawn without one`);
             count.unstated += 1;
@@ -164,6 +165,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const flow = page.getByTestId('flow');
     await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-testid=flow]')?.dataset.rests === 'false');
     const main = Number(await flow.getAttribute('data-streams'));
+    say(/follow the main route.*speeds by mass/.test(await page.getByTestId('flow-key').innerText()) && main > 0, 'the key speaks of marks that are elsewhere');
     const ink = () => flow.evaluate((c) => ((c as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, (c as HTMLCanvasElement).width, (c as HTMLCanvasElement).height).data as unknown as number[]).reduce((n, v, i) => n + (i % 4 === 3 && v ? 1 : 0), 0));
     say((await ink()) > 100, 'nothing runs along the main route');
     const box = (await page.getByTestId('model-sheet').boundingBox())!;

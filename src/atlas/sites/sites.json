@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-27.2",
+  "edition": "2026-12-27.3",
   "sites": [
     {
       "id": "jewell",
@@ -909,12 +909,12 @@
           "way": "out",
           "what": "ethanol",
           "fact": "exports-company",
-          "short": "Ethanol to the United States",
+          "short": "The company’s ethanol to the United States",
           "draw": {
             "as": "places",
             "places": [
               {
-                "name": "United States",
+                "name": "The United States",
                 "kind": "country",
                 "onGround": "United States of America",
                 "latitude": 39.54,
@@ -2103,7 +2103,7 @@
               {
                 "name": "The Burdekin",
                 "kind": "district",
-                "onGround": "Burdekin",
+                "onGround": "Ayr",
                 "latitude": -19.5702,
                 "longitude": 147.3995,
                 "note": "The Burdekin is a sugar district round the river of that name. The stretch starts at Ayr, the town by its mouth."
@@ -2116,7 +2116,7 @@
           "way": "out",
           "what": "ethanol",
           "fact": "ships",
-          "short": "Ethanol to Melbourne",
+          "short": "The company’s ethanol to Melbourne",
           "draw": {
             "as": "places",
             "places": [
@@ -2145,17 +2145,17 @@
           "way": "out",
           "what": "ethanol",
           "fact": "ships",
-          "short": "Ethanol to Kwinana",
+          "short": "The company’s ethanol to Kwinana",
           "draw": {
             "as": "places",
             "places": [
               {
                 "name": "Kwinana",
                 "kind": "port",
-                "onGround": "Fremantle",
-                "latitude": -32.0475,
-                "longitude": 115.738104,
-                "note": "Kwinana lies on the coast south of Fremantle. The dot stands at Fremantle, the nearest port this ground has."
+                "onGround": "Perth",
+                "latitude": -31.965,
+                "longitude": 115.855,
+                "note": "Kwinana lies on the coast south of Perth. The dot stands at Perth, the nearest port this ground has."
               }
             ],
             "via": {
@@ -2175,7 +2175,7 @@
           "way": "out",
           "what": "ethanol",
           "fact": "fuel-sold",
-          "short": "Fuel ethanol to petrol stations in Queensland",
+          "short": "Most of the company’s fuel ethanol to petrol stations in Queensland",
           "draw": {
             "as": "words"
           }

@@ -64,17 +64,17 @@ function tokenOf(u: Sheet['units'][number], s: Size | undefined, alone: boolean)
   const [d, l] = [s?.diameter?.metres, s?.length?.metres];
   if (s && d) {
     if (l && s.lying !== false) {
-      const says = `${s.label} ${s.length!.words} long, ${s.diameter!.words} across${s.lying ? '' : ', and the record says nothing of how it stands'}`;
+      const says = `${s.label} ${m(l)} long, ${m(d)} across${s.lying ? '' : ', and the record says nothing of how it stands'}`;
       return { ...own, as: s.lying ? 'lying' : 'unsure', w: l, h: d, z: d, says };
     }
-    return { ...own, as: 'circle', w: d, h: d, z: l ?? LOW, says: `${s.label} diameter ${s.diameter!.words}${l ? `, height ${s.length!.words}` : ', height unstated'}` };
+    return { ...own, as: 'circle', w: d, h: d, z: l ?? LOW, says: `${s.label} diameter ${m(d)}${l ? `, height ${m(l)}` : ', height unstated'}` };
   }
   const r = alone ? null : s?.drawing;
   if (r) {
     const says = `${r.lying ? `${m(r.length)} long, ${m(r.diameter)} across` : `${m(r.diameter)} across, ${m(r.length)} high`}. ${r.words}`;
     return { ...own, ruled: true, as: r.lying ? 'lying' : 'circle', w: r.lying ? r.length : r.diameter, h: r.diameter, z: r.lying ? r.diameter : r.length, says };
   }
-  return { ...own, as: 'unsized', w: TOKEN, h: TOKEN, z: LOW, says: s?.length ? `${s.label} ${s.length.words}, diameter unstated` : 'size unstated' };
+  return { ...own, as: 'unsized', w: TOKEN, h: TOKEN, z: LOW, says: s?.length ? `${s.label} ${m(s.length.metres)}, diameter unstated` : 'size unstated' };
 }
 /** Rows of tokens no wider than `most`. */
 function rows(tokens: Token[], most: number): { w: number; h: number } {
@@ -257,7 +257,7 @@ export function Layout({ site, preview, give, sel, onSel, onUnit }: { site: stri
   const placed = ((): { t: Item; x: number; y: number; words: string }[] => {
     const out: { t: Item; x: number; y: number; words: string }[] = [];
     for (const t of [...tags].sort((a, b) => a.y - b.y)) {
-      const words = `${t.id} ${lengthWords(t.z)}`;
+      const words = `${t.id} ${t.ruled ? 'drawn ' : ''}${lengthWords(t.z)}`;
       const at = { t, words, x: c.x + (t.x + t.w / 2) * c.k, y: c.y + t.y * c.k - 7 };
       while (out.some((o) => Math.abs(o.y - at.y) < 15 && Math.abs(o.x - at.x) < (o.words.length + words.length) * 3.6 + 8)) at.y -= 15;
       out.push(at);

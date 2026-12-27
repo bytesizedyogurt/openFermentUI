@@ -667,15 +667,15 @@ Written as each phase closes.
 
 ### Phase 3: where things come from and go
 
-- Each site has a `reach` list in the directory, edition 2026-12-27.2, and each entry names one of the site's statements.
+- Each site has a `reach` list in the directory, edition 2026-12-27.3, and each entry names one of the site's statements.
   What the documents gave:
 
 | Plant | Comes in | Goes out |
 |---|---|---|
 | Jewell | Corn, by road and by rail. Said in words | Ethanol, by road and by rail. Where it goes is an open question |
-| Costa Pinto | Bagasse from cane milled for sugar and ethanol. Said in words | Ethanol to Europe, 2016 to June 2024, and to the United States, by August 2021 |
+| Costa Pinto | Bagasse from cane milled for sugar and ethanol. Said in words | Ethanol to Europe, 2016 to June 2024. The company's ethanol to the United States, by August 2021 |
 | Panipat | Rice straw from yards in Karnal district, November 2023, and from farmers in the vicinity | No destination named, an open question |
-| Sarina | Molasses from the Burdekin, a stretch on the map | Ethanol to Melbourne and Kwinana by sea. Fuel ethanol to petrol stations in Queensland and dunder to Oonooie, both in words |
+| Sarina | Molasses from the Burdekin, a stretch on the map | The company's ethanol to Melbourne and Kwinana by sea. Most of its fuel ethanol to petrol stations in Queensland and dunder to Oonooie, both in words |
 
 - A place's point stands in the directory with `onGround` where the map's own ground names it, and with a `note` where the
   dot is openFerment's choice. `pnpm check:state` holds each entry to one of the two.
@@ -686,7 +686,7 @@ Written as each phase closes.
 
 - The rail lies along the foot of the glass, between the two chips. The right edge holds the panel and the flowsheet's
   own reading, and a line that reads from left to right matches the crumbs above it. The chips stay as the rail's two
-  ends, each with the name of what is next (decision 7).
+  ends, each with the name of what is next (decision 6).
 - A press on a stop beyond the step passes the step by. From the map to the inside of a column took 1.4 s in the case
   `rail-flies`. A phone shows the eight levels as dots in the crumbs' card, since a finger already zooms by pinching.
 - The card has its three sizes. Each opens at its own width of ground and folds 12 % further out, so a card between two
@@ -763,6 +763,36 @@ Written as each phase closes.
   flick of it. One notch now shows what is next and gives it back, and two open it (`pass-notch`). A busy machine found
   this: its notches arrived one at a time.
 - **The audit** has a section for this work, `docs/INTERACTION-AUDIT.md`, "Field to market".
+
+### The review of the whole branch
+
+Four readers went over the branch in parts (motion, screens, truth, service and records), and each finding was held against
+the running app or the code by another. Of 37 findings 36 held. All are mended, and these are the ones a person would have met:
+
+- **The map drew itself without end while nothing moved**, about 45 times a second, until each plant had been chosen once.
+  It now draws nothing at rest (`map-rests`).
+- **Two fingers held still let go by themselves** after 140 ms. The view now waits for them to leave (`touch-holds`).
+- **A press on a block on its way back** changed the address over a view that went on closing. It turns and opens
+  (`pass-pressed`). A press on a stop during a coast was lost to the coast (`unit-flies`).
+- **The way back.** The levels are read from the browser's own history, so `Back` after a tour gives the map, and the rail's
+  `Step` gives the step a person came by.
+- **The tour** went on when a person pressed the browser's Back, jumped to another stop when the model arrived late, spoke of
+  green land while that layer was off, and stood on another view of the world when started from a plant's panel
+  (`tour-plays`, `tour-hands-over`).
+- **The linked lanes took keys from the search field**, and a wheel that scrolled to a list's end closed the job
+  (`lanes-linked`).
+- **Words.** A document that speaks of a company's ethanol is now drawn and said as the company's, and `check:state` holds
+  that. The dot for Kwinana stands at Perth, the nearest port on this ground, and its note says so. A label on the layout
+  could read "null". An evaporator of several effects is drawn as one vessel, and its sentence says that its volume is their
+  sum. The ports' file names its edition, the hashes of what it was made from and what was changed.
+- **On a phone** the note about the service and the way in covered the map's key (`foot-reads`).
+
+The size, against `bff9dff`, each file compressed: the entry script 30.0 kB more with the directory's growth in it, the
+model's stage 6.8 and the styles 2.8, about 40 kB of the 45 set aside. The map's own data load apart, 35 kB.
+
+Section 11 names checks under names that changed or went unwritten. `site-one-push` stands for `pass-one-flick`. No case
+named `reach-apart` was written; the directory's rules in `check:state` and the case `area-as-stated` hold its substance in part. A lint
+on durations and one on the published lane were not written, and a few short fades in the styles keep times of their own.
 
 ### What stays unproven
 

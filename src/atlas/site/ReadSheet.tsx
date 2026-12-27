@@ -174,6 +174,7 @@ export function ReadSheet({ site, preview, sheet, area, lens, lit, sel, onSel, g
   const chosen = plan.nodes.find((n) => (sel ? n.unit?.id === sel : card !== null && n.area?.id === card));
   const pipes = useMemo(() => [...plan.pipes].sort((a, b) => Number(a.main) - Number(b.main)), [plan]);
   const [flow, slows] = useFlow();
+  const [runs, setRuns] = useState(0);
   const marked = useMemo(() => (lens === 'flow' || lens === 'process' ? carries(plan.pipes, lens === 'flow') : []), [plan, lens]);
   return (
     <div
@@ -223,10 +224,10 @@ export function ReadSheet({ site, preview, sheet, area, lens, lit, sel, onSel, g
           {chosen && <Brackets box={chosen.box} s={s} violet />}
         </g>
       </svg>
-      {flow === 'runs' && marked.length > 0 && size.w > 0 && <Flow pipes={marked} view={view} s={s} cam={cam} size={size} onSlow={slows} />}
-      {marked.length > 0 && (
+      {flow === 'runs' && marked.length > 0 && size.w > 0 && <Flow pipes={marked} view={view} s={s} cam={cam} size={size} onSlow={slows} onRuns={setRuns} />}
+      {(flow === 'runs' ? runs > 0 : marked.length > 0) && (
         <p className="of-float st-flow-key" data-testid="flow-key" data-state={flow}>
-          {flow === 'runs' ? 'Marks' : 'Arrowheads'} {lens === 'flow' ? 'go the way each stream goes' : 'follow the main route'}
+          {flow === 'runs' ? 'Marks' : 'Arrowheads'} {lens === 'flow' ? 'go the way each stream goes' : 'follow the main route'}{flow === 'runs' && runs < marked.length && ', where there is room'}
           {flow === 'runs' && ', at three speeds by mass'}
         </p>
       )}

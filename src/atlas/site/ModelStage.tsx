@@ -4,6 +4,7 @@
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { plural, showValue, words } from '@/workspace/format';
+import { lengthWords } from '@/workspace/scale/ladder';
 import type { Deep } from '../pages/props';
 import type { ReferenceSite } from '../sites';
 import { Waiting } from './Board';
@@ -171,8 +172,8 @@ function UnitCard({ preview, id, onClose, onOpen }: { preview: Preview; id: stri
         </button>
       </header>
       <dl data-scrolls="">
-        {size?.diameter && <Row label={`${size.label} diameter`} value={size.diameter.words ?? ''} />}
-        {size?.length && <Row label={`${size.label} ${size.lying === false ? 'height' : 'length'}`} value={size.length.words ?? ''} />}
+        {size?.diameter && <Row label={`${size.label} diameter`} value={lengthSaid(size.diameter)} />}
+        {size?.length && <Row label={`${size.label} ${size.lying === false ? 'height' : 'length'}`} value={lengthSaid(size.length)} />}
         {size?.drawing && <Row label="Drawn size" value={size.drawing.words} />}
         {!size && <Row label="Size" value="The record states none" />}
         {said.map((v) => (
@@ -186,6 +187,8 @@ function UnitCard({ preview, id, onClose, onOpen }: { preview: Preview; id: stri
     </section>
   );
 }
+/** A recorded length, and how it got its unit where the file leaves that out. */
+const lengthSaid = (l: { metres: number; words?: string | null }) => [lengthWords(l.metres), l.words].filter(Boolean).join('. ');
 const Row = ({ label, value }: { label: string; value: string }) => (
   <div>
     <dt>{label}</dt>

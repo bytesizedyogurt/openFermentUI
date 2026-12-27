@@ -5,7 +5,7 @@
 // Two views stand at once, each in a layer of its own that is moved and faded and laid out once. The one the address names
 // is live. The other is a picture: nothing in it can be pressed, heard or found.
 import { create } from 'zustand';
-import { mayOpen, opened, type Turn } from '@/lib/gesture';
+import { mayOpen, opened, pinches, type Turn } from '@/lib/gesture';
 import { carry, MOTION, Speed, still, type At, type Named } from '@/lib/motion';
 import type { Place } from './ladder';
 import { carries, type Carried } from './carry';
@@ -51,6 +51,8 @@ class Passage {
   /** The address is there. */
   private there = false;
   private stops: (() => void) | null = null;
+  /** The end a change that runs by itself goes to. */
+  private heads: 0 | 1 = 1;
   private lifts: ReturnType<typeof setTimeout> | undefined;
   private speed = new Speed();
   private views = new Map<string, HTMLElement>();
@@ -181,7 +183,7 @@ class Passage {
       this.decide();
       return this.finish();
     }
-    if (this.holding) return;
+    if (this.holding || pinches()) return;
     // A wheel is turned notch by notch, with a rest after each that lets nothing go.
     this.lifts = setTimeout(() => this.lift(turn.at), Math.abs(turn.dy) >= 60 && this.p < 0.5 ? LIFTS.notch : LIFTS.pad);
   }
@@ -226,7 +228,7 @@ class Passage {
       const waits = this.over && this.p >= 1;
       this.over = this.there = true;
       if (waits) this.end();
-      else if (!this.stops) this.run({ x: this.p, v: 0 }, 1);
+      else if (!this.stops || !this.heads) this.run({ x: this.p, v: 0 }, 1);
       return;
     }
     if (s && s.from.key === to.key) {
@@ -251,6 +253,7 @@ class Passage {
 
   private run(from: At, to: 0 | 1) {
     this.halt();
+    this.heads = to;
     if (still()) return to ? this.finish() : this.end();
     const steps = carry(
       this.pace,

@@ -209,6 +209,140 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     return `with less motion asked for the same push and key change the view, and nothing travelled in ${all.length} frames`;
   },
 
+  'touch-holds': async (page) => {
+    // Two fingers that come to rest on the glass still hold the view between the two, and it goes to an end as they leave.
+    const p = await overStep(page);
+    const cdp = await page.context().newCDPSession(page);
+    const points = (d: number) => [{ x: p.x - d, y: p.y, id: 0 }, { x: p.x + d, y: p.y, id: 1 }];
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', d?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: d ? points(d) : [] });
+    await touch('touchStart', 60);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', 60 + i * 3);
+    await page.waitForTimeout(120);
+    const was = await come(page);
+    await page.waitForTimeout(900);
+    const is = await come(page);
+    say(was !== null && was > 0.1 && was < 0.5 && is === was, `held at ${was}, the view went to ${is}`);
+    await touch('touchEnd');
+    await settle(page);
+    say((await hash(page)).endsWith('/board'), `let go at ${was} the view went to ${await hash(page)}`);
+    return `two fingers at rest hold the view at ${was!.toFixed(2)} for a second, and it goes back as they leave`;
+  },
+
+  'pass-pressed': async (page) => {
+    // A press on a block whose own view is on its way back takes that view in from where it stands.
+    await overStep(page);
+    await watch(page, `() => ((e) => e ? Number(e.dataset.p) : null)(document.querySelector('[data-passing]'))`);
+    await turns(page, rep(9, -12));
+    await page.evaluate((s) => {
+      const el = document.querySelector<HTMLElement>(s)!;
+      const w = window as unknown as { __at?: number };
+      // The first frame in which it runs back by itself.
+      let last = 0;
+      const step = () => {
+        const p = Number(document.querySelector<HTMLElement>('[data-passing]')?.dataset.p ?? 0);
+        if (last && p < last) {
+          w.__at = p;
+          return el.click();
+        }
+        last = p;
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }, FERMENT);
+    await page.waitForFunction(() => window.location.hash.endsWith('/step/ferment'));
+    await settle(page);
+    const { all } = await seen<number | null>(page);
+    const at = await page.evaluate(() => (window as unknown as { __at: number }).__at);
+    const after = all.slice(all.lastIndexOf(at) + 1).filter((v): v is number => v !== null);
+    say(at > 0 && Math.min(...after) > at * 0.5 && Math.max(...after) > 0.9, `pressed at ${at}, it went ${after.map((v) => v.toFixed(2)).join(' ')}`);
+    return `pressed at ${at.toFixed(2)} on its way back, the view turns and opens`;
+  },
+
+  'map-rests': async (page) => {
+    // With nothing in motion the map draws nothing: the world, a plant in hand, and a board over it.
+    await page.addInitScript(() => {
+      const w = window as unknown as { __drawn: number };
+      w.__drawn = 0;
+      const was = CanvasRenderingContext2D.prototype.setTransform;
+      CanvasRenderingContext2D.prototype.setTransform = function (this: CanvasRenderingContext2D, ...a: unknown[]) {
+        if (this.canvas.closest('[data-testid=atlas-map]')) w.__drawn += 1;
+        return (was as (...b: unknown[]) => void).apply(this, a);
+      } as typeof was;
+    });
+    const at: string[] = [];
+    for (const where of ['/', '/site/jewell', '/site/jewell/board']) {
+      await open(page, where);
+      await page.waitForTimeout(4000);
+      const from = await page.evaluate(() => (window as unknown as { __drawn: number }).__drawn);
+      await page.waitForTimeout(1500);
+      const n = (await page.evaluate(() => (window as unknown as { __drawn: number }).__drawn)) - from;
+      say(from > 0, `${where} was never drawn`);
+      say(n === 0, `${where} at rest was drawn on, ${n} times in 1.5 s`);
+      at.push(where);
+    }
+    return `the map draws nothing while nothing moves, at ${at.join(', ')}`;
+  },
+
+  'foot-reads': async (page) => {
+    // The map's own words at its foot stay readable under what floats over it, on a phone and on low glass.
+    const clear = (over: string) =>
+      page.evaluate((sel) => {
+        const o = document.querySelector(sel)?.getBoundingClientRect();
+        const f = document.querySelector('.of-atlas-foot')!.getBoundingClientRect();
+        return o ? Math.round(f.top - o.bottom) : null;
+      }, over);
+    const got: string[] = [];
+    await page.setViewportSize({ width: 390, height: 844 });
+    // The process sends the map to where the straw comes from, and the panel folds for that look.
+    await open(page, '/site/panipat/board');
+    await page.locator('.st-reach[data-way=in]').first().click();
+    await page.getByTestId('unfold').waitFor();
+    await page.getByTestId('map-closer').waitFor();
+    await page.waitForTimeout(1500);
+    const near = await clear('[data-testid=map-closer]');
+    say(near !== null && near >= 0, `the way in stands ${near} px above the key`);
+    got.push(`the way in ${near} px`);
+    await page.route('**/api/**', (r) => r.abort());
+    for (const [width, height] of [[390, 844], [1024, 640]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto('about:blank');
+      await open(page, '/');
+      await page.locator('.at-offline').waitFor();
+      const gap = await clear('.at-offline');
+      say(gap !== null && gap >= 0, `at ${width}x${height} the note stands ${gap} px above the key`);
+      got.push(`the note ${gap} px at ${width}x${height}`);
+    }
+    return `clear of the map’s key: ${got.join(', ')}`;
+  },
+
+  'unit-flies': async (page) => {
+    // A drag still coasting gives way to a press on a stop: the camera goes where the list says.
+    await built(page, 'corn');
+    await page.setViewportSize({ width: 820, height: 520 });
+    await open(page, '/site/jewell/model/unit/T501');
+    const glass = page.getByTestId('unit-glass');
+    await glass.waitFor();
+    await page.waitForTimeout(1500);
+    const cam = async () => (await glass.getAttribute('data-cam'))!.split(',').map(Number);
+    const whole = await cam();
+    const g = (await glass.boundingBox())!;
+    const [x, y] = [g.x + g.width / 2, g.y + g.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 6; i++) {
+      await page.mouse.move(x - i * 14, y);
+      await page.waitForTimeout(12);
+    }
+    await page.mouse.up();
+    const stop = page.getByTestId('unit-stop').nth(1);
+    const to = await stop.getAttribute('data-stop');
+    await stop.click();
+    await page.waitForTimeout(1800);
+    const got = await cam();
+    say(got[2] < whole[2] / 4 && Math.abs(got[0]) < got[2], `${to} was pressed and the camera stands at ${got.join()}, from ${whole.join()}`);
+    return `a press on ${to} during a coast takes the camera from ${whole[2].toFixed(1)} m across to ${got[2].toFixed(1)} m`;
+  },
+
   'twins-stay': async (page) => {
     await open(page, '/site/jewell/board');
     await page.locator(FERMENT).waitFor();
@@ -225,12 +359,29 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const last = way[way.length - 1];
     say(Math.hypot(last[0] - to!.x, last[1] - to!.y) < 6, `it came to ${last.join()} where it stands at ${to!.x},${to!.y}`);
     const jump = Math.max(...way.slice(1).map((v, i) => Math.hypot(v[0] - way[i][0], v[1] - way[i][1])));
+    const whole = Math.hypot(last[0] - way[0][0], last[1] - way[0][1]);
+    // A frame held up by the machine covers what its time covers.
+    const most = whole * 0.16 * Math.max(1, gaps[gaps.length - 1] / 17);
+    say(jump <= most, `it went ${jump.toFixed(0)} px of its ${whole.toFixed(0)} in one frame`);
     const p95 = gaps[Math.floor(gaps.length * 0.95)];
     return `the sign of the step went from its block to its page in ${way.length} frames, at most ${jump.toFixed(0)} px in one; frames ${p95.toFixed(0)} ms at the 95th percentile`;
   },
 
   'no-blank': async (page) => {
     await built(page, 'corn');
+    // On the way down some view with words or a drawing in it stands on the glass in every frame.
+    await open(page, '/site/jewell/board');
+    await page.locator(FERMENT).waitFor();
+    await watch(page, `() => Math.max(0, ...[...document.querySelectorAll('.st-view')].map((v) => (v.innerText.trim().length > 20 || v.querySelector('svg, canvas') ? Number(getComputedStyle(v).opacity) : 0)))`);
+    await page.locator(FERMENT).click();
+    await page.waitForFunction(() => window.location.hash.includes('/step/'));
+    await settle(page);
+    await page.getByTestId('step-model-open').first().click();
+    await page.waitForFunction(() => window.location.hash.includes('/model'));
+    await settle(page);
+    await page.getByTestId('sheet-unit').first().waitFor();
+    const ink = (await seen<number>(page)).all;
+    say(ink.length > 20 && Math.min(...ink) > 0.3, `the faintest of ${ink.length} frames had its view at ${Math.min(...ink).toFixed(2)}`);
     // The unit's record takes its time, and the view has the unit's own numbers from its first frame.
     await page.route('**/preview/scales**', async (r) => {
       await new Promise((ok) => setTimeout(ok, 1500));
@@ -253,7 +404,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.waitForTimeout(700);
     say(asked === 1, `${asked} records were asked for under a resting hand`);
-    return 'a unit opens on its own numbers while its drawing is read, and a hand that rests on one has its record read ahead';
+    return `some view stood in each of ${ink.length} frames from the board to the model, a unit opens on its own numbers while its drawing is read, and a hand that rests on one has its record read ahead`;
   },
 
   'process-to-layout': async (page) => {

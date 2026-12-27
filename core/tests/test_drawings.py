@@ -76,3 +76,13 @@ def test_one_of_several_is_drawn_and_the_count_is_said(drawn):
     t2["design_results"] |= {"Number of vessels": 6}
     got = drawn(doc)("T2")
     assert got.count == 6 and "counts 6 vessels, and one is drawn" in got.words
+
+
+def test_an_evaporators_volume_is_said_to_be_the_sum_over_its_effects(drawn):
+    doc = built()
+    t2 = unit(doc, "T2")
+    t2["unit_type"] = "Multi-effect evaporator"
+    t2["design_input_specs"] = {"P": [30000, 20000, 10000]}
+    assert "the sum over 3 effects, and one vessel of the whole of it is drawn" in drawn(doc)("T2").words
+    t2["unit_type"] = "Storage tank"
+    assert "effects" not in drawn(doc)("T2").words

@@ -27,7 +27,12 @@ export function AtlasMap(props: AtlasMapProps) {
   const push = useRef<HTMLButtonElement>(null);
   const marks = useRef(new Map<string, HTMLButtonElement>());
   const foot = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => view.current?.footed(foot.current!.offsetWidth, foot.current!.offsetHeight));
+  useLayoutEffect(() => {
+    const { offsetWidth: w, offsetHeight: h } = foot.current!;
+    view.current?.footed(w, h);
+    // What floats over a narrow map stands above the words at its foot.
+    root.current!.parentElement?.style.setProperty('--foot', `${h}px`);
+  });
   const fars = useRef(new Map<string, HTMLDivElement>());
   const view = useRef<MapView | null>(null);
   const live = useRef(props);

@@ -112,6 +112,12 @@ export const begins = (): number => {
 };
 export const inHand = (): number => run.id;
 
+/** How many fingers are on the screen, wherever they came down. */
+let onScreen = 0;
+if (typeof window !== 'undefined') for (const k of ['touchstart', 'touchend', 'touchcancel']) window.addEventListener(k, (e) => void (onScreen = (e as TouchEvent).touches.length), { capture: true, passive: true });
+/** Two fingers that rest on the glass still hold what they moved. A pad says nothing of the kind. */
+export const pinches = () => onScreen > 1;
+
 // ── one surface ──────────────────────────────────────────────────────
 export interface Hands {
   /** Magnify by `by` round a place on the surface, in its own pixels. */
@@ -172,6 +178,7 @@ export function listen(el: HTMLElement, hands: Hands, { from = el, name, takes }
     if (!raf) raf = requestAnimationFrame(flush);
   };
   const wheel = (e: WheelEvent) => {
+    onScreen = 0;
     if (e.defaultPrevented || (takes && !takes(e))) return;
     e.preventDefault();
     // The event's own time: a page held up gets several at once, and the hand gave them one after another.

@@ -10,7 +10,8 @@ import { plural } from '@/workspace/format';
 import { lengthWords } from '@/workspace/scale/ladder';
 import type { AtlasMapHandle } from '../contract';
 import { LAND, LAND_SAYS } from '../land';
-import { placesOf, reachOf } from '../pages/reach';
+import { placesOf, sideSaid } from '../pages/reach';
+import { useShows } from '../pages/ShowMenu';
 import { at } from '../pages/words';
 import { howExact, siteOf, type ReferenceSite } from '../sites';
 import { drawingOf } from './draw/alone';
@@ -22,8 +23,8 @@ import { ask, usePreview, type Preview } from './previews';
 import { figureOf, regionOf } from './says';
 
 /** The plant whose way down is played, or nothing. */
-export const useTour = create<{ site: string | null }>(() => ({ site: null }));
-export const playsTour = (site: string) => useTour.setState({ site });
+export const useTour = create<{ site: string | null; n: number }>(() => ({ site: null, n: 0 }));
+export const playsTour = (site: string) => useTour.setState(({ n }) => ({ site, n: n + 1 }));
 export const tourAt = (site: string) => `#/site/${encodeURIComponent(site)}/tour`;
 
 interface Stop {
@@ -39,22 +40,10 @@ interface Stop {
 const cropOf = ({ position: p }: ReferenceSite) => LAND.near.find(({ box: [w, s, e, n] }) => p.longitude > w && p.longitude < e && p.latitude > s && p.latitude < n)?.crop;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-/** What the directory's statements say of one side, in the words the map gives them. */
-function goes(site: ReferenceSite, way: 'in' | 'out'): string | null {
-  const all = reachOf(site).filter((r) => r.way === way);
-  const by = [...new Set(all.map((r) => r.says))][0];
-  // A statement that names no place on the map says what it says in the document's few words.
-  if (!by) return site.reach.find((r) => r.way === way)?.short ?? null;
-  const names = all.filter((r) => r.says === by).map((r) => r.name.replace(/^(From|To) /, ''));
-  return `${by} ${way === 'in' ? 'from' : 'to'} ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]}`;
-}
-
-/** A recorded length in the record's own words, or in metric. */
-const says = (l: { words: string | null; metres: number }) => l.words ?? lengthWords(l.metres);
-
 /** The stops of one plant. A stop whose view has nothing to show is left out. */
-export function scriptOf(site: ReferenceSite, preview: Preview | null): Stop[] {
-  const crop = cropOf(site);
+export function scriptOf(site: ReferenceSite, preview: Preview | null, green = true): Stop[] {
+  // The line speaks of the green ground only while the map has it.
+  const crop = green ? cropOf(site) : undefined;
   const step = chiefStep(site);
   const figure = figureOf(site, step);
   const model = modelOf(site.id);
@@ -69,15 +58,15 @@ export function scriptOf(site: ReferenceSite, preview: Preview | null): Stop[] {
     says: `The process as published: ${plural(site.pathway.filter((s) => s.role !== 'aside').length, 'step')}, from ${plural(site.sources.length, 'document')} read or listed.`,
   };
   return [
-    { id: 'world', km: KM[0], says: `${site.name}. ${goes(site, 'out') ?? 'Its documents name no destination'}.` },
+    { id: 'world', km: KM[0], says: `${site.name}. ${sideSaid(site, 'out') ?? 'Its documents name no destination.'}` },
     { id: 'region', km: KM[1], says: `${regionOf(site)}. ${crop ? `Green is land that grew ${crop.toLowerCase()} in ${LAND_SAYS.year}, from ${LAND_SAYS.name}.` : `${howExact(site)}.`}` },
-    { id: 'supply', km: KM[2], says: `${goes(site, 'in') ?? `${cap(site.feedstockShort)}. Its documents name no supply area`}.` },
+    { id: 'supply', km: KM[2], says: sideSaid(site, 'in') ?? `${cap(site.feedstockShort)}. Its documents name no supply area.` },
     board,
     { id: 'step', hash: to.step(site.id, step.id), says: `${step.label}. ${figure ? `${figure.label}: ${figure.words}.` : step.words}` },
     ...(model && u && size
       ? [
           { id: 'model', hash: to.model(site.id, { job: step.does }), says: `${cap(model.name)}: a general model that describes no facility. ${job ? `${plural(job, 'unit')} ${job === 1 ? 'does' : 'do'} this job.` : ''}`.trim() } as Stop,
-          { id: 'unit', hash: to.unit(site.id, u.id), inside: 'whole', says: `${u.id}, ${u.type.toLowerCase()}. ${size.diameter ? [size.length && `${says(size.length)} ${size.lying === false ? 'high' : 'long'}`, `${says(size.diameter)} across`].filter(Boolean).join(', ') + ', as its record states.' : (drawn?.words ?? '')}` } as Stop,
+          { id: 'unit', hash: to.unit(site.id, u.id), inside: 'whole', says: `${u.id}, ${u.type.toLowerCase()}. ${size.diameter ? [size.length && `${lengthWords(size.length.metres)} ${size.lying === false ? 'high' : 'long'}`, `${lengthWords(size.diameter.metres)} across`].filter(Boolean).join(', ') + ', as its record states.' : (drawn?.words ?? '')}` } as Stop,
           { id: 'inside', hash: to.unit(site.id, u.id), inside: 'last', says: `Inside ${u.id}, as close as its record and cited references go.` } as Stop,
         ]
       : []),
@@ -91,16 +80,19 @@ const here = () => placeAt(window.location.hash);
 const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 
 export function Tour({ map }: { map: RefObject<AtlasMapHandle> }) {
-  const id = useTour((s) => s.site);
+  const { site: id, n } = useTour();
   const site = siteOf(id ?? undefined);
-  return site ? <Playing key={site.id} site={site} map={map} /> : null;
+  return site ? <Playing key={`${site.id}.${n}`} site={site} map={map} /> : null;
 }
 
 function Playing({ site, map }: { site: ReferenceSite; map: RefObject<AtlasMapHandle> }) {
   const plant = modelOf(site.id)?.plant ?? null;
   const preview = usePreview(plant)?.preview ?? null;
-  const script = useMemo(() => scriptOf(site, preview), [site, preview]);
-  const [i, setI] = useState(0);
+  const green = useShows((s) => s.grows);
+  const script = useMemo(() => scriptOf(site, preview, green), [site, preview, green]);
+  // The stop is known by its name: the model's own stops come in between while the tour plays.
+  const [on, setOn] = useState<Stop['id']>('world');
+  const i = script.findIndex((s) => s.id === on);
   const [stills] = useState(still);
   const [plays, setPlays] = useState(!stills);
   /** The view of the stop stands, and its line is being read. */
@@ -108,9 +100,11 @@ function Playing({ site, map }: { site: ReferenceSite; map: RefObject<AtlasMapHa
   const bar = useRef<HTMLDivElement>(null);
   const trip = useRef(0);
   const last = i >= script.length - 1;
-  const stop = script[Math.min(i, script.length - 1)];
+  const stop = script[i];
   const live = useRef(script);
   live.current = script;
+  /** The address the tour is at, or on its way to. */
+  const expects = useRef<string>(at.map);
 
   useEffect(() => {
     if (plant) void ask(plant);
@@ -133,7 +127,8 @@ function Playing({ site, map }: { site: ReferenceSite; map: RefObject<AtlasMapHa
         await frame();
         await until(() => !usePair.getState().pair, 4000);
       };
-      setI(n);
+      setOn(s.id);
+      expects.current = s.hash ?? at.map;
       setStands(false);
       begins();
       passage.pace = 'drift';
@@ -147,7 +142,12 @@ function Playing({ site, map }: { site: ReferenceSite; map: RefObject<AtlasMapHa
         if (over()) return;
         // A page just opened has its map a frame later.
         await until(() => !!map.current, 2000);
-        const ms = stills ? 0 : 1900;
+        // Started from the plant's panel, the map has its whole width once the panel has gone.
+        await until(() => (window.location.hash || at.map) === at.map, 1000);
+        for (let k = 0; k < 4; k++) await frame();
+        if (over()) return;
+        // With motion reduced the map is there at once, and still with the plant in the middle of it.
+        const ms = stills ? 1 : 1900;
         // The first stop holds every place the documents name for what leaves the plant, where they name one.
         const ends = placesOf(site, 'out');
         if (s.id === 'world' && ends.length > 1) map.current?.around(ends);
@@ -182,7 +182,22 @@ function Playing({ site, map }: { site: ReferenceSite; map: RefObject<AtlasMapHa
     };
   }, [go]);
 
-  const ends = useCallback(() => useTour.setState({ site: null }), []);
+  const ends = useCallback(() => {
+    const had = !!bar.current?.contains(document.activeElement);
+    useTour.setState({ site: null });
+    if (!had) return;
+    // The keyboard goes on from the view the tour ended on, wherever a press has put it nowhere else.
+    requestAnimationFrame(() => {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      (document.querySelector<HTMLElement>('.st-root[data-live] [data-heading]') ?? document.querySelector<HTMLElement>('[data-testid=play-tour], [data-testid=atlas-map][tabindex]'))?.focus({ preventScroll: true });
+    });
+  }, []);
+  // The browser's own Back, or an address of the person's own, takes over like a touch does.
+  useEffect(() => {
+    const moved = () => (window.location.hash || at.map) !== expects.current && ends();
+    window.addEventListener('hashchange', moved);
+    return () => window.removeEventListener('hashchange', moved);
+  }, [ends]);
   const step = useCallback(
     (by: 1 | -1) => {
       const n = i + by;
@@ -242,7 +257,7 @@ function Playing({ site, map }: { site: ReferenceSite; map: RefObject<AtlasMapHa
         {stop.says}
       </p>
       <span className="font-num" data-testid="tour-count">
-        {Math.min(i, script.length - 1) + 1}/{script.length}
+        {i + 1}/{script.length}
       </span>
       {!plays && (
         <button type="button" className="of-tool" onClick={() => step(1)} data-testid="tour-next">

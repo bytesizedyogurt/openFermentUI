@@ -354,7 +354,8 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
       if (useFlight.getState().site !== chosen) map.current?.frame(chosen);
     } else {
       const stands = framed.current === 'coming' || (framed.current && map.current && same(map.current.camera(), framed.current));
-      if (before && stands && !stay.current) map.current?.go(before);
+      // A tour that begins as the plant is put away has a flight of its own.
+      if (before && stands && !stay.current && !asksTour && !useTour.getState().site) map.current?.go(before);
       before = null;
       framed.current = null;
     }
@@ -365,6 +366,10 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   useEffect(() => {
     if (flight.site) setFolds(flight.site);
   }, [flight]);
+  // It is folded for that one look. The plant chosen again has its panel whole.
+  useEffect(() => {
+    if (!chosen && !useFlight.getState().site) setFolds(null);
+  }, [chosen]);
   useEffect(() => {
     const s = siteOf(flight.site);
     if (!s || under || chosen !== s.id) return;
@@ -659,8 +664,8 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         <ChooseSecond box={beside} first={comparing} second={looking} onPick={pick} onLook={setLooking} onClose={letGo} />
       ) : site ? (
         <SitePanel key={site.id} box={beside} site={site} folded={folded} onUnfold={() => setFolds(null)} studies={studies.filter((s) => s.site === site.id)} open={open} onOpen={setOpen} onClose={letGo} onStart={() => onStart(site.id)} onProcess={() => enters(site.id, 'site')} onTour={() => {
-          go(at.map);
           playsTour(site.id);
+          go(at.map);
         }} />
       ) : own && project ? (
         <OwnPanel box={beside} point={own} project={project} onClose={letGo} />

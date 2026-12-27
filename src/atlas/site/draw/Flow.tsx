@@ -53,7 +53,7 @@ export function useFlow(): [State, () => void] {
 export const carries = (pipes: PlanPipe[], all: boolean) =>
   pipes.flatMap((p) => ((m) => (p.points.length > 1 && !p.line && (all || p.main) && m ? [{ p, m }] : []))(massOf(p)));
 
-export function Flow({ pipes, view, s, cam, size, onSlow }: { pipes: { p: PlanPipe; m: number }[]; view: LensView; s: number; cam: RefObject<{ x: number; y: number; k: number }>; size: { w: number; h: number }; onSlow: () => void }) {
+export function Flow({ pipes, view, s, cam, size, onSlow, onRuns }: { pipes: { p: PlanPipe; m: number }[]; view: LensView; s: number; cam: RefObject<{ x: number; y: number; k: number }>; size: { w: number; h: number }; onSlow: () => void; /** Hears how many streams carry marks. */ onRuns: (n: number) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const el = canvas.current!;
@@ -76,6 +76,7 @@ export function Flow({ pipes, view, s, cam, size, onSlow }: { pipes: { p: PlanPi
       const by = seen.sort((a, b) => b.m - a.m).slice(0, MOST);
       runs = by.map(({ p }, i) => ({ path: new Path2D(pathOf(p.points, 9)), width: Math.max(1.5 / c.k, drawnWidth(view.look(p).width, s) * 0.5), speed: SPEEDS[2 - Math.floor((i * 3) / by.length)] }));
       el.dataset.streams = String(runs.length);
+      onRuns(runs.length);
     };
     const paint = (t: number) => {
       const c = cam.current!;
@@ -138,7 +139,7 @@ export function Flow({ pipes, view, s, cam, size, onSlow }: { pipes: { p: PlanPi
     };
     id = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(id);
-  }, [pipes, view, s, cam, size, onSlow]);
+  }, [pipes, view, s, cam, size, onSlow, onRuns]);
   return <canvas ref={canvas} className="st-flow" aria-hidden="true" data-testid="flow" />;
 }
 /** The arrowheads along a pipe where nothing runs: one every so many pixels of the glass. */

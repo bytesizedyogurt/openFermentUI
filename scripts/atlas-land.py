@@ -43,7 +43,7 @@ CROPS_URL = "https://ndownloader.figshare.com/files/44950942"
 CROPS_MD5 = "2773d0b1f83518cf7a4e271a73e62a57"
 TRADE_URL = "https://www.eia.gov/dnav/pet/pet_move_expc_a_EPOOXE_EEX_mbbl_a.htm"
 RELIEF = {"sr50.zip": "https://naciscdn.org/naturalearth/50m/raster/SR_50M.zip", "sr10.zip": "https://naciscdn.org/naturalearth/10m/raster/SR_LR.zip"}
-PORTS_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_ports.geojson"
+PORTS_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_ports.geojson"
 
 #: The least share of a cell each class above "none" begins at.
 CLASSES = [0.01, 0.05, 0.15, 0.35]
@@ -215,7 +215,9 @@ def relief() -> None:
         [f["properties"]["name"], round(f["geometry"]["coordinates"][0], 3), round(f["geometry"]["coordinates"][1], 3)]
         for f in ports if held(f["geometry"]["coordinates"]) or f["properties"]["scalerank"] <= 5
     )
-    write(BASE / "ports.json", {"about": {"source": "Natural Earth, ports, 1:10 million; shaded relief 3.2.0, 1:50 million and 1:10 million", "url": "https://www.naturalearthdata.com", "licence": "public domain", "credit": "Made with Natural Earth", "read": READ}, "relief": boxes, "ports": keep})
+    write(BASE / "ports.json", {"about": {"source": "Natural Earth 5.1.2, ports, 1:10 million; shaded relief 3.2.0, 1:50 million and 1:10 million", "url": "https://www.naturalearthdata.com", "licence": "public domain", "credit": "Made with Natural Earth", "read": READ,
+                                               "sha256": {name: digest(fetched(name, url), "sha256") for name, url in {"ports.geojson": PORTS_URL, **RELIEF}.items()},
+                                               "changes": "Ports of rank 5 or higher, and every port in the four regions, to three decimals. Relief cut to the map's own boxes, laid on its projection and raised in contrast."}, "relief": boxes, "ports": keep})
 
 
 if __name__ == "__main__":

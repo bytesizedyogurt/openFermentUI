@@ -628,7 +628,7 @@
   }
   .at-offline {
     left: 12px;
-    bottom: 60px;
+    bottom: calc(70px + var(--foot, 58px));
     transform: none;
     max-width: 360px;
   }
@@ -780,10 +780,17 @@
     padding: 0 9px;
     font-size: 12px;
   }
+  /* The way in stands above the map's own words, and above a note while there is one. */
+  .at-stage .of-atlas-over {
+    padding-bottom: calc(var(--foot, 58px) + 10px);
+  }
+  .at-stage:has(> .at-offline) .of-atlas-over {
+    padding-bottom: calc(var(--foot, 58px) + 124px);
+  }
   .at-offline {
     left: 12px;
     right: 12px;
-    bottom: 68px;
+    bottom: calc(68px + var(--foot, 58px));
     width: auto;
     height: auto;
     max-width: none;

@@ -28,8 +28,10 @@ export const addressOf = (site: string, d: Deep): string =>
   d.at === 'ground' || d.at === 'tour' ? to.ground(site) : d.at === 'board' ? to.board(site) : d.at === 'step' ? to.step(site, d.step) : d.unit ? to.unit(site, d.unit) : to.model(site, d);
 
 // ── the way in and the way out ───────────────────────────────────────
-/** The addresses a person came in by, the last on top. */
-let came: string[] = [];
+/** The addresses that lie beneath this one in the browser's history, the last on top. Each entry keeps its own, so they hold
+ *  through the browser's Back and Forward and through a reload. */
+const came = (): string[] => (window.history.state as { came?: string[] } | null)?.came ?? [];
+const keeps = (beneath: string[]) => window.history.replaceState({ ...window.history.state, came: beneath }, '');
 /** Whether the board was opened from the site's own panel. A page loaded at a board was opened from neither. */
 let from: 'map' | 'site' = 'map';
 export const openedFrom = () => from;
@@ -37,27 +39,36 @@ export const opensFrom = (what: 'map' | 'site') => (from = what);
 
 /** The step of a site a closer view was opened from, if it was. */
 export const cameByStep = (site: string): string | null => {
-  const last = came[came.length - 1];
   const head = `#/site/${id(site)}/step/`;
-  return last?.startsWith(head) ? decodeURIComponent(last.slice(head.length)) : null;
+  const last = came().filter((c) => c.startsWith(head)).pop();
+  return last ? decodeURIComponent(last.slice(head.length)) : null;
+};
+/** The view of the model a unit was opened from, if it was. */
+export const cameByModel = (site: string): string | null => {
+  const last = came().pop();
+  return last?.startsWith(`#/site/${id(site)}/model`) && !last.includes('/unit/') ? last : null;
 };
 const here = () => window.location.hash || '#/';
 /** One level in. */
 export function into(hash: string) {
-  came.push(here());
+  if (here() === hash) return;
+  const beneath = [...came(), here()];
   go(hash);
+  keeps(beneath);
 }
-/** One level out: back along the way in where it leads there, so the browser's own Back finds the same steps. */
+/** Out to a wider view: back along the way in where it leads there, so the browser's own Back finds the same steps. */
 export function out(hash: string) {
-  const last = came.pop();
-  if (last === hash) window.history.back();
-  else {
-    came = [];
-    window.location.replace(hash);
-  }
+  const beneath = came();
+  const i = beneath.lastIndexOf(hash);
+  if (i >= 0) window.history.go(i - beneath.length);
+  else across(hash);
 }
 /** The same level, another thing: it takes this one's place in the way back. */
-export const across = (hash: string) => window.location.replace(hash);
+export function across(hash: string) {
+  const beneath = came();
+  window.location.replace(hash);
+  keeps(beneath);
+}
 export const mapUnder = (site: string) => (from === 'site' ? pages.site(site) : pages.map);
 
 // ── what stands at a place on the ladder ─────────────────────────────
