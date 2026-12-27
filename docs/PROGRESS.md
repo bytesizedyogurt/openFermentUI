@@ -355,6 +355,9 @@ DOI or PMID. Each now reads the project's rows.
 
 ## Last green runs
 
+Field to market (2026-12-27, `265cd13`): `pnpm verify` exit 0 on sixteen stages; `test:core` 3,672 passed, 1 skipped, `test:sim` 150,
+`test:lit` 10; `pnpm prove` 104 checks in 217 s; `check:atlas` 99 cases; `check:flowsheet` 20 cases in 722 s; CI `verify` success.
+
 Closer than the map (2026-12-27, the commit after `e62e0ed`): every stage of `pnpm verify`, run stage by stage; `test:core` 3,662 passed,
 1 skipped, `test:sim` 150, `test:lit` 10; `pnpm prove` 104 checks in 251 s; `check:atlas` 60 cases on a fresh database;
 `check:flowsheet` 20 cases, `map-passage` on its corrected script; CI `verify` success on `4c5dafd`.
@@ -4256,6 +4259,6 @@ On `claude/alpha-2-2-fixes`, cut from `claude/alpha-2-2-bughunt` at `fa8db4a`, i
   - Commits: `3a18c30`, `8a8a168` and `121ebd1` motion, `e7f78b0` reach, `d03a04b` the rail, the card and the board's arrival, `0b4e00f` relief,
     growing land and trade, `b62210a` drawings from the record and flow, `5553bcf` the tour and the linked lanes. CI was red on `b62210a` for a
     stale `COMPONENTS.md`, and green on `5e2a574`.
-  - Four readers then went over the whole branch, and each finding was held against the running app: 36 of 37 stood. The commit after `5e2a574`
+  - Four readers then went over the whole branch, and each finding was held against the running app: 36 of 37 stood. `265cd13`
     mends them, with the new cases `touch-holds`, `pass-pressed`, `map-rests`, `foot-reads` and `unit-flies`, each of which failed on the build before.
   - Taken on the owner's delegating word and theirs to turn: CROPGRIDS under CC BY 4.0 (`core/licences.toml`), and the rail along the foot.
