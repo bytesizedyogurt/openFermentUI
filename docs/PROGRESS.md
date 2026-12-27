@@ -17,6 +17,9 @@ holds the rules for land and market. The plan's §16 says how each phase came ou
   linked job by job (`src/atlas/site/Lanes.tsx`), the audit's section "Field to market".
 - The owner's to turn: CROPGRIDS under CC BY 4.0, the rail at the foot with the chips as its two ends, Brazil's trade left out.
 - Check it: `pnpm build && pnpm check:atlas`.
+- Planned next, and waiting on the owner's word: the industry map, `docs/INDUSTRY-MAP-PLAN.md` (27 December 2026, after the owner's
+  message that the map should show where feedstock generally comes from, how, and which cities and industries take the products, with
+  the white paper "Where the Last Generation Left Off"). Its section 9 lists nine decisions. Nothing of it is built.
 
 **Before it: closer than the map, on `claude/site-zoom`** (27 December 2026, the owner's word to carry out
 `docs/SITE-ZOOM-PLAN.md`; cut from `claude/four-places`). Zooming in on one of the four plants opens its published process,
