@@ -109,7 +109,7 @@ Added on 27 December 2026 with `docs/SITE-ZOOM-PLAN.md`, read on the production 
 | `Open as my own study` | The model | Asks for the study's name, and for yours where none is known; makes the project and runs the plant there | The project, open on the same unit | `Cancel`, Escape | `site-own` |
 | `Compare the processes` | Comparison | Two processes, lane over lane, a job in each column | The two lanes | `Back to`, Escape | `site-lanes` |
 
-What was found by looking and is settled: a passage from a step to the model used to show the bare map for a tenth of a second, a pinch on a step used to magnify the whole page, and Escape from a process opened by the keyboard used to leave the keyboard nowhere. Each has a case.
+What was found by looking and is settled: a passage from a step to the model used to show the bare map for a tenth of a second, a pinch on a step used to magnify the whole page, and Escape from a process opened by the keyboard used to leave the keyboard nowhere. The recording of the descent then showed two more: a card stayed out of sight where studies crowded its plant, and `Closer:` opened the trays beside the glass. Each has a case.
 
 ## Starting a study
 

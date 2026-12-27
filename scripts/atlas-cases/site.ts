@@ -5,7 +5,7 @@ import directory from '../../src/atlas/sites/sites.json' with { type: 'json' };
 
 type Step = { id: string; label: string; role: string; facts: string[]; asks?: number[] };
 type Quantity = { value: number | number[]; unit: string; asWritten: string; kind: string; counts: string };
-type Site = { id: string; name: string; pathway: Step[]; open: string[]; facts: { key: string; quantity?: Quantity | Quantity[] | null; quantities?: Quantity[] }[] };
+type Site = { id: string; name: string; position: { latitude: number; longitude: number }; pathway: Step[]; open: string[]; facts: { key: string; quantity?: Quantity | Quantity[] | null; quantities?: Quantity[] }[] };
 const SITES = directory.sites as unknown as Site[];
 const say = (ok: boolean, words: string) => {
   if (!ok) throw new Error(words);
@@ -78,7 +78,12 @@ const focused = (page: Page) =>
 
 export const cases: Record<string, (page: Page) => Promise<string>> = {
   'site-card': async (page) => {
+    // Studies crowd every side of the first plant, as they do once a person has kept a few there.
+    const { latitude, longitude } = SITES.find((s) => s.id === 'jewell')!.position;
+    const round = [[1.5, 0], [-1.5, 0], [0, 3], [0, -3], [2, 3], [-2, 3]].map(([n, e], i) => ({ projectId: `near-${i}`, projectName: `Near ${i}`, recordId: `near-${i}`, name: `Near ${i}`, latitude: latitude + n, longitude: longitude + e, standing: 'assumed', reference: null, at: '2026-12-27T00:00:00Z' }));
+    await page.route('**/api/places', (r) => r.fulfill({ json: round }));
     await open(page);
+    await page.locator('[data-testid=map-point][data-family=study]').first().waitFor();
     const seen: string[] = [];
     for (const s of SITES) {
       await page.getByTestId('show-all').click();
@@ -88,6 +93,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       const opens = await across(page);
       say(opens <= 2500, `${s.name}: the card opened at ${opens.toFixed(0)} km across`);
       say((await card.count()) === 1 && (await card.getAttribute('data-site')) === s.id, `${s.name}: the card is of ${await card.first().getAttribute('data-site')}`);
+      say(await card.isVisible(), `${s.name}: the card is open and out of sight`);
       const figure = card.getByTestId('card-figure');
       const written = await figure.getAttribute('data-written');
       say(JSON.stringify(s.facts).includes(JSON.stringify(written).slice(1, -1)), `${s.name}: ${written} is no figure of the directory`);
@@ -416,6 +422,18 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       await page.getByTestId('unit-view').waitFor();
       say((await hash(page)) === `/site/${s.id}/model/unit/${unit}`, `${s.name}: the unit stands at ${await hash(page)}`);
       seen.push(`${s.name}: ${id} with ${units} units, down to ${unit}`);
+      if (s.id !== 'jewell') continue;
+      // The chip and the list of stops open one and the same view of the trays.
+      const cam = () => page.getByTestId('unit-glass').getAttribute('data-cam');
+      await open(page, '/site/jewell/model/unit/T501');
+      await page.reload();
+      await page.getByTestId('unit-glass').waitFor();
+      await settle(page);
+      await page.getByTestId('site-closer').click();
+      const chip = await cam();
+      await page.getByTestId('unit-stop').nth(0).click();
+      await page.getByTestId('unit-stop').nth(1).click();
+      say(chip === (await cam()), `the trays open at ${chip} by the chip and at ${await cam()} by the list`);
     }
     return seen.join('; ');
   },

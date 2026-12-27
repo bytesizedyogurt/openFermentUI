@@ -72,6 +72,8 @@ export function Frame({ view, depth, crumbs, wider, hands, busy, host, mark, too
   const [closer, setCloser] = useState<Way | null>(null);
   const [own, setOwn] = useState<Way | null>(null);
   const back = own ?? wider;
+  /** What a chip names, as the view gives it now: its glass may have been measured since the chip was drawn. */
+  const press = (named: Way, now: Way | null | undefined) => (now?.key === named.key ? now : named).go();
   const live = useRef({ hands, wider: back, busy });
   live.current = { hands, wider: back, busy };
   const push = useMemo(() => new Push((way) => (way === 1 ? inn.current : outw.current)), []);
@@ -272,11 +274,11 @@ export function Frame({ view, depth, crumbs, wider, hands, busy, host, mark, too
         {tools}
       </header>
       <footer className="st-ways">
-        <button ref={outw} type="button" className="of-float of-atlas-closer" onClick={back.go} data-testid="site-wider">
+        <button ref={outw} type="button" className="of-float of-atlas-closer" onClick={() => press(back, hands.wider?.())} data-testid="site-wider">
           <span>Wider: {back.label}</span>
         </button>
         {closer && (
-          <button ref={inn} type="button" className="of-float of-atlas-closer" onClick={closer.go} data-testid="site-closer">
+          <button ref={inn} type="button" className="of-float of-atlas-closer" onClick={() => press(closer, hands.closer(pointer.current))} data-testid="site-closer">
             <span>Closer: {closer.label}</span>
           </button>
         )}

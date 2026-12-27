@@ -858,6 +858,10 @@
 }
 
 /* ── the card on the map ── */
+/* An open card lies over the marks round it. */
+.of-point[data-card] {
+  z-index: 4;
+}
 .st-site-card {
   display: grid;
   justify-items: start;

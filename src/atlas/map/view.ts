@@ -543,7 +543,8 @@ export class MapView {
     const narrow = free.w < 520 && cam.k < 1600;
     const tags = points.flatMap((p, i) => {
       const size = this.tagSizes.get(p.id);
-      const first = p.id === selected || p.id === other;
+      // The place in hand, and the one whose card is open, keep their words whatever lies round them.
+      const first = p.id === selected || p.id === other || p.id === this.said.card;
       const seen = at[i].x > -60 && at[i].x < glass.w + 60 && at[i].y > -60 && at[i].y < glass.h + 60;
       return size && seen && !p.dim && (!narrow || first || p.kind === 'site') ? [{ id: p.id, at: at[i], r: MARK, ...size, first, last: p.kind === 'study', was: this.move ? null : this.sides.get(p.id) }] : [];
     });
