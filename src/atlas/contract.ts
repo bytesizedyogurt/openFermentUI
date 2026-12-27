@@ -11,7 +11,7 @@ export interface LatLon {
 /** What a coordinate stands for, the closest first. */
 export type Precision = 'entrance' | 'facility point' | 'approximate locality' | 'vicinity' | 'assumed';
 /** The family of process at a point, which gives its shape. */
-export type Family = 'grain' | 'cellulosic' | 'molasses' | 'study';
+export type Family = 'grain' | 'cellulosic' | 'molasses' | 'citrus' | 'study';
 
 export interface MapPoint extends LatLon {
   id: string;
@@ -90,7 +90,8 @@ export type MapLayer = {
   /** Stretches from one place to others, or each from a place of its own, as wide as the number. One that ends where it
    *  starts has its words alone. */
   | { as: 'bands'; from: LatLon; things: (MapThing & { home?: boolean; from?: LatLon })[] }
-  | { as: 'places'; things: MapThing[] }
+  /** Named places. One where something grows is in the ink of growing land. */
+  | { as: 'places'; ink?: 'grown'; things: MapThing[] }
 );
 /** What floats over the map at each edge, in pixels. The free part of the map is what these leave. */
 export interface Room {

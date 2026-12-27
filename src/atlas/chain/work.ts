@@ -312,9 +312,9 @@ export class Book {
     const out: { line: Line; where: string; view: View['id'] | 'card' }[] = [];
     for (const [side, lines] of Object.entries(this.chain.card)) lines.forEach((line) => out.push({ line, view: 'card', where: { in: 'The card, where it comes from', made: 'The card, what is made here', out: 'The card, where it goes' }[side]! }));
     for (const v of this.chain.views) {
-      if (v.tour) out.push({ line: v.tour, view: v.id, where: `The tour, ${v.title.toLowerCase()}` });
+      if (v.tour) out.push({ line: v.tour, view: v.id, where: `The tour: ${v.title}` });
       for (const [title, parts] of [[v.title, v.parts], ...(v.tabs ?? []).map((t) => [t.title, t.parts])] as [string, Part[]][])
-        for (const p of parts) for (const line of linesOf(p)) out.push({ line, view: v.id, where: `${title}, ${p.head.toLowerCase()}` });
+        for (const p of parts) for (const line of linesOf(p)) out.push({ line, view: v.id, where: `${title}: ${p.head}` });
     }
     return out;
   }
@@ -364,6 +364,8 @@ export function needsOf(chain: Chain): { tables: string[]; areas: string[] } {
       }
       for (const l of of.layers) {
         if ('table' in l) tables.add(l.table);
+        // A way runs between two countries, which this list places.
+        if (l.as === 'ways') tables.add('world-countries');
         if ('areas' in l) areas.add(l.areas);
       }
     }

@@ -42,6 +42,8 @@ export function closerOf(at: Place, site: ReferenceSite, preview: Preview | null
     const s = chiefStep(site);
     return wayIn(to.step(site.id, s.id), s.label);
   }
+  // A plant the library has no model for ends at its steps.
+  if (!site.model) return null;
   if (at.deep?.at === 'board') return wayIn(to.model(site.id), 'the example model');
   if (at.deep?.at === 'step') {
     const step = at.deep.step;

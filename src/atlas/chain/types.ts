@@ -176,7 +176,7 @@ export type Layer = Seen & (
   /** From one country to another, each as wide as its figure. A row's name in the table ends in both. */
   | { as: 'ways'; table: string; column: string; show: Show; key: string; rows: string[] }
   /** Places a statement names. */
-  | { as: 'places'; statement: string; what: string; places: { name: string; at: [number, number]; note?: string }[]; key: string }
+  | { as: 'places'; ink?: 'grown'; statement: string; what: string; places: { name: string; at: [number, number]; note?: string }[]; key: string }
 );
 export interface YearRow {
   name: string;

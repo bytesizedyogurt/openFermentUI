@@ -86,6 +86,21 @@ the general model's record in a section and a colour of its own. It opens from a
 and holds the same data at its end for a program to read. On a chosen day it holds what had come out by then. The questions in
 it leave out who asked (`src/atlas/chain/casefile.ts`, `picture.ts`).
 
+**A fifth case, of another industry** (decision 8 of the plan, the owner's word of 27 December 2026). The works at Limeira makes
+pectin from the peel that juice mills leave behind. It tests whether the views hold for an industry with other goods, other
+measures and no engine model: the same four views, the same five marks and the same checks draw it. What it asked of the code:
+
+- a plant may stand with no library model beside it. Its board says so in words, the way closer ends at its steps, and no
+  model is asked for;
+- a capacity is counted in the plant's own product, so two plants that make different things stand in rows of their own;
+- a named place may be in the ink of growing land or in that of trade, so growers and mills read apart;
+- a plant may have a crop of its own drawn beneath it where another plant's crop shares the ground (oranges beside sugarcane, both
+  from CROPGRIDS, ADR-023);
+- lanes of the world's trade may stand in a plant's own view, from the tables the pages of goods already read.
+
+What no document says stays a question on the page: which mills send the peel, whether any of it is promised to other buyers, and
+in which months the works runs.
+
 ## Consequences
 
 - The three nearest heights of the map become Supply, Industry and Markets, each with an address, and a plant's card carries its

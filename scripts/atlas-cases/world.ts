@@ -100,6 +100,8 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       await t(page, 'atlas-find').click();
       await t(page, 'atlas-find').fill(typed);
       await t(page, 'find-page').first().waitFor();
+      // The plants of that name stand first, and the arrow goes past them.
+      for (let n = await t(page, 'find-result').count(); n > 0; n--) await page.keyboard.press('ArrowDown');
       await page.keyboard.press('Enter');
       await at(page, to);
       await t(page, 'chain-panel').waitFor();

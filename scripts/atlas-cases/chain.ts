@@ -201,11 +201,11 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     return seen.join(' / ');
   },
   'every-view-stands': async (page) => {
-    // Every view and every tab of the four plants, one after another on a small screen: the address stays, and the page fits.
+    // Every view and every tab of every plant, one after another on a small screen: the address stays, and the page fits.
     await page.setViewportSize({ width: 1280, height: 800 });
     const seen: string[] = [];
     let first = true;
-    for (const [site, tabs] of [['jewell', []], ['sarina', ['markets/dunder']], ['panipat', []], ['costa-pinto', ['markets/power']]] as const)
+    for (const [site, tabs] of [['jewell', []], ['sarina', ['markets/dunder']], ['panipat', []], ['costa-pinto', ['markets/power']], ['limeira', ['markets/feed', 'markets/juice']]] as const)
       for (const at of ['supply', 'industry', 'markets', ...tabs]) {
         const to = `/site/${site}/${at}`;
         if (first) await open(page, to);
@@ -231,6 +231,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       sarina: { panel: ['Where the molasses comes from', 'Cane crushed in each district', 'Burdekin'], key: 'A raw sugar mill', word: 'Proserpine' },
       panipat: { panel: ['Where the straw comes from', 'Haryana’s rice straw', 'Fed to animals', 'Rice cut'], key: 'The area a buyer gathers from', word: 'Pehowa' },
       'costa-pinto': { panel: ['Where the bagasse comes from', 'What a full year would take', 'Who else wants it'], key: 'Piracicaba, the municipality', word: null },
+      limeira: { panel: ['Where the peel comes from', 'Where Brazil’s oranges went', 'Who else wants the peel', 'The months a works like this could run'], key: 'A town that grows many oranges', word: 'Casa Branca' },
     };
     const out: string[] = [];
     for (const [site, w] of Object.entries(wants)) {
@@ -242,6 +243,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       if (w.word) await wordAt(page, w.word);
       out.push(keys.split(/[\n|]/)[0].trim());
     }
+    await view(page, '/site/costa-pinto/supply');
     const guess = panel(page).locator('[data-testid=chain-line][data-mark=if]').first();
     await guess.getByTestId('figure').nth(1).click();
     await page.getByTestId('figure-page').waitFor();

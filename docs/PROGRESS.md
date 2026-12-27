@@ -13,7 +13,7 @@ in its entirety", which answers the nine decisions of `docs/INDUSTRY-MAP-PLAN.md
 speak of its industry: Supply, Industry, Markets and Water. Public tables and quoted statements fill them, five marks say whose word a
 figure is, and every figure opens to its row, its page or its arithmetic. ADR-024 holds the rules.
 
-- Done: phases 0 to 4, on all four plants, and phase 5: a page for any of 49 goods and any country, and "Making X in Y"
+- Done: phases 0 to 4, on the first four plants, and phase 5: a page for any of 49 goods and any country, and "Making X in Y"
   (`src/atlas/chain/world.ts`, `src/atlas/pages/useWorld.ts`, `scripts/atlas-cases/world.ts`). The data and its door (`src/atlas/chain/`), the script that reads the public files
   (`scripts/atlas-chain.py`, `scripts/atlas_chain/`), the three views (`src/atlas/pages/Chain.tsx`), the shapes on the map
   (`src/atlas/map/shapes.ts`), the rules as checks (`scripts/chain-checks.ts`, run by `pnpm check:state`). `From` and `To` on a
@@ -23,8 +23,9 @@ figure is, and every figure opens to its row, its page or its arithmetic. ADR-02
 - Phase 7: a case as of a day (`src/atlas/chain/asof.ts`, `pages/{day.ts,AsOf.tsx}`), a question beside a figure
   (`src/lib/questions.ts`, `pages/Questions.tsx`, row kind `questions`, migration 0013: run `pnpm db:migrate`), and a case to take
   away (`src/atlas/chain/{casefile,picture}.ts`, `pages/TakeAway.tsx`).
-- Next: a fifth case from another industry, oranges to pectin (decision 8), the reading test with five fresh readers, then a
-  pull request into `main` (decision 9; the merge is the owner's).
+- The fifth case (decision 8): the works at Limeira that makes pectin from orange peel, with no library model beside it
+  (`src/atlas/chain/sites/limeira.json`, `scripts/atlas_chain/br.py`, the notes in ADR-021, ADR-022 and ADR-024).
+- Next: the reading test with five fresh readers, then a pull request into `main` (decision 9; the merge is the owner's).
 - Check it: `pnpm build && pnpm check:atlas`; the cases of this work are in
   `scripts/atlas-cases/{chain,world,water,record}.ts`.
 
@@ -578,6 +579,7 @@ USD and an ask's 8 USD (`core/.env`, the prompt's §4).
 | [021](decisions/ADR-021-map-first-screen.md) | The map is the first screen, with a directory of four reference sites | accepted, the owner's brief of 26 December 2026 (the owner may reverse it) |
 | [022](decisions/ADR-022-model-previews.md) | A library plant can be drawn before any project, as a cached preview | accepted, 27 December 2026, on the owner's word to carry out `docs/SITE-ZOOM-PLAN.md` (the owner may reverse it) |
 | [023](decisions/ADR-023-land-and-market.md) | The map shows where feedstock grows and where products go, from named public sources | accepted, 27 December 2026, on the owner's word to carry out `docs/FIELD-TO-MARKET-PLAN.md` (the owner may reverse it) |
+| [024](decisions/ADR-024-industry-chain.md) | A plant's industry stands on the map from public tables and quoted statements, each figure open to its source | accepted, 27 December 2026, on the owner's word "yes to all, execute the plan in its entirety" (the owner may reverse it) |
 
 ## Departures from the execution prompt
 

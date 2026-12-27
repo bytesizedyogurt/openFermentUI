@@ -276,7 +276,7 @@ export function ChainLegend({ keys, layers }: { keys: Key[]; layers: string[] })
           <div key={k.id} className="at-legend" data-testid="legend-chain" data-as={k.as}>
             {k.size && k.as !== 'bands' && <i className="ch-key-dot" data-as={k.as} aria-hidden style={{ width: 2 * sizeOf(k.as as 'dots', k.size.share), height: 2 * sizeOf(k.as as 'dots', k.size.share) }} />}
             {k.size && k.as === 'bands' && <i className="ch-key-band" aria-hidden style={{ height: sizeOf('bands', k.size.share) }} />}
-            {k.as === 'places' && <i className="ch-key-place" aria-hidden />}
+            {k.as === 'places' && <i className="ch-key-place" data-ink={k.ink} aria-hidden />}
             {(k.as === 'outline' || k.as === 'lines') && <i className="ch-key-line" data-as={k.as} aria-hidden />}
             {k.as === 'rings' && <i className="ch-key-ring" aria-hidden />}
             {k.size?.words && <span className="tabular-nums">{k.size.words}</span>}

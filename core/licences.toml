@@ -169,7 +169,7 @@ terms = "CC BY 4.0, allowed for this data alone on the owner's word of 27 Decemb
 source = "figshare, 10.6084/m9.figshare.22491997, Tang and others, Scientific Data 2024"
 revision = "1.08 (v9), data year 2020, read 27 December 2026"
 path = "src/atlas/land/world-*.json, region-*.json"
-why = "The share of each cell of land that maize, sugarcane or rice covers, cut to five classes."
+why = "The share of each cell of land that maize, sugarcane, rice or oranges cover, cut to five classes."
 
 [maps.eia]
 terms = "public domain, a work of the United States government (17 U.S.C. 105); credited on the map"
@@ -231,15 +231,15 @@ why = "Cane milled, ethanol made and sent abroad in Brazil, and its plants for e
 terms = "Creative Commons, compatible with CC BY 4.0 in IBGE's own words; credited on the map"
 source = "www.ibge.gov.br, Malha Municipal Digital"
 revision = "2025, read 27 December 2026"
-path = "src/atlas/chain/areas/br-piracicaba.json"
-why = "The outline of Piracicaba, the municipality one plant stands in (ADR-024)."
+path = "src/atlas/chain/areas/br-piracicaba.json, areas/br-limeira.json"
+why = "The outlines of Piracicaba and Limeira, the municipalities two plants stand in (ADR-024)."
 
 [maps.usda-fas]
 terms = "public domain, a work of the United States government (17 U.S.C. 105); credited on the map"
-source = "apps.fas.usda.gov, USDA Foreign Agricultural Service, Biofuels Annual for Australia, Brazil and India"
-revision = "AS2022-0029, BR2025-0030 and IN2024-0024, read 27 December 2026"
-path = "src/atlas/chain/tables/au-petrol-states.json, tables/au-fuel-ethanol.json, tables/br-cellulosic.json, tables/in-ethanol.json, tables/in-ethanol-feedstock.json"
-why = "Fuel ethanol made and burnt in three countries, and what it is made from (ADR-024)."
+source = "apps.fas.usda.gov, USDA Foreign Agricultural Service, Biofuels Annual for Australia, Brazil and India, and Citrus Annual for Brazil"
+revision = "AS2022-0029, BR2025-0030, IN2024-0024 and BR2025-0052, read 27 December 2026"
+path = "src/atlas/chain/tables/au-petrol-states.json, tables/au-fuel-ethanol.json, tables/br-cellulosic.json, tables/in-ethanol.json, tables/in-ethanol-feedstock.json, tables/br-oranges.json"
+why = "Fuel ethanol made and burnt in three countries, and what it is made from; the oranges Brazil grew and sent to its mills (ADR-024)."
 
 [maps.aqueduct]
 terms = "CC BY 4.0, World Resources Institute; credited on the map as WRI, Aqueduct 4.0"

@@ -1,5 +1,5 @@
 // Words and small rules the pages share.
-import type { ReferenceSite } from '../sites';
+import { madeWord, type ReferenceSite } from '../sites';
 
 /** The general example a person can open: a model plant of openFerment's own, tied to no place. */
 export const EXAMPLE = {
@@ -11,6 +11,8 @@ export const EXAMPLE = {
 export const exampleFrom = (site: ReferenceSite) =>
   `It takes ${EXAMPLE.feedstock}. The plant here is documented on ${site.feedstockShort.toLowerCase()}, so nothing the model works out describes this plant.`;
 export const NO_MODEL = 'No verified facility model linked';
+/** What stands in the example's place, for a product the library has no plant for. */
+export const noModelWords = (site: ReferenceSite) => `openFerment holds no example model of a plant that makes ${madeWord(site.family)}. Everything here is published.`;
 
 export const at = {
   map: '#/',

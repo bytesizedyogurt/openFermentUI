@@ -56,7 +56,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   },
   'water-each-plant': async (page) => {
     const out: string[] = [];
-    for (const site of ['jewell', 'sarina', 'panipat', 'costa-pinto']) {
+    for (const site of ['jewell', 'sarina', 'panipat', 'costa-pinto', 'limeira']) {
       await open(page, `/site/${site}/water`);
       const values = await t(page, 'month').evaluateAll((all) => all.map((e) => Number(e.getAttribute('aria-label')!.match(/([\d,.]+) %/)![1].replace(/,/g, ''))));
       const on = Number((await t(page, 'months').getAttribute('data-month'))!.slice(1)) - 1;

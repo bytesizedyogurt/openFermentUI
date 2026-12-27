@@ -42,7 +42,7 @@ import { Tune } from './site/Tune';
 import { Layers } from './site/SiteStage';
 import { at, go, leftAt } from './pages/words';
 import { OpenExample } from './OpenExample';
-import { EDITION, FAMILIES, SITES, apart, dateWord, find, pointOf, siteOf, type ReferenceSite } from './sites';
+import { EDITION, FAMILIES, SITES, apart, dateWord, familyWord, find, pointOf, siteOf, type ReferenceSite } from './sites';
 import { StartStudy, type StudyPlace } from './StartStudy';
 
 export type { AtlasProps, AtlasRoute, LinkedStudy, OwnPlace } from './pages/props';
@@ -563,7 +563,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     <div role="status" data-testid="nothing-left">
       <p>
         No plant here matches{query.trim() && <b className="font-semibold break-words"> {query.trim()}</b>}
-        {family && ` in ${FAMILIES.find((f) => f.id === family)!.label.toLowerCase()} ethanol`}.
+        {family && ` in ${familyWord(family).toLowerCase()}`}.
       </p>
       <button type="button" className="btn at-act mt-2.5" onClick={everything}>
         Show all {SITES.length} plants

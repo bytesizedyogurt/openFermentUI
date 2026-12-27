@@ -1,6 +1,7 @@
 // The map under a hand, in a real Chromium: what a gesture does to the ground beneath it, read from the camera the map
 // writes on itself (data-cam) at every frame it draws. Every sum here is worked out apart from the map's own code.
 import type { Locator, Page } from 'playwright';
+import { SITES } from '../../src/atlas/sites';
 
 type Cam = { x: number; y: number; k: number };
 type P = { x: number; y: number };
@@ -196,12 +197,12 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
         const free = (await map(page).getAttribute('data-free'))!.split(',').map(Number);
         const box = (await map(page).boundingBox())!;
         const seen = await page.locator('[data-testid=map-point]').evaluateAll((els) => els.map((el) => ({ id: el.getAttribute('data-id')!, m: el.querySelector('svg')!.getBoundingClientRect().toJSON() as DOMRect, side: el.getAttribute('data-side') })));
-        say(seen.length === 4, `${seen.length} points to choose from at ${w}×${h}`);
+        say(seen.length === SITES.length, `${seen.length} points to choose from at ${w}×${h}`);
         const out = seen.filter(({ m }) => m.x - box.x < free[0] || m.y - box.y < free[1] || m.x + m.width - box.x > free[0] + free[2] || m.y + m.height - box.y > free[1] + free[3]);
         say(!out.length, `under the panel or off the glass from ${from} at ${w}×${h}: ${out.map((x) => x.id).join(', ')}`);
         if (from === 'site/jewell') told.push(`${w}×${h}`);
       }
-    return `the four plants stand clear of the panel at ${told.join(', ')}, from a place, a page and an address`;
+    return `every plant stands clear of the panel at ${told.join(', ')}, from a place, a page and an address`;
   },
   /** Closing a place gives back the view it was chosen from, whenever it is pressed and whatever was read between. */
   'map-gives-back': async (page) => {

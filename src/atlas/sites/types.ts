@@ -1,4 +1,4 @@
-// The directory of reference sites (ADR-021): four public places, curated by hand from public documents, read-only, and
+// The directory of reference sites (ADR-021): five public places, curated by hand from public documents, read-only, and
 // shipped with the application by the owner's decision. Everything here is said by a source and carries it. A run reads
 // none of it, and a study keeps the edition it was started from.
 import type { components } from '@/api/types.gen';
@@ -23,13 +23,13 @@ export interface SiteSource {
 }
 /** How far a statement has been checked for this edition. */
 export type Review = 'read in the document' | 'supplied lead, document unreachable';
-/** What a statement is about: the ethanol unit, or the wider mill, refinery or complex, or the company. */
+/** What a statement is about: the unit that makes the product, or the wider mill, refinery or complex, or the company. */
 export type About = 'unit' | 'site' | 'company' | 'region' | 'process-in-general';
 export interface SiteQuantity {
   /** Capacity, production, a goal, a purchase and a rate of feed are different quantities. */
   kind: 'capacity' | 'production' | 'goal' | 'feed-rate' | 'purchase' | 'area' | 'score' | 'other';
-  /** What is counted. Ethanol is set beside ethanol, and the rest stands apart. */
-  counts: 'ethanol' | 'feedstock' | 'power';
+  /** What is counted. A product is set beside the same product, and the rest stands apart. */
+  counts: 'ethanol' | 'pectin' | 'feedstock' | 'power';
   /** What it is a quantity of, with the period and the footing its source gives. */
   measures: string;
   value: number;
@@ -70,8 +70,9 @@ export interface Drawn {
   says: string;
   facts: string[];
 }
-/** The job an element of a process does, in the one list a library model's units are sorted into too (engine/sheet_jobs.py). */
-export type Job = S['LibraryPreview']['jobs'][string];
+/** The job an element of a process does, in the one list a library model's units are sorted into too (engine/sheet_jobs.py),
+ *  and one the library has no plant for: drawing a product out of its feedstock with acid or a solvent. */
+export type Job = S['LibraryPreview']['jobs'][string] | 'extract';
 /** One element of the diagram: what goes in, what is done to it, what comes out. It opens the facts it names. */
 export interface PathwayStep {
   id: string;
@@ -183,7 +184,8 @@ export interface ReferenceSite {
   pathway: PathwayStep[];
   /** Where its feedstock comes from and where its products go, as far as its documents say. */
   reach: Reach[];
-  model: BesideModel;
+  /** The library's plant beside it. Left out where the library makes nothing of the kind. */
+  model?: BesideModel;
   facts: SiteFact[];
   sources: SiteSource[];
 }

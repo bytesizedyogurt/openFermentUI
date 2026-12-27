@@ -31,22 +31,27 @@ type Load<T> = () => Promise<T>;
 const held = <T>(m: Promise<{ default: unknown }>) => m.then((x) => x.default as T);
 export interface Land {
   world: { crop: string; load: Load<Grid> }[];
-  /** Finer land round one place. */
-  near: { crop: string; box: Box; load: Load<Grid> }[];
+  /** Finer land round one place. `family` is the family of plants that takes the crop in, where the
+   *  same ground grows another's too. */
+  near: { crop: string; box: Box; family?: string; load: Load<Grid> }[];
 }
 export const LAND: Land = {
   world: [
     { crop: 'Maize', load: () => held(import('./world-maize.json')) },
     { crop: 'Sugarcane', load: () => held(import('./world-sugarcane.json')) },
     { crop: 'Rice', load: () => held(import('./world-rice.json')) },
+    { crop: 'Oranges', load: () => held(import('./world-oranges.json')) },
   ],
   near: [
     { crop: 'Maize', box: [-109, 32, -79, 52], load: () => held(import('./region-a.json')) },
     { crop: 'Sugarcane', box: [-63, -33, -33, -13], load: () => held(import('./region-b.json')) },
     { crop: 'Rice', box: [62, 20, 92, 40], load: () => held(import('./region-c.json')) },
     { crop: 'Sugarcane', box: [134, -31, 164, -11], load: () => held(import('./region-d.json')) },
+    { crop: 'Oranges', box: [-63, -33, -33, -13], family: 'citrus', load: () => held(import('./region-b-oranges.json')) },
   ],
 };
+/** The land under a place: the crop its family takes in where one grows there, else the one of the ground it stands on. */
+export const landOf = (land: Land, family: string | null, on: (b: Box) => boolean) => land.near.find((n) => n.family && n.family === family && on(n.box)) ?? land.near.find((n) => !n.family && on(n.box));
 export const trade: Load<Trade> = () => held(import('./trade.json'));
 /** What the map writes beside the land, from the files' own `about`. */
 export const LAND_SAYS = { year: '2020', name: 'CROPGRIDS', credit: 'CC BY 4.0', url: 'https://doi.org/10.6084/m9.figshare.22491997.v9', classes: [1, 5, 15, 35] };

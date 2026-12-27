@@ -65,3 +65,9 @@ to feed a run; or Comex Stat's licence becomes clear.
 ADR-024 adds the public record of the region a plant stands in. Rule 3 above goes on holding for a plant's own lines: one
 width, no quantity. A statistic's stretch may be as wide as its figure, since it starts at the area the statistic counts.
 Rule 5's lane for a country's trade gives way to the Markets view wherever a plant has a chain.
+
+## Note, 27 December 2026: oranges
+
+The fifth site (ADR-021) takes in orange peel and stands on ground whose finer map was drawn for cane. CROPGRIDS holds oranges as a
+crop of its own, so its cropped area joins the land under rule 4, cut and classed as the others are
+(`src/atlas/land/world-oranges.json`, `region-b-oranges.json`), and a plant may name the crop that lies beneath it.

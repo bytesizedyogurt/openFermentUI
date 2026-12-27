@@ -6,6 +6,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import { plural } from '@/workspace/format';
 import { Equipment, EQUIPMENT, EquipmentDefs } from '@/workspace/Equipment';
 import { hasChain } from '../chain';
+import { noModelWords } from '../pages/words';
 import { familyWord, type PathwayStep, type ReferenceSite } from '../sites';
 import { Mark } from '../map/Mark';
 import { Glyph } from './Glyph';
@@ -118,6 +119,11 @@ export function Board({ site, model, held, children }: { site: ReferenceSite; mo
             <Waiting held={held} />
           )}
         </section>
+      )}
+      {!site.model && (
+        <p className="st-place" data-testid="no-model">
+          {noModelWords(site)}
+        </p>
       )}
       {children}
     </div>

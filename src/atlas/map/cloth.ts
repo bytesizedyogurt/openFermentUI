@@ -2,7 +2,7 @@
 // once on the map's own projection, then stretched under the camera, so a frame costs one copy of what the glass shows.
 import type { Box } from '../base';
 import type { MapCam } from '../contract';
-import type { Grid, Land } from '../land';
+import { landOf, type Grid, type Land } from '../land';
 import { latitudeOf, stepOf, toMap, type Pt, type Size } from './project';
 
 interface Cloth {
@@ -92,7 +92,7 @@ export interface Dyes {
   shade: number;
   light: number;
 }
-/** All three crops at once, where no one crop is in hand. */
+/** Every crop at once, where no one crop is in hand. */
 export const ALL = 'all';
 const IN_BOX = (b: Box, p: Pt) => {
   const [q, r] = [toMap(b[0], b[3]), toMap(b[2], b[1])];
@@ -175,11 +175,11 @@ export class Cloths {
     return null;
   }
   /** Which crop's land the map shows: that of the place in hand, or of the ground in the middle of the glass once it is
-   *  near, else all three. */
-  cropAt(hand: Pt | null, cam: MapCam): string | null {
+   *  near, else all of them. */
+  cropAt(hand: (Pt & { family: string }) | null, cam: MapCam): string | null {
     if (!this.land) return null;
     const at = hand ?? (stepOf(cam.k) >= 5 ? cam : null);
-    return (at && this.land.near.find((n) => IN_BOX(n.box, at))?.crop) || ALL;
+    return (at && landOf(this.land, hand?.family ?? null, (b) => IN_BOX(b, at))?.crop) || ALL;
   }
   /** Lays one thing on the ground of a sheet: 0 its relief, 1 the land a crop grows on. */
   lay(ctx: CanvasRenderingContext2D, sheet: string, cam: MapCam, glass: Size, crop: string | null, thing: 0 | 1) {

@@ -59,6 +59,12 @@ units have an outline the layout stands up, seen from above and to one side; it 
 - A package upgrade makes new files, and the old ones stay until the folder is cleared.
 - The values a preview shows are those of the package at the pinned version. A person who needs to change one opens a study.
 
+## A plant with no model (27 December 2026)
+
+The fifth site makes pectin, and the BioSTEAM library holds no plant that does. Its record names no model; its board, its case page
+and its saved file say in words that openFerment holds none, the way closer ends at its steps, and an address of a model there
+lands on its board. A model of ethanol from cane, drawn near by, would have been a wrong drawing of this works.
+
 ## Revisit condition
 
 The owner declines it; a verified model of one of the four sites exists; an operator publishes a plot plan; or a preview

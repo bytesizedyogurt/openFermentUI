@@ -70,6 +70,14 @@ Option 4.
   edition.
 - The application carries about 650 kB of map lines, read a part at a time as a person comes closer.
 
+## A fifth site (27 December 2026)
+
+The owner asked for a fifth case from another industry (`docs/INDUSTRY-MAP-PLAN.md` §9, decision 8, answered "yes to all"): the
+CP Kelco works at Limeira, which makes pectin from orange peel. The directory holds five sites from edition `2026-12-27.4`, under
+the same rules: each fact with its source and its words, the map alone reads it, and none of it reaches a record or a run. Its
+point is one the national register of water permits gives for the company at Limeira, and the page says that how exact it is stays
+unknown. The library has no plant that makes pectin, so no model stands beside it (ADR-022).
+
 ## Revisit condition
 
 The owner declines it or asks for a fifth site; a site's own operator asks for a change; a verified model

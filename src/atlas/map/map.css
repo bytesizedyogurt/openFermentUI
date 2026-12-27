@@ -406,17 +406,23 @@
   padding: 0 22px 0 6px;
   text-align: right;
 }
-.of-far[data-under] > button {
+.of-far[data-stands='under'] > button {
   top: 6px;
 }
-.of-far[data-under][data-side='right'] > button {
+.of-far[data-stands='over'] > button {
+  top: -42px;
+}
+.of-far:is([data-stands='under'], [data-stands='over'])[data-side='right'] > button {
   padding-left: 6px;
 }
-.of-far[data-under][data-side='left'] > button {
+.of-far:is([data-stands='under'], [data-stands='over'])[data-side='left'] > button {
   padding-right: 6px;
 }
-.of-far[data-under][data-opens='down'] .of-far-words {
+.of-far[data-stands='under'][data-opens='down'] .of-far-words {
   top: 44px;
+}
+.of-far[data-stands='over'][data-opens='up'] .of-far-words {
+  bottom: 44px;
 }
 .of-far b {
   font-size: 13.5px;

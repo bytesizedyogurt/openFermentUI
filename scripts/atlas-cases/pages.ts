@@ -1,6 +1,7 @@
 // The pages over the map: found, chosen, read, compared, filtered, walked back from, and used with the service away.
 import type { Locator, Page } from 'playwright';
 import { SITES, dateWord, dated, factOf, quantitiesOf, quantityRows, sourceOf } from '../../src/atlas/sites';
+import { noModelWords } from '../../src/atlas/pages/words';
 
 const t = (page: Page, id: string) => page.getByTestId(id);
 /** Each press a person makes is counted. */
@@ -75,7 +76,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await onMap(page);
     const field = t(page, 'atlas-find');
     const said: string[] = [];
-    for (const [words, ids] of [['Iowa', 'jewell'], ['Jewell', 'jewell'], ['corn', 'jewell'], ['sugarcane', 'costa-pinto,sarina'], ['bagasse', 'costa-pinto'], ['rice straw', 'panipat'], ['molasses', 'sarina'], ['sao paulo', 'costa-pinto'], ['PARALI', 'panipat']] as const) {
+    for (const [words, ids] of [['Iowa', 'jewell'], ['Jewell', 'jewell'], ['corn', 'jewell'], ['sugarcane', 'costa-pinto,sarina'], ['bagasse', 'costa-pinto'], ['rice straw', 'panipat'], ['molasses', 'sarina'], ['sao paulo', 'costa-pinto,limeira'], ['orange peel', 'limeira'], ['PARALI', 'panipat']] as const) {
       await field.fill(words);
       const names = ids.split(',').map((id) => SITES.find((s) => s.id === id)!.name);
       await page.waitForFunction((n) => document.querySelectorAll('[data-testid=find-result]').length === n, names.length);
@@ -177,7 +178,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
         const heads = rows.map((r) => r.head);
         const of = (head: string) => rows.find((r) => r.head === head);
         // How the unit stood is read before what it could make.
-        need(heads.indexOf('State of the unit') < heads.indexOf('Ethanol capacity') && heads.indexOf('Ethanol made') < heads.indexOf('Other figures'), `the rows run ${heads.join(', ')}`);
+        need(heads.indexOf('State of the unit') < heads.findIndex((h) => / capacity$/.test(h)) && heads.findIndex((h) => / capacity$/.test(h)) < heads.indexOf('Other figures'), `the rows run ${heads.join(', ')}`);
         for (const { head, cells } of quantityRows(a, b))
           for (const [side, facts] of cells.entries()) {
             const [site, cell] = [[a, b][side], of(head)!.cells[side]];
@@ -186,7 +187,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
             need(want.every((w) => /\d{4}$|no date stated$/.test(w)) && cell.dated.map((d) => d.join()).join('|') === want.join('|'), `${site.name}, ${head}: dated ${cell.dated.join('|')}, for ${want.join('|')}`);
             need(cell.figures.map((f) => f.many).join() === facts.map((c) => c.quantities.length).join(), `${site.name}, ${head}: figures are missing`);
             figures += facts.reduce((n, c) => n + c.quantities.length, 0);
-            if (head !== 'Other figures') need(facts.every((c) => c.quantities.every((q) => q.counts === 'ethanol')) && !/molasses|straw|\bkW\b|bushels/i.test(cell.words), `${head} counts something else: ${cell.words}`);
+            if (head !== 'Other figures') need(facts.every((c) => c.quantities.every((q) => q.counts === head.split(' ')[0].toLowerCase())) && !/molasses|straw|\bkW\b|bushels/i.test(cell.words), `${head} counts something else: ${cell.words}`);
             const own = facts.findIndex((c) => c.fact.about === 'unit');
             need(own < 1, `${site.name}, ${head}: the unit’s own figure comes after another’s`);
             if (own === 0) need(cell.figures[0].first.includes(facts[0].quantities[0].measures), `${site.name}, ${head}: begins with ${cell.figures[0].first}`);
@@ -204,7 +205,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       }
     const all = SITES.flatMap((s) => s.facts.flatMap(quantitiesOf)).length * (SITES.length - 1);
     need(figures === all, `${figures} figures of ${all}`);
-    return `six comparisons, ${figures} figures each with a date or none stated, ethanol apart from the rest and the unit’s own first`;
+    return `${(SITES.length * (SITES.length - 1)) / 2} comparisons, ${figures} figures each with a date or none stated, each product apart from the rest and the unit’s own first`;
   },
 
   async differ(page) {
@@ -314,7 +315,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await onMap(page);
     const family = (f: string) => page.locator(`[data-testid=family-filter][data-family=${f}]`);
     await family('cellulosic').click();
-    need((await t(page, 'filter-count').innerText()).includes('2 of 4'), `it says ${await t(page, 'filter-count').innerText()}`);
+    need((await t(page, 'filter-count').innerText()).includes(`2 of ${SITES.length}`), `it says ${await t(page, 'filter-count').innerText()}`);
     need((await faint(page, 'jewell')) && !(await faint(page, 'panipat')), 'the map shows another choice');
     await t(page, 'open-list').click();
     need((await t(page, 'site-list').getByTestId('site-row').count()) === 2, 'the list shows another choice');
@@ -329,7 +330,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'nothing-left').getByText(/No plant here matches rice straw in molasses ethanol/).waitFor();
     await t(page, 'nothing-left').getByRole('button', { name: /Show all/ }).click();
     for (const s of SITES) need(!(await faint(page, s.id)), `${s.name} is still left out`);
-    return '2 of 4 on the map and in the list; nothing in common is said and undone in one press';
+    return `2 of ${SITES.length} on the map and in the list; nothing in common is said and undone in one press`;
   },
 
   async 'case-pages'(page) {
@@ -351,7 +352,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       await page.keyboard.press('Escape');
       await t(page, 'evidence-panel').waitFor({ state: 'detached' });
       need((await body.getByTestId('case-fact').count()) === s.facts.length, `${s.name}: facts missing`);
-      for (const words of ['Conceptual pathway', 'Still open', 'Next research question', 'All sources', 'No verified facility model linked', 'Corn stover to ethanol']) need((await body.innerText()).includes(words), `${s.name}: no ${words}`);
+      for (const words of ['Conceptual pathway', 'Still open', 'Next research question', 'All sources', ...(s.model ? ['No verified facility model linked', 'Corn stover to ethanol'] : [noModelWords(s)])]) need((await body.innerText()).includes(words), `${s.name}: no ${words}`);
       for (const [w, h] of [[1280, 800], [1024, 640], [390, 844]]) {
         await page.setViewportSize({ width: w, height: h });
         await fits(page, `${s.name} at ${w}`);
@@ -396,7 +397,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const [one, two] = await t(page, 'compare-row').first().getByRole('cell').evaluateAll((c) => c.map((e) => e.getBoundingClientRect().top));
     need(two > one, 'the columns stand beside each other on a phone');
     await small('the comparison');
-    return 'four places in sight, a sheet from the foot with its point above it, 44 px to touch, and a comparison in groups';
+    return 'every place in sight, a sheet from the foot with its point above it, 44 px to touch, and a comparison in groups';
   },
 
   async offline(page) {

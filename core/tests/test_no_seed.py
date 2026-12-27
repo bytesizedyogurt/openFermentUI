@@ -5,7 +5,7 @@ in stage 1. This holds the deletion: the modules are absent, no file under
 src/data/ exports records, papers, products, strains, scenarios, protocols,
 runbooks or lessons, no projection of the seed waits on disk for the service
 to read, the shipped corpus is empty, and no seed record id is written into
-the app or the service. One directory of four reference sites ships by the
+the app or the service. One directory of five reference sites ships by the
 owner's word (ADR-021), and the last tests hold it apart from all of this.
 Public map data on land and trade stands beside it (ADR-023), and so do the
 public tables and quoted statements of each plant's industry (ADR-024).
@@ -134,12 +134,12 @@ def test_no_seed_record_id_is_written_into_the_app_or_the_service():
 
 # ── the one directory of content that ships (ADR-021) ──────────────────
 #
-# The owner authorized it on 26 December 2026, for these four sites alone. These tests hold it to one file of the
-# client's, read by the map, named by nothing else and out of every run's reach.
+# The owner authorized it on 26 December 2026 for four sites, and a fifth on 27 December 2026. These tests hold it to one file
+# of the client's, read by the map, named by nothing else and out of every run's reach.
 
 ATLAS = SRC / "atlas"
 SITES_FILE = ATLAS / "sites" / "sites.json"
-SITE_IDS = ["costa-pinto", "jewell", "panipat", "sarina"]
+SITE_IDS = ["costa-pinto", "jewell", "limeira", "panipat", "sarina"]
 #: The map's own lines: towns and rivers a public-domain atlas names, with no word of any plant (src/atlas/base/index.ts).
 MAP_LINES = ATLAS / "base"
 #: Public map data on growing land and one country's trade, on the owner's word of 27 December 2026 (ADR-023).
@@ -183,7 +183,7 @@ def _spelled(value: float) -> str:
     return rf"(?<![\d.]){whole}\.{rest[:2]}"
 
 
-def test_the_directory_is_one_file_with_the_four_sites_the_owner_allowed():
+def test_the_directory_is_one_file_with_the_five_sites_the_owner_allowed():
     directory = _directory()
     assert sorted(directory) == ["edition", "sites"]
     assert sorted(site["id"] for site in directory["sites"]) == SITE_IDS
@@ -218,7 +218,7 @@ def test_each_file_of_land_and_trade_arrives_with_its_paper():
     files = sorted(LAND.iterdir())
     data = [p for p in files if p.suffix == ".json"]
     assert [p.name for p in files if p not in data] == ["index.ts"]
-    assert len(data) == 8
+    assert len(data) == 10
     ledger = (ROOT / "core" / "licences.toml").read_text(encoding="utf-8")
     for path in data:
         about = json.loads(path.read_text(encoding="utf-8"))["about"]

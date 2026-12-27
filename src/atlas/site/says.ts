@@ -1,6 +1,6 @@
 // What a block and a card quote of a plant. A figure stands as its source writes it. Where the source is a table, whose
 // cell is a bare number under a heading, the directory's own reading of the two stands instead.
-import { figure, quantitiesOf, factOf, type PathwayStep, type ReferenceSite, type SiteFact, type SiteQuantity } from '../sites';
+import { PRODUCTS, figure, quantitiesOf, factOf, type PathwayStep, type ReferenceSite, type SiteFact, type SiteQuantity } from '../sites';
 
 export interface Quoted {
   fact: SiteFact;
@@ -15,13 +15,13 @@ const quoted = (fact: SiteFact, q: SiteQuantity): Quoted => ({ fact, q, label: f
 const FIRST: SiteQuantity['kind'][] = ['capacity', 'production', 'feed-rate', 'purchase', 'goal', 'other'];
 const best = (all: Quoted[]) => [...all].sort((a, b) => FIRST.indexOf(a.q.kind) - FIRST.indexOf(b.q.kind))[0] ?? null;
 
-/** The figure that says most of a step: what of the feedstock goes in, or what of the ethanol comes out. */
+/** The figure that says most of a step: what of the feedstock goes in, or what of the product comes out. */
 export function figureOf(site: ReferenceSite, step: PathwayStep): Quoted | null {
-  const counts = step.role === 'product' ? 'ethanol' : step.role === 'source' ? 'feedstock' : null;
-  if (!counts) return null;
+  const counts: SiteQuantity['counts'][] = step.role === 'product' ? PRODUCTS : step.role === 'source' ? ['feedstock'] : [];
+  if (!counts.length) return null;
   const all = step.facts.flatMap((k) => {
     const f = factOf(site, k);
-    return f ? quantitiesOf(f).filter((q) => q.counts === counts).map((q) => quoted(f, q)) : [];
+    return f ? quantitiesOf(f).filter((q) => counts.includes(q.counts)).map((q) => quoted(f, q)) : [];
   });
   return best(all);
 }

@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { still } from '@/lib/motion';
 import { plural } from '@/workspace/format';
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import type { ReferenceSite } from '../sites';
+import { madeWord, type ReferenceSite } from '../sites';
 import { Glyph } from './Glyph';
 import { modelOf } from './models';
 import { ask } from './previews';
@@ -41,7 +41,7 @@ export function SiteCard({ site, size }: { site: ReferenceSite; size: 0 | 1 | 2 
   return (
     <span ref={card} className="st-site-card" data-seat={site.id} data-testid="site-card" data-site={site.id} data-size={size}>
       <span className="of-point-tag">
-        {site.feedstockShort} <ArrowRight size={12} className="inline -mt-0.5" aria-hidden /> ethanol
+        {site.feedstockShort} <ArrowRight size={12} className="inline -mt-0.5" aria-hidden /> {madeWord(site.family)}
       </span>
       {c && size < 2 && <Figure of={c} testid="card-figure" />}
       <span className="st-strip">

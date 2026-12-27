@@ -4179,12 +4179,12 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 }
 
 {
-  // ── the directory: four reference sites, each statement with its source ──
-  const { ABOUT, DIRECTORY, SITES, dated, evidenceSpan, factOf, find, howExact, operatorWords, quantitiesOf, quantityRows, rounded, dateWord } = await import('../src/atlas/sites');
+  // ── the directory: five reference sites, each statement with its source ──
+  const { ABOUT, DIRECTORY, SITES, dated, evidenceSpan, factOf, familyWord, find, howExact, madeWord, operatorWords, quantitiesOf, quantityRows, rounded, dateWord } = await import('../src/atlas/sites');
   const each = <T,>(of: (s: (typeof SITES)[number]) => T[]) => SITES.flatMap((s) => of(s).map((v) => [s, v] as const));
   const bad = (rows: readonly (readonly [{ id: string }, unknown])[]) => rows.map(([s, v]) => `${s.id}: ${typeof v === 'string' ? v : JSON.stringify(v).slice(0, 90)}`).join(' | ');
   const day = /^\d{4}(-\d{2}(-\d{2})?)?$/;
-  check('the directory holds the four places its owner allowed, each with an id of its own', DIRECTORY.sites.map((s) => s.id).sort().join() === 'costa-pinto,jewell,panipat,sarina' && /^\d{4}-\d{2}-\d{2}(\.\d+)?$/.test(DIRECTORY.edition));
+  check('the directory holds the five places its owner allowed, each with an id of its own', DIRECTORY.sites.map((s) => s.id).sort().join() === 'costa-pinto,jewell,limeira,panipat,sarina' && /^\d{4}-\d{2}-\d{2}(\.\d+)?$/.test(DIRECTORY.edition));
   const facts = each((s) => s.facts);
   const loose = facts.filter(([s, f]) => {
     const source = s.sources.find((x) => x.id === f.source);
@@ -4234,7 +4234,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('a point says what it marks, as it was written, how far off it may be or that this is unknown, and by which document', !placed.length, placed.map((s) => s.id).join());
   const amounts = facts.flatMap(([s, f]) => quantitiesOf(f).map((q) => [s, q] as const));
   const digits = (n: number) => String(n).replace(/\D/g, '');
-  const changed = amounts.filter(([, q]) => !digits(Number(q.asWritten.replace(/(\d),(\d{3})/g, '$1$2').replace(/(\d),(\d)/, '$1.$2').match(/[\d.]+/)?.[0] ?? NaN)).startsWith(digits(q.value)) || !q.unit || !q.measures || !['ethanol', 'feedstock', 'power'].includes(q.counts));
+  const changed = amounts.filter(([, q]) => !digits(Number(q.asWritten.replace(/(\d),(\d{3})/g, '$1$2').replace(/(\d),(\d)/, '$1.$2').match(/[\d.]+/)?.[0] ?? NaN)).startsWith(digits(q.value)) || !q.unit || !q.measures || !['ethanol', 'pectin', 'feedstock', 'power'].includes(q.counts));
   check('every quantity keeps the figure its source wrote, in the unit it wrote it in, and says what it counts', amounts.length > 0 && !changed.length, bad(changed));
   const off = amounts.filter(([, q]) => q.converted && Math.abs((q.value * q.converted.factor) / q.converted.value - 1) > 0.005);
   check('a converted figure is the written one times its factor, rounded by less than half a hundredth', !off.length && amounts.some(([, q]) => rounded(q)), bad(off));
@@ -4250,13 +4250,13 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     return !d.says || !s.sources.some((x) => x.id === d.source && x.readOn) || d.locator === '' || d.quote === '' || (d.quote ?? '').split(/\s+/).length >= 40 || Object.keys(d).sort().join() !== 'locator,quote,says,source';
   });
   check('each side of a difference is a statement, a published point, or a document that was read with its words and its place in it, or none said', SITES.every((s) => s.differ.length > 0 && s.differ.every((d) => d.sides.length > 1)) && !vague.length, bad(vague));
-  check('the four pages ask four questions, and each names what is open and what to ask next', new Set(SITES.map((s) => s.question)).size === SITES.length && SITES.every((s) => s.open.length && s.nextQuestion.endsWith('?') && s.answer.length));
+  check('each page asks a question of its own, and names what is open and what to ask next', new Set(SITES.map((s) => s.question)).size === SITES.length && SITES.every((s) => s.open.length && s.nextQuestion.endsWith('?') && s.answer.length));
   // A run takes inputs as { name, quantity: { value, unit, origin } } (docs/api/runs.md), and a scenario as assumptions and overrides.
   const keys = new Set<string>();
   JSON.stringify(DIRECTORY, (k, v) => (keys.add(k), v));
   const inputs = ['inputs', 'origin', 'overrides', 'assumptions', 'parameters', 'settable', 'default', 'plant', 'engine', 'configuration'].filter((k) => keys.has(k));
   check('nothing in the directory has a shape a run could read as an input', !inputs.length, inputs.join());
-  const finds: [string, string][] = [['Iowa', 'jewell'], ['Jewell', 'jewell'], ['corn', 'jewell'], ['sugarcane', 'costa-pinto,sarina'], ['bagasse', 'costa-pinto'], ['rice straw', 'panipat'], ['molasses', 'sarina'], ['Sao Paulo', 'costa-pinto'], ['são paulo', 'costa-pinto'], ['RAIZEN', 'costa-pinto'], ['usina', 'costa-pinto'], ['bagaco', 'costa-pinto'], ['Haryana', 'panipat'], ['parali', 'panipat'], ['IOCL', 'panipat'], ['queensland', 'sarina'], ['Horizon Ethanol', 'jewell'], ['cellulosic', 'costa-pinto,panipat'], ['usa', 'jewell'], ['zebra', '']];
+  const finds: [string, string][] = [['Iowa', 'jewell'], ['Jewell', 'jewell'], ['corn', 'jewell'], ['sugarcane', 'costa-pinto,sarina'], ['bagasse', 'costa-pinto'], ['rice straw', 'panipat'], ['molasses', 'sarina'], ['Sao Paulo', 'costa-pinto,limeira'], ['são paulo', 'costa-pinto,limeira'], ['orange peel', 'limeira'], ['pectin', 'limeira'], ['laranja', 'limeira'], ['RAIZEN', 'costa-pinto'], ['usina', 'costa-pinto'], ['bagaco', 'costa-pinto'], ['Haryana', 'panipat'], ['parali', 'panipat'], ['IOCL', 'panipat'], ['queensland', 'sarina'], ['Horizon Ethanol', 'jewell'], ['cellulosic', 'costa-pinto,panipat'], ['usa', 'jewell'], ['zebra', '']];
   const missed = finds.flatMap(([words, ids]) => {
     const got = find(words).map((f) => f.site.id).sort().join();
     return got === ids ? [] : [`${words}: ${got || 'nothing'}`];
@@ -4266,7 +4266,10 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const [a, b] = [SITES.find((s) => s.id === 'costa-pinto')!, SITES.find((s) => s.id === 'panipat')!];
   const rows = quantityRows(a, b);
   check('two sites side by side keep capacity, ethanol made and a goal apart, and show every figure once',
-    rows.map((r) => r.head).join() === 'Ethanol capacity,Ethanol made,Ethanol goal,Other figures' && rows.flatMap((r) => r.cells.flat().flatMap((c) => c.quantities)).length === [a, b].flatMap((s) => s.facts.flatMap(quantitiesOf)).length && rows.every((r) => r.cells.flat().every((c) => c.quantities.every((q) => q.counts === 'ethanol' === r.ethanol))));
+    rows.map((r) => r.head).join() === 'Ethanol capacity,Ethanol made,Ethanol goal,Other figures' && rows.flatMap((r) => r.cells.flat().flatMap((c) => c.quantities)).length === [a, b].flatMap((s) => s.facts.flatMap(quantitiesOf)).length && rows.every((r) => r.cells.flat().every((c) => c.quantities.every((q) => q.counts === 'ethanol' === r.made))));
+  const orange = SITES.find((s) => s.id === 'limeira')!;
+  check('a plant that makes something else stands under a head of its own, and a plant with no model beside it says so nowhere as one',
+    quantityRows(a, orange).map((r) => r.head).join() === 'Ethanol capacity,Ethanol made,Pectin capacity,Other figures' && !orange.model && madeWord(orange.family) === 'pectin' && familyWord(orange.family) === 'Citrus pectin' && SITES.filter((s) => !s.model).length === 1, quantityRows(a, orange).map((r) => r.head).join());
   const mixed = SITES.flatMap((x) => SITES.filter((y) => y !== x).flatMap((y) => quantityRows(x, y).flatMap((r) => r.cells.filter((c) => c.some((d, i) => i > 0 && ABOUT.indexOf(c[i - 1].fact.about) > ABOUT.indexOf(d.fact.about))).map(() => `${x.id}/${y.id} ${r.head}`))));
   check('the unit’s own figures stand before the mill’s and the company’s', !mixed.length, mixed.join());
   const span = evidenceSpan(SITES.find((s) => s.id === 'sarina')!);

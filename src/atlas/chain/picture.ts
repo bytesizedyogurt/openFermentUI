@@ -113,7 +113,7 @@ export function picture(book: Book, view: View, tab: string | undefined, day: st
     if (l.as === 'places')
       for (const t of l.things) {
         const p = of(t.at);
-        over.push(`<path d="M${n(p.x)} ${n(p.y - 4.5)}l4.5 4.5-4.5 4.5-4.5-4.5z" fill="var(--if)"><title>${esc(t.says)}</title></path>`);
+        over.push(`<path d="M${n(p.x)} ${n(p.y - 4.5)}l4.5 4.5-4.5 4.5-4.5-4.5z" fill="var(${l.ink ? '--record' : '--if'})"><title>${esc(t.says)}</title></path>`);
         words.push(label(p, t.name, 8, true));
       }
   };

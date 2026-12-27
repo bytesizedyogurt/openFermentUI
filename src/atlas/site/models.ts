@@ -5,7 +5,7 @@ export interface BesideModel extends Omit<Beside, 'library'> {
   /** The plant the service is asked to draw, by the library's own name. */
   plant: string;
 }
-const BESIDE = new Map(SITES.map(({ id, model }): [string, BesideModel] => [id, { ...model, plant: model.library }]));
+const BESIDE = new Map(SITES.flatMap(({ id, model }): [string, BesideModel][] => (model ? [[id, { ...model, plant: model.library }]] : [])));
 export const modelOf = (site: string): BesideModel | null => BESIDE.get(site) ?? null;
 
 export const JOB_WORDS: Record<Job, string> = {
@@ -14,8 +14,9 @@ export const JOB_WORDS: Record<Job, string> = {
   pretreat: 'Pretreat the fibre',
   hydrolyse: 'Free the sugar',
   ferment: 'Ferment',
-  separate: 'Separate and dry the ethanol',
-  product: 'Store the ethanol',
+  extract: 'Draw the product out',
+  separate: 'Separate and dry the product',
+  product: 'Store the product',
   coproduct: 'Make by-products',
   supply: 'Steam, power, water and waste',
 };
@@ -26,6 +27,7 @@ export const JOB_SHORT: Record<Job, string> = {
   pretreat: 'pretreatment',
   hydrolyse: 'free sugar',
   ferment: 'fermentation',
+  extract: 'extraction',
   separate: 'separation',
   product: 'storage',
   coproduct: 'by-products',

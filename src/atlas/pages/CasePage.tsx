@@ -10,7 +10,7 @@ import { Pathway } from './Pathway';
 import { TakeAway } from './TakeAway';
 import { useDay } from './day';
 import type { LinkedStudy } from './props';
-import { EXAMPLE, NO_MODEL, at, exampleFrom } from './words';
+import { EXAMPLE, NO_MODEL, at, exampleFrom, noModelWords } from './words';
 
 interface Open {
   key: string;
@@ -313,13 +313,19 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
                   </ul>
                 )}
                 <div className="mt-3 pt-3 border-t border-line text-[13.5px] leading-[19px]" data-testid="example-model">
-                  <p className="font-semibold">{EXAMPLE.name}</p>
-                  <p className="text-ink-soft">
-                    {EXAMPLE.says} {exampleFrom(site)}
-                  </p>
-                  <button type="button" className="btn at-act mt-2.5" onClick={onExample} data-testid="explore-example">
-                    Explore an example model
-                  </button>
+                  {site.model ? (
+                    <>
+                      <p className="font-semibold">{EXAMPLE.name}</p>
+                      <p className="text-ink-soft">
+                        {EXAMPLE.says} {exampleFrom(site)}
+                      </p>
+                      <button type="button" className="btn at-act mt-2.5" onClick={onExample} data-testid="explore-example">
+                        Explore an example model
+                      </button>
+                    </>
+                  ) : (
+                    <p className="text-ink-soft">{noModelWords(site)}</p>
+                  )}
                 </div>
               </section>
             </div>

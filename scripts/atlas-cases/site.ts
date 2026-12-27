@@ -5,7 +5,7 @@ import directory from '../../src/atlas/sites/sites.json' with { type: 'json' };
 
 type Step = { id: string; label: string; role: string; facts: string[]; asks?: number[] };
 type Quantity = { value: number | number[]; unit: string; asWritten: string; kind: string; counts: string };
-type Site = { id: string; name: string; position: { latitude: number; longitude: number }; pathway: Step[]; open: string[]; facts: { key: string; quantity?: Quantity | Quantity[] | null; quantities?: Quantity[] }[] };
+type Site = { id: string; model?: { plant: string }; name: string; position: { latitude: number; longitude: number }; pathway: Step[]; open: string[]; facts: { key: string; quantity?: Quantity | Quantity[] | null; quantities?: Quantity[] }[] };
 const SITES = directory.sites as unknown as Site[];
 const say = (ok: boolean, words: string) => {
   if (!ok) throw new Error(words);
@@ -399,7 +399,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await open(page);
     await built(page, ...new Set(Object.values(PLANT)));
     const seen: string[] = [];
-    for (const s of SITES) {
+    for (const s of SITES.filter((x) => x.model)) {
       await open(page, `/site/${s.id}/board`);
       await page.getByTestId('model-cell').first().waitFor();
       say(/facility/.test(await page.getByTestId('lane-model').innerText()), `${s.name}: the lane does not say what it is`);
@@ -450,6 +450,37 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       say(chip === (await cam()), `the trays open at ${chip} by the chip and at ${await cam()} by the list`);
     }
     return seen.join('; ');
+  },
+
+  'site-no-model': async (page) => {
+    const asked: string[] = [];
+    page.on('request', (r) => /\/api\/library\//.test(r.url()) && asked.push(r.url()));
+    const without = SITES.filter((x) => !x.model);
+    say(without.length > 0, 'every place has a model beside it');
+    for (const s of without) {
+      await open(page, `/site/${s.id}/board`);
+      await page.getByTestId('no-model').first().waitFor();
+      say((await page.getByTestId('board-step').count()) === s.pathway.length, `${s.name}: a step is missing`);
+      for (const gone of ['model-cell', 'model-none', 'model-band', 'lane-model', 'site-lens']) say(!(await page.getByTestId(gone).count()), `${s.name}: the board shows ${gone}`);
+      say(!(await page.getByTestId('site-closer').isEnabled().catch(() => false)) || !/model/i.test(await page.getByTestId('site-closer').innerText()), `${s.name}: the way closer leads to a model`);
+      // An address kept from another place lands on what this one has.
+      for (const at of ['model', 'model/unit/T501']) {
+        await page.goto(`/#/site/${s.id}/${at}`);
+        await page.getByTestId('no-model').first().waitFor();
+        await page.waitForFunction((is) => window.location.hash === is, `#/site/${s.id}/board`);
+        say(!(await page.getByTestId('model-stage').count()), `${s.name}: /${at} opens a model`);
+      }
+      for (const [w, h] of [[390, 844], [1024, 640]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await open(page, `/site/${s.id}/board`);
+        await page.getByTestId('no-model').first().waitFor();
+        say((await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, `${s.name}: the board runs past the edge at ${w}`);
+      }
+    }
+    // The other places' models are read while the page rests.
+    const known = SITES.flatMap((x) => (x.model ? [`/library/${x.model.plant}/`] : []));
+    say(asked.every((u) => known.some((k) => u.includes(k))), `a model of no place was asked for: ${asked.find((u) => !known.some((k) => u.includes(k)))}`);
+    return `${without.map((s) => s.name).join(', ')}: its published steps stand alone, in words, and a kept address of a model lands on them`;
   },
 
   'site-apart': async (page) => {

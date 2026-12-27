@@ -394,6 +394,12 @@ export function SiteStage({ site, deep, live, host, busy, onWorld, onOwn }: Site
     };
   }, []);
 
+  // An address of a model at a plant that has none, as a kept link may be, lands on the board.
+  const lost = live && deep.at === 'model' && !model;
+  useEffect(() => {
+    if (lost) window.location.replace(board);
+  }, [lost, board]);
+
   if (deep.at === 'model' && model) {
     if (Stage) return <Stage {...{ site, model, held, deep, place, live, busy, crumbs }} lenses={<Lenses site={site} on={deep.lens} />} onOwn={onOwn} />;
     return (

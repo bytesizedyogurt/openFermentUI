@@ -29,7 +29,7 @@ export interface Said {
   card: string | null;
   /** How far that card has unfolded: 0 from the height of a region, 1 and 2 closer. */
   unfolds: 0 | 1 | 2;
-  /** The crop whose land lies on the map, or `all` for the three together. */
+  /** The crop whose land lies on the map, or `all` for all of them together. */
   grows: string | null;
   /** A country's trade is drawn. */
   trades: boolean;
@@ -649,7 +649,7 @@ export class MapView {
     // Under an open panel on a phone the map keeps a strip. Its key and its credit have no room there, so the land waits too.
     const tight = this.free.h < 220;
     this.parts.root.toggleAttribute('data-tight', tight);
-    const crop = tight ? null : this.cloths.cropAt(hand ? placeOf(hand) : null, this.cam);
+    const crop = tight ? null : this.cloths.cropAt(hand ? { ...placeOf(hand), family: hand.family } : null, this.cam);
     this.plate.dressed = `${crop}.${this.cloths.edition}`;
     this.plate.instant = still();
     this.plate.cloth = (pen, sheet, cam, size, thing) => this.cloths.lay(pen, sheet.name, cam, size, crop, thing);
@@ -807,12 +807,13 @@ export class MapView {
       el.style.transform = `translate(${at.x}px, ${at.y}px)`;
       let w = this.farWide.get(r.id);
       if (!w) this.farWide.set(r.id, (w = el.firstElementChild!.getBoundingClientRect().width));
-      // Its words stand on the far side of the arc where they fit and meet nothing, else under the dot.
-      const box = (side: 'left' | 'right', under: boolean): Box => ({ x: side === 'left' ? at.x - w! : at.x - 12, y: at.y + (under ? 6 : -18), w: w! + 12, h: 36 });
+      // Its words stand on the far side of the arc where they fit and meet nothing, else under the dot or over it.
+      type Stands = 'beside' | 'under' | 'over';
+      const box = (side: 'left' | 'right', stands: Stands): Box => ({ x: side === 'left' ? at.x - w! : at.x - 12, y: at.y + { beside: -18, under: 6, over: -42 }[stands], w: w! + 12, h: 36 });
       const far: ('left' | 'right')[] = at.x < own[i].x ? ['left', 'right'] : ['right', 'left'];
-      const ways = [...far.map((side) => ({ side, under: false })), ...far.map((side) => ({ side, under: true }))].map((v) => ({ ...v, box: box(v.side, v.under) }));
+      const ways = (['beside', 'under', 'over'] as Stands[]).flatMap((stands) => far.map((side) => ({ side, stands, box: box(side, stands) })));
       const inside = (b: Box) => b.x > this.free.x && b.x + b.w < this.free.x + this.free.w;
-      const cost = (v: (typeof ways)[number], n: number) => (inside(v.box) ? 0 : 100) + taken.filter((t) => meets(t, v.box, 1)).length * 10 + (v.side === far[1] && !v.under ? 5 : 0) + n * 0.1;
+      const cost = (v: (typeof ways)[number], n: number) => (inside(v.box) ? 0 : 100) + taken.filter((t) => meets(t, v.box, 1)).length * 10 + (v.side === far[1] && v.stands === 'beside' ? 5 : 0) + n * 0.1;
       const best = ways.map((v, n) => ({ v, c: cost(v, n) })).reduce((a, b) => (b.c < a.c ? b : a)).v;
       // Beside an open card there may be no such place, and then the dot stands alone.
       if (card && meets(card, best.box, 1)) {
@@ -820,10 +821,7 @@ export class MapView {
         continue;
       }
       if (el.dataset.side !== best.side) el.dataset.side = best.side;
-      if ((el.dataset.under === '') !== best.under) {
-        if (best.under) el.dataset.under = '';
-        else delete el.dataset.under;
-      }
+      if (el.dataset.stands !== best.stands) el.dataset.stands = best.stands;
       const down = at.y < this.free.y + this.free.h / 2 ? 'down' : 'up';
       if (el.dataset.opens !== down) el.dataset.opens = down;
       taken.push(best.box);
@@ -1008,12 +1006,15 @@ export class MapView {
     const by = door ? this.siteBy(this.pointer ?? middleOf(free)) : null;
     const carded = door ? (this.props.points.find((p) => p.id === this.said.card && p.kind === 'site' && !p.dim && this.isFree(p)) ?? null) : null;
     // The card stands from the height of a region down to the ground of a town, and gives way to the panel of a chosen site.
+    // Another plant's card stays folded while the chosen one is on the glass.
+    const mine = this.props.selected ? this.props.points.find((p) => p.id === this.props.selected && p.kind === 'site') : undefined;
+    const held = !!mine && this.isFree(mine);
     const card = door && across <= door.card.closes && across > 24 ? (carded ?? (across <= door.card.opens && by && this.isFree(by) ? by : null)) : null;
     this.say({
       cover: base ? `${base}${finest ? '. This map holds no finer detail here.' : ''}` : this.sheets.length ? '' : this.said.cover,
       credit: ['Made with Natural Earth', ...(county ? [county.credit] : [])].join(' · '),
       closer: door ? (by && across <= door.board.closes ? { id: by.id, label: door.label(by.id) } : null) : this.entrance(),
-      card: card && card.id !== this.props.selected ? card.id : null,
+      card: card && card.id !== this.props.selected && !held ? card.id : null,
       unfolds: this.unfolded(across),
       grows: this.crop,
       trades: this.trading > 0.3,

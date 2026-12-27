@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-27.3",
+  "edition": "2026-12-27.4",
   "sites": [
     {
       "id": "jewell",
@@ -2457,6 +2457,597 @@
           "date": null,
           "kind": "operator",
           "readOn": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "id": "limeira",
+      "name": "CP Kelco Limeira",
+      "aliases": [
+        "CP Kelco Brasil",
+        "CP Kelco",
+        "Tate & Lyle Limeira"
+      ],
+      "terms": [
+        "orange",
+        "oranges",
+        "orange peel",
+        "citrus",
+        "laranja",
+        "casca",
+        "pectina",
+        "juice",
+        "gelling agent",
+        "Braspolpa",
+        "Brasil",
+        "SP"
+      ],
+      "place": "Limeira, São Paulo, Brazil",
+      "country": "Brazil",
+      "position": {
+        "latitude": -22.5494,
+        "longitude": -47.407,
+        "datum": null,
+        "asWritten": "-22,54940; -47,40700",
+        "pointIs": "A point in the national register of water permits where the company may draw water at Limeira. The factory’s own point is unpublished in the documents read",
+        "precision": "approximate locality",
+        "uncertaintyKm": null,
+        "uncertaintyWhy": "Unknown. The register gives eight such points for the company in the town, up to about 0.7 km apart. It names no datum, and how far the factory stands from any of them is undocumented.",
+        "quote": "CP KELCO BRASIL S/A. […] Limeira […] Captação […] -22,54940 […] -47,40700",
+        "translated": "CP KELCO BRASIL S/A. […] Limeira […] Abstraction […] -22.54940 […] -47.40700",
+        "source": "ana-permits",
+        "locator": "Spreadsheet row of process 9805676/2020, act 3781/2020, the row of 20 m³ an hour",
+        "review": "read in the document",
+        "others": [
+          {
+            "latitude": -22.54472,
+            "longitude": -47.40988,
+            "asWritten": "-22,54472; -47,40988",
+            "pointIs": "The point of the company’s largest permit to draw water in the town, under the same act",
+            "source": "ana-permits",
+            "locator": "Spreadsheet row of act 3781/2020, the row of 315 m³ an hour",
+            "review": "read in the document"
+          }
+        ]
+      },
+      "operator": {
+        "name": "CP Kelco Brasil, owned by Tate & Lyle",
+        "asOf": "2026-05-20",
+        "source": "tl-ar-2026"
+      },
+      "feedstock": "Orange peel: what is left of the fruit once a mill has pressed its juice.",
+      "feedstockShort": "Orange peel",
+      "family": "citrus",
+      "route": "Hot dilute acid draws the pectin out of washed peel, and the liquor is filtered from the pulp",
+      "rests": {
+        "feedstock": [
+          "feedstock"
+        ],
+        "route": [
+          "route",
+          "in-general"
+        ]
+      },
+      "summary": "A works that has made pectin from citrus peel since 1954. Pectin sets jam and steadies yogurt drinks. The pulp left over feeds cattle, and the wash water goes to farm land.",
+      "scopes": {
+        "unit": "The pectin works",
+        "site": "The works and its drying plant",
+        "company": "The company",
+        "process-in-general": "Making pectin in general"
+      },
+      "question": "What is left of an orange once its juice is pressed, and who wants it?",
+      "answer": [
+        {
+          "head": "What is left",
+          "says": "The peel stays behind. This works makes pectin from it, sells the spent pulp for cattle, and spreads the wash water on farm land. A sales director of the company said in 2018 that all of the peel produces pectin.",
+          "facts": [
+            "feedstock",
+            "spent",
+            "effluent"
+          ]
+        },
+        {
+          "head": "What is done to it",
+          "says": "Acid loosens the pectin and a vacuum filter parts the liquor from the pulp. The operator’s own drawing ends there. How the pectin is brought out, dried and ground is told here for pectin in general.",
+          "facts": [
+            "route",
+            "in-general"
+          ]
+        },
+        {
+          "head": "Who wants it",
+          "says": "Food makers buy the pectin, in Brazil and abroad, a Chinese dairy group among them. Cattle farmers of São Paulo and the south of Minas Gerais buy the pulp.",
+          "facts": [
+            "buyers",
+            "china",
+            "spent"
+          ]
+        }
+      ],
+      "open": [
+        "Which juice mills send their peel here, how much in a year, and on what terms.",
+        "How this works brings the pectin out of the liquor, dries it and grinds it.",
+        "What the works can make today, after the growth announced in 2019.",
+        "In which months it runs, and when it stops.",
+        "Whether its permit of 2020 to draw water, which ran out in July 2025, was renewed."
+      ],
+      "differ": [
+        {
+          "says": "Size of the works: the operator wrote in 2017 that it can make 6 thousand tonnes of pectin a year. The trade record of that same year has 6,509 tonnes leaving Limeira under a heading that holds pectin and other plant extracts.",
+          "sides": [
+            {
+              "fact": "capacity"
+            },
+            {
+              "source": "comex-stat",
+              "says": "Exports declared at Limeira under heading 1302 came to 6,508,685 kg in 2017.",
+              "locator": "Exports by municipality, heading 1302, 2017",
+              "quote": null
+            }
+          ]
+        },
+        {
+          "says": "Animals fed on the spent pulp: 25,000 by the operator in 2017, and more than 35,000 by its owner in 2025.",
+          "sides": [
+            {
+              "fact": "spent"
+            },
+            {
+              "source": "tl-ar-2025",
+              "says": "The owner’s report says the by-products support the diet of more than 35,000 animals each year.",
+              "locator": "PDF page 65 (printed page 63)",
+              "quote": null
+            }
+          ]
+        }
+      ],
+      "nextQuestion": "Which mills send their peel here, and is any of it promised to other buyers before the fruit is picked?",
+      "pathway": [
+        {
+          "id": "peel",
+          "role": "source",
+          "label": "Orange peel",
+          "words": "Left when a mill presses juice.",
+          "facts": [
+            "feedstock",
+            "suppliers",
+            "opened"
+          ],
+          "does": "feed",
+          "asks": [
+            0
+          ]
+        },
+        {
+          "id": "wash",
+          "role": "step",
+          "label": "Wash the peel",
+          "words": "The wash water goes to farm land.",
+          "facts": [
+            "route",
+            "effluent"
+          ],
+          "does": "prepare"
+        },
+        {
+          "id": "extract",
+          "role": "step",
+          "label": "Draw out with acid",
+          "words": "Nitric acid, twice over, in stirred tanks.",
+          "facts": [
+            "route",
+            "in-general"
+          ],
+          "does": "extract"
+        },
+        {
+          "id": "filter",
+          "role": "step",
+          "label": "Filter",
+          "words": "A vacuum filter parts pectin liquor from pulp.",
+          "facts": [
+            "route"
+          ],
+          "does": "separate"
+        },
+        {
+          "id": "finish",
+          "role": "step",
+          "label": "Bring out, dry, grind",
+          "words": "Told for pectin in general. This works’ own way is unpublished.",
+          "facts": [
+            "in-general"
+          ],
+          "does": "separate",
+          "asks": [
+            1
+          ]
+        },
+        {
+          "id": "pectin",
+          "role": "product",
+          "label": "Pectin",
+          "words": "Sold in Brazil and abroad.",
+          "facts": [
+            "capacity",
+            "growth",
+            "buyers",
+            "china"
+          ],
+          "does": "product",
+          "asks": [
+            2
+          ]
+        },
+        {
+          "id": "drying",
+          "role": "aside",
+          "label": "Drying plant",
+          "words": "At Matão, among the juice mills.",
+          "facts": [
+            "drying"
+          ],
+          "beside": {
+            "step": "peel",
+            "way": "in"
+          },
+          "does": "prepare"
+        },
+        {
+          "id": "land",
+          "role": "aside",
+          "label": "Wash water",
+          "words": "Spread on farm land.",
+          "facts": [
+            "effluent"
+          ],
+          "beside": {
+            "step": "wash",
+            "way": "out"
+          },
+          "does": "supply"
+        },
+        {
+          "id": "feed",
+          "role": "aside",
+          "label": "Spent pulp",
+          "words": "Sold wet to cattle farmers.",
+          "facts": [
+            "spent"
+          ],
+          "beside": {
+            "step": "filter",
+            "way": "out"
+          },
+          "does": "coproduct"
+        }
+      ],
+      "reach": [
+        {
+          "id": "matao",
+          "way": "in",
+          "what": "orange peel",
+          "fact": "drying",
+          "short": "Orange peel, by way of a drying plant at Matão",
+          "draw": {
+            "as": "places",
+            "places": [
+              {
+                "name": "Matão",
+                "kind": "town",
+                "latitude": -21.6101,
+                "longitude": -48.4301,
+                "note": "The document names the town alone, so the dot stands at the middle of its municipality, as the statistics office gives it."
+              }
+            ]
+          }
+        },
+        {
+          "id": "farms",
+          "way": "in",
+          "what": "citrus fruit",
+          "fact": "suppliers",
+          "short": "Citrus farms near the company’s works, by its supply chain",
+          "draw": {
+            "as": "words"
+          }
+        },
+        {
+          "id": "buyers",
+          "way": "out",
+          "what": "pectin",
+          "fact": "buyers",
+          "short": "Pectin to buyers in Brazil and abroad",
+          "draw": {
+            "as": "words"
+          }
+        },
+        {
+          "id": "china",
+          "way": "out",
+          "what": "pectin",
+          "fact": "china",
+          "short": "The company’s pectin to China, for dairy goods",
+          "draw": {
+            "as": "places",
+            "places": [
+              {
+                "name": "China",
+                "kind": "country",
+                "onGround": "China",
+                "latitude": 32.5,
+                "longitude": 106.34,
+                "note": "The document names the country alone, so the dot stands at its middle."
+              }
+            ]
+          }
+        },
+        {
+          "id": "pulp",
+          "way": "out",
+          "what": "spent pulp",
+          "fact": "spent",
+          "short": "Spent pulp to cattle farms of São Paulo and south Minas Gerais",
+          "draw": {
+            "as": "words"
+          }
+        }
+      ],
+      "facts": [
+        {
+          "key": "feedstock",
+          "label": "Feedstock",
+          "says": "A sales director of the company told a trade paper in April 2018 that the plant at Limeira makes pectin from orange peel, that all the peel produces pectin, and that some of what is left goes into feed.",
+          "about": "unit",
+          "footing": "Press report of the operator’s words",
+          "quote": "which produces high-quality pectin from orange peel using a proprietary process […] “All the peel produces pectin and some byproducts go in to animal feed,” he said.",
+          "source": "foodnav-2018",
+          "locator": "Paragraph on pectin",
+          "date": "2018-04-30",
+          "review": "read in the document"
+        },
+        {
+          "key": "route",
+          "label": "Route",
+          "says": "The operator’s own drawing of 2017 washes prepared peel, extracts it in tanks with nitric acid, parts pectin liquor from pulp on a vacuum filter, extracts the pulp a second time, and presses what is left.",
+          "about": "unit",
+          "footing": "Operator’s entry for an environment prize",
+          "quote": "Casca Preparada […] Água p/ lavagem […] Fertirrigação […] Tanque Extração […] Ácido Nítrico […] Filtro a vácuo […] Líquido pectinoso (segue p/ processo de extração) […] Tanque 2ª Extração […] Filtro Prensa",
+          "translated": "Prepared peel […] Wash water […] Irrigation with nutrients […] Extraction tank […] Nitric acid […] Vacuum filter […] Pectin liquor (goes on to the extraction process) […] Second extraction tank […] Filter press",
+          "source": "fiesp-2017",
+          "locator": "Page 5, figure 2, the labels of its boxes",
+          "date": "2017-03-31",
+          "review": "read in the document"
+        },
+        {
+          "key": "in-general",
+          "label": "Pectin in general",
+          "says": "The food regulations of the United States describe how pectin is made for sale: hot dilute acid draws it out of the peel, the extract is filtered, and alcohol or a metal salt brings the pectin out of the clear liquor.",
+          "about": "process-in-general",
+          "footing": "Government regulation",
+          "quote": "Pectin is produced commercially by extracting citrus peel, apple pomace, or beet pulp with hot dilute acid […]. The extract is filtered, and pectin is then precipitated from the clear extract with ethanol or isopropanol",
+          "source": "cfr-184",
+          "locator": "Section 184.1588, paragraph (a)",
+          "date": "2024-04-01",
+          "review": "read in the document"
+        },
+        {
+          "key": "capacity",
+          "label": "Capacity",
+          "says": "The operator wrote in March 2017 that the works at Limeira, with a drying plant at Matão, can make 6 thousand tonnes of pectin a year.",
+          "about": "unit",
+          "footing": "Operator’s entry for an environment prize",
+          "quote": "Instalada em Limeira-SP e com planta de secagem em Matão-SP, é capaz de produzir 6 mil toneladas de pectina por ano",
+          "translated": "Installed at Limeira-SP and with a drying plant at Matão-SP, it is able to produce 6 thousand tonnes of pectin a year",
+          "source": "fiesp-2017",
+          "locator": "Page 4",
+          "date": "2017-03-31",
+          "review": "read in the document",
+          "quantity": {
+            "kind": "capacity",
+            "counts": "pectin",
+            "measures": "Pectin the works said it can make in a year",
+            "value": 6,
+            "unit": "thousand tonnes a year",
+            "asWritten": "6 mil toneladas de pectina por ano"
+          }
+        },
+        {
+          "key": "growth",
+          "label": "Growth announced",
+          "says": "The company announced in March 2019 that it would raise what the works can make by 10 %, to reach the market by the end of that year. Whether it did is unread.",
+          "about": "unit",
+          "footing": "Press report of an announcement",
+          "quote": "it will invest to increase its pectin production capacity at its Limeira, Brazil facility by 10%. This investment will enhance market supply by the end of 2019.",
+          "source": "chemeng-2019",
+          "locator": "First paragraph",
+          "date": "2019-03-12",
+          "review": "read in the document"
+        },
+        {
+          "key": "opened",
+          "label": "Making pectin since",
+          "says": "The operator dates the start of pectin making to 1954.",
+          "about": "unit",
+          "footing": "Operator’s entry for an environment prize",
+          "quote": "Desde o inicio da produção de pectina em 1954, houve a geração de resíduos",
+          "translated": "Since the beginning of pectin production in 1954, residues have arisen",
+          "source": "fiesp-2017",
+          "locator": "Page 7",
+          "date": "2017-03-31",
+          "review": "read in the document"
+        },
+        {
+          "key": "drying",
+          "label": "Drying plant",
+          "says": "The works has a drying plant at Matão, 148 km away among the juice mills.",
+          "about": "site",
+          "footing": "Operator’s entry for an environment prize",
+          "quote": "Instalada em Limeira-SP e com planta de secagem em Matão-SP",
+          "translated": "Installed at Limeira-SP and with a drying plant at Matão-SP",
+          "source": "fiesp-2017",
+          "locator": "Page 4",
+          "date": "2017-03-31",
+          "review": "read in the document"
+        },
+        {
+          "key": "suppliers",
+          "label": "Where the peel begins",
+          "says": "The owner’s report of 2025 says that local farms, some of them growing citrus, use fertiliser from its two pectin sites in Brazil, and that these farms are part of the supply chain for its pectin. It names no juice mill.",
+          "about": "company",
+          "footing": "Owner’s annual report",
+          "quote": "The organic mineral fertiliser is rich in nitrogen and is used on local farms, including those growing citrus fruits, which are part of the supply chain for our pectin production.",
+          "source": "tl-ar-2025",
+          "locator": "PDF page 65 (printed page 63)",
+          "date": "2025-05-21",
+          "review": "read in the document"
+        },
+        {
+          "key": "spent",
+          "label": "Spent pulp",
+          "says": "The operator wrote in 2017 that it sells 100 thousand tonnes a year of spent pulp, called Braspolpa, to 700 customers for cattle, in São Paulo state and the south of Minas Gerais.",
+          "about": "unit",
+          "footing": "Operator’s entry for an environment prize",
+          "quote": "é comercializado para pecuaristas do estado de São Paulo e sul de Minas Gerais. Possui uma produção anual de 100 mil toneladas abastecendo 700 clientes e auxiliando na alimentação de 25.000 animais.",
+          "translated": "it is sold to cattle farmers of São Paulo state and the south of Minas Gerais. It has an annual production of 100 thousand tonnes, supplying 700 customers and helping to feed 25,000 animals.",
+          "source": "fiesp-2017",
+          "locator": "Page 16",
+          "date": "2017-03-31",
+          "review": "read in the document",
+          "quantity": {
+            "kind": "other",
+            "counts": "feedstock",
+            "measures": "Spent pulp sold as cattle feed in a year, wet",
+            "value": 100,
+            "unit": "thousand tonnes a year",
+            "asWritten": "100 mil toneladas"
+          }
+        },
+        {
+          "key": "effluent",
+          "label": "Wash water",
+          "says": "The water that washed the peel is used again on farm land, for its water, nutrients and organic matter.",
+          "about": "unit",
+          "footing": "Operator’s entry for an environment prize",
+          "quote": "No processo de produção as cascas das frutas são lavadas e o resíduo líquido gerado, o efluente cítrico, é reutilizado como fonte de água, nutrientes e matéria orgânica na fertirrigação de solos agrícolas",
+          "translated": "In the production process the fruit peels are washed, and the liquid residue, the citrus effluent, is reused as a source of water, nutrients and organic matter to irrigate and feed farm soils",
+          "source": "fiesp-2017",
+          "locator": "Page 5",
+          "date": "2017-03-31",
+          "review": "read in the document"
+        },
+        {
+          "key": "buyers",
+          "label": "Buyers",
+          "says": "The operator said in 2017 that the works supplies customers in Brazil and large buyers abroad. It named none.",
+          "about": "unit",
+          "footing": "Operator’s entry for an environment prize",
+          "quote": "abastecendo clientes do Brasil e grandes compradores no exterior",
+          "translated": "supplying customers in Brazil and large buyers abroad",
+          "source": "fiesp-2017",
+          "locator": "Page 4",
+          "date": "2017-03-31",
+          "review": "read in the document"
+        },
+        {
+          "key": "china",
+          "label": "A buyer in China",
+          "says": "A newspaper of Limeira wrote in February 2025 that the company had signed a partnership with Yili, a Chinese dairy group, and would make and send more citrus pectin to China.",
+          "about": "company",
+          "footing": "Press report",
+          "quote": "aumentará a produção e exportação de pectina cítrica para a China",
+          "translated": "will increase the production and export of citrus pectin to China",
+          "source": "gazeta-2025",
+          "locator": "Body of the article",
+          "date": "2025-02-08",
+          "review": "read in the document"
+        }
+      ],
+      "sources": [
+        {
+          "id": "fiesp-2017",
+          "title": "Braspolpa: Alimento Sustentável para Animais, entry to the 23rd FIESP Prize for Environmental Merit",
+          "publisher": "CP Kelco Brasil, on the pages of the Federação das Indústrias do Estado de São Paulo",
+          "url": "https://sitefiespstorage.blob.core.windows.net/uploads/2017/06/cp-kelco-brasil.pdf",
+          "date": "2017-03-31",
+          "kind": "operator",
+          "readOn": "2026-12-27"
+        },
+        {
+          "id": "foodnav-2018",
+          "title": "On-the-go yogurt, sugar reduction and fusion beverages: CP Kelco talks trends for LATAM",
+          "publisher": "FoodNavigator",
+          "url": "https://www.foodnavigator.com/Article/2018/04/30/On-the-go-yogurt-sugar-reduction-and-fusion-beverages-CP-Kelco-talks-trends-for-LATAM/",
+          "date": "2018-04-30",
+          "kind": "other",
+          "readOn": "2026-12-27"
+        },
+        {
+          "id": "chemeng-2019",
+          "title": "CP Kelco to expand pectin production in Brazil",
+          "publisher": "Chemical Engineering",
+          "url": "https://www.chemengonline.com/cp-kelco-to-expand-pectin-production-in-brazil/?printmode=1",
+          "date": "2019-03-12",
+          "kind": "other",
+          "readOn": "2026-12-27"
+        },
+        {
+          "id": "tl-ar-2025",
+          "title": "Annual Report 2025",
+          "publisher": "Tate & Lyle, as Ingredion publishes it among the documents of its offer",
+          "url": "https://www.ingredion.com/na/en-us/legal/offer-communications-docs/project-rubicon-tate-lyle-2025-annual-report.pdf",
+          "date": "2025-05-21",
+          "kind": "operator",
+          "readOn": "2026-12-27",
+          "note": "The date is the day the board approved the accounts."
+        },
+        {
+          "id": "tl-ar-2026",
+          "title": "Annual Report 2026",
+          "publisher": "Tate & Lyle, as Ingredion publishes it among the documents of its offer",
+          "url": "https://www.ingredion.com/na/en-us/legal/offer-communications-docs/project-rubicon-tate-lyle-2026-annual-report.pdf",
+          "date": "2026-05-20",
+          "kind": "operator",
+          "readOn": "2026-12-27",
+          "note": "The date is the day the board approved the accounts. It lists Limeira and Matão among the group’s pectin sites. Ingredion has offered to buy the group."
+        },
+        {
+          "id": "gazeta-2025",
+          "title": "Parceria com gigante chinesa traz investimentos para Limeira",
+          "publisher": "Gazeta de Limeira",
+          "url": "https://www.gazetadelimeira.com.br/noticia/limeira/2025/02/parceria-com-gigante-chinesa-traz-investimentos-para-limeira/yk3K",
+          "date": "2025-02-08",
+          "kind": "other",
+          "readOn": "2026-12-27"
+        },
+        {
+          "id": "ana-permits",
+          "title": "Outorgas emitidas, spreadsheet of water permits",
+          "publisher": "Agência Nacional de Águas e Saneamento Básico (ANA)",
+          "url": "https://www.gov.br/ana/pt-br/assuntos/regulacao-e-fiscalizacao/outorga/outorgas-emitidas",
+          "date": "2026-12-27",
+          "kind": "regulator",
+          "readOn": "2026-12-27",
+          "note": "The date is the day the register says it was last updated. Its terms allow no derived work, so single figures are quoted."
+        },
+        {
+          "id": "cfr-184",
+          "title": "21 CFR 184.1588, Pectins",
+          "publisher": "United States Food and Drug Administration",
+          "url": "https://www.govinfo.gov/content/pkg/CFR-2024-title21-vol3/xml/CFR-2024-title21-vol3-sec184-1588.xml",
+          "date": "2024-04-01",
+          "kind": "regulator",
+          "readOn": "2026-12-27"
+        },
+        {
+          "id": "comex-stat",
+          "title": "Comex Stat, exports by municipality",
+          "publisher": "Ministério do Desenvolvimento, Indústria, Comércio e Serviços",
+          "url": "https://comexstat.mdic.gov.br/pt/municipio",
+          "date": "2026-12-04",
+          "kind": "government",
+          "readOn": "2026-12-27",
+          "note": "The date is the day the data were last updated. It counts by who declares the export. Its terms allow no derived work, so single figures are quoted."
         }
       ]
     }

@@ -42,13 +42,15 @@ export interface Key {
   holes?: string;
   /** What one drawn size stands for: the largest of the layer, or a round number near it. */
   size?: { share: number; words: string };
-  ink?: 'drawn';
+  ink?: 'drawn' | 'grown';
 }
 /** A round number not above the largest, for the key. */
 const round = (v: number) => {
   const p = 10 ** Math.floor(Math.log10(v));
   return [5, 2.5, 2, 1].map((x) => x * p).find((x) => x <= v)!;
 };
+/** A size in the words of the key: a thousand thousands is a million. */
+const sized = (v: number, unit: string) => (v >= 1000 && unit.startsWith('thousand ') ? `${numberOf(v / 1000)} million ${unit.slice(9)}` : `${numberOf(v)} ${unit}`);
 const layerId = (view: string, tab: string | undefined, i: number) => [view, tab, i].filter((x) => x !== undefined).join('.');
 
 /** The size of a dot that says where a works stands and nothing of how large it is. */
@@ -107,7 +109,7 @@ export function drawn(book: Book, view: View, tabId?: string, day: string | null
       const one = round(most);
       // One view has one number beside its names, and a dot's is under the pointer.
       layers.push({ ...seen, as: l.as, things: rows.map((r) => ({ ...r, short: '' })) });
-      keys.push({ id, as: l.as, says: l.key, by, size: { share: one / most, words: `${numberOf(one)} ${l.show.unit}` } });
+      keys.push({ id, as: l.as, says: l.key, by, size: { share: one / most, words: sized(one, l.show.unit) } });
     }
     if (l.as === 'bands') {
       const from = at(l.from.at);
@@ -116,7 +118,7 @@ export function drawn(book: Book, view: View, tabId?: string, day: string | null
       const one = round(most);
       // A stretch from an area to itself has its number alone.
       layers.push({ ...seen, as: 'bands', from, things: rows.map((r) => (Math.hypot(r.at.latitude - from.latitude, r.at.longitude - from.longitude) < 1 ? { ...r, home: true, name: `Inside the ${l.from.name}` } : r)) });
-      keys.push({ id, as: l.as, says: l.key, by, size: { share: one / most, words: `${numberOf(one)} ${l.show.unit}` } });
+      keys.push({ id, as: l.as, says: l.key, by, size: { share: one / most, words: sized(one, l.show.unit) } });
     }
     if (l.as === 'ways') {
       const t = book.table(l.table);
@@ -134,11 +136,11 @@ export function drawn(book: Book, view: View, tabId?: string, day: string | null
       all.sort((x, y) => (y.f.value ?? 0) - (x.f.value ?? 0));
       layers.push({ ...seen, as: 'bands', from: at([0, 0]), things: all.map(({ r, a, b, f }) => ({ id: f.id, name: once(b.name), from: at(a.at!), at: at(b.at!), share: (f.value ?? 0) / most, short: '', says: `${r.of ? `${r.of}, ` : ''}${r.name}: ${f.words}, ${t.when}` })) });
       for (const { a } of all) if (once(a.name)) layers.push({ id: `${id}.${a.id}`, over: l.over, under: l.under, as: 'outline', step: 1, rings: [], name: a.name, at: at(a.at!) });
-      keys.push({ id, as: 'bands', says: l.key, by, size: { share: one / most, words: `${numberOf(one)} ${l.show.unit}` } });
+      keys.push({ id, as: 'bands', says: l.key, by, size: { share: one / most, words: sized(one, l.show.unit) } });
     }
     if (l.as === 'places') {
-      layers.push({ ...seen, as: 'places', things: l.places.map((p) => ({ id: `say:${l.statement}#${p.name}`, name: p.name, at: at(p.at), share: 1, short: '', says: `${p.name}: ${l.what.toLowerCase()}` })) });
-      if (!keys.some((k) => k.says === l.key)) keys.push({ id, as: l.as, says: l.key });
+      layers.push({ ...seen, as: 'places', ink: l.ink, things: l.places.map((p) => ({ id: `say:${l.statement}#${p.name}`, name: p.name, at: at(p.at), share: 1, short: '', says: `${p.name}: ${l.what[0].toLowerCase()}${l.what.slice(1)}` })) });
+      if (!keys.some((k) => k.says === l.key)) keys.push({ id, as: l.as, ink: l.ink, says: l.key });
     }
   }
   return { layers, keys };

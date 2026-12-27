@@ -595,7 +595,7 @@
   position: absolute;
 }
 .at-stage[data-choosing] .at-beside > header {
-  flex: 0 0 232px;
+  flex: 0 0 200px;
 }
 /* The way out keeps the corner it has on every panel. */
 .at-stage[data-choosing] .at-beside > header > button {
@@ -609,7 +609,9 @@
 }
 .at-stage[data-choosing] .at-beside ul {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* One row however many plants there are, so the map keeps the rest of the window. */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
 }
 .at-stage[data-choosing] .at-beside li {
   border-top: 0;
@@ -766,9 +768,13 @@
     top: 12px;
     right: 12px;
     bottom: auto;
-    left: 100px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
+    left: auto;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  /* The row above the sheet has room for the list, the goods, what to show and the zoom. */
+  .at-stage[data-sheet] .at-foot [data-testid='show-all'] {
+    display: none;
   }
   .at-nothing {
     top: 68px;

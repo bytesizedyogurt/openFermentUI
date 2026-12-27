@@ -24,6 +24,26 @@ async function green(page: Page): Promise<number> {
     return n / (d.length / 4);
   });
 }
+/** The share of the glass that changes when the growing land is put away. It is left as it was. */
+async function laid(page: Page): Promise<number> {
+  const keep = () =>
+    page.evaluate(() => {
+      const plate = [...document.querySelectorAll<HTMLCanvasElement>('.of-atlas-plates canvas')].find((c) => c.style.visibility !== 'hidden')!;
+      const w = window as unknown as { __was?: Uint8ClampedArray };
+      const [was, now] = [w.__was, plate.getContext('2d')!.getImageData(0, 0, plate.width, plate.height).data];
+      w.__was = now;
+      let n = 0;
+      if (was) for (let i = 0; i < now.length; i += 4) if (Math.abs(now[i] - was[i]) + Math.abs(now[i + 2] - was[i + 2]) > 4) n++;
+      return n / (now.length / 4);
+    });
+  await page.waitForTimeout(1300);
+  await keep();
+  await show(page, 'grows');
+  await page.waitForTimeout(1300);
+  const share = await keep();
+  await show(page, 'grows');
+  return share;
+}
 const strength = (page: Page) => page.evaluate(() => Number(document.querySelector<HTMLElement>('[data-testid=atlas-map]')!.style.getPropertyValue('--grown')));
 const land = (page: Page) => page.getByTestId('legend-land');
 async function show(page: Page, what: 'grows' | 'goes') {
@@ -44,7 +64,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     say(none < world / 20 && !(await land(page).count()), `with the land put away ${(none * 100).toFixed(1)} % is still green, with ${await land(page).count()} keys`);
     await show(page, 'grows');
     const seen: string[] = [];
-    for (const [id, crop] of [['jewell', 'Maize'], ['costa-pinto', 'Sugarcane'], ['panipat', 'Rice'], ['sarina', 'Sugarcane']]) {
+    for (const [id, crop] of [['jewell', 'Maize'], ['costa-pinto', 'Sugarcane'], ['panipat', 'Rice'], ['sarina', 'Sugarcane'], ['limeira', 'Oranges']]) {
       // Where a table colours the counties, the land waits for the next height out.
       await page.goto(`/#/site/${id}${id === 'jewell' ? '/industry' : ''}`);
       await page.waitForTimeout(900);
@@ -53,6 +73,14 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       for (let i = 0; i < 8 && (await strength(page)) < 0.4; i++) {
         await page.getByTestId('zoom-out').click();
         await page.waitForTimeout(500);
+      }
+      // Oranges cover a few hundredths of the land where they grow most, a green too pale to count by its colour: what the layer
+      // changes is counted.
+      if (crop === 'Oranges') {
+        const lit = await laid(page);
+        say(lit > 0.1, `round ${id} the layer changes ${(lit * 100).toFixed(1)} % of the glass`);
+        seen.push(`${id} oranges ${(lit * 100).toFixed(0)} %`);
+        continue;
       }
       const share = await green(page);
       // Most of the glass at Sarina is sea.

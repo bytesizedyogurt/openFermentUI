@@ -80,7 +80,7 @@ export function Legend({ grows, trade }: { grows: string | null; trade: Trade | 
       )}
       {grows && (
         <div className="at-legend" data-testid="legend-land" data-crop={grows}>
-          <span>{grows === ALL ? 'Maize, sugarcane and rice' : grows}, share of the land in {LAND_SAYS.year}</span>
+          <span>{grows === ALL ? 'Maize, sugarcane, rice and oranges' : grows}, share of the land in {LAND_SAYS.year}</span>
           <span className="at-legend-steps tabular-nums">
             {LAND_SAYS.classes.map((c, i) => (
               <span key={c}>

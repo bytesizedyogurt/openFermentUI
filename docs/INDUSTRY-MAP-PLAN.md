@@ -414,3 +414,37 @@ Ranked by how much they would move the product toward the paper.
 - Live feeds. A table is read by hand, with its edition.
 - OpenStreetMap and other share-alike data.
 - Any figure of the map entering a run.
+
+## 12. How it came out
+
+Every phase is built, 0 to 7, and the fifth case of decision 8 with them. The owner's word was "yes to all, execute the plan in
+its entirety" (27 December 2026).
+
+- **What stands.** Five plants, each with Supply, Industry, Markets and Water. 280 figures and 96 quoted statements rest on 87
+  public tables, and 32 questions stand open with what would settle each. A page for any of 49 goods and any country, and
+  "Making X in Y", which opens a study with the local figures beside it.
+- **Any figure opens** to its row, its page or its arithmetic, and lists the sentences that rest on it. A new edition is read
+  with `uv run scripts/atlas-chain.py`, and `pnpm atlas:changed` names each sentence that rests on a cell the edition changed.
+- **Water** is one view a plant, month by month, with the model's draw in the model's own colour beside the public record.
+- **The Guild's part**: a case as it stood on a day, a question kept beside a figure, and one file to take away that opens
+  without the service.
+- **The fifth case** holds outside ethanol: orange groves, juice mills, the peel they leave, the pectin works at Limeira, and who
+  buys pectin. No library model stands beside it, and the page says so.
+
+### What changed from the plan
+
+- `--diff` became two steps. The script lists the cells it changed after every run, and `pnpm atlas:changed` names the sentences.
+- The service changed once, in phase 7: a question beside a figure is a row of a project (migration 0013).
+- The land under the map chooses its crop by the family of the plant in hand, so oranges show at Limeira on the same ground
+  where cane shows at Costa Pinto, 29 km away.
+- Brazil's trade is EPE's table (decision 9). Comex Stat's terms are still unclear, and it stays out.
+- IBGE's table of orange orchards states no licence we could find, so its figures stand as single quoted figures. A person can
+  look for the terms at https://dados.gov.br/dataset/pa-producao-agricola-municipal, a site that refused our reader.
+- The Tate & Lyle annual reports were read from the copies Ingredion publishes, since tateandlyle.com refused our reader.
+
+### Left for later
+
+- **Who checked what** (section 10, idea 7). With one person on the service, two of its three marks would read "nobody" on every
+  figure. It is worth building when accounts exist.
+- **A figure carried into a study** (idea 8) still needs its own decision.
+- **A trial of the hand** (idea 9) is the owner's. Every gesture here was tested with made events in a browser.

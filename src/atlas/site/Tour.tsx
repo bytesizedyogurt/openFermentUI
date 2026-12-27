@@ -13,7 +13,7 @@ import { stands } from '../chain/asof';
 import { placesIn } from '../chain/layers';
 import type { Opens } from '../chain/types';
 import type { AtlasMapHandle } from '../contract';
-import { LAND, LAND_SAYS } from '../land';
+import { LAND, landOf, LAND_SAYS } from '../land';
 import { useDay } from '../pages/day';
 import { placesOf, sideSaid } from '../pages/reach';
 import { useShows } from '../pages/ShowMenu';
@@ -42,7 +42,7 @@ interface Stop {
   says: string;
 }
 /** The crop whose land the map colours round a plant. */
-const cropOf = ({ position: p }: ReferenceSite) => LAND.near.find(({ box: [w, s, e, n] }) => p.longitude > w && p.longitude < e && p.latitude > s && p.latitude < n)?.crop;
+const cropOf = ({ family, position: p }: ReferenceSite) => landOf(LAND, family, ([w, s, e, n]) => p.longitude > w && p.longitude < e && p.latitude > s && p.latitude < n)?.crop;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** The stops of one plant. A stop whose view has nothing to show is left out. */

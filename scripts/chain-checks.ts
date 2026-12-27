@@ -118,13 +118,18 @@ export function bare(book: Book): string[] {
     return [...(said.parts.some((p) => 'figure' in p) || said.rests.length ? [] : [`${where}: “${said.text}” rests on nothing`]), ...loose.map((n) => `${where}: ${n} in “${said.text}” has no source`)];
   });
 }
-/** A statistic starts at an area with a name, and stands clear of the plant's own point. */
+/** A statistic starts at an area with a name, and stands clear of the plant's own point. A way between two countries has a row
+ *  and both its ends. */
 export function astray(book: Book): string[] {
   const plant = book.placeOf('plant');
   return book.chain.views.flatMap((v) =>
     [v, ...(v.tabs ?? [])].flatMap((of) =>
       of.layers.flatMap((l) => {
         if (l.as === 'bands') return kmBetween(plant, l.from.at) < 5 || !l.from.name ? [`${v.id}: a stretch starts at the plant`] : [];
+        if (l.as === 'ways') {
+          const [rows, lands] = [new Set(book.table(l.table).rows.map((r) => r.id)), book.countries()];
+          return l.rows.filter((id) => !rows.has(id) || id.split('-').slice(-2).some((x) => !lands.get(x)?.at)).map((id) => `${v.id}: the way ${id} has no row, or a country nobody placed`);
+        }
         if (l.as === 'places') {
           const s = book.words(book.statement(l.statement));
           return l.places.filter((p) => !plain(`${s.quote} ${s.translated ?? ''} ${p.note ?? ''}`).includes(plain(p.name))).map((p) => `${v.id}: ${p.name} is absent from what it rests on`);

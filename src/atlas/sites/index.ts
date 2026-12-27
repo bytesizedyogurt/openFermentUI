@@ -19,12 +19,16 @@ export const sourceOf = (site: ReferenceSite, id: string): SiteSource | null => 
 
 // ── words ────────────────────────────────────────────────────────────
 
-export const FAMILIES: { id: ReferenceSite['family']; label: string; says: string }[] = [
-  { id: 'grain', label: 'Grain', says: 'Ethanol from the starch in grain' },
-  { id: 'cellulosic', label: 'Cellulosic', says: 'Ethanol from straw, stalks and other fibre' },
-  { id: 'molasses', label: 'Molasses', says: 'Ethanol from the molasses left by sugar making' },
+export const FAMILIES: { id: ReferenceSite['family']; label: string; makes: string; says: string }[] = [
+  { id: 'grain', label: 'Grain', makes: 'ethanol', says: 'Ethanol from the starch in grain' },
+  { id: 'cellulosic', label: 'Cellulosic', makes: 'ethanol', says: 'Ethanol from straw, stalks and other fibre' },
+  { id: 'molasses', label: 'Molasses', makes: 'ethanol', says: 'Ethanol from the molasses left by sugar making' },
+  { id: 'citrus', label: 'Citrus', makes: 'pectin', says: 'Pectin from the peel left by juice making' },
 ];
-export const familyWord = (f: Family) => `${FAMILIES.find((x) => x.id === f)?.label ?? 'Your study'} ethanol`;
+const familyOf = (f: Family) => FAMILIES.find((x) => x.id === f);
+/** What a plant of the family makes, in one word. */
+export const madeWord = (f: Family) => familyOf(f)?.makes ?? 'ethanol';
+export const familyWord = (f: Family) => `${familyOf(f)?.label ?? 'Your study'} ${madeWord(f)}`;
 
 const EXACT: Record<Precision, string> = {
   entrance: 'Plant entrance',
@@ -63,7 +67,7 @@ export const rounded = (q: SiteQuantity) => !!q.converted && Math.abs(q.value * 
 export const quantitiesOf = (f: SiteFact): SiteQuantity[] => (f.quantity ? [f.quantity, ...(f.more ?? [])] : []);
 
 export const ABOUT: About[] = ['unit', 'site', 'company', 'region', 'process-in-general'];
-const ABOUT_WORD: Record<About, string> = { unit: 'The ethanol unit', site: 'The site round it', company: 'The company', region: 'The region', 'process-in-general': 'The process in general' };
+const ABOUT_WORD: Record<About, string> = { unit: 'The plant', site: 'The site round it', company: 'The company', region: 'The region', 'process-in-general': 'The process in general' };
 export const aboutWord = (site: ReferenceSite, about: About) => site.scopes[about] ?? ABOUT_WORD[about];
 
 // ── the map ──────────────────────────────────────────────────────────
@@ -143,16 +147,19 @@ export interface Counted {
   fact: SiteFact;
   quantities: SiteQuantity[];
 }
-const ETHANOL: Partial<Record<SiteQuantity['kind'], string>> = { capacity: 'Ethanol capacity', production: 'Ethanol made', goal: 'Ethanol goal' };
+/** What a site can count of its own product. */
+export const PRODUCTS: SiteQuantity['counts'][] = ['ethanol', 'pectin'];
+const KINDS: Partial<Record<SiteQuantity['kind'], string>> = { capacity: 'capacity', production: 'made', goal: 'goal' };
 const OTHER = 'Other figures';
-const headOf = (q: SiteQuantity) => (q.counts === 'ethanol' && ETHANOL[q.kind]) || OTHER;
-/** The quantities of two sites under the same heads, ethanol before the rest and the unit's own before the mill's or the
+const headOf = (q: SiteQuantity) => (PRODUCTS.includes(q.counts) && KINDS[q.kind] ? `${q.counts[0].toUpperCase()}${q.counts.slice(1)} ${KINDS[q.kind]}` : OTHER);
+const HEADS = PRODUCTS.flatMap((counts) => Object.keys(KINDS).map((kind) => headOf({ counts, kind } as SiteQuantity)));
+/** The quantities of two sites under the same heads, each product before the rest and the unit's own before the mill's or the
  *  company's. Each keeps what it measures; nothing is added up or ranked. */
-export function quantityRows(a: ReferenceSite, b: ReferenceSite): { head: string; ethanol: boolean; cells: [Counted[], Counted[]] }[] {
+export function quantityRows(a: ReferenceSite, b: ReferenceSite): { head: string; made: boolean; cells: [Counted[], Counted[]] }[] {
   const of = (site: ReferenceSite, head: string): Counted[] =>
     site.facts
       .map((fact) => ({ fact, quantities: quantitiesOf(fact).filter((q) => headOf(q) === head) }))
       .filter((c) => c.quantities.length)
       .sort((x, y) => ABOUT.indexOf(x.fact.about) - ABOUT.indexOf(y.fact.about));
-  return [...Object.values(ETHANOL), OTHER].map((head) => ({ head, ethanol: head !== OTHER, cells: [of(a, head), of(b, head)] as [Counted[], Counted[]] })).filter((r) => r.cells[0].length + r.cells[1].length > 0);
+  return [...HEADS, OTHER].map((head) => ({ head, made: head !== OTHER, cells: [of(a, head), of(b, head)] as [Counted[], Counted[]] })).filter((r) => r.cells[0].length + r.cells[1].length > 0);
 }

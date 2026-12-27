@@ -1,4 +1,6 @@
-"""Costa Pinto: Brazil's cane, ethanol and trade, from the energy planner's open files; the towns from the statistics office."""
+"""Two plants of São Paulo. For cane fibre: Brazil's cane, ethanol and trade, from the energy planner's open files. For orange
+peel: the country's oranges and the mills' part of them, from the United States' farm service. The towns of both from the
+statistics office."""
 
 from __future__ import annotations
 
@@ -118,7 +120,7 @@ def cellulosic(cache: Cache) -> None:
 
 
 MESH = "https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_municipais/municipio_2025/UFs/"
-TOWN = "Piracicaba"
+TOWNS = ("Piracicaba", "Limeira")
 
 
 def towns(cache: Cache, state: str) -> tuple[dict, object]:
@@ -156,11 +158,33 @@ def plants(cache: Cache) -> None:
 
 def around(cache: Cache) -> None:
     sp, source = towns(cache, "SP")
-    near = [(sp[TOWN][0], TOWN, sp[TOWN][1])]
-    areas(
-        "br-piracicaba", paper("Malha Municipal Digital, São Paulo", "Instituto Brasileiro de Geografia e Estatística (IBGE)", "https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/15774-malhas.html", "2025", "2025", BY4, "IBGE", [source], "The plant’s own municipality, edges cut simpler, corners rounded to 0.002 degrees. IBGE gives the mesh under a licence it calls compatible with CC BY 4.0."),
-        near, 0.002, simple=0.002,
+    for town in TOWNS:
+        areas(
+            f"br-{slug(town)}", paper("Malha Municipal Digital, São Paulo", "Instituto Brasileiro de Geografia e Estatística (IBGE)", "https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/15774-malhas.html", "2025", "2025", BY4, "IBGE", [source], "The plant’s own municipality, edges cut simpler, corners rounded to 0.002 degrees. IBGE gives the mesh under a licence it calls compatible with CC BY 4.0."),
+            [(sp[town][0], town, sp[town][1])], 0.002, simple=0.002,
+        )
+
+
+CITRUS = "https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=Citrus%20Annual_Brasilia_Brazil_BR2025-0052.pdf"
+
+
+def oranges(cache: Cache) -> None:
+    source = cache.get("br/citrus.pdf", CITRUS)
+    lines = subprocess.run(["pdftotext", "-layout", "-f", "2", "-l", "2", str(source), "-"], check=True, capture_output=True, text=True).stdout.splitlines()
+    begins = re.findall(r"Jul (\d{4})", next(ln for ln in lines if "Market Year Begins" in ln))
+    # Two columns a year, the office's own the second of each; the last year has its own alone.
+    own = lambda name: [int(v) for v in re.findall(r"\d+", next(ln for ln in lines if ln.startswith(f"{name} (1000 MT)")).split(")", 1)[1])][1::2] + [int(re.findall(r"\d+", next(ln for ln in lines if ln.startswith(f"{name} (1000 MT)")))[-1])]  # noqa: E731
+    cells = [own(n) for n in ("Production", "Imports", "Fresh Dom. Consumption", "For Processing")]
+    assert len(begins) == 3 and all(len(c) == 3 for c in cells), (begins, cells)
+    assert all(crop + brought == fresh + mills for crop, brought, fresh, mills in zip(*cells)), cells
+    said = ("", "an estimate", "a forecast")
+    table(
+        "br-oranges", paper("Citrus Annual, Brazil (BR2025-0052), table 1", "USDA Foreign Agricultural Service", CITRUS, "6 January 2026", "2026-01-06", US_GOV, "USDA Foreign Agricultural Service", [source], "The office’s own column for each of three years, July to June, named by the months they run rather than by the report’s year, which stands one behind."),
+        "Oranges grown in Brazil, and where they went", "year", "July 2024 to June 2027",
+        [{"key": "crop", "says": "oranges grown", "unit": "thousand tonnes"}, {"key": "brought", "says": "oranges brought in", "unit": "thousand tonnes"}, {"key": "fresh", "says": "oranges eaten fresh", "unit": "thousand tonnes"}, {"key": "mills", "says": "oranges sent to be processed", "unit": "thousand tonnes"}],
+        [{"id": f"{y}-{int(y) % 100 + 1}", "name": f"July {y} to June {int(y) + 1}", **({"of": s} if s else {}), "values": [number(c[i]) for c in cells]} for i, (y, s) in enumerate(zip(begins, said))], good="oranges",
+        note="The report says there are no official data on how many oranges are eaten, so the split is the office’s estimate.",
     )
 
 
-PARTS = (made, cane, trade, sent, months, cellulosic, plants, around)
+PARTS = (made, cane, trade, sent, months, cellulosic, plants, around, oranges)

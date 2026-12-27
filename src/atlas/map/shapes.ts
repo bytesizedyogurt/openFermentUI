@@ -25,6 +25,7 @@ export interface Inks {
   steps: number[];
   around: string;
   violet: string;
+  in: string;
   out: string;
   trade: string;
   halo: string;
@@ -250,7 +251,7 @@ export class Shapes {
         for (const t of l.things) {
           const p = onGlass(placeOf(t.at), cam, glass);
           ctx.globalAlpha = s;
-          ctx.fillStyle = t.id === read ? inks.violet : inks.out;
+          ctx.fillStyle = t.id === read ? inks.violet : l.ink ? inks.in : inks.out;
           ctx.strokeStyle = inks.halo;
           ctx.lineWidth = 1.4;
           ctx.beginPath();

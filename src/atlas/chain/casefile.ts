@@ -127,7 +127,8 @@ export function caseFile({ site, book, made, edition, day, questions, preview, g
   // ── the general model, apart ───────────────────────────────────────
   const sheet = preview?.sheet;
   const flow = (s: NonNullable<typeof sheet>['streams'] extends (infer U)[] | undefined ? U : never) => s.values?.find((v) => v.ref.endsWith(':massFlow'));
-  const model = `<section class="model" id="model"><h2>The general model</h2><p>${esc(site.model.name)}, from the BioSTEAM library, at the library’s own size. ${esc(site.model.why)} <b>It describes no facility</b>, and no number here is a published figure of ${esc(site.name)}.</p>${
+  const beside = site.model;
+  const model = !beside ? '' : `<section class="model" id="model"><h2>The general model</h2><p>${esc(beside.name)}, from the BioSTEAM library, at the library’s own size. ${esc(beside.why)} <b>It describes no facility</b>, and no number here is a published figure of ${esc(site.name)}.</p>${
     sheet
       ? `<p class="soft">${esc(preview!.package)}, ${esc(preview!.simulator)}, built ${esc(preview!.builtAt)}.</p><details><summary>${sheet.units?.length ?? 0} units</summary><table><tr><th>Unit</th><th>What it is</th></tr>${(sheet.units ?? []).map((u) => `<tr><th>${esc(u.id)}</th><td>${esc(u.type)}</td></tr>`).join('')}</table></details><details><summary>${sheet.streams?.length ?? 0} streams</summary><table><tr><th>Stream</th><th>From</th><th>To</th><th>Mass flow</th></tr>${(sheet.streams ?? []).map((s) => `<tr><th>${esc(s.id || s.key)}</th><td>${esc(s.from)}</td><td>${esc(s.to)}</td><td>${typeof flow(s)?.value === 'number' ? `${num(flow(s)!.value as number)} ${esc(flow(s)!.unit)}` : ''}</td></tr>`).join('')}</table></details>`
       : '<p>The service had yet to draw this model as the file was made, so its record is left out.</p>'
@@ -135,7 +136,7 @@ export function caseFile({ site, book, made, edition, day, questions, preview, g
 
   const asked = questions.length ? `<section id="questions"><h2>Questions raised</h2><ul>${questions.map((q) => `<li>${esc(q.words)}<br><span class="soft">Of ${esc(q.about)}. ${esc(dateWord(q.at.slice(0, 10)))}.</span></li>`).join('')}</ul></section>` : '';
   const data = JSON.stringify({ made, edition, asOf: day, site: { ...site, facts: facts.shown }, chain: day ? undefined : book.chain, tables: Object.fromEntries(kept.map((id) => [id, book.table(id)])), questions, model: preview }).replace(/</g, '\\u003c');
-  const nav = [...book.chain.views.map((v) => [`v-${v.id}`, v.title]), ['figures', 'Every figure'], ['words', 'What was quoted'], ['tables', 'The tables'], ['model', 'The general model']];
+  const nav = [...book.chain.views.map((v) => [`v-${v.id}`, v.title]), ['figures', 'Every figure'], ['words', 'What was quoted'], ['tables', 'The tables'], ...(beside ? [['model', 'The general model']] : [])];
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(site.name)}: a case from openFerment</title><style>${STYLE}</style></head><body><main>
 <header><p class="soft">A case from openFerment, taken away on ${esc(dateWord(made))}${day ? `, as it stood on ${esc(dateWord(day))}` : ''}. Reference sites of ${esc(edition)}.</p><h1>${esc(site.name)}</h1><p>${esc(site.place)}. ${day ? '' : esc(site.summary)}</p><table class="card">${card.join('')}</table>

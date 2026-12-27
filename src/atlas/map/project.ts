@@ -126,15 +126,20 @@ export function showing(places: Pt[], glass: Size, room: Room, least = 400_000, 
   const free = freeOf(glass, room);
   if (!places.length) return held({ x: 0.5, y: 0.42, k: widest(glass) }, glass);
   const pad = { x: Math.max(28, Math.min(130, free.w * 0.1)), y: Math.max(28, Math.min(80, free.h * 0.1)) };
+  // The scale stands at the foot of a map with room for one, and a place stands clear of it.
+  const under = free.h < 280 ? pad.y : Math.max(pad.y, 70);
   const xs = [...new Set(places.map((p) => wrap(p.x)))].sort((a, b) => a - b);
   const ys = places.map((p) => p.y);
   const [top, foot] = [Math.min(...ys), Math.max(...ys)];
   const cuts = xs.map((x, i) => ({ from: x, to: i ? xs[i - 1] + 1 : xs[xs.length - 1] }));
-  const fit = (span: number) => Math.min((free.w - 2 * pad.x) / Math.max(1e-9, span), (free.h - 2 * pad.y) / Math.max(1e-9, foot - top));
+  const fit = (span: number) => Math.min((free.w - 2 * pad.x) / Math.max(1e-9, span), (free.h - pad.y - under) / Math.max(1e-9, foot - top));
   const best = cuts.reduce((a, b) => (fit(b.to - b.from) > fit(a.to - a.from) * most ? b : a));
   const mid = { x: (best.from + best.to) / 2, y: (top + foot) / 2 };
-  const k = Math.max(widest(glass), Math.min(fit(best.to - best.from), scaleFor(mid.y, least, free.w)));
-  return held(putAt(mid, middleOf(free), k, glass), glass);
+  const fits = Math.min(fit(best.to - best.from), scaleFor(mid.y, least, free.w));
+  // A world shorter than the glass keeps its top at the glass's top, so there the lowest place says how large it may stand.
+  const lowest = (free.y + free.h - under) / Math.max(1e-9, foot);
+  const k = Math.max(widest(glass), fits < glass.h ? Math.min(fits, lowest) : fits);
+  return held(putAt(mid, { x: free.x + free.w / 2, y: free.y + (free.h + pad.y - under) / 2 }, k, glass), glass);
 }
 export const allShown = (places: Pt[], cam: MapCam, glass: Size, room: Room, edge = 8): boolean => {
   const free = freeOf(glass, room);

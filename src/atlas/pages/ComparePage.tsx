@@ -157,7 +157,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
               return told.length ? told.map((f) => cell(s, f.key, <>{f.state}{when(s, f)}</>)) : quiet(NOTHING);
             }),
           )}
-          {figures.filter((q) => q.ethanol).map(figuresRow)}
+          {figures.filter((q) => q.made).map(figuresRow)}
           {row('Operator', both((s) => cell(s, OPERATOR, operatorWords(s))))}
           {row(
             'The point',
@@ -174,7 +174,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
             ),
           )}
           {row('Dates of the documents on the unit', both(span))}
-          {figures.filter((q) => !q.ethanol).map(figuresRow)}
+          {figures.filter((q) => !q.made).map(figuresRow)}
           {row(
             'What each document says',
             both((s) =>
@@ -206,7 +206,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
           )}
         </div>
         <p className="py-6 text-[12px] leading-[18px] text-ink-soft max-w-[74ch]">
-          Capacity, ethanol made and goals are different quantities, for different years and different ways of counting, so the two columns carry no total and no order.
+          Capacity, what was made and goals are different quantities, for different years and different ways of counting, so the two columns carry no total and no order.
         </p>
       </div>
     </div>

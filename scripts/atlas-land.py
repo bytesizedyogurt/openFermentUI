@@ -4,7 +4,7 @@
 # ///
 """The map's land and market (src/atlas/land/*), and the shape of its ground (src/atlas/base/relief-*, ports.json).
 
-Run by hand when a source is raised: ``uv run scripts/atlas-land.py [cache folder]``. It fetches public files once into
+Run by hand when a source is raised: ``uv run scripts/atlas-land.py [cache folder] [land|trade|relief]``. It fetches public files once into
 the cache, checks the large one against its publisher's own hash, cuts them to what the map shows, and writes the files the
 map imports. Its three readers are tools of this script alone and join none of openFerment's dependencies.
 
@@ -54,7 +54,11 @@ REGIONS = {
     "region-c": ((73.9, 27.0, 79.9, 32.0), "rice"),
     "region-d": ((146.2, -23.9, 152.2, -18.9), "sugarcane"),
 }
-SAYS = {"maize": "Maize", "sugarcane": "Sugarcane", "rice": "Rice"}
+#: A second crop of a region, for a plant that takes in something else than the one beside it.
+BESIDE = {"region-b-oranges": ("region-b", "orange")}
+SAYS = {"maize": "Maize", "sugarcane": "Sugarcane", "rice": "Rice", "orange": "Oranges"}
+#: A crop whose file is named otherwise than the grid it is cut from.
+FILE = {"orange": "oranges"}
 WINDOW = (30.0, 20.0)
 #: How far north and south the relief goes: past these the map shows ice and open sea.
 REACH = (-58.0, 80.0)
@@ -133,8 +137,8 @@ def land() -> None:
     with zipfile.ZipFile(source) as archive:
         grids = {name: crop(archive, name) for name in SAYS}
     for name, (area, cell) in grids.items():
-        write(LAND / f"world-{name}.json", {"about": about, "crop": SAYS[name], "classes": CLASSES, "box": [-180, -90, 180, 90], "step": 0.5, "cells": packed(classes(area, cell, 10))})
-    for file, (box, name) in REGIONS.items():
+        write(LAND / f"world-{FILE.get(name, name)}.json", {"about": about, "crop": SAYS[name], "classes": CLASSES, "box": [-180, -90, 180, 90], "step": 0.5, "cells": packed(classes(area, cell, 10))})
+    for file, (box, name) in {**REGIONS, **{file: (REGIONS[of][0], name) for file, (of, name) in BESIDE.items()}}.items():
         area, cell = grids[name]
         west = round((box[0] + box[2]) / 2 - WINDOW[0] / 2)
         south = round((box[1] + box[3]) / 2 - WINDOW[1] / 2)
@@ -222,6 +226,6 @@ def relief() -> None:
 
 if __name__ == "__main__":
     LAND.mkdir(parents=True, exist_ok=True)
-    land()
-    trade()
-    relief()
+    parts = {"land": land, "trade": trade, "relief": relief}
+    for name in sys.argv[2:] or parts:
+        parts[name]()

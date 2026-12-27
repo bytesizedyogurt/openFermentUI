@@ -93,6 +93,8 @@ def doubts(got: pl.DataFrame) -> dict[tuple[int, int, str], float]:
 
 def tidy(v: float) -> float | int:
     """Four figures of a number, whole from a hundred up."""
+    # A sum's last digits hang on the order it was added in, so they are cut before it is rounded.
+    v = round(v, 6)
     if v >= 100:
         n = 10 ** max(0, len(str(int(v))) - 5)
         return int(round(v / n) * n)

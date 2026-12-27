@@ -705,6 +705,9 @@
   rotate: 45deg;
   background: var(--map-out);
 }
+.ch-key-place[data-ink='grown'] {
+  background: var(--map-in);
+}
 .ch-key-line {
   flex: none;
   width: 18px;
