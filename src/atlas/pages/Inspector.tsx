@@ -1,14 +1,17 @@
 // What stands beside the map: the place chosen, a person's own place, or the choice of a second plant to compare.
 import { Play, X } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
+import { hasChain, type Book } from '../chain';
+import type { ViewId } from '../chain/types';
 import type { MapPoint } from '../contract';
 import { OPERATOR, SITES, familyWord, howExact, marks, operatorWords, type ReferenceSite } from '../sites';
+import { CardLines } from './Chain';
 import { Sourced } from './Evidence';
 import type { LinkedStudy, OwnPlace } from './props';
 import { SiteRow } from './SiteList';
 import { NO_MODEL, at } from './words';
 
-function Panel({ box, label, over, title, under, onClose, closes, children, foot, testid, folded, onUnfold }: { box?: Ref<HTMLElement>; label: string; over: ReactNode; title: string; under?: ReactNode; onClose: () => void; closes: string; children: ReactNode; foot?: ReactNode; testid: string; folded?: boolean; onUnfold?: () => void }) {
+export function Panel({ box, label, over, title, under, top, onClose, closes, children, foot, testid, folded, onUnfold }: { box?: Ref<HTMLElement>; label: string; over: ReactNode; title: string; under?: ReactNode; top?: ReactNode; onClose: () => void; closes: string; children: ReactNode; foot?: ReactNode; testid: string; folded?: boolean; onUnfold?: () => void }) {
   return (
     <section ref={box} className="at-beside at-panel of-float" aria-label={label} data-testid={testid}>
       <header className="flex items-start gap-2 pl-4 pr-1.5 pt-2.5 pb-2">
@@ -23,6 +26,7 @@ function Panel({ box, label, over, title, under, onClose, closes, children, foot
           <X size={17} aria-hidden />
         </button>
       </header>
+      {top}
       {folded ? (
         <button type="button" className="of-tool mx-2.5 mb-2 self-start" onClick={onUnfold} data-testid="unfold">
           Show details
@@ -35,7 +39,7 @@ function Panel({ box, label, over, title, under, onClose, closes, children, foot
   );
 }
 
-export function SitePanel({ site, studies, open, onOpen, onClose, onStart, onProcess, onTour, box, folded, onUnfold }: { site: ReferenceSite; studies: LinkedStudy[]; open: string | null; onOpen: (fact: string | null) => void; onClose: () => void; onStart: () => void; onProcess: () => void; onTour?: () => void; box?: Ref<HTMLElement>; folded: boolean; onUnfold: () => void }) {
+export function SitePanel({ site, book, onView, studies, open, onOpen, onClose, onStart, onProcess, onTour, box, folded, onUnfold }: { site: ReferenceSite; book: Book | null | false; onView: (view: ViewId) => void; studies: LinkedStudy[]; open: string | null; onOpen: (fact: string | null) => void; onClose: () => void; onStart: () => void; onProcess: () => void; onTour?: () => void; box?: Ref<HTMLElement>; folded: boolean; onUnfold: () => void }) {
   const row = (fact: string, label: string, words: ReactNode) => (
     <Sourced site={site} fact={fact} label={label} open={open === fact} onToggle={() => onOpen(open === fact ? null : fact)} says>
       {words}
@@ -76,24 +80,32 @@ export function SitePanel({ site, studies, open, onOpen, onClose, onStart, onPro
       }
     >
       <p className="px-2.5 pb-2 text-[13.5px] leading-[20px]">{site.summary}</p>
-      {row('feedstock', 'Feedstock', site.feedstockShort)}
-      {(['in', 'out'] as const).map((way) => {
-        const mine = site.reach.filter((r) => r.way === way);
-        const key = `reach-${way}`;
-        return (
-          mine.length > 0 && (
-            <Sourced key={way} site={site} fact={[...new Set(mine.map((r) => r.fact))]} label={way === 'in' ? 'From' : 'To'} open={open === key} onToggle={() => onOpen(open === key ? null : key)} says>
-              {mine.map((r) => (
-                <span key={r.id} className="block">
-                  {r.short}
-                  {r.past ? `, ${r.past}` : ''}
-                </span>
-              ))}
-            </Sourced>
-          )
-        );
-      })}
-      {row('route', 'Process', familyWord(site.family))}
+      {book ? (
+        <CardLines book={book} onView={onView} />
+      ) : hasChain(site.id) && book === null ? (
+        <div className="ch-card-waits" aria-busy="true" />
+      ) : (
+        <>
+          {row('feedstock', 'Feedstock', site.feedstockShort)}
+          {(['in', 'out'] as const).map((way) => {
+            const mine = site.reach.filter((r) => r.way === way);
+            const key = `reach-${way}`;
+            return (
+              mine.length > 0 && (
+                <Sourced key={way} site={site} fact={[...new Set(mine.map((r) => r.fact))]} label={way === 'in' ? 'From' : 'To'} open={open === key} onToggle={() => onOpen(open === key ? null : key)} says>
+                  {mine.map((r) => (
+                    <span key={r.id} className="block">
+                      {r.short}
+                      {r.past ? `, ${r.past}` : ''}
+                    </span>
+                  ))}
+                </Sourced>
+              )
+            );
+          })}
+          {row('route', 'Process', familyWord(site.family))}
+        </>
+      )}
       {row(
         'position',
         'The point',

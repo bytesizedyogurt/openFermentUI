@@ -1,10 +1,14 @@
 // What the app hands the first screen: the address it is at, and what a person has of their own.
 import type { ReactNode } from 'react';
+import type { ViewId } from '../chain/types';
 import type { MapPoint, MapRegion } from '../contract';
 
 /** What stands closer than the map at a site (src/atlas/site/). `ground` is the map itself, which then opens nothing. */
 export type Deep =
   | { at: 'ground' }
+  /** The chain round the site on the map: where its feedstock comes from, its industry, where its products go. A product's tab
+   *  and what is opened over the view stand in the address too. */
+  | { at: 'view'; view: ViewId; tab?: string; figure?: string }
   /** The way down at the site, played (site/Tour.tsx). It stands at the address of each stop as it goes. */
   | { at: 'tour' }
   | { at: 'board' }

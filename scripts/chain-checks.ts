@@ -1,0 +1,247 @@
+/**
+ * The rules of ADR-024, held to every chain that ships and to one made-up industry. Each rule is a function that lists what
+ * breaks it, so each is also shown a chain that breaks it.
+ */
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { drawn, kmOf, placesIn, viewAt } from '../src/atlas/chain/layers';
+import type { Areas, Chain, Good, Paper, Table, Trade } from '../src/atlas/chain/types';
+import { Book, kmBetween, needsOf, type Figure } from '../src/atlas/chain/work';
+import { FigurePage, PartOf, StatementPage } from '../src/atlas/pages/ChainParts';
+import { SITES, type ReferenceSite } from '../src/atlas/sites';
+
+const HOME = join(import.meta.dirname, '..', 'src', 'atlas', 'chain');
+const read = <T,>(...at: string[]) => JSON.parse(readFileSync(join(HOME, ...at), 'utf8')) as T;
+const names = (folder: string) => readdirSync(join(HOME, folder)).map((f) => f.replace(/\.json$/, ''));
+/** A plant's chain with the shelf it needs, as the page would hold it. */
+export function bookOf(id: string): Book {
+  const chain = read<Chain>('sites', `${id}.json`);
+  const needs = needsOf(chain);
+  const all = <T,>(folder: string, ids: string[]) => Object.fromEntries(ids.map((n) => [n, read<T>(folder, `${n}.json`)]));
+  return new Book(chain, SITES.find((s) => s.id === id)!, { tables: all<Table>('tables', needs.tables), areas: all<Areas>('areas', needs.areas), goods: read<Good[]>('goods.json') });
+}
+export const chained = () => names('sites');
+
+const DAY = /^\d{4}(-\d\d(-\d\d)?)?$/;
+const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\s\u00a0\u202f]+/g, ' ');
+
+// ── the rules, each as what breaks it ────────────────────────────────
+/** A paper says whose it is, which edition, on what terms, when it was read and what was changed. */
+export function paperless(name: string, p: Paper): string[] {
+  const lacks = (['title', 'publisher', 'edition', 'terms', 'credit', 'changes'] as const).filter((k) => !p[k]?.trim());
+  return [...lacks.map((k) => `${name} lacks its ${k}`), ...(p.url.startsWith('https://') ? [] : [`${name} has no address`]), ...(/^[0-9a-f]{64}$/.test(p.sha256) ? [] : [`${name} has no hash`]), ...(DAY.test(p.readOn) && (p.released === null || DAY.test(p.released)) ? [] : [`${name} is undated`])];
+}
+/** Rows with an id each, a number or a hole in each cell, and a place on the earth where they have one. */
+export function untidy(name: string, t: Table): string[] {
+  const ids = new Set(t.rows.map((r) => r.id));
+  return [
+    ...(ids.size === t.rows.length ? [] : [`${name} has an id twice`]),
+    ...t.columns.filter((c) => !c.unit && c.unit !== '').map((c) => `${name}: ${c.key} has no unit`),
+    ...t.rows.filter((r) => r.values.length !== t.columns.length || r.values.some((v) => v !== null && !Number.isFinite(v))).map((r) => `${name}: ${r.id} is short`),
+    ...t.rows.filter((r) => r.at && (Math.abs(r.at[0]) > 180 || Math.abs(r.at[1]) > 85)).map((r) => `${name}: ${r.id} is off the map`),
+    ...(t.rows.some((r) => r.values.includes(null)) && !t.blank ? [`${name} leaves cells empty and says nothing of it`] : []),
+  ];
+}
+const tree = (f: Figure): Figure[] => [f, ...f.inputs.flatMap(tree)];
+/** Every figure ends in a cell, a quoted statement or a number its sentence gives, and says when. */
+export function rootless(book: Book): string[] {
+  return Object.keys(book.chain.figures).flatMap((id) => {
+    let f: Figure;
+    try {
+      f = book.figure(id);
+    } catch (e) {
+      return [`${id}: ${(e as Error).message}`];
+    }
+    const apart = 'work' in book.chain.figures[id] && 'apart' in (book.chain.figures[id] as { work: object }).work;
+    const leaves = tree(f).filter((x) => !x.inputs.length);
+    return [
+      ...(!apart && leaves.some((x) => !x.read) ? [`${id} rests on nothing`] : []),
+      ...leaves.flatMap((x) => (x.read?.from === 'words' && x.read.asWritten && !plain(x.read.quote).includes(plain(x.read.asWritten.replace(/ \(column heading: .*\)$/, ''))) ? [`${id}: “${x.read.asWritten}” is absent from its quote`] : [])),
+      ...leaves.flatMap((x) => (x.read?.from === 'words' && !x.read.source ? [`${id} names no source`] : [])),
+      ...(f.says.trim() ? [] : [`${id} says nothing`]),
+      ...(f.value === null || Number.isFinite(f.value) ? [] : [`${id} has no number`]),
+    ];
+  });
+}
+/** What was worked out comes out the same when another hand works it. */
+export function miscounted(book: Book): string[] {
+  return Object.entries(book.chain.figures).flatMap(([id, def]) => {
+    if (!('work' in def)) return [];
+    let f: Figure;
+    try {
+      f = book.figure(id);
+    } catch (e) {
+      return [`${id}: ${(e as Error).message}`];
+    }
+    const raw = f.inputs.map((x) => book.raw(x));
+    const size = (u: string) => (/^thousand /.test(u) ? 1e3 : /^million /.test(u) ? 1e6 : /^billion /.test(u) ? 1e9 : 1);
+    const full = raw.filter((r) => r.value !== null).map((r) => r.value! * size(r.unit));
+    const got = book.raw(f);
+    if (got.value === null) return raw.some((r) => r.value === null) ? [] : [`${id} is empty with nothing missing`];
+    const mine = got.value * size(got.unit);
+    const w = def.work;
+    const want = 'sum' in w ? full.reduce((a, b) => a + b, 0) : 'count' in w ? f.inputs.length : 'share' in w ? (full[0] / full[1]) * 100 : 'less' in w ? full[0] - full[1] : 'ratio' in w ? full[0] / full[1] : 'product' in w ? full[0] * full[1] : mine;
+    return Math.abs(want - mine) <= Math.abs(want) * 1e-9 || ('ratio' in w || 'product' in w ? Math.abs(Math.log10(want / mine) % 1) < 1e-9 : false) ? [] : [`${id} is ${mine}, and works out at ${want}`];
+  });
+}
+/** An “if” names one assumption, and everything worked out from it stays an “if”. */
+export function unsaid(book: Book): string[] {
+  return Object.keys(book.chain.figures).flatMap((id) => {
+    const f = book.figure(id);
+    const all = new Set(tree(f).flatMap((x) => x.supposes ?? []));
+    return [...(all.size > 1 ? [`${id} rests on ${all.size} assumptions`] : []), ...((f.mark === 'if') === all.size > 0 ? [] : [`${id} is marked ${f.mark} with ${all.size} assumptions`])];
+  });
+}
+/** Every sentence holds a figure or names what it rests on, and a number it spells itself is a date, a distance or a word of
+ *  its source. */
+export function bare(book: Book): string[] {
+  return book.sentences().flatMap(({ line, where }) => {
+    const said = book.line(line);
+    const quotes = said.rests.map((r) => plain(`${r.read.quote} ${r.read.translated ?? ''}`)).join(' ');
+    const own = said.parts.flatMap((p) => ('text' in p ? [p.text] : [])).join(' _ ').replace(/\b(19|20)\d\d(\/\d\d)?\b/g, '').replace(/\b(\d+ to )?\d+ km\b/g, '').replace(/\b\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December)\b/g, '');
+    const loose = (own.match(/\d[\d,.]*\d|\d/g) ?? []).filter((n) => !quotes.includes(n));
+    return [...(said.parts.some((p) => 'figure' in p) || said.rests.length ? [] : [`${where}: “${said.text}” rests on nothing`]), ...loose.map((n) => `${where}: ${n} in “${said.text}” has no source`)];
+  });
+}
+/** A statistic starts at an area with a name, and stands clear of the plant's own point. */
+export function astray(book: Book): string[] {
+  const plant = book.placeOf('plant');
+  return book.chain.views.flatMap((v) =>
+    [v, ...(v.tabs ?? [])].flatMap((of) =>
+      of.layers.flatMap((l) => {
+        if (l.as === 'bands') return kmBetween(plant, l.from.at) < 5 || !l.from.name ? [`${v.id}: a stretch starts at the plant`] : [];
+        if (l.as === 'places') {
+          const s = book.words(book.statement(l.statement));
+          return l.places.filter((p) => !plain(`${s.quote} ${s.translated ?? ''} ${p.note ?? ''}`).includes(plain(p.name))).map((p) => `${v.id}: ${p.name} is absent from what it rests on`);
+        }
+        if (l.as === 'areas') {
+          const rows = new Set(book.table(l.table).rows.map((r) => r.id));
+          const none = book.shelf.areas[l.areas].areas.filter((a) => !rows.has(a.id));
+          return none.length ? [`${v.id}: ${none.length} areas have no row`] : [];
+        }
+        return [];
+      }),
+    ),
+  );
+}
+/** An open question asks, says what would settle it, and stands in a view there is. */
+export const idle = (book: Book): string[] => {
+  const views = new Set(book.chain.views.map((v) => v.id));
+  return [...book.chain.unknown.filter((u) => !u.asks.endsWith('?') || !u.settles || !u.views.length || u.views.some((v) => !views.has(v))).map((u) => u.id), ...book.chain.differ.filter((d) => d.sides.length < 2 || !d.views.length).map((d) => d.id)];
+};
+/** Whoever is asked what a figure is used by names every sentence that says it. */
+const unlisted = (book: Book): string[] =>
+  book.sentences().flatMap(({ line }) => {
+    const said = book.line(line);
+    return said.parts.flatMap((p) => ('figure' in p && !book.usedBy(p.figure.id).sentences.some((s) => s.text === said.text) ? [p.figure.id] : []));
+  });
+
+// ── an industry nobody has drawn ─────────────────────────────────────
+const PAPER: Paper = { title: 'Sand pits', publisher: 'The Bureau of Pits', url: 'https://example.org/pits', edition: 'The first', released: '2025-02', readOn: '2025-03-01', terms: 'Public domain', credit: 'Bureau of Pits', sha256: '0'.repeat(64), changes: 'None.' };
+const source = { id: 'maker', kind: 'operator', title: 'A page', publisher: 'The glassworks', url: 'https://example.org/glass', date: '2024', readOn: '2025-03-01' };
+export function madeUp(change?: (c: Chain, t: Record<string, Table>) => void): Book {
+  const site = { ...SITES[0], id: 'made-up', name: 'The glassworks', position: { ...SITES[0].position, latitude: 10, longitude: 20 }, facts: [], sources: [source] } as unknown as ReferenceSite;
+  const tables: Record<string, Table> = {
+    pits: { paper: PAPER, says: 'Sand dug, by parish', row: 'parish', when: '2024', blank: 'withheld', columns: [{ key: 'dug', says: 'sand dug', unit: 'thousand tonnes' }], rows: [{ id: 'a', name: 'Ash parish', at: [20.2, 10.1], values: [40] }, { id: 'b', name: 'Birch parish', at: [20.1, 10.3], values: [60] }, { id: 'c', name: 'Cedar parish', at: [20.3, 10.2], values: [null] }, { id: 'far', name: 'Far parish', at: [40, 10], values: [900] }] },
+    sent: { paper: PAPER, says: 'Bottles sent', row: 'country', when: '2024', columns: [{ key: 'n', says: 'bottles sent', unit: 'million bottles' }], rows: [{ id: 'x', name: 'Xland', at: [60, 20], values: [4] }, { id: 'y', name: 'Yland', at: [-10, 40], values: [1] }] },
+  };
+  const square = 'AAUAAUTAAT';
+  const chain: Chain = {
+    site: 'made-up',
+    edition: '1',
+    sources: [source] as Chain['sources'],
+    statements: [{ key: 'takes', says: 'It takes sand.', of: 'the glassworks', quote: 'We melt 30,000 tonnes of sand each year', source: 'maker', locator: 'Home', date: '2024', figures: [{ value: 30_000, unit: 'tonnes', asWritten: '30,000 tonnes', measures: 'sand melted a year' }] }],
+    figures: {
+      takes: { says: 'Sand it melts', statement: 'takes' },
+      near: { says: 'Sand dug near by', work: { sum: [{ table: 'pits', column: 'dug', within: 50 }] } },
+      part: { says: 'Its part of it', work: { share: ['takes', 'near'] } },
+      twice: { says: 'Sand two such works would melt', work: { product: ['takes', { is: 2, says: 'two works' }] }, show: { unit: 'tonnes' }, if: 'A second works melts as much as this one.' },
+    },
+    card: { in: [{ says: 'Sand. It melts {takes} a year.' }], made: [{ says: 'Bottles.', rests: ['takes'] }], out: [{ says: 'Its buyers are unknown.', rests: ['takes'], mark: 'unknown' }] },
+    views: [
+      {
+        id: 'supply', title: 'Where the sand comes from', opens: { km: 200 }, tour: { says: 'It melts {takes}.' },
+        layers: [
+          { as: 'areas', areas: 'parishes', table: 'pits', column: 'dug', show: { unit: 'thousand tonnes' }, steps: [10, 50], key: 'Sand dug' },
+          { as: 'rings', km: [50], sums: { figures: ['near'] } },
+          { as: 'dots', table: 'pits', column: 'dug', show: { unit: 'thousand tonnes' }, key: 'A pit' },
+        ],
+        parts: [
+          { as: 'lines', head: 'Near by', lines: [{ says: 'The parishes within 50 km dug {near}. It takes {part} of that.' }, { says: 'Two such works would melt {twice}.' }] },
+          { as: 'bars', head: 'By parish', rows: { table: 'pits', column: 'dug' }, show: { unit: 'thousand tonnes' } },
+          { as: 'series', head: 'As columns', rows: { table: 'pits', column: 'dug' }, show: { unit: 'thousand tonnes' } },
+          { as: 'stats', head: 'In short', stats: [{ figure: 'near', under: 'near by' }] },
+          { as: 'split', head: 'In parts', whole: 'near', slices: [{ figure: 'takes', label: 'It' }] },
+          { as: 'steps', head: 'How', steps: [{ trade: 'dug', name: 'Dug', lines: [{ says: 'It melts sand.', rests: ['takes'] }] }], year: [{ name: 'Dug', spans: [{ from: '11-01', to: '02-01' }], rests: ['takes'] }] },
+        ],
+      },
+      { id: 'markets', title: 'Where the bottles go', opens: { box: [-20, -10, 70, 60] }, tour: { says: 'It melts {takes}.' }, parts: [], layers: [{ as: 'bands', table: 'sent', column: 'n', from: { name: 'The country', at: [22, 12] }, show: { unit: 'million bottles' }, key: 'Bottles sent' }] },
+    ],
+    unknown: [{ id: 'who', asks: 'Who buys the bottles?', settles: 'Its invoices.', views: ['markets'] }],
+    differ: [],
+  };
+  change?.(chain, tables);
+  return new Book(chain, site, { tables, areas: { parishes: { paper: PAPER, step: 0.1, areas: [{ id: 'a', name: 'Ash parish', at: [20.2, 10.1], rings: [square] }, { id: 'c', name: 'Cedar parish', at: [20.3, 10.2], rings: [square] }] } }, goods: [] });
+}
+
+export function chainChecks(check: (label: string, ok: boolean, extra?: string) => void) {
+  const books = chained().map(bookOf);
+  const every = (of: (b: Book) => string[]) => books.flatMap((b) => of(b).map((x) => `${b.site.id}: ${x}`));
+  const holds = (label: string, of: (b: Book) => string[], breaks: Parameters<typeof madeUp>[0], calls: RegExp) => {
+    const found = [...every(of), ...of(madeUp())];
+    const caught = of(madeUp(breaks));
+    check(`the chain: ${label}`, books.length > 0 && !found.length && caught.some((x) => calls.test(x)), found.slice(0, 6).join(' | ') || (caught.length ? `caught ${caught.join(' | ')}` : 'and a chain that breaks it goes unseen'));
+  };
+  holds('every figure ends in a cell of a public table or in the words of a document', rootless, (c) => void (c.statements[0].quote = 'We melt sand'), /absent from its quote/);
+  holds('a figure worked out here comes out the same worked again', (b) => miscounted(b), (c) => void (c.figures.near = { says: 'x', work: { sum: ['takes', { table: 'sent', column: 'n' }] } }), /near: near adds/);
+  holds('an “if” holds one assumption, and what rests on it stays an “if”', unsaid, (c) => void (c.figures.more = { says: 'x', work: { product: ['twice', { is: 3, says: 'three' }] }, if: 'Another thing.' }), /2 assumptions/);
+  holds('a sentence has a figure that opens or names what it rests on, and spells no number of its own', bare, (c) => void c.card.in.push({ says: 'It has 12 furnaces.' }), /12/);
+  holds('a statistic starts at its own area, a named place stands in its quote, and a coloured area has a row', astray, (c) => void ((c.views[1].layers[0] as { from: { at: [number, number] } }).from.at = [20, 10]), /starts at the plant/);
+  holds('an open question asks, says what would settle it, and stands in a view', idle, (c) => void (c.unknown[0].asks = 'Who buys'), /who/);
+  check('the chain: “used by” names every sentence that says a figure', !every(unlisted).length, every(unlisted).slice(0, 5).join());
+  const tables = names('tables').map((n) => [n, read<Table>('tables', `${n}.json`)] as const);
+  const areas = names('areas').map((n) => [n, read<Areas>('areas', `${n}.json`)] as const);
+  const papers = [...tables, ...areas].flatMap(([n, t]) => paperless(n, t.paper));
+  check('the chain: every table and outline arrives with its paper', !papers.length && paperless('x', { ...PAPER, terms: '' }).length === 1, papers.slice(0, 5).join(' | '));
+  const loose = tables.flatMap(([n, t]) => untidy(n, t));
+  check('the chain: a table has an id for each row, a number or a hole in each cell, and says what a hole is', !loose.length, loose.slice(0, 5).join(' | '));
+  const used = new Set(books.flatMap((b) => [...Object.keys(b.shelf.tables), ...Object.keys(b.shelf.areas)]));
+  const unused = [...tables, ...areas].map(([n]) => n).filter((n) => !used.has(n));
+  check('the chain: every table and outline kept is read by a chain', !unused.length, unused.join());
+  const unread = books.flatMap((b) => b.chain.sources.filter((s) => !s.url.startsWith('https://') || !s.readOn || !DAY.test(s.readOn)).map((s) => `${b.site.id}: ${s.id}`));
+  check('the chain: every document quoted was read, on a day, at an address', !unread.length, unread.join());
+  const trades = new Set(read<Trade[]>('trades.json').map((t) => t.id));
+  const goods = read<Good[]>('goods.json');
+  const odd = books.flatMap((b) => b.chain.views.flatMap((v) => v.parts.flatMap((p) => (p.as === 'steps' ? p.steps.filter((s) => !trades.has(s.trade)).map((s) => s.trade) : []))));
+  check('the chain: each step names a trade of the list, and each good has its customs code', !odd.length && goods.every((g) => g.hs.length && g.hs.every((c) => /^\d{4}(\d\d)?$/.test(c))) && tables.every(([, t]) => !t.good || goods.some((g) => g.id === t.good)), odd.join());
+  const weigh = (list: string[]) => list.reduce((n, f) => n + gzipSync(readFileSync(join(HOME, f))).length, 0);
+  const heavy = books.map((b) => [b.site.id, weigh([`sites/${b.site.id}.json`, 'goods.json', ...Object.keys(b.shelf.tables).map((t) => `tables/${t}.json`), ...Object.keys(b.shelf.areas).map((t) => `areas/${t}.json`)])] as const);
+  check('the chain: a plant’s chain comes in under 120 KB compressed, and the outlines of one region under 60', heavy.every(([, n]) => n < 120_000) && areas.every(([n]) => weigh([`areas/${n}.json`]) < 60_000), heavy.map(([id, n]) => `${id} ${n}`).join());
+
+  // The page draws what it is given: nothing here is ethanol, corn or a country anyone has heard of.
+  const made = madeUp();
+  const supply = drawn(made, made.chain.views[0]);
+  const areasOf = supply.layers.find((l) => l.as === 'areas');
+  const bands = drawn(made, made.chain.views[1]).layers.find((l) => l.as === 'bands');
+  check('a made-up industry draws: its steps, a hatched hole, its ring, and stretches in shares of the largest',
+    areasOf?.as === 'areas' && areasOf.things.map((t) => t.level).join() === '1,' && areasOf.things[0].name === 'Ash' &&
+      supply.layers.some((l) => l.as === 'rings' && l.rings[0].short === '100 thousand tonnes') && bands?.as === 'bands' && bands.things.map((t) => t.share).join() === '1,0.25',
+    JSON.stringify(supply.layers).slice(0, 300));
+  const near = made.figure('near');
+  check('a made-up industry works out: a sum leaves its hole out by name, a share crosses thousand and one, an “if” says so',
+    near.words === '100 thousand tonnes' && near.holes.join() === 'Cedar parish' && made.figure('part').words === '30 %' && made.figure('twice').mark === 'if' && made.figure('twice').value === 60_000, `${near.words} ${near.holes} ${made.figure('part').words} ${made.figure('twice').value}`);
+  const html = renderToStaticMarkup(h('div', null, ...made.chain.views[0].parts.map((part) => h(PartOf, { key: part.head, book: made, part, onOpen: () => undefined }))));
+  const chartsRead = (html.match(/data-testid="(bar|column|stat|slice|year-row)"/g) ?? []).length;
+  check('every chart is a list of numbers a keyboard reaches', chartsRead === 4 + 4 + 1 + 1 + 1 && html.includes('1 November to 1 February'), String(chartsRead));
+  const page = renderToStaticMarkup(h(FigurePage, { book: made, of: made.open('pits/b/dug')!, onOpen: () => undefined, onView: () => undefined }));
+  check('a cell opens to its table, its row, its publisher, its terms and the figures that use it', ['Sand pits', 'Birch parish', 'The Bureau of Pits', 'Public domain', '60 thousand tonnes', 'Used by', 'The parishes within 50 km'].every((w) => page.includes(w)), page.slice(0, 200));
+  check('a sentence without a figure opens to the words it rests on', renderToStaticMarkup(h(StatementPage, { book: made, keys: ['takes'] })).includes('We melt 30,000 tonnes'));
+  const views = made.chain.views;
+  const middle = Math.sqrt(kmOf(views[0].opens) * kmOf(views[1].opens));
+  check('a height belongs to the nearest view, and the view that stands gives way past the middle', viewAt(views, 100, null) === 'supply' && viewAt(views, 20_000, null) === 'markets' && viewAt(views, middle * 1.05, 'supply') === 'supply' && viewAt(views, middle * 1.05, 'markets') === 'markets' && viewAt(views, middle * 1.2, 'supply') === 'markets');
+  const wide = placesIn([100, -10, 45, 60]).map((p) => p.longitude);
+  check('a box across the edge of the world is asked for the way it runs', wide[0] === 100 && Math.abs(wide[wide.length - 1] - 45) < 1e-9 && wide.some((x) => x < -100) && !wide.some((x) => x > 46 && x < 99));
+}

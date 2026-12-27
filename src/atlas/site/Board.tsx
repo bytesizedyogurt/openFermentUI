@@ -5,13 +5,13 @@ import { HelpCircle } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { plural } from '@/workspace/format';
 import { Equipment, EQUIPMENT, EquipmentDefs } from '@/workspace/Equipment';
+import { hasChain } from '../chain';
 import { familyWord, type PathwayStep, type ReferenceSite } from '../sites';
 import { Mark } from '../map/Mark';
 import { Glyph } from './Glyph';
 import { cellsOf, into, to, type Cell } from './ladder';
 import { JOB_WORDS, type BesideModel } from './models';
 import type { Held } from './previews';
-import { fliesOut } from './flight';
 import { figureOf, sourcesOf, wholeAsks } from './says';
 
 export function Board({ site, model, held, children }: { site: ReferenceSite; model: BesideModel | null; held: Held | null; children: ReactNode }) {
@@ -166,22 +166,22 @@ function Block({ site, step }: { site: ReferenceSite; step: PathwayStep }) {
   );
 }
 
-/** Where the feedstock comes from, or where the product goes, each as its statement has it. One that names a place opens
- *  the map on it, and one that names none opens the statement. */
+/** Where the feedstock comes from, or where the product goes, each as its statement has it. It opens that side of the plant's
+ *  chain on the map, or its statement where no chain is drawn. */
 function Reaches({ site, step, way }: { site: ReferenceSite; step: PathwayStep; way: 'in' | 'out' }) {
   const mine = site.reach.filter((r) => r.way === way && step.facts.includes(r.fact));
-  const drawn = mine.some((r) => r.draw.as !== 'words');
+  const drawn = hasChain(site.id);
   const sources = new Set(mine.map((r) => site.facts.find((f) => f.key === r.fact)?.source)).size;
   const hash = to.step(site.id, step.id);
   const label = way === 'in' ? 'From' : 'To';
   return (
-    <button type="button" className="st-reach" data-way={way} onClick={() => (drawn ? fliesOut({ site: site.id, way }) : into(hash))} data-testid={`board-${way === 'in' ? 'from' : 'to'}`} data-drawn={drawn || undefined}>
+    <button type="button" className="st-reach" data-way={way} onClick={() => into(drawn ? to.view(site.id, way === 'in' ? 'supply' : 'markets') : hash)} data-testid={`board-${way === 'in' ? 'from' : 'to'}`} data-drawn={drawn || undefined}>
       <b>
         <Glyph job={way === 'in' ? 'land' : 'destination'} size={16} /> {label}
       </b>
       {mine.length ? mine.map((r) => <span key={r.id}>{r.short}{r.past ? `, ${r.past}` : ''}</span>) : <span>Its documents name no place.</span>}
       <span className="st-sources">
-        {mine.length ? `${plural(sources, 'source')} · ${drawn ? 'Show on the map' : 'Names no place'}` : 'An open question'}
+        {[mine.length ? plural(sources, 'source') : 'An open question', drawn && 'Show on the map'].filter(Boolean).join(' · ')}
       </span>
     </button>
   );

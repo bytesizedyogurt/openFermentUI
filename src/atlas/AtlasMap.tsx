@@ -17,7 +17,7 @@ const DRAG = { mouse: 4, touch: 8 };
 const TWICE = 240;
 
 export function AtlasMap(props: AtlasMapProps) {
-  const { points, regions, reach, grows, trade, legend, reachWords, selected, other, room, onSelect, onRest, onFrame, onMoved, next, onEnter, door, handle } = props;
+  const { points, regions, reach, grows, trade, layers, read, onShape, legend, reachWords, selected, other, room, onSelect, onRest, onFrame, onMoved, onCard, next, onEnter, door, handle } = props;
   const root = useRef<HTMLDivElement>(null);
   const plates = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -27,6 +27,7 @@ export function AtlasMap(props: AtlasMapProps) {
   const push = useRef<HTMLButtonElement>(null);
   const marks = useRef(new Map<string, HTMLButtonElement>());
   const foot = useRef<HTMLDivElement>(null);
+  const tip = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const { offsetWidth: w, offsetHeight: h } = foot.current!;
     view.current?.footed(w, h);
@@ -67,8 +68,8 @@ export function AtlasMap(props: AtlasMapProps) {
   }, []);
 
   useLayoutEffect(() => {
-    view.current?.update({ points, regions, reach, grows, trade, selected, other, room, next, door, onRest, onFrame, onMoved, onEnter });
-  }, [points, regions, reach, grows, trade, selected, other, room, next, door, onRest, onFrame, onMoved, onEnter]);
+    view.current?.update({ points, regions, reach, grows, trade, layers, read, selected, other, room, next, door, onRest, onFrame, onMoved, onEnter, onCard });
+  }, [points, regions, reach, grows, trade, layers, read, selected, other, room, next, door, onRest, onFrame, onMoved, onEnter, onCard]);
 
   useEffect(() => door?.hears((p) => push.current?.style.setProperty('--push', String(p))), [door, said.closer?.id]);
 
@@ -91,10 +92,10 @@ export function AtlasMap(props: AtlasMapProps) {
     () => ({
       zoom: (by) => view.current?.step(by),
       showAll: () => view.current?.showAll(),
-      frame: (id, opts) => view.current?.frame(id, opts?.glide === false ? 0 : undefined),
+      frame: (id, opts) => view.current?.frame(id, opts?.glide === false ? 0 : undefined, opts?.km),
       holds: (id) => !!view.current?.holds(id),
       go: (cam, opts) => view.current?.go(cam, opts?.glide !== false),
-      around: (places) => view.current?.around(places),
+      around: (places, opts) => view.current?.around(places, opts?.glide !== false),
       camera: () => view.current!.cam,
       across: () => view.current?.across() ?? Infinity,
       near: (id, km, ms) => view.current?.near(id, km, ms),
@@ -112,6 +113,19 @@ export function AtlasMap(props: AtlasMapProps) {
   const placeOf = (e: { clientX: number; clientY: number }): Pt => {
     const r = root.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  /** What a page laid under the pointer says its number beside it. */
+  const hovers = (on: Element | null, at: Pt) => {
+    const el = tip.current;
+    if (!el) return;
+    const hit = onShape && on && !on.closest('button, a, .of-far-words, .at-legend') ? view.current?.shapeAt(at) : null;
+    root.current!.toggleAttribute('data-over', !!hit);
+    el.hidden = !hit;
+    if (!hit) return;
+    if (el.textContent !== hit.says) el.textContent = hit.says;
+    const { w } = view.current!.glass;
+    const wide = el.offsetWidth;
+    el.style.transform = `translate(${Math.max(8, Math.min(at.x + 14, w - wide - 8))}px, ${at.y > 70 ? at.y - 14 - el.offsetHeight : at.y + 20}px)`;
   };
   const onDown = (e: Press) => {
     if (e.button !== 0 || (e.target as Element).closest('.of-atlas-closer, .of-far-words, .at-legend')) return;
@@ -134,7 +148,10 @@ export function AtlasMap(props: AtlasMapProps) {
   };
   const onMove = (e: Press) => {
     // On the way in itself the pointer is over no ground, and the way keeps the name it has.
-    if (e.pointerType !== 'touch' && !press.current && !(e.target as Element).closest('.of-atlas-closer')) view.current?.points(placeOf(e));
+    if (e.pointerType !== 'touch' && !press.current && !(e.target as Element).closest('.of-atlas-closer')) {
+      view.current?.points(placeOf(e));
+      hovers(e.target as Element, placeOf(e));
+    }
     const p = press.current;
     if (!p || !down.current.has(e.pointerId)) return;
     const to = placeOf(e);
@@ -142,6 +159,7 @@ export function AtlasMap(props: AtlasMapProps) {
       if (Math.hypot(to.x - p.at.x, to.y - p.at.y) < (e.pointerType === 'touch' ? DRAG.touch : DRAG.mouse)) return;
       p.dragging = true;
       dragged.current = true;
+      hovers(null, to);
       root.current!.dataset.dragging = '';
     }
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.setPointerCapture(e.pointerId);
@@ -168,6 +186,12 @@ export function AtlasMap(props: AtlasMapProps) {
     if (at.closest('button, .of-far-words')) return;
     setTold(null);
     clearTimeout(waits.current);
+    const hit = onShape && !at.closest('a, .at-legend') ? view.current?.shapeAt(placeOf(e), e.detail && 'pointerType' in e.nativeEvent && (e.nativeEvent as PointerEvent).pointerType === 'touch' ? 14 : undefined) : null;
+    if (hit) {
+      hovers(null, placeOf(e));
+      if (e.detail < 2) waits.current = setTimeout(() => live.current.onShape?.(hit.id), TWICE);
+      return;
+    }
     if (e.detail < 2) waits.current = setTimeout(() => live.current.onSelect(null), TWICE);
   };
   const onDouble = (e: React.MouseEvent) => {
@@ -222,6 +246,7 @@ export function AtlasMap(props: AtlasMapProps) {
       onPointerMove={onMove}
       onPointerUp={onUp}
       onPointerCancel={onUp}
+      onPointerLeave={(e) => hovers(null, placeOf(e))}
       // A finger's own hold passes from what it touched to the map, which is no end of it.
       onLostPointerCapture={(e) => e.target === e.currentTarget && onUp(e)}
       onClickCapture={onClick}
@@ -299,7 +324,7 @@ export function AtlasMap(props: AtlasMapProps) {
       ))}
       {/* After the places, so Tab goes from the map to a place first. */}
       <div ref={foot} className="of-atlas-foot" style={{ left: Math.max(12, free.left), bottom: free.bottom }}>
-        {legend?.(said.grows, said.trades)}
+        {legend?.(said.grows, said.trades, said.layers)}
         {said.cover && <span data-testid="map-cover">{said.cover}</span>}
         <span className="of-atlas-bar" data-testid="map-scale">
           <i ref={bar} aria-hidden="true" />
@@ -307,6 +332,7 @@ export function AtlasMap(props: AtlasMapProps) {
           <span data-testid="map-credit">{said.credit}</span>
         </span>
       </div>
+      <div ref={tip} className="of-float of-shape-says" hidden aria-hidden="true" data-testid="shape-says" />
       <div className="of-atlas-over" style={free}>
         <span role="status">{said.end && <span className="of-float of-atlas-end block" data-testid="map-end">{said.end}</span>}</span>
         {said.closer && (

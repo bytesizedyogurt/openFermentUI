@@ -1,4 +1,4 @@
-// The ladder as one line from the world to the inside of a unit: which stops it has, where a view stands on it, and what
+// The ladder as one line from the markets of a plant to the inside of a unit: which stops it has, where a view stands on it, and what
 // lies one stop closer or wider. The rail draws it (Rail.tsx) and the tour goes along it.
 import { create } from 'zustand';
 import type { ReferenceSite } from '../sites';
@@ -6,14 +6,14 @@ import { cameByModel, cameByStep, MAP, mapUnder, out, placeAt, to, wayIn, type P
 import type { Preview } from './previews';
 import { regionOf, sourcesOf } from './says';
 
-export const STOPS = ['World', 'Region', 'Supply', 'Plant', 'Step', 'Model', 'Unit', 'Inside'] as const;
-export const AT = { world: 0, region: 1, supply: 2, plant: 3, step: 4, model: 5, unit: 6, inside: 7 };
+export const STOPS = ['Markets', 'Industry', 'Supply', 'Plant', 'Step', 'Model', 'Unit', 'Inside'] as const;
+export const AT = { markets: 0, industry: 1, supply: 2, plant: 3, step: 4, model: 5, unit: 6, inside: 7 };
 
 /** The ground across the free map at the first three stops, in km. */
-export const KM = [16_000, 2000, 300];
+export const KM = [6000, 2400, 300];
 export function levelOfKm(km: number): number {
-  const [world, region, supply] = KM;
-  const v = km > region ? 1 - Math.log(km / region) / Math.log(world / region) : 1 + Math.log(region / km) / Math.log(region / supply);
+  const [markets, industry, supply] = KM;
+  const v = km > industry ? 1 - Math.log(km / industry) / Math.log(markets / industry) : 1 + Math.log(industry / km) / Math.log(industry / supply);
   return Math.max(0, Math.min(AT.supply, v));
 }
 export function kmOfLevel(v: number): number {

@@ -468,6 +468,73 @@
   }
 }
 
+/* ── what a page lays on the ground in numbers ──────────────────────── */
+.of-shape-word {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 500;
+  color: rgb(var(--ink));
+  text-shadow: 0 0 2px var(--map-halo), 0 0 3px var(--map-halo), 1px 1px 1px var(--map-halo), -1px -1px 1px var(--map-halo), 1px -1px 1px var(--map-halo), -1px 1px 1px var(--map-halo);
+}
+.of-shape-word[data-strong] {
+  font-weight: 600;
+}
+.of-shape-word[data-ring] > * {
+  padding: 1px 0;
+  background: color-mix(in srgb, var(--map-halo) 86%, transparent);
+}
+.of-shape-word[data-ring] {
+  gap: 0;
+}
+.of-shape-word[data-ring] > span {
+  padding-left: 5px;
+  border-radius: 5px 0 0 5px;
+}
+.of-shape-word[data-ring] > b {
+  padding: 1px 5px;
+  border-radius: 0 5px 5px 0;
+}
+.of-shape-word[data-two] {
+  flex-direction: column;
+  gap: 0;
+}
+.of-shape-word b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.of-shape-word b:empty {
+  display: none;
+}
+.of-atlas[data-over]:not([data-dragging]) {
+  cursor: pointer;
+}
+.of-shape-says {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  top: 0;
+  width: max-content;
+  max-width: 300px;
+  padding: 5px 10px;
+  font-size: 13.5px;
+  line-height: 18px;
+  color: rgb(var(--ink));
+  pointer-events: none;
+}
+.of-shape-says[hidden] {
+  display: none;
+}
+
 /* ── what the map says of itself ────────────────────────────────────── */
 .of-atlas-foot {
   position: absolute;
@@ -475,7 +542,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 3px;
   width: max-content;
-  max-width: min(640px, 100% - 24px);
+  max-width: min(760px, 100% - 24px);
   padding: 0 0 8px;
   font-size: 12px;
   line-height: 16px;
@@ -552,5 +619,11 @@
 @media (pointer: coarse) {
   .of-atlas-closer {
     min-height: 44px;
+  }
+}
+/* On a phone the key of a chain says what the map shows; how finely its roads are drawn can wait for a wider one. */
+@media (max-width: 640px) {
+  .of-atlas-foot:has([data-testid='legend-chain']) > [data-testid='map-cover'] {
+    display: none;
   }
 }

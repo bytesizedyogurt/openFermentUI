@@ -1,5 +1,6 @@
 // The ladder from the map into a plant: where each view opens, what its address is, and how two views take each other's
 // place. One push of a hand goes one level. A view opens from what it was asked for on, and closes back into it.
+import type { ViewId } from '../chain/types';
 import type { Deep } from '../pages/props';
 import { at as pages, go } from '../pages/words';
 import type { Job, PathwayStep, ReferenceSite } from '../sites';
@@ -15,6 +16,7 @@ export const BOARD = { opens: 120, closes: 180 };
 const id = encodeURIComponent;
 export const to = {
   ground: (site: string) => `#/site/${id(site)}/ground`,
+  view: (site: string, view: ViewId, on: { tab?: string; figure?: string } = {}) => `#/site/${id(site)}/${view}${on.tab ? `/${id(on.tab)}` : ''}${on.figure ? `?figure=${id(on.figure)}` : ''}`,
   board: (site: string) => `#/site/${id(site)}/board`,
   step: (site: string, step: string) => `#/site/${id(site)}/step/${id(step)}`,
   model: (site: string, on: { job?: string; area?: string; lens?: 'process' | 'layout' } = {}) => {
@@ -25,7 +27,7 @@ export const to = {
   lanes: (a: string, b: string, job?: string) => `#/compare/${id(a)}/${id(b)}/boards${job ? `/${id(job)}` : ''}`,
 };
 export const addressOf = (site: string, d: Deep): string =>
-  d.at === 'ground' || d.at === 'tour' ? to.ground(site) : d.at === 'board' ? to.board(site) : d.at === 'step' ? to.step(site, d.step) : d.unit ? to.unit(site, d.unit) : to.model(site, d);
+  d.at === 'ground' || d.at === 'tour' ? to.ground(site) : d.at === 'view' ? to.view(site, d.view, d) : d.at === 'board' ? to.board(site) : d.at === 'step' ? to.step(site, d.step) : d.unit ? to.unit(site, d.unit) : to.model(site, d);
 
 // ── the way in and the way out ───────────────────────────────────────
 /** The addresses that lie beneath this one in the browser's history, the last on top. Each entry keeps its own, so they hold
@@ -69,7 +71,17 @@ export function across(hash: string) {
   window.location.replace(hash);
   keeps(beneath);
 }
-export const mapUnder = (site: string) => (from === 'site' ? pages.site(site) : pages.map);
+/** What the map showed as a closer view opened: a view of the plant's chain, its panel, or neither. */
+export const mapUnder = (site: string) => {
+  const chain = came().filter((c) => VIEWED.test(c) && c.startsWith(`#/site/${id(site)}/`)).pop();
+  return from !== 'site' ? pages.map : (chain ?? pages.site(site));
+};
+const VIEWED = /^#\/site\/[^/]+\/(supply|industry|markets|water)\b/;
+/** One press back along the way in, or to a page where this one was opened by its address. */
+export function back(otherwise: string) {
+  if (came().length) window.history.back();
+  else across(otherwise);
+}
 
 // ── what stands at a place on the ladder ─────────────────────────────
 export interface Place {

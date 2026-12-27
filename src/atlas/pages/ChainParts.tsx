@@ -1,0 +1,444 @@
+// The parts a view of a chain is made of, and the page a figure opens. Each sentence carries the mark of who stands behind
+// it, each number in it is a button, and a chart is a list of the same buttons with their lengths drawn.
+import { ChevronRight, ExternalLink } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
+import { cx } from '@/components/ui';
+import type { Book, Figure, Spoken } from '../chain';
+import type { Line, Mark, Part, YearRow } from '../chain/types';
+import { dateWord } from '../sites';
+import { SourceLine } from './Evidence';
+
+export const MARKS: Record<Mark, string> = { said: 'The plant or its owner says', record: 'Public record', worked: 'Worked out here', if: 'If', unknown: 'Unknown' };
+const MEANS: Record<Mark, string> = {
+  said: 'Quoted from the plant or the company that owns it.',
+  record: 'Read from a public table, or quoted from someone other than the owner.',
+  worked: 'Arithmetic on figures that each open in turn, and nothing beyond it.',
+  if: 'It rests on one assumption, which its sentence names.',
+  unknown: 'No public source we have read says.',
+};
+export const Swatch = ({ mark, says = true }: { mark: Mark; says?: boolean }) => (
+  <span className="ch-swatch" data-mark={mark} data-testid="mark" title={MARKS[mark]}>
+    {says && <span className="sr-only">{MARKS[mark]}: </span>}
+  </span>
+);
+export const MarkKey = () => (
+  <ul className="ch-marks" aria-label="What the marks mean" data-testid="mark-key">
+    {(Object.keys(MARKS) as Mark[]).map((m) => (
+      <li key={m} title={MEANS[m]}>
+        <Swatch mark={m} says={false} />
+        {MARKS[m]}
+      </li>
+    ))}
+  </ul>
+);
+
+/** What a press on a number or a source opens, by its key. */
+export type Opens = (key: string) => void;
+export const Fig = ({ of, bare, onOpen, children }: { of: Figure; bare?: boolean; onOpen: Opens; children?: ReactNode }) => (
+  <button type="button" className="ch-fig" onClick={() => onOpen(of.id)} data-testid="figure" data-figure={of.id} aria-label={`${bare ? of.number : of.words}: what this rests on`}>
+    {children ?? (bare ? of.number : of.words)}
+  </button>
+);
+export function Says({ said, onOpen, keys }: { said: Spoken; onOpen: Opens; keys?: string[] }) {
+  return (
+    <>
+      {said.parts.map((p, i) => ('text' in p ? <span key={i}>{p.text}</span> : <Fig key={i} of={p.figure} bare={p.bare} onOpen={onOpen} />))}
+      {keys && keys.length > 0 && (
+        <>
+          {' '}
+          <button type="button" className="ch-rests" onClick={() => onOpen(`say:${keys.join('+')}`)} data-testid="line-source" data-rests={keys.join('+')}>
+            Source
+          </button>
+        </>
+      )}
+    </>
+  );
+}
+export function Lines({ book, lines, onOpen }: { book: Book; lines: Line[]; onOpen: Opens }) {
+  return (
+    <ul className="ch-lines">
+      {lines.map((l) => {
+        const said = book.line(l);
+        return (
+          <li key={l.says} data-testid="chain-line" data-mark={said.mark}>
+            <Swatch mark={said.mark} />
+            <p>
+              <Says said={said} onOpen={onOpen} keys={l.rests} />
+            </p>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+const Head = ({ head, note }: { head: string; note?: string }) => (
+  <div className="ch-head">
+    <h3>{head}</h3>
+    {note && <span>{note}</span>}
+  </div>
+);
+
+/** Rows by length, the number beside each. */
+function Bars({ rows, onOpen, fold, whole }: { rows: { figure: Figure; name: string; of?: string }[]; onOpen: Opens; fold?: number; whole?: number }) {
+  const [all, setAll] = useState(false);
+  const most = whole ?? Math.max(...rows.map((r) => r.figure.value ?? 0));
+  const shown = fold && !all ? rows.slice(0, fold) : rows;
+  return (
+    <>
+      <ol className="ch-bars">
+        {shown.map(({ figure: f, name, of }) => (
+          <li key={f.id}>
+            <button type="button" onClick={() => onOpen(f.id)} data-testid="bar" data-figure={f.id}>
+              <span className="ch-bar-name">
+                {of ? `${of}, ` : ''}
+                {name}
+              </span>
+              <span className="ch-bar-number tabular-nums">{f.value === null ? 'unpublished' : f.number}</span>
+              <span className="ch-bar" aria-hidden style={{ '--share': (f.value ?? 0) / most } as React.CSSProperties} data-hole={f.value === null || undefined} />
+            </button>
+          </li>
+        ))}
+      </ol>
+      {fold && rows.length > fold && (
+        <button type="button" className="ch-more" onClick={() => setAll(!all)} aria-expanded={all}>
+          {all ? 'Show fewer' : `Show all ${rows.length}`}
+        </button>
+      )}
+    </>
+  );
+}
+/** One number a month, as columns. The one looked at is said in full above them. */
+/** What stands under a column: its year in two digits, its month's letter, or in a long row the year where one begins. */
+function under(names: string[], i: number): string {
+  const year = (n: string) => n.match(/\b(?:19|20)\d\d\b/)?.[0];
+  if (/^\d{4}$/.test(names[i])) return `’${names[i].slice(2)}`;
+  if (names.length <= 13) return names[i][0];
+  const mine = year(names[i]);
+  // A year of fewer than three columns has no room for its name.
+  return mine && mine !== (i ? year(names[i - 1]) : undefined) && names.filter((n) => year(n) === mine).length > 2 ? mine : '';
+}
+function Series({ rows, onOpen }: { rows: { figure: Figure; name: string }[]; onOpen: Opens }) {
+  const [on, setOn] = useState(rows.length - 1);
+  const most = Math.max(...rows.map((r) => r.figure.value ?? 0));
+  const now = rows[on];
+  return (
+    <div className="ch-series" onPointerLeave={() => setOn(rows.length - 1)}>
+      <p aria-hidden>
+        <b className="tabular-nums">{now.figure.words}</b> {now.name}
+      </p>
+      <ol>
+        {rows.map(({ figure: f, name }, i) => (
+          <li key={f.id}>
+            <button type="button" aria-label={`${name}: ${f.words}`} title={`${name}: ${f.words}`} data-on={i === on || undefined} onPointerEnter={() => setOn(i)} onFocus={() => setOn(i)} onClick={() => onOpen(f.id)} data-testid="column" data-figure={f.id}>
+              <i style={{ '--share': (f.value ?? 0) / most } as React.CSSProperties} />
+              <span aria-hidden>{under(rows.map((r) => r.name), i)}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DAYS = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+const ofYear = (d: string) => (DAYS[Number(d.slice(0, 2)) - 1] + Number(d.slice(3)) - 1) / 365;
+const dayWord = (d: string) => `${Number(d.slice(3))} ${MONTHS[Number(d.slice(0, 2)) - 1]}`;
+/** Twelve months from left to right: when each thing is done in a usual year. */
+export function Year({ rows, onOpen }: { rows: YearRow[]; onOpen: Opens }) {
+  return (
+    <div className="ch-year" data-testid="year-strip">
+      <div className="ch-months" aria-hidden>
+        {MONTHS.map((m) => (
+          <span key={m}>{m[0]}</span>
+        ))}
+      </div>
+      <ul>
+        {rows.map((r) => {
+          const said = r.spans ? r.spans.map((s) => `${dayWord(s.from)} to ${dayWord(s.to)}${s.most ? `, mostly ${dayWord(s.most[0])} to ${dayWord(s.most[1])}` : ''}`).join(', and ') : (r.ticks ?? []).map(dayWord).join(', ');
+          return (
+            <li key={r.name}>
+              <button type="button" onClick={() => onOpen(`say:${r.rests.join('+')}`)} title={said} data-testid="year-row">
+                <span className="ch-year-name">{r.name}</span>
+                <span className="ch-year-says">{said}</span>
+                <span className="ch-year-line" aria-hidden>
+                  {r.spans?.flatMap((s) =>
+                    // A span that runs over the new year stands in two pieces.
+                    pieces(s.from, s.to).map(([a, b]) => <i key={`${s.from}${a}`} style={{ left: `${a * 100}%`, width: `${(b - a) * 100}%` }} />).concat(s.most ? pieces(...s.most).map(([a, b]) => <i key={`m${a}`} data-most style={{ left: `${a * 100}%`, width: `${(b - a) * 100}%` }} />) : []),
+                  )}
+                  {r.ticks?.map((t) => (
+                    <i key={t} data-tick style={{ left: `${ofYear(t) * 100}%` }} />
+                  ))}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+const pieces = (from: string, to: string): [number, number][] => {
+  const [a, b] = [ofYear(from), ofYear(to)];
+  return a <= b ? [[a, b]] : [[a, 1], [0, b]];
+};
+
+export function PartOf({ book, part: p, onOpen }: { book: Book; part: Part; onOpen: Opens }) {
+  const cells = (rows: Extract<Part, { as: 'bars' }>['rows'], show: Extract<Part, { as: 'bars' }>['show']) => {
+    const t = book.table(rows.table);
+    return book.rows(rows).map((r) => ({ figure: book.cell(rows.table, r.id, rows.column, show, `${r.name}: ${book.column(t, rows.column).column.says}`), name: r.name, of: r.of }));
+  };
+  return (
+    <section className="ch-part" data-testid="chain-part" data-as={p.as}>
+      <Head head={p.head} note={'show' in p ? [p.note, p.show.unit].filter(Boolean).join(', ') : p.note} />
+      {p.as === 'lines' && <Lines book={book} lines={p.lines} onOpen={onOpen} />}
+      {p.as === 'stats' && (
+        <ul className="ch-stats">
+          {p.stats.map(({ figure, under }) => {
+            const f = book.figure(figure);
+            return (
+              <li key={figure}>
+                <button type="button" onClick={() => onOpen(f.id)} data-testid="stat" data-figure={f.id}>
+                  <b className="tabular-nums">{f.number}</b>
+                  <span>{f.unit}</span>
+                  <span>
+                    <Swatch mark={f.mark} /> {under}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {p.as === 'bars' && <Bars rows={cells(p.rows, p.show)} fold={p.fold} onOpen={onOpen} />}
+      {p.as === 'said' && <Bars rows={p.bars.map((b) => ({ figure: book.figure(b.figure), name: b.label }))} onOpen={onOpen} />}
+      {p.as === 'series' && <Series rows={cells(p.rows, p.show)} onOpen={onOpen} />}
+      {p.as === 'split' &&
+        (() => {
+          const whole = book.figure(p.whole);
+          return (
+            <>
+              <p className="ch-whole">
+                <Swatch mark={whole.mark} /> <Fig of={whole} onOpen={onOpen} /> in all
+              </p>
+              <div className="ch-split" aria-hidden>
+                {p.slices.map((s, i) => (
+                  <i key={s.figure} style={{ flexGrow: book.figure(s.figure).value ?? 0, '--i': i } as React.CSSProperties} />
+                ))}
+              </div>
+              <ol className="ch-slices">
+                {p.slices.map((s, i) => {
+                  const f = book.figure(s.figure);
+                  return (
+                    <li key={s.figure}>
+                      <button type="button" onClick={() => onOpen(f.id)} data-testid="slice" data-figure={f.id}>
+                        <i aria-hidden style={{ '--i': i } as React.CSSProperties} />
+                        <span>{s.label}</span>
+                        <span className="tabular-nums">{f.words}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </>
+          );
+        })()}
+      {p.as === 'steps' && (
+        <>
+          {p.year && <Year rows={p.year} onOpen={onOpen} />}
+          <ol className="ch-steps">
+            {p.steps.map((s, i) => (
+              <li key={s.name} data-trade={s.trade} data-testid="chain-step">
+                <span className="ch-step-number tabular-nums" aria-hidden>
+                  {i + 1}
+                </span>
+                <div>
+                  <h4>{s.name}</h4>
+                  <Lines book={book} lines={s.lines} onOpen={onOpen} />
+                </div>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </section>
+  );
+}
+
+// ── what a figure rests on ───────────────────────────────────────────
+const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
+  <div className="ch-fact">
+    <dt>{name}</dt>
+    <dd>{children}</dd>
+  </div>
+);
+/** Papers name a day, a month or a year. */
+const when = (d: string | null) => (d ? dateWord(d) : 'no date given');
+
+function Words({ read, says }: { read: Spoken['rests'][number]['read']; says?: string }) {
+  return (
+    <div className="space-y-2" data-testid="rests-words">
+      {says && <p>{says}</p>}
+      {read.asWritten && (
+        <p className="ch-soft">
+          Written as <span className="tabular-nums text-ink">{read.asWritten}</span>
+        </p>
+      )}
+      <blockquote className="at-quote">
+        <p>{read.quote}</p>
+        {read.translated && <p className="mt-1 text-ink-soft">In English: {read.translated}</p>}
+      </blockquote>
+      {read.source ? <SourceLine source={read.source} locator={read.locator} /> : <p className="text-signal-warn">Its source is missing.</p>}
+    </div>
+  );
+}
+/** A long list of inputs, the first few of it. */
+function Inputs({ of, onOpen }: { of: Figure[]; onOpen: Opens }) {
+  const [all, setAll] = useState(false);
+  const id = useId();
+  const FIRST = 8;
+  // Inputs a person can press are the ones that hold something of their own; a plain number says what it is.
+  return (
+    <>
+      <ul className="ch-inputs" id={id}>
+        {(all ? of : of.slice(0, FIRST)).map((f, i) => (
+          <li key={`${f.id}${i}`}>
+            {f.read?.from === 'given' ? (
+              <span className="ch-input">
+                <span>{f.says}</span>
+                <b className="tabular-nums">{f.number}</b>
+              </span>
+            ) : (
+              <button type="button" className="ch-input" onClick={() => onOpen(f.id)} data-testid="input" data-figure={f.id}>
+                <Swatch mark={f.mark} />
+                <span>{f.says}</span>
+                <b className="tabular-nums">{f.words}</b>
+                <ChevronRight size={14} aria-hidden />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {of.length > FIRST && (
+        <button type="button" className="ch-more" aria-expanded={all} aria-controls={id} onClick={() => setAll(!all)}>
+          {all ? 'Show fewer' : `Show all ${of.length}`}
+        </button>
+      )}
+    </>
+  );
+}
+
+export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Figure; onOpen: Opens; onView: (view: string) => void }) {
+  const used = book.usedBy(f.id);
+  const t = f.read?.from === 'table' ? f.read : null;
+  return (
+    <div className="ch-figure" data-testid="figure-page" data-figure={f.id} data-mark={f.mark}>
+      <p className="ch-figure-mark">
+        <Swatch mark={f.mark} says={false} /> <b>{MARKS[f.mark]}</b> <span className="ch-soft">{MEANS[f.mark]}</span>
+      </p>
+      {f.supposes && (
+        <p className="ch-supposes" data-testid="supposes">
+          <b>It supposes this.</b> {f.supposes}
+        </p>
+      )}
+      <dl>
+        {f.read?.from === 'words' && f.read.of && <Fact name="Speaks of">{f.read.of}</Fact>}
+        {t && (
+          <Fact name={t.table.row[0].toUpperCase() + t.table.row.slice(1)}>
+            {t.row.of ? `${t.row.of}, ` : ''}
+            {t.row.name}
+          </Fact>
+        )}
+        {f.when && <Fact name="For">{f.when}</Fact>}
+        {f.si && <Fact name="In SI">about {f.si}</Fact>}
+      </dl>
+      {f.sum && (
+        <section>
+          <h3>How it was worked out</h3>
+          <p data-testid="sum">
+            {f.sum}
+            {f.value !== null && (
+              <>
+                : <b className="tabular-nums">{f.words}</b>
+              </>
+            )}
+          </p>
+          <Inputs of={f.inputs} onOpen={onOpen} />
+          {f.holes.length > 0 && (
+            <p className="ch-soft" data-testid="holes">
+              Left out, since nobody published {f.holes.length === 1 ? 'it' : 'them'}: {f.holes.join(', ')}. The true sum is larger.
+            </p>
+          )}
+        </section>
+      )}
+      {f.read?.from === 'words' && (
+        <section>
+          <h3>What it was read in</h3>
+          <Words read={f.read} says={f.read.says} />
+        </section>
+      )}
+      {t && (
+        <section>
+          <h3>What it was read in</h3>
+          <a href={t.table.paper.url} target="_blank" rel="noreferrer" className="at-out font-medium" data-testid="paper-link">
+            {t.table.paper.title}
+            <ExternalLink size={13} className="inline ml-1 -mt-0.5" aria-hidden />
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+          <dl>
+            <Fact name="Publisher">{t.table.paper.publisher}</Fact>
+            <Fact name="Row">
+              <span data-testid="row">{t.row.name}</span>
+            </Fact>
+            <Fact name="Column">{t.column.says}</Fact>
+            <Fact name="As kept">
+              <span className="tabular-nums" data-testid="cell">
+                {t.cell === null ? (t.table.blank ?? 'empty') : `${t.cell.toLocaleString('en-US', { maximumFractionDigits: 6 })} ${t.column.unit}`}
+              </span>
+            </Fact>
+            <Fact name="Edition">{t.table.paper.edition}</Fact>
+            <Fact name="Published">{when(t.table.paper.released)}</Fact>
+            <Fact name="Read on">{dateWord(t.table.paper.readOn)}</Fact>
+            <Fact name="Terms">{t.table.paper.terms}</Fact>
+            <Fact name="Changes">{t.table.paper.changes}</Fact>
+          </dl>
+          {t.table.note && <p className="ch-soft">{t.table.note}</p>}
+        </section>
+      )}
+      {(used.sentences.length > 0 || used.figures.length > 0) && (
+        <section data-testid="used-by">
+          <h3>Used by</h3>
+          <ul className="ch-used">
+            {used.sentences.map((s) => (
+              <li key={s.where + s.text}>
+                <button type="button" onClick={() => onView(s.view)}>
+                  <span className="ch-soft">{s.where}</span>
+                  <span>{s.text}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {used.figures.length > 0 && <Inputs of={used.figures} onOpen={onOpen} />}
+        </section>
+      )}
+    </div>
+  );
+}
+/** What a sentence without a number rests on: each statement in its own words. */
+export function StatementPage({ book, keys }: { book: Book; keys: string[] }) {
+  return (
+    <div className="ch-figure divide-y divide-line" data-testid="statement-page">
+      {keys.map((k) => {
+        const r = book.rest(k);
+        return (
+          <div key={k} className={cx('py-3 first:pt-0')}>
+            <p className="ch-figure-mark">
+              <Swatch mark={r.mark} says={false} /> <b>{MARKS[r.mark]}</b>
+            </p>
+            <Words read={r.read} says={r.says} />
+          </div>
+        );
+      })}
+    </div>
+  );
+}

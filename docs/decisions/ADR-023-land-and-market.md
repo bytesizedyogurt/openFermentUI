@@ -59,3 +59,9 @@ Comtrade, EarthStat, SPAM and GAEZ v4, each for the reason in the plan's section
 
 The owner declines it or the licence; a source changes its terms; a statement of reach, the land or a trade figure is asked
 to feed a run; or Comex Stat's licence becomes clear.
+
+## Note, 27 December 2026: the industry beside the plant
+
+ADR-024 adds the public record of the region a plant stands in. Rule 3 above goes on holding for a plant's own lines: one
+width, no quantity. A statistic's stretch may be as wide as its figure, since it starts at the area the statistic counts.
+Rule 5's lane for a country's trade gives way to the Markets view wherever a plant has a chain.

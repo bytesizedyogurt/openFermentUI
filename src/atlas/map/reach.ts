@@ -35,7 +35,9 @@ export function pathOf(places: LatLon[]): Pt[] {
 }
 /** A lane from country to country, which bows a little northward on the map. It says who traded with whom and no way between. */
 export function laneOf(a: LatLon, b: LatLon): Pt[] {
-  const [p, q] = [placeOf(a), placeOf(b)];
+  const [p, to] = [placeOf(a), placeOf(b)];
+  // By the shorter way round the earth.
+  const q = { x: to.x + Math.round(p.x - to.x), y: to.y };
   const far = Math.hypot(q.x - p.x, q.y - p.y);
   const top = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 - far * 0.34 };
   return Array.from({ length: 41 }, (_, i) => {

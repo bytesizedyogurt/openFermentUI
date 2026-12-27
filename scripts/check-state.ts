@@ -58,6 +58,7 @@
  * service is a stand-in for `fetch`. A fixture of a shape the service's
  * models define is a whole value of its generated type (src/api/types.gen.ts).
  */
+import { chainChecks } from './chain-checks';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
@@ -4465,6 +4466,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const names = new Set(readGround('world', world).words.map((w) => w.name));
   check('the map: the world names its countries, states and towns', ['Brazil', 'India', 'Australia', 'Iowa', 'Queensland', 'São Paulo'].every((n) => names.has(n)) && world.words.every((w, i) => !i || w[4] >= world.words[i - 1][4]));
 }
+
+chainChecks(check);
 
 console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ The project rows are sent as the page changes them, and kept until the service answers; a refusal is never an outage.');
 process.exit(fails ? 1 : 0);

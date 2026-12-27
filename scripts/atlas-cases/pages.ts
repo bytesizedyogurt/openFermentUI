@@ -246,7 +246,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'site-list').locator('[data-site=panipat]').click();
     await at(page, '#/site/panipat');
     need((await t(page, 'site-list').locator('[aria-current=true]').innerText()).includes('IndianOil'), 'the list and the map differ on what is chosen');
-    await panel(page).locator('[data-fact=feedstock]').first().click();
+    await panel(page).locator('[data-fact=position]').first().click();
     await t(page, 'evidence').waitFor();
     const standing = async () => [await t(page, 'evidence').count(), await t(page, 'site-list').count(), await panel(page).count()].join('');
     const seen = [await standing()];
@@ -404,7 +404,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await onMap(page);
     await t(page, 'offline-note').getByText(/work without it/).waitFor();
     await point(page, 'jewell').click();
-    await panel(page).locator('[data-fact=feedstock]').first().click();
+    await panel(page).locator('[data-fact=position]').first().click();
     await t(page, 'evidence').getByTestId('source-link').waitFor();
     await t(page, 'view-evidence').click();
     await t(page, 'side-by-side').waitFor();

@@ -1,4 +1,4 @@
-// The way down, played: from the world to the inside of one unit and out again, along the same views and the same passages a
+// The way down, played: from the markets of a plant to the inside of one unit and out again, along the same views and the same passages a
 // hand goes through. The script is made from what the directory and the model hold of the plant. It plays when asked, and a
 // person takes over at any stop by touching anything but its own bar.
 import { ChevronRight, Pause, Play, X } from 'lucide-react';
@@ -8,6 +8,9 @@ import { begins } from '@/lib/gesture';
 import { still } from '@/lib/motion';
 import { plural } from '@/workspace/format';
 import { lengthWords } from '@/workspace/scale/ladder';
+import { hasChain, useChain, type Book } from '../chain';
+import { placesIn } from '../chain/layers';
+import type { Opens } from '../chain/types';
 import type { AtlasMapHandle } from '../contract';
 import { LAND, LAND_SAYS } from '../land';
 import { placesOf, sideSaid } from '../pages/reach';
@@ -28,9 +31,9 @@ export const playsTour = (site: string) => useTour.setState(({ n }) => ({ site, 
 export const tourAt = (site: string) => `#/site/${encodeURIComponent(site)}/tour`;
 
 interface Stop {
-  id: 'world' | 'region' | 'supply' | 'board' | 'step' | 'model' | 'unit' | 'inside' | 'back';
-  /** The ground across the map, in km, or the address of a closer view. */
-  km?: number;
+  id: 'markets' | 'industry' | 'supply' | 'board' | 'step' | 'model' | 'unit' | 'inside' | 'back';
+  /** The ground the map shows, or the address of a closer view. */
+  opens?: Opens;
   hash?: string;
   /** How far inside a unit: its whole, or its last stop. */
   inside?: 'whole' | 'last';
@@ -41,7 +44,7 @@ const cropOf = ({ position: p }: ReferenceSite) => LAND.near.find(({ box: [w, s,
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** The stops of one plant. A stop whose view has nothing to show is left out. */
-export function scriptOf(site: ReferenceSite, preview: Preview | null, green = true): Stop[] {
+export function scriptOf(site: ReferenceSite, preview: Preview | null, green = true, book: Book | null = null): Stop[] {
   // The line speaks of the green ground only while the map has it.
   const crop = green ? cropOf(site) : undefined;
   const step = chiefStep(site);
@@ -57,10 +60,18 @@ export function scriptOf(site: ReferenceSite, preview: Preview | null, green = t
     hash: to.board(site.id),
     says: `The process as published: ${plural(site.pathway.filter((s) => s.role !== 'aside').length, 'step')}, from ${plural(site.sources.length, 'document')} read or listed.`,
   };
+  const chain = (['markets', 'industry', 'supply'] as const).flatMap((id): Stop[] => {
+    const v = book?.chain.views.find((x) => x.id === id);
+    return v ? [{ id, opens: v.opens, says: book!.line(v.tour).text }] : [];
+  });
   return [
-    { id: 'world', km: KM[0], says: `${site.name}. ${sideSaid(site, 'out') ?? 'Its documents name no destination.'}` },
-    { id: 'region', km: KM[1], says: `${regionOf(site)}. ${crop ? `Green is land that grew ${crop.toLowerCase()} in ${LAND_SAYS.year}, from ${LAND_SAYS.name}.` : `${howExact(site)}.`}` },
-    { id: 'supply', km: KM[2], says: sideSaid(site, 'in') ?? `${cap(site.feedstockShort)}. Its documents name no supply area.` },
+    ...(chain.length
+      ? chain
+      : ([
+          { id: 'markets', opens: { km: 16_000 }, says: `${site.name}. ${sideSaid(site, 'out') ?? 'Its documents name no destination.'}` },
+          { id: 'industry', opens: { km: KM[1] }, says: `${regionOf(site)}. ${crop ? `Green is land that grew ${crop.toLowerCase()} in ${LAND_SAYS.year}, from ${LAND_SAYS.name}.` : `${howExact(site)}.`}` },
+          { id: 'supply', opens: { km: KM[2] }, says: sideSaid(site, 'in') ?? `${cap(site.feedstockShort)}. Its documents name no supply area.` },
+        ] satisfies Stop[])),
     board,
     { id: 'step', hash: to.step(site.id, step.id), says: `${step.label}. ${figure ? `${figure.label}: ${figure.words}.` : step.words}` },
     ...(model && u && size
@@ -89,9 +100,11 @@ function Playing({ site, map }: { site: ReferenceSite; map: RefObject<AtlasMapHa
   const plant = modelOf(site.id)?.plant ?? null;
   const preview = usePreview(plant)?.preview ?? null;
   const green = useShows((s) => s.grows);
-  const script = useMemo(() => scriptOf(site, preview, green), [site, preview, green]);
+  const read = useChain(site);
+  const book = read || null;
+  const script = useMemo(() => scriptOf(site, preview, green, book), [site, preview, green, book]);
   // The stop is known by its name: the model's own stops come in between while the tour plays.
-  const [on, setOn] = useState<Stop['id']>('world');
+  const [on, setOn] = useState<Stop['id']>('markets');
   const i = script.findIndex((s) => s.id === on);
   const [stills] = useState(still);
   const [plays, setPlays] = useState(!stills);
@@ -150,8 +163,10 @@ function Playing({ site, map }: { site: ReferenceSite; map: RefObject<AtlasMapHa
         const ms = stills ? 1 : 1900;
         // The first stop holds every place the documents name for what leaves the plant, where they name one.
         const ends = placesOf(site, 'out');
-        if (s.id === 'world' && ends.length > 1) map.current?.around(ends);
-        else map.current?.near(site.id, s.km!, ms);
+        const opens = s.opens!;
+        if ('box' in opens) map.current?.around(placesIn(opens.box), { glide: !stills });
+        else if (s.id === 'markets' && ends.length > 1) map.current?.around(ends);
+        else map.current?.near(site.id, opens.km, ms);
         await new Promise((r) => setTimeout(r, ms));
       } else {
         if (now.key !== target.key) {
@@ -173,14 +188,17 @@ function Playing({ site, map }: { site: ReferenceSite; map: RefObject<AtlasMapHa
     },
     [map, site, stills],
   );
+  // The first line is the chain's own, so the tour starts once the chain is in hand or known to have none.
+  const ready = !hasChain(site.id) || read !== null;
   useEffect(() => {
+    if (!ready) return;
     void go(0);
     const t = trip;
     return () => {
       t.current++;
       passage.pace = 'settle';
     };
-  }, [go]);
+  }, [go, ready]);
 
   const ends = useCallback(() => {
     const had = !!bar.current?.contains(document.activeElement);

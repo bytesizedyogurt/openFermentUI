@@ -10,6 +10,7 @@ import { coasted, MOTION, soft, Speed, spring, STANDS, still } from '@/lib/motio
 import { coarsen, draw, INKS, Plate, read, TAKES, wanted, type Ground, type Inks, type Sheet, type Word } from './ground';
 import { Cloths, strength } from './cloth';
 import { drawReach, laneOf, pathOf, seen } from './reach';
+import { Shapes, type Glass, type Hit } from './shapes';
 import { apart, meets, placeTags, placeWords, sideBox, wordBox, type Box, type GroundWord, type Side } from './place';
 import { boxHolds, closest, flight, framed, freeOf, held, leastMove, metresPer, middleOf, onGlass, panBy, placeOf, putAt, scaleBar, scaleFor, showing, stepOf, toEarth, toMap, underGlass, widest, within, zoomTo, type Flight, type Pt, type Size } from './project';
 
@@ -32,8 +33,10 @@ export interface Said {
   grows: string | null;
   /** A country's trade is drawn. */
   trades: boolean;
+  /** Which of the page's own layers are in sight. */
+  layers: string[];
 }
-export const SILENT: Said = { cover: '', credit: 'Made with Natural Earth', end: null, closer: null, near: {}, card: null, unfolds: 0, grows: null, trades: false };
+export const SILENT: Said = { cover: '', credit: 'Made with Natural Earth', end: null, closer: null, near: {}, card: null, unfolds: 0, grows: null, trades: false, layers: [] };
 
 interface Parts {
   root: HTMLElement;
@@ -47,7 +50,7 @@ interface Parts {
   mark: (id: string) => HTMLElement | null;
   far: (id: string) => HTMLElement | null;
 }
-type Props = Pick<AtlasMapProps, 'points' | 'regions' | 'reach' | 'grows' | 'trade' | 'selected' | 'other' | 'room' | 'next' | 'door' | 'onRest' | 'onFrame' | 'onMoved' | 'onEnter'>;
+type Props = Pick<AtlasMapProps, 'points' | 'regions' | 'reach' | 'grows' | 'trade' | 'layers' | 'read' | 'selected' | 'other' | 'room' | 'next' | 'door' | 'onRest' | 'onFrame' | 'onMoved' | 'onEnter' | 'onCard'>;
 
 /** How near its edge a point may stand and still be in the free map, in px. */
 const EDGE = 44;
@@ -70,9 +73,9 @@ export class MapView {
   private asked = new Set<Held>();
   /** Every point is shown, and no hand has moved the map since. */
   private all = true;
-  private move: { path: Flight; from: number; frame?: string; anchor?: { ground: Pt; at: Pt; k0: number; k1: number }; by: string } | null = null;
+  private move: { path: Flight; from: number; frame?: string; km?: number; anchor?: { ground: Pt; at: Pt; k0: number; k1: number }; by: string } | null = null;
   /** The point framed last, and the camera that move ended at. */
-  private framed: { id: string; cam: MapCam; at: number; still?: boolean } | null = null;
+  private framed: { id: string; cam: MapCam; at: number; still?: boolean; km?: number } | null = null;
   /** A drag let go: it goes on by itself and slows. */
   private coast: { from: number; x: number; y: number; gone: Pt } | null = null;
   private speed = new Speed();
@@ -112,6 +115,8 @@ export class MapView {
     this.room = props.room;
     this.ctx = parts.canvas.getContext('2d')!;
     this.plate = new Plate(parts.plates);
+    this.shapes = new Shapes(parts.words);
+    this.shapes.update(props.layers ?? []);
     this.readInks();
     this.size();
     if (opens) {
@@ -144,6 +149,14 @@ export class MapView {
     this.draw();
   }
   private plate!: Plate;
+  private shapes!: Shapes;
+  private get seenBy(): Glass {
+    return { cam: this.cam, glass: this.glass, free: this.free, across: this.across() };
+  }
+  /** What a page laid under a place on the glass. */
+  shapeAt(at: Pt, slack?: number): Hit | null {
+    return this.shapes.at(at, this.seenBy, slack);
+  }
   private cloths = new Cloths(() => this.draw());
   stop() {
     this.gone = true;
@@ -164,6 +177,7 @@ export class MapView {
       this.reroom();
     }
     if (was.next?.id !== props.next?.id) this.release();
+    if (was.layers !== props.layers) this.shapes.update(props.layers ?? []);
     this.laidAt = null;
     this.draw();
   }
@@ -171,8 +185,8 @@ export class MapView {
    *  the least move. Nothing else goes anywhere. */
   private reroom() {
     // A panel that opens for the point being framed is part of the same request.
-    if (this.move?.frame) return this.frame(this.move.frame, Math.max(120, this.move.path.ms - (performance.now() - this.move.from)));
-    if (!this.move && this.framed?.id === this.props.selected && this.framed?.cam === this.cam && performance.now() - this.framed.at < 500) return this.frame(this.framed.id, this.framed.still ? 0 : 160);
+    if (this.move?.frame) return this.frame(this.move.frame, Math.max(120, this.move.path.ms - (performance.now() - this.move.from)), this.move.km);
+    if (!this.move && this.framed?.id === this.props.selected && this.framed?.cam === this.cam && performance.now() - this.framed.at < 500) return this.frame(this.framed.id, this.framed.still ? 0 : 160, this.framed.km);
     // A flight to the whole map goes on to the whole of the map as it is free now.
     if (this.all) {
       if (this.move?.by === 'show all') return this.fly(this.whole(), 'show all');
@@ -203,8 +217,12 @@ export class MapView {
     for (const name of INKS) this.inks[name] = css.getPropertyValue(`--map-${name}`).trim() || '#888';
     for (const name of ['around', 'violet', 'in', 'out', 'trade'] as const) this.lines[name] = css.getPropertyValue(`--map-${name}`).trim() || '#666';
     const said = (name: string) => css.getPropertyValue(`--map-${name}`).trim();
-    this.cloths.dye({ grown: said('grown') || '#6f9a45', steps: [1, 2, 3, 4].map((i) => Number(css.getPropertyValue(`--grown-${i}`))), shade: Number(said('shade')), light: Number(said('light')) });
+    const grown = said('grown') || '#6f9a45';
+    const steps = [1, 2, 3, 4].map((i) => Number(css.getPropertyValue(`--grown-${i}`)));
+    this.cloths.dye({ grown, steps, shade: Number(said('shade')), light: Number(said('light')) });
+    this.dyes = { grown, steps, halo: said('halo') || '#fff' };
   }
+  private dyes = { grown: '#6f9a45', steps: [0.16, 0.3, 0.46, 0.64], halo: '#fff' };
   private lines = { around: '#666', violet: '#6848c4', in: '#3a6b3e', out: '#8a4a16', trade: '#2a6378' };
   /** The room the words at the foot of the map take. */
   private foot = { w: 330, h: 58 };
@@ -475,16 +493,16 @@ export class MapView {
   }
 
   // ── a move of its own, asked for ───────────────────────────────────
-  private fly(to: MapCam, by: string, frame?: string, most = Infinity) {
+  private fly(to: MapCam, by: string, frame?: string, most = Infinity, km?: number) {
     if (!most || still()) {
       this.move = null;
       this.stand(to, by);
-      if (frame) this.framed = { id: frame, cam: this.cam, at: performance.now(), still: true };
+      if (frame) this.framed = { id: frame, cam: this.cam, at: performance.now(), still: true, km };
       if (this.props.door && this.across() <= this.props.door.board.closes) this.armed = false;
       return this.paint();
     }
     const path = flight(this.cam, to, this.glass);
-    this.move = { path: { ...path, ms: Math.min(path.ms, most) }, from: performance.now(), by, frame };
+    this.move = { path: { ...path, ms: Math.min(path.ms, most) }, from: performance.now(), by, frame, km };
     this.draw();
   }
   go(cam: MapCam, glide = true) {
@@ -502,14 +520,14 @@ export class MapView {
     this.fly(this.whole(), 'show all');
     this.all = true;
   }
-  /** A point together with places round it, in the free map. */
-  around(places: LatLon[]) {
+  /** Places together, in the free map, the shorter way round the world. */
+  around(places: LatLon[], glide = true) {
     this.all = false;
     this.framed = null;
     this.release();
-    const to = showing(places.map(placeOf), this.glass, this.room, 160_000);
+    const to = showing(places.map(placeOf), this.glass, this.room, 160_000, 1);
     this.ask(to);
-    this.fly(to, 'around');
+    this.fly(to, 'around', undefined, glide ? undefined : 0);
   }
   /** A point at a width of ground, in km: over some ms in the middle of the free map, or at once where it stands on the glass. */
   near(id: string, km: number, ms: number) {
@@ -524,14 +542,16 @@ export class MapView {
     this.ask(to);
     this.fly(to, 'near', undefined, ms);
   }
-  frame(id: string, most?: number) {
+  /** A point in the middle of the free map, at the scale its precision allows or at a width of ground in km. */
+  frame(id: string, most?: number, km?: number) {
     const p = this.point(id);
     if (!p) return;
     this.all = false;
     this.release();
-    const to = framed(p, this.glass, this.room, HELD, this.props.points);
+    const g = placeOf(p);
+    const to = km ? held(putAt(g, middleOf(this.free), scaleFor(g.y, km * 1000, this.free.w), this.glass), this.glass) : framed(p, this.glass, this.room, HELD, this.props.points);
     this.ask(to);
-    this.fly(to, 'frame', id, most);
+    this.fly(to, 'frame', id, most, km);
   }
   holds(id: string): boolean {
     const p = this.point(id);
@@ -617,7 +637,7 @@ export class MapView {
       } else this.stand(m.path.at(Math.max(0, t)), m.by);
       // A flight that ends beside a site leaves its door for a push: nothing opens that nobody asked for.
       if (t >= 1 && this.props.door && this.across() <= this.props.door.board.closes) this.armed = false;
-      if (t >= 1 && m.frame) this.framed = { id: m.frame, cam: this.cam, at: t0 };
+      if (t >= 1 && m.frame) this.framed = { id: m.frame, cam: this.cam, at: t0, km: m.km };
     }
     if (this.coast) this.glide(this.coast, t0);
     const past = this.seenPast();
@@ -638,7 +658,12 @@ export class MapView {
     const grown = strength(stepOf(this.cam.k)).toFixed(2);
     if (this.parts.root.style.getPropertyValue('--grown') !== grown) this.parts.root.style.setProperty('--grown', grown);
     this.crop = crop && Number(grown) > 0.05 ? crop : null;
+    const [ctx, view, inks] = [this.ctx, this.seenBy, { ...this.lines, ...this.dyes }];
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    const turning = this.shapes.under(ctx, view, inks, t0);
     this.trades();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.shapes.over(ctx, view, inks, t0, this.props.read ?? null);
     this.rounds();
     const opening = this.reaches(t0);
     this.place();
@@ -649,7 +674,7 @@ export class MapView {
     this.parts.root.dataset.free = `${f.x},${f.y},${f.w},${f.h}`;
     this.props.onFrame?.();
     traced({ at: t0, by: 'map.frame', ms: performance.now() - t0, k, moving: !!m });
-    if (this.move || this.coast || past || owed || opening) this.draw();
+    if (this.move || this.coast || past || owed || opening || turning) this.draw();
   };
   private glide(c: NonNullable<MapView['coast']>, now: number) {
     const ms = Math.max(0, now - c.from);
@@ -865,6 +890,7 @@ export class MapView {
     });
     this.sides = sides;
     this.ends(own, taken, card);
+    this.shapes.place(this.seenBy, taken, performance.now());
     this.names(taken);
     this.sayPlace(own);
     const bar = scaleBar(underGlass(middleOf(free), cam, glass).y, cam.k, 110);
@@ -990,6 +1016,7 @@ export class MapView {
       unfolds: this.unfolded(across),
       grows: this.crop,
       trades: this.trading > 0.3,
+      layers: this.shapes.lit,
       near,
     });
   }
@@ -1002,6 +1029,7 @@ export class MapView {
   private say(part: Partial<Said>) {
     const next = { ...this.said, ...part };
     if (JSON.stringify(next) === JSON.stringify(this.said)) return;
+    if (next.card !== this.said.card) this.props.onCard?.(next.card);
     this.said = next;
     this.tell(next);
   }

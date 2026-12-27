@@ -10,19 +10,23 @@ import { useStore } from '@/store';
 import { AtlasMap } from './AtlasMap';
 import type { AtlasMapHandle, Door, MapCam, Room } from './contract';
 import './pages/atlas.css';
+import './pages/chain.css';
 import { CasePage, NoSite } from './pages/CasePage';
+import { ChainLegend, ChainPanel } from './pages/Chain';
 import { ComparePage } from './pages/ComparePage';
 import { Find } from './pages/Find';
 import { ChooseSecond, OwnPanel, SitePanel } from './pages/Inspector';
 import type { AtlasProps } from './pages/props';
-import { placesOf, REACH, ReachWords } from './pages/reach';
+import { REACH, ReachWords } from './pages/reach';
 import { Legend, useTrade } from './pages/Legend';
 import { ShowMenu, useShows } from './pages/ShowMenu';
+import { useChainView } from './pages/useChainView';
+import { hasChain } from './chain';
 import { LAND } from './land';
 import { SiteList } from './pages/SiteList';
-import { fliesOut, useFlight } from './site/flight';
 import { Lanes } from './site/Lanes';
-import { across, BOARD, CARD, UNFOLDS, into, MAP, openedFrom, opensFrom, placeOf, to } from './site/ladder';
+import { across, back, BOARD, CARD, UNFOLDS, into, MAP, openedFrom, opensFrom, out, placeOf, to } from './site/ladder';
+import { AT, KM } from './site/level';
 import { modelOf } from './site/models';
 import { OpenOwn, type OwnModel } from './site/OpenOwn';
 import { ask } from './site/previews';
@@ -80,6 +84,8 @@ function nearestTo(sites: ReferenceSite[], cam: MapCam): ReferenceSite {
   return sites.reduce((a, b) => (apart(b.position, here) < apart(a.position, here) ? b : a));
 }
 
+/** A plant whose chain is written opens on the ground its feedstock comes from. */
+const near300 = (id: string) => (hasChain(id) ? { km: KM[AT.supply] } : undefined);
 /** Where a point stands on the glass, from the centre the map gives. */
 function onGlass(p: { latitude: number; longitude: number }, cam: MapCam, box: DOMRect, room: Room): boolean {
   const s = Math.sin((p.latitude * Math.PI) / 180);
@@ -256,11 +262,16 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   useEffect(() => setPicked(home), [project?.id, home]);
   const comparing = route.view === 'compare' ? siteOf(route.a) : null;
   // A closer view of a site stands over the map, which keeps its camera and its choice beneath.
-  const deep = !project && route.view === 'site' && route.deep && route.deep.at !== 'ground' && route.deep.at !== 'tour' ? route.deep : null;
+  const deep = !project && route.view === 'site' && route.deep && route.deep.at !== 'ground' && route.deep.at !== 'tour' && route.deep.at !== 'view' ? route.deep : null;
   const under = deep && siteOf(route.a);
   const chosen = comparing ? comparing.id : project ? (siteOf(picked) || project.points.some((p) => p.id === picked) ? picked : null) : route.view === 'site' && route.deep?.at !== 'tour' && !(under && openedFrom() === 'map') ? (route.a ?? null) : null;
   const site = siteOf(chosen);
   const own = project?.points.find((p) => p.id === chosen) ?? null;
+  // The view of a chain a closer view was opened from stands beneath it, with its panel, until the hand comes back out.
+  const asked = !project && route.view === 'site' && route.deep?.at === 'view' ? route.deep : null;
+  const beneath = useRef(asked);
+  if (!under) beneath.current = asked;
+  const viewing = site ? beneath.current : null;
   useEffect(() => {
     if (!project) leftAt(site?.id ?? null);
   }, [project, site]);
@@ -290,7 +301,22 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
 
   const shows = useShows();
   const trade = useTrade();
-  const reach = useMemo(() => (project ? [] : REACH.filter((r) => (r.way === 'in' ? shows.grows : shows.goes) && kept.has(r.point))), [project, shows, kept]);
+  // The plant whose chain the map draws: the one chosen, the one the tour is at, or the one whose card has opened.
+  const [carded, setCarded] = useState<string | null>(null);
+  const touring = useTour((s) => s.site);
+  const inHand = project || comparing ? null : siteOf(chosen ?? touring ?? carded);
+  const chain = useChainView({ map, site: inHand, viewing, covered: !!under, folded, hears });
+  const layers = useMemo(() => chain.layers?.filter((l) => (l.as === 'areas' ? shows.grows : l.as === 'bands' || l.as === 'rounds' ? shows.goes : true)), [chain.layers, shows]);
+  const coloured = !!layers?.some((l) => l.as === 'areas');
+  const reach = useMemo(
+    () =>
+      project
+        ? []
+        : REACH.filter((r) => (r.way === 'in' ? shows.grows : shows.goes) && kept.has(r.point))
+            // A view of a chain shows the plant's own lines on its own side, and no other plant's.
+            .filter((r) => !chain.active || (r.point === inHand?.id && (r.way === 'in' ? chain.active === 'supply' : chain.active === 'markets'))),
+    [project, shows, kept, chain.active, inHand],
+  );
 
   const seen = useCallback(() => {
     setHint(false);
@@ -350,8 +376,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     } else if (chosen) {
       if (from === null) before = map.current?.camera() ?? null;
       framed.current = 'coming';
-      // A board's own line asked for the plant and what is round it, which comes once the board has folded away.
-      if (useFlight.getState().site !== chosen) map.current?.frame(chosen);
+      if (!viewing) map.current?.frame(chosen, near300(chosen));
     } else {
       const stands = framed.current === 'coming' || (framed.current && map.current && same(map.current.camera(), framed.current));
       // A tour that begins as the plant is put away has a flight of its own.
@@ -362,32 +387,10 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     stay.current = false;
   }, [chosen, choosing]);
 
-  const flight = useFlight();
-  useEffect(() => {
-    if (flight.site) setFolds(flight.site);
-  }, [flight]);
   // It is folded for that one look. The plant chosen again has its panel whole.
   useEffect(() => {
-    if (!chosen && !useFlight.getState().site) setFolds(null);
+    if (!chosen) setFolds(null);
   }, [chosen]);
-  useEffect(() => {
-    const s = siteOf(flight.site);
-    if (!s || under || chosen !== s.id) return;
-    const go = () => {
-      framed.current = null;
-      map.current?.around(placesOf(s, flight.way));
-      fliesOut(null);
-    };
-    if (!usePair.getState().pair) {
-      const t = setTimeout(() => !usePair.getState().pair && go(), 60);
-      const off = usePair.subscribe(({ pair }) => !pair && go());
-      return () => {
-        clearTimeout(t);
-        off();
-      };
-    }
-    return usePair.subscribe(({ pair }) => !pair && go());
-  }, [flight, under, chosen]);
 
   // The address of the tour starts it on the map, and gives way to the address of each stop.
   const toured = useTour((s) => s.site);
@@ -468,7 +471,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     const study = mine?.find((m) => m.id === id);
     if (study) return go(study.href);
     if (tight) setListed(false);
-    if (id === chosen) map.current?.frame(id);
+    if (id === chosen) map.current?.frame(id, near300(id));
     else if (project) setPicked(id);
     else go(siteOf(id) ? at.site(id) : at.map);
   };
@@ -500,6 +503,9 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (open) setOpen(null);
       else if (listed) closeList();
+      // One step at a time: the figure, then the view, then the plant.
+      else if (site && viewing?.figure) back(to.view(site.id, viewing.view, { tab: viewing.tab }));
+      else if (site && viewing) out(at.site(site.id));
       else if (chosen) letGo();
       else if (filtered) everything();
       else return;
@@ -546,9 +552,18 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         points={points}
         regions={project?.regions}
         reach={reach}
-        grows={!project && !comparing && shows.grows ? LAND : null}
-        trade={!project && !comparing && shows.goes ? trade.lane : null}
-        legend={(grows, trades) => <Legend grows={grows} trade={trades ? trade.file : null} />}
+        grows={!project && !comparing && shows.grows && !coloured && chain.active !== 'markets' ? LAND : null}
+        trade={!project && !comparing && shows.goes && !chain.active ? trade.lane : null}
+        layers={layers}
+        read={viewing?.figure ?? null}
+        onShape={project || comparing ? undefined : (figure) => inHand && chain.active && into(to.view(inHand.id, chain.active, { tab: viewing?.view === chain.active ? viewing.tab : undefined, figure }))}
+        onCard={setCarded}
+        legend={(grows, trades, on) => (
+          <>
+            <ChainLegend keys={chain.keys} layers={on} />
+            <Legend grows={grows} trade={trades ? trade.file : null} />
+          </>
+        )}
         reachWords={(id) => <ReachWords id={id} />}
         selected={chosen}
         other={looking ?? toured}
@@ -569,6 +584,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         onRest={(c) => {
           setCam(c);
           left = { cam: c, on: was.current };
+          chain.rests();
           if (framed.current === 'coming') framed.current = c;
         }}
       />
@@ -662,8 +678,27 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
 
       {comparing ? (
         <ChooseSecond box={beside} first={comparing} second={looking} onPick={pick} onLook={setLooking} onClose={letGo} />
+      ) : site && viewing && chain.book ? (
+        <ChainPanel
+          key={site.id}
+          box={beside}
+          site={site}
+          book={chain.book}
+          view={viewing.view}
+          tab={viewing.tab}
+          figure={viewing.figure}
+          folded={folded}
+          narrow={narrow}
+          onFold={(f) => setFolds(f ? site.id : null)}
+          onView={(view) => (viewing.figure ? into : across)(to.view(site.id, view))}
+          onTab={(tab) => across(to.view(site.id, viewing.view, { tab }))}
+          onOpen={(figure) => into(to.view(site.id, viewing.view, { tab: viewing.tab, figure }))}
+          onBack={() => back(to.view(site.id, viewing.view, { tab: viewing.tab }))}
+          onCard={() => out(at.site(site.id))}
+          onClose={letGo}
+        />
       ) : site ? (
-        <SitePanel key={site.id} box={beside} site={site} folded={folded} onUnfold={() => setFolds(null)} studies={studies.filter((s) => s.site === site.id)} open={open} onOpen={setOpen} onClose={letGo} onStart={() => onStart(site.id)} onProcess={() => enters(site.id, 'site')} onTour={() => {
+        <SitePanel key={site.id} box={beside} site={site} book={chain.book} onView={(view) => into(to.view(site.id, view))} folded={folded} onUnfold={() => setFolds(null)} studies={studies.filter((s) => s.site === site.id)} open={open} onOpen={setOpen} onClose={letGo} onStart={() => onStart(site.id)} onProcess={() => enters(site.id, 'site')} onTour={() => {
           playsTour(site.id);
           go(at.map);
         }} />
@@ -671,7 +706,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         <OwnPanel box={beside} point={own} project={project} onClose={letGo} />
       ) : null}
       {!project && !comparing && !narrow && !(route.view === 'site' && !site && !under) && (
-        <Rail map={map} site={near} hears={hears} onBoard={(id) => enters(id, id === chosen ? 'site' : 'map')} onWorld={world} style={under ? { left: rail, right: rail } : { left: Math.max(clear.left + 16, clear.of / 2 - 235), right: Math.max(clear.right + 4, clear.of / 2 - 235) }} />
+        <Rail map={map} site={near} hears={hears} onBoard={(id) => enters(id, id === chosen ? 'site' : 'map')} onWorld={world} onView={site && chain.book ? (view) => (viewing ? across : into)(to.view(site.id, view)) : undefined} style={under ? { left: rail, right: rail } : { left: Math.max(clear.left + 16, clear.of / 2 - 235), right: Math.max(clear.right + 4, clear.of / 2 - 235) }} />
       )}
       {!project && !comparing && <Tour map={map} />}
       {!project && !comparing && (

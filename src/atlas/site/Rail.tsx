@@ -1,9 +1,10 @@
-// Where a person is between the world and the inside of a unit, as one line along the foot of the glass. It says little at
+// Where a person is between the markets of a plant and the inside of a unit, as one line along the foot of the glass. It says little at
 // rest. A zoom, a pointer or the keyboard opens it to the names of its stops. A press on one goes there through what lies
 // between, and a thumb in hand moves the map and the passages themselves (level.ts, passage.ts).
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { begins, inHand, type Turn } from '@/lib/gesture';
 import { still } from '@/lib/motion';
+import type { ViewId } from '../chain/types';
 import type { AtlasMapHandle } from '../contract';
 import type { ReferenceSite } from '../sites';
 import { MAP, placeAt, placeOf, type Place } from './ladder';
@@ -11,7 +12,6 @@ import { AT, closerOf, KM, kmOfLevel, levelOf, STOPS, useInside, widerOf } from 
 import { modelOf } from './models';
 import { passage, usePair } from './passage';
 import { usePreview } from './previews';
-import { regionOf } from './says';
 
 const WHOLE_WAY = 1200;
 /** How long the names stay after the last movement, in ms. */
@@ -36,10 +36,12 @@ export interface RailProps {
   hears: (tell: () => void) => () => void;
   onBoard: (id: string) => void;
   onWorld: () => void;
+  /** Opens a view of the chosen plant's chain, where it has one. The first three stops are those views. */
+  onView?: (view: ViewId) => void;
   style: CSSProperties;
 }
 
-export function Rail({ map, site, hears, onBoard, onWorld, style }: RailProps) {
+export function Rail({ map, site, hears, onBoard, onWorld, onView, style }: RailProps) {
   const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const plant = modelOf(site.id)?.plant ?? null;
@@ -47,8 +49,8 @@ export function Rail({ map, site, hears, onBoard, onWorld, style }: RailProps) {
   const inside = useInside((s) => s.n);
   const at = here();
   const n = !plant ? AT.model : !preview ? AT.unit : at.depth === 6 && inside < 2 ? AT.inside : AT.inside + 1;
-  const live = useRef({ site, preview, n, onBoard, onWorld });
-  live.current = { site, preview, n, onBoard, onWorld };
+  const live = useRef({ site, preview, n, onBoard, onWorld, onView });
+  live.current = { site, preview, n, onBoard, onWorld, onView };
   /** The stop nearest to where the view stands, said to a screen reader and set at full ink. */
   const [stop, setStop] = useState(0);
   const trip = useRef(0);
@@ -107,7 +109,8 @@ export function Rail({ map, site, hears, onBoard, onWorld, style }: RailProps) {
           const m = map.current;
           let next;
           if (!now.depth) {
-            if (to === AT.world) return live.current.onWorld();
+            if (to <= AT.supply && live.current.onView) return live.current.onView((['markets', 'industry', 'supply'] as const)[to]);
+            if (to === AT.markets) return live.current.onWorld();
             const close = Math.min(to, AT.supply);
             const left = to > AT.supply ? Math.max(160, WHOLE_WAY * 0.32 - (performance.now() - from)) : WHOLE_WAY * 0.7;
             if (to <= AT.supply || (m && m.across() > KM[AT.supply] * 1.2)) m?.near(s.id, KM[close], left);
@@ -234,8 +237,8 @@ export function Rail({ map, site, hears, onBoard, onWorld, style }: RailProps) {
     void go(Math.max(0, Math.min(n - 1, to)));
   };
   const says = useMemo(() => {
-    const what = ['the whole map', regionOf(site), 'what comes in and goes out', 'published process', 'one step', 'example model', 'one unit of the model', 'inside the unit'][stop];
-    return stop === 0 ? `World: ${what}` : `${STOPS[stop]}: ${site.name}, ${what}`;
+    const what = ['where its products go', 'the plants round it', 'where its feedstock comes from', 'published process', 'one step', 'example model', 'one unit of the model', 'inside the unit'][stop];
+    return `${STOPS[stop]}: ${site.name}, ${what}`;
   }, [stop, site]);
   return (
     <div

@@ -184,3 +184,59 @@ source = "www2.census.gov/geo/tiger, US Census Bureau TIGER/Line Shapefiles"
 revision = "2024"
 path = "src/atlas/base/county-*.json"
 why = "The main roads and rail of Hamilton County, Iowa."
+
+[maps.usda-nass]
+terms = "public domain, a work of the United States government (17 U.S.C. 105); credited on the map"
+source = "www.nass.usda.gov/datasets and esmis.nal.usda.gov, USDA National Agricultural Statistics Service, Quick Stats and Grain Crushings"
+revision = "crops file of 26 December 2026; monthly releases of 2026; read 27 December 2026"
+path = "src/atlas/chain/tables/us-corn-county.json, tables/us-corn-stocks-iowa.json, tables/us-coproducts.json"
+why = "Corn each county grew, Iowa's stocks at each quarter, and what ethanol plants make beside ethanol (ADR-024)."
+
+[maps.usda-ers]
+terms = "public domain, a work of the United States government (17 U.S.C. 105); credited on the map"
+source = "www.ers.usda.gov, USDA Economic Research Service, Feed Grains Yearbook and US Bioenergy Statistics"
+revision = "10 December 2026 and 16 October 2026, read 27 December 2026"
+path = "src/atlas/chain/tables/us-corn-use.json, tables/us-ddgs-exports.json, tables/us-ddgs-use.json"
+why = "What the country does with its corn, and where its distillers grains go (ADR-024)."
+
+[maps.eia-chain]
+terms = "public domain, a work of the United States government (17 U.S.C. 105); credited on the map"
+source = "www.eia.gov, US Energy Information Administration"
+revision = "plants as of 1 January 2026; annual tables for 2025; read 27 December 2026"
+path = "src/atlas/chain/tables/us-ethanol-plants.json, tables/us-ethanol-rail.json, tables/us-ethanol-blended.json, tables/us-ethanol-exports.json"
+why = "Every fuel ethanol plant with its capacity, ethanol moved by rail, blended by region and sent abroad (ADR-024)."
+
+[maps.census-outlines]
+terms = "public domain, a work of the United States government (17 U.S.C. 105); credited on the map"
+source = "www2.census.gov/geo/tiger, US Census Bureau, cartographic boundary files, 1:5,000,000"
+revision = "2025"
+path = "src/atlas/chain/areas/us-corn.json, areas/us-states.json, areas/us-regions.json"
+why = "Outlines of counties, states and the energy statistics' regions, for the shaded maps (ADR-024)."
+
+[maps.queensland]
+terms = "CC BY 4.0, State of Queensland; credited on the map"
+source = "www.data.qld.gov.au, Queensland Government open data portal: Sugar mills, Railways, and Biofuels mandate returns"
+revision = "sugar mills of 17 May 2013; railways as served; returns to June 2026; read 27 December 2026"
+path = "src/atlas/chain/tables/au-sugar-mills.json, tables/au-queensland-blends.json, areas/au-cane-rail.json"
+why = "Queensland's raw sugar mills, the railways that carry cane to them, and the ethanol in its petrol (ADR-024)."
+
+[maps.epe]
+terms = "CC BY 4.0, Empresa de Pesquisa Energética; credited on the map"
+source = "www.epe.gov.br, Análise de Conjuntura dos Biocombustíveis, open data"
+revision = "base year 2025, August 2026, read 27 December 2026"
+path = "src/atlas/chain/tables/br-ethanol-made.json, tables/br-cane-milled.json, tables/br-ethanol-trade.json, tables/br-ethanol-sent.json, tables/br-ethanol-months.json, tables/br-cellulosic-plants.json"
+why = "Cane milled, ethanol made and sent abroad in Brazil, and its plants for ethanol from cane fibre (ADR-024)."
+
+[maps.ibge]
+terms = "Creative Commons, compatible with CC BY 4.0 in IBGE's own words; credited on the map"
+source = "www.ibge.gov.br, Malha Municipal Digital"
+revision = "2025, read 27 December 2026"
+path = "src/atlas/chain/areas/br-piracicaba.json"
+why = "The outline of Piracicaba, the municipality one plant stands in (ADR-024)."
+
+[maps.usda-fas]
+terms = "public domain, a work of the United States government (17 U.S.C. 105); credited on the map"
+source = "apps.fas.usda.gov, USDA Foreign Agricultural Service, Biofuels Annual for Australia, Brazil and India"
+revision = "AS2022-0029, BR2025-0030 and IN2024-0024, read 27 December 2026"
+path = "src/atlas/chain/tables/au-petrol-states.json, tables/au-fuel-ethanol.json, tables/br-cellulosic.json, tables/in-ethanol.json, tables/in-ethanol-feedstock.json"
+why = "Fuel ethanol made and burnt in three countries, and what it is made from (ADR-024)."

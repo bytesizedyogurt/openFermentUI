@@ -19,7 +19,7 @@ async function built(page: Page) {
 const hash = (page: Page) => page.evaluate(() => window.location.hash.slice(1));
 const at = (page: Page) => page.getByTestId('tour').getAttribute('data-stop');
 const stands = (page: Page, stop: string) => page.locator(`[data-testid=tour][data-stop=${stop}][data-stands]`).waitFor({ timeout: 15_000 });
-const WAY = ['world', 'region', 'supply', 'board', 'step', 'model', 'unit', 'inside', 'back'];
+const WAY = ['markets', 'industry', 'supply', 'board', 'step', 'model', 'unit', 'inside', 'back'];
 
 export const cases: Record<string, (page: Page) => Promise<string>> = {
   'tour-plays': async (page) => {
@@ -36,22 +36,21 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.getByTestId('tour').waitFor({ state: 'detached', timeout: 10_000 });
     const s = (Date.now() - from) / 1000;
     const of = (stop: string) => seen.find((x) => x.stop === stop)!;
-    say(['world', 'region', 'supply'].every((x) => of(x).hash === '/'), 'the first three stops leave the map');
+    say(['markets', 'industry', 'supply'].every((x) => of(x).hash === '/'), 'the first three stops leave the map');
     say(of('board').hash === '/site/jewell/board' && of('back').hash === of('board').hash && (await hash(page)) === of('board').hash, 'the tour does not end on the board');
     say(of('step').hash.startsWith('/site/jewell/step/') && of('model').hash.startsWith('/site/jewell/model?job=') && of('unit').hash.startsWith('/site/jewell/model/unit/'), 'a stop stands at another address');
     say(seen.every((x) => x.says.length > 20 && !/undefined|null|NaN/.test(x.says)), 'a line is empty');
-    say(/name no destination/.test(of('world').says) && /name no place of origin/.test(of('supply').says), `the open questions go unsaid: ${of('world').says} ${of('supply').says}`);
+    say(['markets', 'industry', 'supply'].every((x) => /\d/.test(of(x).says)), `a stop of the industry has no figure: ${of('markets').says} ${of('industry').says} ${of('supply').says}`);
     // The way back from the board is the map the tour set out from.
     await page.goBack();
     await page.waitForFunction(() => window.location.hash === '#/');
-    // Each place a document names is said with its own time, and a statement about a company as one.
     await open(page, '/site/costa-pinto/tour');
-    await stands(page, 'world');
+    await stands(page, 'markets');
     const line = await page.getByTestId('tour-line').innerText();
-    say(line === 'Raízen Costa Pinto. Ethanol to Europe, from 2016 to June 2024, and the company’s ethanol to the United States, by August 2021.', line);
+    say(/^Markets\. The company said this ethanol went to Europe\. .* 5 % abroad in 2025\.$/.test(line), line);
     // The browser's own Back is a hand like any other.
     await page.keyboard.press('Space');
-    for (const next of ['region', 'supply', 'board', 'step']) {
+    for (const next of ['industry', 'supply', 'board', 'step']) {
       await page.keyboard.press('ArrowRight');
       await stands(page, next);
     }
@@ -59,9 +58,19 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.getByTestId('tour').waitFor({ state: 'detached' });
     say((await hash(page)) === '/site/costa-pinto/board', `Back in the tour stands at ${await hash(page)}`);
     say(s > 20 && s < 75, `the tour took ${s.toFixed(0)} s`);
-    return `nine stops in ${s.toFixed(0)} s, each at its own address, from “${of('world').says}” to the board again`;
+    return `nine stops in ${s.toFixed(0)} s, each at its own address, from “${of('markets').says}” to the board again`;
   },
 
+  'tour-without-chain': async (page) => {
+    // Where the files of the industry cannot be read, the tour says what the plant's own documents say: each place with its
+    // own time, and a statement about a company as one.
+    await page.route(/costa-pinto-[\w-]+\.js/, (r) => r.abort());
+    await open(page, '/site/costa-pinto/tour');
+    await stands(page, 'markets');
+    const line = await page.getByTestId('tour-line').innerText();
+    say(line === 'Raízen Costa Pinto. Ethanol to Europe, from 2016 to June 2024, and the company’s ethanol to the United States, by August 2021.', line);
+    return line;
+  },
   'tour-hands-over': async (page) => {
     await open(page);
     await built(page);
@@ -69,13 +78,13 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.locator('[data-testid=map-point][data-id=jewell]').click();
     const cam = async () => (await page.getByTestId('atlas-map').getAttribute('data-cam'))!.split(',').map(Number);
     await page.getByTestId('panel-tour').click();
-    await stands(page, 'world');
+    await stands(page, 'markets');
     await page.keyboard.press('Space');
     const world = await cam();
     await page.waitForTimeout(4600);
-    say((await at(page)) === 'world', 'a paused tour went on');
+    say((await at(page)) === 'markets', 'a paused tour went on');
     say((await cam()).every((v, i) => Math.abs(v - world[i]) < 1e-6), 'the map left the first stop while it was held');
-    for (const next of ['region', 'supply', 'board', 'step']) {
+    for (const next of ['industry', 'supply', 'board', 'step']) {
       await page.keyboard.press('ArrowRight');
       await stands(page, next);
     }
@@ -94,7 +103,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     // The map it opened over offers it again.
     await page.keyboard.press('Escape');
     await page.getByTestId('play-tour').click();
-    await stands(page, 'world');
+    await stands(page, 'markets');
     say((await cam()).every((v, i) => Math.abs(v / world[i] - 1) < 0.02), `the first stop stands at ${(await cam()).join()} from the map and at ${world.join()} from the panel`);
     await page.getByTestId('tour-close').focus();
     await page.keyboard.press('Enter');
@@ -107,9 +116,9 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await open(page);
     await built(page);
     await open(page, '/site/jewell/tour');
-    await stands(page, 'world');
+    await stands(page, 'markets');
     await page.waitForTimeout(4600);
-    say((await at(page)) === 'world', 'the stills go on by themselves');
+    say((await at(page)) === 'markets', 'the stills go on by themselves');
     say((await page.getByTestId('tour-pause').count()) === 0, 'there is a pause where nothing plays');
     for (const stop of WAY.slice(1)) {
       await page.getByTestId('tour-next').click();

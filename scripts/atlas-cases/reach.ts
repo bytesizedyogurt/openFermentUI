@@ -56,7 +56,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       await still(page);
       await page.waitForTimeout(500);
       const ends = (await shownEnds(page)).sort();
-      say((await hash(page)) === '/site/sarina', `${way}: it went to ${await hash(page)}`);
+      say((await hash(page)) === `/site/sarina/${way === 'to' ? 'markets' : 'supply'}`, `${way}: it went to ${await hash(page)}`);
       const wanted = way === 'to' ? ['sarina/kwinana', 'sarina/melbourne'] : ['sarina/burdekin'];
       say(wanted.every((w) => ends.includes(w)), `${way}: in sight are ${ends.join()}`);
       seen.push(`${way}: ${wanted.join(' and ')}`);
@@ -89,7 +89,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.keyboard.press('Escape');
     say(!(await page.getByTestId('reach-words').count()), 'Escape left the words open');
     say(await button.evaluate((e) => e === document.activeElement), 'the keyboard went elsewhere');
-    say((await hash(page)) === '/site/costa-pinto', 'Escape let go of the plant too');
+    say((await hash(page)) === '/site/costa-pinto/markets', 'Escape let go of the view too');
     return 'the arcs open with their plant, and the end says the statement, its source and where its dot stands';
   },
 
@@ -113,11 +113,10 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   'reach-silent': async (page) => {
     await open(page, '/site/jewell/board');
     const to = page.getByTestId('board-to');
-    say((await to.getAttribute('data-drawn')) === null, 'Jewell offers a map of a destination nobody names');
     await to.click();
-    await page.getByTestId('step-view').waitFor();
-    const words = await page.getByTestId('step-view').innerText();
-    say(words.includes('It names no destination') && words.includes('Title V'), 'the statement is missing from its step');
+    await page.getByTestId('chain-panel').waitFor();
+    say((await hash(page)) === '/site/jewell/markets', `it went to ${await hash(page)}`);
+    say(/Unknown[\s\S]*(who|where)[^?]*\?/i.test(await page.getByTestId('unknowns').innerText()), 'the markets of a plant that names no buyer hold no open question');
     say(!(await page.locator('[data-testid=reach-end][data-id^="jewell/"]').count()), 'Jewell has an arc');
     await page.goto('/#/site/panipat/board');
     say((await page.getByTestId('board-to').innerText()).includes('Its documents name no place'), 'Panipat’s way out is blank');
@@ -128,6 +127,6 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.getByTestId('show-goes').click();
     const left = await page.locator('[data-testid=reach-end]').evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset.way));
     say(left.length > 0 && left.every((w) => w === 'in'), `with Where it goes put away the map holds ${left.join()}`);
-    return 'a plant whose documents name no destination has no arc and says so, and Show puts each side away';
+    return 'a plant whose documents name no destination has no arc, its markets hold the question, and Show puts each side away';
   },
 };

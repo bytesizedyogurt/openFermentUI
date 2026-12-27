@@ -7,11 +7,14 @@ runbooks or lessons, no projection of the seed waits on disk for the service
 to read, the shipped corpus is empty, and no seed record id is written into
 the app or the service. One directory of four reference sites ships by the
 owner's word (ADR-021), and the last tests hold it apart from all of this.
+Public map data on land and trade stands beside it (ADR-023), and so do the
+public tables and quoted statements of each plant's industry (ADR-024).
 """
 from __future__ import annotations
 
 import json
 import re
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -140,6 +143,9 @@ SITE_IDS = ["costa-pinto", "jewell", "panipat", "sarina"]
 MAP_LINES = ATLAS / "base"
 #: Public map data on growing land and one country's trade, on the owner's word of 27 December 2026 (ADR-023).
 LAND = ATLAS / "land"
+#: Public statistics and quoted statements on each plant's industry, on the owner's word of 27 December 2026 (ADR-024).
+CHAIN = ATLAS / "chain"
+CHAIN_FOLDERS = ("areas", "sites", "tables")
 #: What the service keeps of a study's reference: two words it looks up nowhere (models.SiteReference).
 REFERENCE_FIELDS = {"site", "edition"}
 
@@ -154,7 +160,7 @@ def _code(*suffixes: str) -> list[Path]:
     for base in (SRC, PACKAGE, ROOT / "public"):
         files += [p for p in sorted(base.rglob("*")) if p.is_file() and p.suffix in suffixes]
     return [p for p in files if "__pycache__" not in p.parts and p != SITES_FILE
-            and not (p.suffix == ".json" and p.parent in (MAP_LINES, LAND))]
+            and not (p.suffix == ".json" and (p.parent in (MAP_LINES, LAND) or p.is_relative_to(CHAIN)))]
 
 
 CODE = (".ts", ".tsx", ".css", ".html", ".py", ".json", ".yaml", ".toml", ".svg", ".md")
@@ -180,7 +186,7 @@ def test_the_directory_is_one_file_with_the_four_sites_the_owner_allowed():
     directory = _directory()
     assert sorted(directory) == ["edition", "sites"]
     assert sorted(site["id"] for site in directory["sites"]) == SITE_IDS
-    beside = [str(p.relative_to(ROOT)) for p in sorted(ATLAS.rglob("*.json")) if p != SITES_FILE and p.parent not in (MAP_LINES, LAND)]
+    beside = [str(p.relative_to(ROOT)) for p in sorted(ATLAS.rglob("*.json")) if p != SITES_FILE and p.parent not in (MAP_LINES, LAND) and not p.is_relative_to(CHAIN)]
     assert beside == [], f"content beside the directory: {beside}"
 
 
@@ -238,8 +244,47 @@ def test_land_and_trade_are_read_by_the_map_s_one_door():
     assert outside == [], f"the land is read outside the map: {outside}"
 
 
+def test_the_chain_holds_tables_with_their_papers_and_statements_with_their_words():
+    data = [p for p in sorted(CHAIN.rglob("*.json")) if p.parent != CHAIN]
+    assert {p.parent.name for p in data} <= set(CHAIN_FOLDERS)
+    assert {p.name for p in CHAIN.glob("*.json")} == {"goods.json", "trades.json"}
+    ledger = tomllib.loads((ROOT / "core" / "licences.toml").read_text(encoding="utf-8"))["maps"]
+    listed = " ".join(entry["path"] for entry in ledger.values())
+    for path in data:
+        body = json.loads(path.read_text(encoding="utf-8"))
+        if path.parent.name == "sites":
+            assert body["site"] == path.stem and path.stem in SITE_IDS
+            assert body["statements"] and all(str(s.get(k, "")).strip() for s in body["statements"] for k in ("quote", "source", "locator"))
+            continue
+        for key in ("title", "publisher", "url", "edition", "readOn", "terms", "credit", "sha256", "changes"):
+            assert str(body["paper"].get(key, "")).strip(), f"{path.name}: its paper lacks {key}"
+        assert re.fullmatch(r"[0-9a-f]{64}", body["paper"]["sha256"]), path.name
+        terms = body["paper"]["terms"]
+        assert re.match(r"Public domain|CC0|CC BY (?:3\.0|4\.0)|Etalab 2\.0|Licence Ouverte 2\.0", terms), f"{path.name}: {terms}"
+        assert not re.search(r"share.?alike|BY-SA|NoDeriv|-ND|NonCommercial|-NC", terms, re.IGNORECASE), f"{path.name}: {terms}"
+        assert f"{path.parent.name}/{path.name}" in listed, f"{path.name} is absent from core/licences.toml"
+
+
+def test_the_chain_is_read_by_the_map_s_one_door():
+    door = re.compile(r"""['"]\./(?:sites|tables|areas)/\*\.json['"]|['"]\./(?:goods|trades)\.json['"]|atlas/chain/""")
+    reading = [str(p.relative_to(ROOT)) for p in _code(*CODE) if door.search(p.read_text(encoding="utf-8"))]
+    assert reading == ["src/atlas/chain/index.ts"], reading
+    entering = re.compile(r"""from\s+['"][./@\w-]*/chain(?:/\w+)?['"]""")
+    outside = [str(p.relative_to(ROOT)) for p in _code(".ts", ".tsx")
+               if entering.search(p.read_text(encoding="utf-8")) and not p.is_relative_to(ATLAS)]
+    assert outside == [], f"the chain is read outside the map: {outside}"
+    written = (CHAIN / "index.ts").read_text(encoding="utf-8")
+    assert not re.search(r"\bfetch\(|/api/|localStorage|indexedDB", written)
+
+
+def test_no_figure_of_the_chain_has_the_shape_of_an_input_or_a_result():
+    for path in sorted(CHAIN.rglob("*.json")):
+        body = json.loads(path.read_text(encoding="utf-8"))
+        assert not _keys(body) & {"origin", "provenance", "ref", "low", "high", "basis"}, path.name
+
+
 def test_the_service_knows_no_directory():
-    naming = re.compile(r"src/atlas|atlas[/.](?:sites|land)|sites\.json|cropgrids", re.IGNORECASE)
+    naming = re.compile(r"src/atlas|atlas[/.](?:sites|land|chain)|sites\.json|cropgrids", re.IGNORECASE)
     found = [str(p.relative_to(ROOT)) for p in sorted((ROOT / "core").rglob("*.py"))
              if not {"__pycache__", ".venv", "tests"} & set(p.parts) and naming.search(p.read_text(encoding="utf-8"))]
     assert found == [], found

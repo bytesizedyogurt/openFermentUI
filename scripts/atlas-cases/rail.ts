@@ -43,7 +43,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await open(page);
     await built(page, 'corn');
     await rests(page);
-    say((await told(page))!.startsWith('World'), `at the start it says ${await told(page)}`);
+    say((await told(page))!.startsWith('Markets'), `at the start it says ${await told(page)}`);
     const names = page.getByTestId('rail-stop').first().locator('b');
     say((await names.evaluate((e) => getComputedStyle(e).opacity)) === '0', 'its names stand open at rest');
     const seen: string[] = [];
@@ -67,7 +67,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       way.push(await at(page));
     }
     say(way[13] > 3.2 && way[13] < 4 && way.every((v, i) => !i || v >= way[i - 1] - 0.001), `with a push it went ${way.map((v) => v.toFixed(2)).join(' ')}`);
-    return `World at rest with its names away; ${seen.join(', ')} by address; a push took it from 3 to ${way[13].toFixed(2)} without a step back`;
+    return `Markets at rest with its names away; ${seen.join(', ')} by address; a push took it from 3 to ${way[13].toFixed(2)} without a step back`;
   },
   'rail-flies': async (page) => {
     await open(page, '/site/jewell');
@@ -126,7 +126,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       await rests(page);
       names.push((await told(page))!.split(':')[0]);
     }
-    say(names.join() === 'World,Region,Supply,Plant,Step,Model', `the arrows went ${names.join(', ')}`);
+    say(names.join() === 'Markets,Industry,Supply,Plant,Step,Model', `the arrows went ${names.join(', ')}`);
     say(await page.evaluate(() => document.activeElement?.matches('[data-rail]') ?? false), 'the keyboard left the rail on the way');
     await page.keyboard.press('ArrowLeft');
     await page.waitForFunction(() => window.location.hash.includes('/step/'));

@@ -1,0 +1,1803 @@
+{
+ "site": "jewell",
+ "edition": "2026-12-27.1",
+ "sources": [
+  {
+   "id": "usda-dates",
+   "title": "Field Crops: Usual Planting and Harvesting Dates (Agricultural Handbook 628)",
+   "publisher": "USDA National Agricultural Statistics Service",
+   "url": "https://esmis.nal.usda.gov/concern/publications/vm40xr56k",
+   "date": "2010-10",
+   "kind": "government",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "usda-stocks",
+   "title": "Grain Stocks",
+   "publisher": "USDA National Agricultural Statistics Service",
+   "url": "https://esmis.nal.usda.gov/sites/default/release-files/795726/grst0126.txt",
+   "date": "2026-01-12",
+   "kind": "government",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "usda-modal",
+   "title": "Transportation of U.S. Grains: A Modal Share Analysis, 1984 to 2022",
+   "publisher": "USDA Agricultural Marketing Service",
+   "url": "https://www.ams.usda.gov/sites/default/files/media/TransportationofUSGrainsModalShare1984_2022.pdf",
+   "date": "2024",
+   "kind": "government",
+   "readOn": "2026-12-27",
+   "note": "The study names 2022 as its last year. The year of publication is the one its page carries."
+  },
+  {
+   "id": "freight-iowa",
+   "title": "Iowa: ethanol",
+   "publisher": "Mid-America Freight Coalition",
+   "url": "https://midamericafreight.org/wp-content/uploads/2018/10/Iowa_Ethanol.pdf",
+   "date": null,
+   "kind": "other",
+   "readOn": "2026-12-27",
+   "note": "A university coalition’s summary of Iowa State University’s grain and biofuel flow study of 2007/08. It is old, and it is the one public study of these hauls we found."
+  },
+  {
+   "id": "poet-grain",
+   "title": "Products and services; Grain",
+   "publisher": "POET",
+   "url": "https://poet.com/products",
+   "date": null,
+   "kind": "operator",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "poet-ethanol",
+   "title": "Bioethanol",
+   "publisher": "POET",
+   "url": "https://poet.com/products/bioethanol",
+   "date": null,
+   "kind": "operator",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "poet-feed",
+   "title": "Feed ingredients",
+   "publisher": "POET",
+   "url": "https://poet.com/products/feed",
+   "date": null,
+   "kind": "operator",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "poet-oil",
+   "title": "Distillers corn oil",
+   "publisher": "POET",
+   "url": "https://poet.com/products/distillers-corn-oil",
+   "date": null,
+   "kind": "operator",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "poet-co2",
+   "title": "BioCO2 and dry ice",
+   "publisher": "POET",
+   "url": "https://poet.com/products/bioco2-dry-ice",
+   "date": null,
+   "kind": "operator",
+   "readOn": "2026-12-27"
+  }
+ ],
+ "statements": [
+  {
+   "key": "dates",
+   "says": "In a usual year Iowa’s corn for grain is planted from 19 April to 26 May and harvested from 21 September to 21 November.",
+   "of": "Iowa",
+   "quote": "Iowa … 13,400  Apr 19  Apr 25 - May 18  May 26  Sep 21  Oct 5 - Nov 9  Nov 21",
+   "source": "usda-dates",
+   "locator": "Corn for Grain Usual Planting and Harvesting Dates – States, page 9, Iowa’s row",
+   "date": "2010-10"
+  },
+  {
+   "key": "room",
+   "says": "On 1 December 2025 Iowa had room for 2.05 billion bushels of grain on farms and 1.54 billion at 820 other sites.",
+   "of": "Iowa",
+   "quote": "Iowa continues to lead all States with 2.05 billion bushels of on-farm storage capacity […] Illinois and Iowa remained the two largest off-farm storage capacity States during 2025 with 1.67 billion and 1.54 billion bushels respectively. […] facilities include Iowa with 820",
+   "source": "usda-stocks",
+   "locator": "On-Farm Grain Storage Capacity, page 30, and Off-Farm Grain Storage Capacity and Facilities, page 32",
+   "date": "2026-01-12",
+   "figures": [
+    {
+     "value": 2050000000,
+     "unit": "bushels",
+     "asWritten": "2.05 billion bushels",
+     "measures": "Room for grain on Iowa’s farms, 1 December 2025"
+    },
+    {
+     "value": 1540000000,
+     "unit": "bushels",
+     "asWritten": "1.54 billion bushels",
+     "measures": "Room for grain at Iowa’s elevators, warehouses, terminals and mills, 1 December 2025"
+    },
+    {
+     "value": 820,
+     "unit": "sites",
+     "asWritten": "820",
+     "measures": "Iowa’s off-farm sites that store grain, 1 December 2025"
+    }
+   ]
+  },
+  {
+   "key": "modes",
+   "says": "Of the corn moved inside the country in 2022, 82 % went by truck and 17 % by rail.",
+   "of": "the United States",
+   "quote": "2022  54,846  17  1,123  0  261,975  82",
+   "source": "usda-modal",
+   "locator": "Table of corn shipments by mode, Domestic, row 2022, page 8",
+   "date": "2024",
+   "figures": [
+    {
+     "value": 82,
+     "unit": "%",
+     "asWritten": "82",
+     "measures": "Corn moved inside the country by truck, 2022"
+    },
+    {
+     "value": 17,
+     "unit": "%",
+     "asWritten": "17",
+     "measures": "Corn moved inside the country by rail, 2022"
+    }
+   ]
+  },
+  {
+   "key": "haul",
+   "says": "A study of 2007/08 found that a truck carried corn 36 miles on average from an Iowa elevator to an ethanol plant, and that over 90 % of the corn those plants used came from inside the state.",
+   "of": "Iowa",
+   "quote": "Over 90 percent of the corn use in Iowa ethanol plants is from in-state sources, and it is hauled primarily by truck. The average truck haul distance from Iowa grain elevators to ethanol plants is 36 miles.",
+   "source": "freight-iowa",
+   "locator": "Ethanol Transport, page 1",
+   "date": null,
+   "figures": [
+    {
+     "value": 36,
+     "unit": "miles",
+     "asWritten": "36 miles",
+     "measures": "Average haul by truck from an Iowa elevator to an ethanol plant, 2007/08"
+    },
+    {
+     "value": 90,
+     "unit": "%",
+     "asWritten": "Over 90 percent",
+     "measures": "Corn used in Iowa’s ethanol plants that came from inside the state, 2007/08"
+    }
+   ]
+  },
+  {
+   "key": "first-haul",
+   "says": "The same study found that about 60 % of Iowa’s corn went first to a local elevator and 16 % straight to an ethanol plant.",
+   "of": "Iowa",
+   "quote": "After production, about 60 percent of Iowa corn is shipped to local grain elevators, though 16 percent is hauled directly to ethanol plants.",
+   "source": "freight-iowa",
+   "locator": "Ethanol Transport, page 1",
+   "date": null
+  },
+  {
+   "key": "farmers",
+   "says": "The company says it buys from local farmers near each of its plants, and gives no name or distance.",
+   "of": "the company, every plant",
+   "quote": "We buy from local farmers near each POET bioprocessing facility",
+   "source": "poet-grain",
+   "locator": "Products, panel Grain",
+   "date": null
+  },
+  {
+   "key": "rail-cap",
+   "says": "The state’s air permit lets the plant load at most 70 million gallons of ethanol to rail in any twelve months, beside what it loads to trucks.",
+   "of": "the plant",
+   "quote": "The maximum amount of ethanol loaded through the rail loading shall not exceed 70 million gallons (on an undenatured basis) per 12-month rolling period.",
+   "source": "iowa-dnr-title-v",
+   "locator": "PDF pages 57 and 58, operating limits, item F",
+   "date": "2019-08-26",
+   "figures": [
+    {
+     "value": 70,
+     "unit": "million gallons",
+     "asWritten": "70 million gallons",
+     "measures": "The most ethanol loaded to rail in twelve months"
+    }
+   ]
+  },
+  {
+   "key": "ways",
+   "says": "The company says it moves ethanol by rail, barge and truck, and works with over 50 terminals it does not name.",
+   "of": "the company, every plant",
+   "quote": "With multimodal transportation options including rail, barge, and truck, and the capability to meet growing international demand […] 50 + terminal distribution partner locations",
+   "source": "poet-ethanol",
+   "locator": "Bioethanol Markets",
+   "date": null
+  },
+  {
+   "key": "makes-feed",
+   "says": "The plant’s page lists dried and wet distillers grains, corn oil and syrup beside ethanol.",
+   "of": "the plant",
+   "quote": "Bioethanol […] Dried Distillers Grains […] Distillers Corn Oil […] Syrup […] Wet Distillers Grains",
+   "source": "poet-jewell",
+   "locator": "Panels of the products made at the plant",
+   "date": "2026-12-22"
+  },
+  {
+   "key": "feed-ways",
+   "says": "The company sells feed for pickup at its plants, by local truck, and by rail across the country.",
+   "of": "the company, every plant",
+   "quote": "Feed is available for pickup at POET plants, by local truck delivery, and by rail across the U.S., and ships worldwide by container, barge, and bulk vessel, including through the POET Terminal in Savannah, Georgia and distribution facilities in Mexico and Ecuador.",
+   "source": "poet-feed",
+   "locator": "The page’s own description of its products",
+   "date": null
+  },
+  {
+   "key": "feed-animals",
+   "says": "The company sells its feed for beef and dairy cattle, pigs, poultry, farmed fish and pets.",
+   "of": "the company, every plant",
+   "quote": "for beef, dairy, swine, poultry, aquaculture, and pets",
+   "source": "poet-feed",
+   "locator": "The page’s own description of its products",
+   "date": null
+  },
+  {
+   "key": "savannah",
+   "says": "The company loads feed from rail into containers at its own terminal in Savannah, Georgia.",
+   "of": "the company, every plant",
+   "quote": "POET Terminal - Savannah is the largest east coast rail-to-container transload facility in Savannah, Georgia. This transload allows us to service our customers all over the world.",
+   "source": "poet-feed",
+   "locator": "Terminals, Savannah",
+   "date": null
+  },
+  {
+   "key": "mexico",
+   "says": "The company ships feed to distribution sites it names in eight cities of Mexico, and to Guayaquil in Ecuador.",
+   "of": "the company, every plant",
+   "quote": "POET directly ships and distributes to multiple distribution facilities in Culiacán, Hermosillo, Matamoros, Mexicali, Monterrey, Obregón, Perote, and Torreón. […] POET directly ships and distributes in Guayaquil, Ecuador.",
+   "source": "poet-feed",
+   "locator": "International locations",
+   "date": null
+  },
+  {
+   "key": "oil-uses",
+   "says": "The company sells corn oil to makers of biodiesel and renewable diesel, and for animal feed.",
+   "of": "the company, every plant",
+   "quote": "Biodiesel producers turn to distillers corn oil for its low carbon intensity […] Distillers corn oil is a valuable feedstock for renewable diesel production […] commonly added to mixed feed rations as a concentrated energy source for livestock",
+   "source": "poet-oil",
+   "locator": "Real-world performance",
+   "date": null
+  },
+  {
+   "key": "co2-uses",
+   "says": "The company sells carbon dioxide for drinks, food processing, water treatment, fire-fighting and farming, and dry ice for food, medicine and parcels.",
+   "of": "the company, every plant",
+   "quote": "Beverage carbonation Food processing Municipal water treatment Fire suppression Agricultural applications […] Food Medical E-shipping",
+   "source": "poet-co2",
+   "locator": "Commercial Markets, Product applications",
+   "date": null
+  },
+  {
+   "key": "co2-places",
+   "says": "The company hauls liquid carbon dioxide from 14 places, and its page does not say which.",
+   "of": "the company, every plant",
+   "quote": "We operate a large fleet of bulk liquid bioCO2 transports throughout the Midwest, moving product from 14 locations.",
+   "source": "poet-co2",
+   "locator": "Bulk liquid bioCO2 transport",
+   "date": null
+  }
+ ],
+ "figures": {
+  "buys": {
+   "says": "Corn the plant buys in a year",
+   "fact": "corn-bought",
+   "show": {
+    "unit": "million bushels"
+   }
+  },
+  "makes": {
+   "says": "Ethanol the plant makes in a year",
+   "fact": "production",
+   "show": {
+    "unit": "million gallons"
+   }
+  },
+  "home-corn": {
+   "says": "Corn grown in the plant’s own county",
+   "cell": [
+    "us-corn-county",
+    "19079",
+    "p2025"
+   ],
+   "show": {
+    "unit": "million bushels",
+    "digits": 1
+   }
+  },
+  "home-acres": {
+   "says": "Land the plant’s own county harvested corn from",
+   "cell": [
+    "us-corn-county",
+    "19079",
+    "a2025"
+   ]
+  },
+  "home-yield": {
+   "says": "Corn grown on an acre in the plant’s own county",
+   "cell": [
+    "us-corn-county",
+    "19079",
+    "y2025"
+   ],
+   "show": {
+    "unit": "bushels an acre",
+    "digits": 0
+   }
+  },
+  "corn-25": {
+   "says": "Corn grown in the counties within 25 km",
+   "work": {
+    "sum": [
+     {
+      "table": "us-corn-county",
+      "column": "p2025",
+      "within": 25
+     }
+    ]
+   },
+   "show": {
+    "unit": "million bushels",
+    "digits": 0
+   }
+  },
+  "corn-50": {
+   "says": "Corn grown in the counties within 50 km",
+   "work": {
+    "sum": [
+     {
+      "table": "us-corn-county",
+      "column": "p2025",
+      "within": 50
+     }
+    ]
+   },
+   "show": {
+    "unit": "million bushels",
+    "digits": 0
+   }
+  },
+  "corn-80": {
+   "says": "Corn grown in the counties within 80 km",
+   "work": {
+    "sum": [
+     {
+      "table": "us-corn-county",
+      "column": "p2025",
+      "within": 80
+     }
+    ]
+   },
+   "show": {
+    "unit": "million bushels",
+    "digits": 0
+   }
+  },
+  "counties-50": {
+   "says": "Counties whose middle lies within 50 km",
+   "work": {
+    "count": {
+     "table": "us-corn-county",
+     "column": "p2025",
+     "within": 50
+    }
+   }
+  },
+  "buys-of-50": {
+   "says": "What the plant buys, of the corn grown within 50 km",
+   "work": {
+    "share": [
+     "buys",
+     "corn-50"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "others-50": {
+   "says": "Other ethanol plants within 50 km",
+   "work": {
+    "count": {
+     "table": "us-ethanol-plants",
+     "within": 50,
+     "but": [
+      "poet-biorefining-jewell-llc-jewell"
+     ]
+    }
+   }
+  },
+  "others-50-make": {
+   "says": "What the other plants within 50 km can make in a year",
+   "work": {
+    "sum": [
+     {
+      "table": "us-ethanol-plants",
+      "column": "capacity",
+      "within": 50,
+      "but": [
+       "poet-biorefining-jewell-llc-jewell"
+      ]
+     }
+    ]
+   },
+   "show": {
+    "unit": "million gallons",
+    "digits": 0
+   }
+  },
+  "others-times": {
+   "says": "The other plants’ capacity over what this plant makes",
+   "work": {
+    "ratio": [
+     "others-50-make",
+     "makes"
+    ]
+   },
+   "show": {
+    "unit": "times",
+    "digits": 0
+   }
+  },
+  "all-50-make": {
+   "says": "What every plant within 50 km can make in a year, this one included",
+   "work": {
+    "sum": [
+     {
+      "table": "us-ethanol-plants",
+      "column": "capacity",
+      "within": 50
+     }
+    ]
+   },
+   "show": {
+    "unit": "million gallons",
+    "digits": 0
+   }
+  },
+  "corn-a-gallon": {
+   "says": "Corn the plant buys for each gallon it makes",
+   "work": {
+    "ratio": [
+     "buys",
+     "makes"
+    ]
+   },
+   "show": {
+    "unit": "bushels a gallon",
+    "digits": 3
+   }
+  },
+  "all-50-need": {
+   "says": "Corn every plant within 50 km would buy",
+   "work": {
+    "product": [
+     "all-50-make",
+     "corn-a-gallon"
+    ]
+   },
+   "show": {
+    "unit": "million bushels",
+    "digits": 0
+   },
+   "if": "Every plant within 50 km runs at the capacity on EIA’s list and buys as much corn for a gallon as this one says it does."
+  },
+  "need-of-50": {
+   "says": "The corn those plants would buy, of the corn grown within 50 km",
+   "work": {
+    "share": [
+     "all-50-need",
+     "corn-50"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "store-farm": {
+   "says": "Corn in store on Iowa’s farms after the harvest",
+   "cell": [
+    "us-corn-stocks-iowa",
+    "2025-12",
+    "on"
+   ],
+   "show": {
+    "unit": "million bushels",
+    "digits": 0
+   },
+   "when": "1 December 2025"
+  },
+  "store-off": {
+   "says": "Corn in store at Iowa’s other sites after the harvest",
+   "cell": [
+    "us-corn-stocks-iowa",
+    "2025-12",
+    "off"
+   ],
+   "show": {
+    "unit": "million bushels",
+    "digits": 0
+   },
+   "when": "1 December 2025"
+  },
+  "store-low": {
+   "says": "Corn in store on Iowa’s farms before the next harvest",
+   "cell": [
+    "us-corn-stocks-iowa",
+    "2026-09",
+    "on"
+   ],
+   "show": {
+    "unit": "million bushels",
+    "digits": 0
+   },
+   "when": "1 September 2026"
+  },
+  "room-farm": {
+   "says": "Room for grain on Iowa’s farms",
+   "statement": "room",
+   "n": 0,
+   "show": {
+    "unit": "billion bushels",
+    "digits": 2
+   },
+   "when": "1 December 2025"
+  },
+  "room-off": {
+   "says": "Room for grain at Iowa’s other sites",
+   "statement": "room",
+   "n": 1,
+   "show": {
+    "unit": "billion bushels",
+    "digits": 2
+   },
+   "when": "1 December 2025"
+  },
+  "room-sites": {
+   "says": "Iowa’s sites that store grain off the farm",
+   "statement": "room",
+   "n": 2,
+   "when": "1 December 2025"
+  },
+  "by-truck": {
+   "says": "Corn moved inside the country by truck",
+   "statement": "modes",
+   "n": 0,
+   "when": "2022"
+  },
+  "by-rail": {
+   "says": "Corn moved inside the country by rail",
+   "statement": "modes",
+   "n": 1,
+   "when": "2022"
+  },
+  "haul-miles": {
+   "says": "Average haul by truck from an Iowa elevator to an ethanol plant",
+   "statement": "haul",
+   "n": 0,
+   "show": {
+    "unit": "km",
+    "by": 1.609344,
+    "digits": 0,
+    "why": "1.609344 km to the mile"
+   },
+   "when": "2007/08"
+  },
+  "in-state": {
+   "says": "Corn used in Iowa’s ethanol plants that came from inside the state",
+   "statement": "haul",
+   "n": 1,
+   "when": "2007/08"
+  },
+  "us-plants": {
+   "says": "Fuel ethanol plants in the United States",
+   "work": {
+    "count": {
+     "table": "us-ethanol-plants"
+    }
+   }
+  },
+  "us-make": {
+   "says": "What the country’s plants can make in a year",
+   "work": {
+    "sum": [
+     {
+      "table": "us-ethanol-plants",
+      "column": "capacity"
+     }
+    ]
+   },
+   "show": {
+    "unit": "billion gallons",
+    "digits": 1
+   }
+  },
+  "iowa-plants": {
+   "says": "Fuel ethanol plants in Iowa",
+   "work": {
+    "count": {
+     "table": "us-ethanol-plants",
+     "in": "IA"
+    }
+   }
+  },
+  "iowa-make": {
+   "says": "What Iowa’s plants can make in a year",
+   "work": {
+    "sum": [
+     {
+      "table": "us-ethanol-plants",
+      "column": "capacity",
+      "in": "IA"
+     }
+    ]
+   },
+   "show": {
+    "unit": "billion gallons",
+    "digits": 1
+   }
+  },
+  "iowa-share": {
+   "says": "Iowa’s part of what the country’s plants can make",
+   "work": {
+    "share": [
+     "iowa-make",
+     "us-make"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "own-share": {
+   "says": "This plant’s part of what the country’s plants can make",
+   "work": {
+    "share": [
+     {
+      "table": "us-ethanol-plants",
+      "column": "capacity",
+      "rows": [
+       "poet-biorefining-jewell-llc-jewell"
+      ]
+     },
+     "us-make"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 1
+   }
+  },
+  "us-corn": {
+   "says": "Corn the country grew",
+   "cell": [
+    "us-corn-use",
+    "grown",
+    "y2025"
+   ],
+   "show": {
+    "unit": "billion bushels",
+    "digits": 1
+   }
+  },
+  "us-fuel": {
+   "says": "Corn made into fuel alcohol",
+   "cell": [
+    "us-corn-use",
+    "fuel",
+    "y2025"
+   ],
+   "show": {
+    "unit": "billion bushels",
+    "digits": 1
+   }
+  },
+  "us-feed": {
+   "says": "Corn fed to animals, and what no survey places",
+   "cell": [
+    "us-corn-use",
+    "feed",
+    "y2025"
+   ],
+   "show": {
+    "unit": "billion bushels",
+    "digits": 1
+   }
+  },
+  "us-sent": {
+   "says": "Corn sent abroad",
+   "cell": [
+    "us-corn-use",
+    "exports",
+    "y2025"
+   ],
+   "show": {
+    "unit": "billion bushels",
+    "digits": 1
+   }
+  },
+  "us-other": {
+   "says": "Corn made into syrup, starch, drink and cereals, or sown",
+   "cell": [
+    "us-corn-use",
+    "other",
+    "y2025"
+   ],
+   "show": {
+    "unit": "billion bushels",
+    "digits": 1
+   }
+  },
+  "us-used": {
+   "says": "Corn used in the year",
+   "work": {
+    "sum": [
+     "us-fuel",
+     "us-feed",
+     "us-sent",
+     "us-other"
+    ]
+   },
+   "show": {
+    "unit": "billion bushels",
+    "digits": 1
+   }
+  },
+  "fuel-share": {
+   "says": "Fuel alcohol’s part of the corn used in the year",
+   "work": {
+    "share": [
+     "us-fuel",
+     "us-used"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "rail-cap": {
+   "says": "The most ethanol the plant may load to rail in twelve months",
+   "statement": "rail-cap"
+  },
+  "rail-all": {
+   "says": "Fuel ethanol moved by rail from the Midwest",
+   "cell": [
+    "us-ethanol-rail",
+    "all",
+    "rail"
+   ],
+   "show": {
+    "unit": "billion gallons",
+    "by": 4.2e-05,
+    "digits": 1,
+    "why": "42 gallons to the barrel"
+   }
+  },
+  "rail-east": {
+   "says": "Fuel ethanol moved by rail from the Midwest to the East Coast",
+   "cell": [
+    "us-ethanol-rail",
+    "1",
+    "rail"
+   ],
+   "show": {
+    "unit": "billion gallons",
+    "by": 4.2e-05,
+    "digits": 1,
+    "why": "42 gallons to the barrel"
+   }
+  },
+  "rail-east-share": {
+   "says": "The East Coast’s part of the ethanol moved by rail from the Midwest",
+   "work": {
+    "share": [
+     "rail-east",
+     "rail-all"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "blended": {
+   "says": "Fuel ethanol blended into petrol in the country",
+   "cell": [
+    "us-ethanol-blended",
+    "all",
+    "blended"
+   ],
+   "show": {
+    "unit": "billion gallons",
+    "by": 4.2e-05,
+    "digits": 1,
+    "why": "42 gallons to the barrel"
+   }
+  },
+  "abroad": {
+   "says": "Fuel ethanol sent abroad",
+   "cell": [
+    "us-ethanol-exports",
+    "world",
+    "sent"
+   ],
+   "show": {
+    "unit": "billion gallons",
+    "by": 4.2e-05,
+    "digits": 1,
+    "why": "42 gallons to the barrel"
+   }
+  },
+  "abroad-ratio": {
+   "says": "Ethanol sent abroad over ethanol blended at home",
+   "work": {
+    "share": [
+     "abroad",
+     "blended"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "to-canada": {
+   "says": "Fuel ethanol sent to Canada",
+   "cell": [
+    "us-ethanol-exports",
+    "canada",
+    "sent"
+   ],
+   "show": {
+    "unit": "billion gallons",
+    "by": 4.2e-05,
+    "digits": 1,
+    "why": "42 gallons to the barrel"
+   }
+  },
+  "feed-made": {
+   "says": "Distillers grains made in the country",
+   "cell": [
+    "us-ddgs-use",
+    "made",
+    "amount"
+   ],
+   "show": {
+    "unit": "million tonnes",
+    "digits": 1
+   }
+  },
+  "feed-home": {
+   "says": "Distillers grains fed inside the country",
+   "cell": [
+    "us-ddgs-use",
+    "home",
+    "amount"
+   ],
+   "show": {
+    "unit": "million tonnes",
+    "digits": 1
+   }
+  },
+  "feed-sent": {
+   "says": "Distillers grains sent abroad",
+   "cell": [
+    "us-ddgs-use",
+    "exports",
+    "amount"
+   ],
+   "show": {
+    "unit": "million tonnes",
+    "digits": 1
+   }
+  },
+  "feed-share": {
+   "says": "The part of the country’s distillers grains that went abroad",
+   "work": {
+    "share": [
+     "feed-sent",
+     "feed-made"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "feed-mexico": {
+   "says": "Distillers grains sent to Mexico",
+   "cell": [
+    "us-ddgs-exports",
+    "mexico",
+    "sent"
+   ],
+   "show": {
+    "unit": "million tonnes",
+    "digits": 1
+   }
+  },
+  "oil-made": {
+   "says": "Corn oil made at the country’s dry mills in twelve months",
+   "work": {
+    "sum": [
+     {
+      "table": "us-coproducts",
+      "column": "oil"
+     }
+    ]
+   },
+   "show": {
+    "unit": "million short tons",
+    "digits": 1
+   }
+  },
+  "co2-made": {
+   "says": "Carbon dioxide captured at the country’s corn mills in twelve months",
+   "work": {
+    "sum": [
+     {
+      "table": "us-coproducts",
+      "column": "co2"
+     }
+    ]
+   },
+   "show": {
+    "unit": "million short tons",
+    "digits": 1
+   }
+  }
+ },
+ "card": {
+  "in": [
+   {
+    "says": "Corn. The plant buys {buys} a year and names no supplier."
+   },
+   {
+    "says": "The {counties-50:n} counties within 50 km grew {corn-50} in 2025."
+   }
+  ],
+  "made": [
+   {
+    "says": "{makes} of ethanol a year, with feed and corn oil beside it.",
+    "rests": [
+     "makes-feed"
+    ]
+   }
+  ],
+  "out": [
+   {
+    "says": "It leaves by rail and by truck. The plant names no buyer.",
+    "rests": [
+     "fact:leaves"
+    ]
+   },
+   {
+    "says": "Of the ethanol railed from the Midwest in 2025, {rail-east-share} went to the East Coast."
+   }
+  ]
+ },
+ "views": [
+  {
+   "id": "supply",
+   "title": "Where the corn comes from",
+   "opens": {
+    "km": 300
+   },
+   "tour": {
+    "says": "Supply. The plant buys {buys} of corn a year. The {counties-50:n} counties within 50 km grew {corn-50}, and {others-50} other plants stand among them."
+   },
+   "layers": [
+    {
+     "as": "areas",
+     "areas": "us-corn",
+     "table": "us-corn-county",
+     "column": "p2025",
+     "show": {
+      "unit": "million bushels",
+      "digits": 1
+     },
+     "steps": [
+      5,
+      15,
+      25,
+      35
+     ],
+     "key": "Corn a county grew in 2025, million bushels"
+    },
+    {
+     "as": "rings",
+     "km": [
+      25,
+      50,
+      80
+     ],
+     "sums": {
+      "figures": [
+       "corn-25",
+       "corn-50",
+       "corn-80"
+      ]
+     }
+    },
+    {
+     "as": "dots",
+     "table": "us-ethanol-plants",
+     "column": "capacity",
+     "show": {
+      "unit": "million gallons a year"
+     },
+     "own": "poet-biorefining-jewell-llc-jewell",
+     "key": "Another ethanol plant, sized by what it can make"
+    }
+   ],
+   "parts": [
+    {
+     "as": "lines",
+     "head": "This plant",
+     "lines": [
+      {
+       "says": "It buys {buys} of corn a year."
+      },
+      {
+       "says": "Its owner buys “from local farmers near each” plant, and gives no name or distance.",
+       "rests": [
+        "farmers"
+       ]
+      }
+     ]
+    },
+    {
+     "as": "stats",
+     "head": "Corn grown near by",
+     "note": "2025, counties whose middle lies inside the ring",
+     "stats": [
+      {
+       "figure": "corn-25",
+       "under": "within 25 km"
+      },
+      {
+       "figure": "corn-50",
+       "under": "within 50 km"
+      },
+      {
+       "figure": "corn-80",
+       "under": "within 80 km"
+      }
+     ]
+    },
+    {
+     "as": "lines",
+     "head": "Who else wants it",
+     "lines": [
+      {
+       "says": "This plant alone would take {buys-of-50} of the corn grown within 50 km."
+      },
+      {
+       "says": "{others-50} other ethanol plants stand within 50 km. Together they can make {others-50-make} a year, about {others-times} what this plant makes."
+      },
+      {
+       "says": "If they all run at that capacity and buy corn as this plant does, the plants inside 50 km need {all-50-need}, or {need-of-50} of the corn grown there."
+      }
+     ]
+    },
+    {
+     "as": "steps",
+     "head": "How it gets here",
+     "steps": [
+      {
+       "trade": "growing",
+       "name": "Grown",
+       "lines": [
+        {
+         "says": "Hamilton County, where the plant stands, grew {home-corn} in 2025 on {home-acres}: {home-yield}."
+        }
+       ]
+      },
+      {
+       "trade": "storage",
+       "name": "Stored",
+       "lines": [
+        {
+         "says": "After the harvest Iowa held {store-farm} on farms and {store-off} at other sites. By 1 September farms held {store-low}."
+        },
+        {
+         "says": "Iowa has room for {room-farm} on farms and {room-off} at {room-sites}."
+        }
+       ]
+      },
+      {
+       "trade": "road",
+       "name": "Hauled",
+       "lines": [
+        {
+         "says": "Across the country {by-truck} of corn went by truck and {by-rail} by rail in 2022."
+        },
+        {
+         "says": "In 2007/08 a truck carried it {haul-miles} on average from an Iowa elevator to an ethanol plant."
+        }
+       ]
+      },
+      {
+       "trade": "chemicals",
+       "name": "Taken in",
+       "lines": [
+        {
+         "says": "The plant has three pits that take grain from trucks and from rail cars.",
+         "rests": [
+          "fact:arrives"
+         ]
+        }
+       ]
+      }
+     ],
+     "year": [
+      {
+       "name": "Planted",
+       "spans": [
+        {
+         "from": "04-19",
+         "to": "05-26",
+         "most": [
+          "04-25",
+          "05-18"
+         ]
+        }
+       ],
+       "rests": [
+        "dates"
+       ]
+      },
+      {
+       "name": "Harvested",
+       "spans": [
+        {
+         "from": "09-21",
+         "to": "11-21",
+         "most": [
+          "10-05",
+          "11-09"
+         ]
+        }
+       ],
+       "rests": [
+        "dates"
+       ]
+      },
+      {
+       "name": "Stock counted",
+       "ticks": [
+        "03-01",
+        "06-01",
+        "09-01",
+        "12-01"
+       ],
+       "rests": [
+        "room"
+       ]
+      }
+     ]
+    },
+    {
+     "as": "bars",
+     "head": "Iowa’s corn in store, on farms",
+     "note": "each time USDA counts it",
+     "rows": {
+      "table": "us-corn-stocks-iowa",
+      "column": "on"
+     },
+     "show": {
+      "unit": "million bushels",
+      "digits": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "industry",
+   "title": "The corn and ethanol industry",
+   "opens": {
+    "km": 2400
+   },
+   "tour": {
+    "says": "Industry. {us-plants} fuel ethanol plants stand in the United States, {iowa-plants} of them in Iowa. Fuel took {fuel-share} of the country’s corn in 2025/26."
+   },
+   "layers": [
+    {
+     "as": "outline",
+     "areas": "us-states"
+    },
+    {
+     "as": "dots",
+     "table": "us-ethanol-plants",
+     "column": "capacity",
+     "show": {
+      "unit": "million gallons a year"
+     },
+     "own": "poet-biorefining-jewell-llc-jewell",
+     "key": "A fuel ethanol plant, sized by what it can make"
+    }
+   ],
+   "parts": [
+    {
+     "as": "lines",
+     "head": "The plants",
+     "note": "1 January 2026",
+     "lines": [
+      {
+       "says": "{us-plants} fuel ethanol plants stood in the United States, able to make {us-make} a year."
+      },
+      {
+       "says": "{iowa-plants} of them stand in Iowa, with {iowa-share} of that capacity."
+      },
+      {
+       "says": "This plant has {own-share} of it."
+      }
+     ]
+    },
+    {
+     "as": "split",
+     "head": "Where the country’s corn went",
+     "note": "2025/26",
+     "whole": "us-used",
+     "slices": [
+      {
+       "figure": "us-feed",
+       "label": "Animal feed, with use nobody measured"
+      },
+      {
+       "figure": "us-fuel",
+       "label": "Fuel alcohol"
+      },
+      {
+       "figure": "us-sent",
+       "label": "Sent abroad"
+      },
+      {
+       "figure": "us-other",
+       "label": "Syrup, starch, drink, cereals, seed"
+      }
+     ]
+    },
+    {
+     "as": "series",
+     "head": "Corn made into fuel alcohol",
+     "note": "the country, each month",
+     "rows": {
+      "table": "us-coproducts",
+      "column": "fuel"
+     },
+     "show": {
+      "unit": "million bushels",
+      "digits": 0
+     }
+    },
+    {
+     "as": "bars",
+     "head": "The largest plants",
+     "rows": {
+      "table": "us-ethanol-plants",
+      "column": "capacity",
+      "top": 12
+     },
+     "show": {
+      "unit": "million gallons a year",
+      "digits": 0
+     },
+     "fold": 6
+    }
+   ]
+  },
+  {
+   "id": "markets",
+   "title": "Where it goes, and who uses it",
+   "opens": {
+    "box": [
+     -126,
+     23,
+     -66,
+     51
+    ]
+   },
+   "tour": {
+    "says": "Markets. The plant names no buyer. From the Midwest, {rail-all} of fuel ethanol went by rail in 2025, most of it to the coasts, and {abroad} left the country."
+   },
+   "layers": [],
+   "parts": [],
+   "tabs": [
+    {
+     "id": "ethanol",
+     "label": "Ethanol",
+     "title": "Where the ethanol goes",
+     "layers": [
+      {
+       "as": "outline",
+       "areas": "us-regions",
+       "only": [
+        "2"
+       ],
+       "says": "The Midwest, as the energy statistics draw it",
+       "under": 9000
+      },
+      {
+       "as": "bands",
+       "table": "us-ethanol-rail",
+       "column": "rail",
+       "from": {
+        "name": "Midwest",
+        "at": [
+         -90.3,
+         40.7
+        ]
+       },
+       "show": {
+        "unit": "billion gallons",
+        "by": 4.2e-05,
+        "digits": 2,
+        "why": "42 gallons to the barrel"
+       },
+       "key": "Fuel ethanol by rail from the Midwest, 2025, billion gallons",
+       "under": 9000
+      },
+      {
+       "as": "rounds",
+       "table": "us-ethanol-blended",
+       "column": "blended",
+       "show": {
+        "unit": "billion gallons",
+        "by": 4.2e-05,
+        "digits": 2,
+        "why": "42 gallons to the barrel"
+       },
+       "key": "Ethanol blended into petrol there, 2025",
+       "under": 9000
+      },
+      {
+       "as": "bands",
+       "table": "us-ethanol-exports",
+       "column": "sent",
+       "from": {
+        "name": "United States",
+        "at": [
+         -98.6,
+         39.8
+        ]
+       },
+       "show": {
+        "unit": "billion gallons",
+        "by": 4.2e-05,
+        "digits": 2,
+        "why": "42 gallons to the barrel"
+       },
+       "key": "Fuel ethanol sent abroad, 2025, billion gallons",
+       "over": 9000
+      }
+     ],
+     "parts": [
+      {
+       "as": "lines",
+       "head": "This plant",
+       "lines": [
+        {
+         "says": "It makes {makes} a year. Its permit lets it load at most {rail-cap} to rail in twelve months, beside what trucks take."
+        },
+        {
+         "says": "Its owner works with over 50 terminals and names none of them.",
+         "rests": [
+          "ways"
+         ]
+        }
+       ]
+      },
+      {
+       "as": "bars",
+       "head": "By rail from the Midwest",
+       "note": "2025, every plant there together",
+       "rows": {
+        "table": "us-ethanol-rail",
+        "column": "rail"
+       },
+       "show": {
+        "unit": "billion gallons",
+        "by": 4.2e-05,
+        "digits": 2,
+        "why": "42 gallons to the barrel"
+       }
+      },
+      {
+       "as": "bars",
+       "head": "Blended into petrol",
+       "note": "2025, by region",
+       "rows": {
+        "table": "us-ethanol-blended",
+        "column": "blended"
+       },
+       "show": {
+        "unit": "billion gallons",
+        "by": 4.2e-05,
+        "digits": 2,
+        "why": "42 gallons to the barrel"
+       }
+      },
+      {
+       "as": "bars",
+       "head": "Sent abroad",
+       "note": "2025, from the whole country",
+       "rows": {
+        "table": "us-ethanol-exports",
+        "column": "sent"
+       },
+       "show": {
+        "unit": "billion gallons",
+        "by": 4.2e-05,
+        "digits": 2,
+        "why": "42 gallons to the barrel"
+       },
+       "fold": 6
+      },
+      {
+       "as": "lines",
+       "head": "Side by side",
+       "lines": [
+        {
+         "says": "The country blended {blended} into its petrol in 2025 and sent {abroad} abroad, a volume equal to {abroad-ratio} of what it blended. Canada took {to-canada}."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ddgs",
+     "label": "Feed",
+     "title": "Where the feed goes",
+     "opens": {
+      "box": [
+       104,
+       -12,
+       14,
+       62
+      ]
+     },
+     "layers": [
+      {
+       "as": "bands",
+       "table": "us-ddgs-exports",
+       "column": "sent",
+       "from": {
+        "name": "United States",
+        "at": [
+         -98.6,
+         39.8
+        ]
+       },
+       "show": {
+        "unit": "million tonnes",
+        "digits": 2
+       },
+       "key": "Distillers grains sent abroad, 2025/26, million tonnes",
+       "over": 4500
+      },
+      {
+       "as": "places",
+       "statement": "mexico",
+       "what": "The owner’s distribution site",
+       "key": "A place the plant’s owner names",
+       "places": [
+        {
+         "name": "Culiacán",
+         "at": [
+          -107.39,
+          24.8
+         ]
+        },
+        {
+         "name": "Hermosillo",
+         "at": [
+          -110.96,
+          29.07
+         ]
+        },
+        {
+         "name": "Matamoros",
+         "at": [
+          -97.5,
+          25.87
+         ]
+        },
+        {
+         "name": "Mexicali",
+         "at": [
+          -115.45,
+          32.62
+         ]
+        },
+        {
+         "name": "Monterrey",
+         "at": [
+          -100.32,
+          25.67
+         ]
+        },
+        {
+         "name": "Obregón",
+         "at": [
+          -109.93,
+          27.48
+         ]
+        },
+        {
+         "name": "Perote",
+         "at": [
+          -97.24,
+          19.56
+         ]
+        },
+        {
+         "name": "Torreón",
+         "at": [
+          -103.41,
+          25.54
+         ]
+        },
+        {
+         "name": "Guayaquil",
+         "at": [
+          -79.9,
+          -2.17
+         ]
+        }
+       ]
+      },
+      {
+       "as": "places",
+       "statement": "savannah",
+       "what": "The owner’s rail-to-container terminal",
+       "key": "A place the plant’s owner names",
+       "places": [
+        {
+         "name": "Savannah",
+         "at": [
+          -81.09,
+          32.08
+         ],
+         "note": "Rail to container"
+        }
+       ]
+      }
+     ],
+     "parts": [
+      {
+       "as": "lines",
+       "head": "This plant",
+       "lines": [
+        {
+         "says": "It makes dried and wet distillers grains and syrup beside the ethanol. It gives no tonnage.",
+         "rests": [
+          "makes-feed"
+         ]
+        },
+        {
+         "says": "Its owner sells feed at the plant’s gate, by local truck and by rail across the country.",
+         "rests": [
+          "feed-ways"
+         ]
+        },
+        {
+         "says": "For cattle, pigs, poultry, farmed fish and pets.",
+         "rests": [
+          "feed-animals"
+         ]
+        },
+        {
+         "says": "Its owner names nine places it ships to abroad, eight of them in Mexico, and a terminal in Savannah that loads containers from rail.",
+         "rests": [
+          "mexico",
+          "savannah"
+         ]
+        }
+       ]
+      },
+      {
+       "as": "lines",
+       "head": "Public record",
+       "note": "2025/26, the whole country",
+       "lines": [
+        {
+         "says": "The country made {feed-made}. {feed-home} fed animals at home and {feed-sent} went abroad."
+        }
+       ]
+      },
+      {
+       "as": "bars",
+       "head": "Sent abroad",
+       "note": "2025/26, from the whole country",
+       "rows": {
+        "table": "us-ddgs-exports",
+        "column": "sent"
+       },
+       "show": {
+        "unit": "million tonnes",
+        "digits": 2
+       },
+       "fold": 8
+      },
+      {
+       "as": "series",
+       "head": "Dried distillers grains made",
+       "note": "the country, each month",
+       "rows": {
+        "table": "us-coproducts",
+        "column": "ddgs"
+       },
+       "show": {
+        "unit": "million short tons",
+        "digits": 2
+       }
+      }
+     ]
+    },
+    {
+     "id": "corn-oil",
+     "label": "Corn oil",
+     "title": "Where the corn oil goes",
+     "layers": [],
+     "parts": [
+      {
+       "as": "lines",
+       "head": "This plant",
+       "lines": [
+        {
+         "says": "It lists corn oil among its products and gives no tonnage.",
+         "rests": [
+          "makes-feed"
+         ]
+        },
+        {
+         "says": "Its owner sells corn oil to makers of biodiesel and renewable diesel, and as feed.",
+         "rests": [
+          "oil-uses"
+         ]
+        }
+       ]
+      },
+      {
+       "as": "series",
+       "head": "Corn oil made at dry mills",
+       "note": "the country, each month",
+       "rows": {
+        "table": "us-coproducts",
+        "column": "oil"
+       },
+       "show": {
+        "unit": "thousand short tons",
+        "digits": 0
+       }
+      },
+      {
+       "as": "lines",
+       "head": "Over the year",
+       "lines": [
+        {
+         "says": "Twelve months to October 2026 come to {oil-made}."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "co2",
+     "label": "Carbon dioxide",
+     "title": "Where the carbon dioxide goes",
+     "layers": [],
+     "parts": [
+      {
+       "as": "lines",
+       "head": "This plant",
+       "lines": [
+        {
+         "says": "Its owner sells carbon dioxide for drinks, food, water treatment, fire-fighting and farming, and dry ice.",
+         "rests": [
+          "co2-uses"
+         ]
+        },
+        {
+         "says": "It hauls it from 14 places and leaves them unnamed, so whether this plant is one of them is unknown.",
+         "rests": [
+          "co2-places"
+         ]
+        }
+       ]
+      },
+      {
+       "as": "series",
+       "head": "Carbon dioxide captured at corn mills",
+       "note": "the country, each month",
+       "rows": {
+        "table": "us-coproducts",
+        "column": "co2"
+       },
+       "show": {
+        "unit": "thousand short tons",
+        "digits": 0
+       }
+      },
+      {
+       "as": "lines",
+       "head": "Over the year",
+       "lines": [
+        {
+         "says": "Twelve months to October 2026 come to {co2-made}."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "unknown": [
+  {
+   "id": "sellers",
+   "asks": "Which farms and elevators sell this plant its corn?",
+   "settles": "The plant’s grain receipts by seller, or an elevator’s own delivery records.",
+   "views": [
+    "supply"
+   ]
+  },
+  {
+   "id": "rail-in",
+   "asks": "How much of its corn arrives by rail, and on which railway?",
+   "settles": "The plant’s receipts at its rail pit, or the railway’s waybills.",
+   "views": [
+    "supply"
+   ]
+  },
+  {
+   "id": "neighbours",
+   "asks": "How much corn do the other plants near by buy?",
+   "settles": "Each owner’s yearly purchases, as this plant’s owner publishes for it.",
+   "views": [
+    "supply"
+   ]
+  },
+  {
+   "id": "buyers",
+   "asks": "Who buys this plant’s ethanol, and at which terminal is it unloaded?",
+   "settles": "The plant’s bills of lading, or its railway’s waybills.",
+   "views": [
+    "markets"
+   ]
+  },
+  {
+   "id": "herds",
+   "asks": "Which feedlots and dairies take its feed, and how much leaves wet for farms near by?",
+   "settles": "The plant’s feed sales by buyer and by kind.",
+   "views": [
+    "markets"
+   ]
+  },
+  {
+   "id": "co2",
+   "asks": "Is this plant’s carbon dioxide captured and sold?",
+   "settles": "The owner’s list of its 14 loading places, or the plant’s air permit for a capture unit.",
+   "views": [
+    "markets",
+    "industry"
+   ]
+  }
+ ],
+ "differ": []
+}

@@ -100,3 +100,9 @@ and each side keeps its own documents.
 
 The directory's edition is `2026-12-27.3`. It adds statements with their sources, and a `reach` list for each site whose
 entries name those statements. ADR-023 holds the rules for them. A statement about a company stands as the company's.
+
+## Note, 27 December 2026: supply, industry and markets
+
+`#/site/<id>/supply`, `/industry` and `/markets[/<product>]` join the addresses, and `?figure=<key>` opens a figure's page over any
+of them (ADR-024). The other plants of an industry stand on the map as small dots with a name and a capacity from a public
+list. They have no page, no address and no case, so the directory keeps its four.

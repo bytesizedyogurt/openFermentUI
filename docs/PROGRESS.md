@@ -8,7 +8,19 @@ session continues from this file and `git log` alone.
 
 ## Resume
 
-**Newest work: field to market, on `claude/field-to-market`** (27 December 2026, the owner's word "Execute the plan in its
+**Newest work: the industry map, on `claude/field-to-market`** (27 December 2026, the owner's word "yes to all, execute the plan
+in its entirety", which answers the nine decisions of `docs/INDUSTRY-MAP-PLAN.md` §9). Each plant gains three views that
+speak of its industry: Supply, Industry and Markets. Public tables and quoted statements fill them, five marks say whose word a
+figure is, and every figure opens to its row, its page or its arithmetic. ADR-024 holds the rules.
+
+- Done: phases 0 to 4, on all four plants. The data and its door (`src/atlas/chain/`), the script that reads the public files
+  (`scripts/atlas-chain.py`, `scripts/atlas_chain/`), the three views (`src/atlas/pages/Chain.tsx`), the shapes on the map
+  (`src/atlas/map/shapes.ts`), the rules as checks (`scripts/chain-checks.ts`, run by `pnpm check:state`). `From` and `To` on a
+  plant's board open its Supply and its Markets.
+- Next: phases 5 to 7 of the plan's §6, then a pull request into `main` (decision 9; the merge is the owner's).
+- Check it: `pnpm build && pnpm check:atlas`; the cases of this work are in `scripts/atlas-cases/chain.ts`.
+
+**Before it: field to market, on `claude/field-to-market`** (27 December 2026, the owner's word "Execute the plan in its
 entirety"; cut from `claude/site-zoom` at `bff9dff`). `docs/FIELD-TO-MARKET-PLAN.md` is the plan, in three parts: motion that
 stays under the hand, graphics drawn from the record, and where each plant's feedstock grows and its products go. ADR-023
 holds the rules for land and market. The plan's §16 says how each phase came out, what was left and what is unproven.
@@ -17,11 +29,8 @@ holds the rules for land and market. The plan's §16 says how each phase came ou
   linked job by job (`src/atlas/site/Lanes.tsx`), the audit's section "Field to market".
 - The owner's to turn: CROPGRIDS under CC BY 4.0, the rail at the foot with the chips as its two ends, Brazil's trade left out.
 - Check it: `pnpm build && pnpm check:atlas`.
-- Planned next, and waiting on the owner's word: the industry map, `docs/INDUSTRY-MAP-PLAN.md` (27 December 2026, after the owner's
-  message that the map should show where feedstock generally comes from, how, and which cities and industries take the products, with
-  the white paper "Where the Last Generation Left Off"). Its section 9 lists nine decisions. Nothing of it is built.
 
-**Before it: closer than the map, on `claude/site-zoom`** (27 December 2026, the owner's word to carry out
+Before it, **closer than the map, on `claude/site-zoom`** (27 December 2026, the owner's word to carry out
 `docs/SITE-ZOOM-PLAN.md`; cut from `claude/four-places`). Zooming in on one of the four plants opens its published process,
 then a step with what it rests on, then a general library model drawn, laid out at its recorded sizes, and down to a unit's
 trays. Two processes stand lane over lane. The plan's §14 has the measurements, the departures and what stays unproven.

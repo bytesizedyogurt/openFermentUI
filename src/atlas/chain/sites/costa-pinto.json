@@ -1,0 +1,1457 @@
+{
+ "site": "costa-pinto",
+ "edition": "2026-12-27.1",
+ "sources": [
+  {
+   "id": "epe-2025",
+   "title": "Análise de Conjuntura dos Biocombustíveis, base year 2025",
+   "publisher": "Empresa de Pesquisa Energética (EPE)",
+   "url": "https://www.epe.gov.br/pt/publicacoes-dados-abertos/publicacoes/analise-de-conjuntura-dos-biocombustiveis-2025",
+   "date": "2026-08",
+   "kind": "government",
+   "readOn": "2026-12-27",
+   "note": "Published under CC BY 4.0."
+  },
+  {
+   "id": "ibge-pam",
+   "title": "Produção Agrícola Municipal, table 1612",
+   "publisher": "Instituto Brasileiro de Geografia e Estatística (IBGE)",
+   "url": "https://apisidra.ibge.gov.br/values/t/1612/n6/3538709/v/214,216/p/last%201/c81/2696",
+   "date": "2026",
+   "kind": "government",
+   "readOn": "2026-12-27",
+   "note": "The statistics office’s own data service. Its terms for this table were not found, so two figures are quoted."
+  },
+  {
+   "id": "conab-perfil",
+   "title": "Perfil do Setor do Açúcar e do Etanol no Brasil, safra 2014/2015",
+   "publisher": "Companhia Nacional de Abastecimento (Conab)",
+   "url": "https://www.gov.br/conab/pt-br/atuacao/informacoes-agropecuarias/safras/safra-de-cana-de-acucar/arquivos-perfis/perfil-sucroalcooleiro-safra-2012-13",
+   "date": "2017-07",
+   "kind": "government",
+   "readOn": "2026-12-27",
+   "note": "The address says 2012/13 and serves the profile of 2014/15."
+  },
+  {
+   "id": "conab-2026",
+   "title": "Acompanhamento da safra brasileira de cana-de-açúcar, third survey, 2026/27",
+   "publisher": "Companhia Nacional de Abastecimento (Conab)",
+   "url": "https://www.gov.br/conab/pt-br/atuacao/informacoes-agropecuarias/safras/safra-de-cana-de-acucar/arquivos-boletins/3o-levantamento-safra-2026-27/e-book_boletim-de-safras-cana_3o-lev-2026-27.pdf",
+   "date": "2026-12",
+   "kind": "government",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "usda-br-2025",
+   "title": "Biofuels Annual, Brazil (BR2025-0030)",
+   "publisher": "USDA Foreign Agricultural Service",
+   "url": "https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=Biofuels%20Annual_Brasilia_Brazil_BR2025-0030.pdf",
+   "date": "2025-09-30",
+   "kind": "government",
+   "readOn": "2026-12-27"
+  },
+  {
+   "id": "raizen-copi-2025",
+   "title": "Atualização sobre a planta piloto de Etanol de Segunda Geração da Costa Pinto (Planta 1)",
+   "publisher": "Raízen",
+   "url": "https://api.mziq.com/mzfilemanager/v2/d/c016735f-1711-48ce-919f-a8c701b83c19/8419009e-1b3d-21df-dac6-bfd783894e2d",
+   "date": "2025-01-17",
+   "kind": "operator",
+   "readOn": "2026-12-27"
+  }
+ ],
+ "statements": [
+  {
+   "key": "grown",
+   "says": "Piracicaba, the municipality the plant stands in, cut 2,812,394 tonnes of cane from 41,200 hectares in 2025.",
+   "of": "Piracicaba",
+   "quote": "Piracicaba (SP), 2025, Cana-de-açúcar: Quantidade produzida, Toneladas, 2812394; Área colhida, Hectares, 41200",
+   "translated": "Piracicaba (SP), 2025, sugarcane: quantity produced, tonnes, 2812394; area harvested, hectares, 41200",
+   "source": "ibge-pam",
+   "locator": "Table 1612, variables 214 and 216, municipality 3538709",
+   "date": "2026",
+   "figures": [
+    {
+     "value": 2812394,
+     "unit": "t",
+     "asWritten": "2812394",
+     "measures": "Cane cut in Piracicaba, 2025"
+    },
+    {
+     "value": 41200,
+     "unit": "hectares",
+     "asWritten": "41200",
+     "measures": "Land cane was cut from in Piracicaba, 2025"
+    }
+   ]
+  },
+  {
+   "key": "haul",
+   "says": "In 2014/15 São Paulo’s cane travelled 26.29 km on average from the field to the mill. About 41 % came from within 20 km and 22 % from beyond 40 km.",
+   "of": "São Paulo state",
+   "quote": "Distância média percorrida pela cana-de-açúcar do ponto de colheita até a indústria […] SP: Até 20 km 40,85%; De 20 a 40 km 36,85%; Acima de 40 km 22,30%; Distância média geral (km) 26,29",
+   "translated": "Average distance travelled by cane from the place of harvest to the mill […] SP: up to 20 km 40.85%; from 20 to 40 km 36.85%; above 40 km 22.30%; overall average distance (km) 26.29",
+   "source": "conab-perfil",
+   "locator": "Table 47, page 55, row SP",
+   "date": "2017-07",
+   "figures": [
+    {
+     "value": 26.29,
+     "unit": "km",
+     "asWritten": "26,29",
+     "measures": "Average way of São Paulo’s cane to the mill, 2014/15"
+    },
+    {
+     "value": 40.85,
+     "unit": "%",
+     "asWritten": "40,85%",
+     "measures": "São Paulo’s cane cut within 20 km of its mill, 2014/15"
+    },
+    {
+     "value": 36.85,
+     "unit": "%",
+     "asWritten": "36,85%",
+     "measures": "São Paulo’s cane cut 20 to 40 km from its mill, 2014/15"
+    },
+    {
+     "value": 22.3,
+     "unit": "%",
+     "asWritten": "22,30%",
+     "measures": "São Paulo’s cane cut more than 40 km from its mill, 2014/15"
+    }
+   ]
+  },
+  {
+   "key": "why-near",
+   "says": "Cane is heavy and bulky, so hauling it far would cost too much, and the fields lie round the mill.",
+   "of": "Brazil",
+   "quote": "o transporte da cana-de-açúcar, em face de seu peso e volume, não pode ultrapassar distâncias que importem num gasto exagerado de frete na formação do preço final do produto. Por esse motivo, as lavouras de cana-de-açúcar próprias ou de agricultores independentes tendem a estar nas áreas circunvizinhas das unidades de produção",
+   "translated": "the transport of sugarcane, given its weight and volume, cannot exceed distances that bring an excessive freight cost into the final price. For this reason the fields, a mill’s own or those of independent farmers, tend to lie in the areas round the mills",
+   "source": "conab-perfil",
+   "locator": "Page 55, above table 47",
+   "date": "2017-07"
+  },
+  {
+   "key": "machines",
+   "says": "Machines cut 99.3 % of São Paulo’s cane in 2026/27, up from 62.7 % in 2010/11.",
+   "of": "São Paulo state",
+   "quote": "Em São Paulo, principal produtor nacional, essa participação passou de 62,7% na safra 2010/11 para 99,3% na estimativa atual.",
+   "translated": "In São Paulo, the country’s main producer, this share rose from 62.7% in the 2010/11 season to 99.3% in the present estimate.",
+   "source": "conab-2026",
+   "locator": "Mechanised harvest, Centre-South region",
+   "date": "2026-12",
+   "figures": [
+    {
+     "value": 99.3,
+     "unit": "%",
+     "asWritten": "99,3%",
+     "measures": "São Paulo’s cane cut by machine, 2026/27"
+    },
+    {
+     "value": 62.7,
+     "unit": "%",
+     "asWritten": "62,7%",
+     "measures": "São Paulo’s cane cut by machine, 2010/11"
+    }
+   ]
+  },
+  {
+   "key": "burnt",
+   "says": "Mills burn the bagasse they make for their own heat and power, and some have power left to sell.",
+   "of": "Brazil",
+   "quote": "Atualmente o bagaço gerado na usina é consumido para produção de energia por meio da cogeração, tornando a maioria das usinas autossustentáveis energeticamente e, em alguns casos, sobra energia para venda de eletricidade.",
+   "translated": "Today the bagasse made at the mill is consumed to produce energy by cogeneration, which makes most mills self-sufficient in energy, and in some cases power is left over to sell.",
+   "source": "conab-perfil",
+   "locator": "Page 58",
+   "date": "2017-07"
+  },
+  {
+   "key": "yields",
+   "says": "USDA counts 340 kg of bagasse from a tonne of cane, and 69 litres of cellulosic ethanol from a tonne of bagasse.",
+   "of": "Brazil",
+   "quote": "1 metric ton of bagasse = 69 liters of cellulosic ethanol […] 1 metric ton of sugarcane = 340kg of bagasse",
+   "source": "usda-br-2025",
+   "locator": "Appendix on data and conversion rates",
+   "date": "2025-09-30",
+   "figures": [
+    {
+     "value": 69,
+     "unit": "litres a tonne",
+     "asWritten": "69 liters",
+     "measures": "Cellulosic ethanol from a tonne of bagasse"
+    },
+    {
+     "value": 340,
+     "unit": "kg a tonne",
+     "asWritten": "340kg",
+     "measures": "Bagasse from a tonne of cane"
+    }
+   ]
+  },
+  {
+   "key": "stops",
+   "says": "From 1 April 2025 the plant stopped its regular running and became a unit for tests.",
+   "of": "the plant",
+   "quote": "a partir da próxima safra, com início em 1º de abril de 2025, a planta piloto de etanol de segunda geração (“E2G”) localizada no Parque de Bioenergia da Costa Pinto (Planta 1) (“Copi”), em Piracicaba, São Paulo, terá sua operação recorrente descontinuada e passará a operar como uma unidade dedicada a testes e futuros desenvolvimentos do biocombustível.",
+   "translated": "from the next season, which begins on 1 April 2025, the pilot plant for second-generation ethanol (“E2G”) at the Costa Pinto Bioenergy Park (Plant 1) (“Copi”), in Piracicaba, São Paulo, will have its recurring operation discontinued and will run as a unit for tests and future development of the biofuel.",
+   "source": "raizen-copi-2025",
+   "locator": "First paragraph",
+   "date": "2025-01-17"
+  },
+  {
+   "key": "plants-now",
+   "says": "EPE counts three plants built at commercial size for ethanol from cane fibre, and one that runs: Bonfim, at Guariba.",
+   "of": "Brazil",
+   "quote": "Apesar de existirem três plantas construídas no País com escala comercial, a única que está atualmente operando é a do parque de bioenergia Bonfim, da Raízen, localizada em Guariba (SP).",
+   "translated": "Although three plants of commercial size have been built in the country, the only one running at present is that of Raízen’s Bonfim bioenergy park, in Guariba (SP).",
+   "source": "epe-2025",
+   "locator": "Section 9.3, page 72",
+   "date": "2026-08",
+   "figures": [
+    {
+     "value": 3,
+     "unit": "plants",
+     "asWritten": "três",
+     "measures": "Plants built at commercial size for ethanol from cane fibre in Brazil"
+    }
+   ]
+  },
+  {
+   "key": "epe-size",
+   "says": "EPE gives the plant 42 million litres a year.",
+   "of": "the plant",
+   "quote": "A Raízen também possui uma unidade de E2G em Piracicaba (SP), com capacidade nominal de 42 milhões de litros/ano, mas anunciou o encerramento da sua produção comercial em 2025, transformando-a para uso em testes",
+   "translated": "Raízen also has an E2G unit in Piracicaba (SP), with a nominal capacity of 42 million litres a year, and announced the end of its commercial production in 2025, turning it over to tests",
+   "source": "epe-2025",
+   "locator": "Section 9.3, page 72",
+   "date": "2026-08",
+   "figures": [
+    {
+     "value": 42,
+     "unit": "million litres a year",
+     "asWritten": "42 milhões de litros/ano",
+     "measures": "Ethanol the plant is built to make, as EPE gives it"
+    }
+   ]
+  },
+  {
+   "key": "units",
+   "says": "Brazil had 363 plants making sugar or ethanol in December 2025.",
+   "of": "Brazil",
+   "quote": "totaliza-se 363 unidades produtoras em dezembro de 2025",
+   "translated": "363 producing units in all in December 2025",
+   "source": "epe-2025",
+   "locator": "Section 4.1",
+   "date": "2026-08",
+   "figures": [
+    {
+     "value": 363,
+     "unit": "plants",
+     "asWritten": "363",
+     "measures": "Plants making sugar or ethanol in Brazil, December 2025"
+    }
+   ]
+  },
+  {
+   "key": "ports",
+   "says": "Ships carried 99.6 % of the ethanol Brazil sent abroad in 2025. Santos loaded 92.6 % and Paranaguá 6.4 %.",
+   "of": "Brazil",
+   "quote": "Em 2025 as transações internacionais de etanol brasileiro se deram majoritariamente por via marítima (99,6% do exportado e 100% do importado). O Porto de Santos – SP representou 92,6% dos volumes exportados, seguido pelo de Paranaguá – PR, com 6,4%.",
+   "translated": "In 2025 the international trade in Brazilian ethanol went mostly by sea (99.6% of exports and 100% of imports). The port of Santos – SP accounted for 92.6% of the volumes exported, followed by Paranaguá – PR with 6.4%.",
+   "source": "epe-2025",
+   "locator": "Section 4.4, page 40",
+   "date": "2026-08",
+   "figures": [
+    {
+     "value": 92.6,
+     "unit": "%",
+     "asWritten": "92,6%",
+     "measures": "Santos’ part of the ethanol Brazil sent abroad, 2025"
+    },
+    {
+     "value": 6.4,
+     "unit": "%",
+     "asWritten": "6,4%",
+     "measures": "Paranaguá’s part of the ethanol Brazil sent abroad, 2025"
+    },
+    {
+     "value": 99.6,
+     "unit": "%",
+     "asWritten": "99,6%",
+     "measures": "The part of Brazil’s exports that left by sea, 2025"
+    }
+   ]
+  },
+  {
+   "key": "pipe",
+   "says": "A pipeline system about 1,100 km long carried 4.7 billion litres of ethanol in 2025, between Uberaba, Ribeirão Preto, Paulínia, São Paulo’s cities and Rio de Janeiro. Most ethanol goes by road.",
+   "of": "Brazil",
+   "quote": "A maior parte da distribuição de etanol no Brasil é feita pelo modo rodoviário. […] cuja extensão atual é de aproximadamente 1.100 km […] Próprios: Uberaba (MG) – Ribeirão Preto (SP) […]; Ribeirão Preto (SP) – Paulínia […]; e Guararema (SP) – Guarulhos (SP) - São Caetano do Sul (SP) – São José dos Campos; Subcontratados: Paulínia (SP) – Barueri (SP); Paulínia (SP) – Rio de Janeiro (RJ). […] Em 2025, o volume de etanol movimentado foi de 4,7 bilhões de litros",
+   "translated": "Most ethanol in Brazil is distributed by road. […] whose present length is about 1,100 km […] Its own: Uberaba (MG) – Ribeirão Preto (SP) […]; Ribeirão Preto (SP) – Paulínia […]; and Guararema (SP) – Guarulhos (SP) – São Caetano do Sul (SP) – São José dos Campos; subcontracted: Paulínia (SP) – Barueri (SP); Paulínia (SP) – Rio de Janeiro (RJ). […] In 2025 the ethanol moved came to 4.7 billion litres",
+   "source": "epe-2025",
+   "locator": "Section 4.3, pages 39 and 40",
+   "date": "2026-08",
+   "figures": [
+    {
+     "value": 1100,
+     "unit": "km",
+     "asWritten": "1.100 km",
+     "measures": "Length of the ethanol pipeline system"
+    },
+    {
+     "value": 4.7,
+     "unit": "billion litres",
+     "asWritten": "4,7 bilhões de litros",
+     "measures": "Ethanol the pipelines carried in 2025"
+    }
+   ]
+  },
+  {
+   "key": "cars",
+   "says": "Ethanol came to about 48 % of what Brazil’s light vehicles burnt in 2025, and petrol has held 30 % of it since August 2025.",
+   "of": "Brazil",
+   "quote": "o etanol hidratado respondeu por 25,4% da demanda de combustíveis líquidos nos veículos leves em 2025, enquanto a participação total do etanol foi de aproximadamente 48% […] elevou o percentual de mistura de etanol anidro na gasolina C para 30%, a partir de 1º de agosto daquele ano",
+   "translated": "hydrous ethanol met 25.4% of the liquid fuel demand of light vehicles in 2025, while ethanol’s share in all was about 48% […] raised the share of anhydrous ethanol in petrol C to 30% from 1 August of that year",
+   "source": "epe-2025",
+   "locator": "Section 3, and section 3.2 on the blend",
+   "date": "2026-08",
+   "figures": [
+    {
+     "value": 48,
+     "unit": "%",
+     "asWritten": "48%",
+     "measures": "Ethanol’s part of what light vehicles burnt in Brazil, 2025"
+    },
+    {
+     "value": 30,
+     "unit": "%",
+     "asWritten": "30%",
+     "measures": "Ethanol in Brazil’s petrol since 1 August 2025"
+    }
+   ]
+  },
+  {
+   "key": "buyers",
+   "says": "The company has contracts to send cellulosic ethanol to buyers in Europe, the United States and Asia, and the report names none of them.",
+   "of": "the company",
+   "quote": "Raízen has pre-signed contracts to export cellulosic ethanol to customers in Europe, the United States, and Asia.",
+   "source": "usda-br-2025",
+   "locator": "Cellulosic Ethanol, page 42",
+   "date": "2025-09-30"
+  },
+  {
+   "key": "cane-power",
+   "says": "Power from cane was 3.2 % of what Brazil’s grid took in 2025.",
+   "of": "Brazil",
+   "quote": "Em 2025, a energia exportada da cana-de-açúcar ao SIN respondeu por 3,2% do total.",
+   "translated": "In 2025 the power that cane sent to the national grid was 3.2% of the total.",
+   "source": "epe-2025",
+   "locator": "Section 5",
+   "date": "2026-08",
+   "figures": [
+    {
+     "value": 3.2,
+     "unit": "%",
+     "asWritten": "3,2%",
+     "measures": "Cane’s part of the power fed into Brazil’s grid, 2025"
+    }
+   ]
+  }
+ ],
+ "figures": {
+  "cane-here": {
+   "says": "Cane cut in Piracicaba",
+   "statement": "grown",
+   "n": 0,
+   "show": {
+    "unit": "million tonnes",
+    "by": 1e-06,
+    "digits": 2
+   },
+   "when": "2025"
+  },
+  "land-here": {
+   "says": "Land cane was cut from in Piracicaba",
+   "statement": "grown",
+   "n": 1,
+   "show": {
+    "unit": "hectares",
+    "digits": 0
+   },
+   "when": "2025"
+  },
+  "a-hectare": {
+   "says": "Cane cut from a hectare in Piracicaba",
+   "work": {
+    "ratio": [
+     "cane-here",
+     "land-here"
+    ]
+   },
+   "show": {
+    "unit": "tonnes",
+    "digits": 0
+   }
+  },
+  "size": {
+   "says": "Ethanol the plant is built to make in a year",
+   "fact": "capacity",
+   "show": {
+    "unit": "million litres",
+    "by": 1,
+    "digits": 0
+   }
+  },
+  "size-epe": {
+   "says": "The same, as EPE gives it",
+   "statement": "epe-size",
+   "show": {
+    "unit": "million litres",
+    "digits": 0
+   }
+  },
+  "litres": {
+   "says": "Cellulosic ethanol from a tonne of bagasse",
+   "statement": "yields",
+   "n": 0,
+   "show": {
+    "unit": "litres",
+    "by": 1,
+    "digits": 0
+   }
+  },
+  "fibre": {
+   "says": "Bagasse from a tonne of cane",
+   "statement": "yields",
+   "n": 1,
+   "show": {
+    "unit": "kg",
+    "by": 1,
+    "digits": 0
+   }
+  },
+  "needs": {
+   "says": "Bagasse the plant would need for a full year",
+   "work": {
+    "ratio": [
+     "size",
+     "litres"
+    ]
+   },
+   "if": "A tonne of bagasse gives the 69 litres, and a tonne of cane the 340 kg of bagasse, that USDA’s report counts with.",
+   "show": {
+    "unit": "thousand tonnes",
+    "by": 1000,
+    "digits": 0,
+    "why": "a cubic metre is a thousand litres"
+   }
+  },
+  "needs-cane": {
+   "says": "Cane that bagasse comes from",
+   "work": {
+    "ratio": [
+     "needs",
+     "fibre"
+    ]
+   },
+   "show": {
+    "unit": "million tonnes",
+    "by": 1000,
+    "digits": 2,
+    "why": "a tonne is a thousand kilograms, and a cubic metre a thousand litres"
+   }
+  },
+  "needs-part": {
+   "says": "That cane over what Piracicaba cut",
+   "work": {
+    "ratio": [
+     "needs-cane",
+     "cane-here"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "by": 100000000000.0,
+    "digits": 0,
+    "why": "the first is counted in thousands of cubic metres for each litre and kilogram"
+   }
+  },
+  "haul": {
+   "says": "Average way of São Paulo’s cane to its mill",
+   "statement": "haul",
+   "n": 0,
+   "show": {
+    "unit": "km",
+    "digits": 0
+   },
+   "when": "2014/15"
+  },
+  "haul-20": {
+   "says": "Cut within 20 km",
+   "statement": "haul",
+   "n": 1,
+   "show": {
+    "unit": "%",
+    "digits": 0
+   },
+   "when": "2014/15"
+  },
+  "haul-40": {
+   "says": "Cut 20 to 40 km away",
+   "statement": "haul",
+   "n": 2,
+   "show": {
+    "unit": "%",
+    "digits": 0
+   },
+   "when": "2014/15"
+  },
+  "haul-far": {
+   "says": "Cut more than 40 km away",
+   "statement": "haul",
+   "n": 3,
+   "show": {
+    "unit": "%",
+    "digits": 0
+   },
+   "when": "2014/15"
+  },
+  "machines": {
+   "says": "São Paulo’s cane cut by machine",
+   "statement": "machines",
+   "n": 0,
+   "show": {
+    "unit": "%",
+    "digits": 0
+   },
+   "when": "2026/27"
+  },
+  "boiler": {
+   "says": "Power the mill’s bagasse plant may make",
+   "fact": "bagasse-power",
+   "show": {
+    "unit": "MW",
+    "by": 0.001,
+    "digits": 0
+   }
+  },
+  "cane-2025": {
+   "says": "Ethanol made from cane in Brazil, by month added up",
+   "work": {
+    "sum": [
+     {
+      "table": "br-ethanol-months",
+      "column": "cane",
+      "rows": [
+       "2025-01",
+       "2025-02",
+       "2025-03",
+       "2025-04",
+       "2025-05",
+       "2025-06",
+       "2025-07",
+       "2025-08",
+       "2025-09",
+       "2025-10",
+       "2025-11",
+       "2025-12"
+      ]
+     }
+    ]
+   },
+   "show": {
+    "unit": "billion litres",
+    "digits": 1
+   },
+   "when": "2025"
+  },
+  "cane-season": {
+   "says": "Of it, made from April to November",
+   "work": {
+    "sum": [
+     {
+      "table": "br-ethanol-months",
+      "column": "cane",
+      "rows": [
+       "2025-04",
+       "2025-05",
+       "2025-06",
+       "2025-07",
+       "2025-08",
+       "2025-09",
+       "2025-10",
+       "2025-11"
+      ]
+     }
+    ]
+   },
+   "show": {
+    "unit": "billion litres",
+    "digits": 1
+   },
+   "when": "April to November 2025"
+  },
+  "season-part": {
+   "says": "The part made from April to November",
+   "work": {
+    "share": [
+     "cane-season",
+     "cane-2025"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "units": {
+   "says": "Plants making sugar or ethanol in Brazil",
+   "statement": "units",
+   "show": {
+    "unit": "",
+    "digits": 0
+   },
+   "when": "December 2025"
+  },
+  "milled": {
+   "says": "Cane milled in Brazil",
+   "cell": [
+    "br-cane-milled",
+    "2025",
+    "cane"
+   ],
+   "show": {
+    "unit": "million tonnes",
+    "digits": 0
+   }
+  },
+  "made-all": {
+   "says": "Ethanol made in Brazil",
+   "cell": [
+    "br-ethanol-made",
+    "2025",
+    "all"
+   ],
+   "show": {
+    "unit": "billion litres",
+    "digits": 1
+   }
+  },
+  "made-cane": {
+   "says": "Ethanol made from cane in Brazil",
+   "cell": [
+    "br-ethanol-made",
+    "2025",
+    "cane"
+   ],
+   "show": {
+    "unit": "billion litres",
+    "digits": 1
+   }
+  },
+  "made-corn": {
+   "says": "Ethanol made from corn in Brazil",
+   "cell": [
+    "br-ethanol-made",
+    "2025",
+    "corn"
+   ],
+   "show": {
+    "unit": "billion litres",
+    "digits": 1
+   }
+  },
+  "fibre-made": {
+   "says": "Cellulosic ethanol made in Brazil",
+   "cell": [
+    "br-cellulosic",
+    "2024",
+    "made"
+   ],
+   "show": {
+    "unit": "million litres",
+    "digits": 0
+   }
+  },
+  "fibre-part": {
+   "says": "Cellulosic ethanol’s part of all the ethanol Brazil made",
+   "work": {
+    "share": [
+     "fibre-made",
+     {
+      "table": "br-ethanol-made",
+      "column": "all",
+      "rows": [
+       "2024"
+      ]
+     }
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 2
+   },
+   "when": "2024"
+  },
+  "plants-3": {
+   "says": "Plants built at commercial size for ethanol from cane fibre",
+   "statement": "plants-now",
+   "show": {
+    "unit": "",
+    "digits": 0
+   }
+  },
+  "sent-all": {
+   "says": "Ethanol Brazil sent abroad",
+   "cell": [
+    "br-ethanol-trade",
+    "2025",
+    "sent"
+   ],
+   "show": {
+    "unit": "billion litres",
+    "digits": 1
+   }
+  },
+  "sent-part": {
+   "says": "The part of its ethanol Brazil sent abroad",
+   "work": {
+    "share": [
+     "sent-all",
+     "made-all"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "korea": {
+   "says": "Ethanol sent to South Korea",
+   "cell": [
+    "br-ethanol-sent",
+    "south-korea",
+    "sent"
+   ],
+   "show": {
+    "unit": "million litres",
+    "digits": 0
+   }
+  },
+  "korea-part": {
+   "says": "South Korea’s part of what Brazil sent abroad",
+   "work": {
+    "share": [
+     "korea",
+     "sent-all"
+    ]
+   },
+   "show": {
+    "unit": "%",
+    "digits": 0
+   }
+  },
+  "dutch": {
+   "says": "Ethanol sent to the Netherlands",
+   "cell": [
+    "br-ethanol-sent",
+    "netherlands",
+    "sent"
+   ],
+   "show": {
+    "unit": "million litres",
+    "digits": 0
+   }
+  },
+  "santos": {
+   "says": "Santos’ part of the ethanol sent abroad",
+   "statement": "ports",
+   "n": 0,
+   "show": {
+    "unit": "%",
+    "digits": 0
+   },
+   "when": "2025"
+  },
+  "piped": {
+   "says": "Ethanol the pipelines carried",
+   "statement": "pipe",
+   "n": 1,
+   "show": {
+    "unit": "billion litres",
+    "digits": 1
+   },
+   "when": "2025"
+  },
+  "pipe-km": {
+   "says": "Length of the ethanol pipelines",
+   "statement": "pipe",
+   "n": 0,
+   "show": {
+    "unit": "km",
+    "digits": 0
+   }
+  },
+  "cars": {
+   "says": "Ethanol’s part of what light vehicles burnt",
+   "statement": "cars",
+   "n": 0,
+   "show": {
+    "unit": "%",
+    "digits": 0
+   },
+   "when": "2025"
+  },
+  "blend": {
+   "says": "Ethanol in Brazil’s petrol",
+   "statement": "cars",
+   "n": 1,
+   "show": {
+    "unit": "%",
+    "digits": 0
+   },
+   "when": "since August 2025"
+  },
+  "once": {
+   "says": "Ethanol the plant made in its fullest reported year",
+   "fact": "production",
+   "show": {
+    "unit": "million litres",
+    "by": 0.001,
+    "digits": 0
+   },
+   "when": "2023/24"
+  },
+  "grid": {
+   "says": "Cane’s part of the power Brazil’s grid took",
+   "statement": "cane-power",
+   "show": {
+    "unit": "%",
+    "digits": 1
+   },
+   "when": "2025"
+  }
+ },
+ "card": {
+  "in": [
+   {
+    "says": "Bagasse, the fibre left when cane is pressed. The company names no amount and no mill it comes from.",
+    "rests": [
+     "fact:feedstock"
+    ],
+    "mark": "unknown"
+   },
+   {
+    "says": "Piracicaba, round the plant, cut {cane-here} of cane in 2025."
+   }
+  ],
+  "made": [
+   {
+    "says": "{once} of ethanol in 2023/24. In April 2025 the plant stopped regular running and became a unit for tests.",
+    "rests": [
+     "stops"
+    ]
+   }
+  ],
+  "out": [
+   {
+    "says": "Until June 2024 the company described its ethanol as going to Europe, and named no buyer.",
+    "rests": [
+     "fact:exports"
+    ]
+   },
+   {
+    "says": "Brazil sent {sent-all} of ethanol abroad in 2025, {santos} of it through Santos."
+   }
+  ]
+ },
+ "views": [
+  {
+   "id": "supply",
+   "title": "Where the bagasse comes from",
+   "opens": {
+    "km": 150
+   },
+   "tour": {
+    "says": "Supply. Cane is pressed for its juice, and the fibre left is bagasse. Piracicaba cut {cane-here} of cane in 2025. How much bagasse the plant took, the company does not say.",
+    "rests": [
+     "fact:feedstock"
+    ]
+   },
+   "layers": [
+    {
+     "as": "outline",
+     "areas": "br-piracicaba",
+     "says": "Piracicaba, the municipality the plant stands in"
+    }
+   ],
+   "parts": [
+    {
+     "as": "lines",
+     "head": "This plant",
+     "lines": [
+      {
+       "says": "It makes ethanol from bagasse, the fibre left when cane is pressed for sugar and first ethanol.",
+       "rests": [
+        "fact:feedstock"
+       ]
+      },
+      {
+       "says": "The company gives no tonnage and names no mill it comes from.",
+       "rests": [
+        "fact:feedstock"
+       ],
+       "mark": "unknown"
+      }
+     ]
+    },
+    {
+     "as": "lines",
+     "head": "What a full year would take",
+     "lines": [
+      {
+       "says": "To make the {size} it is built for, the plant would need about {needs} of bagasse, if a tonne gives the {litres} USDA counts with."
+      },
+      {
+       "says": "That is the fibre of {needs-cane} of cane, {needs-part} of what Piracicaba cut in 2025."
+      }
+     ]
+    },
+    {
+     "as": "lines",
+     "head": "Who else wants it",
+     "lines": [
+      {
+       "says": "The mill’s own boilers. Its bagasse power plant may make {boiler}."
+      },
+      {
+       "says": "Most mills burn their bagasse for their own heat and power, and some sell what is left over.",
+       "rests": [
+        "burnt"
+       ]
+      }
+     ]
+    },
+    {
+     "as": "steps",
+     "head": "How it gets here",
+     "steps": [
+      {
+       "trade": "growing",
+       "name": "Grown",
+       "lines": [
+        {
+         "says": "Piracicaba cut cane from {land-here} in 2025, about {a-hectare} from each hectare."
+        }
+       ]
+      },
+      {
+       "trade": "harvest",
+       "name": "Cut",
+       "lines": [
+        {
+         "says": "Machines cut {machines} of São Paulo’s cane."
+        }
+       ]
+      },
+      {
+       "trade": "road",
+       "name": "Hauled",
+       "lines": [
+        {
+         "says": "São Paulo’s cane travelled {haul} on average to its mill in 2014/15. It is heavy and bulky, so the fields lie round the mill.",
+         "rests": [
+          "why-near"
+         ]
+        }
+       ]
+      },
+      {
+       "trade": "sugar",
+       "name": "Pressed",
+       "lines": [
+        {
+         "says": "The mill presses out the juice for sugar and first ethanol. A tonne of cane leaves about {fibre} of bagasse."
+        }
+       ]
+      },
+      {
+       "trade": "chemicals",
+       "name": "Broken down and fermented",
+       "lines": [
+        {
+         "says": "Acid and heat open the fibre, enzymes turn its cellulose into sugar, and yeast ferments that sugar.",
+         "rests": [
+          "fact:route"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "as": "said",
+     "head": "How far São Paulo’s cane travels",
+     "note": "2014/15, the whole state",
+     "bars": [
+      {
+       "figure": "haul-20",
+       "label": "Within 20 km"
+      },
+      {
+       "figure": "haul-40",
+       "label": "20 to 40 km"
+      },
+      {
+       "figure": "haul-far",
+       "label": "Beyond 40 km"
+      }
+     ]
+    },
+    {
+     "as": "series",
+     "head": "Ethanol made from cane each month",
+     "note": "the whole country, two years",
+     "rows": {
+      "table": "br-ethanol-months",
+      "column": "cane"
+     },
+     "show": {
+      "unit": "billion litres",
+      "digits": 1
+     }
+    },
+    {
+     "as": "lines",
+     "head": "The season",
+     "lines": [
+      {
+       "says": "In 2025 {season-part} of Brazil’s cane ethanol was made from April to November. Bagasse comes with it, and what a mill keeps in heaps carries it through the other months, in amounts nobody publishes.",
+       "mark": "record"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "industry",
+   "title": "Cane, sugar and ethanol in Brazil",
+   "opens": {
+    "box": [
+     -59,
+     -27.5,
+     -33,
+     -7
+    ]
+   },
+   "tour": {
+    "says": "Industry. Brazil milled {milled} of cane in 2025. Three plants were built at commercial size to make ethanol from the fibre, and one of them runs.",
+    "rests": [
+     "plants-now"
+    ]
+   },
+   "layers": [
+    {
+     "as": "dots",
+     "table": "br-cellulosic-plants",
+     "column": "capacity",
+     "show": {
+      "unit": "million litres a year",
+      "digits": 0
+     },
+     "own": "piracicaba",
+     "key": "Another plant for ethanol from cane fibre, sized by what it is built for"
+    }
+   ],
+   "parts": [
+    {
+     "as": "lines",
+     "head": "The plants",
+     "lines": [
+      {
+       "says": "{units} plants made sugar or ethanol in Brazil in December 2025. They milled {milled} of cane that year."
+      },
+      {
+       "says": "Three were built at commercial size to make ethanol from cane fibre, and EPE names one that runs, at Guariba.",
+       "rests": [
+        "plants-now"
+       ]
+      },
+      {
+       "says": "This plant stopped regular running in April 2025 and became a unit for tests.",
+       "rests": [
+        "stops"
+       ]
+      }
+     ]
+    },
+    {
+     "as": "bars",
+     "head": "Built for ethanol from cane fibre",
+     "note": "each a year, at every stage",
+     "rows": {
+      "table": "br-cellulosic-plants",
+      "column": "capacity"
+     },
+     "show": {
+      "unit": "million litres",
+      "digits": 0
+     }
+    },
+    {
+     "as": "series",
+     "head": "Ethanol made from cane fibre",
+     "note": "the whole country, each year",
+     "rows": {
+      "table": "br-cellulosic",
+      "column": "made"
+     },
+     "show": {
+      "unit": "million litres",
+      "digits": 0
+     }
+    },
+    {
+     "as": "lines",
+     "head": "Side by side",
+     "lines": [
+      {
+       "says": "In 2024 that was {fibre-made}, or {fibre-part} of all the ethanol Brazil made."
+      }
+     ]
+    },
+    {
+     "as": "series",
+     "head": "Ethanol made from cane",
+     "note": "the whole country, each year",
+     "rows": {
+      "table": "br-ethanol-made",
+      "column": "cane"
+     },
+     "show": {
+      "unit": "billion litres",
+      "digits": 1
+     }
+    },
+    {
+     "as": "series",
+     "head": "Ethanol made from corn",
+     "note": "the whole country, each year",
+     "rows": {
+      "table": "br-ethanol-made",
+      "column": "corn"
+     },
+     "show": {
+      "unit": "billion litres",
+      "digits": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "markets",
+   "title": "Where it goes, and who uses it",
+   "opens": {
+    "box": [
+     -72,
+     -34,
+     8,
+     54
+    ]
+   },
+   "tour": {
+    "says": "Markets. The company said this ethanol went to Europe. Brazil as a whole keeps most of its ethanol for its own cars, and sent {sent-part} abroad in 2025.",
+    "rests": [
+     "fact:exports"
+    ]
+   },
+   "layers": [],
+   "parts": [],
+   "tabs": [
+    {
+     "id": "ethanol",
+     "label": "Ethanol",
+     "title": "Where the ethanol goes",
+     "layers": [
+      {
+       "as": "bands",
+       "table": "br-ethanol-sent",
+       "column": "sent",
+       "from": {
+        "name": "Brazil",
+        "at": [
+         -52,
+         -10.5
+        ]
+       },
+       "show": {
+        "unit": "million litres",
+        "digits": 0
+       },
+       "key": "Ethanol Brazil sent abroad, 2025"
+      },
+      {
+       "as": "places",
+       "statement": "ports",
+       "what": "A port that loads ethanol for abroad",
+       "key": "A port that loads ethanol for abroad",
+       "under": 9000,
+       "places": [
+        {
+         "name": "Santos",
+         "at": [
+          -46.33,
+          -23.96
+         ]
+        },
+        {
+         "name": "Paranaguá",
+         "at": [
+          -48.52,
+          -25.52
+         ]
+        }
+       ]
+      },
+      {
+       "as": "places",
+       "statement": "pipe",
+       "what": "A town on the ethanol pipelines",
+       "key": "A town on the ethanol pipelines",
+       "under": 2500,
+       "places": [
+        {
+         "name": "Uberaba",
+         "at": [
+          -47.93,
+          -19.75
+         ]
+        },
+        {
+         "name": "Ribeirão Preto",
+         "at": [
+          -47.81,
+          -21.18
+         ]
+        },
+        {
+         "name": "Paulínia",
+         "at": [
+          -47.15,
+          -22.76
+         ]
+        },
+        {
+         "name": "Barueri",
+         "at": [
+          -46.88,
+          -23.51
+         ]
+        },
+        {
+         "name": "Guararema",
+         "at": [
+          -46.03,
+          -23.42
+         ]
+        },
+        {
+         "name": "São José dos Campos",
+         "at": [
+          -45.89,
+          -23.18
+         ]
+        },
+        {
+         "name": "Rio de Janeiro",
+         "at": [
+          -43.18,
+          -22.91
+         ]
+        }
+       ]
+      }
+     ],
+     "parts": [
+      {
+       "as": "lines",
+       "head": "This plant",
+       "lines": [
+        {
+         "says": "In June 2024 it was described as making and sending ethanol to Europe since 2016. No buyer or port was named.",
+         "rests": [
+          "fact:exports"
+         ]
+        },
+        {
+         "says": "The company also has contracts for buyers in the United States and Asia, for all of its plants.",
+         "rests": [
+          "buyers"
+         ]
+        },
+        {
+         "says": "Since April 2025 the plant has run for tests alone.",
+         "rests": [
+          "stops"
+         ]
+        }
+       ]
+      },
+      {
+       "as": "lines",
+       "head": "What Brazil does with its ethanol",
+       "note": "2025",
+       "lines": [
+        {
+         "says": "It made {made-all}, {made-cane} from cane and {made-corn} from corn, and sent {sent-all} abroad."
+        },
+        {
+         "says": "At home, cars burn it. Ethanol was about {cars} of what light vehicles used, and petrol itself holds {blend} of it."
+        }
+       ]
+      },
+      {
+       "as": "bars",
+       "head": "Sent abroad",
+       "note": "2025, the three countries EPE names",
+       "rows": {
+        "table": "br-ethanol-sent",
+        "column": "sent"
+       },
+       "show": {
+        "unit": "million litres",
+        "digits": 0
+       }
+      },
+      {
+       "as": "lines",
+       "head": "How it leaves",
+       "lines": [
+        {
+         "says": "Santos loaded {santos} of it. Most ethanol moves inside Brazil by road, and {pipe-km} of pipeline carried {piped} in 2025."
+        }
+       ]
+      },
+      {
+       "as": "series",
+       "head": "Ethanol Brazil sent abroad",
+       "note": "each year",
+       "rows": {
+        "table": "br-ethanol-trade",
+        "column": "sent"
+       },
+       "show": {
+        "unit": "billion litres",
+        "digits": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "power",
+     "label": "Power",
+     "title": "Where the power goes",
+     "opens": {
+      "km": 150
+     },
+     "layers": [
+      {
+       "as": "outline",
+       "areas": "br-piracicaba",
+       "says": "Piracicaba, the municipality the plant stands in"
+      }
+     ],
+     "parts": [
+      {
+       "as": "lines",
+       "head": "This site",
+       "lines": [
+        {
+         "says": "The mill’s power plant burns bagasse and may make {boiler}."
+        },
+        {
+         "says": "How much of it the mill sells, the documents read here do not say.",
+         "rests": [
+          "fact:bagasse-power"
+         ],
+         "mark": "unknown"
+        }
+       ]
+      },
+      {
+       "as": "lines",
+       "head": "Public record",
+       "lines": [
+        {
+         "says": "Cane gave {grid} of the power Brazil’s grid took in 2025."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "unknown": [
+  {
+   "id": "which-mill",
+   "asks": "Which mill’s bagasse did the plant use, and how much in a year?",
+   "settles": "The company’s record of bagasse taken in, by mill and by season.",
+   "views": [
+    "supply"
+   ]
+  },
+  {
+   "id": "kept",
+   "asks": "How much bagasse is kept in heaps for the months without cane?",
+   "settles": "The mill’s stock of bagasse at the end of the season.",
+   "views": [
+    "supply"
+   ]
+  },
+  {
+   "id": "who-bought",
+   "asks": "Who bought the ethanol sent to Europe, and at which port was it landed?",
+   "settles": "The company’s bills of lading, or its certificates of sustainability by cargo.",
+   "views": [
+    "markets"
+   ]
+  },
+  {
+   "id": "tests",
+   "asks": "What does the plant make in its tests, and where does that go?",
+   "settles": "The company’s own account since April 2025.",
+   "views": [
+    "markets",
+    "industry"
+   ]
+  },
+  {
+   "id": "sold-power",
+   "asks": "How much power does the mill sell?",
+   "settles": "The grid operator’s record for the mill’s power plant.",
+   "views": [
+    "markets"
+   ]
+  }
+ ],
+ "differ": [
+  {
+   "id": "size",
+   "says": "The company and EPE give the plant two sizes.",
+   "sides": [
+    {
+     "figure": "size",
+     "who": "Raízen, results of the 2023/24 season"
+    },
+    {
+     "figure": "size-epe",
+     "who": "EPE, August 2026"
+    }
+   ],
+   "views": [
+    "industry"
+   ]
+  }
+ ]
+}
