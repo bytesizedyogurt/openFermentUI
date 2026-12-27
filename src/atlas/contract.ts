@@ -1,6 +1,7 @@
 // What the map and the pages round it agree on. The map draws points and moves; it knows no site by name. The pages choose
 // what the points are and what a press on one opens.
 import type { ReactNode, Ref } from 'react';
+import type { Turn } from '@/lib/gesture';
 
 export interface LatLon {
   latitude: number;
@@ -89,5 +90,17 @@ export interface Door {
   label: (id: string) => string;
   /** The words of a site from the height of its region. */
   words: (id: string) => ReactNode;
+  /** Opens it at once: a key, a button. */
   onOpen: (id: string) => void;
+  /** A hand's way through the door from inside its band, as a natural logarithm of zoom. */
+  travel: () => number;
+  /** The site a hand is on its way into, if one. */
+  going: () => string | null;
+  /** The hand goes further into a site by a share of the way, or back out of it. `coasts` where the ground itself moves with
+   *  what is left of a flick. */
+  onPush: (id: string, by: number, turn: Turn, coasts: boolean) => void;
+  /** The fingers have left the glass. */
+  onLift: () => void;
+  /** Hears how far the hand has come, 0 to 1. Returns the way to stop. */
+  hears: (tell: (p: number) => void) => () => void;
 }

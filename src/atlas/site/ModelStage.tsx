@@ -7,7 +7,7 @@ import { plural, showValue, words } from '@/workspace/format';
 import type { Deep } from '../pages/props';
 import type { ReferenceSite } from '../sites';
 import { Waiting } from './Board';
-import { across, cameByStep, into, out, to, type Way } from './ladder';
+import { across, cameByStep, into, out, to, wayOut, type Place, type Way } from './ladder';
 import { Layout } from './Layout';
 import { JOB_WORDS, type BesideModel } from './models';
 import type { Held, Preview } from './previews';
@@ -22,8 +22,8 @@ interface Props {
   model: BesideModel;
   held: Held | null;
   deep: Model;
-  host: () => HTMLElement | null;
-  mark: () => DOMRect | null;
+  place: Place;
+  live: boolean;
   busy: boolean;
   crumbs: { label: string; go?: () => void }[];
   lenses: ReactNode;
@@ -34,7 +34,7 @@ export type Give = RefObject<Hands | null> & { current: Hands | null };
 
 const NOTHING: Hands = { closer: () => null };
 
-export default function ModelStage({ site, model, held, deep, host, mark, busy, crumbs, lenses, onOwn }: Props) {
+export default function ModelStage({ site, model, held, deep, place, live, busy, crumbs, lenses, onOwn }: Props) {
   const preview = held?.preview ?? null;
   const sheet = preview?.sheet ?? null;
   const given = useRef<Hands | null>(null);
@@ -61,12 +61,12 @@ export default function ModelStage({ site, model, held, deep, host, mark, busy, 
   const step = site.pathway.find((s) => s.id === cameByStep(site.id));
   /** A unit closes into the drawing of its own area. */
   const wider: Way = unit
-    ? { key: 'model', label: 'the example model', go: () => out(unitCameFrom(site.id, sheet!.units.find((u) => u.id === unit.id)!.area)) }
+    ? wayOut(unitCameFrom(site.id, unit.area), 'the example model')
     : area && !deep.job
-      ? { key: 'whole', label: 'the whole model', go: () => out(whole) }
+      ? wayOut(whole, 'the whole model')
       : step
-        ? { key: 'step', label: step.label, go: () => out(to.step(site.id, step.id)) }
-        : { key: 'board', label: site.name, go: () => out(board) };
+        ? wayOut(to.step(site.id, step.id), step.label)
+        : wayOut(board, site.name);
   const trail = [...crumbs, ...(unit || area ? [{ label: 'Example model', go: () => out(whole) }] : [{ label: 'Example model' }]), ...(unit ? [{ label: unit.id }] : area ? [{ label: area.label }] : [])];
 
   const openUnit = (id: string) => {
@@ -84,7 +84,7 @@ export default function ModelStage({ site, model, held, deep, host, mark, busy, 
   const picked = sheet && sel ? sheet.units.find((u) => u.id === sel) : undefined;
 
   return (
-    <Frame view={view} depth={unit ? 6 : area ? 5 : 4} label={unit ? `${unit.id}, ${unit.type}` : 'Example model'} crumbs={trail} wider={wider} hands={preview ? hands : NOTHING} busy={busy} host={host} mark={mark} tools={unit ? null : lenses}>
+    <Frame view={view} {...{ place, live, busy }} label={unit ? `${unit.id}, ${unit.type}` : 'Example model'} crumbs={trail} wider={wider} hands={preview ? hands : NOTHING} tools={unit ? null : lenses}>
       <div className="st-modelled" data-testid="model-stage" data-lens={deep.lens} data-plant={model.plant}>
         <Band model={model} preview={preview} onOwn={() => onOwn({ plant: model.plant, name: model.name, unit: unit?.id })} />
         <div className="st-glass-box">
@@ -98,9 +98,9 @@ export default function ModelStage({ site, model, held, deep, host, mark, busy, 
           ) : unit ? (
             <UnitView plant={model.plant} unit={unit} give={given} />
           ) : deep.lens === 'layout' ? (
-            <Layout preview={preview} give={given} sel={sel} onSel={setSel} onUnit={openUnit} />
+            <Layout site={site.id} preview={preview} give={given} sel={sel} onSel={setSel} onUnit={openUnit} />
           ) : (
-            <ReadSheet key={area?.id ?? 'whole'} preview={preview} sheet={sheet} area={area?.id ?? null} lens={lens} lit={lit} sel={sel} onSel={setSel} give={given} onArea={(a) => into(to.model(site.id, { area: a }))} onUnit={openUnit} />
+            <ReadSheet key={area?.id ?? 'whole'} site={site.id} preview={preview} sheet={sheet} area={area?.id ?? null} lens={lens} lit={lit} sel={sel} onSel={setSel} give={given} onArea={(a) => into(to.model(site.id, { area: a }))} onUnit={openUnit} />
           )}
           {sheet && !unit && deep.lens === 'process' && (
             <div className="of-float st-reads" role="group" aria-label="What the drawing reads">

@@ -3,8 +3,9 @@
 // points; this places them, and paints the ground, once a frame.
 import type { AtlasMapProps, MapCam, MapPoint, Room } from '../contract';
 import { HELD, world, type Held } from '../base';
-import { begins, inHand, mayOpen, opened, Pressure, type Turn } from '@/lib/gesture';
+import { begins, inHand, opened, Pressure, type Turn } from '@/lib/gesture';
 import { traced } from '@/lib/gestureTrace';
+import { coasted, MOTION, soft, Speed, spring, STANDS, still } from '@/lib/motion';
 import { coarsen, draw, INKS, read, TAKES, wanted, type Ground, type Inks, type Sheet, type Word } from './ground';
 import { apart, meets, placeTags, placeWords, sideBox, wordBox, type Box, type GroundWord, type Side } from './place';
 import { boxHolds, closest, flight, framed, freeOf, held, leastMove, metresPer, middleOf, onGlass, panBy, placeOf, putAt, scaleBar, showing, stepOf, toEarth, underGlass, widest, within, zoomTo, type Flight, type Pt, type Size } from './project';
@@ -39,8 +40,9 @@ type Props = Pick<AtlasMapProps, 'points' | 'regions' | 'selected' | 'other' | '
 /** How near its edge a point may stand and still be in the free map, in px. */
 const EDGE = 44;
 const RESTS = 160;
-/** The system's wish for less motion, or the person's own in Settings. */
-const reduced = () => document.documentElement.dataset.reducedMotion === 'true' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** How far past an end a zoom may show, as a natural logarithm, and how long a hand rests before it has let go, in ms. */
+const PAST = 0.5;
+const LIFTS = 140;
 const FONT: Record<string, string> = { country: '600 12px', state: '500 11.5px', capital: '600 12px', town: '500 12px', river: 'italic 500 11.5px', road: '500 11px', around: '600 12px' };
 
 export class MapView {
@@ -59,6 +61,12 @@ export class MapView {
   private move: { path: Flight; from: number; frame?: string; anchor?: { ground: Pt; at: Pt; k0: number; k1: number }; by: string } | null = null;
   /** The point framed last, and the camera that move ended at. */
   private framed: { id: string; cam: MapCam; at: number; still?: boolean } | null = null;
+  /** A drag let go: it goes on by itself and slows. */
+  private coast: { from: number; x: number; y: number; gone: Pt } | null = null;
+  private speed = new Speed();
+  /** What of a hand went past an end, and where: shown a little, and given back when the hand lets go. */
+  private past: { ln: number; y: number; at: Pt; back: number | null } | null = null;
+  private lifts: ReturnType<typeof setTimeout> | undefined;
   private raf = 0;
   private soon = false;
   private rest: ReturnType<typeof setTimeout> | undefined;
@@ -105,6 +113,7 @@ export class MapView {
     cancelAnimationFrame(this.raf);
     clearTimeout(this.rest);
     clearTimeout(this.endTimer);
+    clearTimeout(this.lifts);
   }
 
   // ── what it is given ───────────────────────────────────────────────
@@ -216,7 +225,7 @@ export class MapView {
     this.rest = setTimeout(this.comesToRest, RESTS);
   }
   private comesToRest = () => {
-    if (this.move || this.fingers) {
+    if (this.move || this.coast || this.fingers) {
       this.rest = setTimeout(this.comesToRest, RESTS);
       return;
     }
@@ -233,15 +242,51 @@ export class MapView {
   begin() {
     if (this.move) traced({ at: performance.now(), by: 'map.stop', how: this.move.by, cam: this.cam });
     this.move = null;
+    this.coast = null;
   }
   /** Where a pointer rests on the map, which is what a push would go into. */
   pointer: Pt | null = null;
-  over(at: Pt | null) {
+  points(at: Pt | null) {
     this.pointer = at;
     if (this.props.door && this.across() <= this.props.door.card.closes) this.draw();
   }
   hold(fingers: number) {
+    const was = this.fingers;
     this.fingers = fingers;
+    if (fingers > 1) this.speed.clear();
+    if (fingers || !was) return;
+    this.lift();
+    const v = this.speed.read(performance.now());
+    this.speed.clear();
+    if (still() || Math.hypot(v.x, v.y) < 0.12) return;
+    this.coast = { from: performance.now(), ...v, gone: { x: 0, y: 0 } };
+    this.draw();
+  }
+  /** The hand has let go: what it held past an end comes back, and a door it stood in opens or closes. */
+  private lift() {
+    clearTimeout(this.lifts);
+    if (this.past && this.past.back === null) {
+      this.past.back = performance.now();
+      this.draw();
+    }
+    if (this.fingers) return;
+    this.props.door?.onLift();
+  }
+  /** A push past an end shows a little of itself, less the further it goes. */
+  private over(ln: number, y: number, at: Pt) {
+    if (still()) return;
+    const now = this.seenPast();
+    this.past = { ln: (now?.ln ?? 0) + ln, y: (now?.y ?? 0) + y, at, back: null };
+    clearTimeout(this.lifts);
+    if (!this.fingers) this.lifts = setTimeout(() => this.lift(), LIFTS);
+  }
+  /** What stands past an end in this frame, on its way back or under the hand. */
+  private seenPast(): { ln: number; y: number; at: Pt } | null {
+    const p = this.past;
+    if (!p || p.back === null) return p;
+    const left = spring(MOTION.give, 1, 0, 0, (performance.now() - p.back) / 1000);
+    if (Math.abs(left.x) < 0.002 && Math.abs(left.v) < 0.05) return (this.past = null);
+    return { ln: p.ln * left.x, y: p.y * left.x, at: p.at };
   }
   private byHand() {
     this.all = false;
@@ -251,6 +296,7 @@ export class MapView {
   }
   zoomAt(at: Pt, by: number, turn: Turn) {
     this.begin();
+    const before = this.across();
     const ground = underGlass(at, this.cam, this.glass);
     const k = this.scaleTo(ground, by);
     const short = Math.log(by) - Math.log(k / this.cam.k);
@@ -259,30 +305,42 @@ export class MapView {
       this.stand(zoomTo(this.cam, this.glass, at, k), 'zoom', { at, ground, turn });
     }
     if (by < 1) this.release();
-    if (by > 1 && this.goesIn(at, Math.log(by), turn)) return this.now();
-    if (Math.abs(short) > 1e-9) this.atEnd(short, turn);
+    if (!this.towards(at, Math.log(by), turn, before) && Math.abs(short) > 1e-9) this.atEnd(short, turn, at);
     this.now();
   }
   pan(dx: number, dy: number) {
     this.begin();
     if (!dx && !dy) return;
     this.byHand();
-    this.stand(panBy(this.cam, dx, dy), 'pan');
+    this.drag(dx, dy, 'pan');
     this.now();
+  }
+  /** The ground goes where the hand goes, and a little of what the top and the bottom of the world will not give shows. */
+  private drag(dx: number, dy: number, by: string) {
+    const was = this.cam;
+    this.stand(panBy(was, dx, dy), by);
+    const short = dy - (was.y - this.cam.y) * this.cam.k;
+    if (Math.abs(short) > 0.5) this.over(0, short, { x: this.glass.w / 2, y: this.glass.h / 2 });
   }
   /** Two fingers: the ground between them goes where they go. */
   pinch(from: Pt, to: Pt, by: number) {
     this.begin();
+    if (by === 1) {
+      this.byHand();
+      this.speed.add(performance.now(), to.x - from.x, to.y - from.y);
+      this.drag(to.x - from.x, to.y - from.y, 'drag');
+      return this.draw();
+    }
+    const before = this.across();
     const ground = underGlass(from, this.cam, this.glass);
     const moved = panBy(this.cam, to.x - from.x, to.y - from.y);
-    const k = by === 1 ? this.cam.k : this.scaleTo(ground, by);
+    const k = this.scaleTo(ground, by);
     this.byHand();
-    this.stand(k === this.cam.k ? moved : zoomTo(moved, this.glass, to, k), by === 1 ? 'drag' : 'pinch', { at: to, ground });
+    this.stand(k === this.cam.k ? moved : zoomTo(moved, this.glass, to, k), 'pinch', { at: to, ground });
     const short = Math.log(by) - Math.log(k / moved.k);
     if (by < 1) this.release();
     const turn: Turn = { id: inHand(), way: 'zoom', ln: Math.log(by), dx: 0, dy: 0, coasting: false, at: performance.now() };
-    if (by > 1 && this.goesIn(to, turn.ln, turn)) return this.draw();
-    if (Math.abs(short) > 1e-9) this.atEnd(short, { ...turn, ln: short });
+    if (!this.towards(to, turn.ln, turn, before) && Math.abs(short) > 1e-9) this.atEnd(short, { ...turn, ln: short }, to);
     this.draw();
   }
   /** The scale a zoom may go to round a place. A view already closer than the place bears holds still. */
@@ -304,21 +362,22 @@ export class MapView {
     }
     return best?.p ?? null;
   }
-  /** Whether a zoom in at a place goes into the site there: at once on the way in, and by a push from inside the band. */
-  private goesIn(at: Pt, ln: number, turn: Turn): boolean {
+  /** A zoom near a site takes the hand into its door, or back out of it. Coming in from outside, the door opens over the
+   *  band of ground that lies before it, with the map still moving under the hand; from inside the band it takes a push of
+   *  its own. True where the hand is in a door. */
+  private towards(at: Pt, ln: number, turn: Turn, before: number): boolean {
     const door = this.props.door;
     if (!door) return false;
-    const wide = this.across();
-    if (wide > door.board.closes) this.armed = true;
-    if (wide > (this.armed ? door.board.opens : door.board.closes)) return false;
-    const p = this.siteBy(at);
-    if (!p) return false;
-    if (this.armed ? mayOpen(turn) : this.pressure.add(p.id, ln, turn)) {
-      this.goIn(p.id);
-      return true;
-    }
-    this.fill();
-    return false;
+    const now = this.across();
+    const { opens, closes } = door.board;
+    const share = (km: number) => Math.max(0, Math.log(closes / km) / Math.log(closes / opens));
+    const on = door.going();
+    if (now > closes) this.armed = true;
+    else if (!on && share(before) > 0.02) this.armed = false;
+    const id = on ?? (ln > 0 && now <= closes ? (this.siteBy(at)?.id ?? null) : null);
+    if (!id) return false;
+    door.onPush(id, this.armed ? share(now) - share(before) : ln / door.travel(), turn, this.armed);
+    return true;
   }
   private goIn(id: string) {
     opened();
@@ -336,7 +395,7 @@ export class MapView {
     const p = this.point(n?.id);
     return n && p && this.isFree(p) && this.cam.k >= this.closestAt(placeOf(p)) * 0.985 ? n : null;
   }
-  private atEnd(short: number, turn: Turn) {
+  private atEnd(short: number, turn: Turn, at: Pt) {
     const n = short > 0 ? this.entrance() : null;
     if (n) {
       if (this.pressure.add(n.id, short, turn)) this.enter(n.id);
@@ -344,6 +403,7 @@ export class MapView {
       return;
     }
     this.end(short > 0 ? 'No finer detail in this map' : 'This is the whole map');
+    if (!turn.coasting) this.over(short, 0, at);
   }
   private end(words: string) {
     clearTimeout(this.endTimer);
@@ -368,7 +428,7 @@ export class MapView {
 
   // ── a move of its own, asked for ───────────────────────────────────
   private fly(to: MapCam, by: string, frame?: string, most = Infinity) {
-    if (!most || reduced()) {
+    if (!most || still()) {
       this.move = null;
       this.stand(to, by);
       if (frame) this.framed = { id: frame, cam: this.cam, at: performance.now(), still: true };
@@ -444,7 +504,7 @@ export class MapView {
       if (by < 1 || !this.entrance()) this.end(by < 1 ? 'This is the whole map' : 'No finer detail in this map');
       return this.draw();
     }
-    if (reduced()) {
+    if (still()) {
       this.move = null;
       this.stand(zoomTo(this.cam, this.glass, round, k), 'step', { at: round, ground });
       return this.paint();
@@ -489,16 +549,34 @@ export class MapView {
       if (t >= 1 && this.props.door && this.across() <= this.props.door.board.closes) this.armed = false;
       if (t >= 1 && m.frame) this.framed = { id: m.frame, cam: this.cam, at: t0 };
     }
+    if (this.coast) this.glide(this.coast, t0);
+    const past = this.seenPast();
+    const stands = this.cam;
+    // Past an end the glass shows a little more than the camera may hold, and the camera keeps its place.
+    if (past) this.cam = this.beyond(past);
     const owed = draw(this.ctx, this.sheets, this.cam, this.glass, this.dpr, this.inks);
     this.rounds();
     this.place();
+    this.cam = stands;
     const { x, y, k } = this.cam;
     this.parts.root.dataset.cam = `${x},${y},${k}`;
     const f = this.free;
     this.parts.root.dataset.free = `${f.x},${f.y},${f.w},${f.h}`;
     traced({ at: t0, by: 'map.frame', ms: performance.now() - t0, k, moving: !!m });
-    if (this.move || owed) this.draw();
+    if (this.move || this.coast || past || owed) this.draw();
   };
+  private glide(c: NonNullable<MapView['coast']>, now: number) {
+    const ms = Math.max(0, now - c.from);
+    const [x, y] = [coasted(c.x, ms), coasted(c.y, ms)];
+    const was = this.cam;
+    this.stand(panBy(was, x.gone - c.gone.x, y.gone - c.gone.y), 'coast');
+    c.gone = { x: x.gone, y: y.gone };
+    if (Math.hypot(x.v, y.v) < STANDS || (was.x === this.cam.x && was.y === this.cam.y && ms > 50)) this.coast = null;
+  }
+  private beyond(past: { ln: number; y: number; at: Pt }): MapCam {
+    const c = past.ln ? zoomTo(this.cam, this.glass, past.at, this.cam.k * Math.exp(soft(past.ln, PAST))) : this.cam;
+    return past.y ? { ...c, y: c.y - soft(past.y, this.glass.h) / c.k } : c;
+  }
 
   /** The circles a point may stand in, and those a person keeps round a study, to their own size. */
   private rounds() {

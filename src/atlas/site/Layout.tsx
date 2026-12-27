@@ -3,7 +3,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { lengthWords, niceLength } from '@/workspace/scale/ladder';
 import { useFingers } from './fingers';
-import { jobOfArea, type Way } from './ladder';
+import { jobOfArea, placeAt, to, type Way } from './ladder';
 import type { Give } from './ModelStage';
 import { JOB_SHORT } from './models';
 import type { Preview } from './previews';
@@ -96,7 +96,7 @@ function row(all: Plot[], most: number): { w: number; h: number } {
   return { w: wide, h: y + tall };
 }
 
-export function Layout({ preview, give, sel, onSel, onUnit }: { preview: Preview; give: Give; sel: string | null; onSel: (id: string | null) => void; onUnit: (id: string) => void }) {
+export function Layout({ site, preview, give, sel, onSel, onUnit }: { site: string; preview: Preview; give: Give; sel: string | null; onSel: (id: string | null) => void; onUnit: (id: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [cam, setCam] = useState<{ x: number; y: number; k: number } | null>(null);
@@ -127,8 +127,8 @@ export function Layout({ preview, give, sel, onSel, onUnit }: { preview: Preview
   useLayoutEffect(() => setCam(null), [whole]);
   const c = cam ?? whole;
 
-  const tokens = useMemo(() => laid?.all.flatMap((p) => p.tokens.map((t) => ({ ...t, x: p.x + PAD + t.x, y: p.y + p.h - PAD - Math.max(...p.tokens.map((o) => o.y + o.h)) + t.y }))) ?? [], [laid]);
-  const way = (t: { id: string; type: string } | null | undefined): Way | null => (t ? { key: t.id, label: `${t.id}, ${t.type.toLowerCase()}`, go: () => onUnit(t.id) } : null);
+  const tokens = useMemo(() => laid?.all.flatMap((p) => p.tokens.map((t) => ({ ...t, area: p.id, x: p.x + PAD + t.x, y: p.y + p.h - PAD - Math.max(...p.tokens.map((o) => o.y + o.h)) + t.y }))) ?? [], [laid]);
+  const way = (t: { id: string; type: string } | null | undefined): Way | null => (t ? { key: t.id, label: `${t.id}, ${t.type.toLowerCase()}`, go: () => onUnit(t.id), to: placeAt(to.unit(site, t.id)) } : null);
   const nearest = (p: { x: number; y: number } | null) => {
     if (!p) return tokens.find((t) => t.id === sel) ?? null;
     const [x, y] = [(p.x - c.x) / c.k, (p.y - c.y) / c.k];
@@ -216,7 +216,7 @@ export function Layout({ preview, give, sel, onSel, onUnit }: { preview: Preview
           const s = preview.sizes.find((v) => v.unitId === t.id);
           const said = t.as === 'unsized' ? (s?.length ? `${s.label} ${s.length.words}, diameter unstated` : 'size unstated') : t.as === 'circle' ? `${s!.label} diameter ${s!.diameter!.words}` : `${s!.label} ${s!.length!.words} long, ${s!.diameter!.words} across${t.as === 'unsure' ? ', and the record says nothing of how it stands' : ''}`;
           return (
-            <g key={t.id} className="st-token" data-testid="token" data-unit={t.id} data-as={t.as} data-seat={`unit:${t.id}`} data-on={sel === t.id || undefined} data-px={w} data-metres={t.w}>
+            <g key={t.id} className="st-token" data-testid="token" data-unit={t.id} data-as={t.as} data-area={t.area} data-seat={to.unit(site, t.id)} data-on={sel === t.id || undefined} data-px={w} data-metres={t.w}>
               <title>{`${t.id}, ${t.type}: ${said}`}</title>
               {t.as === 'circle' ? <circle cx={x + w / 2} cy={y + h / 2} r={w / 2} /> : <rect x={x} y={y} width={w} height={h} rx={t.as === 'unsized' ? 3 : h / 2} />}
               {/* A thing drawn smaller than a finger still takes a press. */}

@@ -13,7 +13,8 @@ const say = (ok: boolean, words: string) => {
 const hash = (page: Page) => page.evaluate(() => window.location.hash.replace(/^#/, '') || '/');
 const map = (page: Page) => page.getByTestId('atlas-map');
 const camera = async (page: Page) => (await map(page).getAttribute('data-cam'))!.split(',').map(Number);
-const settle = (page: Page) => page.waitForFunction(() => !document.querySelector('[data-leaves]') && document.getAnimations().every((a) => a.playState !== 'running' || !(a.effect as KeyframeEffect | null)?.target?.closest('.st-root')));
+/** No view is on its way in or out, and nothing in the one that stands is moving. */
+const settle = (page: Page) => page.waitForFunction(() => !document.querySelector('[data-passing]') && document.getAnimations().every((a) => a.playState !== 'running' || !(a.effect as KeyframeEffect | null)?.target?.closest('.st-root')));
 const middle = async (page: Page, selector: string) => {
   const r = (await page.locator(selector).first().boundingBox())!;
   return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
@@ -446,6 +447,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       const sizes = await page.evaluate(async (n) => ((await (await fetch(`/api/library/${n}/preview`)).json()) as { sizes: { unitId: string; diameter: { metres: number } | null; length: { metres: number } | null; lying: boolean | null }[] }).sizes, PLANT[s]);
       await open(page, `/site/${s}/model?lens=layout`);
       await page.getByTestId('layout-note').waitFor();
+      await settle(page);
       say((await page.getByTestId('layout-note').innerText()) === 'Arranged by openFerment so sizes can be read. No plot plan of this plant is published.', 'the note reads otherwise');
       const drawn = () => page.getByTestId('token').evaluateAll((l) => l.map((e) => {
         const shape = e.querySelector('circle, rect')!;
@@ -492,6 +494,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     for (const at of ['board', 'step/grain', 'step/ethanol', 'model', 'model?lens=layout', 'model?job=ferment']) {
       await open(page, `/site/jewell/${at}`);
       if (at === 'board') await page.getByTestId('model-cell').first().waitFor();
+      await settle(page);
       if (at.startsWith('model')) await page.locator('[data-testid=model-sheet], [data-testid=layout]').waitFor();
       const found = await page.evaluate((figures) => {
         const root = document.querySelector('.st-root')!;

@@ -7,6 +7,7 @@
 // most one new view: what is left of its run after that is spent. A turn back is a new gesture at once, and so is a fresh
 // push in the middle of a run that is dying away, so nothing a person means waits for a clock.
 import { traced } from './gestureTrace';
+import { MOTION } from './motion';
 
 /** Events further apart than this are two gestures, in ms. */
 const REST = 200;
@@ -87,16 +88,13 @@ let run: Run = RESTING;
 let spent = { id: -1, at: 0 };
 /** Raised at each new view, so what a surface still owed the last one is dropped. */
 let views = 0;
-/** After this long a steady turn that opened a view may open another, in ms: the person goes on on purpose. */
-const GOES_ON = 900;
-
 /** The gesture in hand has opened a view. */
 export const opened = () => {
   spent = { id: run.id, at: performance.now() };
   views += 1;
 };
-/** Whether this gesture may still open a view. */
-export const mayOpen = (turn: Pick<Turn, 'id' | 'at' | 'coasting'>): boolean => turn.id !== spent.id || (!turn.coasting && turn.at - spent.at > GOES_ON);
+/** Whether this gesture may still open a view. A steady hand goes on past one on purpose, after a rest (motion.ts). */
+export const mayOpen = (turn: Pick<Turn, 'id' | 'at' | 'coasting'>): boolean => turn.id !== spent.id || (!turn.coasting && turn.at - spent.at > MOTION.restMs);
 /** What is left of a turn in the view its gesture has just opened: nothing of a run that dies away, and a steady one takes
  *  hold again little by little. */
 export const residual = (turn: Turn): number => (turn.id !== spent.id ? 1 : turn.coasting ? 0 : Math.max(0, Math.min(1, (turn.at - spent.at - 120) / 380)));
@@ -247,7 +245,7 @@ export class Fingers {
 
 // ── an end of a view ─────────────────────────────────────────────────
 /** What it takes to go on through an end, as a natural logarithm of zoom: about four notches of a wheel. */
-export const THROUGH = Math.log(2.6);
+export const THROUGH = Math.log(MOTION.travel);
 
 /** How far a hand has pushed on at the end of a view, towards one named place. It lasts while the hand means the same place. */
 export class Pressure {

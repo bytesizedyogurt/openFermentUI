@@ -8,20 +8,22 @@ import { capacityOf } from './says';
 export function SiteCard({ site }: { site: ReferenceSite }) {
   const c = capacityOf(site);
   return (
-    <span className="st-site-card" data-testid="site-card" data-site={site.id}>
+    <span className="st-site-card" data-seat={site.id} data-testid="site-card" data-site={site.id}>
       <span className="of-point-tag">
         {site.feedstockShort} <ArrowRight size={12} className="inline -mt-0.5" aria-hidden /> ethanol
       </span>
       {c && (
         <span className="st-site-figure" data-testid="card-figure" data-written={c.q.asWritten}>
-          <b>{c.words}</b> {c.label.toLowerCase()}
+          <b data-twin={`figure:${c.fact.key}`}>{c.words}</b> {c.label.toLowerCase()}
         </span>
       )}
       <span className="st-strip">
         {site.pathway
           .filter((s) => s.role !== 'aside')
           .map((s) => (
-            <Glyph key={s.id} job={s.does} size={20} />
+            <span key={s.id} data-twin={`sign:${s.id}`}>
+              <Glyph job={s.does} size={20} />
+            </span>
           ))}
       </span>
       <span className="st-site-open">See the process, {plural(site.sources.length, 'document')}</span>

@@ -10,6 +10,7 @@
 - R: Four components carry it: PostgreSQL is the one store, Sci RAG Kit the literature layer, BioSTEAM the first engine behind one engine contract, and SFF the flowsheet record (§1; ADR-001 to ADR-004; alpha 2.2 prompt §1, ADR-015).
 - R: The repository holds software alone: no composition, yield, price, titre, strain fact or paper's finding is typed in code or seed, and science arrives at run time through Intake and the library plants (§1 item 7; `core/tests/test_no_seed.py`, acceptance A4).
 - R: One exception: a directory of four reference sites, `src/atlas/sites/sites.json`, authorized by the owner on 26 December 2026 for this directory alone; what public documents say of each stands there with its source, the map alone reads it, and none of it reaches a record or a run (ADR-021; `core/tests/test_no_seed.py`).
+- R: A second exception: public map data on growing land and on one country's ethanol trade, `src/atlas/land/`, on the owner's word of 27 December 2026; each file names its source, licence and credit, the map alone reads it, and none of it reaches a record or a run (ADR-023; `core/tests/test_no_seed.py`).
 - R: Versions, ports, tolerances, unit-conversion factors, file hashes and the library's own regression values read at run time count as software (§1 item 7).
 - R: Out of scope for alpha 2.0: accounts and multi-user access (a membership stub only), kinetic response models, optimization, bench execution, a public licence, engines beyond BioSTEAM, specialist or fine-tuned agents, a visual redesign (§1). Alpha 2.2 registers `kinetics` and `train` beside BioSTEAM through the engine contract and holds the tree to these three scientific engines (alpha 2.2 prompt §1 item 1 and its scope).
 - R: Keep Guild, Primer, Deposition and the kinetics families as they are, beyond the store and type changes that reach them (§11.5).
@@ -86,6 +87,7 @@
 - C: The sheet reads utility loops, answers whether one thing affected another in three steps (a connection, an input the model used, an effect two solved runs show), and builds a ladder of scales from what the record, a person's context records and cited references hold; code computes each verdict and says each gap in words (`engine/sheet_loops.py`, `sheet_influence.py`, `scales.py`, ADR-020).
 - C: The bare address is the map (`src/atlas/`), with four reference sites and a person's studies on it; the projects stand at `/projects`; a name is asked as something is first signed (`src/lib/askName.ts`); a study is a private project with one site record, which names the reference site and its edition (ADR-021).
 - C: Closer than the map stand a plant's published process, one step of it, and a general library model drawn, laid out and opened to its trays (`src/atlas/site/`); the model is a cached preview outside every project, and a published figure and a modelled one never share a number, a bar or an axis (`engine/preview.py`, ADR-022).
+- C: The map says where a plant's feedstock comes from and where its products go, each shape as wide as its document's words, with growing land beneath and a country's trade in a lane of its own; every view between the map and a unit's trays opens under the hand, on the springs of `src/lib/motion.ts` (ADR-023, `docs/FIELD-TO-MARKET-PLAN.md`).
 
 ## Communication contracts
 
@@ -139,6 +141,7 @@
 - C: ADR-020: the owner declines it, a record begins to state pipes, a plot plan or a site, or a context record is asked to feed a run.
 - C: ADR-021: the owner declines it or asks for a fifth site, a verified model of one of the four exists, or a study's place is asked to feed a run.
 - C: ADR-022: the owner declines it, a verified model of a site exists, an operator publishes a plot plan, or a preview is asked to take an input or to feed a run.
+- C: ADR-023: the owner declines it or CROPGRIDS' licence, a source changes its terms, reach or land is asked to feed a run, or Comex Stat's licence becomes clear.
 
 ## Stop conditions (ask the owner first; execution prompt §11.1)
 
@@ -155,4 +158,4 @@
 - R: Tag `alpha-1.0` marks `d19224f`, the tree before this build, and a deleted piece returns from it (ADR-010); the tag's push waits on the owner (`docs/PROGRESS.md`, Blockers).
 - C: `docs/handoff/2026-10/` holds the owner's handoff documents (white paper, development plan, reference atlas), with extracted text in `txt/`.
 - C: A citation such as OF-BLD-012 §2.3, OF-DES or OF-COR-001 in code or tests names an alpha 1.0 document; those kept are in `docs/history/`, and none carries authority.
-- C: `docs/decisions/` holds ADR-000 to ADR-022; `docs/PROGRESS.md` holds the log of every stage, the departures, the debts and the blockers; `docs/reports/` holds measured reports.
+- C: `docs/decisions/` holds ADR-000 to ADR-023; `docs/PROGRESS.md` holds the log of every stage, the departures, the debts and the blockers; `docs/reports/` holds measured reports.

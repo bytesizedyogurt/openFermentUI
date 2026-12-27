@@ -30,8 +30,10 @@ export function StepView({ site, step, model, held, openModel, children }: { sit
       </div>
       <div className="st-two">
         <div className="st-what">
-          <Glyph job={step.does} size={84} />
-          <h2 tabIndex={-1} data-heading className="outline-none">
+          <span className="block w-max" data-twin={`sign:${step.id}`}>
+            <Glyph job={step.does} size={84} />
+          </span>
+          <h2 tabIndex={-1} data-heading className="outline-none w-max max-w-full" data-twin={`label:${step.id}`}>
             {step.label}
           </h2>
           <p>{step.words}</p>
@@ -82,7 +84,7 @@ export function StepView({ site, step, model, held, openModel, children }: { sit
             </section>
           )}
           {model && (
-            <section aria-label="In the example model" className="st-model" data-testid="step-model">
+            <section aria-label="In the example model" className="st-model" data-seat={to.model(site.id, { job: step.does })} data-testid="step-model">
               <h3>In the example model</h3>
               <p className="text-ink-soft">
                 {model.name}, from the BioSTEAM library. {model.fit}. A general model that describes no facility.

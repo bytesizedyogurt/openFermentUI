@@ -60,6 +60,8 @@ export function AtlasMap(props: AtlasMapProps) {
     view.current?.update({ points, regions, selected, other, room, next, door, onRest, onMoved, onEnter });
   }, [points, regions, selected, other, room, next, door, onRest, onMoved, onEnter]);
 
+  useEffect(() => door?.hears((p) => push.current?.style.setProperty('--push', String(p))), [door, said.closer?.id]);
+
   // How much room each point's words take, as they are set.
   useLayoutEffect(() => {
     const measure = () => marks.current.forEach((el, id) => {
@@ -119,7 +121,7 @@ export function AtlasMap(props: AtlasMapProps) {
   };
   const onMove = (e: Press) => {
     // On the way in itself the pointer is over no ground, and the way keeps the name it has.
-    if (e.pointerType !== 'touch' && !press.current && !(e.target as Element).closest('.of-atlas-closer')) view.current?.over(placeOf(e));
+    if (e.pointerType !== 'touch' && !press.current && !(e.target as Element).closest('.of-atlas-closer')) view.current?.points(placeOf(e));
     const p = press.current;
     if (!p || !down.current.has(e.pointerId)) return;
     const to = placeOf(e);
@@ -234,9 +236,11 @@ export function AtlasMap(props: AtlasMapProps) {
           onClick={(e) => (door && (e.target as Element).closest('[data-testid=site-card]') ? view.current?.enter(p.id) : onSelect(p.id))}
           onFocus={(e) => e.currentTarget.matches(':focus-visible') && view.current?.focusPoint(p.id)}
         >
-          <Mark family={p.family} />
+          <span data-twin="mark">
+            <Mark family={p.family} />
+          </span>
           <span className="of-point-words" aria-hidden="true">
-            <span className="of-point-name">{p.name}</span>
+            <span className="of-point-name"><span data-twin="title">{p.name}</span></span>
             {door && said.card === p.id ? door.words(p.id) : <span className="of-point-tag">{p.tag}</span>}
             {said.near[p.id] && <span className="of-point-near">{said.near[p.id]}</span>}
           </span>

@@ -1,21 +1,63 @@
 /* What stands closer than the map at a site. What is published is ink with a solid edge. What is modelled is violet with a
    dashed one. The map's own ground shows faintly through the board. */
-.at-stage[data-deep] > :not(.of-atlas, .st-root, [data-leaves]) {
+.at-stage[data-deep]:not([data-passing='map']) > :not(.of-atlas, .st-root, [data-carry]) {
   visibility: hidden;
 }
-.at-stage[data-deep] .of-point-words,
-.at-stage[data-deep] .of-atlas-foot,
-.at-stage[data-deep] .of-atlas-over {
+.at-stage[data-deep]:not([data-passing='map']) .of-point-words,
+.at-stage[data-deep]:not([data-passing='map']) .of-atlas-foot,
+.at-stage[data-deep]:not([data-passing='map']) .of-atlas-over {
   visibility: hidden;
+}
+/* While a plant's own view comes over the map or leaves it, what lies on the map goes with the hand, and the words of the
+   plant itself last (passage.ts). */
+.at-stage[data-passing='map'] > :not(.of-atlas, .st-root, [data-carry]),
+.at-stage[data-passing='map'] :is(.of-atlas-words, .of-atlas-foot, .of-atlas-over, .of-point:not([style*='--gone'])) {
+  opacity: var(--veil, 1);
+}
+.at-stage[data-passing='map'] .of-point-words {
+  opacity: calc(1 - var(--gone, 0));
+}
+.at-stage[data-passing] .st-view {
+  will-change: transform, opacity;
+  contain: layout paint style;
+}
+/* The sheet a closer view is written on, which opens out of the thing it is of, and what travels above it. */
+.st-leaf {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px rgb(var(--line)), 0 12px 40px rgb(0 0 0 / 0.14);
+  will-change: transform, width, height;
+}
+.st-air {
+  position: absolute;
+  inset: 0;
+  z-index: 34;
+  overflow: hidden;
+  pointer-events: none;
+}
+.st-air > * {
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .at-stage[data-passing] .st-view {
+    transition: opacity 120ms linear;
+  }
+}
+[data-reduced-motion='true'] .at-stage[data-passing] .st-view {
+  transition: opacity 120ms linear;
 }
 .st-root {
   /* Two fingers go a level in or out here; the browser magnifies nothing under them. */
   touch-action: pan-x pan-y;
   position: absolute;
   inset: 0;
-  z-index: 20;
   outline: none;
   overflow: hidden;
+}
+/* The view a hand is opening, or has just left, is a picture until it is the one the address names. */
+.st-root:not([data-live]) {
+  pointer-events: none;
 }
 .st-root :focus-visible {
   outline: 2px solid rgb(var(--violet));
@@ -31,7 +73,7 @@
   inset: 0;
   padding: 62px 0 58px;
   background: rgb(var(--surface-0) / 0.9);
-  transform-origin: 50% 50%;
+  transform-origin: 0 0;
 }
 .st-root[data-view='step'] .st-view {
   background: rgb(var(--surface-0) / 0.97);
@@ -40,12 +82,9 @@
 .st-root[data-view='unit'] .st-view {
   background: rgb(var(--sheet));
 }
-[data-leaves] {
-  overflow: hidden;
-}
 .st-head {
   position: absolute;
-  z-index: 24;
+  z-index: 40;
   top: 12px;
   left: 12px;
   right: 12px;
@@ -101,7 +140,7 @@
 }
 .st-ways {
   position: absolute;
-  z-index: 24;
+  z-index: 40;
   left: 12px;
   right: 12px;
   bottom: 12px;
@@ -152,6 +191,24 @@
   font-size: 24px;
   line-height: 30px;
   font-weight: 600;
+}
+.st-named {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.st-named-mark {
+  flex-shrink: 0;
+  --map-halo: rgb(var(--surface-0));
+}
+[data-twin] {
+  display: inline-block;
+}
+.st-figure b[data-twin],
+.st-block-name[data-twin] {
+  display: block;
+  width: max-content;
+  max-width: 100%;
 }
 .st-title p {
   color: rgb(var(--ink-soft));

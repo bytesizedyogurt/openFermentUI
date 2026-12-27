@@ -10,7 +10,7 @@ import { crowded, heldBoxes, namesShow, placeLabels } from '@/workspace/place';
 import { FRAME_PAD, opensGrouped, planOf, type PlanNode } from '@/workspace/plan';
 import { useShape } from '@/workspace/shape';
 import { useFingers } from './fingers';
-import { jobOfArea, type Way } from './ladder';
+import { jobOfArea, placeAt, to, type Way } from './ladder';
 import type { Give } from './ModelStage';
 import { JOB_SHORT } from './models';
 import type { Preview } from './previews';
@@ -28,7 +28,7 @@ const ROOM = { top: 60, right: 18, bottom: 62, left: 18 };
 const LARGE = 0.3;
 const MOST = 3.2;
 
-export function ReadSheet({ preview, sheet, area, lens, lit, sel, onSel, give, onArea, onUnit }: { preview: Preview; sheet: FlowsheetSheet; area: string | null; lens: (typeof READS)[number]['id']; lit: Set<string>; sel: string | null; onSel: (unit: string | null) => void; give: Give; onArea: (id: string) => void; onUnit: (id: string) => void }) {
+export function ReadSheet({ site, preview, sheet, area, lens, lit, sel, onSel, give, onArea, onUnit }: { site: string; preview: Preview; sheet: FlowsheetSheet; area: string | null; lens: (typeof READS)[number]['id']; lit: Set<string>; sel: string | null; onSel: (unit: string | null) => void; give: Give; onArea: (id: string) => void; onUnit: (id: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const world = useRef<SVGGElement>(null);
   const cam = useRef({ x: 0, y: 0, k: 1 });
@@ -97,7 +97,7 @@ export function ReadSheet({ preview, sheet, area, lens, lit, sel, onSel, give, o
     const near = can.length ? can.reduce((a, b) => (far(b) < far(a) ? b : a)) : null;
     return near && far(near) < Math.max(size.w, size.h) / 2 ? near : null;
   };
-  const way = (n: PlanNode | null): Way | null => (!n ? null : n.unit ? { key: n.ref, label: `${n.unit.id}, ${n.unit.type.toLowerCase()}`, go: () => onUnit(n.unit!.id) } : { key: n.ref, label: n.area!.label, go: () => onArea(n.area!.id) });
+  const way = (n: PlanNode | null): Way | null => (!n ? null : n.unit ? { key: n.ref, label: `${n.unit.id}, ${n.unit.type.toLowerCase()}`, go: () => onUnit(n.unit!.id), to: placeAt(to.unit(site, n.unit.id)) } : { key: n.ref, label: n.area!.label, go: () => onArea(n.area!.id), to: placeAt(to.model(site, { area: n.area!.id })) });
   /** From the frame's glass to this box. */
   const mine = (p: { x: number; y: number }) => {
     const [a, b] = [box.current!.closest('.st-root')!.getBoundingClientRect(), box.current!.getBoundingClientRect()];
@@ -204,11 +204,16 @@ export function ReadSheet({ preview, sheet, area, lens, lit, sel, onSel, give, o
             const quiet = laid.seats.quiet;
             if (n.kind === 'unit')
               return (
-                <g key={n.id} data-seat={`unit:${n.unit!.id}`} data-lit={lit.has(n.unit!.id) || undefined}>
+                <g key={n.id} data-seat={to.unit(site, n.unit!.id)} data-lit={lit.has(n.unit!.id) || undefined}>
                   <UnitNode node={n} view={view} s={own} detail={seen.detail} names={namesShow(s, full)} dim={lit.size > 0 && !lit.has(n.unit!.id)} violet={false} mark={PLAIN} far={far || quiet.has(n.id)} mute={quiet.has(`over:${n.id}`)} short={quiet.has(`short:${n.id}`)} named={sel === n.unit!.id} lead={null} />
                 </g>
               );
-            if (n.kind === 'area') return <AreaNode key={n.id} node={n} view={view} s={s} head={own} dim={false} violet={false} mark={PLAIN} onOpen />;
+            if (n.kind === 'area')
+              return (
+                <g key={n.id} data-seat={to.model(site, { area: n.area!.id })}>
+                  <AreaNode node={n} view={view} s={s} head={own} dim={false} violet={false} mark={PLAIN} onOpen />
+                </g>
+              );
             return <EndNode key={n.id} node={n} s={own} dim={lit.size > 0} far={far || quiet.has(n.id)} reading={n.kind === 'end' && lens !== 'process' ? view.pipe(n.streams!, { returns: false, main: false }).label : null} diff={null} />;
           })}
           {chosen && <Brackets box={chosen.box} s={s} violet />}

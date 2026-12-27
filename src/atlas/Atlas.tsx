@@ -17,12 +17,13 @@ import { ChooseSecond, OwnPanel, SitePanel } from './pages/Inspector';
 import type { AtlasProps } from './pages/props';
 import { SiteList } from './pages/SiteList';
 import { Lanes } from './site/Lanes';
-import { BOARD, CARD, into, openedFrom, opensFrom, to } from './site/ladder';
+import { BOARD, CARD, into, MAP, openedFrom, opensFrom, placeOf, to } from './site/ladder';
 import { modelOf } from './site/models';
 import { OpenOwn, type OwnModel } from './site/OpenOwn';
 import { ask } from './site/previews';
 import { SiteCard } from './site/SiteCard';
-import { SiteStage } from './site/SiteStage';
+import { LEVEL, passage, usePair } from './site/passage';
+import { Layers } from './site/SiteStage';
 import { at, go, leftAt } from './pages/words';
 import { OpenExample } from './OpenExample';
 import { EDITION, FAMILIES, SITES, apart, find, pointOf, siteOf, type ReferenceSite } from './sites';
@@ -339,7 +340,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   // What the closer view covers is out of reach until it goes.
   useEffect(() => {
     if (!under) return;
-    const rest = [...stage.current!.children].filter((e) => !e.matches('.st-root, [data-leaves]'));
+    const rest = [...stage.current!.children].filter((e) => !e.matches('.st-root, [data-carry]'));
     const focused = document.activeElement instanceof HTMLElement && document.activeElement.closest('[data-testid=map-point]')?.getAttribute('data-id');
     rest.forEach((e) => e.setAttribute('inert', ''));
     return () => {
@@ -361,7 +362,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!project, offline]);
-  const mark = useCallback(() => stage.current?.querySelector(`[data-testid=map-point][data-id="${route.a}"]`)?.getBoundingClientRect() ?? null, [route.a]);
+  const mark = useCallback((id: string) => stage.current?.querySelector<HTMLElement>(`[data-testid=map-point][data-id="${id}"]`) ?? null, []);
   const host = useCallback(() => stage.current, []);
   const enters = useCallback(
     (id: string, how: 'map' | 'site') => {
@@ -371,7 +372,20 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     [],
   );
   const grounded = route.deep?.at === 'ground';
-  const door = useMemo<Door | null>(() => (project || comparing || grounded ? null : { card: CARD, board: BOARD, label: (id) => `the process at ${siteOf(id)!.name}`, words: (id) => <SiteCard site={siteOf(id)!} />, onOpen: (id) => enters(id, id === chosen ? 'site' : 'map') }), [project, comparing, grounded, chosen, enters]);
+  const door = useMemo<Door | null>(() => (project || comparing || grounded ? null : { card: CARD, board: BOARD, label: (id) => `the process at ${siteOf(id)!.name}`, words: (id) => <SiteCard site={siteOf(id)!} />, onOpen: (id) => enters(id, id === chosen ? 'site' : 'map'),
+    travel: LEVEL,
+    going: () => {
+      const pair = usePair.getState().pair;
+      return passage.held === 1 && pair && !pair.from.depth ? pair.to.site : null;
+    },
+    onPush: (id, by, turn, coasts) => {
+      const how = id === chosen ? 'site' : 'map';
+      if (by < 0) passage.back(-by, turn);
+      else if (by > 0) passage.push(MAP, placeOf(id, { at: 'board' }), () => enters(id, how), by, turn, { coasts });
+    },
+    onLift: () => passage.lift(),
+    hears: (tell) => passage.hears((way, p) => way === 1 && tell(p)),
+  }), [project, comparing, grounded, chosen, enters]);
 
   // A place reached by the keyboard puts the keyboard on what it says.
   useEffect(() => {
@@ -561,10 +575,9 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
       ) : own && project ? (
         <OwnPanel box={beside} point={own} project={project} onClose={letGo} />
       ) : null}
-      {under && deep && (
-        <SiteStage
-          site={under}
-          deep={deep}
+      {!project && !comparing && (
+        <Layers
+          now={under && deep ? { site: under, deep } : null}
           host={host}
           mark={mark}
           busy={busy}
@@ -574,7 +587,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
             go(at.map);
             map.current?.showAll();
           }}
-          onOwn={(m) => onOwn({ ...m, from: under.name })}
+          onOwn={(m) => under && onOwn({ ...m, from: under.name })}
         />
       )}
     </div>

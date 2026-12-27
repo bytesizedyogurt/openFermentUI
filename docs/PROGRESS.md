@@ -8,7 +8,12 @@ session continues from this file and `git log` alone.
 
 ## Resume
 
-**Newest work: closer than the map, on `claude/site-zoom`** (27 December 2026, the owner's word to carry out
+**Newest work: field to market, on `claude/field-to-market`** (27 December 2026, the owner's word "Execute the plan in its
+entirety"; cut from `claude/site-zoom` at `bff9dff`). `docs/FIELD-TO-MARKET-PLAN.md` is the plan, in three parts: motion that
+stays under the hand, graphics drawn from the record, and where each plant's feedstock grows and its products go. ADR-023
+holds the rules for land and market. The plan's §16 says how each phase came out, what was left and what is unproven.
+
+**Before it: closer than the map, on `claude/site-zoom`** (27 December 2026, the owner's word to carry out
 `docs/SITE-ZOOM-PLAN.md`; cut from `claude/four-places`). Zooming in on one of the four plants opens its published process,
 then a step with what it rests on, then a general library model drawn, laid out at its recorded sizes, and down to a unit's
 trays. Two processes stand lane over lane. The plan's §14 has the measurements, the departures and what stays unproven.
@@ -544,6 +549,7 @@ USD and an ask's 8 USD (`core/.env`, the prompt's §4).
 | [020](decisions/ADR-020-one-continuous-view.md) | One continuous view: utility loops, the influence ladder, and scales | accepted, the owner's holiday brief of December 2026 (the owner may reverse it) |
 | [021](decisions/ADR-021-map-first-screen.md) | The map is the first screen, with a directory of four reference sites | accepted, the owner's brief of 26 December 2026 (the owner may reverse it) |
 | [022](decisions/ADR-022-model-previews.md) | A library plant can be drawn before any project, as a cached preview | accepted, 27 December 2026, on the owner's word to carry out `docs/SITE-ZOOM-PLAN.md` (the owner may reverse it) |
+| [023](decisions/ADR-023-land-and-market.md) | The map shows where feedstock grows and where products go, from named public sources | accepted, 27 December 2026, on the owner's word to carry out `docs/FIELD-TO-MARKET-PLAN.md` (the owner may reverse it) |
 
 ## Departures from the execution prompt
 

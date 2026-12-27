@@ -133,14 +133,16 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       await page.waitForTimeout(40);
       worst = Math.max(worst, apart(glass(g, await cam(page), box), { x, y }));
     }
+    // A hand that rests before it lets go leaves the ground where it is.
+    await page.waitForTimeout(260);
     const held = await cam(page);
     await page.mouse.up();
     await page.waitForTimeout(400);
     const after = await cam(page);
     say(worst < 0.5, `the ground left the hand by ${worst.toFixed(2)} px`);
-    say(apart(held, after) * held.k < 0.01, 'the map went on after the hand let go');
+    say(apart(held, after) * held.k < 0.01, 'the map went on after a hand at rest let go');
     say(held.k === from.k, 'a drag changed the scale');
-    return `the ground stays under the hand within ${worst.toExponential(1)} px, and stops with it`;
+    return `the ground stays under the hand within ${worst.toExponential(1)} px, and stays where a hand at rest lets go`;
   },
   'map-hand-over': async (page) => {
     const { box } = await open(page);

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { plural } from '@/workspace/format';
 import { Equipment, EQUIPMENT, EquipmentDefs } from '@/workspace/Equipment';
 import { familyWord, type PathwayStep, type ReferenceSite } from '../sites';
+import { Mark } from '../map/Mark';
 import { Glyph } from './Glyph';
 import { cellsOf, into, to, type Cell } from './ladder';
 import { JOB_WORDS, type BesideModel } from './models';
@@ -25,8 +26,11 @@ export function Board({ site, model, held, children }: { site: ReferenceSite; mo
       <EquipmentDefsOnce />
       <div className="st-title">
         <div>
-          <h2 tabIndex={-1} data-heading className="outline-none">
-            {site.name}
+          <h2 tabIndex={-1} data-heading className="outline-none st-named">
+            <span className="st-named-mark" data-twin="mark">
+              <Mark family={site.family} size={26} />
+            </span>
+            <span data-twin="title">{site.name}</span>
           </h2>
           <p>
             {site.place}. {familyWord(site.family)} from {site.feedstockShort.toLowerCase()}.
@@ -138,16 +142,18 @@ function Block({ site, step }: { site: ReferenceSite; step: PathwayStep }) {
   const f = figureOf(site, step);
   const hash = to.step(site.id, step.id);
   return (
-    <button type="button" className="st-block" data-role={step.role} data-seat={`step:${site.id}:${step.id}`} data-into={hash} data-label={step.label} onClick={() => into(hash)} data-testid="board-step" data-step={step.id}>
+    <button type="button" className="st-block" data-role={step.role} data-into={hash} data-label={step.label} onClick={() => into(hash)} data-testid="board-step" data-step={step.id}>
       <span className="st-block-top">
-        <Glyph job={step.does} />
+        <span data-twin={`sign:${step.id}`}>
+          <Glyph job={step.does} />
+        </span>
         <Asks step={step} />
       </span>
-      <span className="st-block-name">{step.label}</span>
+      <span className="st-block-name" data-twin={`label:${step.id}`}>{step.label}</span>
       <span className="st-block-words">{step.words}</span>
       {f && (
         <span className="st-figure" data-testid="figure" data-fact={f.fact.key} data-written={f.q.asWritten}>
-          <b>{f.words}</b>
+          <b data-twin={`figure:${f.fact.key}`}>{f.words}</b>
           <span>{f.label}</span>
         </span>
       )}
@@ -160,7 +166,7 @@ function Aside({ site, step }: { site: ReferenceSite; step: PathwayStep }) {
   const hash = to.step(site.id, step.id);
   const way = step.beside?.step ? (step.beside.way === 'out' ? 'Leaves here' : 'Joins here') : 'Serves the whole plant';
   return (
-    <button type="button" className="st-aside" data-way={step.beside?.way} data-seat={`step:${site.id}:${step.id}`} data-into={hash} data-label={step.label} onClick={() => into(hash)} data-testid="board-step" data-step={step.id}>
+    <button type="button" className="st-aside" data-way={step.beside?.way} data-into={hash} data-label={step.label} onClick={() => into(hash)} data-testid="board-step" data-step={step.id}>
       <span className="st-aside-way">
         {way} <Asks step={step} />
       </span>

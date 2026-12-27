@@ -1,18 +1,19 @@
 // What stands closer than the map at a site: its published process with a general model beside it, one step of it with
 // everything it rests on, and the model itself. The map keeps its place underneath.
 import { ArrowLeft, ArrowRight, ChevronRight, Map as MapIcon } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { begins, inHand, listen, type Turn } from '@/lib/gesture';
 import { plural } from '@/workspace/format';
 import type { Deep } from '../pages/props';
 import { at } from '../pages/words';
-import { EDITION, howExact, marks, type ReferenceSite } from '../sites';
+import { EDITION, howExact, marks, siteOf, type ReferenceSite } from '../sites';
 import { Board } from './Board';
 import { LOOK, PINCH, type Pinched } from './fingers';
-import { across, into, mapUnder, out, Push, to, type Way } from './ladder';
+import { across, into, MAP, mapUnder, out, placeOf, to, wayIn, wayOut, type Place, type Way } from './ladder';
 import { modelOf } from './models';
-import { usePassage } from './passage';
+import { passage, usePair } from './passage';
 import { usePreview } from './previews';
+import { Push } from './push';
 import { regionOf } from './says';
 import { StepView } from './StepView';
 import './site.css';
@@ -41,15 +42,15 @@ export interface Hands {
 }
 
 export interface FrameProps {
-  /** What stands here, and how close it is. */
+  /** What stands here, and its place on the ladder. */
   view: string;
-  depth: number;
+  place: Place;
+  /** Whether it is the view of the address. Beside it may stand the one a hand is opening or leaving, to be looked at. */
+  live: boolean;
   crumbs: { label: string; go?: () => void }[];
   wider: Way;
   hands: Hands;
   busy: boolean;
-  host: () => HTMLElement | null;
-  mark: () => DOMRect | null;
   tools?: ReactNode;
   label: string;
   children: ReactNode;
@@ -65,7 +66,7 @@ function scrolls(e: Event, dy: number, within: HTMLElement): boolean {
 }
 
 /** The frame every closer view stands in: the way back, the two chips, and the one hand that goes in and out. */
-export function Frame({ view, depth, crumbs, wider, hands, busy, host, mark, tools, label, children }: FrameProps) {
+export function Frame({ view, place, live: isLive, crumbs, wider, hands, busy, tools, label, children }: FrameProps) {
   const root = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const [inn, outw] = [useRef<HTMLButtonElement>(null), useRef<HTMLButtonElement>(null)];
@@ -76,7 +77,11 @@ export function Frame({ view, depth, crumbs, wider, hands, busy, host, mark, too
   const press = (named: Way, now: Way | null | undefined) => (now?.key === named.key ? now : named).go();
   const live = useRef({ hands, wider: back, busy });
   live.current = { hands, wider: back, busy };
-  const push = useMemo(() => new Push((way) => (way === 1 ? inn.current : outw.current)), []);
+  const here = useRef(place);
+  here.current = place;
+  const push = useMemo(() => new Push((way) => (way === 1 ? inn.current : outw.current), () => here.current), []);
+  useLayoutEffect(() => passage.stands(place.key, body.current!), [place.key]);
+  useEffect(() => (isLive ? push.hears() : undefined), [isLive, push]);
   const scrolling = useRef(-Infinity);
   /** Where the pointer was last, on the view it is over. */
   const pointer = useRef<{ x: number; y: number } | null>(null);
@@ -90,9 +95,12 @@ export function Frame({ view, depth, crumbs, wider, hands, busy, host, mark, too
   }, []);
   const turn = useCallback(
     (p: { x: number; y: number }, by: number, t: Turn) => {
+      // A change the hand is making comes first, both ways. The view's own camera has what is left.
+      const rest = push.takes(Math.log(by), t);
+      if (Math.abs(rest) < 1e-9) return;
       const { hands: h, wider: w } = live.current;
-      const own = h.zoom?.(p, by, t);
-      const left = own ? own.left : Math.log(by);
+      const own = h.zoom?.(p, Math.exp(rest), t);
+      const left = own ? own.left : rest;
       if (!left) return by < 1 ? push.rest() : undefined;
       if (left > 0) push.add(1, own?.on !== undefined ? own.on : look(p), left, t);
       else push.add(-1, w, left, t);
@@ -104,7 +112,7 @@ export function Frame({ view, depth, crumbs, wider, hands, busy, host, mark, too
     push.rest();
   }, [view, push]);
   useEffect(() => {
-    look(pointer.current);
+    if (isLive) look(pointer.current);
   });
   useEffect(() => {
     const el = root.current!;
@@ -121,11 +129,12 @@ export function Frame({ view, depth, crumbs, wider, hands, busy, host, mark, too
   // A person who came by the keyboard goes on from the view itself, or from the thing they come back out of.
   useEffect(() => {
     const el = root.current;
-    if (!el || (document.activeElement && document.activeElement !== document.body && el.contains(document.activeElement))) return;
+    if (!isLive || !el || (document.activeElement && document.activeElement !== document.body && el.contains(document.activeElement))) return;
     (el.querySelector<HTMLElement>('[data-heading]') ?? el).focus({ preventScroll: true });
-  }, [view]);
+  }, [view, isLive]);
 
   useEffect(() => {
+    if (!isLive) return;
     const el = root.current!;
     let across = { id: -1, x: 0 };
     const off = listen(
@@ -177,7 +186,7 @@ export function Frame({ view, depth, crumbs, wider, hands, busy, host, mark, too
       if (by !== 1) turn(p, by, { id: two.id, way: 'zoom', ln: Math.log(by), dx: 0, dy: 0, coasting: false, at: performance.now() });
     };
     const end = (e: TouchEvent) => {
-      if (two) push.rest();
+      if (two) push.lift();
       two = null;
       if (!one || e.touches.length) return;
       const t = e.changedTouches[0];
@@ -187,7 +196,7 @@ export function Frame({ view, depth, crumbs, wider, hands, busy, host, mark, too
     };
     const pinched = (e: Event) => {
       const d = (e as CustomEvent<Pinched | null>).detail;
-      if (!d) return push.rest();
+      if (!d) return push.lift();
       const r = el.getBoundingClientRect();
       turn({ x: d.x - r.x, y: d.y - r.y }, d.by, { id: inHand(), way: 'zoom', ln: Math.log(d.by), dx: 0, dy: 0, coasting: false, at: performance.now() });
     };
@@ -207,9 +216,10 @@ export function Frame({ view, depth, crumbs, wider, hands, busy, host, mark, too
       el.removeEventListener('touchend', end);
       el.removeEventListener('touchcancel', end);
     };
-  }, [view, turn, push, look]);
+  }, [view, isLive, turn, push, look]);
 
   useEffect(() => {
+    if (!isLive) return;
     const key = (e: KeyboardEvent) => {
       if (live.current.busy || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target as HTMLElement;
@@ -235,14 +245,15 @@ export function Frame({ view, depth, crumbs, wider, hands, busy, host, mark, too
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [look]);
+  }, [look, isLive]);
 
   return (
     <div
       ref={root}
       className="st-root"
-      data-testid="site-stage"
+      data-testid={isLive ? 'site-stage' : undefined}
       data-view={view.split(':')[0]}
+      {...(isLive ? { 'data-live': '' } : { inert: '', 'aria-hidden': true })}
       onPointerMove={(e) => {
         if (e.pointerType === 'touch') return;
         const r = e.currentTarget.getBoundingClientRect();
@@ -251,9 +262,10 @@ export function Frame({ view, depth, crumbs, wider, hands, busy, host, mark, too
       }}
       onPointerLeave={() => (pointer.current = null)}
     >
-      <Passed key={view} box={body} host={host} view={view} depth={depth} mark={mark} label={label}>
+      <section ref={body} className="st-view" aria-label={label} style={{ zIndex: 20 + place.depth }}>
         {children}
-      </Passed>
+      </section>
+      {isLive && (<>
       <header className="st-head">
         <nav className="st-crumbs of-float" aria-label="Where you are" data-testid="site-crumbs">
           <ol>
@@ -283,16 +295,43 @@ export function Frame({ view, depth, crumbs, wider, hands, busy, host, mark, too
           </button>
         )}
       </footer>
+      </>)}
     </div>
   );
 }
 
-function Passed({ box, host, view, depth, mark, label, children }: { box: React.RefObject<HTMLDivElement>; host: () => HTMLElement | null; view: string; depth: number; mark: () => DOMRect | null; label: string; children: ReactNode }) {
-  usePassage(box, host, view, depth, mark);
+interface LayersProps extends Omit<SiteStageProps, 'site' | 'deep' | 'live'> {
+  /** What the address names closer than the map, or nothing. */
+  now: { site: ReferenceSite; deep: SiteStageProps['deep'] } | null;
+  mark: (site: string) => HTMLElement | null;
+}
+/** The view of the address, and beside it the one a hand is opening or that is on its way out. */
+export function Layers({ now, mark, ...rest }: LayersProps) {
+  const at = now ? placeOf(now.site.id, now.deep) : MAP;
+  const pair = usePair((s) => s.pair);
+  // The view that was stays for the frame in which the address changes, so the passage finds both.
+  const [shown, setShown] = useState<{ at: Place; was: Place | null }>({ at, was: null });
+  if (shown.at.key !== at.key) setShown({ at, was: shown.at });
+  const last = useRef(at);
+  useLayoutEffect(() => passage.on({ host: rest.host, mark }), [rest.host, mark]);
+  useLayoutEffect(() => {
+    if (last.current.key === at.key) return;
+    const from = last.current;
+    last.current = at;
+    passage.addressed(from, at);
+    setShown((s) => ({ ...s, was: null }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [at.key]);
+  const all = new Map([at, shown.was, pair?.from, pair?.to].flatMap((p) => (p?.depth ? [[p.key, p] as const] : [])));
   return (
-    <section ref={box} className="st-view" aria-label={label}>
-      {children}
-    </section>
+    <>
+      {[...all.values()]
+        .sort((a, b) => a.depth - b.depth || (a.key < b.key ? -1 : 1))
+        .map((p) => {
+          const site = siteOf(p.site);
+          return site && <SiteStage key={p.key} site={site} deep={p.deep as SiteStageProps['deep']} live={p.key === at.key} {...rest} />;
+        })}
+    </>
   );
 }
 
@@ -317,19 +356,20 @@ function Lenses({ site, on }: { site: ReferenceSite; on: 'board' | 'process' | '
 export interface SiteStageProps {
   site: ReferenceSite;
   deep: Exclude<Deep, { at: 'ground' }>;
+  live: boolean;
   host: () => HTMLElement | null;
-  mark: () => DOMRect | null;
   busy: boolean;
   onWorld: () => void;
   /** A study of one's own of the model, from a unit where one is open. */
   onOwn: (model: { plant: string; name: string; unit?: string }) => void;
 }
 
-export function SiteStage({ site, deep, host, mark, busy, onWorld, onOwn }: SiteStageProps) {
+export function SiteStage({ site, deep, live, host, busy, onWorld, onOwn }: SiteStageProps) {
+  const place = placeOf(site.id, deep);
   const model = modelOf(site.id);
   const held = usePreview(model?.plant ?? null);
   const board = to.board(site.id);
-  const map: Way = { key: 'map', label: `the map of ${regionOf(site)}`, go: () => out(mapUnder(site.id)) };
+  const map: Way = { key: 'map', label: `the map of ${regionOf(site)}`, go: () => out(mapUnder(site.id)), to: MAP };
   const crumbs = [
     { label: 'World', go: onWorld },
     { label: regionOf(site), go: map.go },
@@ -349,9 +389,9 @@ export function SiteStage({ site, deep, host, mark, busy, onWorld, onOwn }: Site
   }, []);
 
   if (deep.at === 'model' && model) {
-    if (Stage) return <Stage {...{ site, model, held, deep, host, mark, busy, crumbs }} lenses={<Lenses site={site} on={deep.lens} />} onOwn={onOwn} />;
+    if (Stage) return <Stage {...{ site, model, held, deep, place, live, busy, crumbs }} lenses={<Lenses site={site} on={deep.lens} />} onOwn={onOwn} />;
     return (
-      <Frame view={`model:${site.id}`} depth={4} crumbs={[...crumbs, { label: 'Example model' }]} wider={{ key: 'board', label: site.name, go: () => out(board) }} hands={{ closer: () => null }} busy={busy} host={host} mark={mark} label="Example model">
+      <Frame view={`model:${site.id}`} {...{ place, live, busy }} crumbs={[...crumbs, { label: 'Example model' }]} wider={wayOut(board, site.name)} hands={{ closer: () => null }} label="Example model">
         <p className="st-wait" role="status">
           {stage.words ?? 'Opening the example model.'}
         </p>
@@ -367,19 +407,16 @@ export function SiteStage({ site, deep, host, mark, busy, onWorld, onOwn }: Site
       const next = beside(way);
       if (next) across(to.step(site.id, next.id));
     };
-    const model4 = model && { key: 'model', label: 'the example model', go: () => into(to.model(site.id, { job: step.does })) };
+    const model4 = model && wayIn(to.model(site.id, { job: step.does }), 'the example model');
     const [last, next] = [beside(-1), beside(1)];
     return (
       <Frame
         view={`step:${site.id}:${step.id}`}
-        depth={3}
+        {...{ place, live, busy }}
         label={step.label}
         crumbs={[...crumbs, { label: step.label }]}
-        wider={{ key: 'board', label: site.name, go: () => out(board) }}
+        wider={wayOut(board, site.name)}
         hands={{ closer: () => model4, aside }}
-        busy={busy}
-        host={host}
-        mark={mark}
       >
         <StepView site={site} step={step} model={model} held={held} openModel={model4?.go ?? null}>
           <div className="st-beside">
@@ -397,7 +434,7 @@ export function SiteStage({ site, deep, host, mark, busy, onWorld, onOwn }: Site
 
   /** What lies closer under a place: the block there, or the nearest one. */
   const closer = (p: { x: number; y: number } | null): Way | null => {
-    const el = host()?.querySelector<HTMLElement>('.st-root');
+    const el = host()?.querySelector<HTMLElement>('.st-root[data-live]');
     if (!el) return null;
     const all = [...el.querySelectorAll<HTMLElement>('.st-view [data-into]')];
     if (!all.length) return null;
@@ -407,19 +444,16 @@ export function SiteStage({ site, deep, host, mark, busy, onWorld, onOwn }: Site
       return p ? Math.hypot(Math.max(b.x - r.x - p.x, 0, p.x - (b.right - r.x)), Math.max(b.y - r.y - p.y, 0, p.y - (b.bottom - r.y))) : 0;
     };
     const on = p ? all.reduce((a, b) => (far(b) < far(a) ? b : a)) : (document.activeElement?.closest<HTMLElement>('.st-view [data-into]') ?? all[0]);
-    return { key: on.dataset.into!, label: on.dataset.label ?? '', go: () => into(on.dataset.into!) };
+    return wayIn(on.dataset.into!, on.dataset.label ?? '');
   };
   return (
     <Frame
       view={`board:${site.id}`}
-      depth={2}
+      {...{ place, live, busy }}
       label={`The process at ${site.name}`}
       crumbs={[crumbs[0], crumbs[1], { label: site.name }]}
       wider={map}
       hands={{ closer }}
-      busy={busy}
-      host={host}
-      mark={mark}
       tools={
         <>
           {model && <Lenses site={site} on="board" />}

@@ -1,6 +1,5 @@
 // The ladder from the map into a plant: where each view opens, what its address is, and how two views take each other's
 // place. One push of a hand goes one level. A view opens from what it was asked for on, and closes back into it.
-import { opened, Pressure, type Turn } from '@/lib/gesture';
 import type { Deep } from '../pages/props';
 import { at as pages, go } from '../pages/words';
 import type { Job, PathwayStep, ReferenceSite } from '../sites';
@@ -59,32 +58,39 @@ export function out(hash: string) {
 export const across = (hash: string) => window.location.replace(hash);
 export const mapUnder = (site: string) => (from === 'site' ? pages.site(site) : pages.map);
 
-// ── a hand ───────────────────────────────────────────────────────────
+// ── what stands at a place on the ladder ─────────────────────────────
+export interface Place {
+  /** The address of a view, or `map`. */
+  key: string;
+  site: string;
+  deep: Deep | null;
+  /** How close it is: 0 for the map. */
+  depth: number;
+}
+export const MAP: Place = { key: 'map', site: '', deep: null, depth: 0 };
+export function placeOf(site: string, deep: Deep): Place {
+  const depth = deep.at === 'model' ? (deep.unit ? 6 : deep.area || deep.job ? 5 : 4) : deep.at === 'step' ? 3 : 2;
+  return { key: addressOf(site, deep), site, deep, depth };
+}
+/** The place an address of the ladder names. */
+export function placeAt(hash: string): Place {
+  const [path, query] = hash.replace(/^#/, '').split('?');
+  const [, site = '', at, a, b] = path.split('/').filter(Boolean).map(decodeURIComponent);
+  const q = new URLSearchParams(query);
+  if (at === 'step' && a) return placeOf(site, { at, step: a });
+  if (at === 'model') return placeOf(site, { at, lens: q.get('lens') === 'layout' ? 'layout' : 'process', job: q.get('job') ?? undefined, area: q.get('area') ?? undefined, unit: a === 'unit' ? b : undefined });
+  return at === 'board' ? placeOf(site, { at }) : MAP;
+}
+
 export interface Way {
   key: string;
   label: string;
   go: () => void;
+  /** The view it opens, which then comes under the hand. Left out for a way that stays inside this view. */
+  to?: Place;
 }
-/** How far a hand has pushed towards a view, shown on the chip that names it. */
-export class Push {
-  private pressure = new Pressure();
-  constructor(private chip: (way: 1 | -1) => HTMLElement | null) {}
-  add(way: 1 | -1, on: Way | null, ln: number, turn: Turn) {
-    if (!on) return this.rest();
-    const through = this.pressure.add(`${way}${on.key}`, ln, turn);
-    this.chip(way)?.style.setProperty('--push', String(this.pressure.near));
-    this.chip(way === 1 ? -1 : 1)?.style.setProperty('--push', '0');
-    if (!through) return;
-    this.rest();
-    opened();
-    on.go();
-  }
-  rest() {
-    this.pressure.clear();
-    this.chip(1)?.style.setProperty('--push', '0');
-    this.chip(-1)?.style.setProperty('--push', '0');
-  }
-}
+export const wayIn = (hash: string, label: string): Way => ({ key: hash, label, go: () => into(hash), to: placeAt(hash) });
+export const wayOut = (hash: string, label: string): Way => ({ key: hash, label, go: () => out(hash), to: placeAt(hash) });
 
 // ── the two lanes ────────────────────────────────────────────────────
 type Unit = NonNullable<Preview['sheet']>['units'][number];
