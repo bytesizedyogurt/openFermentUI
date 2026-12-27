@@ -8,7 +8,7 @@ session continues from this file and `git log` alone.
 
 ## Resume
 
-**Newest work: the industry map, on `claude/field-to-market`** (27 December 2026, the owner's word "yes to all, execute the plan
+**Newest work: the industry map, merged into `main` as #20** (27 December 2026, the owner's word "yes to all, execute the plan
 in its entirety", which answers the nine decisions of `docs/INDUSTRY-MAP-PLAN.md` §9). Each plant gains four views that
 speak of its industry: Supply, Industry, Markets and Water. Public tables and quoted statements fill them, five marks say whose word a
 figure is, and every figure opens to its row, its page or its arithmetic. ADR-024 holds the rules.
@@ -27,7 +27,10 @@ figure is, and every figure opens to its row, its page or its arithmetic. ADR-02
   (`src/atlas/chain/sites/limeira.json`, `scripts/atlas_chain/br.py`, the notes in ADR-021, ADR-022 and ADR-024).
 - The reading test is done: five AI readers, all six questions answered, nine stumbles mended (`docs/INDUSTRY-MAP-PLAN.md` §12). A
   person's trial is still owed.
-- Next: a pull request into `main` (decision 9; the merge is the owner's).
+- Merged into `main` on 27 December 2026 as #20 (`67035be`), on the owner's word (decision 9).
+- The Mac launcher opens a closed Docker Desktop for the database this folder's `compose.yaml` makes, and starts it. The owner's
+  first start after the merge ended at a database that was asleep; the mend stands on `claude/field-to-market`, and its pull
+  request waits on the owner. Tried with a real Docker on Linux; on a Mac it is held by stand-ins alone (`core/tests/test_preview.py`).
 - Check it: `pnpm build && pnpm check:atlas`; the cases of this work are in
   `scripts/atlas-cases/{chain,world,water,record}.ts`.
 
@@ -382,7 +385,7 @@ DOI or PMID. Each now reads the project's rows.
 The industry map (2026-12-27, `91ad5d1` with the words of the commit after it): `pnpm verify` exit 0 on sixteen stages; `test:core` 3,681
 passed, 1 skipped, `test:sim` 150, `test:lit` 10; `pnpm prove` 104 checks in 195 s; `check:atlas` 136 cases on a fresh database, `site-opens`
 run alone after a slow frame beside two other browsers; `check:flowsheet` 20 cases in 728 s; CI `verify` and the Mac launcher's
-`mac-preview` success on `91ad5d1` and `e30135b`.
+`mac-preview` success on `e30135b` and `67035be`.
 
 Field to market (2026-12-27, `265cd13`): `pnpm verify` exit 0 on sixteen stages; `test:core` 3,672 passed, 1 skipped, `test:sim` 150,
 `test:lit` 10; `pnpm prove` 104 checks in 217 s; `check:atlas` 99 cases; `check:flowsheet` 20 cases in 722 s; CI `verify` success.
