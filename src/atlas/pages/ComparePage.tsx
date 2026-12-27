@@ -38,7 +38,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
   };
   /** Under what a document gives: what kind of document it is, and its date. */
   const when = (site: ReferenceSite, f: SiteFact) => (
-    <span key={f.key} className="block text-[12.5px] leading-[17px] text-ink-soft" data-testid="dated">
+    <span key={f.key} className="block text-[12px] leading-[17px] text-ink-soft" data-testid="dated">
       {dated(site, f)}
     </span>
   );
@@ -75,7 +75,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
     return (
       <p className="px-2.5 py-1.5">
         {e.first && e.last ? (e.first === e.last ? dateWord(e.first) : `${dateWord(e.first)} to ${dateWord(e.last)}`) : 'No date stated'}
-        <span className="block text-[12.5px] text-ink-soft">
+        <span className="block text-[12px] text-ink-soft">
           {e.read} documents read in all{e.undated > 0 && `, ${e.undated} with no date`}
           {e.closed > 0 && `; ${e.closed} could not be opened`}
         </span>
@@ -135,7 +135,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
                   <a className="at-name" href={at.case(s.id)}>
                     {s.name}
                   </a>
-                  <div className="text-[13px] font-normal text-ink-soft">{s.place}</div>
+                  <div className="text-[13.5px] font-normal text-ink-soft">{s.place}</div>
                   <div className="flex flex-wrap gap-2 mt-2">
                     <button type="button" className="btn at-act" onClick={() => onChange(sites[1 - i])} aria-label={`Change plant: ${s.name}`}>
                       <Replace size={14} aria-hidden /> Change plant
@@ -168,7 +168,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
                 <>
                   <span className="block font-medium">{howExact(s)}</span>
                   <span className="block text-ink-soft">{marks(s)}</span>
-                  {s.position.review !== 'read in the document' && <span className="block text-[12.5px] leading-[17px] text-signal-warn">The document it comes from could not be opened</span>}
+                  {s.position.review !== 'read in the document' && <span className="block text-[12px] leading-[17px] text-signal-warn">The document it comes from could not be opened</span>}
                 </>,
               ),
             ),
@@ -205,7 +205,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
             )),
           )}
         </div>
-        <p className="py-6 text-[12.5px] leading-[18px] text-ink-soft max-w-[74ch]">
+        <p className="py-6 text-[12px] leading-[18px] text-ink-soft max-w-[74ch]">
           Capacity, ethanol made and goals are different quantities, for different years and different ways of counting, so the two columns carry no total and no order.
         </p>
       </div>

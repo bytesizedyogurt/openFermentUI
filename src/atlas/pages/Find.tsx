@@ -110,7 +110,7 @@ export function Find({ query, projects, onQuery, onPick, onOpen, chosen }: { que
                   onClick={() => pick(site.id)}
                 >
                   <span className={cx('block font-medium', site.id === chosen && 'text-violet')}>{site.name}</span>
-                  <span className="block text-[12.5px] text-ink-soft">
+                  <span className="block text-[12px] text-ink-soft">
                     {site.place} · {site.feedstockShort}
                     {by && <> · found by “{by}”</>}
                   </span>
@@ -132,13 +132,13 @@ export function Find({ query, projects, onQuery, onPick, onOpen, chosen }: { que
                     onClick={() => openProject(p.id)}
                   >
                     <span className="block font-medium truncate">{p.name}</span>
-                    <span className="block text-[12.5px] text-ink-soft">Project</span>
+                    <span className="block text-[12px] text-ink-soft">Project</span>
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <div className="px-3.5 py-3 text-[13px]" role="status">
+            <div className="px-3.5 py-3 text-[13.5px]" role="status">
               <p>
                 No plant, place or feedstock here matches <b className="font-semibold break-words">{query.trim()}</b>.
               </p>

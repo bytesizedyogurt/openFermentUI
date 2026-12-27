@@ -17,7 +17,7 @@ const DRAG = { mouse: 4, touch: 8 };
 const TWICE = 240;
 
 export function AtlasMap(props: AtlasMapProps) {
-  const { points, regions, reach, reachWords, selected, other, room, onSelect, onRest, onMoved, next, onEnter, door, handle } = props;
+  const { points, regions, reach, reachWords, selected, other, room, onSelect, onRest, onFrame, onMoved, next, onEnter, door, handle } = props;
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const words = useRef<HTMLDivElement>(null);
@@ -58,8 +58,8 @@ export function AtlasMap(props: AtlasMapProps) {
   }, []);
 
   useLayoutEffect(() => {
-    view.current?.update({ points, regions, reach, selected, other, room, next, door, onRest, onMoved, onEnter });
-  }, [points, regions, reach, selected, other, room, next, door, onRest, onMoved, onEnter]);
+    view.current?.update({ points, regions, reach, selected, other, room, next, door, onRest, onFrame, onMoved, onEnter });
+  }, [points, regions, reach, selected, other, room, next, door, onRest, onFrame, onMoved, onEnter]);
 
   useEffect(() => door?.hears((p) => push.current?.style.setProperty('--push', String(p))), [door, said.closer?.id]);
 
@@ -75,7 +75,7 @@ export function AtlasMap(props: AtlasMapProps) {
     return () => {
       on = false;
     };
-  }, [points, said.near, said.card, selected, other]);
+  }, [points, said.near, said.card, said.unfolds, selected, other]);
 
   useImperativeHandle(
     handle,
@@ -87,6 +87,8 @@ export function AtlasMap(props: AtlasMapProps) {
       go: (cam, opts) => view.current?.go(cam, opts?.glide !== false),
       around: (places) => view.current?.around(places),
       camera: () => view.current!.cam,
+      across: () => view.current?.across() ?? Infinity,
+      near: (id, km, ms) => view.current?.near(id, km, ms),
       focus: () => root.current?.focus({ preventScroll: true }),
     }),
     [],
@@ -288,7 +290,7 @@ export function AtlasMap(props: AtlasMapProps) {
           </span>
           <span className="of-point-words" aria-hidden="true">
             <span className="of-point-name"><span data-twin="title">{p.name}</span></span>
-            {door && said.card === p.id ? door.words(p.id) : <span className="of-point-tag">{p.tag}</span>}
+            {door && said.card === p.id ? door.words(p.id, said.unfolds) : <span className="of-point-tag">{p.tag}</span>}
             {said.near[p.id] && <span className="of-point-near">{said.near[p.id]}</span>}
           </span>
         </button>

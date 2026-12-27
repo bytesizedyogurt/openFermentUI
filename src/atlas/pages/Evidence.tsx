@@ -9,7 +9,7 @@ const UNREAD = 'This document could not be opened for this edition.';
 /** One document: what it is, whose, of when, and whether it was read. */
 export function SourceLine({ source, locator }: { source: SiteSource; locator?: string }) {
   return (
-    <div className="text-[13px] leading-[19px]">
+    <div className="text-[13.5px] leading-[19px]">
       <a href={source.url} target="_blank" rel="noreferrer" className="at-out font-medium" data-testid="source-link">
         <span className="break-words">{source.title}</span>
         <ExternalLink size={13} className="inline ml-1 -mt-0.5 shrink-0" aria-hidden />
@@ -65,7 +65,7 @@ export function Quantity({ q, className }: { q: SiteQuantity; className?: string
           <span className="font-num">{figure(q.converted.value)}</span> {q.converted.unit}
         </span>
       )}
-      <span className="block text-[12.5px] leading-[17px] text-ink-soft">{q.measures}</span>
+      <span className="block text-[12px] leading-[17px] text-ink-soft">{q.measures}</span>
     </span>
   );
 }
@@ -84,7 +84,7 @@ export function Evidence({ site, fact, says = true }: { site: ReferenceSite; fac
         <Quantity key={q.measures} q={q} />
       ))}
       {e.asWritten && (
-        <p className="text-[12.5px] leading-[18px] text-ink-soft">
+        <p className="text-[12px] leading-[18px] text-ink-soft">
           Written as <span className="font-num text-ink break-words">{e.asWritten}</span>
         </p>
       )}
@@ -96,11 +96,11 @@ export function Evidence({ site, fact, says = true }: { site: ReferenceSite; fac
       ) : (
         lead && <p className="at-quote text-ink-soft">No words to quote: nobody has read this document. The figure came with the reference.</p>
       )}
-      {fact === 'position' && site.position.uncertaintyWhy && <p className="text-[13px] leading-[19px] text-ink-soft">{site.position.uncertaintyWhy}</p>}
-      {e.datedBy && <p className="text-[13px] leading-[19px] text-ink-soft">{e.datedBy}</p>}
+      {fact === 'position' && site.position.uncertaintyWhy && <p className="text-[13.5px] leading-[19px] text-ink-soft">{site.position.uncertaintyWhy}</p>}
+      {e.datedBy && <p className="text-[13.5px] leading-[19px] text-ink-soft">{e.datedBy}</p>}
       <SourceLine source={source} locator={e.locator ?? undefined} />
       {!lead && lacks && (
-        <p className="text-[13px] leading-[19px] text-ink-soft" data-testid="none-held">
+        <p className="text-[13.5px] leading-[19px] text-ink-soft" data-testid="none-held">
           Kept here without {lacks}.
         </p>
       )}
@@ -144,7 +144,7 @@ export function EvidencePanel({ site, title, facts, onClose, box }: { site: Refe
     <section ref={box} tabIndex={-1} className="at-panel of-float outline-none" aria-label={`What this rests on: ${title}`} data-testid="evidence-panel">
       <header className="flex items-start gap-2 px-4 pt-3 pb-2 border-b border-line">
         <div className="flex-1 min-w-0">
-          <div className="text-[12.5px] text-ink-soft">What this rests on</div>
+          <div className="text-[12px] text-ink-soft">What this rests on</div>
           <h2 className="text-[15px] leading-[20px] font-semibold">{title}</h2>
         </div>
         <button type="button" className="of-tool -mr-2 -mt-1" onClick={onClose} aria-label="Close what this rests on">

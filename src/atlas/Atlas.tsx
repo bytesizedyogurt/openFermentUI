@@ -20,10 +20,11 @@ import { ShowMenu, useShows } from './pages/ShowMenu';
 import { SiteList } from './pages/SiteList';
 import { fliesOut, useFlight } from './site/flight';
 import { Lanes } from './site/Lanes';
-import { BOARD, CARD, into, MAP, openedFrom, opensFrom, placeOf, to } from './site/ladder';
+import { BOARD, CARD, UNFOLDS, into, MAP, openedFrom, opensFrom, placeOf, to } from './site/ladder';
 import { modelOf } from './site/models';
 import { OpenOwn, type OwnModel } from './site/OpenOwn';
 import { ask } from './site/previews';
+import { Rail } from './site/Rail';
 import { SiteCard } from './site/SiteCard';
 import { LEVEL, passage, usePair } from './site/passage';
 import { Tune } from './site/Tune';
@@ -144,7 +145,7 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
             <path d="M9 3h8M10.5 3v6.2L5 19.4A2.6 2.6 0 0 0 7.3 23h11.4a2.6 2.6 0 0 0 2.3-3.6L15.5 9.2V3" fill="none" stroke="rgb(var(--lime))" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
             <path d="M8 17.5h10" stroke="rgb(var(--lime))" strokeWidth={1.9} strokeLinecap="round" />
           </svg>
-          <span className="text-[16px] font-semibold tracking-[-0.01em]">openFerment</span>
+          <span className="text-[17px] font-semibold tracking-[-0.01em]">openFerment</span>
         </a>
         <Find
           query={query}
@@ -269,6 +270,14 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const [looking, setLooking] = useState<string | null>(null);
   const [hint, setHint] = useState(() => !hinted());
   const [cam, setCam] = useState<MapCam | null>(left?.cam ?? null);
+  /** The foot of the glass the rail has, between what stands at its two sides. */
+  const [clear, setClear] = useState({ left: 330, right: EDGE, of: 0 });
+  const frames = useRef(new Set<() => void>());
+  const onFrame = useCallback(() => frames.current.forEach((f) => f()), []);
+  const hears = useCallback((f: () => void) => {
+    frames.current.add(f);
+    return () => void frames.current.delete(f);
+  }, []);
   const [room, setRoom] = useState<Room>({ top: 64, right: EDGE, bottom: 64, left: EDGE });
 
   const shown = useMemo(() => find(query).map((f) => f.site).filter((s) => !family || s.family === family), [query, family]);
@@ -304,6 +313,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         right: Math.round(!narrow && b && !strip ? s.right - b.left + EDGE : EDGE),
         left: Math.round(!narrow && l ? l.right - s.left + EDGE : EDGE),
       };
+      setClear((c) => ((n) => (c.left === n.left && c.right === n.right && c.of === n.of ? c : n))({ left: Math.round((f?.right ?? s.left) - s.left), right: next.right, of: Math.round(s.width) }));
       setRoom((r) => ((Object.keys(next) as (keyof Room)[]).every((k) => Math.abs(r[k] - next[k]) < 2) ? r : next));
     };
     measure();
@@ -378,13 +388,13 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   // What the closer view covers is out of reach until it goes.
   useEffect(() => {
     if (!under) return;
-    const rest = [...stage.current!.children].filter((e) => !e.matches('.st-root, [data-carry]'));
+    const rest = [...stage.current!.children].filter((e) => !e.matches('.st-root, [data-carry], [data-rail]'));
     const focused = document.activeElement instanceof HTMLElement && document.activeElement.closest('[data-testid=map-point]')?.getAttribute('data-id');
     rest.forEach((e) => e.setAttribute('inert', ''));
     return () => {
       rest.forEach((e) => e.removeAttribute('inert'));
       // The keyboard goes back to where it came from: the button of the plant's panel, or its mark.
-      if (focused || keyed.current)
+      if ((focused || keyed.current) && !document.activeElement?.matches('[data-rail]'))
         requestAnimationFrame(() => (stage.current?.querySelector<HTMLElement>('[data-testid=open-process]') ?? stage.current?.querySelector<HTMLElement>(`[data-testid=map-point][data-id="${under.id}"]`))?.focus({ preventScroll: true }));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -410,7 +420,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     [],
   );
   const grounded = route.deep?.at === 'ground';
-  const door = useMemo<Door | null>(() => (project || comparing || grounded ? null : { card: CARD, board: BOARD, label: (id) => `the process at ${siteOf(id)!.name}`, words: (id) => <SiteCard site={siteOf(id)!} />, onOpen: (id) => enters(id, id === chosen ? 'site' : 'map'),
+  const door = useMemo<Door | null>(() => (project || comparing || grounded ? null : { card: CARD, board: BOARD, label: (id) => `the process at ${siteOf(id)!.name}`, unfolds: UNFOLDS, words: (id, size) => <SiteCard site={siteOf(id)!} size={size} />, onOpen: (id) => enters(id, id === chosen ? 'site' : 'map'),
     travel: LEVEL,
     going: () => {
       const pair = usePair.getState().pair;
@@ -481,6 +491,19 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     return () => window.removeEventListener('keydown', key);
   });
 
+  const world = () => {
+    before = null;
+    framed.current = null;
+    go(at.map);
+    map.current?.showAll();
+  };
+  // The place the rail speaks of: the one in hand, then the nearest from the height of a region, then the last looked at.
+  const looked = useRef<ReferenceSite | null>(null);
+  const low = !!cam && (map.current?.across() ?? Infinity) < CARD.closes;
+  const near = siteOf(route.a) ?? (cam && (low || !looked.current) ? nearestTo(SITES, cam) : (looked.current ?? SITES[0]));
+  looked.current = near;
+  // In the middle of the glass where there is room, and in what is left of it beside a panel.
+  const rail = under ? Math.max(204, clear.of / 2 - 235) : 0;
   const target = points.find((p) => p.id === chosen);
   const box = stage.current?.getBoundingClientRect();
   const gone = !!(target && cam && box && !comparing && !onGlass(target, cam, box, room));
@@ -521,6 +544,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
           stay.current = true;
           letGo();
         }}
+        onFrame={onFrame}
         onRest={(c) => {
           setCam(c);
           left = { cam: c, on: was.current };
@@ -539,7 +563,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
             </button>
           ))}
           {filtered && (
-            <span className="flex items-center gap-1 pl-1.5 text-[13px]" data-testid="filter-count">
+            <span className="flex items-center gap-1 pl-1.5 text-[13.5px]" data-testid="filter-count">
               <span role="status">
                 {shown.length} of {SITES.length}
               </span>
@@ -616,18 +640,16 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
       ) : own && project ? (
         <OwnPanel box={beside} point={own} project={project} onClose={letGo} />
       ) : null}
+      {!project && !comparing && !narrow && !(route.view === 'site' && !site && !under) && (
+        <Rail map={map} site={near} hears={hears} onBoard={(id) => enters(id, id === chosen ? 'site' : 'map')} onWorld={world} style={under ? { left: rail, right: rail } : { left: Math.max(clear.left + 16, clear.of / 2 - 235), right: Math.max(clear.right + 4, clear.of / 2 - 235) }} />
+      )}
       {!project && !comparing && (
         <Layers
           now={under && deep ? { site: under, deep } : null}
           host={host}
           mark={mark}
           busy={busy}
-          onWorld={() => {
-            before = null;
-            framed.current = null;
-            go(at.map);
-            map.current?.showAll();
-          }}
+          onWorld={world}
           onOwn={(m) => under && onOwn({ ...m, from: under.name })}
         />
       )}

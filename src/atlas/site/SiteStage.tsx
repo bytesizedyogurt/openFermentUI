@@ -14,6 +14,7 @@ import { modelOf } from './models';
 import { passage, usePair } from './passage';
 import { ahead, usePreview } from './previews';
 import { Push } from './push';
+import { Dots } from './Rail';
 import { regionOf } from './says';
 import { StepView } from './StepView';
 import './site.css';
@@ -132,7 +133,7 @@ export function Frame({ view, place, live: isLive, crumbs, wider, hands, busy, t
   // A person who came by the keyboard goes on from the view itself, or from the thing they come back out of.
   useEffect(() => {
     const el = root.current;
-    if (!isLive || !el || (document.activeElement && document.activeElement !== document.body && el.contains(document.activeElement))) return;
+    if (!isLive || !el || document.activeElement?.matches('[data-rail]') || (document.activeElement && document.activeElement !== document.body && el.contains(document.activeElement))) return;
     (el.querySelector<HTMLElement>('[data-heading]') ?? el).focus({ preventScroll: true });
   }, [view, isLive]);
 
@@ -161,7 +162,8 @@ export function Frame({ view, place, live: isLive, crumbs, wider, hands, busy, t
         takes: (e) => {
           if (live.current.busy) return false;
           const w = e as WheelEvent;
-          if (w.ctrlKey || e.type !== 'wheel') return true;
+          // A hand that holds a change turns that change, whatever could scroll beneath it.
+          if (passage.held || w.ctrlKey || e.type !== 'wheel') return true;
           // What scrolls keeps the push that moved it to its end, and a hand that goes on past that goes on through.
           const on = scrolls(e, w.deltaY, el);
           if (on) scrolling.current = performance.now();
@@ -285,6 +287,7 @@ export function Frame({ view, place, live: isLive, crumbs, wider, hands, busy, t
               </li>
             ))}
           </ol>
+          <Dots place={place} />
         </nav>
         {tools}
       </header>

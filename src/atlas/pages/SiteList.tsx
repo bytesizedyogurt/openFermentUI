@@ -20,7 +20,7 @@ export function SiteRow({ site, on, onPick, onLook }: { site: ReferenceSite; on?
         data-testid="site-row"
         data-site={site.id}
       >
-        <span className={cx('block text-[14px] leading-[19px] font-semibold', on && 'text-violet')}>{site.name}</span>
+        <span className={cx('block text-[13.5px] leading-[19px] font-semibold', on && 'text-violet')}>{site.name}</span>
         <span className="block">{site.place}</span>
         <span className="block">
           {site.feedstockShort} · {familyWord(site.family)}
@@ -35,7 +35,7 @@ export function SiteList({ sites, all, chosen, onPick, onClose, onAll, empty, bo
   return (
     <section ref={box} className="at-list at-panel of-float" aria-label="All plants as a list" data-testid="site-list">
       <header className="flex items-center gap-2 pl-4 pr-1.5 py-1.5 border-b border-line">
-        <h2 className="flex-1 text-[14px] font-semibold">
+        <h2 className="flex-1 text-[13.5px] font-semibold">
           Reference sites{' '}
           <span className="font-normal text-ink-soft" aria-live="polite">
             {sites.length === all ? all : `${sites.length} of ${all}`}
@@ -57,7 +57,7 @@ export function SiteList({ sites, all, chosen, onPick, onClose, onAll, empty, bo
           ))}
         </ul>
       ) : (
-        <div className="p-4 text-[13px]">{empty}</div>
+        <div className="p-4 text-[13.5px]">{empty}</div>
       )}
     </section>
   );

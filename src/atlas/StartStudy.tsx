@@ -215,7 +215,7 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
     <form onSubmit={make} noValidate>
       <header className="flex items-start gap-2 pl-5 pr-2 pt-4">
         <div className="flex-1 min-w-0">
-          <h2 id={titleId} className="text-[19px] leading-[25px] font-semibold">
+          <h2 id={titleId} className="text-[22px] leading-[25px] font-semibold">
             {moves ? 'Move this study' : given ? 'Place this study on the map' : 'Start a study'}
           </h2>
           <p className="text-[13.5px] leading-[20px] text-ink-soft">{site ? `${site.name}, ${site.place}` : `At ${positionWords(where)}`}</p>
@@ -227,21 +227,21 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
       <div className="px-5 pt-3 pb-5 space-y-4">
         {!given && (
           <label className="block">
-            <span className="block text-[13px] leading-[18px] font-semibold">Name of the study</span>
-            <input className="input w-full mt-1 !min-h-[44px] !text-[14.5px]" data-first={site ? '' : undefined} value={name} maxLength={120} disabled={halfway || busy || !!lost} aria-invalid={!name.trim()} onChange={(e) => (setName(e.target.value), keep({ name: e.target.value }))} data-testid="study-name" />
+            <span className="block text-[13.5px] leading-[18px] font-semibold">Name of the study</span>
+            <input className="input w-full mt-1 !min-h-[44px] !text-[15px]" data-first={site ? '' : undefined} value={name} maxLength={120} disabled={halfway || busy || !!lost} aria-invalid={!name.trim()} onChange={(e) => (setName(e.target.value), keep({ name: e.target.value }))} data-testid="study-name" />
           </label>
         )}
         {!site && (
           <label className="block">
-            <span className="block text-[13px] leading-[18px] font-semibold">Name of the place</span>
-            <input className="input w-full mt-1 !min-h-[44px] !text-[14.5px]" data-first="" value={placeName} maxLength={200} disabled={busy} onChange={(e) => setPlaceName(e.target.value)} data-testid="study-place-name" />
+            <span className="block text-[13.5px] leading-[18px] font-semibold">Name of the place</span>
+            <input className="input w-full mt-1 !min-h-[44px] !text-[15px]" data-first="" value={placeName} maxLength={200} disabled={busy} onChange={(e) => setPlaceName(e.target.value)} data-testid="study-place-name" />
           </label>
         )}
         {!moves && <label className="block">
-          <span className="block text-[13px] leading-[18px] font-semibold">
+          <span className="block text-[13.5px] leading-[18px] font-semibold">
             Notes <span className="font-normal text-ink-soft">(optional)</span>
           </span>
-          <textarea className="input w-full mt-1 min-h-[60px] !text-[14px]" data-first={site && given ? '' : undefined} value={notes} maxLength={2000} disabled={halfway || busy || !!lost} onChange={(e) => (setNotes(e.target.value), keep({ notes: e.target.value }))} placeholder="What you want to find out" data-testid="study-notes" />
+          <textarea className="input w-full mt-1 min-h-[60px] !text-[13.5px]" data-first={site && given ? '' : undefined} value={notes} maxLength={2000} disabled={halfway || busy || !!lost} onChange={(e) => (setNotes(e.target.value), keep({ notes: e.target.value }))} placeholder="What you want to find out" data-testid="study-notes" />
         </label>}
         <section className="rounded-lg border border-line p-3.5 text-[13.5px] leading-[20px]" aria-label={moves ? 'What this changes' : 'What this makes'} data-testid="study-preview">
           <h3 className="of-label">{moves ? 'What this changes' : 'What this makes'}</h3>
@@ -300,15 +300,15 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
           </div>
         )}
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className="btn of-lime !min-h-[44px] !px-4 !text-[14px]" aria-disabled={busy || !name.trim()} data-testid="study-make">
+          <button type="submit" className="btn of-lime !min-h-[44px] !px-4 !text-[13.5px]" aria-disabled={busy || !name.trim()} data-testid="study-make">
             {busy ? (moves ? 'Moving it' : 'Making it') : halfway ? 'Finish it: keep the place' : problem && !moves ? 'Try again' : moves ? 'Move it here' : given ? 'Place it here' : 'Make the study'}
           </button>
           {back && !halfway && (
-            <button type="button" className="btn !min-h-[44px] !px-4 !text-[14px]" onClick={back} disabled={busy}>
+            <button type="button" className="btn !min-h-[44px] !px-4 !text-[13.5px]" onClick={back} disabled={busy}>
               <ArrowLeft size={15} aria-hidden /> Choose another point
             </button>
           )}
-          <button type="button" className="btn !min-h-[44px] !px-4 !text-[14px]" onClick={onClose} disabled={busy}>
+          <button type="button" className="btn !min-h-[44px] !px-4 !text-[13.5px]" onClick={onClose} disabled={busy}>
             {halfway ? 'Close' : 'Cancel'}
           </button>
         </div>
@@ -422,10 +422,10 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
     <>
       <header className="of-frame-bar flex items-center gap-3 px-3 min-h-14 shrink-0">
         <div className="flex-1 min-w-0 py-1.5">
-          <h2 id={titleId} className="text-[15.5px] leading-[20px] font-semibold truncate">
+          <h2 id={titleId} className="text-[15px] leading-[20px] font-semibold truncate">
             {project ? (moving ? `Move ${project.name}` : `Place ${project.name} on the map`) : 'Place a study'}
           </h2>
-          <p className="text-[12.5px] leading-[17px] text-[rgb(var(--frame-soft))]">Press the map where it stands, or look for a place.</p>
+          <p className="text-[12px] leading-[17px] text-[rgb(var(--frame-soft))]">Press the map where it stands, or look for a place.</p>
         </div>
         <button type="button" className="of-frame-btn max-md:!h-11" onClick={onClose} data-testid="place-cancel">
           Cancel
@@ -451,7 +451,7 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
           <div className="of-float flex items-center gap-2 pl-3 pr-1 focus-within:outline focus-within:outline-2 focus-within:outline-accent">
             <Search size={16} className="shrink-0 text-ink-soft" aria-hidden />
             <input
-              className="flex-1 min-w-0 min-h-[44px] bg-transparent text-[14px] !outline-none !shadow-none"
+              className="flex-1 min-w-0 min-h-[44px] bg-transparent text-[13.5px] !outline-none !shadow-none"
               data-first=""
               type="search"
               value={asked}
@@ -473,12 +473,12 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
               {hits.map((h) => (
                 <li key={h.key}>
                   <button type="button" className="w-full text-left rounded-md px-2.5 py-1.5 min-h-[44px] hover:bg-ink/5" onClick={() => choose(h)}>
-                    <span className="block text-[14px] leading-[19px] font-medium truncate">{h.name}</span>
-                    <span className="block text-[12.5px] leading-[16px] text-ink-soft truncate">{h.says}</span>
+                    <span className="block text-[13.5px] leading-[19px] font-medium truncate">{h.name}</span>
+                    <span className="block text-[12px] leading-[16px] text-ink-soft truncate">{h.says}</span>
                   </button>
                 </li>
               ))}
-              {!hits.length && <li className="px-2.5 py-2 text-[13px] leading-[19px] text-ink-soft">{q.length < 2 ? 'Go on typing.' : /^[\s\d.,;°−+-]+$/.test(asked) ? 'A latitude runs from −90 to 90 and a longitude from −180 to 180. Type the latitude first.' : 'No place of that name is on this map. Press the map, or type a latitude and a longitude.'}</li>}
+              {!hits.length && <li className="px-2.5 py-2 text-[13.5px] leading-[19px] text-ink-soft">{q.length < 2 ? 'Go on typing.' : /^[\s\d.,;°−+-]+$/.test(asked) ? 'A latitude runs from −90 to 90 and a longitude from −180 to 180. Type the latitude first.' : 'No place of that name is on this map. Press the map, or type a latitude and a longitude.'}</li>}
             </ul>
           )}
         </div>
@@ -516,7 +516,7 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
             </>
           )}
           {picked && (
-            <button type="button" className="btn of-lime mt-3 !min-h-[44px] !px-4 !text-[14px]" onClick={() => onUse(picked)} data-testid="place-use">
+            <button type="button" className="btn of-lime mt-3 !min-h-[44px] !px-4 !text-[13.5px]" onClick={() => onUse(picked)} data-testid="place-use">
               {site ? `Use ${site.name}` : 'Use this point'}
             </button>
           )}

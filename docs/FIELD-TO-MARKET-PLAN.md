@@ -681,3 +681,22 @@ Written as each phase closes.
   dot is openFerment's choice. `pnpm check:state` holds each entry to one of the two.
 - On a phone the plant's panel folds to its head while the map shows the routes.
 - Ports move to phase 5, with the rest of the ground.
+
+### Phase 4: a steady hand, and one hand's graphics
+
+- The rail lies along the foot of the glass, between the two chips. The right edge holds the panel and the flowsheet's
+  own reading, and a line that reads from left to right matches the crumbs above it. The chips stay as the rail's two
+  ends, each with the name of what is next (decision 7).
+- A press on a stop beyond the step passes the step by. From the map to the inside of a column took 1.4 s in the case
+  `rail-flies`. A phone shows the eight levels as dots in the crumbs' card, since a finger already zooms by pinching.
+- The card has its three sizes. Each opens at its own width of ground and folds 12 % further out, so a card between two
+  sizes holds still. Beside an open card, a route whose words have no clear place keeps its dot alone.
+- The board's blocks land one after another from the same number the hand moves, forwards and back (`board-arrives`).
+- Type stands at 12, 13.5, 15, 17, 22 and 28 px, corners at 6, 10 and 14 px, on the map and under it.
+- The rail's open paper is blurred. The buttons that stand on the map all the time keep solid paper, since a blur over a
+  moving map is drawn again in every frame.
+- Every pair of text and paper measured on eight pages passes 4.5 to 1 in both themes.
+- The signs for rail and ship are drawn and wait for a place that needs them.
+- **A fault found on the way.** On glass too short for the whole board, a turn back during a passage scrolled the board
+  underneath, and the view stood still under the hand. While a hand holds a passage, each turn is the passage's
+  (`SiteStage.tsx`). The case `pass-turns` now runs on glass 640 px high.

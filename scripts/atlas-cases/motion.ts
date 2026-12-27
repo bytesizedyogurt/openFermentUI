@@ -89,7 +89,10 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   },
 
   'pass-turns': async (page) => {
+    // On short glass the board under the hand scrolls, and the hand's turn back is the passage's all the same.
+    await page.setViewportSize({ width: 1280, height: 640 });
     await overStep(page);
+    say(await page.locator('.st-lanes, .st-board').evaluateAll((all) => all.some((e) => [e, ...e.querySelectorAll('*'), e.parentElement!].some((x) => x.scrollHeight > x.clientHeight + 4 && getComputedStyle(x).overflowY !== 'visible'))), 'the board has nothing to scroll at this height');
     const inn = await turns(page, rep(10, -5));
     const back = await turns(page, rep(4, 5));
     // A script reads the page a frame late, so the second reading holds the first turn.

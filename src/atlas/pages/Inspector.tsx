@@ -13,11 +13,11 @@ function Panel({ box, label, over, title, under, onClose, closes, children, foot
     <section ref={box} className="at-beside at-panel of-float" aria-label={label} data-testid={testid}>
       <header className="flex items-start gap-2 pl-4 pr-1.5 pt-2.5 pb-2">
         <div className="flex-1 min-w-0">
-          <div className="text-[12.5px] leading-[18px] text-ink-soft">{over}</div>
-          <h2 tabIndex={-1} className="text-[18px] leading-[23px] font-semibold outline-none" data-heading>
+          <div className="text-[12px] leading-[18px] text-ink-soft">{over}</div>
+          <h2 tabIndex={-1} className="text-[17px] leading-[23px] font-semibold outline-none" data-heading>
             {title}
           </h2>
-          {under && <div className="text-[13px] leading-[19px] text-ink-soft">{under}</div>}
+          {under && <div className="text-[13.5px] leading-[19px] text-ink-soft">{under}</div>}
         </div>
         <button type="button" className="of-tool -mt-1" onClick={onClose} aria-label={closes}>
           <X size={17} aria-hidden />
@@ -94,12 +94,12 @@ export function SitePanel({ site, studies, open, onOpen, onClose, onStart, onPro
         'The point',
         <>
           {howExact(site)}
-          <span className="block text-[12.5px] leading-[17px] text-ink-soft">{marks(site)}</span>
-          {site.position.review !== 'read in the document' && <span className="block text-[12.5px] leading-[17px] text-signal-warn">The document it comes from could not be opened</span>}
+          <span className="block text-[12px] leading-[17px] text-ink-soft">{marks(site)}</span>
+          {site.position.review !== 'read in the document' && <span className="block text-[12px] leading-[17px] text-signal-warn">The document it comes from could not be opened</span>}
         </>,
       )}
       {row(OPERATOR, 'Operator', operatorWords(site))}
-      <div className="px-2.5 pt-2.5 text-[13px] leading-[19px]">
+      <div className="px-2.5 pt-2.5 text-[13.5px] leading-[19px]">
         <p className="text-ink-soft">{NO_MODEL}</p>
         {studies.length > 0 && (
           <div className="pt-2.5" data-testid="site-studies">

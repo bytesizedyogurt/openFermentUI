@@ -18,7 +18,7 @@ function Part({ title, note, children, id }: { title: string; note?: ReactNode; 
   return (
     <section className="pt-7" id={id}>
       <h2 className="text-[17px] leading-[23px] font-semibold">{title}</h2>
-      {note && <p className="mt-0.5 text-[13px] leading-[19px] text-ink-soft max-w-[68ch]">{note}</p>}
+      {note && <p className="mt-0.5 text-[13.5px] leading-[19px] text-ink-soft max-w-[68ch]">{note}</p>}
       <div className="mt-2.5">{children}</div>
     </section>
   );
@@ -148,7 +148,7 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
                               <span className="at-fact-label">{f.label}</span>
                               <span className="min-w-0">
                                 <span className="block">{f.says}</span>
-                                <span className="block text-[12.5px] text-ink-soft">{dated(site, f)}</span>
+                                <span className="block text-[12px] text-ink-soft">{dated(site, f)}</span>
                               </span>
                               <span className="at-source">Source</span>
                             </button>
@@ -182,7 +182,7 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
                 ))}
               </ul>
               <div className="at-next" data-testid="next-question">
-                <h3 className="text-[13px] font-semibold text-violet">Next research question</h3>
+                <h3 className="text-[13.5px] font-semibold text-violet">Next research question</h3>
                 <p className="text-[15px] leading-[22px]">{site.nextQuestion}</p>
               </div>
             </Part>
@@ -195,7 +195,7 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
                   </li>
                 ))}
               </ul>
-              <p className="pt-3 text-[12.5px] text-ink-soft">These records were last changed on {dateWord(site.sources.reduce((d, s) => (s.readOn && s.readOn > d ? s.readOn : d), ''))}. Nothing here is a live reading.</p>
+              <p className="pt-3 text-[12px] text-ink-soft">These records were last changed on {dateWord(site.sources.reduce((d, s) => (s.readOn && s.readOn > d ? s.readOn : d), ''))}. Nothing here is a live reading.</p>
             </Part>
           </div>
 
@@ -207,15 +207,15 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
               <section className="card p-4">
                 <h2 className="text-[15px] font-semibold">The point on the map</h2>
                 <p className="mt-1 text-[13.5px] leading-[20px]">{p.pointIs}.</p>
-                <p className="mt-1.5 text-[13px]">
+                <p className="mt-1.5 text-[13.5px]">
                   <span className="font-num">
                     {p.latitude}, {p.longitude}
                   </span>
                 </p>
-                <p className={cx('text-[13px] font-medium', p.review !== 'read in the document' && 'text-signal-warn')}>{howExact(site)}</p>
-                <p className="mt-1 text-[13px] leading-[19px] text-ink-soft">{p.uncertaintyWhy}</p>
+                <p className={cx('text-[13.5px] font-medium', p.review !== 'read in the document' && 'text-signal-warn')}>{howExact(site)}</p>
+                <p className="mt-1 text-[13.5px] leading-[19px] text-ink-soft">{p.uncertaintyWhy}</p>
                 {p.others.length > 0 && (
-                  <details className="mt-2 text-[13px]">
+                  <details className="mt-2 text-[13.5px]">
                     <summary className="inline-flex items-center min-h-11 cursor-pointer font-medium">
                       {p.others.length === 1 ? 'Another published point' : `${p.others.length} other published points`}
                     </summary>
@@ -258,7 +258,7 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
                     ))}
                   </ul>
                 )}
-                <div className="mt-3 pt-3 border-t border-line text-[13px] leading-[19px]" data-testid="example-model">
+                <div className="mt-3 pt-3 border-t border-line text-[13.5px] leading-[19px]" data-testid="example-model">
                   <p className="font-semibold">{EXAMPLE.name}</p>
                   <p className="text-ink-soft">
                     {EXAMPLE.says} {exampleFrom(site)}
@@ -281,8 +281,8 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
 export function NoSite({ id }: { id: string }) {
   return (
     <div className="flex-1 min-h-0 grid place-items-center p-6 bg-surface-0" data-testid="no-site">
-      <div className="max-w-[46ch] text-[14px] leading-[21px]">
-        <h1 className="text-[18px] font-semibold flex items-center gap-2">
+      <div className="max-w-[46ch] text-[13.5px] leading-[21px]">
+        <h1 className="text-[17px] font-semibold flex items-center gap-2">
           <X size={18} aria-hidden /> No plant at this address
         </h1>
         <p className="mt-1.5">

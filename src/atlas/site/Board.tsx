@@ -61,7 +61,7 @@ export function Board({ site, model, held, children }: { site: ReferenceSite; mo
         </h3>
         <ol className="st-row" style={cols}>
           {main.map((s, i) => (
-            <li key={s.id} data-first={i === 0 || undefined}>
+            <li key={s.id} data-first={i === 0 || undefined} style={{ '--i': i } as CSSProperties}>
               <Block site={site} step={s} />
               <div className="st-under">
                 {asides
@@ -96,8 +96,8 @@ export function Board({ site, model, held, children }: { site: ReferenceSite; mo
           {cells ? (
             <>
               <ol className="st-row" style={cols}>
-                {main.map((s) => (
-                  <li key={s.id}>
+                {main.map((s, i) => (
+                  <li key={s.id} style={{ '--i': i } as CSSProperties}>
                     <Modelled site={site} step={s} cell={cells.under.get(s.id)!} />
                   </li>
                 ))}
@@ -176,7 +176,9 @@ function Reaches({ site, step, way }: { site: ReferenceSite; step: PathwayStep; 
   const label = way === 'in' ? 'From' : 'To';
   return (
     <button type="button" className="st-reach" data-way={way} onClick={() => (drawn ? fliesOut({ site: site.id, way }) : into(hash))} data-testid={`board-${way === 'in' ? 'from' : 'to'}`} data-drawn={drawn || undefined}>
-      <b>{label}</b>
+      <b>
+        <Glyph job={way === 'in' ? 'land' : 'destination'} size={16} /> {label}
+      </b>
       {mine.length ? mine.map((r) => <span key={r.id}>{r.short}{r.past ? `, ${r.past}` : ''}</span>) : <span>Its documents name no place.</span>}
       <span className="st-sources">
         {mine.length ? `${plural(sources, 'source')} · ${drawn ? 'Show on the map' : 'Names no place'}` : 'An open question'}

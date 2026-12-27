@@ -66,6 +66,11 @@ class Passage {
   private carried: Carried | null = null;
   private due = false;
   private chips = new Set<(way: 1 | -1, p: number) => void>();
+  private eyes = new Set<() => void>();
+  /** A thumb holds the change where it is, however long it rests. */
+  holding = false;
+  /** On a way through several views each change is quicker. */
+  brisk = false;
 
   on(stage: Stage) {
     this.stage = stage;
@@ -91,6 +96,11 @@ class Passage {
   hears(chip: (way: 1 | -1, p: number) => void) {
     this.chips.add(chip);
     return () => void this.chips.delete(chip);
+  }
+  /** Hears each frame of a change, and its end. */
+  follows(eye: () => void) {
+    this.eyes.add(eye);
+    return () => void this.eyes.delete(eye);
   }
   private again() {
     this.bare();
@@ -171,6 +181,7 @@ class Passage {
       this.decide();
       return this.finish();
     }
+    if (this.holding) return;
     // A wheel is turned notch by notch, with a rest after each that lets nothing go.
     this.lifts = setTimeout(() => this.lift(turn.at), Math.abs(turn.dy) >= 60 && this.p < 0.5 ? LIFTS.notch : LIFTS.pad);
   }
@@ -242,7 +253,7 @@ class Passage {
     this.halt();
     if (still()) return to ? this.finish() : this.end();
     const steps = carry(
-      'settle',
+      this.brisk ? 'snap' : 'settle',
       from,
       to,
       ({ x }) => {
@@ -273,6 +284,7 @@ class Passage {
     this.go = null;
     this.tell(0);
     this.set(null);
+    this.eyes.forEach((e) => e());
   }
   private tell(p = this.p) {
     const way = this.pair?.way ?? 1;
@@ -371,8 +383,10 @@ class Passage {
     const [near, far] = [this.views.get(close.key), this.views.get(wide.key)];
     if (!this.twins && !still()) this.measure(host);
     host.dataset.p = this.p.toFixed(4);
+    this.eyes.forEach((e) => e());
     if (!wide.depth) {
       veil(host, still() ? Number(q >= 0.5) : ramp(q, 0, 0.45));
+      near?.style.setProperty('--come', still() ? '1' : q.toFixed(4));
       this.marked()?.style.setProperty('--gone', String(still() ? Number(q >= 0.5) : ramp(q, 0, 0.3)));
     }
     if (still()) {
@@ -444,7 +458,7 @@ function copyOf(el: HTMLElement, box: Box): HTMLElement {
   return copy;
 }
 function clear(el: HTMLElement) {
-  for (const p of ['transform', 'opacity', 'clip-path', 'background-color']) el.style.removeProperty(p);
+  for (const p of ['transform', 'opacity', 'clip-path', 'background-color', '--come']) el.style.removeProperty(p);
 }
 /** What lies over the map goes as a plant's own view comes. */
 function veil(host: HTMLElement, gone: number) {

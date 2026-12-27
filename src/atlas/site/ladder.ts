@@ -8,6 +8,8 @@ import { JOBS, type BesideModel } from './models';
 
 /** The ground seen across the free map, in km. A card opens and closes at one pair, a board at the other. */
 export const CARD = { opens: 2500, closes: 3500 };
+/** Where a card gains the names of its steps, and then their figures. */
+export const UNFOLDS: [number, number] = [900, 300];
 export const BOARD = { opens: 120, closes: 180 };
 
 const id = encodeURIComponent;

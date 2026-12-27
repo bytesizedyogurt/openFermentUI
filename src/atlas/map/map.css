@@ -99,12 +99,12 @@
   text-transform: uppercase;
 }
 .of-ground[data-kind='state'] {
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0.7px;
   opacity: 0.86;
 }
 .of-ground[data-kind='river'] {
-  font-size: 11.5px;
+  font-size: 12px;
   font-style: italic;
   color: var(--map-water-word);
 }
@@ -114,7 +114,7 @@
   color: rgb(var(--ink));
 }
 .of-ground[data-kind='road'] {
-  font-size: 11px;
+  font-size: 12px;
 }
 .of-ground[data-kind='town'],
 .of-ground[data-kind='capital'] {
@@ -150,7 +150,7 @@
   height: 36px;
   display: grid;
   place-items: center;
-  border-radius: 9px;
+  border-radius: 10px;
   text-align: left;
   color: rgb(var(--ink));
   cursor: pointer;
@@ -215,10 +215,10 @@
 }
 .of-point-name {
   padding: 2px 7px;
-  border-radius: 4px;
+  border-radius: 6px;
   background: rgb(var(--frame));
   color: rgb(var(--frame-ink));
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 17px;
   font-weight: 600;
 }
@@ -229,7 +229,7 @@
 .of-point-tag,
 .of-point-near {
   padding: 0 7px;
-  border-radius: 4px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--map-halo) 88%, transparent);
   font-size: 12px;
   line-height: 16px;
@@ -363,7 +363,7 @@
   top: 44px;
 }
 .of-far b {
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 17px;
   font-weight: 600;
 }
@@ -430,7 +430,7 @@
   width: max-content;
   max-width: 100%;
   padding: 0 4px;
-  border-radius: 3px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--map-halo) 82%, transparent);
 }
 .of-atlas-bar {
@@ -461,7 +461,7 @@
 }
 .of-atlas-end {
   padding: 6px 12px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: rgb(var(--ink));
 }
 .of-atlas-closer {
@@ -470,7 +470,7 @@
   max-width: calc(100% - 24px);
   min-height: 36px;
   padding: 7px 14px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   color: rgb(var(--ink));
   pointer-events: auto;

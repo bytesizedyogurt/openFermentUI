@@ -9,7 +9,7 @@ import { coasted, MOTION, soft, Speed, spring, STANDS, still } from '@/lib/motio
 import { coarsen, draw, INKS, read, TAKES, wanted, type Ground, type Inks, type Sheet, type Word } from './ground';
 import { drawReach, pathOf, seen } from './reach';
 import { apart, meets, placeTags, placeWords, sideBox, wordBox, type Box, type GroundWord, type Side } from './place';
-import { boxHolds, closest, flight, framed, freeOf, held, leastMove, metresPer, middleOf, onGlass, panBy, placeOf, putAt, scaleBar, showing, stepOf, toEarth, underGlass, widest, within, zoomTo, type Flight, type Pt, type Size } from './project';
+import { boxHolds, closest, flight, framed, freeOf, held, leastMove, metresPer, middleOf, onGlass, panBy, placeOf, putAt, scaleBar, scaleFor, showing, stepOf, toEarth, underGlass, widest, within, zoomTo, type Flight, type Pt, type Size } from './project';
 
 /** What React shows beside the drawing; it changes seldom. */
 export interface Said {
@@ -24,8 +24,10 @@ export interface Said {
   near: Record<string, string>;
   /** The site whose card is open. */
   card: string | null;
+  /** How far that card has unfolded: 0 from the height of a region, 1 and 2 closer. */
+  unfolds: 0 | 1 | 2;
 }
-export const SILENT: Said = { cover: '', credit: 'Made with Natural Earth', end: null, closer: null, near: {}, card: null };
+export const SILENT: Said = { cover: '', credit: 'Made with Natural Earth', end: null, closer: null, near: {}, card: null, unfolds: 0 };
 
 interface Parts {
   root: HTMLElement;
@@ -37,7 +39,7 @@ interface Parts {
   mark: (id: string) => HTMLElement | null;
   far: (id: string) => HTMLElement | null;
 }
-type Props = Pick<AtlasMapProps, 'points' | 'regions' | 'reach' | 'selected' | 'other' | 'room' | 'next' | 'door' | 'onRest' | 'onMoved' | 'onEnter'>;
+type Props = Pick<AtlasMapProps, 'points' | 'regions' | 'reach' | 'selected' | 'other' | 'room' | 'next' | 'door' | 'onRest' | 'onFrame' | 'onMoved' | 'onEnter'>;
 
 /** How near its edge a point may stand and still be in the free map, in px. */
 const EDGE = 44;
@@ -45,7 +47,7 @@ const RESTS = 160;
 /** How far past an end a zoom may show, as a natural logarithm, and how long a hand rests before it has let go, in ms. */
 const PAST = 0.5;
 const LIFTS = 140;
-const FONT: Record<string, string> = { country: '600 12px', state: '500 11.5px', capital: '600 12px', town: '500 12px', river: 'italic 500 11.5px', road: '500 11px', around: '600 12px' };
+const FONT: Record<string, string> = { country: '600 12px', state: '500 12px', capital: '600 12px', town: '500 12px', river: 'italic 500 12px', road: '500 12px', around: '600 12px' };
 
 export class MapView {
   cam: MapCam = { x: 0.5, y: 0.45, k: 1024 };
@@ -356,7 +358,7 @@ export class MapView {
 
   // ── a site's own door ──────────────────────────────────────────────
   /** The ground across the free map, in km. */
-  private across = (cam = this.cam) => (metresPer(underGlass(middleOf(this.free), cam, this.glass).y, cam.k) * this.free.w) / 1000;
+  across = (cam = this.cam) => (metresPer(underGlass(middleOf(this.free), cam, this.glass).y, cam.k) * this.free.w) / 1000;
   /** The site a hand at a place on the glass means: the nearest within a third of the free map. */
   private siteBy(at: Pt, cam = this.cam): MapPoint | null {
     let best: { p: MapPoint; d: number } | null = null;
@@ -469,6 +471,19 @@ export class MapView {
     this.ask(to);
     this.fly(to, 'around');
   }
+  /** A point at a width of ground, in km: over some ms in the middle of the free map, or at once where it stands on the glass. */
+  near(id: string, km: number, ms: number) {
+    const p = this.point(id);
+    if (!p) return;
+    this.all = false;
+    this.framed = null;
+    this.release();
+    const g = placeOf(p);
+    const k = scaleFor(g.y, km * 1000, this.free.w);
+    const to = held(putAt(g, !ms && this.isFree(p) ? onGlass(g, this.cam, this.glass) : middleOf(this.free), k, this.glass), this.glass);
+    this.ask(to);
+    this.fly(to, 'near', undefined, ms);
+  }
   frame(id: string, most?: number) {
     const p = this.point(id);
     if (!p) return;
@@ -578,6 +593,7 @@ export class MapView {
     this.parts.root.dataset.cam = `${x},${y},${k}`;
     const f = this.free;
     this.parts.root.dataset.free = `${f.x},${f.y},${f.w},${f.h}`;
+    this.props.onFrame?.();
     traced({ at: t0, by: 'map.frame', ms: performance.now() - t0, k, moving: !!m });
     if (this.move || this.coast || past || owed || opening) this.draw();
   };
@@ -656,7 +672,7 @@ export class MapView {
     return Math.abs(x - l.to) < 0.004 ? l.to : Math.max(0, Math.min(1, x));
   }
   /** The far ends of the plant in hand: a dot with its words, clear of the plant's own mark. */
-  private ends(own: Pt[], taken: Box[]) {
+  private ends(own: Pt[], taken: Box[], card: Box | null) {
     const now = performance.now();
     for (const r of this.props.reach ?? []) {
       const el = this.parts.far(r.id);
@@ -683,6 +699,11 @@ export class MapView {
       const inside = (b: Box) => b.x > this.free.x && b.x + b.w < this.free.x + this.free.w;
       const cost = (v: (typeof ways)[number], n: number) => (inside(v.box) ? 0 : 100) + taken.filter((t) => meets(t, v.box, 1)).length * 10 + (v.side === far[1] && !v.under ? 5 : 0) + n * 0.1;
       const best = ways.map((v, n) => ({ v, c: cost(v, n) })).reduce((a, b) => (b.c < a.c ? b : a)).v;
+      // Beside an open card there may be no such place, and then the dot stands alone.
+      if (card && meets(card, best.box, 1)) {
+        delete el.dataset.on;
+        continue;
+      }
       if (el.dataset.side !== best.side) el.dataset.side = best.side;
       if ((el.dataset.under === '') !== best.under) {
         if (best.under) el.dataset.under = '';
@@ -724,6 +745,7 @@ export class MapView {
     const bare = points.flatMap((p, i) => (tags.some((t) => t.id === p.id) ? [] : [{ x: at[i].x - MARK, y: at[i].y - MARK, w: 2 * MARK, h: 2 * MARK }]));
     const sides = placeTags(tags, { x: free.x + 4, y: free.y + 4, w: free.w - 8, h: free.h - 8 }, [corner, ...bare]);
     taken.push(corner);
+    let card = null as Box | null;
     points.forEach((p, i) => {
       const el = this.parts.mark(p.id);
       if (!el) return;
@@ -745,10 +767,13 @@ export class MapView {
       }
       taken.push({ x: x - MARK - 2, y: y - MARK - 2, w: 2 * MARK + 4, h: 2 * MARK + 4 });
       const tag = tags.find((t) => t.id === p.id);
-      if (side && tag) taken.push(sideBox(tag, side));
+      if (!side || !tag) return;
+      const box = sideBox(tag, side);
+      taken.push(box);
+      if (p.id === this.said.card) card = box;
     });
     this.sides = sides;
-    this.ends(own, taken);
+    this.ends(own, taken, card);
     this.names(taken);
     this.sayPlace(own);
     const bar = scaleBar(underGlass(middleOf(free), cam, glass).y, cam.k, 110);
@@ -871,8 +896,15 @@ export class MapView {
       credit: ['Made with Natural Earth', ...(county ? [county.credit] : [])].join(' · '),
       closer: door ? (by && across <= door.board.closes ? { id: by.id, label: door.label(by.id) } : null) : this.entrance(),
       card: card && card.id !== this.props.selected ? card.id : null,
+      unfolds: this.unfolded(across),
       near,
     });
+  }
+  /** Each size opens at its own width of ground and folds a little further out, so a card at the edge of two holds still. */
+  private unfolded(km: number): 0 | 1 | 2 {
+    const [mid, near] = this.props.door?.unfolds ?? [0, 0];
+    const past = (at: number, was: boolean) => km < at * (was ? 1.12 : 1);
+    return past(near, this.said.unfolds === 2) ? 2 : past(mid, this.said.unfolds > 0) ? 1 : 0;
   }
   private say(part: Partial<Said>) {
     const next = { ...this.said, ...part };

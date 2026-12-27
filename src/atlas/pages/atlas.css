@@ -19,7 +19,7 @@
   flex-shrink: 0;
   height: 36px;
   padding: 0 4px;
-  border-radius: 7px;
+  border-radius: 6px;
 }
 .at-bar-end {
   display: flex;
@@ -43,11 +43,11 @@
   width: 100%;
   height: 36px;
   padding: 0 36px;
-  border-radius: 7px;
+  border-radius: 6px;
   border: 1px solid rgb(var(--frame-line));
   background: rgb(var(--frame-2));
   color: rgb(var(--frame-ink));
-  font-size: 14px;
+  font-size: 13.5px;
   text-overflow: ellipsis;
 }
 .at-field::placeholder {
@@ -85,7 +85,7 @@
   padding: 9px 14px;
   min-height: 44px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 19px;
 }
 .at-result + .at-result {
@@ -161,7 +161,7 @@
   place-items: center;
   width: 18px;
   height: 18px;
-  border-radius: 5px;
+  border-radius: 6px;
   border: 1.5px solid rgb(var(--ink) / 0.55);
 }
 .at-show[aria-checked='true'] i {
@@ -179,7 +179,7 @@
   font-weight: 600;
 }
 .at-show span span {
-  font-size: 12.5px;
+  font-size: 12px;
   color: rgb(var(--ink-soft));
 }
 .at-foot .at-return {
@@ -196,7 +196,7 @@
   display: flex;
   align-items: center;
   padding: 0 14px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: rgb(var(--ink-soft));
   white-space: nowrap;
   pointer-events: none;
@@ -229,7 +229,7 @@
   left: 12px;
   max-width: 340px;
   padding: 14px 16px;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .at-panel {
   display: flex;
@@ -259,7 +259,7 @@
   width: 100%;
   text-align: left;
   padding: 10px 16px;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 18px;
 }
 .at-beside .at-site {
@@ -303,14 +303,14 @@
 .at-label {
   flex: 0 0 72px;
   color: rgb(var(--ink-soft));
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .at-source {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   flex-shrink: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 19px;
   color: rgb(var(--accent));
   font-weight: 500;
@@ -318,7 +318,7 @@
 .at-quote {
   border-left: 2px solid rgb(var(--line));
   padding-left: 10px;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 19px;
   overflow-wrap: anywhere;
 }
@@ -334,13 +334,13 @@
   padding: 8px 4px;
   margin: -8px -4px;
   color: rgb(var(--accent));
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 500;
   white-space: nowrap;
   text-decoration: underline;
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 .at-rests[aria-expanded='true'] {
   color: rgb(var(--violet));
@@ -359,7 +359,7 @@
 }
 .at-question {
   margin-top: 6px;
-  font-size: 26px;
+  font-size: 28px;
   line-height: 33px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -400,7 +400,7 @@
   gap: 4px 18px;
   padding: 9px 0;
   border-bottom: 1px solid rgb(var(--line));
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 20px;
 }
 .at-duo-head {
@@ -408,10 +408,10 @@
 }
 .at-duo-label {
   color: rgb(var(--ink-soft));
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .at-scope {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   padding-bottom: 4px;
   border-bottom: 1px solid rgb(var(--ink) / 0.35);
@@ -428,7 +428,7 @@
   margin: 0 -8px;
   padding: 10px 8px;
   text-align: left;
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 20px;
   border-radius: 6px;
 }
@@ -436,13 +436,13 @@
   background: rgb(var(--violet-wash));
 }
 .at-fact-label {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
 }
 .at-lines {
   list-style: disc;
   padding-left: 18px;
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 21px;
 }
 .at-lines > li + li {
@@ -489,22 +489,22 @@
   min-height: 96px;
   padding: 8px 9px 9px;
   text-align: left;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 16.5px;
   background: rgb(var(--surface-1));
   border: 1px solid rgb(var(--ink) / 0.35);
-  border-radius: 4px;
+  border-radius: 6px;
   overflow-wrap: break-word;
   hyphens: auto;
 }
 .at-step .font-semibold {
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 17px;
   margin-bottom: 2px;
 }
 .at-role {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 15px;
   color: rgb(var(--ink-soft));
   margin-bottom: 2px;
@@ -563,7 +563,7 @@
 .at-pair-label {
   padding: 8px 0;
   font-weight: 600;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .at-pair-cell {
   min-width: 0;
@@ -654,7 +654,7 @@
   }
   .at-step {
     min-height: 0;
-    font-size: 13px;
+    font-size: 13.5px;
     line-height: 18px;
   }
   .at-stack {
@@ -691,7 +691,7 @@
   }
   .at-field {
     height: 44px;
-    font-size: 16px;
+    font-size: 17px;
   }
   .at-clear {
     top: 0;
@@ -745,7 +745,7 @@
     bottom: 0;
     width: auto;
     max-height: 64%;
-    border-radius: 12px 12px 0 0;
+    border-radius: 14px 14px 0 0;
     border-width: 1px 0 0;
   }
   .at-list {
@@ -778,7 +778,7 @@
     transform: none;
     height: 46px;
     padding: 0 9px;
-    font-size: 12.5px;
+    font-size: 12px;
   }
   .at-offline {
     left: 12px;
@@ -811,7 +811,7 @@
     top: auto;
     max-height: 72dvh;
     z-index: 50;
-    border-radius: 12px 12px 0 0;
+    border-radius: 14px 14px 0 0;
     border-width: 1px 0 0;
   }
   .at-scrim {
@@ -846,7 +846,7 @@
   .at-duo-row [data-head]::before {
     content: attr(data-head);
     display: block;
-    font-size: 12.5px;
+    font-size: 12px;
     color: rgb(var(--ink-soft));
   }
   .at-fact {
@@ -875,7 +875,7 @@
   }
   .at-pair-name {
     display: block;
-    font-size: 12.5px;
+    font-size: 12px;
     color: rgb(var(--ink-soft));
     padding: 0 10px;
   }
@@ -936,4 +936,125 @@
   .at-brand span {
     display: none;
   }
+}
+
+/* ── the rail: how close, along the foot ───────────────────────────── */
+.at-rail {
+  position: absolute;
+  z-index: 42;
+  bottom: 12px;
+  height: 38px;
+  padding: 0 30px;
+  border-radius: 10px;
+  outline: none;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  container-type: inline-size;
+  transition: left 220ms ease-out, right 220ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .at-rail {
+    transition: none;
+  }
+}
+/* What floats lets the ground show through where the browser can blur it. */
+.at-rail::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(var(--line));
+  border-radius: inherit;
+  background: rgb(var(--surface-1));
+  box-shadow: 0 2px 8px -3px rgb(20 28 32 / 0.18);
+  opacity: 0;
+  transition: opacity 160ms;
+}
+@supports (backdrop-filter: blur(1px)) {
+  .at-rail::before {
+    background: rgb(var(--surface-1) / 0.82);
+    backdrop-filter: blur(10px);
+  }
+}
+.at-rail-track {
+  position: relative;
+  height: 100%;
+}
+.at-rail-track::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 26px;
+  height: 2px;
+  border-radius: 1px;
+  background: rgb(var(--ink) / 0.34);
+}
+.at-rail-stop {
+  position: absolute;
+  top: 24px;
+  width: 2px;
+  height: 6px;
+  margin-left: -1px;
+  background: rgb(var(--ink) / 0.5);
+}
+.at-rail-stop b {
+  position: absolute;
+  bottom: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: rgb(var(--ink-soft));
+  opacity: 0;
+  transition: opacity 160ms;
+}
+.at-rail-stop[data-on] b {
+  color: rgb(var(--ink));
+  font-weight: 600;
+}
+.at-rail-thumb {
+  position: absolute;
+  top: 21px;
+  left: calc(var(--at, 0) * 100%);
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: rgb(var(--ink));
+  border: 2px solid rgb(var(--surface-1));
+  box-shadow: 0 0 0 1px rgb(var(--ink) / 0.5);
+}
+.at-rail:is(:hover, :focus-visible, [data-moves], [data-held])::before,
+.at-rail:is(:hover, :focus-visible, [data-moves], [data-held]) b {
+  opacity: 1;
+}
+.at-rail:focus-visible::before {
+  outline: 2px solid rgb(var(--violet));
+  outline-offset: 1px;
+}
+.at-rail[data-held] {
+  cursor: grabbing;
+}
+/* With little room the stop in hand alone is named. */
+@container (max-width: 390px) {
+  .at-rail-stop:not([data-on]) b {
+    display: none;
+  }
+}
+@media (min-width: 761px) {
+  .at-hint:not(.at-offline) {
+    bottom: 60px;
+  }
+}
+
+/* ── one scale of corners and type on the map and under it ─────────── */
+.at-root .of-float {
+  border-radius: 10px;
+}
+.at-root .of-tool {
+  border-radius: 6px;
+  font-size: 13.5px;
 }

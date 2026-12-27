@@ -80,6 +80,10 @@ export interface AtlasMapHandle {
   /** Show a point together with places round it. */
   around: (places: LatLon[]) => void;
   camera: () => MapCam;
+  /** The ground across the free map, in km. */
+  across: () => number;
+  /** Bring a point near at a width of ground, in km, over `ms`; at once with 0, the point keeping its place on the glass. */
+  near: (id: string, km: number, ms: number) => void;
   focus: () => void;
 }
 export interface AtlasMapProps {
@@ -99,6 +103,8 @@ export interface AtlasMapProps {
   onSelect: (id: string | null) => void;
   /** The camera has come to rest. */
   onRest?: (cam: MapCam) => void;
+  /** A frame has been drawn. */
+  onFrame?: () => void;
   /** The first zoom or drag a person makes. */
   onMoved?: () => void;
   /** What lies closer than the map's last scale at a point: pushing on there, or its button, opens it. */
@@ -115,7 +121,9 @@ export interface Door {
   /** What the way in is called. */
   label: (id: string) => string;
   /** The words of a site from the height of its region. */
-  words: (id: string) => ReactNode;
+  words: (id: string, unfolds: 0 | 1 | 2) => ReactNode;
+  /** The ground across the free map, in km, at which those words unfold, once and again. */
+  unfolds: [number, number];
   /** Opens it at once: a key, a button. */
   onOpen: (id: string) => void;
   /** A hand's way through the door from inside its band, as a natural logarithm of zoom. */

@@ -74,7 +74,7 @@ export function OpenExample({ from, onClose }: { from: string; onClose: () => vo
       >
         <header className="flex items-start gap-2 pl-5 pr-2 pt-4">
           <div className="flex-1 min-w-0">
-            <h2 id={title} className="text-[19px] leading-[25px] font-semibold">
+            <h2 id={title} className="text-[22px] leading-[25px] font-semibold">
               {EXAMPLE.name}
             </h2>
             <p className="text-[13.5px] leading-[20px] text-ink-soft">An example model, tied to no real place</p>
@@ -88,8 +88,8 @@ export function OpenExample({ from, onClose }: { from: string; onClose: () => vo
             It opens in a project of its own, kept by this service, where you run the plant and read its flowsheet. A first run takes a minute or so. Nothing joins it to {from}.
           </p>
           <label className="block">
-            <span className="block text-[13px] leading-[18px] font-semibold">Name of the project</span>
-            <input className="input w-full mt-1 !min-h-[44px] !text-[14.5px]" value={name} maxLength={120} disabled={busy} aria-invalid={!name.trim()} onChange={(e) => setName(e.target.value)} data-testid="example-name" />
+            <span className="block text-[13.5px] leading-[18px] font-semibold">Name of the project</span>
+            <input className="input w-full mt-1 !min-h-[44px] !text-[15px]" value={name} maxLength={120} disabled={busy} aria-invalid={!name.trim()} onChange={(e) => setName(e.target.value)} data-testid="example-name" />
           </label>
           {problem && (
             <p className="text-signal-error" role="alert" data-testid="example-problem">
@@ -97,10 +97,10 @@ export function OpenExample({ from, onClose }: { from: string; onClose: () => vo
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className="btn of-lime !min-h-[44px] !px-4 !text-[14px]" aria-disabled={busy || !name.trim()} data-testid="example-open">
+            <button type="submit" className="btn of-lime !min-h-[44px] !px-4 !text-[13.5px]" aria-disabled={busy || !name.trim()} data-testid="example-open">
               {busy ? 'Opening it' : 'Open the example'}
             </button>
-            <button type="button" className="btn !min-h-[44px] !px-4 !text-[14px]" onClick={onClose} disabled={busy}>
+            <button type="button" className="btn !min-h-[44px] !px-4 !text-[13.5px]" onClick={onClose} disabled={busy}>
               Cancel
             </button>
           </div>

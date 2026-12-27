@@ -12,6 +12,7 @@ import type { ScaleCam } from '@/workspace/scale/types';
 import { isGeneral, standingOf } from '@/workspace/scale/words';
 import { LOOK, useFingers } from './fingers';
 import type { Way } from './ladder';
+import { useInside } from './level';
 import type { Give } from './ModelStage';
 import { carry, still } from '@/lib/motion';
 import { ladderHeld, ladderOf } from './previews';
@@ -195,6 +196,11 @@ function Scales({ unit, ladder, route, give }: { unit: Unit; ladder: ScaleLadder
   useEffect(() => {
     box.current?.dispatchEvent(new CustomEvent(LOOK, { bubbles: true }));
   }, [id]);
+  // The rail reads how far in this is, and opens a stop by its number.
+  const opens = useRef(open);
+  opens.current = open;
+  useEffect(() => useInside.setState({ n: route.length, i: route.findIndex((s) => s.id === id), open: (i) => route[i] && opens.current(route[i]) }), [route, id]);
+  useEffect(() => () => useInside.setState({ n: 0, i: 0, open: null }), []);
   const hands = useFingers(box, pan);
   const at = (x: number, y: number): [number, number] => [mid.x + (x - now.cx) * k, mid.y + (y - now.cy) * k];
   const go = (to: string) => ((s) => s && open(s))(route.find((s) => s.id === to));

@@ -1,6 +1,6 @@
 /* What stands closer than the map at a site. What is published is ink with a solid edge. What is modelled is violet with a
    dashed one. The map's own ground shows faintly through the board. */
-.at-stage[data-deep]:not([data-passing='map']) > :not(.of-atlas, .st-root, [data-carry]) {
+.at-stage[data-deep]:not([data-passing='map']) > :not(.of-atlas, .st-root, [data-carry], [data-rail]) {
   visibility: hidden;
 }
 .at-stage[data-deep]:not([data-passing='map']) .of-point-words,
@@ -10,9 +10,13 @@
 }
 /* While a plant's own view comes over the map or leaves it, what lies on the map goes with the hand, and the words of the
    plant itself last (passage.ts). */
-.at-stage[data-passing='map'] > :not(.of-atlas, .st-root, [data-carry]),
+.at-stage[data-passing='map'] > :not(.of-atlas, .st-root, [data-carry], [data-rail]),
 .at-stage[data-passing='map'] :is(.of-atlas-words, .of-atlas-foot, .of-atlas-over, .of-point:not([style*='--gone'])) {
   opacity: var(--veil, 1);
+}
+/* Its names go first. */
+.at-stage[data-passing='map'] .of-atlas-words {
+  opacity: clamp(0, (var(--veil, 1) - 0.4) / 0.6, 1);
 }
 .at-stage[data-passing='map'] .of-point-words {
   opacity: calc(1 - var(--gone, 0));
@@ -107,7 +111,7 @@
   align-items: center;
   min-height: 36px;
   padding: 0 5px;
-  font-size: 13px;
+  font-size: 13.5px;
   white-space: nowrap;
 }
 .st-crumbs li {
@@ -150,7 +154,7 @@
   pointer-events: none;
 }
 .st-ways button {
-  max-width: 48%;
+  max-width: max(192px, calc(50% - 251px));
   min-height: 36px;
 }
 .st-ways span {
@@ -158,6 +162,31 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Which of the eight stops this is, where the rail has no room. */
+.st-dots {
+  display: none;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 0 7px;
+}
+.st-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgb(var(--ink) / 0.28);
+}
+.st-dots i[data-on] {
+  background: rgb(var(--ink));
+  transform: scale(1.5);
+}
+@media (max-width: 760px) {
+  .st-dots {
+    display: flex;
+  }
+  .st-ways button {
+    max-width: 48%;
+  }
 }
 .st-ways > :only-child {
   margin-right: auto;
@@ -184,11 +213,11 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px 20px;
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 20px;
 }
 .st-title h2 {
-  font-size: 24px;
+  font-size: 22px;
   line-height: 30px;
   font-weight: 600;
 }
@@ -222,11 +251,11 @@
   gap: 6px;
   min-height: 36px;
   padding: 0 11px;
-  border-radius: 8px;
+  border-radius: 10px;
   border: 1px solid rgb(var(--signal-warn) / 0.6);
   background: rgb(var(--surface-1));
   color: rgb(var(--signal-warn));
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
 }
 .st-whole ul {
@@ -252,7 +281,7 @@
   font-weight: 600;
 }
 .st-lane h3 span {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 400;
   color: rgb(var(--ink-soft));
 }
@@ -311,7 +340,7 @@
   flex: 1;
   padding: 11px 12px 10px;
   text-align: left;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 18px;
   background: rgb(var(--surface-1));
   border: 1.5px solid rgb(var(--ink) / 0.7);
@@ -320,7 +349,7 @@
   transition: box-shadow 120ms;
 }
 .st-block[data-role='source'] {
-  border-radius: 18px;
+  border-radius: 14px;
 }
 .st-block[data-role='product'] {
   border-width: 2.5px;
@@ -341,7 +370,7 @@
   gap: 3px;
   padding: 1px 7px 1px 5px;
   border-radius: 10px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: rgb(var(--signal-warn));
   border: 1px solid rgb(var(--signal-warn) / 0.55);
@@ -365,7 +394,7 @@
   padding-top: 3px;
 }
 .st-figure b {
-  font-size: 16px;
+  font-size: 17px;
   line-height: 21px;
   font-weight: 600;
 }
@@ -375,7 +404,7 @@
 .st-sources {
   margin-top: auto;
   padding-top: 4px;
-  font-size: 12.5px;
+  font-size: 12px;
   color: rgb(var(--ink-soft));
 }
 .st-aside {
@@ -383,7 +412,7 @@
   width: 100%;
   padding: 7px 11px 8px;
   text-align: left;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 18px;
   background: rgb(var(--surface-1));
   border: 1px solid rgb(var(--ink) / 0.5);
@@ -403,7 +432,7 @@
   justify-content: space-between;
   gap: 6px;
   color: rgb(var(--ink-soft));
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .st-serves {
   display: flex;
@@ -428,7 +457,7 @@
 }
 .st-fit {
   margin-bottom: 11px;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 19px;
 }
 .st-fit b,
@@ -437,7 +466,7 @@
   margin-right: 6px;
   padding: 0 7px;
   border: 1px dashed rgb(var(--violet));
-  border-radius: 5px;
+  border-radius: 6px;
   color: rgb(var(--violet));
   font-weight: 600;
 }
@@ -448,7 +477,7 @@
   min-height: 74px;
   padding: 8px 9px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 17px;
 }
 .st-none {
@@ -501,12 +530,12 @@
   align-items: center;
   gap: 8px;
   margin-top: 12px;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .st-chip {
   min-height: 34px;
   padding: 0 11px;
-  border-radius: 8px;
+  border-radius: 10px;
   border: 1px dashed rgb(var(--violet) / 0.75);
   background: rgb(var(--surface-1));
 }
@@ -531,7 +560,7 @@
   transition: transform 1s linear;
 }
 .st-place {
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 19px;
   color: rgb(var(--ink-soft));
 }
@@ -564,9 +593,9 @@
   min-height: 38px;
   padding: 0 11px;
   border: 1px solid rgb(var(--ink) / 0.3);
-  border-radius: 7px;
+  border-radius: 6px;
   background: rgb(var(--surface-1));
-  font-size: 13px;
+  font-size: 13.5px;
   white-space: nowrap;
 }
 .st-rail button[aria-current] {
@@ -582,7 +611,7 @@
 }
 .st-what h2 {
   margin: 10px 0 6px;
-  font-size: 26px;
+  font-size: 28px;
   line-height: 32px;
   font-weight: 600;
 }
@@ -605,7 +634,7 @@
   display: grid;
   align-content: start;
   gap: 24px;
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 21px;
 }
 .st-rests > section {
@@ -628,7 +657,7 @@
 }
 .st-written {
   color: rgb(var(--ink-soft));
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .st-differ > p {
   margin-bottom: 10px;
@@ -639,7 +668,7 @@
 .st-model {
   padding: 13px 15px 15px;
   border: 1.5px dashed rgb(var(--violet) / 0.75);
-  border-radius: 9px;
+  border-radius: 10px;
   background: rgb(var(--violet-wash) / 0.4);
   display: grid;
   gap: 8px;
@@ -665,7 +694,7 @@
   padding: 8px 14px;
   border-block: 1.5px dashed rgb(var(--violet) / 0.75);
   background: rgb(var(--violet-wash) / 0.6);
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 19px;
 }
 .st-badge {
@@ -707,7 +736,7 @@
   display: flex;
   align-items: center;
   padding-left: 13px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: rgb(var(--violet));
   font-weight: 600;
 }
@@ -721,7 +750,7 @@
   flex-direction: column;
   padding: 12px 14px 14px;
   gap: 10px;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 18px;
 }
 .st-card header {
@@ -729,7 +758,7 @@
   justify-content: space-between;
 }
 .st-card h3 {
-  font-size: 18px;
+  font-size: 17px;
   line-height: 23px;
   font-weight: 600;
 }
@@ -763,7 +792,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 21px;
 }
 .st-wait h2 {
@@ -781,7 +810,7 @@
   stroke: rgb(var(--ink) / 0.22);
 }
 .of-sheet .st-plot-name {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   fill: rgb(var(--ink-soft));
 }
@@ -827,7 +856,7 @@
 .st-key {
   position: absolute;
   padding: 7px 12px;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 18px;
 }
 .st-arranged {
@@ -857,7 +886,7 @@
 }
 .st-key i[data-as='unsized'] {
   border: 1px solid rgb(var(--ink-soft) / 0.7);
-  border-radius: 3px;
+  border-radius: 6px;
   background: repeating-linear-gradient(45deg, rgb(var(--ink-soft) / 0.5) 0 1.5px, transparent 1.5px 5px);
 }
 .st-key-bar b {
@@ -881,7 +910,7 @@
   padding: 14px 14px 0;
   border-right: 1px solid rgb(var(--line));
   background: rgb(var(--surface-1));
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 18px;
 }
 .st-depth h2 {
@@ -908,7 +937,7 @@
   gap: 10px;
   padding: 4px 10px;
   border: 1px solid rgb(var(--line));
-  border-radius: 7px;
+  border-radius: 6px;
   text-align: left;
 }
 .st-depth li button[aria-current] {
@@ -949,11 +978,11 @@
   width: 224px;
   margin-top: 2px;
   padding: 9px 11px 8px;
-  border-radius: 8px;
+  border-radius: 10px;
   background: rgb(var(--surface-1));
   border: 1px solid rgb(var(--ink) / 0.5);
   color: rgb(var(--ink));
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 17px;
   text-align: left;
   white-space: normal;
@@ -961,7 +990,7 @@
 .st-site-card .of-point-tag {
   padding: 0;
   background: none;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .st-site-figure b {
   font-weight: 600;
@@ -969,6 +998,72 @@
 .st-strip {
   display: flex;
   gap: 5px;
+}
+/* Closer, each sign gains its word, and then the two ends their figures. */
+.st-site-card[data-size='1'],
+.st-site-card[data-size='2'] {
+  width: min(352px, 84vw);
+}
+.of-point-words:has(.st-site-card) {
+  max-width: none;
+}
+.st-site-card:not([data-size='0']) .st-strip {
+  width: 100%;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 3px 0 2px;
+}
+.st-site-card:not([data-size='0']) .st-strip > span {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  font-size: 12px;
+  line-height: 15px;
+  text-align: center;
+}
+/* The board arrives under the hand: its blocks from left to right, each arrow after the block it leaves, the model last. */
+.at-stage[data-passing='map'] .st-view .st-row > li {
+  --t: clamp(0, (var(--come, 1) - 0.1 - 0.07 * var(--i, 0)) / 0.5, 1);
+}
+.at-stage[data-passing='map'] .st-view .st-row > li > * {
+  opacity: var(--t);
+  transform: translateY(calc((1 - var(--t)) * 12px));
+}
+@media (min-width: 901px) {
+  .at-stage[data-passing='map'] .st-view .st-row > li:not([data-first])::before {
+    scale: clamp(0, (var(--come, 1) - 0.3 - 0.07 * var(--i, 0)) / 0.35, 1) 1;
+    transform-origin: left;
+  }
+}
+.at-stage[data-passing='map'] .st-view .st-lane[data-lane='model'] {
+  opacity: clamp(0, (var(--come, 1) - 0.5) / 0.45, 1);
+}
+/* A lens crosses from one colour to the next. */
+@media (prefers-reduced-motion: no-preference) {
+  .st-root .of-sheet :is(path, rect, circle, ellipse, polygon) {
+    transition: fill 160ms linear, stroke 160ms linear;
+  }
+}
+.st-site-ends {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  padding-top: 6px;
+  border-top: 1px solid rgb(var(--line));
+}
+.st-site-ends > :last-child {
+  text-align: right;
+}
+.st-site-ends b,
+.st-site-ends span span {
+  display: block;
+}
+.st-site-ends b {
+  font-weight: 600;
 }
 .st-site-open {
   font-weight: 600;
@@ -983,12 +1078,12 @@
   padding: 16px 24px 32px;
   background: rgb(var(--surface-0));
   outline: none;
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 20px;
 }
 .st-lanes h1 {
   margin-top: 14px;
-  font-size: 24px;
+  font-size: 22px;
   line-height: 30px;
   font-weight: 600;
 }
@@ -1002,7 +1097,7 @@
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 8px;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 18px;
 }
 .st-table td:first-child,
@@ -1018,7 +1113,7 @@
 .st-table th[scope='row'] span {
   display: block;
   font-weight: 400;
-  font-size: 12.5px;
+  font-size: 12px;
   color: rgb(var(--ink-soft));
 }
 .st-table td {
@@ -1037,7 +1132,7 @@
   gap: 4px;
   align-content: start;
   padding: 7px 9px;
-  border-radius: 7px;
+  border-radius: 6px;
   text-align: left;
 }
 .st-table thead button:hover,
@@ -1060,7 +1155,7 @@
   margin-top: 18px;
   padding: 14px 16px 18px;
   border: 1px solid rgb(var(--ink) / 0.4);
-  border-radius: 9px;
+  border-radius: 10px;
   background: rgb(var(--surface-1));
 }
 .st-closely > header {
@@ -1070,7 +1165,7 @@
 }
 .st-closely h2 {
   flex: 1;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 600;
 }
 .st-closely > div {
@@ -1279,9 +1374,9 @@
   width: 100%;
   padding: 7px 10px 8px;
   text-align: left;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 17px;
-  border-radius: 8px;
+  border-radius: 10px;
   border-left: 3px solid var(--reach);
   background: color-mix(in srgb, var(--reach) 7%, rgb(var(--surface-1)));
 }
@@ -1298,7 +1393,10 @@
   --reach: #f0b27a;
 }
 .st-reach b {
-  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
   color: var(--reach);
 }
 .st-reach:hover {
