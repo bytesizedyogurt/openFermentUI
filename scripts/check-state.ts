@@ -4351,6 +4351,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const { read: readGround, unpack } = await import('../src/atlas/map/ground');
   const base = await import('../src/atlas/base');
   type MapPoint = import('../src/atlas/contract').MapPoint;
+  const { cellsOf } = await import('../src/atlas/map/cloth');
   type Ground = import('../src/atlas/map/ground').Ground;
   const near = (a: number, b: number, by: number) => Math.abs(a - b) <= by;
   const at = (id: string, latitude: number, longitude: number, uncertaintyKm: number | null = null): MapPoint => ({ id, kind: 'site', name: id, tag: '', family: 'grain', precision: 'facility point', uncertaintyKm, latitude, longitude });
@@ -4422,12 +4423,28 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 
   // Its own ground, as scripts/atlas-base.mjs wrote it.
   const folder = join(import.meta.dirname, '..', 'src', 'atlas', 'base');
-  const files = readdirSync(folder).filter((f) => f.endsWith('.json'));
+  const files = readdirSync(folder).filter((f) => f.endsWith('.json') && f !== 'ports.json');
   const held = files.map((f) => ({ f, size: readFileSync(join(folder, f)).length, g: JSON.parse(readFileSync(join(folder, f), 'utf8')) as Ground }));
   check('the map: every file of its ground names its source, version, licence, address and the day it was read',
     held.every(({ g }) => g.about.length > 0 && g.about.every((a) => a.source && a.version && /public domain/i.test(a.licence) && a.url.startsWith('https://') && a.credit && /^\d{4}-\d\d-\d\d$/.test(a.read))));
   check('the map: the world is under 450 KB and each closer file under 250 KB', held.every(({ f, size }) => size < (f === 'world.json' ? 450_000 : 250_000)), held.map(({ f, size }) => `${f} ${size}`).join());
   check('the map: a file for each closer box, and a box round each file', base.HELD.length === files.length - 1 && base.HELD.every((b) => held.some(({ g }) => g.box.join() === b.box.join())));
+  // Its shape and its land, as scripts/atlas-land.py wrote them.
+  const ports = JSON.parse(readFileSync(join(folder, 'ports.json'), 'utf8')) as { about: Record<string, string>; relief: Record<string, { box: number[] }>; ports: [string, number, number][] };
+  const sizeOf = (list: string[]) => list.reduce((n, f) => n + readFileSync(f).length, 0);
+  const relief = readdirSync(folder).filter((f) => f.endsWith('.webp'));
+  check('the map: the ports say whose they are and stand on the globe, and each relief has its box',
+    /public domain/i.test(ports.about.licence) && ports.about.url.startsWith('https://') && /^\d{4}-\d\d-\d\d$/.test(ports.about.read) && ports.ports.every(([n, x, y]) => n && Math.abs(x) <= 180 && Math.abs(y) <= 90) && relief.map((f) => f.slice(7, -5)).sort().join() === Object.keys(ports.relief).sort().join());
+  const landAt = join(folder, '..', 'land');
+  const lands = readdirSync(landAt).filter((f) => f.endsWith('.json') && f !== 'trade.json').map((f) => join(landAt, f));
+  check('the map: relief is under 250 KB in all, growing land under 250 KB, and the ports under 10 KB',
+    sizeOf(relief.map((f) => join(folder, f))) < 250_000 && sizeOf(lands) < 250_000 && sizeOf([join(folder, 'ports.json')]) < 10_000);
+  check('the map: a grid of growing land has a class for every cell of its box',
+    lands.every((f) => {
+      const g = JSON.parse(readFileSync(f, 'utf8')) as { box: number[]; step: number; cells: string; classes: number[] };
+      const classes = cellsOf(g, Math.round((g.box[2] - g.box[0]) / g.step) * Math.round((g.box[3] - g.box[1]) / g.step));
+      return classes.some((c) => c > 0) && classes.every((c) => c <= g.classes.length);
+    }));
   const strays = held.filter(({ g }) => {
     const lines = [...(g.states ?? []), ...(g.land ?? []).flat(), ...(g.roads ?? []).flatMap((r) => r.lines.map((l) => (typeof l === 'string' ? l : l[0])))];
     return lines.some((l) => {
