@@ -1,4 +1,4 @@
-"""The service serves the built app at / beside /api (OF-BLD-012 §B.4).
+"""The service serves the built app at / alongside /api.
 
 A temporary dist/ stands in for `pnpm build`, so nothing here depends on
 whether this checkout has been built. The mount the import may already have
@@ -27,7 +27,7 @@ def client(tmp_path):
     (dist / "assets").mkdir(parents=True)
     (dist / "index.html").write_text("<!doctype html><title>openFerment</title>", encoding="utf-8")
     (dist / "assets" / "app.js").write_text("console.log('app')", encoding="utf-8")
-    # A file beside dist/, standing in for core/.env: a request must never reach it.
+    # A file alongside dist/, standing in for core/.env: a request must never reach it.
     (tmp_path / "beside.txt").write_text(MARKER, encoding="utf-8")
 
     saved = list(api.app.router.routes)

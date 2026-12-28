@@ -1,43 +1,38 @@
-// fermOS → Vessel (OF-BLD-020 §4.2, D7, D14; Appendix 2 §C).
+// fermOS → Vessel.
 //
 //     What vessel does this batch need, and does it get the oxygen it takes?
 //
-// A person picks a kept simulation (fermOS → Simulate keeps one) or, for an
-// anaerobic vessel, a kept kinetic fit. The service designs the vessel with
-// BioSTEAM's own classes in its Proforma worker: an AeratedBioreactor, a
-// stirred tank or a bubble column, for a simulation that takes up oxygen
-// (Yx/o set), else the NREL batch fermenter. Every design parameter is the
-// parameter panel's, over the scope `fermos:vessel:<artifact id>`, in groups
-// Scale, Vessel, Schedule, Aeration, Agitation, Heat: each with its source
-// (BioSTEAM's own default read from its code, the simulation's harvest hour
-// and oxygen uptake, a stated convention, or a named person's assumption),
-// and the vessel type is the panel's choice parameter (`design`). A plant
-// scale or one vessel's batch volume is a person's alone, and the page says
-// above **Design** which one is needed.
+// A person picks a saved simulation (fermOS → Simulate keeps one) or, for an anaerobic
+// vessel, a saved kinetic fit. The service designs the vessel with BioSTEAM's own classes
+// in its Proforma worker: an AeratedBioreactor, a stirred tank or a bubble column, for a
+// simulation that takes up oxygen (Yx/o set), else the NREL batch fermenter. Every design
+// parameter is the parameter panel's, over the scope `fermos:vessel:<artifact id>`, in
+// groups Scale, Vessel, Schedule, Aeration, Agitation, Heat: each with its source
+// (BioSTEAM's own default read from its code, the simulation's harvest hour and oxygen
+// uptake, a stated convention, or a named person's assumption), and the vessel type is the
+// panel's choice parameter (`design`). A plant scale or one vessel's batch volume is a
+// person's only, and the page says above **Design** which one is needed.
 //
-// THE SCREEN COMPUTES NOTHING. Every number on it came from the service's
-// answer or a person's override: the design table is BioSTEAM's objects read
-// by the worker, each row with where BioSTEAM put it; the oxygen balance is
-// the simulated uptake against what the vessel transfers, with the hours it
-// falls short as the service found them; the heat line sets BioSTEAM's duty
-// beside the convention's estimate from the oxygen consumed, labelled; the
-// cost line names BioSTEAM's plant cost index. No numeric control is written
+// THE SCREEN COMPUTES NOTHING. Every number on it came from the service's answer or a
+// person's override: the design table is BioSTEAM's objects read by the worker, each row
+// with where BioSTEAM put it; the oxygen balance is the simulated uptake against what the
+// vessel transfers, with the hours it falls short as the service found them; the heat line
+// sets BioSTEAM's duty alongside the convention's estimate from the oxygen consumed,
+// labelled; the cost line names BioSTEAM's plant cost index. No numeric control is written
 // here (E.1‴): the panel is the only way to type a number.
 //
-// **Price this in Proforma** (OF-BLD-020 §6.1) opens New scenario on
-// `custom_train_v1`, a vessel and a train priced, with this design chosen as
-// its fermenter; the dialog lists the train runs pureOS keeps and, when it
-// keeps none, says how one is made (pureOS → New train). Nothing is made
+// **Price this in Proforma** opens New scenario on `custom_train_v1`, a vessel and a train
+// priced, with this design chosen as its fermenter; the dialog lists the train runs pureOS
+// keeps and, when it keeps none, says how one is made (pureOS → New train). Nothing is made
 // until a person chooses a train run and makes the scenario.
 //
-// OF-BLD-020 §4.R (the Phase 4 review). The chooser opens on a choice that
-// is no source when none is chosen, so a kept fit can be chosen when no
-// simulation is kept; the line above Design names only the scales the panel
-// offers (an anaerobic vessel takes a plant scale alone); a design in flight
-// is dropped, and a shown one cleared, when the source or the vessel type
-// changes; and the heat line says how BioSTEAM found its duty (the heats of
-// formation, or a person's heat per oxygen times the oxygen the vessel
-// consumed) and what the cross-check rests on, in the service's words.
+// OF-BLD-020 §4.R (the Phase 4 review). The chooser opens on a choice that is no source
+// when none is chosen, so a saved fit can be chosen when no simulation is saved; the line
+// above Design names only the scales the panel offers (an anaerobic vessel takes a plant
+// scale only); a design in flight is dropped, and a shown one cleared, when the source or
+// the vessel type changes; and the heat line says how BioSTEAM found its duty (the heats of
+// formation, or a person's heat per oxygen times the oxygen the vessel consumed) and what
+// the cross-check depends on, in the service's words.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Gauge } from 'lucide-react';
 import type { FermosFitInfo } from '@/lib/proforma';
@@ -71,7 +66,7 @@ import {
 /** The panel's groups, in Appendix 2 §C's order. */
 const VESSEL_GROUPS = ['Scale', 'Vessel', 'Schedule', 'Aeration', 'Agitation', 'Heat'];
 
-/** What Price this in Proforma does, said beside it (OF-BLD-020 §6.1). */
+/** What Price this in Proforma does, said alongside it. */
 export const PRICE_WORDS =
   'Proforma prices this design as the fermenter of custom_train_v1, followed by a train pureOS ran on its beer, with the TEA the shelf flowsheets use. Choose the train run in New scenario; pureOS → New train builds and runs one when none is kept.';
 
@@ -106,7 +101,7 @@ function Chooser({
           navigate(`/fermos/vessel?${kind}=${encodeURIComponent(id)}`, { replace: true });
         }}
       >
-        {/* Nothing chosen: a first choice that is no source, so choosing the first listed one is a change (§4.R). */}
+        {/* Nothing chosen: a first choice that is no source, so choosing the first listed one is a change. */}
         {!chosen && (
           <option value="" disabled data-testid="vessel-source-none">
             Choose a kept simulation or fit
@@ -319,9 +314,9 @@ export default function FermOSVessel() {
         setSimulations([]);
         setListProblem(problemOf(e));
       });
-    // The fits list also carries kept simulations (OF-BLD-020 §3.3: a
-    // simulation feeds Proforma as a fit does); a simulation is chosen above
-    // as itself, so the fits offered here are the kinetic fits and forecasts.
+    // The fits list also carries kept simulations (a simulation feeds Proforma as a fit
+    // does); a simulation is chosen above as itself, so the fits offered here are the
+    // kinetic fits and forecasts.
     fermosFits(VESSEL_FIT_FLOWSHEET, ctrl.signal)
       .then((all) => setFits(all.filter((f) => f.tool !== 'fermos.simulation')))
       .catch(() => !ctrl.signal.aborted && setFits([]));
@@ -343,17 +338,17 @@ export default function FermOSVessel() {
   const ask = useMemo(() => ({ vesselType }), [vesselType]);
   const [panel, setPanel] = useState<ParamScope | null>(null);
   const [panelProblem, setPanelProblem] = useState<string | null>(null);
-  // A design, or a refusal, belongs to the source and the vessel type it was asked for (§4.R).
+  // A design, or a refusal, belongs to the source and the vessel type it was asked for.
   const asked = `${scope}|${vesselType ?? ''}`;
   const [design, setDesign] = useState<{ asked: string; design: VesselDesign } | null>(null);
   const [refused, setRefused] = useState<{ asked: string; words: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef<AbortController | null>(null);
 
-  // §8.R (finding 15): the first read of a vessel's parameters on a service
-  // just started starts BioSTEAM's simulator (lib/params.ts), about half a
-  // minute; while it is in hand the page says so, as Proforma's status line
-  // does, and holds Design and the Scale line until the panel answers.
+  // The first read of a vessel's parameters on a service just started starts BioSTEAM's
+  // simulator (lib/params.ts), about half a minute; while it is in hand the page says so,
+  // as Proforma's status line does, and holds Design and the Scale line until the panel
+  // answers.
   const [simulator, setSimulator] = useState<string | null>(null);
   useEffect(() => {
     setPanel(null);
@@ -370,8 +365,8 @@ export default function FermOSVessel() {
     return () => ctrl.abort();
   }, [scope, ask]);
 
-  // A design belongs to the source and the vessel type it was made for: a
-  // change of either drops the one in flight and clears the one shown (§4.R).
+  // A design belongs to the source and the vessel type it was made for: a change of either
+  // drops the one in flight and clears the one shown.
   useEffect(() => {
     inFlight.current?.abort();
     inFlight.current = null;
@@ -382,7 +377,7 @@ export default function FermOSVessel() {
   useEffect(() => () => inFlight.current?.abort(), []);
 
   const scale = scaleOf(overrides);
-  // The scales the panel offers: an anaerobic vessel takes a plant scale alone (§4.R).
+  // The scales the panel offers: an anaerobic vessel takes a plant scale only.
   const offersBatch = panel ? panel.specs.some((sp) => sp.key === 'batch_volume') : null;
   const run = async () => {
     if (!chosen) return;

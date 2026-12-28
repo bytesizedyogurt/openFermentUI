@@ -1,15 +1,15 @@
-// A simulated run over time (OF-BLD-020 §3.3, D14).
+// A simulated run over time.
 //
-// A simulation is computed, never measured (D1), so each state it integrates
-// (cells, substrate, product, the volume where it varies) draws as a computed
-// curve, its line taking the simulation's own provenance: dotted when it is
-// `computed`, short amber dashes when a person's value made it `assumed`. When a
-// deposition is drawn against it, its readings are filled points (a
-// measurement is the only filled mark, E.8 rule 3); a forecast is a band. The
-// oxygen uptake rate rides on the cells' panel against a second axis, on the
-// right, in its own unit. The yield panel sets Yp/s and the yield the run
-// achieved beside each geneOS ceiling as a rule, in the ceiling's own
-// provenance: a point above a ceiling is ringed, never moved (D11).
+// A simulation is computed, never measured, so each state it integrates (cells,
+// substrate, product, the volume where it varies) draws as a computed curve, its
+// line taking the simulation's own provenance: dotted when it is `computed`,
+// short amber dashes when a person's value made it `assumed`. When a deposition
+// is drawn against it, its readings are filled points (a measurement is the only
+// filled mark, E.8 rule 3); a forecast is a band. The oxygen uptake rate rides
+// on the cells' panel against a second axis, on the right, in its own unit. The
+// yield panel sets Yp/s and the yield the run achieved alongside each geneOS
+// ceiling as a rule, in the ceiling's own provenance: a point above a ceiling is
+// ringed, never moved.
 //
 // The figure draws what it is given and computes nothing: every number in it
 // and in its table is the artifact's own.
@@ -40,9 +40,9 @@ export interface TimeCourseProps {
   /** A forecast band, by state key. */
   bands?: { key: string; t: number[]; low: number[]; high: number[]; provenance: Provenance }[];
   /**
-   * Yp/s and the yield achieved beside each ceiling, as a rule. Whether a
-   * point is above a ceiling is the service's word (`above`), never a
-   * comparison made here.
+   * Yp/s and the yield achieved alongside each ceiling, as a rule. Whether a
+   * point is above a ceiling is the service's word (`above`), never a comparison
+   * made here.
    */
   yields?: {
     unit: string;

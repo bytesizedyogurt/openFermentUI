@@ -1,4 +1,4 @@
-"""A model's estimate (ADR-006; execution prompt §4.6; acceptance A6).
+"""A model's estimate (ADR-006).
 
 A number a model supplies enters as a `Quantity` whose origin names the
 model, and an `Override` whose origin is `model-estimate`. It reaches a run:
@@ -155,8 +155,8 @@ def test_a_projects_bench_records_refuse_a_models_estimate(kind):
 
 
 def test_a_scenarios_overrides_take_an_estimate():
-    """An estimate may reach a scenario: a project keeps an override whose
-    origin is a model's estimate, as it keeps a person's."""
+    """An estimate may reach a scenario: a project stores an override whose origin is a
+    model's estimate, as it keeps a person's."""
     scope = "proforma:sc-1"
     o = Override(scope=scope, key="price", value=1.2, by=MODEL, at=AT, origin="model-estimate").model_dump(mode="json")
     project_state.put("overrides", scope, [o], "Ada Moreno")

@@ -173,7 +173,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
       on = true;
       st.walk.unitIds.forEach((u) => units.add(`unit:${u}`));
       st.walk.streamKeys.forEach((k) => streams.add(k));
-      // What an open value rests on stays lit beside the way followed from it.
+      // What an open value depends on stays lit alongside the way followed from it.
       for (const c of st.trace?.contributors ?? []) {
         const on = targetOf(c.target ?? c.ref ?? '');
         if (on?.startsWith('unit:')) units.add(on);
@@ -270,7 +270,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     });
   }, [resting, laid, free]);
 
-  /** The drawing has gone past every unit, area and pipe, so the glass holds the paper alone. */
+  /** The drawing has gone past every unit, area and pipe, so the glass holds the paper only. */
   const gone = useCallback(() => {
     const g = freeBox(size, free);
     const c = cam.current;
@@ -325,7 +325,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     if (pipe) return { ref: pickOf(pipe), pipe, el: null };
     return named && !own ? { ref: named, pipe: null, el } : null;
   };
-  /** A value of a unit or a loop is traced; anything else is selected. A unit that the run beside this one has alone is
+  /** A value of a unit or a loop is traced; anything else is selected. A unit that the run alongside only this one has is
    *  read there. */
   const choose = (ref: string | null) => {
     setStepped(null);
@@ -465,7 +465,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     const under = document.elementFromPoint(e.clientX, e.clientY);
     const mark = under?.closest('[data-mark]')?.getAttribute('data-mark');
     if (st.tool === 'probe') {
-      // A numbered reading beside the drawing stands for the thing it was read of.
+      // A numbered reading alongside the drawing stands for the thing it was read of.
       const of = mark && st.probing && !st.probing.b ? st.trace?.contributors.find((c) => String(c.n) === mark)?.target : null;
       if (of) relate(of);
       return;
@@ -508,7 +508,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     const screen = el?.closest<HTMLElement>('[data-testid=sheet-screen]');
     if (!el || !screen) return;
     // The wheel belongs to the drawing over the drawing itself and over the words at its end. A pinch belongs to it over
-    // the bars that float on it too; over a panel a pinch does nothing, and the page keeps its size.
+    // the bars that float on it too; over a panel a pinch does nothing, and the page stores its size.
     const mine = (e: Event) => {
       const on = e.target as Element;
       if (el.contains(on) || on.closest('[data-testid=scale-edge]')) return true;
@@ -706,7 +706,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
   const ends = hovered ? plan.nodes.filter((n) => n.id === hovered.from || n.id === hovered.to) : [];
   const pipeOrder = useMemo(() => [...plan.pipes].sort((a, b) => Number(a.main) - Number(b.main)), [plan]);
 
-  /** What a person who moves by keyboard has come to, in words. */
+  /** What a person who moves by keyboard has come to, with the reason. */
   const heard = useMemo(() => {
     const say = (ref: string) => sayRef(ref, sheet, plan, view, st.units);
     const line = plan.pipes.find((p) => p.id === stepped && p.line);
@@ -717,7 +717,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
   }, [sheet, plan, view, stepped, st.basis, st.units, st.sel, st.hover, st.tool, st.probing]);
 
   const cursor = st.tool === 'pan' || space ? 'grab' : st.tool === 'probe' || st.tool === 'region' ? 'crosshair' : tip ? 'pointer' : 'default';
-  // A unit whose name stands beside it needs no card.
+  // A unit whose name is alongside it needs no card.
   const plainUnit = !!tip && !tip.pipe && tip.ref.startsWith('unit:') && (!!plan.loop || (detail === 'full' && s < 1.35));
 
   return (

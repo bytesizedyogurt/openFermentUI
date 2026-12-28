@@ -1,5 +1,5 @@
 // The tuning sheet: `?tune` in the address. A slider for each number of motion (src/lib/motion.ts), taken up at once and kept
-// in this browser alone. Copied, the numbers are what goes into the file.
+// in this browser only. Copied, the numbers are what goes into the file.
 import { useState } from 'react';
 import { MOTION, SHIPPED, tune, type Motion, type Named } from '@/lib/motion';
 

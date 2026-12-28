@@ -1,4 +1,4 @@
-// A case as it stood on a day: the days its documents came out on a line, a hand that moves along it, and what each part of
+// A case as it was on a day: the days its documents came out on a line, a hand that moves along it, and what each part of
 // the page holds back.
 import { ChevronLeft, ChevronRight, Clock, Link2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';

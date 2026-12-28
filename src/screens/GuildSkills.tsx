@@ -1,8 +1,8 @@
-// Guild · Skills (OF-BLD-013 §1.4). What each skill is, what an assessor
-// watches for, which protocol steps need it, and who holds it at each level.
-// The skills are the project's skill catalogue (alpha 2.2 E.12): none ship
-// with the app (ADR-010), so until the lab keeps its own the index says so.
-// A skill kept with no policy is listed, and Guild rates nobody on it.
+// Guild · Skills. What each skill is, what an assessor watches for, which
+// protocol steps need it, and who holds it at each level. The skills are the
+// project's skill catalogue: none ship with the app (ADR-010), so until the
+// lab keeps its own the index says so. A skill kept with no policy is listed,
+// and Guild rates nobody on it.
 import type { ReactNode } from 'react';
 import { Card, EmptyState, LinkButton, SectionTitle, cx } from '@/components/ui';
 import { GuildHeader, useGuild } from '@/components/GuildBits';

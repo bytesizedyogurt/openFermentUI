@@ -27,9 +27,9 @@ export function StopPanel({ sheet }: { sheet: FlowsheetSheet }) {
   // What stands on this project's own record is read here in the units of the sheet; a cited reference stands as its source writes it.
   const ours = stop.standing === 'record' || !!stop.ref?.startsWith('component:');
   const read = (text: string) => (ours ? inUnits(text, units) : text);
-  // A kept record's readings, its standing and its note have places of their own in this panel.
+  // A saved record's readings, its standing and its note have their own places in this panel.
   const told = record && ['Standing', 'Note', ...(record.readings ?? []).map((r) => r.label)];
-  // A chemical's properties are the same for every project, so they stand apart from what the file states of it.
+  // A chemical's properties are the same for every project, so they are apart from what the file states of it.
   const general = new Set(stop.view === 'constituent' ? (stop.data as { constituent: Constituent }).constituent.properties.map((p) => p.label) : []);
   const facts = told ? stop.facts.filter((f) => !told.includes(f.label)) : stop.facts;
   // The fence is nobody's name: a question there is about what crosses it.
@@ -209,7 +209,7 @@ function Fact({ f, title, show }: { f: ScaleFact; /** The figure as the record w
   );
 }
 
-/** More letters than fit beside a label. */
+/** More letters than fit alongside a label. */
 const LONG = 26;
 const sentences = (words: string) => words.split(/(?<=\.)\s/);
 /** What the source says of every size alike, such as how their unit was proved: said once, under them all. */
@@ -272,7 +272,7 @@ function asked(stop: ScaleStop, sheet: FlowsheetSheet): string {
   if (of && ref.startsWith('unit:')) return of;
   return !of || named(sheet, ref) === stop.label ? 'this' : of;
 }
-/** The unit whose view stands beside a value of its own: its material and its shape are on the glass, and the question is of
+/** The unit whose view is alongside its own value: its material and its shape are on the glass, and the question is of
  *  its inputs. */
 const ownUnit = (ref: string, on: string, sheet: FlowsheetSheet): string | null => (ref.startsWith('unit:') && on.startsWith(`${ref}:`) ? named(sheet, ref) : null);
 

@@ -1,4 +1,4 @@
-"""BioRepo keeps what was computed, and can replay it (OF-BLD-014 §3.2, E.5).
+"""BioRepo keeps what was computed, and can replay it.
 
 The store is the `artifacts` table, one row per artifact and project
 (ADR-001); each test's rows are rolled back when it ends.
@@ -37,7 +37,7 @@ def _in(name: str, kind: str = "convention", id: str | None = None) -> BasisInpu
 
 
 def _kept() -> list[str]:
-    """The ids the current project's store holds."""
+    """The ids the current project's store has."""
     return sorted(a.id for a in artifacts.all_artifacts())
 
 

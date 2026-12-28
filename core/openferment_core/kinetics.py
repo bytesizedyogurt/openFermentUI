@@ -1,17 +1,16 @@
 """fermOS's model families: code written once, each
 integrated on scipy's `solve_ivp` and fitted on `least_squares`.
 
-A family declares its states, its parameters (`ParameterSpec`s, Appendix 2
-§A: what each symbol means, its unit, its bounds with their reason, and the
-ordered rule for where its value comes from), its rate laws, and nothing
-else. No process number lives in this file: every parameter value arrives in
-`p` and every start value in `y0` (`fermos.simulate` resolves them through
-`params.resolve`, each with its source). The numbers here are the solver's
-own settings, each a named constant in SETTINGS with its reason, which every
-simulation's basis states as a convention. Where a record binds a parameter
-(the sugar, the strain, the product a field belongs to) is declared beside
-the specs, in CARBON_RULE, STRAIN_FREE and PRODUCT_OWN, and
-`fermos.bind_parameters` reads it.
+A family declares its states, its parameters (`ParameterSpec`s, Appendix 2 §A: what each
+symbol means, its unit, its bounds with their reason, and the ordered rule for where its
+value comes from), its rate laws, and nothing else. No process number lives in this
+file: every parameter value arrives in `p` and every start value in `y0`
+(`fermos.simulate` resolves them through `params.resolve`, each with its source). The
+numbers here are the solver's own settings, each a named constant in SETTINGS with its
+reason, which every simulation's basis states as a convention. Where a record binds a
+parameter (the sugar, the strain, the product a field belongs to) is declared alongside
+the specs, in CARBON_RULE, STRAIN_FREE and PRODUCT_OWN, and `fermos.bind_parameters`
+reads it.
 
 THE FAMILIES, AS D5 WRITES THEM
 
@@ -52,53 +51,49 @@ each as this step's choice)
    zero, and β·X and m·X are cut by φ = min(1, supply/demand) to what a feed
    brings (nothing in a batch). A second event, the supply overtaking the
    demand, returns a fed culture to growth.
-2. "The hour the sugar runs out" is the first hour S falls to RUN_OUT_SHARE
-   of its start. Under Monod with no maintenance and no β the sugar decays
-   toward zero and never reaches it, and the hour S crosses zero wanders
-   with the solver's tolerance; the share's hour does not.
-   "Until the sugar runs out" integrates over horizons doubling from 1/μmax,
-   at most HORIZON_DOUBLINGS times, and a run whose sugar stops falling
-   (growth stopped at Pmax, or by the second nutrient) is refused in words.
+2. "The hour the sugar runs out" is the first hour S falls to RUN_OUT_SHARE of its
+   start. Under Monod with no maintenance and no β the sugar decays toward zero and
+   never reaches it, and the hour S crosses zero wanders with the solver's tolerance;
+   the share's hour does not. "Until the sugar runs out" integrates over horizons
+   doubling from 1/μmax, at most HORIZON_DOUBLINGS times, and a run whose sugar stops
+   falling (growth stopped at Pmax, or by the second nutrient) is refused with a
+   message.
 3. Pmax stops the product as well as growth: dP/dt = (α·μ + β·fP)·X with
    fP = (1 − P/Pmax)ⁿ on a base clipped at zero (a negative base to a
    fractional power is a complex number in Python, nan in numpy). As
    written, β·X carried the product to 52–59 g L⁻¹ past a Pmax of 20.
 4. Ki absent means the Haldane term is off (Ki → ∞), never Ki = 0.
-5. The exponential feed pays for the whole demand at μset:
-   F = (μset/Yxs + (α·μset + β)/Yps + m)·X·V/(Sf − S). D5's
-   F = μset·X·V/(Yxs·(Sf − S)) pays for growth alone, and the culture grew
-   at 0.079 h⁻¹ against a μset of 0.15 (0.151 with the whole demand).
-   The `steps` profile waits: a ParameterSpec holds one number or one word,
-   not a table. The feed carries sugar alone.
-6. A steady culture is the low-S root of μ(S, P(S)) = D + kd, found by
-   scanning S from 0 to Sf and refined by root-finding; with no root the
-   cells wash out. Washout is decided by that scan, never by μ at the feed's
-   sugar alone: a Haldane μ can rise above
-   D + kd at low sugar while μ(Sf, P = 0) − kd is under D, and then the
-   culture and washout are both stable, which one a run reaches set by
-   where it starts (`reached`). μ(Sf, P = 0) − kd is the rate above which
-   washout is stable, and D5's μmax·Sf/(Ks + Sf) when kd and Ki are off;
-   both are reported, with the most μ − kd reaches over 0 to Sf with no
-   product (dWashoutMax: a culture needs D under it). With kd or Ki set D5's
-   expression is optimistic (0.396 against 0.339 h⁻¹ on the spike's
-   stand-in). A dilution rate of zero is refused in words: nothing flows,
-   and the culture is a batch.
+5. The exponential feed pays for the whole demand at μset: F = (μset/Yxs + (α·μset +
+   β)/Yps + m)·X·V/(Sf − S). D5's F = μset·X·V/(Yxs·(Sf − S)) pays for growth only, and
+   the culture grew at 0.079 h⁻¹ against a μset of 0.15 (0.151 with the whole demand).
+   The `steps` profile waits: a ParameterSpec holds one number or one word, not a table.
+   The feed carries sugar only.
+6. A steady culture is the low-S root of μ(S, P(S)) = D + kd, found by scanning S from 0
+   to Sf and refined by root-finding; with no root the cells wash out. Washout is
+   decided by that scan, never by μ at the feed's sugar only: a Haldane μ can rise above
+   D + kd at low sugar while μ(Sf, P = 0) − kd is under D, and then the culture and
+   washout are both stable, which one a run reaches set by where it starts (`reached`).
+   μ(Sf, P = 0) − kd is the rate above which washout is stable, and D5's μmax·Sf/(Ks +
+   Sf) when kd and Ki are off; both are reported, with the most μ − kd reaches over 0 to
+   Sf with no product (dWashoutMax: a culture needs D under it). With kd or Ki set D5's
+   expression is optimistic (0.396 against 0.339 h⁻¹ on the spike's stand-in). A
+   dilution rate of zero is refused with a message: nothing flows, and the culture is a
+   batch.
 7. A feed's start and end split the integration, so LSODA never steps over
    a change of feed.
-9. The mass balance is checked after every integration on cumulative
-   consumption states (grams of sugar to growth, to product, to the store,
-   to maintenance; grams fed and drawn off), and again through X, P and Q
-   and the yields. Both are invariants of the equations, which LSODA keeps
-   to rounding: the check catches a wrong right-hand side (a dropped 1/Yps
-   reads 30 % off), never integrator error, which the tests hold against a
-   run at rtol 1e-12. Within BALANCE_TOL, or the result carries a flag.
+9. The mass balance is checked after every integration on cumulative consumption states
+   (grams of sugar to growth, to product, to the store, to maintenance; grams fed and
+   drawn off), and again through X, P and Q and the yields. Both are invariants of the
+   equations, which LSODA keeps to rounding: the check catches a wrong right-hand side
+   (a dropped 1/Yps reads 30 % off), never integrator error, which the tests hold
+   against a run at rtol 1e-12. Within BALANCE_TOL, or the result has a flag.
 10. OUR's peak is read on the solver's own steps: a display grid misses it
    (1.170 against 1.192 on the spike's stand-in).
 11. A fit keeps why each parameter it reports unidentified is so
-   (FitResult.why, UNIDENTIFIED): its interval reaches zero, it lies in the
-   Jacobian's null space, the optimizer stopped at its budget, or the run
-   has no biomass series (μmax, by rule). Every reader says the reason the
-   fit kept, never one the interval beside it contradicts.
+   (FitResult.why, UNIDENTIFIED): its interval reaches zero, it lies in the Jacobian's
+   null space, the optimizer stopped at its budget, or the run has no biomass series
+   (μmax, by rule). Every reader says the reason the fit kept, never one the interval
+   alongside it contradicts.
 12. Pmax gates β in every family with a product, and each family's
    equations, which fermOS → Simulate shows, write it so: β·fP with
    fP = (1 − P/Pmax)ⁿ.
@@ -415,18 +410,17 @@ def _rhs(fam: "Family", v: dict[str, Any], mode: Mode, t_regime: float, counter:
     return rhs
 
 
-# ── the parameters (Appendix 2 §A) ─────────────────────────────────────
+# ── the parameters ─────────────────────────────────────
 
 
 def _spec(key: str, label: str, symbol: str, gloss: str, dimension: str, unit: str, group: str, rule: list[str], *,
           bounds: str = "nonnegative", reason: str = "", scale: str = "linear", choices: list[str] | None = None,
           convention: float | str | None = None, note: str | None = None, kept: bool = True) -> ParameterSpec:
-    """One ParameterSpec. `bounds`: 'share' (0 to 1), 'nonnegative' (at
-    least 0) or 'none' (a word); a record field carries no range (alpha 2.0,
-    ADR-010), so a bound is a physical limit. `kept`: a kept
-    simulation's value is a source just before a person's (D6, §3.2), so
-    `simulation` enters the rule ahead of `assumption`; the run length and
-    the light socket's parameters take none."""
+    """One ParameterSpec. `bounds`: 'share' (0 to 1), 'nonnegative' (at least 0) or 'none'
+    (a word); a record field has no range (alpha 2.0, ADR-010), so a bound is a physical
+    limit. `kept`: a saved simulation's value is a source just before a person's, so
+    `simulation` enters the rule ahead of `assumption`; the run length and the light
+    socket's parameters take none."""
     if kept and "assumption" in rule and "simulation" not in rule:
         rule = [*rule[:rule.index("assumption")], "simulation", *rule[rule.index("assumption"):]]
     low: float | None = None
@@ -458,7 +452,7 @@ WORDS = (OFF, ANAEROBIC, PER_LITRE, UNTIL_RUN_OUT, TO_THE_END)
 # culture, no feed end a feed to the end of the run.
 OPTIONAL = ("ki_substrate", "p_max", "yxo", "feed_end_h")
 
-# ── where a record binds (OF-BLD-020 §3.2, D6) ─────────────────────────
+# ── where a record binds ─────────────────────────
 # `fermos.bind_parameters` binds a spec's `record:<field>` entries over the
 # evidence pool: the aggregate gate, the strain chosen (its aliases) or every
 # strain, and the sugar.
@@ -526,7 +520,7 @@ def _inhibition() -> list[ParameterSpec]:
     return [
         _spec("p_max", "maximum product concentration", "Pmax", "the product concentration at which growth stops",
               "massConc", G_L, "Inhibition", ["fit", "record:ethanol_max_conc", "assumption"],
-              # CARBON_RULE and PRODUCT_FIELDS hold what this note says in words.
+              # CARBON_RULE and PRODUCT_FIELDS hold what this note says.
               note=("A record of ethanol_max_conc binds whatever carbon source it names, or none: the concentration "
                     "at which the product stops growth belongs to the product. It is "
                     "ethanol's own field, so another product binds none.")),
@@ -706,8 +700,8 @@ class Family:
     # ── checks ──
 
     def _prepared(self, p: dict[str, Any]) -> dict[str, Any]:
-        """The values the rate laws read, refused in words when one is
-        missing or cannot stand. A key a family does not use reads as off."""
+        """The values the rate laws read, refused with a message when one is missing or
+        cannot stand. A key a family does not use reads as off."""
         if self.socket:
             raise FamilyRefused(self.refusal())
         v = dict(p)
@@ -773,8 +767,8 @@ class Family:
 
     def simulate(self, p: dict[str, Any], y0: dict[str, Any], t_end: float | None, *,
                  points: int = POINTS) -> Trajectory:
-        """Integrate from `y0` to `t_end` hours, or until the sugar runs out
-        when `t_end` is None. Refused in words when it cannot run."""
+        """Integrate from `y0` to `t_end` hours, or until the sugar runs out when `t_end`
+        is None. Refused with a message when it cannot run."""
         v = self._prepared(p)
         y = self.y0_of(y0, v)
         self.check(v, t_end)
@@ -787,18 +781,16 @@ class Family:
 
     def fit(self, series: dict[str, tuple[Any, Any]], p0: dict[str, float], fixed: dict[str, Any], *,
             unbounded: tuple[str, ...] = ()) -> FitResult:
-        """The parameters in `p0` (their starting values; start values by
-        their keys x0, s0, p0) fitted to `series` ({state: (hours, values)})
-        on least_squares, every other value held as `fixed` gives it. Two
-        passes as fermos.kinetic_fit weighs them (each series' residuals by
-        its range, then by its own scatter); in log space, inside each spec's
-        bounds and FIT_BOX of the start; the covariance pinv(JᵀJ)·s² in the
-        parameters' own units and Student's t; a parameter in the
-        Jacobian's null space is unidentified. With no X series μmax is
-        reported unidentified by rule, the numbers noted.
-        Each unidentified key keeps why (`why`, UNIDENTIFIED's codes).
-        A key in `unbounded` keeps FIT_BOX alone, not its spec's bounds: a
-        yield read against a gauge is no physical yield."""
+        """The parameters in `p0` (their starting values; start values by their keys x0,
+        s0, p0) fitted to `series` ({state: (hours, values)}) on least_squares, every
+        other value held as `fixed` gives it. Two passes as fermos.kinetic_fit weighs
+        them (each series' residuals by its range, then by its own scatter); in log
+        space, inside each spec's bounds and FIT_BOX of the start; the covariance
+        pinv(JᵀJ)·s² in the parameters' own units and Student's t; a parameter in the
+        Jacobian's null space is unidentified. With no X series μmax is reported
+        unidentified by rule, the numbers noted. Each unidentified key keeps why (`why`,
+        UNIDENTIFIED's codes). A key in `unbounded` keeps FIT_BOX only, not its spec's
+        bounds: a yield read against a gauge is no physical yield."""
         started = time.perf_counter()
         if self.socket:
             raise FamilyRefused(self.refusal())
@@ -988,12 +980,11 @@ class FedBatchV1(Family):
     qO2 = μ/Yxo + mo
     OUR(t) = qO2·X
 
-    As built: β·X is gated by fP, so no product forms at Pmax; the
-    exponential feed pays for the whole demand at μset,
-    F = (μset/Yxs + (α·μset + β)/Yps + m)·X·V/(Sf − S); the steps profile
-    waits for a parameter that holds a table; the feed carries sugar alone;
-    its start and end split the integration; when S reaches zero and the
-    feed brings less than β·X/Yps + m·X, those terms are cut to the supply.
+    As built: β·X is gated by fP, so no product forms at Pmax; the exponential feed pays
+    for the whole demand at μset, F = (μset/Yxs + (α·μset + β)/Yps + m)·X·V/(Sf − S);
+    the steps profile waits for a parameter that holds a table; the feed carries sugar
+    only; its start and end split the integration; when S reaches zero and the feed
+    brings less than β·X/Yps + m·X, those terms are cut to the supply.
     """
 
     id = "fedbatch_v1"
@@ -1071,8 +1062,8 @@ class ChemostatV1(Family):
 
     @staticmethod
     def _flowing(v: dict[str, Any]) -> None:
-        """A dilution rate of zero is refused in words: nothing flows, and the steady state would divide nothing
-        by nothing."""
+        """A dilution rate of zero is refused with a message: nothing flows, and the steady state would divide
+        nothing by nothing."""
         if not v["dilution_rate"] > 0:
             raise FamilyRefused("a chemostat needs a dilution rate above zero: at zero nothing flows in or out, so "
                                 "the culture is a batch (batch_v1 simulates one)")
@@ -1388,7 +1379,7 @@ def oxygen_peak(p: dict[str, Any], traj: Trajectory) -> tuple[float, float | Non
     return float(our[k]), float(times[k])
 
 
-# What a broth read from a family's states leaves out, in words (D10).
+# What a broth read from a family's states leaves out, with the reason.
 ABSENT = "By-products the family does not model (carbon dioxide, glycerol, acids) are absent."
 
 

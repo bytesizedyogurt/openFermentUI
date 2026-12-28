@@ -3,24 +3,19 @@ Scales).
 
     GET /api/flowsheets/{id}/constituent?component=&stream=
 
-What it is comes from the file's own list of chemicals: its formula, its molar
-mass and its registry number where one is written. A file rarely writes a
-structure, so the structure and the properties of the pure chemical are looked
-up in the open data packages `chemicals` and `thermo`, by the registry number,
-or by the file's name for it. A chemical found by name is taken when it has the
-formula and the molar mass the file states, and refused in words otherwise: a
-file calls a repeat unit Glucan, and the package's glucan is another molecule.
-A lump with no one molecule (an enzyme, an ash, a cell) has no structure, and
-the answer says so.
+What it is comes from the file's own list of chemicals: its formula, its molar mass and its registry number where one
+is written. A file rarely writes a structure, so the structure and the properties of the pure chemical are looked up
+in the open data packages `chemicals` and `thermo`, by the registry number, or by the file's name for it. A chemical
+found by name is taken when it has the formula and the molar mass the file states, and refused with a message
+otherwise: a file calls a repeat unit Glucan, and the package's glucan is another molecule. A lump with no one
+molecule (an enzyme, an ash, a cell) has no structure, and the answer says so.
 
-Each property carries the method that gives it and the temperature it stands
-at. Methods that work a property out from critical constants or from the groups
-of a molecule are left out: for a sugar they are far from any measurement. A
-table of melting and boiling points that mixes such estimates in and marks none
-(Yaws) is left out with them. A melting or boiling point is given where the
-tables agree on it, and `missing` says where they disagree. These are properties
-of the pure chemical, read for this view. The run worked with its own property
-package, which the answer names.
+Each property has the method that gives it and the temperature it is at. Methods that work a property out from
+critical constants or from the groups of a molecule are left out: for a sugar they are far from any measurement. A
+table of melting and boiling points that mixes such estimates in and marks none (Yaws) is left out with them. A
+melting or boiling point is given where the tables agree on it, and `missing` says where they disagree. These are
+properties of the pure chemical, read for this view. The run worked with its own property package, which the answer
+names.
 
 A salt, a metal's oxide or silica holds no separate molecule. Its structure is
 one formula unit, and every word says so.
@@ -72,7 +67,7 @@ _SOURCES = {
 
 # Tables of melting and boiling points that are estimates, or that mix estimates in and mark none.
 _ESTIMATES = ("JOBACK", "YAWS")
-# Tables that write a boiling point and no pressure with it. A value one of these gives alone may belong to a vacuum.
+# Tables that write a boiling point and no pressure with it. A value one of only these gives may belong to a vacuum.
 _NO_PRESSURE = ("COMMON_CHEMISTRY", "WIKIDATA")
 # How near two tables come before they give one melting or boiling point.
 SAME_POINT = 0.02
@@ -354,8 +349,8 @@ def _in_each_phase(s: Stream, component: str) -> str:
 
 
 def _largest(carry: dict[str, tuple[float, str]], molar_mass: float | None) -> str | None:
-    """The stream that carries the most of a constituent. Flows by mass and by moles meet through its molar mass, and none
-    is named where the file states no molar mass to compare them with."""
+    """The stream that has the most of a constituent. Flows by mass and by moles meet through its molar mass, and none is
+    named where the file states no molar mass to compare them with."""
     if len({same_unit(u) for _, u in carry.values()}) < 2:
         return max(carry, key=lambda k: carry[k][0], default=None)
     kg = {"kg/hr": 1.0, "kmol/hr": molar_mass}

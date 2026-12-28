@@ -22,7 +22,7 @@ export const streamByKey = (sheet: FlowsheetSheet, key: string) => sheet.streams
 export const inletsOf = (sheet: FlowsheetSheet, unitId: string) => sheet.streams.filter((s) => s.to === unitId);
 export const outletsOf = (sheet: FlowsheetSheet, unitId: string) => sheet.streams.filter((s) => s.from === unitId);
 
-/** The areas an object stands in: a unit's own, and those at a stream's two ends. */
+/** The areas an object is in: a unit's own, and those at a stream's two ends. */
 export function areasAt(sheet: FlowsheetSheet, ref: string | null): string[] {
   const [kind, id] = ref ? ref.split(':') : [];
   if (kind === 'area') return [id];

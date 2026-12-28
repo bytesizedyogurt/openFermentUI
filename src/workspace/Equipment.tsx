@@ -1,14 +1,12 @@
 // The equipment symbols of the sheet: one drawing for each kind of unit a
 // flowsheet may hold, in brushed steel with a graphite outline.
 //
-// A symbol is a picture of a kind of equipment. It says nothing of a unit's
-// size, construction, level or number of parts, and it carries no reading.
+// A symbol is a picture of a kind of equipment. It says nothing of a unit's size, construction, level or number of
+// parts, and it has no reading.
 //
-// Every drawing fills a box of its own, EQUIPMENT[symbol].w by .h, from 0,0.
-// The sheet draws pipes behind it; between band[0] and band[1] a pipe arriving
-// at x = 0 or leaving at x = w ends behind steel. Some symbols carry their own
-// flanged ends; at the others the sheet lays <EquipmentNozzles>, one flange for
-// each pipe that meets the wall.
+// Every drawing fills its own box, EQUIPMENT[symbol].w by .h, from 0,0. The sheet draws pipes behind it; between
+// band[0] and band[1] a pipe arriving at x = 0 or leaving at x = w ends behind steel. Some symbols have their own
+// flanged ends; at the others the sheet lays <EquipmentNozzles>, one flange for each pipe that meets the wall.
 //
 // Colours are CSS variables, so a sheet's theme sets them on any ancestor of
 // both <EquipmentDefs> and the drawings:
@@ -1197,7 +1195,7 @@ export const EquipmentMark = memo(function EquipmentMark({ symbol, size = 18 }: 
   );
 });
 
-// How far a wall stands in from the box's edge, on the left and the right; 0 where the drawing has a flanged end of its own.
+// How far a wall is in from the box's edge, on the left and the right; 0 where the drawing has its own flanged end.
 const WALL: Partial<Record<EquipmentSymbol, [number, number]>> = {
   pump: [0, 0],
   compressor: [0, 0],
@@ -1230,9 +1228,8 @@ const flanges = (x: number, dir: 1 | -1, wall: number, ys: number[], full: boole
 };
 
 /**
- * A flange for each pipe that meets a wall, laid over the drawing: `left` and
- * `right` are the pipes' heights in the symbol's own box. It draws nothing on a
- * side where the symbol has a flanged end of its own.
+ * A flange for each pipe that meets a wall, laid over the drawing: `left` and `right` are the pipes' heights in the
+ * symbol's own box. It draws nothing on a side where the symbol has its own flanged end.
  */
 export const EquipmentNozzles = memo(function EquipmentNozzles({
   symbol,

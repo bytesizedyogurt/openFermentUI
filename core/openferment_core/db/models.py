@@ -1,14 +1,13 @@
-"""The `openferment` schema's tables (execution prompt §7.4; migration 0001).
+"""The `openferment` schema's tables (migration 0001).
 
-Every scientific row carries `project_id`, `created_by` (a person, a model id
-or `system`) and `created_at`. The keys a store looks a row up by are columns;
-the rest of the row is `body`, the Pydantic model of `models.py` dumped as
-JSON, so the Pydantic models stay the one description of a record's content
-and these tables hold and index it. The content columns are `json`, which
-keeps the text as written: an object's keys keep their order (a simulation's
-series are drawn in it) and a negative zero stays one. Nothing here queries
-inside a body. Artifact ids keep the sha256 of their
-canonical inputs, so replay works unchanged.
+Every scientific row carries `project_id`, `created_by` (a person, a model id or
+`system`) and `created_at`. The keys a store looks a row up by are columns; the rest of
+the row is `body`, the Pydantic model of `models.py` dumped as JSON, so the Pydantic
+models stay the one description of a record's content and these tables have and index
+it. The content columns are `json`, which keeps the text as written: an object's keys
+keep their order (a simulation's series are drawn in it) and a negative zero stays one.
+Nothing here queries inside a body. Artifact ids keep the sha256 of their canonical
+inputs, so replay works unchanged.
 
 Tables are SQLAlchemy Core: the stores read and write whole rows by key and
 need no object mapping.
@@ -146,7 +145,7 @@ records = Table(
     Index(None, "project_id", "document_id"),
 )
 
-# One row per decision, in the order made; the newest for a record holds.
+# One row per decision, in the order made; the newest for a record has.
 decisions = Table(
     "decisions",
     metadata,
@@ -154,9 +153,9 @@ decisions = Table(
     _project(),
     Column("record_id", Text, nullable=False),
     _body(),
-    # The candidate the decision was about, as it stood when decided: a
-    # later extraction run replaces the candidates, and a decision about a
-    # candidate nobody can see any more would be a decision about nothing.
+    # The candidate the decision was about, as it was when decided: a later
+    # extraction run replaces the candidates, and a decision about a candidate
+    # nobody can see any more would be a decision about nothing.
     Column("record", JSON),
     Column("created_by", Text, nullable=False),
     _when(),
@@ -220,7 +219,7 @@ scenarios = _scoped("scenarios", Column("pinned", Boolean, nullable=False, serve
 
 comparisons = _scoped("comparisons")
 
-# A parameter override (D3): one value per key within a scope.
+# A parameter override: one value per key within a scope.
 overrides = Table(
     "overrides",
     metadata,
@@ -287,20 +286,19 @@ tool_calls = Table(
 
 proposals = _scoped("proposals", Column("state", Text, nullable=False), updated=True)
 
-# Postdoc's evaluation set (execution prompt §10 stage 6.4): a project's
-# questions, each with what a good answer does, and each scored run of one.
+# Postdoc's evaluation set: a project's questions, each with what a good answer
+# does, and each scored run of one.
 eval_questions = _scoped("eval_questions")
 eval_runs = _scoped("eval_runs", Column("question_id", Text, nullable=False),
                     Index(None, "project_id", "question_id"))
 
-# A project's catalogues (alpha 2.1; catalogues.py): strains, products, Guild's
-# skills and Primer's lessons, one row an entry, kept whole by `<kind>/<id>`.
+# A project's catalogues (catalogues.py): strains, products, Guild's skills and
+# Primer's lessons, one row an entry, kept whole by `<kind>/<id>`.
 catalogue = _scoped("catalogue", Column("kind", Text, nullable=False), Index(None, "project_id", "kind"),
                     updated=True)
 
-# A project's protocols (alpha 2.2 E.12a, ADR-017; protocols.py): one row a
-# protocol, kept whole by its id, its versions appended and each kept as it
-# was kept.
+# A project's protocols (ADR-017; protocols.py): one row a protocol, kept whole
+# by its id, its versions appended and each saved as it was saved.
 protocols = _scoped("protocols", updated=True)
 
 # What people pinned on a flowsheet's sheet and the views they saved
@@ -310,7 +308,8 @@ pins = _scoped("pins", updated=True)
 # What stands round a plant, as a person keeps it with its source
 # (project_state.py): one row a record, kept whole by its id.
 contexts = _scoped("contexts", updated=True)
-# What a person asked beside a figure on the map (ADR-024): the figure by its key and the words, whole in the body.
+# What a person asked alongside a figure on the map (ADR-024): the figure by its
+# key and the words, whole in the body.
 questions = _scoped("questions", updated=True)
 
 jobs = _scoped("jobs", Column("kind", Text, nullable=False), Column("state", Text, nullable=False), updated=True)

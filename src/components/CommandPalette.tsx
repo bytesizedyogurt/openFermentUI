@@ -1,10 +1,8 @@
-// ⌘K palette (OF-DES-001 §7.2). Four groups: what is on the open sheet (its equipment, streams, areas, runs and
-// commands), Navigate, Actions, Ask.
+// ⌘K palette. Four groups: what is on the open sheet (its equipment, streams, areas, runs and commands), Navigate,
+// Actions, Ask.
 //
-// It is also the escape hatch for the renamed vocabulary (§6). Every surface
-// carries the words it used to be called, so someone who reaches for "library"
-// or "run mode" lands on the right screen and learns the new name from the
-// result.
+// It is also the escape hatch for the renamed vocabulary. Every surface has the words it used to be called, so
+// someone who reaches for "library" or "run mode" lands on the right screen and learns the new name from the result.
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -59,9 +57,8 @@ interface Item {
   label: string;
   hint?: string;
   /**
-   * Words that should find this item without appearing on it (§6). The old
-   * names live here: someone who has typed "library" for months should not
-   * have to learn that it is called BioRepo before they can go there.
+   * Words that should find this item without appearing on it. The old names live here: someone who has typed
+   * "library" for months should not have to learn that it is called BioRepo before they can go there.
    */
   aliases?: string[];
   icon?: LucideIcon;
@@ -96,7 +93,7 @@ function score(query: string, label: string): number {
   return q.includes(' ') && q.split(/\s+/).every((w) => l.includes(w)) ? 50 : 0;
 }
 
-/** Whether the typed letters stand in a name in order: a second look, for a slip of the hand, when nothing holds the word itself. */
+/** Whether the typed letters are in a name in order: a second look, for a slip of the hand, when nothing holds the word itself. */
 function loosely(query: string, it: Item): boolean {
   const q = query.trim().toLowerCase();
   return [it.label, ...(it.aliases ?? [])].some((name) => {
@@ -253,7 +250,7 @@ export function CommandPalette() {
         run: () => navigate(`/runbooks/protocols/${p.id}`),
       });
     }
-    // A lesson is an entry of the project's lesson catalogue, addressed by its id alone (alpha 2.2 E.12).
+    // A lesson is an entry of the project's lesson catalogue, addressed by its id only.
     for (const l of lessons) {
       nav.push({
         id: `ls-${l.id}`,
@@ -284,7 +281,7 @@ export function CommandPalette() {
         run: () => navigate('/guild'),
       },
       {
-        // OF-BLD-019 §3.1 — the chooser over the shelf, on Proforma's index.
+        // The chooser over the shelf, on Proforma's index.
         id: 'a-new-scenario',
         group: 'Actions',
         label: 'New Proforma scenario',
@@ -321,7 +318,7 @@ export function CommandPalette() {
         },
       },
       { id: 'a-help', group: 'Actions', label: 'Keyboard shortcuts', run: () => useStore.getState().setUI({ helpOpen: true }) },
-      // Clearing asks first, so the palette opens the panel that asks (OF-BLD-016 §3.R).
+      // Clearing asks first, so the palette opens the panel that asks.
       { id: 'a-reset', group: 'Actions', label: 'Clear this browser’s data…', hint: 'asks first, in Settings', run: () => navigate('/settings/corpus') },
     ];
 
@@ -337,7 +334,7 @@ export function CommandPalette() {
     const order = [...new Set(best.map((x) => x.it.group))];
     const scored = order.flatMap((g) => best.filter((x) => x.it.group === g).map((x) => x.it));
 
-    // Any unmatched string offers "Ask the agent" (§7.2)
+    // Any unmatched string offers "Ask the agent"
     if (query.trim().length > 2) {
       scored.push({
         id: 'ask-it',
@@ -345,7 +342,7 @@ export function CommandPalette() {
         label: `Ask Postdoc: “${query.trim()}”`,
         icon: Sparkles,
         hint: beside ? 'puts it in the question box' : undefined,
-        // With a plant on the screen the question is asked beside it, in the box that says what goes with it.
+        // With a plant on the screen the question is asked alongside it, in the box that says what goes with it.
         run: () => {
           if (!beside) return navigate(`/postdoc?q=${encodeURIComponent(query.trim())}`);
           useAsking.setState({ words: query.trim() });

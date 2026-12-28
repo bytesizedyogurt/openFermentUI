@@ -1,7 +1,7 @@
-// Primer · My path (OF-BLD-013 §3.3). One person's way from the screen to the
-// bench: the next thing that moves each open skill, what is ready for an
-// assessor, and what is due for a refresh. Designed at phone width first,
-// because trainees will open it on their phones.
+// Primer · My path. One person's way from the screen to the bench: the next
+// thing that moves each open skill, what is ready for an assessor, and what is
+// due for a refresh. Designed at phone width first, because trainees will open
+// it on their phones.
 //
 // Everything here is read from Guild's ledger through `competenceOf`, and the
 // step for each skill comes from `pathOf` in src/engine/path.ts, so the page
@@ -10,9 +10,9 @@
 // supervised runs it needs before a witnessed check.
 //
 // The lessons a path offers are the project's lesson catalogue, and a lesson
-// shows passed from the ledger's entries (alpha 2.2 E.12); the runs in
-// progress it points at are this page's, and the protocol it sends someone to
-// read is the project's (ADR-017).
+// shows passed from the ledger's entries; the runs in progress it points at
+// are this page's, and the protocol it sends someone to read is the project's
+// (ADR-017).
 import { useMemo, useState, type ReactNode } from 'react';
 import type { Lesson } from '@/lib/catalogues';
 import type { Protocol } from '@/lib/protocols';
@@ -350,9 +350,9 @@ function Row({ item, say, compact }: { item: PathItem; say: Say; compact?: boole
 }
 
 /**
- * Puts a check in the assessor queue (OF-BLD-013 §5.4). It says the same
- * whether or not one was already there, and never which day: the assessor
- * picks the moment and the person is not told.
+ * Puts a check in the assessor queue. It says the same whether or not one was
+ * already there, and never which day: the assessor picks the moment and the
+ * person is not told.
  */
 function AskForCheck({ personId, skillId }: { personId: string; skillId: string }) {
   const request = useStore((s) => s.checksRequest);

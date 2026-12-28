@@ -1,10 +1,9 @@
-"""One read tool per module (OF-BLD-015 §7.2), through `tools.run`.
+"""One read tool per module, through `tools.run`.
 
-The module rows come from small stand-ins written here: fictional runbooks
-through the runbooks door, and a host and a lesson through the projection,
-as the project's catalogues hand them. The service's stores are stand-ins, so nothing here reads a key,
-the network or this machine's data; the last test reads the project's own
-rows (project_state.py).
+The module rows come from small stand-ins written here: fictional runbooks through the runbooks interface,
+and a host and a lesson through the projection, as the project's catalogues hand them. The service's stores
+are stand-ins, so nothing here reads a key, the network or this machine's data; the last test reads the
+project's own rows (project_state.py).
 """
 from __future__ import annotations
 
@@ -148,7 +147,7 @@ def test_the_module_tools_go_out_loose_and_the_rest_strict():
     sent = [llm.tool_param(t["name"], t["description"], t["input_schema"], t["strict"]) for t in postdoc_agent._tool_defs()]
     assert [t["name"] for t in sent if t["strict"]] == list(tools.WHITELIST[:7])
     # Every tool after the seven goes out loose: the module pairs, and
-    # OF-BLD-019's thermo_props (§4.2), run_flowsheet and stream_table (§6.1).
+    # OF-BLD-019's thermo_props, run_flowsheet and stream_table.
     assert {t["name"] for t in sent if not t["strict"]} == set(tools.WHITELIST[7:])
     assert {f"{m}_{w}" for m in module_stores.MODULES for w in ("read", "write")} <= set(tools.WHITELIST[7:])
     assert "refused its input" in tools.run("runbooks_read", {"ids": "rb-omega", "words": "", "kind": "", "state": "",
@@ -169,13 +168,11 @@ def test_a_word_finds_a_row_by_its_head(pool):  # noqa: F811
 
 
 def test_an_artifact_row_carries_its_headline_values(pool):  # noqa: F811
-    """A Proforma read said the benchmark row named its tool and date and
-    nothing else (live, 2026-10-20). The top-level scalars of the output
-    ride on the row, with the inputs' names, so a read says what was
-    computed; a value is still cited through the tool that computes it. The
-    row is a library plant's run, the reference runs Proforma's rows list
-    since the shelf's hand-written entries retired (alpha 2.2 D8); its
-    numbers are PLACEHOLDERS."""
+    """A Proforma read said the benchmark row named its tool and date and nothing else (live, 2026-10-20). The
+    top-level scalars of the output ride on the row, with the inputs' names, so a read says what was
+    computed; a value is still cited through the tool that computes it. The row is a library plant's run,
+    the reference runs Proforma's rows list since the shelf's hand-written entries retired; its numbers are
+    PLACEHOLDERS."""
     from openferment_core.models import Artifact, BasisInput, BasisSource
 
     art = Artifact(id="0123456789abcdef", tool="library.run", toolVersion="1", provenance="computed",
@@ -192,12 +189,10 @@ def test_an_artifact_row_carries_its_headline_values(pool):  # noqa: F811
 
 
 def test_an_artifact_row_is_worth_what_its_inputs_are_worth_now(pool):  # noqa: F811
-    """An artifact computed while its record was verified is stored as
-    `computed`. When the record is worth less now (a candidate no one has
-    decided, or one a reviewer rejected, which leaves the pool), the row and
-    a claim citing it say so: the mark is `basis_provenance` over the inputs
-    as they stand, read at read time, as `artifacts.compute` does for a
-    repeat, and never the stored file's word (review of OF-BLD-016 §1.R)."""
+    """An artifact computed while its record was verified is stored as `computed`. When the record is worth
+    less now (a candidate no one has decided, or one a reviewer rejected, which leaves the pool), the row
+    and a claim citing it say so: the mark is `basis_provenance` over the inputs as they are, read at read
+    time, as `artifacts.compute` does for a repeat, and never the stored file's word (review of)."""
     from openferment_core.models import Artifact, BasisInput, BasisSource
 
     def art(aid, record_id):
@@ -235,7 +230,7 @@ def test_an_artifact_row_is_worth_what_its_inputs_are_worth_now(pool):  # noqa: 
     assert {row.id: row.provenance for row in fermos.rows("fermos")} == {"00000000000000dd": "computed"}
 
 
-# ── the program switch (OF-BLD-016 §2.3) ──────────────────────────────────
+# ── the program switch ──────────────────────────────────
 
 
 def test_the_switch_is_not_a_tool_input(pool):  # noqa: F811
@@ -244,7 +239,7 @@ def test_the_switch_is_not_a_tool_input(pool):  # noqa: F811
     assert refused.error and "includeArchived" in refused.error
 
 
-# ── fermOS reads its simulations (OF-BLD-020 §3.4) ─────────────────────────
+# ── fermOS reads its simulations ─────────────────────────
 
 
 def _numbers_in(value):
@@ -258,8 +253,8 @@ def _numbers_in(value):
 
 
 def _kept_simulation(tmp_path, monkeypatch):
-    """A batch_v1 simulation on a named person's STAND-IN values alone, kept
-    in a throwaway store: test_fermos_bind's typed values, none a result."""
+    """A batch_v1 simulation on a named person's STAND-IN values only, kept in a throwaway store:
+    test_fermos_bind's typed values, none a result."""
     from openferment_core import artifacts, fermos, intake
     from openferment_core.models import SimulationRequest
     from test_fermos_bind import TYPED, pool_of, typed_in
@@ -310,9 +305,8 @@ def test_a_simulation_read_as_a_row_is_cited_by_its_ref_and_one_cited_by_evidenc
 
 
 def test_a_loose_tool_keeps_its_maps_and_a_strict_one_stays_closed():
-    """recordsByParam is keys to record ids (OF-BLD-020 §3.4): closing every
-    object told the model it took nothing. A loose tool's map goes out with
-    its value schema; a strict tool's objects stay closed, as the API needs."""
+    """recordsByParam is keys to record ids: closing every object told the model it took nothing. A loose
+    tool's map goes out with its value schema; a strict tool's objects stay closed, as the API needs."""
     from openferment_core import llm
 
     sent = {t["name"]: llm.tool_param(t["name"], t["description"], t["input_schema"], t["strict"])
@@ -333,9 +327,8 @@ def test_a_loose_tool_keeps_its_maps_and_a_strict_one_stays_closed():
 
 
 def test_pureos_reads_a_train_a_model_built_as_kind_train(pool):  # noqa: F811
-    """OF-BLD-020 §5.4: a train a model built is kept on the service and read
-    as kind train, its ref `pureos/train/<train id>`, a detail of ids and words
-    alone. The train is a STAND-IN written here."""
+    """A train a model built is saved on the service and read as kind train, its ref `pureos/train/<train id>`,
+    a detail of ids and words only. The train is a STAND-IN written here."""
     from openferment_core.models import KeptTrain, TrainSpec
 
     spec = TrainSpec.model_validate({
@@ -356,9 +349,8 @@ def test_pureos_reads_a_train_a_model_built_as_kind_train(pool):  # noqa: F811
 
 
 def test_the_module_reads_list_the_runbooks_and_scenarios_the_project_keeps(pool):  # noqa: F811
-    """A runbook the project adopted, with its lock, and a scenario made with
-    New scenario are the project's rows (project_state.py), and the module
-    reads list them beside what a fixture hands in."""
+    """A runbook the project adopted, with its lock, and a scenario made with New scenario are the project's
+    rows (project_state.py), and the module reads list them alongside what a fixture hands in."""
     from openferment_core import project_state
 
     who = "Ada Moreno"

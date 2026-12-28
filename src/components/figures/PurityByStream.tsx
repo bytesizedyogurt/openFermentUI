@@ -1,15 +1,15 @@
-// How pure is the product in each stream of the train? (OF-BLD-020 §5.3, D14.)
+// How pure is the product in each stream of the train? (D14.)
 //
-// One row per stream of a train run, in the order the run's stream table
-// lists them (inlet first, then each unit's outlets in run order): a bar is
-// the product's share of the stream's mass, a computed value read from the
-// run's table by the service (`TrainPurity`, pureos.purity_of), drawn with
-// the run's provenance, so a train resting on a person's assumption reads as
-// modeled. The stream the train delivers its product in is the one the
-// service names (`productStream`), outlined and said in words; the figure
-// never picks it. A stream that carries nothing has no share: it draws no bar
-// and says so, and nothing is divided here. The largest other components are
-// the service's too, named beside each row.
+// One row per stream of a train run, in the order the run's stream table lists
+// them (inlet first, then each unit's outlets in run order): a bar is the
+// product's share of the stream's mass, a computed value read from the run's
+// table by the service (`TrainPurity`, pureos.purity_of), drawn with the run's
+// provenance, so a train depending on a person's assumption reads as modeled.
+// The stream the train delivers its product in is the one the service names
+// (`productStream`), outlined and said; the figure never picks it. A stream
+// that carries nothing has no share: it draws no bar and says so, and nothing
+// is divided here. The largest other components are the service's too, named
+// alongside each row.
 import type { StreamPurity } from '@/lib/pureos';
 import type { ComputedBasis, Provenance } from '@/lib/studies';
 import { fmt } from '@/engine/units';

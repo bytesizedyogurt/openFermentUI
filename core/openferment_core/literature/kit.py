@@ -1,30 +1,27 @@
-"""Sci RAG Kit as openFerment runs it (ADR-002; execution prompt §8.2).
+"""Sci RAG Kit as openFerment runs it (ADR-002).
 
-The kit does the literature work: it parses and chunks a document, embeds the
-chunks, stores them in schema `sci_rag`, retrieves over five layers and writes
-cited answers. This module builds its objects once per process and decides
-what each project sees. Every kit object is handed FastEmbed for vectors and
-the model client the composition root installed (`install_model`: the
-service installs `llm.kit_client`, so every model call the kit makes goes
-through llm.py, under the day's cap). `literature/` imports no `llm` (§7.2).
+The kit does the literature work: it parses and chunks a document, embeds the chunks,
+stores them in schema `sci_rag`, retrieves over five layers and writes cited answers.
+This module builds its objects once per process and decides what each project sees.
+Every kit object is handed FastEmbed for vectors and the model client the composition
+root installed (`install_model`: the service installs `llm.kit_client`, so every model
+call the kit makes goes through llm.py, under the day's cap). `literature/` imports no
+`llm`.
 
 THE PROJECT IS THE SCOPE. A document a project collects is stored with source
-`project:<id>:<collector>` (`source`), and `documents_link` holds a row for
-each project that holds it, with the selection that brought it in. A document
-the kit already holds (the same text, whoever collected it) is linked, not
-stored again, so `documents_link` is the authority on who holds what. The
-kit finds a held document by a key that folds letter case and white space, so
-the held passages are read before a link is made (`_differs`): a text that
-differs from them in letter case alone ("2000 mg" beside a held "2000 Mg") is
-answered `failed` with the first word that differs, and the project links
-nothing for it. Every
-read a project makes is narrowed to its linked documents: their sources go to
-the kit as its `sources` allowlist, and every other document from those
-sources as `exclude_document_ids` (`visible`). A project that holds nothing
-sees nothing; the kit denies an empty allowlist outright. The retriever reads
-the project's holdings again once a retrieval is done, so a document another
-project commits under a shared source during the search stays out of it
-(`ProjectRetriever`).
+`project:<id>:<collector>` (`source`), and `documents_link` holds a row for each project
+that holds it, with the selection that brought it in. A document the kit already holds
+(the same text, whoever collected it) is linked, not stored again, so `documents_link`
+is the authority on who holds what. The kit finds a held document by a key that folds
+letter case and white space, so the held passages are read before a link is made
+(`_differs`): a text that differs from them in letter case alone ("2000 mg" alongside a
+held "2000 Mg") is answered `failed` with the first word that differs, and the project
+links nothing for it. Every read a project makes is narrowed to its linked documents:
+their sources go to the kit as its `sources` allowlist, and every other document from
+those sources as `exclude_document_ids` (`visible`). A project that holds nothing sees
+nothing; the kit denies an empty allowlist outright. The retriever reads the project's
+holdings again once a retrieval is done, so a document another project commits under a
+shared source during the search stays out of it (`ProjectRetriever`).
 
 `ProjectService` is the kit's own `RagService` with that narrowing applied to
 every read, the concept graph's among them (`graph.py`), so the calls below,
@@ -33,13 +30,12 @@ the kit's REST app at /rag (`rest_app`) and its MCP server
 to /rag names its project as every /api request does (api.py); the MCP server
 acts in the project its `--project` names, else OPENFERMENT_PROJECT.
 
-TWO KINDS OF ENGINE. asyncpg ties a connection to the event loop that opened
-it. The calls openFerment makes run on the database loop (`db.run`) through a
-pooled engine, which is also installed as the kit's own so its ingester uses
-it. /rag and the MCP server run on loops of their own and get an engine that
-keeps no connection between sessions. Which documents a project holds is
-always read through openFerment's own session (`db.session`), the one a
-test's transaction binds.
+TWO KINDS OF ENGINE. asyncpg ties a connection to the event loop that opened it. The
+calls openFerment makes run on the database loop (`db.run`) through a pooled engine,
+which is also installed as the kit's own so its ingester uses it. /rag and the MCP
+server run on their own loops and get an engine that keeps no connection between
+sessions. Which documents a project has is always read through openFerment's own session
+(`db.session`), the one a test's transaction binds.
 """
 from __future__ import annotations
 
@@ -94,8 +90,8 @@ COLLECTORS = ("europepmc", "osti", "sgd", "upload", "paste")
 #: core/.env. With none set, /rag still asks for a key, and accepts none.
 RAG_KEY = "OPENFERMENT_RAG_KEY"
 #: What that key may do: search, answer and read the catalogue. A model key of
-#: the caller's own (the kit's `byo_llm`) is not among them: the model is
-#: reached through llm.py alone.
+#: the caller's own (the kit's `byo_llm`) is not among them: the model is :
+#reached through llm.py only.
 RAG_SCOPES = ("retrieval:query", "retrieval:answer", "corpus:read")
 
 if kit_models.EMBEDDING_DIM != EMBEDDING_DIM:
@@ -141,9 +137,9 @@ def generation() -> int:
 
 
 def install_model(factory: Callable[[str], LLMClient] | None) -> None:
-    """The model client the kit generates with, by the kit's role (`answer`,
-    `extraction`, `judge`). The composition root installs it; None removes
-    it, and a kit call that needs a model then refuses in words."""
+    """The model client the kit generates with, by the kit's role (`answer`, `extraction`,
+    `judge`). The composition root installs it; None removes it, and a kit call that
+    needs a model then refuses with a message."""
     global _MODEL
     _MODEL = factory
 
@@ -163,10 +159,10 @@ _FAILURES: contextvars.ContextVar[list[Exception] | None] = contextvars.ContextV
 
 
 class _ModelOnDemand(LLMClient):
-    """The installed model client, looked up each time the kit generates: a
-    search that generates nothing needs none, and a client installed after
-    the service was built is the one used. A streamed answer that fails is
-    kept in `_FAILURES`, when its caller set one (`answer`)."""
+    """The installed model client, looked up each time the kit generates: a search that
+    generates nothing needs none, and a client installed after the service was built is
+    the one used. A streamed answer that fails is saved in `_FAILURES`, when its caller
+    set one (`answer`)."""
 
     def __init__(self, role: str) -> None:
         self.role = role
@@ -222,9 +218,8 @@ def _api_keys() -> str:
 
 
 class _Settings(Settings):
-    """The kit's settings from the values given and the kit's defaults alone:
-    neither the environment's SCI_RAG_* names nor a .env in the working
-    directory reach them."""
+    """The kit's settings from the values given and the kit's defaults only: neither the
+    environment's SCI_RAG_* names nor a .env in the working directory reach them."""
 
     @classmethod
     def settings_customise_sources(cls, settings_cls: Any, init_settings: Any, *_: Any, **__: Any) -> tuple[Any, ...]:
@@ -307,8 +302,8 @@ def _answer_for_the_kit() -> None:
 
 
 def _engine(kind: str) -> AsyncEngine:
-    """'loop': pooled, used on the database loop alone, and the kit's own.
-    'free': no pool, for a loop of its own (/rag, the MCP server)."""
+    """'loop': pooled, used on the database loop only, and the kit's own. 'free': no pool,
+    for its own loop (/rag, the MCP server)."""
     with _LOCK:
         held = _STATE.get(f"{kind}_engine")
         if held is None:
@@ -399,7 +394,7 @@ async def visible(project_id: str) -> Visible:
 
 
 async def holding(project_id: str, document_ids: Iterable[str]) -> set[str]:
-    """Which of `document_ids` the project holds when this is read."""
+    """Which of `document_ids` the project has when this is read."""
     ids = sorted(set(document_ids))
     if not ids:
         return set()
@@ -412,7 +407,7 @@ async def holding(project_id: str, document_ids: Iterable[str]) -> set[str]:
 
 
 async def linked(project_id: str, document_id: str) -> dict[str, Any] | None:
-    """The link row of a document the project holds, or None."""
+    """The link row of a document the project has, or None."""
     link = t.documents_link
     async with db.session() as s:
         row = (await s.execute(
@@ -422,8 +417,8 @@ async def linked(project_id: str, document_id: str) -> dict[str, Any] | None:
 
 
 async def _link(project_id: str, document_id: str, selection: dict[str, Any], by: str) -> bool:
-    """Link a document to a project: False when the project held it already,
-    and the first selection stays."""
+    """Link a document to a project: False when the project had it already, and the first
+    selection stays."""
     async with db.session() as s:
         result = await s.execute(
             pg_insert(t.documents_link)
@@ -460,20 +455,18 @@ async def _held(document_id: str) -> None:
 class ProjectRetriever(Retriever):
     """The kit's retriever, with every result held to the current project.
 
-    `_narrowed` reads the project's scope in a statement of its own, before
-    the retrieval runs. A document another project commits in between, under
-    a source the two projects share, passes both the scope's `sources`
-    allowlist and its `exclude_document_ids`, which were read before it
-    existed. So once the retrieval is done, the documents its items name are
-    read against the project's holdings again (`holding`). When an item names
-    a document the project does not hold, the retrieval runs again, up to
-    `RERUNS` times, each time excluding the strays seen so far and every other
-    document of the project's sources as `visible` reads them then, so the
-    scope still precedes the ranking and a second document committed in the
-    same window is excluded with the first. Any item the last run returns
-    from a document the project does not hold is dropped. Every caller of the
-    service's retriever reaches it: the search, the answer engine and the
-    retrieval report."""
+    `_narrowed` reads the project's scope in its own statement, before the retrieval
+    runs. A document another project commits in between, under a source the two projects
+    share, passes both the scope's `sources` allowlist and its `exclude_document_ids`,
+    which were read before it existed. So once the retrieval is done, the documents its
+    items name are read against the project's holdings again (`holding`). When an item
+    names a document the project does not hold, the retrieval runs again, up to `RERUNS`
+    times, each time excluding the strays seen so far and every other document of the
+    project's sources as `visible` reads them then, so the scope still precedes the
+    ranking and a second document committed in the same window is excluded with the
+    first. Any item the last run returns from a document the project does not hold is
+    dropped. Every caller of the service's retriever reaches it: the search, the answer
+    engine and the retrieval report."""
 
     #: How many times a retrieval runs again when its items name a document
     #: the project does not hold.
@@ -572,8 +565,8 @@ class ProjectService(RagService):
         return await super().get_document(document_id, preview_chunks=preview_chunks, preview_chars=preview_chars)
 
     async def get_citations(self, document_id: str) -> dict[str, Any]:
-        """The document's references and the documents citing it; another
-        document is named only when the project holds it too."""
+        """The document's references and the documents citing it; another document is named
+        only when the project has it too."""
         await _held(document_id)
         found = await super().get_citations(document_id)
         mine = set((await _on_db(visible(_project()))).documents)
@@ -594,10 +587,9 @@ class ProjectService(RagService):
                                     name_contains=name_contains, entity_type=entity_type, limit=limit)
 
     async def entity_relationships(self, entity_name: str) -> dict[str, Any]:
-        """The kit's `get_entity_relationships` over the project's concept
-        graph: each relationship of the entity named `entity_name` whose
-        evidence the project holds, with the passage it stands in
-        (`graph.relationships`, under graph.py's rule)."""
+        """The kit's `get_entity_relationships` over the project's concept graph: each
+        relationship of the entity named `entity_name` whose evidence the project has,
+        with the passage it is in (`graph.relationships`, under graph.py's rule)."""
         project = _project()
         seen = await _on_db(visible(project))
         return await graph.relationships(self.session_factory, seen.documents, entity_name, project=project)
@@ -632,12 +624,11 @@ class ProjectService(RagService):
 
     async def fingerprint(self) -> dict[str, Any]:
         """The project's corpus as a report states it: the kit's fingerprint
-        (`sci_rag.evals.report.corpus_fingerprint`: documents, chunks, the
-        graph's entities, relationships and communities, the latest ingestion,
-        the embedding versions) counted over the documents the project holds,
-        with the kit's token count of their chunks (`tokens`, its estimate of
-        four characters a token where tiktoken is absent) and the concept
-        graph's counts (`graph`, `graph.counts`)."""
+        (`sci_rag.evals.report.corpus_fingerprint`: documents, chunks, the graph's
+        entities, relationships and communities, the latest ingestion, the embedding
+        versions) counted over the documents the project has, with the kit's token count
+        of their chunks (`tokens`, its estimate of four characters a token where
+        tiktoken is absent) and the concept graph's counts (`graph`, `graph.counts`)."""
         project = _project()
         ids = (await _on_db(visible(project))).documents
         async with self.session_factory() as session:
@@ -661,8 +652,7 @@ class ProjectService(RagService):
 
 @dataclass(frozen=True)
 class Stored:
-    """One entry's outcome: the kit's document, and whether this project
-    held it before."""
+    """One entry's outcome: the kit's document, and whether this project had it before."""
 
     status: str  # "ingested", "linked" (the kit held it), "held" (so did the project), "failed"
     document_id: str | None
@@ -671,15 +661,14 @@ class Stored:
 
 
 async def _differs(entry: CorpusEntry, document_id: str) -> str:
-    """Words for an entry the kit answered with a held document of other text,
-    or "" when the held document holds this entry's text. The kit keys a
-    document on its passages' words with white space collapsed and letter case
-    folded (`content_hash_for` in `sci_rag.ingest.ingester`), so a paste of
-    "2000 mg" finds a held "2000 Mg" and comes back `skipped_duplicate` with
-    that document's id, and its unique `content_hash` keeps one document for
-    the two. The entry is parsed and chunked again as the ingester does, with
-    its defaults, and its words are set beside the held passages' words with
-    white space collapsed and letter case kept."""
+    """Words for an entry the kit answered with a held document of other text, or "" when
+    the held document has this entry's text. The kit keys a document on its passages'
+    words with white space collapsed and letter case folded (`content_hash_for` in
+    `sci_rag.ingest.ingester`), so a paste of "2000 mg" finds a held "2000 Mg" and comes
+    back `skipped_duplicate` with that document's id, and its unique `content_hash`
+    keeps one document for the two. The entry is parsed and chunked again as the
+    ingester does, with its defaults, and its words are set alongside the held passages'
+    words with white space collapsed and letter case kept."""
     given = " ".join(d.body for d in chunk_document(parse_file(entry.path))).split()
     async with kit_engine.session_scope() as session:
         chunks = (await session.execute(
@@ -733,11 +722,10 @@ async def _store(entries: list[CorpusEntry], *, project_id: str, selections: lis
 
 
 def ingest(entries: list[CorpusEntry], *, project_id: str, selections: list[dict[str, Any]], by: str) -> list[Stored]:
-    """Store each entry in the kit and link it to the project, entry by entry:
-    one that fails leaves the others stored. `selections` says, for each,
-    what was chosen and from where; it is kept on the link, and its
-    `sourceRef`, when it has one, is where a newly stored document points
-    back to in place of the file it was read from."""
+    """Store each entry in the kit and link it to the project, entry by entry: one that
+    fails leaves the others stored. `selections` says, for each, what was chosen and
+    from where; it is saved on the link, and its `sourceRef`, when it has one, is where
+    a newly stored document points back to in place of the file it was read from."""
     _engine("loop")
     return db.run(_store(entries, project_id=project_id, selections=selections, by=by))
 
@@ -754,8 +742,8 @@ def retrieve(query: str, *, project_id: str, top_k: int = 8, profile: str = "int
 
 
 def document(document_id: str, *, project_id: str, preview_chunks: int = 10_000) -> tuple[Document, list[Chunk]]:
-    """A document the project holds, with its chunks in order. ApiError 404
-    for one it does not hold."""
+    """A document the project has, with its chunks in order. ApiError 404 for one it does
+    not hold."""
 
     async def go() -> tuple[Document, list[Chunk]]:
         with projects.using(project_id):
@@ -766,10 +754,9 @@ def document(document_id: str, *, project_id: str, preview_chunks: int = 10_000)
 
 @dataclass(frozen=True)
 class Passages:
-    """A document's text as the kit holds it: one section a chunk, in order,
-    each `p<index>` with the section it sits in. Neighbouring passages of one
-    section share a sentence or two (the kit's overlap); a quote anchors in
-    the passage it cites."""
+    """A document's text as the kit has it: one section a chunk, in order, each `p<index>`
+    with the section it sits in. Neighbouring passages of one section share a sentence
+    or two (the kit's overlap); a quote anchors in the passage it cites."""
 
     document: Document
     sections: list[dict[str, Any]]
@@ -802,7 +789,7 @@ def passages(document_id: str, *, project_id: str) -> Passages:
 
 
 def documents(project_id: str) -> list[tuple[Document, dict[str, Any]]]:
-    """Every document the project holds, newest link first, each with its link."""
+    """Every document the project has, newest link first, each with its link."""
 
     async def go() -> list[tuple[Document, dict[str, Any]]]:
         link = t.documents_link
@@ -822,8 +809,8 @@ def documents(project_id: str) -> list[tuple[Document, dict[str, Any]]]:
 
 
 def held(project_id: str) -> list[tuple[Document, dict[str, Any], list[dict[str, Any]]]]:
-    """Every document the project holds, newest link first, each with its
-    link and its passages (`passages`), in three reads however many there are."""
+    """Every document the project has, newest link first, each with its link and its
+    passages (`passages`), in three reads however many there are."""
     found = documents(project_id)
     if not found:
         return []
@@ -859,9 +846,9 @@ def stats(project_id: str) -> dict[str, Any]:
 
 
 async def fingerprint(project_id: str) -> dict[str, Any]:
-    """`ProjectService.fingerprint` for `project_id`, awaited on the database
-    loop: a report's coroutine, handed to `db.run`, awaits it beside the
-    kit's own evaluation."""
+    """`ProjectService.fingerprint` for `project_id`, awaited on the database loop: a
+    report's coroutine, handed to `db.run`, awaits it alongside the kit's own
+    evaluation."""
     with projects.using(project_id):
         return await service().fingerprint()
 
@@ -904,10 +891,10 @@ def _words(content: str) -> str:
 
 def search(query: str, *, project_id: str, top_k: int = 8,
            profile: str = "interactive") -> tuple[list[Hit], RetrievalResult]:
-    """The passages of the project's documents that best answer `query`, best
-    first, each with its passage id (`p<index>`) so a reader can open it and a
-    quote can anchor to it. 'interactive' asks no model (vector and keyword
-    alone); 'deep' adds the graph and HyDE, which do."""
+    """The passages of the project's documents that best answer `query`, best first, each
+    with its passage id (`p<index>`) so a reader can open it and a quote can anchor to
+    it. 'interactive' asks no model (vector and keyword only); 'deep' adds the graph and
+    HyDE, which do."""
 
     async def go() -> tuple[RetrievalResult, dict[str, tuple[int, int | None]]]:
         with projects.using(project_id):

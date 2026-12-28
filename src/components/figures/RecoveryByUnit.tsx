@@ -1,4 +1,4 @@
-// How much of the product each unit passes on (OF-BLD-019 §4.1).
+// How much of the product each unit passes on.
 //
 // One row per unit of a run's train, in run order. A bar is the unit's
 // recovery: the product leaving it on the way to the product stream over the
@@ -7,7 +7,7 @@
 // the path after that unit. A unit no product enters, or one off the path,
 // draws no bar and says why in words: a recovery is never divided out of a
 // zero here. Bars take the stroke the run's provenance gives them, so a run
-// that rests on an assumption reads as modeled.
+// that depends on an assumption reads as modeled.
 import type { TrainUnit } from '@/lib/pureos';
 import type { Provenance } from '@/lib/studies';
 import { fmt } from '@/engine/units';

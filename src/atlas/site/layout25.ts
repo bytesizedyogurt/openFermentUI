@@ -32,7 +32,7 @@ export interface Body {
 }
 export interface Outline {
   body: string;
-  /** The face that carries the hatching of a size nobody recorded. */
+  /** The face that has the hatching of a size nobody recorded. */
   top: string;
   shadow: string;
   box: Box;

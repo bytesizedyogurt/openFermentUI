@@ -286,7 +286,7 @@ const nozzlesOf = (all: Nozzle[], i: number, of: number) => all.filter((n) => (n
 const bore = (s: Shell) => Math.min(0.5, s.radius * 0.24);
 const REACH = 0.34;
 
-/** A flanged stub where each stream joins, or, `named`, the stream's name beside it: names stand over the dimension lines.
+/** A flanged stub where each stream joins, or, `named`, the stream's name alongside it: names are over the dimension lines.
  *  The record names the streams and gives no nozzle a height; a column's feed stands by its recorded stage. */
 function Nozzles({ g, s, list, named }: { g: Glass; s: Shell; list: Nozzle[]; named?: boolean }) {
   const w = bore(s);
@@ -303,7 +303,7 @@ function Nozzles({ g, s, list, named }: { g: Glass; s: Shell; list: Nozzle[]; na
     }
     if (n.into) {
       if (n.down === null) return { x: s.x - s.radius, up: s.up + s.length * (0.6 - feeds.indexOf(n) * 0.14), dir: 'left' };
-      // On its recorded stage, among the trays where they are drawn. More than one stand apart, away from the nearer end.
+      // On its recorded stage, among the trays where they are drawn. More than one are apart, away from the nearer end.
       const [hi, lo] = s.trays.length ? [s.trays[s.trays.length - 1], s.trays[0]] : [s.length, 0];
       const apart = feeds.indexOf(n) * Math.max(w * 2.4, 18 / g.k) * (n.down > 0.5 ? 1 : -1);
       return { x: s.x - s.radius, up: s.up + hi - n.down * (hi - lo) + apart, dir: 'left' };
@@ -327,10 +327,10 @@ function Nozzles({ g, s, list, named }: { g: Glass; s: Shell; list: Nozzle[]; na
         if (!named) return <path key={key} d={`M${p(0, -a)}L${p(REACH, -a)}L${p(REACH, -f)}L${p(REACH + plate, -f)}L${p(REACH + plate, f)}L${p(REACH, f)}L${p(REACH, a)}L${p(0, a)}z`} fill={MID} fillOpacity={0.5} strokeLinejoin="round" {...CUSTOM} />;
         const words = `${n.label} ${n.into ? 'in' : 'out'}`;
         if (ex < g.l + 20 || ex > g.r - 20 || ey < g.t || ey > g.b) return null;
-        // Close in, the height's line stands at the edge of the glass, and a name that would cross it goes.
+        // Close in, the height's line is at the edge of the glass, and a name that would cross it goes.
         if (dir === 'left' && ex - 6 - wide(words, 12) < g.l + 70) return null;
-        // Over a nozzle that looks up, beside one that looks down, past the end of one at the side. On a standing shell a
-        // name wider than the shell stands to the left, clear of the lines that carry the diameter up.
+        // Over a nozzle that looks up, alongside one that looks down, past the end of one at the side. On a standing
+        // shell a name wider than the shell stands to the left, clear of the lines that have the diameter up.
         const wideFor = !s.lying && wide(words, 12) > s.radius * 2 * g.k - 12;
         const [tx, ty, anchor] = dir === 'up' ? (wideFor ? ([g.X(s.x - s.radius) - 10, ey + 6, 'end'] as const) : ([ex, ey - 6, 'middle'] as const)) : dir === 'down' ? ([ex + f * g.k + 6, ey - 2, 'start'] as const) : ([ex + dx * 6, ey + 4, dir === 'left' ? 'end' : 'start'] as const);
         return <Words key={key} x={tx} y={ty} size={12} anchor={anchor} soft>{words}</Words>;
@@ -406,7 +406,7 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
   const beside = xl - Math.max(44, names + 40);
   const heightAt = beside > g.l + 34 ? beside : g.l + 34;
   const over = Math.max(yt - (s.head + REACH) * g.k - 50, g.t + 38);
-  // The pair of trays nearest the middle of the clear glass carries the spacing.
+  // The pair of trays nearest the middle of the clear glass has the spacing.
   const middle = (g.t + g.b) / 2;
   const between = (i: number) => g.Y(s.up + (s.trays[i] + s.trays[i - 1]) / 2);
   let pair = -1;
@@ -419,7 +419,7 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
   const lowest = s.trays[0];
   const highest = s.trays[s.trays.length - 1];
 
-  // What stands in the column of words beside the shell, each at the height it speaks of until two would touch.
+  // What is in the column of words alongside the shell, each at the height it speaks of until two would touch.
   const seen = (y: number) => y > g.t && y < g.b;
   const middleOf = (a: number, b2: number) => (Math.max(Math.min(a, b2), g.t) + Math.min(Math.max(a, b2), g.b)) / 2;
   const top = ends && stacked && b.above ? middleOf(yt, g.Y(s.up + highest)) : null;
@@ -483,7 +483,7 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
   );
 }
 
-/** The metal's name, on the metal where it fits and beside it on a leader where it does not. */
+/** The metal's name, on the metal where it fits and alongside it on a leader where it does not. */
 function MetalName({ g, x, y, name, t, upright }: { g: Glass; x: number; y: number; name: string; t: number; upright?: boolean }) {
   const w = wide(name, 12.5) + 18;
   const fits = upright ? t > w + 12 : t > 40;

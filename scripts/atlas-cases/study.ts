@@ -99,7 +99,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'ask-name').waitFor({ state: 'detached' });
     need((await t(page, 'study-name').inputValue()) === 'A study with no keeper' && (await t(page, 'study-notes').inputValue()) === 'Typed before any name', 'what was typed is gone');
     await page.waitForFunction(() => (document.activeElement as HTMLElement).dataset.testid === 'study-make');
-    // Escape answers the question alone; the form under it stays.
+    // Escape answers the question only; the form under it stays.
     await page.keyboard.press('Enter');
     await t(page, 'ask-name').waitFor();
     await page.keyboard.press('Escape');
@@ -225,7 +225,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     return 'Escape gives back the point, then the map, and the words typed stand';
   },
 
-  /** One place a study: a second window learns of the first one's, and moving it keeps the one record. */
+  /** One place a study: a second window learns of the first one's, and moving it keeps the only record. */
   async 'place-moves'(page) {
     const made = await page.request.post('/api/projects', { data: { name: `Two windows ${short()}`, by: ADA } });
     const { id } = (await made.json()) as Project;
@@ -457,7 +457,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const [lat, lon] = [...point.matchAll(/(\d+\.\d+)° ([NSEW])/g)].map(([, n, way]) => Number(n) * (/[SW]/.test(way) ? -1 : 1));
     need(Math.abs(kept.latitude! - lat) < 1e-4 && Math.abs(kept.longitude! - lon) < 1e-4, `said ${point}, kept ${kept.latitude}, ${kept.longitude}`);
     need(kept.standing === 'assumed' && !kept.reference && kept.name === 'Trial field' && kept.source === `Chosen on the map by ${ADA}`, `it keeps ${JSON.stringify(kept)}`);
-    // On the map of every place it is a point of its own, which opens it.
+    // On the map of every place it is its own point, which opens it.
     await t(page, 'mark').click();
     await t(page, 'show-all').click();
     await t(page, 'atlas-map').getByRole('button', { name: new RegExp(`^${called}`) }).click();

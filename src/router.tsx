@@ -1,8 +1,8 @@
-// Hash-based router (OF-DES-001 §13.2) — self-contained, no history API,
-// so deep links survive inside an embedded artifact frame.
+// Hash-based router — self-contained, no history API, so deep links survive
+// inside an embedded artifact frame.
 //
-// A PROJECT'S VIEWS (execution prompt §8.5). `/p/:project` is a project's home,
-// and `/p/:project/<path>` a module screen as a view inside that project. The
+// A PROJECT'S VIEWS. `/p/:project` is a project's home, and
+// `/p/:project/<path>` a module screen as a view inside that project. The
 // prefix is read off here: `project` names it, and `path` and `segments` are
 // the module's own, so every screen reads the path it always read. A link or a
 // navigation to a plain path from inside a project stays inside it.
@@ -22,7 +22,7 @@ export interface Route {
   project: string | null;
 }
 
-/** An id as an address writes it. One with a stray per cent sign is taken as it stands, and no project answers to it. */
+/** An id as an address writes it. One with a stray per cent sign is taken as it is, and no project answers to it. */
 const idIn = (written: string): string => {
   try {
     return decodeURIComponent(written);

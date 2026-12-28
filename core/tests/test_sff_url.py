@@ -1,5 +1,5 @@
-"""An SFF file imported by its https address (alpha 2.2 D10, and its
-amendment at C.6; docs/api/sff.md, A file by its address), offline.
+"""An SFF file imported by its https address (and its amendment at C.6; docs/api/sff.md, A
+file by its address), offline.
 
 The network is a STAND-IN: an httpx.MockTransport answers every request the
 fetch makes as a host would, and keeps each one, so a test can say what was
@@ -42,13 +42,12 @@ Answer = httpx.Response | Callable[[httpx.Request], object]
 
 
 class Host:
-    """A STAND-IN for the hosts the test's addresses name and for the
-    resolver that finds them. Each address answers what the test set for it,
-    in order, and every request is kept with the address it was sent to; a
-    response answers one request, and a function making one, last in its
-    address's list, answers every later request. Each name resolves to what
-    the test set for it (a list of addresses, or a function giving one), and
-    to PUBLIC otherwise."""
+    """A STAND-IN for the hosts the test's addresses name and for the resolver that finds
+    them. Each address answers what the test set for it, in order, and every request is
+    saved with the address it was sent to; a response answers one request, and a
+    function making one, last in its address's list, answers every later request. Each
+    name resolves to what the test set for it (a list of addresses, or a function giving
+    one), and to PUBLIC otherwise."""
 
     def __init__(self) -> None:
         self.answers: dict[str, list[Answer]] = {}
@@ -530,9 +529,9 @@ def test_the_same_address_and_bytes_twice_is_one_record(toolkit, host):  # noqa:
 
 
 def test_two_imports_of_one_file_in_flight_together_keep_the_first_record_whole(monkeypatch):
-    """Both imports find no record held before either writes (the stand-in
-    toolkit holds each check until both have begun), so the second write
-    meets the first's row: it keeps that row whole and answers with it."""
+    """Both imports find no record had before either writes (the stand-in toolkit holds
+    each check until both have begun), so the second write meets the first's row: it
+    keeps that row whole and answers with it."""
     toolkit = StandInToolkit()
     both_checking = threading.Barrier(2, timeout=10)
 

@@ -1,4 +1,4 @@
-"""A project's event stream (execution prompt §7.3 item 2): `GET /api/events?project=`.
+"""A project's event stream: `GET /api/events?project=`.
 
 Every worker job, tool call, artifact and Postdoc turn says what happened as it happens,
 so a page renders a card for it then rather than after:
@@ -98,7 +98,7 @@ def newest() -> int:
 
 
 def recent(project: str, after: int = 0) -> list[Event]:
-    """The kept events of a project after `after`, oldest first."""
+    """The saved events of a project after `after`, oldest first."""
     with _lock:
         return [e for e in _kept if e.project == project and e.id > after]
 

@@ -1,23 +1,17 @@
-"""A deposition's reading as a value a run sets (measurements.py; ADR-006's
-measurement, the implementation note of 2026-11-03; alpha 2.2 §6.3, D7),
-offline.
+"""A deposition's reading as a value a run sets (measurements.py; ADR-006's measurement, the implementation note of
+2026-11-03), offline.
 
-The project keeps one deposition of placeholder readings, each a software
-placeholder in a placeholder unit or in a unit the unit tables convert; the
-library's worker is test_runs.py's STAND-IN, the sample engine computes
-nothing, and fermOS integrates the STAND-IN parameters test_vessel.py's
-simulations use. The lookup's every refusal is said in words before anything
-runs; a reading that stands is set in its parameter's unit with its depositor
-and the time it was taken, a conversion stated in its note; a study scenario
-resting on readings runs on the stand-in, and its run's provenance and its
-inputs' origins read back from GET /api/runs/{id}; a contract engine's run
-(the sample engine) and a fermOS simulation take readings; a reading a
-Proforma scenario's parameter panel keeps, in its own value and unit, goes
-so from its row through the service's own sender to a run, the panel's
-resolve and a tool, each setting it in its parameter's unit; every door that
-takes values refuses an unheld reading with a 422 in words, and the study
-tool with an error; every reader of a value a run set reads a reading as
-set; and the runbooks and fermOS reads list the deposition.
+The project stores one deposition of placeholder readings, each a software placeholder in a placeholder unit or in
+a unit the unit tables convert; the library's worker is test_runs.py's STAND-IN, the sample engine computes
+nothing, and fermOS integrates the STAND-IN parameters test_vessel.py's simulations use. The lookup's every refusal
+is said before anything runs; a reading that stands is set in its parameter's unit with its depositor and the time
+it was taken, a conversion stated in its note; a study scenario depending on readings runs on the stand-in, and its
+run's provenance and its inputs' origins read back from GET /api/runs/{id}; a contract engine's run (the sample
+engine) and a fermOS simulation take readings; a reading a Proforma scenario's parameter panel keeps, in its own
+value and unit, goes so from its row through the service's own sender to a run, the panel's resolve and a tool,
+each setting it in its parameter's unit; every interface that takes values refuses an unheld reading with a 422 in
+words, and the study tool with an error; every reader of a value a run set reads a reading as set; and the runbooks
+and fermOS reads list the deposition.
 """
 from __future__ import annotations
 
@@ -77,7 +71,7 @@ def deposit(entries: list[dict] | None = None, deposition_id: str = DEPOSITION, 
 
 
 def reading(entry: str, value: float, unit: str, *, name: str = FLOW, deposition: str = DEPOSITION, **origin) -> dict:
-    """A value as a request carries a reading: its reading's own value and unit, and the reading it is."""
+    """A value as a request has a reading: its reading's own value and unit, and the reading it is."""
     return {"name": name, "quantity": {"value": value, "unit": unit,
                                        "origin": {"kind": "measurement", "ref": f"{deposition}/{entry}", **origin}}}
 
@@ -115,7 +109,7 @@ def test_a_reading_that_stands_is_set_in_its_parameters_unit_with_its_depositor_
     # the same reading, kept with the entry's own spelling.
     named = looked_up(measured("de-3", 3.0, "kg/hr", by=DEPOSITOR, at="2026-11-03T09:10:00+00:00"), "kg/hr")
     assert named == got
-    # A value that is no reading comes back as it stands, and the basis's door reads no deposition for it.
+    # A value that is no reading comes back as it is, and the basis's interface reads no deposition for it.
     typed = EngineInput.model_validate({"name": FLOW, "quantity": {"value": 3.0, "unit": "kg/hr", "origin": {
         "kind": "person-assumption", "by": DEPOSITOR, "at": "2026-11-03"}}})
     assert looked_up(typed, "kg/hr") is typed and resolved(typed, "kg/hr") is typed
@@ -209,7 +203,7 @@ def test_the_reading_that_stands_for_its_measure_is_the_latest_at_its_time():
 # ── what a person chooses from ─────────────────────────────────────────
 
 
-# The runbook the deposition tests, as the project keeps it: placeholder words for its title and measures.
+# The runbook the deposition tests, as the project stores it: placeholder words for its title and measures.
 RUNBOOK = {"id": "rb-1", "title": "A placeholder runbook", "kind": "research", "status": "draft", "predictions": [],
            "measurementSchema": [
                {"id": "m-flow", "label": "A placeholder flow", "unit": "kg/hr", "timepoint": "harvest",
@@ -221,8 +215,8 @@ RUNBOOK = {"id": "rb-1", "title": "A placeholder runbook", "kind": "research", "
 def test_the_readings_a_person_chooses_from_are_those_the_lookup_takes_each_with_its_runbook_measure_and_depositor():
     project_state.put("runbooks", "rb-1", RUNBOOK, by=DEPOSITOR)
     deposit()
-    # A second deposition, kept by another person with no protocol's steps (the bench's readings alone), on a
-    # runbook the project does not hold.
+    # A second deposition, kept by another person with no protocol's steps (the bench's readings only), on a runbook
+    # the project does not hold.
     project_state.put("depositions", "dep-2", {
         "id": "dep-2", "runbookId": "rb-9", "protocolId": None, "operatorId": None, "state": "closed",
         "startedAt": "2026-11-03T08:00:00Z", "closedAt": "2026-11-03T08:30:00Z",
@@ -260,7 +254,7 @@ def test_the_readings_a_person_chooses_from_are_those_the_lookup_takes_each_with
     assert client.get("/api/depositions/readings", params={"unit": ""}).json() == []
 
 
-# ── a study scenario resting on readings, run on the stand-in ───────────
+# ── a study scenario depending on readings, run on the stand-in ───────────
 
 
 def test_a_scenario_resting_on_readings_runs_measured_and_its_run_reads_them_back(worker):
@@ -317,7 +311,7 @@ def test_the_export_names_each_reading_and_carries_the_deposition_it_rests_on(wo
     assert (dep["id"], dep["depositedBy"], [e["id"] for e in dep["record"]["entries"]]) == (
         DEPOSITION, DEPOSITOR, [e["id"] for e in ENTRIES])
     md = files["study.md"].decode()
-    # The run's inputs and the scenario's values name the reading beside its depositor, and the deposition is there.
+    # The run's inputs and the scenario's values name the reading alongside its depositor, and the deposition is there.
     assert md.count(f"{DEPOSITOR}, reading dep-1/de-4") == 2
     assert "### Deposition `dep-1`" in md and "| `dep-1/de-4` | m-flow-h | 2.5 | kg/h |" in md
 
@@ -505,7 +499,7 @@ def test_a_vessel_design_reads_a_reading_back_as_a_measurement(monkeypatch, tmp_
     assert refused.status_code == 422 and "the project holds no deposition dep-9" in refused.json()["detail"]
 
 
-# ── a reading kept on a Proforma scenario's parameter panel (alpha 2.2 E.17) ──
+# ── a reading kept on a Proforma scenario's parameter panel ──
 
 
 HELD = {"id": "sc-held-1", "name": "A held test scenario", "kind": "biosteam", "modelId": "ethanol_glucose_v0"}
@@ -538,8 +532,8 @@ def panel(monkeypatch, tmp_path):
 
 
 def kept_on_the_panel(value: float, unit: str | None, entry: str = "de-2") -> None:
-    """The scope's rows as Proforma's parameter panel keeps them, kept by the person who chose the reading: titre
-    set to the reading (its value and unit as the row keeps them, its depositor and time), and the plant's scale and
+    """The scope's rows as Proforma's parameter panel keeps them, kept by the person who chose the reading: titre set
+    to the reading (its value and unit as the row stores them, its depositor and time), and the plant's scale and
     the glucose price as that person's assumptions (test_proforma_overrides.py's STAND-INs)."""
     read = {"scope": HELD_SCOPE, "key": "titre", "value": value, "low": None, "high": None, "by": DEPOSITOR,
             "at": TAKEN, "note": None, "origin": "measurement", "ref": f"{DEPOSITION}/{entry}",
@@ -575,7 +569,7 @@ def test_a_reading_kept_on_the_panel_goes_in_its_own_unit_and_runs_set_in_its_pa
 
 
 def _makers(scope: str) -> dict[str, str]:
-    """Who made each of a scope's override rows, by its key, as the table keeps them."""
+    """Who made each of a scope's override rows, by its key, as the table stores them."""
     from sqlalchemy import select
 
     from openferment_core import db, projects
@@ -593,8 +587,8 @@ def _makers(scope: str) -> dict[str, str]:
 def test_the_person_who_chose_a_reading_makes_its_row_and_each_choice_is_audited(panel):
     from openferment_core import audit
 
-    # The scope holds a person's values first; the reading is chosen beside them at a later keep, in the name of
-    # another person than its depositor (alpha 2.2 E.debts).
+    # The scope holds a person's values first; the reading is chosen alongside them at a later keep, in the name
+    # of another person than its depositor (alpha 2.2 E.debts).
     typed = [{"scope": HELD_SCOPE, "key": k, "value": v, "low": None, "high": None, "by": CHOOSER, "at": "2026-11-04",
               "note": "a STAND-IN for a test", "origin": "person-assumption"}
              for k, v in (("plant_scale", 100000.0), ("glucose_price", 0.4))]
@@ -664,7 +658,7 @@ def test_a_tool_binds_a_kept_reading_from_its_row(panel):
     import standins
 
     kept_on_the_panel(panel.in_mg, "mg/L")
-    # The stand-in records less titre's: the reading alone gives titre a source.
+    # The stand-in records less titre's: only the reading gives titre a source.
     rs = [r for r in standins._standin_yeast_records() if r["field"] != "ethanol_titre"]
     ctx = tools.ToolContext(pool_factory=lambda: SimpleNamespace(records=rs, records_by_id={r["id"]: r for r in rs}))
     said = tools.run("selling_price", {"scenarioId": HELD["id"]}, ctx).error
@@ -683,7 +677,7 @@ def test_an_override_keeps_a_unit_of_its_own_for_a_reading_alone():
         Override.model_validate({**row, "origin": "model-estimate"})
     held = Override.model_validate({**row, "origin": "measurement", "ref": "dep-1/de-1", "chosenBy": CHOOSER})
     assert (held.unit, held.chosenBy) == ("placeholder-unit", CHOOSER)
-    # Who chose it is a reading's alone: a person's value names its person in `by`.
+    # Who chose it is a reading's only: a person's value names its person in `by`.
     plain = {k: v for k, v in row.items() if k != "unit"}
     with pytest.raises(ValidationError, match="names who chose it \\(chosenBy\\) for a deposition's reading alone"):
         Override.model_validate({**plain, "chosenBy": CHOOSER})
@@ -708,7 +702,7 @@ def test_every_reader_of_a_value_a_run_set_reads_a_reading_as_set(worker):
         reading("de-3", 3.0, "kg/hr"), {"name": PRICE, "quantity": {"value": 0.05, "unit": "USD/kg", "origin": {
             "kind": "person-assumption", "by": DEPOSITOR, "at": "2026-11-03"}}}]}).json()
     report = runs.report(rep["run"]["id"])
-    # The comparison's cells: the reading with its origin and depositor beside the package's own default.
+    # The comparison's cells: the reading with its origin and depositor alongside the package's own default.
     made = comparisons.make(comparisons.ComparisonCreate(title="t", runIds=[base.run.id, report.run.id], by=DEPOSITOR))
     cells = {row["key"]: row["values"] for row in made.artifact.output["values"]}
     assert cells[FLOW][1] == {"value": 3.0, "unit": "kg/hr", "origin": "measurement", "by": DEPOSITOR,
@@ -744,7 +738,7 @@ def test_every_reader_of_a_value_a_run_set_reads_a_reading_as_set(worker):
                                          ref="dep-1/de-3")])
 
 
-# ── the tool door ─────────────────────────────────────────────────────
+# ── the tool interface ─────────────────────────────────────────────────────
 
 
 def test_the_study_tool_takes_a_reading_its_caller_names_and_refuses_one_unheld(worker):
@@ -762,8 +756,8 @@ def test_the_study_tool_takes_a_reading_its_caller_names_and_refuses_one_unheld(
         {"key": FLOW, "quantity": {"value": 3.0, "unit": "kg/hr", "origin": {"kind": "measurement", "ref": "dep-9/de-3"}}}]},
         ctx)
     assert refused.error.startswith("study_scenario refused: ") and "the project holds no deposition dep-9" in refused.error
-    # A reading's origin names the reading alone: the depositor and the time are the deposition's, and a caller
-    # who writes either is refused in words, as REST refuses one naming another person.
+    # A reading's origin names the reading only: the depositor and the time are the deposition's, and a caller
+    # who writes either is refused with a message, as REST refuses one naming another person.
     named = tools.run("study_scenario", {"title": "t", "plant": "sugarcane", "values": [
         {"key": FLOW, "quantity": {"value": 3.0, "unit": "kg/hr", "note": "the flow the bench read", "origin": {
             "kind": "measurement", "ref": "dep-1/de-3", "by": "someone else", "at": "2026-11-04"}}}]}, ctx)
@@ -793,7 +787,7 @@ def test_the_runbooks_and_fermos_reads_list_the_projects_depositions_and_each_re
     for ref in d["standing"]:
         entry = next(e for e in ENTRIES if e["id"] == ref.split("/")[1])
         assert looked_up(measured(entry["id"], entry["value"], entry["unit"]), entry["unit"]).quantity.origin.ref == ref
-    # Each reading that stands is a row of its own, its value and unit as the bench kept them, marked measured.
+    # Each reading that stands is its own row, its value and unit as the bench kept them, marked measured.
     readings = {r.id: r for r in stores.rows("runbooks") if r.kind == "reading"}
     assert list(readings) == d["standing"]
     flow = readings["dep-1/de-3"]
@@ -865,11 +859,9 @@ def test_a_model_reads_a_reading_through_runbooks_read_and_makes_a_measured_scen
 
 
 def test_a_reading_is_a_value_a_run_sets_and_no_defaults_ground():
-    """A default rests on one of five origins (models.DEFAULT_ORIGINS, alpha
-    2.2 D0.5): a deposition's reading reaches a run as a value the run sets,
-    so a parameter whose default names one is refused as it is read, and
-    conformance's check 2 holds no reading as a default's ground, one the
-    project holds among them."""
+    """A default depends on one of five origins (models.DEFAULT_ORIGINS): a deposition's reading reaches a run as a
+    value the run sets, so a parameter whose default names one is refused as it is read, and conformance's check 2
+    holds no reading as a default's ground, one the project has among them."""
     from openferment_core.engine import conform
     from openferment_core.models import DEFAULT_ORIGINS, EngineParameter, Origin
 
@@ -882,9 +874,8 @@ def test_a_reading_is_a_value_a_run_sets_and_no_defaults_ground():
 
 
 def test_a_measurement_reaches_the_basis_only_through_the_lookup():
-    """A door that converts a reading without its lookup cannot reach the
-    basis: the converter itself looks it up (basis.override_of), so an
-    unheld reading is refused there in words."""
+    """An interface that converts a reading without its lookup cannot reach the basis: the converter itself looks it
+    up (basis.override_of), so an unheld reading is refused there in words."""
     from openferment_core.basis import override_of
 
     with pytest.raises(InputRefused, match="the project holds no deposition dep-1"):

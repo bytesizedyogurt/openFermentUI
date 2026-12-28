@@ -11,7 +11,7 @@ export const EXAMPLE = {
 export const exampleFrom = (site: ReferenceSite) =>
   `It takes ${EXAMPLE.feedstock}. The plant here is documented on ${site.feedstockShort.toLowerCase()}, so nothing the model works out describes this plant.`;
 export const NO_MODEL = 'No verified facility model linked';
-/** What stands in the example's place, for a product the library has no plant for. */
+/** What is in the example's place, for a product the library has no plant for. */
 export const noModelWords = (site: ReferenceSite) => `openFerment holds no example model of a plant that makes ${madeWord(site.family)}. Everything here is published.`;
 
 export const at = {
@@ -29,7 +29,7 @@ export const leftAt = (id: string | null) => {
 };
 /** The map's address as it was left: at that plant, or the whole of it. */
 export const mapLeft = (): string => (site ? at.site(site) : at.map);
-/** Go to an address of the first screen. The hash is set as it stands: these pages belong to no project. */
+/** Go to an address of the first screen. The hash is set as it is: these pages belong to no project. */
 export const go = (hash: string) => {
   window.location.hash = hash.slice(1);
 };

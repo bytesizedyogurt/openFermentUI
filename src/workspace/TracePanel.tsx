@@ -80,7 +80,7 @@ export function TracePanel({ sheet }: { sheet: FlowsheetSheet }) {
   );
 }
 
-/** What the run beside the one on the sheet holds for the same value, while the two are compared. */
+/** What the run alongside the one on the sheet holds for the same value, while the two are compared. */
 function useOther(sheet: FlowsheetSheet) {
   const c = useSheet((s) => s.compare);
   const other = besideOf(c);
@@ -137,14 +137,14 @@ function alike(words: string[]): string | null {
   return n >= 3 && most ? most : null;
 }
 
-/** `once`: what stands over the list for every row that says the same. `write`: how the column it stands in is written. */
+/** `once`: what is over the list for every row that says the same. `write`: how the column it is in is written. */
 function Contributor({ c, sheet, once, write }: { c: Part; sheet: FlowsheetSheet; once: { name: string | null; source: string | null }; write: ReturnType<typeof columnsOf> }) {
   const s = useSheet();
   const at = outside(sheet, s.scope, c.target);
   const { side, read } = useOther(sheet);
   const theirs = read(c.ref, c.value);
   const { tag, name } = named(c);
-  // A row whose name stands over the list already leads with whose it is.
+  // A row whose name is over the list already leads with whose it is.
   const whose = name === once.name && tag ? sheet.units.find((u) => u.id === tag) : undefined;
   const target = c.target;
   const point = (on: boolean) => () => target && s.set({ pointed: on ? [target] : [], mark: on ? c.n ?? null : null });
@@ -249,7 +249,7 @@ function Body({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet }) {
   const { read } = useOther(sheet);
   const both = trace.contributors.map((c) => read(c.ref, c.value));
   const moved = both.filter((x) => x?.differs).length;
-  // The amounts of a sum stand in one unit, and what every one of them says is said once.
+  // The amounts of a sum are in one unit, and what every one of them says is said once.
   const once = { name: alike(trace.contributors.flatMap((c) => (named(c).tag ? [named(c).name] : []))), source: alike(trace.contributors.map((c) => c.source)) };
   const write = columnsOf(trace.contributors, s.units);
   const over = [once.name, once.source].filter(Boolean).join(': ');
@@ -345,7 +345,7 @@ function Body({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet }) {
   );
 }
 
-/** The unit's inputs a value does not rest on, for a change whose reach only a run can show. */
+/** The unit's inputs a value does not depend on, for a change whose reach only a run can show. */
 function OtherInputs({ trace, sheet, lone }: { trace: ValueTrace; sheet: FlowsheetSheet; lone?: boolean }) {
   const report = useSheet((s) => s.report);
   const near = sheet.runnable ? trace.settable.filter((x) => x.relation !== 'input' && settable(report, x.key)) : [];
@@ -358,7 +358,7 @@ function OtherInputs({ trace, sheet, lone }: { trace: ValueTrace; sheet: Flowshe
   );
 }
 
-/** The one action that leads on from a value: change an input it rests on. */
+/** The one action that leads on from a value: change an input it depends on. */
 function TryChange({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet }) {
   const s = useSheet();
   const draft = useSheet(draftOf);
@@ -396,7 +396,7 @@ function TryChange({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet 
   );
 }
 
-/** How many inputs stand open under a value that rests on a long list of them, such as a price. */
+/** How many inputs stand open under a value that depends on a long list of them, such as a price. */
 const FEW = 3;
 
 function Settables({ list, sheet }: { list: ValueTrace['settable']; sheet: FlowsheetSheet }) {
@@ -436,10 +436,10 @@ function Settables({ list, sheet }: { list: ValueTrace['settable']; sheet: Flows
   );
 }
 
-/** What was last looked for beside each gap and what came back, so a person who opens a paper finds the others here again. */
+/** What was last looked for alongside each gap and what came back, so a person who opens a paper finds the others here again. */
 const looked = new Map<string, { q: string; found: SearchResponse | null }>();
 
-/** What the record leaves out, with a look for it in the project's papers. A passage kept here stands beside the gap; the record keeps saying what it said. */
+/** What the record leaves out, with a look for it in the project's papers. A passage kept here is alongside the gap; the record keeps saying what it said. */
 function Gap({ trace, words, query }: { trace: ValueTrace; words: string; query: string }) {
   const pins = useStore((s) => s.pins);
   const recordId = useSheet((s) => s.sheet?.recordId);

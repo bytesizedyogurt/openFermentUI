@@ -1,4 +1,4 @@
-// A sentence a claim quotes (OF-BLD-014 §5.4).
+// A sentence a claim quotes.
 //
 // The words are the paper's: the validator dropped any claim whose quote is
 // not in its passage word for word, so what shows here was checked before it

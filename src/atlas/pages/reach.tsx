@@ -60,7 +60,7 @@ export function sideSaid(site: ReferenceSite, way: Reach['way']): string | null 
   return [mine[0] && `${mine[0].short}.`, open && (way === 'out' ? 'Its documents name no destination.' : 'Its documents name no place of origin.')].filter(Boolean).join(' ');
 }
 
-/** What stands beside a far end: the statement, its words, its source, and where the dot stands. */
+/** What is alongside a far end: the statement, its words, its source, and where the dot stands. */
 export function ReachWords({ id }: { id: string }) {
   const [siteId, reachId] = id.split('/');
   const site = siteOf(siteId);

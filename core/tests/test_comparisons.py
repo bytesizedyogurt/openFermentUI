@@ -1,20 +1,18 @@
 """Comparisons (studies/comparisons.py; execution prompt §9.1 step 5),
 offline.
 
-The worker is a STAND-IN: test_runs.py's for the parameters and the SFF
-ops, and a `library_run` whose solved price follows the price a run sets.
-Runs are compared output by output with each run's change from the first,
-and value by value with each origin, the library's default where a run set
-none; the comparison is one `study.comparison` artifact whose provenance is
-the weakest of the runs', and it replays; the same runs in the same order
-are one comparison; a refused run, an unknown run or one run alone is
-refused in words. Runs of a contract engine (the contract's sample, whose
-worker computes nothing) compare by their outputs.values, and beside a
-library run's price and outputs, at `study comparison 2`: there a library
-run has the library's default for a value its plant declares, and every
-other cell of a value its run holds none of is empty. Library runs alone
-keep `study comparison 1`, and a comparison kept there over another
-engine's run replays at version 2 and says so.
+The worker is a STAND-IN: test_runs.py's for the parameters and the SFF ops, and a
+`library_run` whose solved price follows the price a run sets. Runs are compared output
+by output with each run's change from the first, and value by value with each origin,
+the library's default where a run set none; the comparison is one `study.comparison`
+artifact whose provenance is the weakest of the runs', and it replays; the same runs in
+the same order are one comparison; a refused run, an unknown run or one run alone is
+refused with a message. Runs of a contract engine (the contract's sample, whose worker
+computes nothing) compare by their outputs.values, and alongside a library run's price
+and outputs, at `study comparison 2`: there a library run has the library's default for
+a value its plant declares, and every other cell of a value its run has none of is
+empty. Library runs alone keep `study comparison 1`, and a comparison kept there over
+another engine's run replays at version 2 and says so.
 """
 from __future__ import annotations
 
@@ -149,7 +147,7 @@ def test_the_routes_make_list_read_and_refuse(worker):
     assert one.status_code == 422
 
 
-# ── runs of any engine (alpha 2.2 stage C, D3) ─────────────────────────
+# ── runs of any engine ─────────────────────────
 
 
 def _sample_run(value: float):
@@ -176,8 +174,8 @@ def test_runs_of_a_contract_engine_compare_by_their_outputs_values():
     assert rep.comparison.provenance == "assumed" and artifacts.replay(rep.artifact.id).identical
 
 
-# One titre as three runs state it, by the value each run sets: the first
-# and third in g L-1, the second in mg L-1 (H2-01).
+# One titre as three runs state it, by the value each run sets: the first and
+# third in g L-1, the second in mg L-1.
 TITRES = {1.0: (19.5338, "g L-1"), 2.0: (19533.8, "mg L-1"), 3.0: (21.48718, "g L-1")}
 
 
@@ -200,13 +198,12 @@ def _titres_in_two_units(monkeypatch):
 
 
 def test_a_value_the_runs_state_in_two_units_has_a_row_a_unit(monkeypatch):
-    """One titre stated in g L-1 by the first and third runs and in mg L-1
-    by the second (H2-01): each unit has its own row, the key's two rows
-    standing together, each run's value in the row of the unit its artifact
-    states and null in the other. Each row reckons its change within its
-    one unit: the third run's from the first's in g L-1, and the mg L-1 row,
-    whose first run states no value there, holds none, so no change reads
-    the same titre across the two units."""
+    """One titre stated in g L-1 by the first and third runs and in mg L-1 by the second:
+    each unit has its own row, the key's two rows standing together, each run's value in
+    the row of the unit its artifact states and null in the other. Each row reckons its
+    change within its one unit: the third run's from the first's in g L-1, and the mg
+    L-1 row, whose first run states no value there, holds none, so no change reads the
+    same titre across the two units."""
     titres = _titres_in_two_units(monkeypatch)
     rep = comparisons.make(ComparisonCreate(title="One titre in two units", runIds=[r.id for r in titres]))
     rows = rep.artifact.output["rows"]
@@ -228,14 +225,12 @@ def test_a_value_the_runs_state_in_two_units_has_a_row_a_unit(monkeypatch):
 
 
 def test_runs_that_state_a_value_in_two_units_compare_at_version_3_and_one_kept_before_replays_there(monkeypatch):
-    """A comparison whose runs state one key in two units is `study
-    comparison 3` (H2-01). One kept over the same runs before its rows split
-    by unit, at version 2 with one row of mixed units and a change of
-    +99,900 % read across them, keeps its id and what it holds; the same
-    runs compared again compute afresh under an id of their own, a row a
-    unit, and the kept one replays at version 3, its first difference
-    naming the two versions. Runs that state each output in one unit keep
-    version 2."""
+    """A comparison whose runs state one key in two units is `study comparison 3`. One kept
+    over the same runs before its rows split by unit, at version 2 with one row of mixed
+    units and a change of +99,900 % read across them, keeps its id and what it holds;
+    the same runs compared again compute afresh under their own id, a row a unit, and
+    the saved one replays at version 3, its first difference naming the two versions.
+    Runs that state each output in one unit keep version 2."""
     titres = _titres_in_two_units(monkeypatch)
     basis = [BasisInput(name=f"run {n}", value=r.artifactId, unit="", source=BasisSource(
         kind="artifact", id=r.artifactId, note=f"engine run of {r.plant}")) for n, r in enumerate(titres, 1)]
@@ -267,11 +262,10 @@ def test_runs_that_state_a_value_in_two_units_compare_at_version_3_and_one_kept_
 
 
 def test_a_library_run_and_a_contract_engines_run_compare_side_by_side(worker):
-    """A comparison that holds a run of another engine gives a library run
-    the library's default for a value its plant declares, and an empty cell
-    (value, unit, origin and by null) for any value its run holds none of:
-    the plant's run beside the sample's value, the sample's run beside the
-    plant's."""
+    """A comparison that holds a run of another engine gives a library run the library's
+    default for a value its plant declares, and an empty cell (value, unit, origin and
+    by null) for any value its run has none of: the plant's run alongside the sample's
+    value, the sample's run alongside the plant's."""
     base, scen = base_and_scenario()
     sample = _sample_run(2.5)
     rep = comparisons.make(ComparisonCreate(title="A plant beside a placeholder", runIds=[base.id, scen.id, sample.id]))
@@ -317,12 +311,12 @@ def test_a_comparison_of_library_runs_keeps_version_1_and_one_kept_there_over_an
 
 
 def test_a_proforma_run_and_a_library_run_compare_side_by_side(worker, monkeypatch, tmp_path):
-    """A Proforma scenario's run is a run of the biosteam engine (alpha 2.2 D6):
-    beside a library run it compares at `study comparison 2` by its
-    outputs.values, its price block in the unit its artifact states, each of
-    its typed values with its person, and it replays from them. Its solved
-    price is named as a library run names its own (`price.solvedPrice`), so
-    the two prices meet on one row with the second's change from the first."""
+    """A Proforma scenario's run is a run of the biosteam engine: alongside a library run
+    it compares at `study comparison 2` by its outputs.values, its price block in the
+    unit its artifact states, each of its typed values with its person, and it replays
+    from them. Its solved price is named as a library run names its own
+    (`price.solvedPrice`), so the two prices meet on one row with the second's change
+    from the first."""
     from types import SimpleNamespace
 
     import standins

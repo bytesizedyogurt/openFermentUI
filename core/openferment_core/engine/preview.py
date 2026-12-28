@@ -1,14 +1,11 @@
-"""A library plant before any project: its flowsheet at the library's own
-values, kept as a file beside the service (ADR-022; docs/api/runs.md, A model
-before any project).
+"""A library plant before any project: its flowsheet at the library's own values, kept as a file alongside the service
+(ADR-022; docs/api/runs.md, A model before any project).
 
-The first screen shows a general model beside a plant's published process
-before a person has given a name or made a project. A run belongs to a project
-(ADR-005), so this is none: the worker builds the plant once at the package's
-own values and writes its SFF file, and the file is kept under the data
-directory, named by the plant, its configuration and the versions that built
-it. It is a cache of software output. It writes no row, it takes no input, and
-no run, scenario or record reads it. Deleting the folder costs one build.
+The first screen shows a general model alongside a plant's published process before a person has given a name or made
+a project. A run belongs to a project (ADR-005), so this is none: the worker builds the plant once at the package's
+own values and writes its SFF file, and the file is saved under the data directory, named by the plant, its
+configuration and the versions that built it. It is a cache of software output. It writes no row, it takes no input,
+and no run, scenario or record reads it. Deleting the folder costs one build.
 
     GET /api/library/{plant}/preview?configuration=            the sheet, or that it is on its way
     GET /api/library/{plant}/preview/scales?configuration=&ref=  one thing on it, wider and closer
@@ -34,7 +31,7 @@ from . import drawings, library, scales, sff, sheet, simulator
 from .scale_sizes import sizes_of
 from .sheet_jobs import jobs_of
 
-# The shape of the kept file; raised when it changes.
+# The shape of the saved file; raised when it changes.
 SHAPE = 1
 # The longest a first build has taken here, with the simulator's own start in it; a setting that a wait is worded by.
 MAY_TAKE_S = 60.0
@@ -53,7 +50,7 @@ _TURN = threading.Lock()
 
 
 def root() -> Path:
-    """Beside the fetched reference flowsheets, in the data directory."""
+    """Alongside the fetched reference flowsheets, in the data directory."""
     return sff.library_root().parent / "library-preview"
 
 
@@ -67,7 +64,7 @@ def _name(key: Key) -> str:
 
 
 def _asked(plant: str, configuration: str | None) -> Key:
-    """The plant and the configuration a run of it would take, refused in words when it cannot be built."""
+    """The plant and the configuration a run of it would take, refused with a message when it cannot be built."""
     from . import biosteam
 
     configuration = biosteam.default_configuration(plant, configuration)
@@ -102,7 +99,7 @@ def _build(key: Key) -> None:
 
 
 def _held(key: Key) -> tuple[sheet.Read, str] | None:
-    """The kept file as the sheet reads it, from this process when it holds it. A file that does not read is set aside."""
+    """The saved file as the sheet reads it, from this process when it holds it. A file that does not read is set aside."""
     name = _name(key)
     with _LOCK:
         got = _READ.get(name)
@@ -145,7 +142,7 @@ def _sizes(held: sheet.Read) -> list[PreviewSize]:
 
 
 def preview(plant: str, configuration: str | None = None) -> LibraryPreview:
-    """The preview as it stands. One nobody has built is begun, and the answer says so."""
+    """The preview as it is. One nobody has built is begun, and the answer says so."""
     key = _asked(plant, configuration)
     entry = library.plant(plant)
     versions = _versions()
@@ -175,11 +172,11 @@ def preview(plant: str, configuration: str | None = None) -> LibraryPreview:
 
 
 class NotBuilt(LookupError):
-    """The preview is asked about before it stands, in words."""
+    """The preview is asked about before it stands, with the reason."""
 
 
 def ladder(plant: str, configuration: str | None, ref: str) -> ScaleLadder:
-    """One thing on a preview, wider and closer, as `scales` gives it for a kept record. No context record stands beside it."""
+    """One thing on a preview, wider and closer, as `scales` gives it for a saved record. No context record is alongside it."""
     held = _held(_asked(plant, configuration))
     if held is None:
         raise NotBuilt(f"the preview of {plant} is not built yet")

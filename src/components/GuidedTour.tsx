@@ -1,5 +1,5 @@
-// Guided tour (OF-DES-001 §8.1, §19 fallback narrator). Six stops through
-// the platform. Every stop opens a route that exists (OF-BLD-016 §3.2).
+// Guided tour (§19 fallback narrator). Six stops through the platform. Every
+// stop opens a route that exists.
 //
 // It is also the first place a new reader meets the vocabulary, so every stop
 // names the surface it is standing on. Six stops is six names learned in

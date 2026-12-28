@@ -1,15 +1,15 @@
-// Component attribution (OF-BLD-006 §2.4). When a named component does work,
-// this says which one.
+// Component attribution. When a named component does work, this says which
+// one.
 //
 // openFerment's architecture has named components (Settings → Architecture),
-// and since §2.2 was reversed those names are also what the rail says. This
-// tag still has a separate job from the label above it: the label names the
-// surface you are standing on, and the tag names the component that produced a
-// particular piece of work. It answers "who did this", not "where am I" — so
-// it survives the rename unchanged, and it must not be mistaken for a heading.
+// and was reversed those names are also what the rail says. This tag still has
+// a separate job from the label above it: the label names the surface you are
+// standing on, and the tag names the component that produced a particular
+// piece of work. It answers "who did this", not "where am I" — so it survives
+// the rename unchanged, and it must not be mistaken for a heading.
 //
-// A VISUAL FAMILY OF ITS OWN. The screen already carries a labelled
-// vocabulary and this must not read as it:
+// A VISUAL FAMILY OF ITS OWN. The screen already has a labelled vocabulary and
+// this must not read as it:
 //
 //   provenance  ProvenanceBadge — `chip`: 1px border, surface-1 background,
 //               a lucide icon, coloured by confidence.
@@ -17,8 +17,8 @@
 //
 // The distinction is structural rather than chromatic, so it survives both
 // themes and holds for a reader who cannot separate the hues: the badge is
-// enclosed and this is not. Being unenclosed is also what makes it
-// quiet enough to sit beside work without competing with it.
+// enclosed and this is not. Being unenclosed is also what makes it quiet
+// enough to sit alongside work without competing with it.
 import { cx } from './ui';
 
 /**

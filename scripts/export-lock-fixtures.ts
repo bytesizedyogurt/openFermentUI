@@ -18,7 +18,7 @@ import { runbookLockHash } from '../src/engine/lock';
 const point = (id: string, value: number, extra: Partial<Prediction> = {}): Prediction => ({
   id, label: `Final titre ${id}`, value, unit: 'g L⁻¹', confidence: 'medium', basis: 'a named person’s value', ...extra,
 });
-// A measure's prediction is left out, null or named: the generated Measure takes all three as the service keeps them.
+// A measure's prediction is left out, null or named: the generated Measure takes all three as the service stores them.
 const measure = (id: string, predictionId: string | null | undefined): Measure =>
   ({ id, label: `Titre ${id}`, unit: 'g L⁻¹', timepoint: 'harvest', ...(predictionId === undefined ? {} : { predictionId }) });
 

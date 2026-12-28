@@ -1,12 +1,11 @@
 """Chemistry names are names, and a number in prose is still a number
 (live test, 2026-10-16).
 
-Rule 1 blanks identifier-shaped spans before it looks for digits, and the
-identifier pattern covered letters-then-digits alone. The PHA program's own
-vocabulary leads with a digit: the monomers 3HB, 3HV and 4HB, the polymer
-P(3HB), glycosidic linkages such as α2,6, and the locants of compound names
-such as 4-hydroxybenzoic acid. Question 7 of the live batch lost every claim
-to them, and the F-SIALYL flow failed on them.
+Rule 1 blanks identifier-shaped spans before it looks for digits, and the identifier
+pattern covered letters-then-digits only. The PHA program's own vocabulary leads with a
+digit: the monomers 3HB, 3HV and 4HB, the polymer P(3HB), glycosidic linkages such as
+α2,6, and the locants of compound names such as 4-hydroxybenzoic acid. Question 7 of the
+live batch lost every claim to them, and the F-SIALYL flow failed on them.
 """
 from __future__ import annotations
 

@@ -8,7 +8,7 @@ import { EDITION, siteOf } from '@/atlas/sites';
 import { readNumber } from './numbers';
 import type { ContextRecord } from './contexts';
 
-/** "reference sites of 26 December 2026": an edition of the directory in words, its number beside it when the day had several. */
+/** "reference sites of 26 December 2026": an edition of the directory in words, its number alongside it when the day had several. */
 export function editionWords(edition: string): string {
   const [day, nth] = edition.split('.');
   const on = new Date(`${day}T00:00:00Z`);
@@ -26,7 +26,7 @@ export interface StudyPlace {
   longitude: number;
   name: string;
   standing: Served['standing'];
-  /** What was asked beside figures of the map and kept in this study. */
+  /** What was asked alongside figures of the map and kept in this study. */
   questions: Served['questions'];
 }
 
@@ -65,7 +65,7 @@ const METRES: Record<string, number> = { m: 1, km: 1000, ft: 0.3048, mi: 1609.34
 /** How far across a record's place is, in metres; null where it states none. */
 export const acrossOf = (r: Pick<ContextRecord, 'span'>): number | null => (r.span && METRES[r.span.unit] ? r.span.value * METRES[r.span.unit] : null);
 
-/** The site a project's study stands at: the last one kept with a position. */
+/** The site a project's study is at: the last one saved with a position. */
 export const placeOf = (records: ContextRecord[]): ContextRecord | null =>
   records.reduce<ContextRecord | null>((at, r) => (r.kind === 'site' && r.latitude != null && r.longitude != null && (!at || r.at >= at.at) ? r : at), null);
 

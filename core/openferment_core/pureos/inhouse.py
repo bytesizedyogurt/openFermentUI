@@ -10,18 +10,17 @@
                       bed and the elution buffer sized by the binding capacity
                       and the elution volumes; CADET replaces it
 
-Each is a `bst.Unit` whose `_run` is a split; `_cost` is BioSTEAM's `Unit`
-default, so each costs nothing until a correlation with a source is added
-(the catalogue says *no cost model*), and `_design` records only what its
-parameters size (the membrane's area, the column's bed). Every parameter is
-the constructor's, with None as its default: a person or a record sets it
-(catalogue.py says which, and its specs carry no library default but what
-None reads as here). A required one left None is refused in words when the
-unit runs.
+Each is a `bst.Unit` whose `_run` is a split; `_cost` is BioSTEAM's `Unit` default, so
+each costs nothing until a correlation with a source is added (the catalogue says *no
+cost model*), and `_design` records only what its parameters size (the membrane's area,
+the column's bed). Every parameter is the constructor's, with None as its default: a
+person or a record sets it (catalogue.py says which, and its specs have no library
+default but what None reads as here). A required one left None is refused with a message
+when the unit runs.
 
-BIOSTEAM IS IMPORTED AT THE TOP OF THIS FILE, so it runs in the Proforma
-worker alone (E.3‴): the worker imports it to build a unit, and no service
-module imports it (test_workers holds both).
+BIOSTEAM IS IMPORTED AT THE TOP OF THIS FILE, so it runs in only the Proforma worker
+(E.3‴): the worker imports it to build a unit, and no service module imports it
+(test_workers holds both).
 
 No number here but zero and one: each equation is written with its
 parameters, and its words are in the catalogue's notes.

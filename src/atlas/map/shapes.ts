@@ -1,6 +1,6 @@
 // What a page lays on the ground in numbers: areas coloured in steps, dots and circles whose area is the number, stretches as
 // wide as it, circles of a true size, places. The map is given shares and words and knows nothing of what they count. Every
-// one of them is drawn to one scale inside its layer, and each may be pressed for what it rests on.
+// one of them is drawn to one scale inside its layer, and each may be pressed for what it depends on.
 import type { LatLon, MapCam, MapLayer, MapThing } from '../contract';
 import { MOTION, spring, still } from '@/lib/motion';
 import { unpack } from './ground';
@@ -456,7 +456,7 @@ export class Shapes {
   names = (name: string): boolean => this.labels.some((l) => l.name === name);
 
   // ── a pointer ──────────────────────────────────────────────────────
-  /** What stands under a place on the glass, the smallest thing first. */
+  /** What is under a place on the glass, the smallest thing first. */
   at(p: Pt, g: Glass, slack = 4): Hit | null {
     const lit = [...this.kept.values()].filter((k) => k.lit.to);
     const says = (id: string): string => {

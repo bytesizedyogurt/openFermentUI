@@ -21,7 +21,7 @@ interface Value {
   text: string | null;
 }
 
-/** What a value rests on, once it is asked for. */
+/** What a value depends on, once it is asked for. */
 interface Behind {
   relation: string | null;
   /** The relation with its numbers in place, and how it closes on the recorded value. */
@@ -101,7 +101,7 @@ export function Calculation(p: Schematic) {
     const trace = t && typeof t !== 'string' ? t : null;
     let values = edges.filter((e) => e.target === v.id).flatMap((e) => nodes.get(str(e.source) ?? '') ?? []);
     if (!values.length && trace) values = trace.contributors.map((c, i) => nodes.get(c.ref ?? '') ?? { id: c.ref ?? `${v.id}|${c.label}|${i}`, ref: c.ref, label: c.label, value: c.value, unit: c.unit, standing: 'listed', text: null });
-    // A value the file states once may stand behind itself under its own name.
+    // A value the file states once may be behind itself under its own name.
     values = values.filter((x) => x.id !== v.id && !(x.standing === 'listed' && same(x, v)));
     const signs = new Map<string, 1 | -1>();
     const terms = trace ? termsOf(trace) : null;

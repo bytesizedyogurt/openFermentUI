@@ -1,5 +1,4 @@
-// Runbook detail (OF-BLD-005 §6, §7) — one synthesised answer, and whatever it
-// is currently waiting on.
+// Runbook detail — one synthesised answer, and whatever it is currently waiting on.
 //
 // The page leads with the state, because for a runbook that is waiting the
 // state IS the content: a halted input, an unauthorised spend, a boundary a
@@ -339,10 +338,9 @@ function StatePanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
 /**
  * What the runbook commits to, and what the bench will record against it.
  *
- * This is the falsifiable half of the Assay layer (OF-BLD-006 §3.1): a report
- * says here is what we found, a runbook says do this and you will get that.
- * The lock state sits at the top rather than in a footnote, because a
- * prediction that could still be edited is not evidence of anything.
+ * This is the falsifiable half of the Assay layer: a report says here is what we found, a runbook says do this
+ * and you will get that. The lock state sits at the top rather than in a footnote, because a prediction that
+ * could still be edited is not evidence of anything.
  */
 function PredictionPanel({ runbook }: { runbook: Runbook }) {
   const lock = useStore((st) => st.lockRunbook);
@@ -517,20 +515,18 @@ function PredictionPanel({ runbook }: { runbook: Runbook }) {
 }
 
 /**
- * Launching a Deposition (OF-BLD-006 §4, COMPONENTS.md).
+ * Launching a Deposition (COMPONENTS.md).
  *
- * Deposition is launched FROM a Runbook, not from a protocol: the runbook is
- * what supplies the predictions and the measurement schema, and without those
- * a run has nothing to be reconciled against. The protocol supplies the steps.
- * The readings alone need no protocol (alpha 2.2 C.5): each of the runbook's
- * measures is recorded at the bench DepositionBench serves, and a reading a
- * person confirms there is one a scenario's value may name.
+ * Deposition is launched FROM a Runbook, not from a protocol: the runbook is what supplies the predictions and
+ * the measurement schema, and without those a run has nothing to be reconciled against. The protocol supplies the
+ * steps. Only the readings need no protocol: each of the runbook's measures is recorded at the bench
+ * DepositionBench serves, and a reading a person confirms there is one a scenario's value may name.
  */
 function StartDeposition({ runbook }: { runbook: Runbook }) {
   const protocols = useStore((s) => s.protocols);
   const depositions = useStore((s) => s.depositions);
   const openDeposition = useStore((s) => s.openDeposition);
-  // A reading names the person who took it (measurements.py), so the readings alone wait for a name.
+  // A reading names the person who took it (measurements.py), so only the readings wait for a name.
   const [pick, setPick] = useState(false);
   const [scale, setScale] = useState(1);
 
@@ -654,7 +650,7 @@ function StartDeposition({ runbook }: { runbook: Runbook }) {
 
 // ── screen ─────────────────────────────────────────────────────────────
 
-/** §9.3 — this runbook's predictions drawn against what its runs measured. */
+/** This runbook's predictions drawn against what its runs measured. */
 function RunbookLedgerFigure({ runbook }: { runbook: Runbook }) {
   const depositions = useStore((s) => s.depositions);
   const tested = new Map(ledgerRows([runbook], depositions).map((r) => [r.prediction.id, r]));
@@ -711,7 +707,7 @@ export default function RunbookDetail({ runbookId }: { runbookId: string }) {
   const stages = stagesOf(runbook);
   const outputs = outputsOf(runbook);
   const done = stages.filter((s) => s.status === 'done').length;
-  // A row served as kept may leave out its progress, which then stands at none.
+  // A row served as kept may leave out its progress, which then is at none.
   const progress = runbook.progressPct ?? 0;
   // Where it stands: its row's status, moved on by its lock, its depositions and their reconciliations.
   const mine = depositions.filter((d) => d.runbookId === runbook.id);

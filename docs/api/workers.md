@@ -1,18 +1,17 @@
 # The worker protocol
 
-BioSTEAM, thermosteam, biorefineries, the vendored SFF toolkit and cobra run in worker processes
-(execution prompt §7.1, §7.3): a cold BioSTEAM import takes about thirty seconds, and the
-service stays light. An engine registered through the contract (`docs/api/engines.md`) with a
-worker runs in a worker of its own, which speaks this protocol too; an engine whose `worker` is
-`None` computes in the service's process, and its computation may call a worker of the core's
-own: the core's `kinetics` integrates fermOS's families with SciPy in the service, and its vessel
-design runs in the Proforma worker (`vessel_specs`, `vessel_design`). The core's `train` names
-the Proforma worker as its worker: a train is built and run there (`train_run`) and its file
-written there (`sff_export`). The service's side is
-`SimWorker` (`core/openferment_core/workers/__init__.py`);
-the worker's side is `serve`. The Proforma worker is reached through
-`core/openferment_core/engine/simulator.py`, which starts it on first use (or with the service
-when `OPENFERMENT_WARM_PROFORMA=1`) and reports `cold`, `starting`, `ready` or `failed`.
+BioSTEAM, thermosteam, biorefineries, the vendored SFF toolkit and cobra run in worker processes: a
+cold BioSTEAM import takes about thirty seconds, and the service stays light. An engine registered
+through the contract (`docs/api/engines.md`) with a worker runs in its own worker, which speaks
+this protocol too; an engine whose `worker` is `None` computes in the service's process, and its
+computation may call a worker of the core's own: the core's `kinetics` integrates fermOS's families
+with SciPy in the service, and its vessel design runs in the Proforma worker (`vessel_specs`,
+`vessel_design`). The core's `train` names the Proforma worker as its worker: a train is built and
+run there (`train_run`) and its file written there (`sff_export`). The service's side is
+`SimWorker` (`core/openferment_core/workers/__init__.py`); the worker's side is `serve`. The
+Proforma worker is reached through `core/openferment_core/engine/simulator.py`, which starts it on
+first use (or with the service when `OPENFERMENT_WARM_PROFORMA=1`) and reports `cold`, `starting`,
+`ready` or `failed`.
 
 ## Lines
 
@@ -26,8 +25,8 @@ out  {"id": 1, "ok": false, "error": "Refused: there is no flowsheet x; there ar
 
 - `ping` is answered by `serve` in every worker: `{"worker": "<name>", "pid": <pid>}`.
 - An unknown op, a handler that raises, or a result JSON cannot hold (NaN, infinity) is an error
-  response, `"<ExceptionType>: <words>"`, and the worker answers the next request. A request the
-  worker refuses in words raises `Refused`, so its error begins `Refused: `.
+  response, `"<ExceptionType>: <words>"`, and the worker returns the next request. A request the
+  worker refuses with a message raises `Refused`, so its error begins `Refused: `.
 - Only responses reach stdout. `SimWorker` starts every worker through a launcher
   (`workers.LAUNCH`) that keeps a duplicate of descriptor 1 for the responses, points descriptor 1
   at stderr, and then runs the module as `python -m <module>` would; so a library that prints,
@@ -81,30 +80,30 @@ answer.
 
 `{"thing", "configuration"}` → `{"parameters": [EngineParameter, …]}`: what the thing takes, each a
 `ParameterSpec` with its default `value` and the default's `origin` (`library-default` with `ref`,
-or `convention` with `note`), or, for a parameter with no default, `value` and `origin` null and
-a `sourceRule` naming `assumption`: a run sets it. These two are a worker's; the other origins a
-default may rest on (`record`, `artifact`, `person-assumption`) belong to things a project holds
-(`docs/api/engines.md`, `EngineParameter`). The service sends the configuration a run of
-the thing would use: the one named, else the thing's default, and `null` for a thing that takes
-none. An unknown thing is refused in words.
+or `convention` with `note`), or, for a parameter with no default, `value` and `origin` null and a
+`sourceRule` naming `assumption`: a run sets it. These two are a worker's; the other origins a
+default may depend on (`record`, `artifact`, `person-assumption`) belong to things a project has
+(`docs/api/engines.md`, `EngineParameter`). The service sends the configuration a run of the thing
+would use: the one named, else the thing's default, and `null` for a thing that takes none. An
+unknown thing is refused with a message.
 
 ### `run`
 
 `{"thing", "configuration", "inputs": [{"name", "value", "unit"}, …]}` → `{"outputs": [{"name",
 "value", "unit"}, …], "diagnostics": [{"name", "value", "unit"}, …]}`, the `diagnostics` left out
 by a worker that reports none. The inputs are the values the run sets, already checked by the
-service against the thing's parameters, a value for every parameter with no default among them:
-the service refuses in words, keeping nothing, a run that leaves one unset. They arrive in key
+service against the thing's parameters, a value for every parameter with no default among them: the
+service refuses with a message, keeping nothing, a run that leaves one unset. They arrive in key
 order, each number a JSON float and each finite. Each output is a finite number or a string in a
-unit (`""` for a pure number or for words), each name its own and at most 200 characters, and
-every output a function of the request alone, in the same order on every run of it, since a
-replay compares the outputs in order. The `diagnostics` are what the computation reports about
-itself, the time it took or the iterations it made: at most 50, each a finite number or a string
-in a unit, each name its own among them and at most 200 characters. The service keeps them on
-the run's row and outside its artifact, so a replay compares the outputs alone; the time a
-computation took goes here, since an output that moves between two runs of one request makes the
-replay differ. A run the engine cannot make, an unknown thing among them, is refused in words
-(`Refused: …`), and the service keeps the refusal as the run's receipt.
+unit (`""` for a pure number or for words), each name its own and at most 200 characters, and every
+output a function of the request only, in the same order on every run of it, since a replay
+compares the outputs in order. The `diagnostics` are what the computation reports about itself, the
+time it took or the iterations it made: at most 50, each a finite number or a string in a unit,
+each name its own among them and at most 200 characters. The service stores them on the run's row
+and outside its artifact, so a replay compares the outputs only; the time a computation took goes
+here, since an output that moves between two runs of one request makes the replay differ. A run the
+engine cannot make, an unknown thing among them, is refused with a message (`Refused: …`), and the
+service stores the refusal as the run's receipt.
 
 ### `sff_export`
 
@@ -116,30 +115,28 @@ the engine has no plant, which the service keeps as the run's `sffRefused`.
 
 A flowsheet is an id in `flowsheets.KNOWN`: the shelf's ids and the test-only `toy`. Every op that
 names a `flowsheet` refuses an id outside it in the words of `flowsheets.load`'s `KeyError`, as
-written: `Refused: there is no flowsheet x; there are …`. The toy,
-`ethanol_glucose_v0` and `custom_train_v1` run case by case: the worker builds each once inside
-`package_defaults()` and keeps it warm, and each case sets its inputs on the built objects and
-simulates again. A scenario flowsheet prices every case on BioSTEAM's default utility prices and
-plant cost index. `custom_train_v1` is built from a `structure`, `{"fermenter", "train", "finance",
-"financeKeys"}` as `composite.structure_of` reads it from the run's basis, and the worker keeps its
-four newest structured builds (`STRUCTURES_KEPT`). A structure `custom_train_v1` cannot build (a
-TEA parameter the corn plant's TEA does not take, a train unit whose id clashes with the
-flowsheet's own, say) is refused in that module's words, through its own `Refused`. `evaluate`,
-`grid`, `montecarlo` and `run` refuse `custom_train_v1` without a `structure`, and any other
-flowsheet given one. The published plants of `biorefineries`, run whole on their package's
-defaults, are the library's (`library_run`, below); the shelf's two hand-written reference entries
-retired at alpha 2.2 (D8), and the runs a person kept from them replay through `replay_reference`
-and `replay_benchmark` alone.
+written: `Refused: there is no flowsheet x; there are …`. The toy, `ethanol_glucose_v0` and
+`custom_train_v1` run case by case: the worker builds each once inside `package_defaults()` and
+keeps it warm, and each case sets its inputs on the built objects and simulates again. A scenario
+flowsheet prices every case on BioSTEAM's default utility prices and plant cost index.
+`custom_train_v1` is built from a `structure`, `{"fermenter", "train", "finance", "financeKeys"}`
+as `composite.structure_of` reads it from the run's basis, and the worker keeps its four newest
+structured builds (`STRUCTURES_KEPT`). A structure `custom_train_v1` cannot build (a TEA parameter
+the corn plant's TEA does not take, a train unit whose id clashes with the flowsheet's own, say) is
+refused in that module's words, through its own `Refused`. `evaluate`, `grid`, `montecarlo` and
+`run` refuse `custom_train_v1` without a `structure`, and any other flowsheet given one. The
+published plants of `biorefineries`, run whole on their package's defaults, are the library's
+(`library_run`, below); the shelf's two hand-written reference entries retired at alpha 2.2, and
+the runs a person kept from them replay through `replay_reference` and `replay_benchmark` alone.
 
 ### `replay_benchmark`
 
-A kept `proforma_benchmark` artifact recomputed for its replay (alpha 2.2 D8):
-`biorefineries.cornstover`'s plant built afresh inside `package_defaults()`, its ethanol price
-solved by the package's TEA (`workers/kept_references.benchmark`). Request `{}`; the handler reads
-no field. Result `{"package", "biosteam", "mespUsdPerGal", "mespUsdPerKg",
-"ethanolDensityKgPerGal", "settings": {"rateOfReturn", "operatingDays", "incomeTax", "startYear",
-"endYear"}, "references": [string, …]}`, the output the artifact holds. No route or tool makes a
-new one.
+A saved `proforma_benchmark` artifact recomputed for its replay: `biorefineries.cornstover`'s plant
+built afresh inside `package_defaults()`, its ethanol price solved by the package's TEA
+(`workers/kept_references.benchmark`). Request `{}`; the handler reads no field. Result
+`{"package", "biosteam", "mespUsdPerGal", "mespUsdPerKg", "ethanolDensityKgPerGal", "settings":
+{"rateOfReturn", "operatingDays", "incomeTax", "startYear", "endYear"}, "references": [string,
+…]}`, the output the artifact has. No route or tool makes a new one.
 
 ### `evaluate`
 
@@ -200,31 +197,31 @@ and `costLines`; and every key of `tables`. A refusal in any case ends the run.
 
 ### `replay_reference`
 
-A kept `proforma.reference` artifact recomputed for its replay (alpha 2.2 D8):
-the plant of the retired entry its basis names, built afresh inside `package_defaults()` and read
-before the worker's settings go back (`workers/kept_references.py`). Request `{"flowsheet",
-"digits" (1–17, default 17), "diagram"}`; `proforma.py` sends the entry its basis names, the digits
-the basis states (`REFERENCE_DIGITS`, 10, where it names none) and `diagram` as `run` takes it.
-Result, every float rounded to `digits` significant digits: `{"flowsheet", "simulator": "biosteam
-<version>", "measured": {expression: number}, "readBack"}`, with the plant's outputs and the run's
-tables (below) beside them. The outputs are `cornstover_benchmark`'s `package`, `mespUsdPerGal`,
-`mespUsdPerKg`, `ethanolDensityKgPerGal`, `settings` and `references`, or `corn_drygrind`'s
-`package`, `ethanolPriceUsdPerKg`, `IRR`, `ethanolKgPerH`, `cornKgPerH` and `references`.
-`measured` holds the quantities the package's test asserts, keyed by the expression the test
-writes: `tea.IRR`, `feedstock.price`, `product.price`, `tea.sales`, `tea.material_cost`,
+A saved `proforma.reference` artifact recomputed for its replay: the plant of the retired entry its
+basis names, built afresh inside `package_defaults()` and read before the worker's settings go back
+(`workers/kept_references.py`). Request `{"flowsheet", "digits" (1–17, default 17), "diagram"}`;
+`proforma.py` sends the entry its basis names, the digits the basis states (`REFERENCE_DIGITS`, 10,
+where it names none) and `diagram` as `run` takes it. Result, every float rounded to `digits`
+significant digits: `{"flowsheet", "simulator": "biosteam <version>", "measured": {expression:
+number}, "readBack"}`, with the plant's outputs and the run's tables (below) alongside them. The
+outputs are `cornstover_benchmark`'s `package`, `mespUsdPerGal`, `mespUsdPerKg`,
+`ethanolDensityKgPerGal`, `settings` and `references`, or `corn_drygrind`'s `package`,
+`ethanolPriceUsdPerKg`, `IRR`, `ethanolKgPerH`, `cornKgPerH` and `references`. `measured` holds the
+quantities the package's test asserts, keyed by the expression the test writes: `tea.IRR`,
+`feedstock.price`, `product.price`, `tea.sales`, `tea.material_cost`,
 `tea.installed_equipment_cost`, `tea.utility_cost`, `units.get_heating_duty()`,
 `units.get_cooling_duty()`, `units.get_electricity_consumption()` and
 `units.get_electricity_production()`. `readBack` is every input the dry-grind corn entry listed,
 read back, and `{}` for `cornstover_benchmark`, which listed none. `proforma.py` adds `regression`
-and `checks`, the library plant's package test (`engine/library.regression`) beside what the replay
-measured, as the run added them. An entry other than the two is refused in words (`Refused: <id> is
-no retired reference entry whose kept runs replay here; they are cornstover_benchmark,
-corn_drygrind`), and so are `digits` outside 1–17.
+and `checks`, the library plant's package test (`engine/library.regression`) alongside what the
+replay measured, as the run added them. An entry other than the two is refused with a message
+(`Refused: <id> is no retired reference entry whose kept runs replay here; they are
+cornstover_benchmark, corn_drygrind`), and so are `digits` outside 1–17.
 
 ### `tables`
 
-What `run` returns as `tables`, and what `replay_reference` and `library_run` return beside their
-other keys: every table of the base case, read from the objects it left (`tables()` in
+What `run` returns as `tables`, and what `replay_reference` and `library_run` return alongside
+their other keys: every table of the base case, read from the objects it left (`tables()` in
 `proforma_worker.py`). Where the flowsheet solved a price, the product stream carries it while the
 tables are read.
 
@@ -284,25 +281,25 @@ Request:
 | `library` | string | in place of `flowsheet` for a library run: the `biorefineries` plant, with `configuration` and `overrides` as `library_run` takes them |
 | `train` | object | in place of `flowsheet` for a pureOS train run: the `train_run` request its run's basis gives (`system`, `inlet`, `units`, as `train_run` takes them; `train_spec.plant_of`) |
 
-A shelf flowsheet is the worker's warm plant set to `base` and simulated, its
-solved price on the product while the file is written (a Proforma scenario's run asks it as the
-run is kept, from the run's basis alone, `proforma.plant_of`; the service asks it of no run whose
-base case could not run, which keeps its words as `sffRefused`); a library plant is built afresh and
-set as its run set it; a train is rebuilt from `train` and simulated whole as `train_run`
-simulates it, inside `package_defaults()`, then written with no TEA, once the toolkit's schema
-leaves the TEA year to the file (below). The toolkit's JSON writer is
-taught, for the export alone, to write a thermosteam reaction in its own words and a stream by its
-id (`docs/api/sff.md`). Result: `checked` (below) plus `"simulator": "BioSTEAM <version>"`.
+A shelf flowsheet is the worker's warm plant set to `base` and simulated, its solved price on the
+product while the file is written (a Proforma scenario's run asks it as the run is kept, from the
+run's basis only, `proforma.plant_of`; the service asks it of no run whose base case could not run,
+which keeps its words as `sffRefused`); a library plant is built afresh and set as its run set it; a
+train is rebuilt from `train` and simulated whole as `train_run` simulates it, inside
+`package_defaults()`, then written with no TEA, once the toolkit's schema leaves the TEA year to the
+file (below). The toolkit's JSON writer is taught, for the export only, to write a thermosteam
+reaction in its own words and a stream by its id (`docs/api/sff.md`). Result: `checked` (below) plus
+`"simulator": "BioSTEAM <version>"`.
 
-A train carries no TEA. While the schema the toolkit ships requires every file's
-`metadata.TEA_year` (read from its schema file, `sff_toolkit.metadata_required`), which its
-exporter reads from the system's TEA, a train is refused before anything is built: `Refused: a
-train carries no TEA, and the SFF schema the toolkit ships (<schema version>) requires every
-file's metadata.TEA_year, the year its costs are reported in, which the toolkit's exporter reads
-from the system's TEA (export/_export.py)`. Once the schema leaves the year to the file, the train
-is rebuilt and written, and what the toolkit cannot write then is refused with its own words
-quoted after: `Refused: the toolkit's exporter could not write the train's file (<ExceptionType>:
-<words>)`. The run keeps the words as its `sffRefused` (`docs/api/runs.md`, A train run).
+A train has no TEA. While the schema the toolkit ships requires every file's `metadata.TEA_year`
+(read from its schema file, `sff_toolkit.metadata_required`), which its exporter reads from the
+system's TEA, a train is refused before anything is built: `Refused: a train carries no TEA, and
+the SFF schema the toolkit ships (<schema version>) requires every file's metadata.TEA_year, the
+year its costs are reported in, which the toolkit's exporter reads from the system's TEA
+(export/_export.py)`. Once the schema leaves the year to the file, the train is rebuilt and
+written, and what the toolkit cannot write then is refused with its own words quoted after:
+`Refused: the toolkit's exporter could not write the train's file (<ExceptionType>: <words>)`. The
+run stores the words as its `sffRefused` (`docs/api/runs.md`, A train run).
 
 ### `sff_validate`
 
@@ -334,8 +331,8 @@ Request `{"path"}`. Result:
 
 ### `checked`
 
-What `sff_export` returns beside `simulator`: `{"path", "sha256", "bytes", "validation"
-(as sff_validate's, without path and sha256), "completeness", "tags", "toolkit": "pisces_sff 0.2.4"}`.
+What `sff_export` returns alongside `simulator`: `{"path", "sha256", "bytes", "validation" (as
+sff_validate's, without path and sha256), "completeness", "tags", "toolkit": "pisces_sff 0.2.4"}`.
 
 ## Library ops (Proforma worker; ADR-004, `engine/library.py`)
 
@@ -357,14 +354,13 @@ this result with builds (`pnpm library:discover`).
 
 ### `library_parameters`
 
-Request `{"plant", "configuration"}`. Result `{"plant", "configuration", "found": {part: how it
-was found}, "parameters": [{"key", "label", "group", "unit", "value", "note", "kind": "number" |
-"text"}], "simulator", "package"}`. Keys: `stream.<id>.F_mass`, `stream.<id>.price`,
-`tea.<attribute>`, `utility.CEPCI`, `utility.electricity_price`, `utility.<agent>.<price>`,
-`unit.<id>.<design input>` (as the SFF toolkit's design-spec registry names a unit's inputs). A
-`text` parameter is read back and never set. A design input's `unit` here is the word its name has always
-been listed under, since a replay holds a kept run to it; `docs/api/runs.md`, Design inputs, says where a
-reader gets the unit it is counted in.
+Request `{"plant", "configuration"}`. Result `{"plant", "configuration", "found": {part: how it was
+found}, "parameters": [{"key", "label", "group", "unit", "value", "note", "kind": "number" | "text"}],
+"simulator", "package"}`. Keys: `stream.<id>.F_mass`, `stream.<id>.price`, `tea.<attribute>`,
+`utility.CEPCI`, `utility.electricity_price`, `utility.<agent>.<price>`, `unit.<id>.<design input>` (as
+the SFF toolkit's design-spec registry names a unit's inputs). A `text` parameter is read back and never
+set. A design input's `unit` here is the word its name has always been listed under, since a replay holds
+a saved run to it; `docs/api/runs.md`, Design inputs, says where a reader gets the unit it is counted in.
 
 ### `library_run`
 
@@ -378,16 +374,14 @@ value as built}, "overrides"}` and the run's tables (`tablesSource`, `tea`, `str
 `utilities`, `diagramNote`, `unitOrder`, `tableUnits`). A plant whose TEA BioSTEAM cannot break
 down (an agile system) has `"tea": null` and a `teaNote` saying why.
 
-openFerment's composed flowsheets run through the same ops: `plant` is `cellulosic_ethanol_v0`,
-`configuration` one of its eight (`"dilute acid, IB"` when null), and its own parameters come first
-(`feed.moisture`, `feed.dry.<component>`, `unit.<id>.solids_loading`, `unit.<id>.tau…`,
-`rxn.<unit>.<set>.<index>`). A run of it adds `readBack` (each process unit's mode, temperature,
-residence times, vessel count and reaction sets; the organism the recipe declares; the TEA's
-settings; the utility prices and cost index; the versions), `outputs` (`mespUsdPerKg`,
-`mespUsdPerGal`, `ethanolKgPerH`, `dryFeedKgPerH`, `ethanolKgPerKgDryFeed`,
-`ethanolDensityKgPerGal`) and `outputUnits` (each output's unit). Its gates refuse in
-words before it runs: dry shares that do not sum to one, a moisture outside [0, 1), a reactant's
-conversions summing past one. A plant's run refuses a design input at a value its class cannot have
+openFerment's composed flowsheets run through the same ops: `plant` is `cellulosic_ethanol_v0`, `configuration` one of
+its eight (`"dilute acid, IB"` when null), and its own parameters come first (`feed.moisture`, `feed.dry.<component>`,
+`unit.<id>.solids_loading`, `unit.<id>.tau…`, `rxn.<unit>.<set>.<index>`). A run of it adds `readBack` (each process
+unit's mode, temperature, residence times, vessel count and reaction sets; the organism the recipe declares; the TEA's
+settings; the utility prices and cost index; the versions), `outputs` (`mespUsdPerKg`, `mespUsdPerGal`,
+`ethanolKgPerH`, `dryFeedKgPerH`, `ethanolKgPerKgDryFeed`, `ethanolDensityKgPerGal`) and `outputUnits` (each output's
+unit). Its gates refuse with a message before it runs: dry shares that do not sum to one, a moisture outside [0, 1), a
+reactant's conversions summing past one. A plant's run refuses a design input at a value its class cannot have
 (`workers/design_inputs.py`), as the service does before it asks; a case BioSTEAM finds infeasible is refused with its
 `InfeasibleRegion` words. Its export embeds the recipe (`metadata.reproducibility`).
 
@@ -402,24 +396,24 @@ case sets every settable parameter to its library default and then its own value
 
 The worker looks up each chemical in thermosteam's library by its name and makes one property
 package per set of names, kept for the worker's life. A question naming a chemical the library
-lacks, or cannot build, is refused in words naming it, and so is a set of chemicals thermosteam
-cannot make one property package of. A property the library cannot compute is null, with the
-library's reason in `notes`. A `T`, `P` or phase the request leaves out is the library's own
-Stream default, read from its signature. Temperatures are in K and pressures in Pa. `thermo.py`
+lacks, or cannot build, is refused with a message naming it, and so is a set of chemicals
+thermosteam cannot make one property package of. A property the library cannot compute is null,
+with the library's reason in `notes`. A `T`, `P` or phase the request leaves out is the library's
+own Stream default, read from its signature. Temperatures are in K and pressures in Pa. `thermo.py`
 keeps each answer as one artifact (`thermo_props`, `volatility`).
 
 ### `thermo_props`
 
-One mixture's properties (D9). Request `{"components": {chemical: number}, "T", "P", "phase",
-"solve"}`. `components` holds mass flows or fractions by the library's chemical names, and their
-ratios set the mixture; an entry at or below zero is left out. `phase` is `l`, `g` or `s`. `solve`
-asks for a composition, and the solve's two chemicals then make the mixture: `{"kind": "titre",
-"solute", "solvent", "kgPerM3"}` is the solute's mass fraction at which its mass per volume of the
-mixture, at the mixture's own density, is `kgPerM3` (kg m⁻³), a fixed point from the pure solvent;
-`{"kind": "azeotrope", "light", "heavy"}` is `light`'s mole fraction in the liquid whose first
-bubble at `P` has the liquid's own composition, scanned on 99 mole fractions from 0.01 to 0.99 and
-then halved 60 times. `thermo.py` asks about a run's stream (`components` and `phase`), the
-ethanol–water azeotrope (`solve` azeotrope) or beer at a record's titre (`solve` titre). Result:
+One mixture's properties. Request `{"components": {chemical: number}, "T", "P", "phase", "solve"}`.
+`components` holds mass flows or fractions by the library's chemical names, and their ratios set
+the mixture; an entry at or below zero is left out. `phase` is `l`, `g` or `s`. `solve` asks for a
+composition, and the solve's two chemicals then make the mixture: `{"kind": "titre", "solute",
+"solvent", "kgPerM3"}` is the solute's mass fraction at which its mass per volume of the mixture,
+at the mixture's own density, is `kgPerM3` (kg m⁻³), a fixed point from the pure solvent; `{"kind":
+"azeotrope", "light", "heavy"}` is `light`'s mole fraction in the liquid whose first bubble at `P`
+has the liquid's own composition, scanned on 99 mole fractions from 0.01 to 0.99 and then halved 60
+times. `thermo.py` asks about a run's stream (`components` and `phase`), the ethanol–water
+azeotrope (`solve` azeotrope) or beer at a record's titre (`solve` titre). Result:
 
 ```
 {"library": "thermosteam <version>", "T", "P", "phase", "TSource", "PSource",
@@ -440,10 +434,10 @@ does not settle in 100 steps; and a pair with no azeotrope at `P`.
 
 ### `volatility`
 
-A chemical's volatility beside a partner (D12). Request `{"chemical", "partner", "P"}`: two
-different chemicals of the library, by name, and the pressure (the library's Stream default when
-null). `thermo.py` sends the product's chemical (`thermo.CHEMICALS`), `Water` as the partner, and
-`P` null. Result:
+A chemical's volatility alongside a partner. Request `{"chemical", "partner", "P"}`: two different
+chemicals of the library, by name, and the pressure (the library's Stream default when null).
+`thermo.py` sends the product's chemical (`thermo.CHEMICALS`), `Water` as the partner, and `P`
+null. Result:
 
 ```
 {"library", "chemical", "partner", "P", "PSource",
@@ -469,7 +463,7 @@ the fractions. The op refuses a missing `chemical` or `partner`, and the two the
 (from its signatures, class attributes and a probe instance), the choices its tables and setters
 list, and what its setters refuse. `vessel_design` and `catalogue_unit_check` build a unit and
 simulate it. Every build is fresh, inside `package_defaults()`, on the yeast program's chemicals
-(`biorefineries.corn.create_chemicals`). The service keeps each `*_specs` answer for its process's
+(`biorefineries.corn.create_chemicals`). The service stores each `*_specs` answer for its process's
 life (`vessel.worker_specs`, `catalogue.worker_specs`).
 
 ### `vessel_specs`
@@ -660,28 +654,27 @@ prices and cost index, and a fresh flowsheet. `train_spec.py` builds the request
 ```
 
 `system` names the system and its flowsheet (`train_spec.py` sends `pureos_<train id>`); `sff_export`
-takes the same request as its `train` (above) to write a kept run's file. With
-`flows`, the inlet carries those flows. With `concentrations` and `brothFlow`, it carries each
-concentration over the broth flow, and the `balance` chemical (`Water` when null) at the mass that
-brings the mixture's volume, as thermosteam computes it at the inlet's `T` and `P`, to
-`brothFlow`. The units are built in order. Each unit's first inlet is the onward outlet of the unit
-before it (the train's inlet for the first); an outlet routed `recycle:<unit id>` joins the inlet
-from upstream of the unit it names; a side port takes the flows `sides` gives it; a port the unit
-sizes itself is an empty stream; and every outlet is a stream named `<unit id>_<port>`. `diagram`
-is as `run` takes it. The product stream is the last unit's onward outlet, and `train_spec.py`
-reads the chemical the train traces from the run's basis. Result
-`{"tablesSource", "streams", "units", "utilities", "diagram", "diagramNote", "unitOrder",
-"tableUnits"}` as the tables (above) hold them, with no `tea`, `utilities` over every unit of the
-train and `unitOrder` the system's units; and beside them `"inlet": {"flows", "T", "P", "phase",
-"volume", "water", "waterNote"}`, `"productStream"`, `"outlets": {unit id: {port: stream id}}`,
-`"costs": [{"unit", "unitClass", "purchaseCost", "installedCost", "items": {item: USD},
+takes the same request as its `train` (above) to write a saved run's file. With `flows`, the inlet
+carries those flows. With `concentrations` and `brothFlow`, it carries each concentration over the
+broth flow, and the `balance` chemical (`Water` when null) at the mass that brings the mixture's
+volume, as thermosteam computes it at the inlet's `T` and `P`, to `brothFlow`. The units are built in
+order. Each unit's first inlet is the onward outlet of the unit before it (the train's inlet for the
+first); an outlet routed `recycle:<unit id>` joins the inlet from upstream of the unit it names; a
+side port takes the flows `sides` gives it; a port the unit sizes itself is an empty stream; and
+every outlet is a stream named `<unit id>_<port>`. `diagram` is as `run` takes it. The product stream
+is the last unit's onward outlet, and `train_spec.py` reads the chemical the train traces from the
+run's basis. Result `{"tablesSource", "streams", "units", "utilities", "diagram", "diagramNote",
+"unitOrder", "tableUnits"}` as the tables (above) hold them, with no `tea`, `utilities` over every
+unit of the train and `unitOrder` the system's units; and alongside them `"inlet": {"flows", "T",
+"P", "phase", "volume", "water", "waterNote"}`, `"productStream"`, `"outlets": {unit id: {port:
+stream id}}`, `"costs": [{"unit", "unitClass", "purchaseCost", "installedCost", "items": {item: USD},
 "utilityCost"}, …]`, `"utilitySettings"` and `"versions"`. `inlet` is the inlet as built, with its
-`volume` in m³/hr, `water` the balance's mass in kg/hr (null for given flows) and `waterNote` how
-it was found. The op refuses a unit type the catalogue does not hold in the catalogue's words
-(`Refused: there is no unit type …`), and refuses in `flowsheets/train.py`'s words (its own
-`Refused`): an inlet whose other components take the whole broth flow, or whose balance chemical
-cannot fill it; a unit that cannot be built (`unit <id> (<type>, <class>) could not be built:
-BioSTEAM said: …`); a unit that does not converge; and a train that does not converge as a whole.
+`volume` in m³/hr, `water` the balance's mass in kg/hr (null for given flows) and `waterNote` how it
+was found. The op refuses a unit type the catalogue does not hold in the catalogue's words (`Refused:
+there is no unit type …`), and refuses in `flowsheets/train.py`'s words (its own `Refused`): an inlet
+whose other components take the whole broth flow, or whose balance chemical cannot fill it; a unit
+that cannot be built (`unit <id> (<type>, <class>) could not be built: BioSTEAM said: …`); a unit
+that does not converge; and a train that does not converge as a whole.
 
 ## geneos ops (geneos worker, `geneos.py`)
 
@@ -691,13 +684,13 @@ fetched model, which `geneos.model_args` sends (a model bundled with cobra needs
 loads each model once and keeps it, with any add-on route its shelf entry names and a demand on
 each product defined by a metabolite; each request works on a fresh copy, so the solver starts
 cold. `ceiling`, `frontier` and `mix` close every uptake whose metabolite carries carbon or has no
-formula, and open the substrate's at `geneos_models.UPTAKE` (10, `UPTAKE_UNIT` mmol gDW-1 h-1);
-the request carries no uptake. A substrate the model has no uptake reaction for, or a product it
-has no route to, is a finding with no number: `{"finding", "modelId", "substrate"}` or
-`{"finding", "modelId", "product"}`. Every op refuses a `modelId` the shelf lacks, a fetched model
-with no `path`, a file whose mapped exchanges no longer carry the names the shelf maps them by,
-and an add-on that does not balance; `ceiling`, `frontier` and `mix` also refuse a product or
-substrate the shelf does not know.
+formula, and open the substrate's at `geneos_models.UPTAKE` (10, `UPTAKE_UNIT` mmol gDW-1 h-1); the
+request has no uptake. A substrate the model has no uptake reaction for, or a product it has no
+route to, is a finding with no number: `{"finding", "modelId", "substrate"}` or `{"finding",
+"modelId", "product"}`. Every op refuses a `modelId` the shelf lacks, a fetched model with no
+`path`, a file whose mapped exchanges no longer have the names the shelf maps them by, and an
+add-on that does not balance; `ceiling`, `frontier` and `mix` also refuse a product or substrate
+the shelf does not know.
 
 ### `describe`
 

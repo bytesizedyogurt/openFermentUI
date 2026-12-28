@@ -1,13 +1,12 @@
 """Studies in the real worker (studies/; execution prompt §9.1 step 5).
 
-Marked `sim`. openFerment's cellulosic ethanol flowsheet on the library's
-own defaults, and a scenario on it with one person's assumption and one
-model's estimate, run as engine runs and compared: the comparison holds the
-price and the flowsheet's outputs in their units with the scenario's change
-from the base, each value the scenario set with its origin beside the
-library's default, and it is `assumed`. A runbook made from the scenario's
-run predicts its selling price and locks under the browser's digest, and the
-export package holds each run's SFF file as the project holds it.
+Marked `sim`. openFerment's cellulosic ethanol flowsheet on the library's own defaults,
+and a scenario on it with one person's assumption and one model's estimate, run as
+engine runs and compared: the comparison holds the price and the flowsheet's outputs in
+their units with the scenario's change from the base, each value the scenario set with
+its origin alongside the library's default, and it is `assumed`. A runbook made from the
+scenario's run predicts its selling price and locks under the browser's digest, and the
+export package holds each run's SFF file as the project has it.
 """
 from __future__ import annotations
 

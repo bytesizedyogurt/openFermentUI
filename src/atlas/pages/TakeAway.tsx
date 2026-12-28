@@ -1,5 +1,5 @@
 // A case to take away: the plant's chain, its tables, its sources and the general model's record in one file that opens in any
-// browser with no service (chain/casefile.ts). The file is made here, in the page, and goes to the person alone.
+// browser with no service (chain/casefile.ts). The file is made here, in the page, and goes to the person only.
 import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { cx } from '@/components/ui';

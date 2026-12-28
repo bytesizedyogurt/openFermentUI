@@ -1,11 +1,11 @@
 // The camera over the drawing. It lives outside React: a gesture moves the world's transform directly, and React draws
 // again only when the scale passes a step that changes what is legible, so a plant of a hundred streams follows the
-// hand. The store keeps the camera once the hand rests.
+// hand. The store stores the camera once the hand rests.
 //
 // Nothing moves the drawing but a person, a new drawing, or a window of another size. A panel that opens leaves it
 // where it stands; when that would hide the selection the drawing moves by the least that uncovers it, and goes back
-// when the panel closes. A drawing shown whole stays whole beside whatever opens.
-// A pin opened again brings the camera it was kept with, which comes down once, before the page is seen.
+// when the panel closes. A drawing shown whole stays whole alongside whatever opens. A pin opened again brings the
+// camera it was saved with, which comes down once, before the page is seen.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useStore } from '@/store';
 import { bring, clampK, detailAt, fitClear, fitTo, freeBox, MAX_K, near, roomIs, sameRoom, staysWhole, textHeld, textScale, type Detail, type Insets } from './camera';
@@ -21,7 +21,7 @@ import { useSheet, type Camera } from './state';
 
 /** The legend's height in the lens with the most to say, over a plant and over a loop. */
 const LEGEND_TALL = { plant: 220, loop: 230 };
-/** How far the drawing shrinks to keep the selection whole beside a panel, where moving it is not enough. */
+/** How far the drawing shrinks to keep the selection whole alongside a panel, where moving it is not enough. */
 const NARROWED = 0.6;
 
 /** Whether a part of a drawing takes in nearly all of it; `of` is the drawing's size, as a camera keeps it. */
@@ -72,7 +72,7 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     window.clearTimeout(settle.current);
     cancelAnimationFrame(idle.current);
   }, []);
-  /** The hand rests: the store and the page take the camera as it stands. */
+  /** The hand rests: the store and the page take the camera as it is. */
   const rest = useCallback(() => {
     waits();
     // A glide that set out since this rest was called for has one of its own. The place it leaves, kept now, would read
@@ -133,9 +133,9 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     waits();
   }, [waits]);
 
-  /** What stands over the drawing inside the free canvas, on its glass: the legend, and the held result's card. */
+  /** What is over the drawing inside the free canvas, on its glass: the legend, and the held result's card. */
   const floats = useCallback((): { legend: Box[]; card: Box[] } => {
-    // The legend stands over the drawing's corner. Open, it counts at the height of the tallest lens, so a lens moves nothing.
+    // The legend is over the drawing's corner. Open, it counts at the height of the tallest lens, so a lens moves nothing.
     const r = wrap.current?.parentElement?.querySelector('[data-testid=sheet-legend]')?.getBoundingClientRect();
     const w = wrap.current?.getBoundingClientRect();
     const h = r ? Math.max(r.height, r.height > 60 ? LEGEND_TALL[plan.loop ? 'loop' : 'plant'] : 0) : 0;
@@ -148,7 +148,7 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
   const fitCam = useCallback(
     (over = floats()): Camera => {
       const { size, free } = live.current;
-      // Units stand at the very top of a plant's own drawing, with a reading over them.
+      // Units are at the very top of a plant's own drawing, with a reading over them.
       const head = plan.loop || plan.key === 'plant:grouped' ? 0 : 30;
       return fitClear(plan, { x: 0, y: -head, w: plan.w, h: plan.h + head * 1.6 }, size, free, [...over.legend, ...over.card]);
     },
@@ -182,16 +182,16 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     const p = { x: (b.x + b.w / 2) * c.k + c.x, y: (b.y + b.h / 2) * c.k + c.y };
     return p.x > 0 && p.y > 0 && p.x < z.w && p.y < z.h ? p : mid;
   }, [plan, areas]);
-  /** The canvas and its insets as they stand now: a panel that opens with a request has changed the canvas before React
-   *  has read its size. One that has taken its own width beside the drawing covers nothing on it, so the inset set for
-   *  its coming goes. */
+  /** The canvas and its insets as they are now: a panel that opens with a request has changed the canvas before React
+   *  has read its size. One that has taken its own width alongside the drawing covers nothing on it, so the inset set
+   *  for its coming goes. */
   const stage = useCallback((): [{ w: number; h: number }, Insets] => {
     const el = wrap.current;
     const { size, free } = live.current;
     const now = el ? { w: el.clientWidth, h: el.clientHeight } : size;
     return [now, now.w < size.w && now.w <= size.w - free.right ? { ...free, right: 0 } : free];
   }, [wrap]);
-  /** The camera from which these boxes stand in the free canvas, clear of the legend, the held card and the map: moved by
+  /** The camera from which these boxes are in the free canvas, clear of the legend, the held card and the map: moved by
    *  the least that does it, and drawn smaller down to `least` where that is let. Null where none does. */
   const fully = useCallback(
     (c: Camera, boxes: (k: number) => Box[], least = 1): Camera | null => {
@@ -200,7 +200,7 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     },
     [plan, stage, floats],
   );
-  /** The same, and what no camera clears comes into the free canvas alone; what is larger than that stays while any of it is in sight. */
+  /** The same, and what no camera clears comes into the free canvas only; what is larger than that stays while any of it is in sight. */
   const into = useCallback(
     (c: Camera, boxes: (k: number) => Box[], least = 1): Camera => {
       const now = boxes(c.k);
@@ -248,8 +248,8 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
   // A panel that comes or goes has changed the canvas by the time it is drawn, so its size is read with the insets.
   useLayoutEffect(measure, [measure, free]);
 
-  // A new drawing takes its own kept camera, or shows itself whole; another run of the plant keeps the view it stands
-  // in. A request then frames what it names.
+  // A new drawing takes its own kept camera, or shows itself whole; another run of the plant keeps the view it is in.
+  // A request then frames what it names.
   const drawn = useRef({ key: '', drawing: '', ask: -1 });
   /** The camera an area was left with, before a request framed something in it. */
   const passed = useRef<Camera | null>(null);
@@ -291,17 +291,17 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     const ends = extents(asked.refs);
     const way = asked.way?.filter((r) => !asked.refs.includes(r)) ?? [];
     // The two ends of a question come into sight with the way between them, where the drawing then stays readable, and
-    // the ends alone where it would not. Where they stand in sight already nothing moves.
+    // only the ends where it would not. Where they are in sight already nothing moves.
     const to = asked.way ? fully(c, (k) => [...ends(k), ...extents(way.filter((r) => r.startsWith('unit:')))(k), ...runsOf(plan, way.filter((r) => r.startsWith('stream:')))], 0.6) ?? into(c, ends, 0.3) : into(c, ends);
     if (!near(to, c)) glide(to);
-    // Size and insets are read as they stand when a request comes; a panel that opens moves nothing by itself.
+    // Size and insets are read as they are when a request comes; a panel that opens moves nothing by itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, plan.key, drawing, st.ask.n]);
 
   const keptCam = st.cams[plan.key];
   /**
-   * Where the camera of a pin opened again comes down. In the room it was kept in, that is exactly where it stood, and a
-   * drawing that was in sight whole is so again beside the pin's card. In another room it shows the same part of the
+   * Where the camera of a pin opened again comes down. In the room it was saved in, that is exactly where it stood, and a
+   * drawing that was in sight whole is so again alongside the pin's card. In another room it shows the same part of the
    * drawing whole, as large as it fits, moved by the least that keeps what was read in sight and clear of the legend, the
    * held card and the map.
    */
@@ -309,10 +309,10 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     const { size, free } = live.current;
     const kept = { x, y, k };
     const other = !!of && of !== drawing;
-    // One that showed the drawing whole does so again beside its card, which came down after the view was kept.
+    // One that showed the drawing whole does so again alongside its card, which came down after the view was saved.
     if (box && !other && !whole && sameRoom(kept, box, size, free)) return kept;
-    // Set out for a window of another shape the drawing has other places. One that was all in sight is so again, beside
-    // the card of what was kept, and any other comes down on what was selected.
+    // Set out for a window of another shape the drawing has other places. One that was all in sight is so again,
+    // alongside the card of what was kept, and any other comes down on what was selected.
     const all = whole || (other && !!box && holds(box, of!));
     const to = all ? fitNow() : other ? (onSelection() ?? fitNow()) : box ? fitTo(box, size, free, 0, MAX_K) : kept;
     const { probing: p, value, sel } = useSheet.getState();
@@ -328,7 +328,7 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, keptCam]);
 
-  // The kept camera changed under the canvas: a step back.
+  // The saved camera changed under the canvas: a step back.
   const kept = useRef({ of: '', any: false });
   useEffect(() => {
     const over = passed.current;
@@ -368,8 +368,8 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
     const { sel, compare } = useSheet.getState();
     room.current = { win, w, h, covers, compared: !!compare };
     const c = heading.current ?? cam.current;
-    // Both runs of a comparison are looked at in one place, so a drawing that was fitted as it begins is fitted beside it,
-    // one that the runs drawer had moved for the selection among them.
+    // Both runs of a comparison are looked at in one place, so a drawing that was fitted as it begins is fitted alongside
+    // it, one that the runs drawer had moved for the selection among them.
     if (was.win && compare && !was.compared && staysWhole(c, fitted.current, pushed.current, true)) {
       pushed.current = null;
       const to = fitNow();

@@ -75,11 +75,10 @@ from .validate import SeenSet, decline_reason, find_number, validate_plan
 
 log = logging.getLogger("openferment.postdoc_agent")
 
-# The loop's bounds (Part G, rule 4): conventions, settings of the software.
-# Alpha 2.1 raised them from 6, 12 and 180 s: asked live on Opus, four of the
-# owner's twelve questions spent their tool calls before they covered the
-# project's documents, and two their rounds before a scenario ran or a draft
-# was written (docs/reports/live-questions-2026-11.md). The ask's cost cap
+# The loop's bounds (Part G, rule 4): conventions, settings of the software. Alpha 2.1
+# raised them from 6, 12 and 180 s: asked live on Opus, four of the owner's twelve
+# questions spent their tool calls before they covered the project's documents, and two
+# their rounds before a scenario ran or a draft was written. The ask's cost cap
 # (OPENFERMENT_ASK_BUDGET_USD) still bounds what a question spends.
 MAX_ROUNDS = 10
 MAX_TOOL_CALLS = 24
@@ -90,23 +89,21 @@ MAX_HISTORY_TURNS = 4
 MAX_TURN_CHARS = 2000
 # The one line that says what an earlier question pointed at on a sheet.
 MAX_CONTEXT_CHARS = 600
-# Tools whose result depends on what the run changed since an earlier call
-# with the same input, so never served from the per-question cache: a draft
-# (checked against what this conversation has seen, §9.2), and a train a model
-# builds a step at a time (OF-BLD-020 §5.4: its run must be of the train as it
-# stands now, and adding the same unit twice adds two).
+# Tools whose result depends on what the run changed since an earlier call with the same input, so
+# never served from the per-question cache: a draft (checked against what this conversation has seen),
+# and a train a model builds a step at a time (its run must be of the train as it is now, and adding
+# the same unit twice adds two).
 UNCACHED = frozenset({"draft_runbook", "pureos_build", "pureos_write"})
-# Writes that change what a later read of the same question must see
-# (OF-BLD-020 §5.R, finding 21), and the store sources each changes: a train a
-# model built is kept beside the artifacts, and a run of it is one. The rows a
-# question reads are read once (`ToolContext.stores`, the sweep before round
-# one) and each read is cached by its input; after one of these writes goes
-# through, those sources are read afresh and every module read cached so far
-# is forgotten, so a read of the train or its run finds it as it stands.
+# Writes that change what a later read of the same question must see, and the store sources
+# each changes: a train a model built is kept alongside the artifacts, and a run of it is
+# one. The rows a question reads are read once (`ToolContext.stores`, the sweep before
+# round one) and each read is cached by its input; after one of these writes goes through,
+# those sources are read afresh and every module read cached so far is forgotten, so a read
+# of the train or its run finds it as it is.
 CHANGES_ROWS: dict[str, tuple[str, ...]] = {
     "pureos_build": ("kept_trains", "artifacts"),
     "pureos_write": ("kept_trains", "artifacts"),
-    # A run keeps its artifact, a comparison its own; a scenario is a row study_read lists.
+    # A run stores its artifact, a comparison its own; a scenario is a row study_read lists.
     "engine_run": ("artifacts",),
     "study_compare": ("artifacts",),
     "study_scenario": (),
@@ -340,10 +337,10 @@ def _recent(history: list[PriorTurn]) -> list[PriorTurn]:
 
 def _opening(question: str, history: list[PriorTurn], coverage: str | None = None, pointed: str | None = None,
              number_in: Callable[[str], str | None] = find_number) -> list[dict[str, Any]]:
-    """The conversation a question opens: the last few earlier turns as user
-    and assistant text, then the question, with the coverage map after it
-    when the sweep made one and what the person points at on a sheet after
-    that, when they do. With none of them, the question alone."""
+    """The conversation a question opens: the last few earlier turns as user and assistant text,
+    then the question, with the coverage map after it when the sweep made one and what the
+    person points at on a sheet after that, when they do. With none of them, the question
+    only."""
     messages: list[dict[str, Any]] = []
     for turn in _recent(history):
         messages.append({"role": "user", "content": _earlier_question(turn)})
@@ -376,8 +373,8 @@ class _Run:
     # The most a turn may write, its thinking included: the plan route's
     # effort sets it (postdoc.plan.ceiling), MAX_TOKENS at high and below.
     ceiling: int = MAX_TOKENS
-    # Told of each tool call before it runs and of its result after, cached or not: the
-    # conversation store keeps them and the event stream says them (postdoc/conversations.py).
+    # Told of each tool call before it runs and of its result after, cached or not: the conversation
+    # store stores them and the event stream says them (postdoc/conversations.py).
     on_call: Callable[[str, dict[str, Any]], None] | None = None
     on_result: Callable[[str, dict[str, Any], ToolResult], None] | None = None
 
@@ -399,8 +396,8 @@ def _count(n: int, noun: str) -> str:
 def _summary_line(name: str, inp: dict[str, Any], result: ToolResult) -> str:
     """One line in plain words, written by code."""
     if result.error:
-        # A tool's own error names it already ("fermos_vessel refused: …");
-        # the line names it once (OF-BLD-020 §4.R, seen live).
+        # A tool's own error names it already ("fermos_vessel refused: …"); the line names it once
+        # (seen live).
         words = result.error.removeprefix(f"{name} refused: ")
         if words.startswith(f"{name} "):  # "fermos_vessel could not design the vessel: …"
             return words[: len(name) + 1 + 160]
@@ -498,17 +495,15 @@ def _run_tool(run: _Run, call: llm.ToolCall) -> dict[str, Any]:
     run.ctx.seen = run.seen
     if run.on_call is not None:
         run.on_call(call.name, call.input)
-    # A draft is checked against what this conversation has seen, so it is
-    # never served from the cache across a restart (§9.2); a train a model
-    # builds changes between calls, so its steps and its run are never served
-    # from it either (OF-BLD-020 §5.4).
+    # A draft is checked against what this conversation has seen, so it is never served from the cache
+    # across a restart; a train a model builds changes between calls, so its steps and its run are
+    # never served from it either.
     if key in run.cache and call.name not in UNCACHED:
         result = run.cache[key]
     else:
         result = tools.run(call.name, call.input, run.ctx)
         run.cache[key] = result
-        # A search lane that calls a model spends on this question (§5.R);
-        # a cached result was paid for once.
+        # A search lane that calls a model spends on this question; a cached result was paid for once.
         run.spent = llm.add(run.spent, result.usage)
         if result.error is None and call.name in CHANGES_ROWS:
             _forget_reads(run, CHANGES_ROWS[call.name])
@@ -527,11 +522,9 @@ def _run_tool(run: _Run, call: llm.ToolCall) -> dict[str, Any]:
 
 
 def _final_turn_usd(model: str, messages: list[dict[str, Any]], defs: list[dict[str, Any]]) -> float:
-    """The most the final turn could cost, held back from the question's
-    budget before another round is asked (execution prompt §10 stage 6.3):
-    the conversation so far read as input, and the MIN_TOKENS of output every
-    turn has. Nothing for a model with no price on file, which the daily cap
-    refuses."""
+    """The most the final turn could cost, held back from the question's budget before another round is
+    asked: the conversation so far read as input, and the MIN_TOKENS of output every turn has. Nothing
+    for a model with no price on file, which the daily cap refuses."""
     _, model_id = llm.spec(model)
     if model_id not in llm.PRICES:
         return 0.0
@@ -540,12 +533,11 @@ def _final_turn_usd(model: str, messages: list[dict[str, Any]], defs: list[dict[
 
 def _turn_tokens(run: _Run, model: str, messages: list[dict[str, Any]], defs: list[dict[str, Any]],
                  budget_usd: float) -> int:
-    """A turn's ceiling on what it writes, its thinking included (alpha 2.1):
-    as many tokens as the question's budget has left to pay for after the
-    conversation so far is read, at least MIN_TOKENS, which the loop holds
-    back for the answer, and at most the run's ceiling, which the plan
-    route's effort sets (alpha 2.2 F.2g). A model with no price on file gets
-    MIN_TOKENS; the daily cap refuses it anyway."""
+    """A turn's ceiling on what it writes, its thinking included: as many tokens as the
+    question's budget has left to pay for after the conversation so far is read, at least
+    MIN_TOKENS, which the loop holds back for the answer, and at most the run's ceiling, which
+    the plan route's effort sets. A model with no price on file gets MIN_TOKENS; the daily cap
+    refuses it anyway."""
     _, model_id = llm.spec(model)
     if model_id not in llm.PRICES:
         return MIN_TOKENS
@@ -585,8 +577,8 @@ STOP_WORDS = {
 def _attempt(run: _Run, model: str, budget_usd: float) -> tuple[llm.Turn, str]:
     """One conversation on one model. Returns the answering turn and why the
     loop stopped. Raises what `converse` raises."""
-    # The map rides in round one, after the question (§7.1); a follow-up's
-    # earlier turns come before both.
+    # The map rides in round one, after the question; a follow-up's earlier
+    # turns come before both.
     said_in = "conversation" if _recent(run.history) else "question"
     coverage = module_stores.for_model(run.coverage, said_in) if run.coverage is not None else None
     # What the person points at is read before round one, so its values are
@@ -642,8 +634,8 @@ def _swept(question: str, history: list[PriorTurn]) -> str:
 
 
 def _sweep(run: _Run, ctx: tools.ToolContext) -> None:
-    """The coverage pass (§7.1): code, no model, before round one. A sweep
-    that fails is said in the trace and the loop goes on without a map."""
+    """The coverage pass: code, no model, before round one. A sweep that fails is said in the
+    trace and the loop goes on without a map."""
     started = run.clock()
     named = "the conversation" if _recent(run.history) else "the question"
     try:
@@ -660,11 +652,10 @@ def _sweep(run: _Run, ctx: tools.ToolContext) -> None:
 
 def held_to_rule_one(gaps: Any, declined: Any, reasons: list[str],
                      number_in: Callable[[str], str | None] = find_number) -> tuple[list[str], str | None]:
-    """A plan's gaps and its decline are model prose like a claim's text, and
-    held to Rule 1 the same way: one with a number is dropped and named in
-    `reasons`, never repaired (§5.R; the decline). Returns
-    the gaps kept and the model's decline, or None when it held a number, so
-    the decline code writes stands in."""
+    """A plan's gaps and its decline are model prose like a claim's text, and held to Rule 1 the
+    same way: one with a number is dropped and named in `reasons`, never repaired (the
+    decline). Returns the gaps kept and the model's decline, or None when it held a number, so
+    the decline code writes is in."""
     kept: list[str] = []
     for g in (str(g) for g in (gaps or [])):
         if not g.strip():
@@ -680,8 +671,8 @@ def held_to_rule_one(gaps: Any, declined: Any, reasons: list[str],
 
 
 def _declined(result: Any, model_declined: str | None, cmap: CoverageMap | None) -> str | None:
-    """`decline_reason`, except that an answer with nothing to say never
-    claims the corpus is silent about what a module holds (§7.1)."""
+    """`decline_reason`, except that an answer with nothing to say never claims the corpus is
+    silent about what a module holds."""
     reason = decline_reason(result, model_declined)
     if reason is None or model_declined or result.rejected or cmap is None or not cmap.found:
         return reason
@@ -760,7 +751,7 @@ def ask(
             run.seen = SeenSet()
             run.draft = None
             # The second conversation gets the whole call budget; its repeats
-            # come from the cache (§5.R). Time and cost run on.
+            # come from the cache. Time and cost run on.
             run.calls = 0
             why = "declined" if isinstance(e, llm.ModelRefused) else "was unavailable"
             run.step(kind="restart", tool=None, input=None, summary=f"{model} {why}; asked again on {models[i + 1]}", ms=0, ok=False)

@@ -1,4 +1,4 @@
-"""pureOS's unit catalogue (OF-BLD-020 §5.1, D8, E.3‴, Appendix 2 §B).
+"""pureOS's unit catalogue (D8, E.3‴, Appendix 2 §B).
 
 Offline: the catalogue is data the service serves without BioSTEAM; every
 entry names a class BioSTEAM's source (or the in-house module's) defines,

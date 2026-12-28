@@ -1,9 +1,9 @@
-// geneOS — the organism as an engineered system (OF-BLD-011 §2).
+// geneOS — the organism as an engineered system.
 //
 // WHAT CHANGED, AND WHY. OF-BLD-008 gave geneOS a screen with nothing on it:
 // homology search, structure prediction, enzyme annotation. That was a split
 // along software categories — sequence tools here, metabolic modelling next
-// door — which is how a toolkit is organised, not how bioprocess work is.
+// interface — which is how a toolkit is organised, not how bioprocess work is.
 // OF-BLD-011 §1 corrects it. geneOS is now the FIRST OF THE THREE STAGES: the
 // organism as an engineered system. Host choice, genetic parts, pathway
 // assembly, the genome-scale model, strain design. Stoichiometry.
@@ -22,11 +22,11 @@
 // measures. A reader who does not know where that line falls will look for
 // titre here and conclude the platform lost it.
 //
-// HOSTS AND ROUTES (alpha 2.2 E.9). The Hosts badge counts the strains the
-// project's strain catalogue keeps, which the store reads (lib/catalogues.ts).
-// The Pathway view points to Model, where each model on geneOS's shelf names
-// its route; a product's entry keeps its class, where the cells leave it and a
-// protein's sequence.
+// HOSTS AND ROUTES. The Hosts badge counts the strains the project's strain
+// catalogue keeps, which the store reads (lib/catalogues.ts). The Pathway view
+// points to Model, where each model on geneOS's shelf names its route; a
+// product's entry keeps its class, where the cells leave it and a protein's
+// sequence.
 import { useMemo } from 'react';
 import { useStore } from '@/store';
 import { href, useRoute } from '@/router';
@@ -41,11 +41,11 @@ import Organisms from './Organisms';
  * Pathway — where geneOS's routes are named.
  *
  * The routes geneOS knows are the ones its shelf's models name, each listed
- * under Model with the model that takes it; a product's entry in the
- * project's catalogue keeps its class, where the cells leave it and a
- * protein's sequence. Nothing here balances a pathway, checks it against a
- * host, or computes a flux — those are the parts that have no code, and they
- * are named on the shelf below.
+ * under Model with the model that takes it; a product's entry in the project's
+ * catalogue stores its class, where the cells leave it and a protein's
+ * sequence. Nothing here balances a pathway, checks it against a host, or
+ * computes a flux — those are the parts that have no code, and they are named
+ * on the shelf below.
  */
 function PathwayView() {
   const products = useStore((s) => s.products.length);
@@ -71,7 +71,7 @@ function PathwayView() {
   );
 }
 
-/** §5 — the seam, stated where a reader stands rather than left to the docs. */
+/** The seam, stated where a reader stands rather than left to the docs. */
 function StoichiometryToDynamics() {
   return (
     <div className="mt-8">

@@ -1,17 +1,13 @@
-"""Stage C's pins (alpha 2.2, D1): each computation stage C carries, held to
-its artifact id and its output hash, two literals captured before stage C
-changed anything.
+"""Stage C's pins: each computation stage C carries, held to its artifact id and its output hash, two literals
+captured before stage C changed anything.
 
-Every computation here is built the way the existing tests build theirs, on
-their fixtures and stand-ins, and types no value of its own: fermOS's
-batch_v1, fedbatch_v1 and chemostat_v1 simulations on test_fermos' and
-test_kinetics' stand-ins; a growth forecast and the kinetic fit it rests on,
-on test_fermos' synthetic batch; a vessel design on test_vessel's stand-in
-worker; a pureOS train run on test_train's TrainWorker; a Proforma run on the
-closed-form stand-in evaluator (standins.py); library runs on test_runs'
-stand-in worker and on test_comparisons' priced one; a comparison of two
-library runs on each; and a run of the contract's sample engine
-(engine/sample.py).
+Every computation here is built the way the existing tests build theirs, on their fixtures and stand-ins,
+and types no value of its own: fermOS's batch_v1, fedbatch_v1 and chemostat_v1 simulations on test_fermos'
+and test_kinetics' stand-ins; a growth forecast and the kinetic fit it depends on, on test_fermos' synthetic
+batch; a vessel design on test_vessel's stand-in worker; a pureOS train run on test_train's TrainWorker; a
+Proforma run on the closed-form stand-in evaluator (standins.py); library runs on test_runs' stand-in worker
+and on test_comparisons' priced one; a comparison of two library runs on each; and a run of the contract's
+sample engine (engine/sample.py).
 
 The literals were captured at commit ed33c02, before step C.1 changed a line
 of code. They must survive stage C bit for bit: the owner's gate. A change
@@ -31,24 +27,18 @@ test_engines' `given` with its `DAY`. Each keeps its outputs through stage C:
 an edit to one is an edit to these pins, reported under D1, and a moved pin
 is read against them first.
 
-D1's amendment at C.1, the dispatch. numpy and OpenBLAS choose their code
-paths by the host's CPU, and least_squares, a pseudo-inverse, an SVD, a
-multivariate normal draw and LSODA's linear algebra each round on the path
-taken. The dispatch of the host the literals were first captured on (an
-AVX-512 Xeon: numpy's X86_V4 loops, OpenBLAS's SkylakeX kernels) and an AVX2
-host's (numpy's X86_V3 loops, OpenBLAS's Haswell or Zen kernels) give the
-chemostat_v1 simulation, the kinetic fit and both forecasts different output
-hashes, and every id the same, as an id hashes the basis alone. So every
-output hash is computed under one fixed dispatch, FIXED_DISPATCH: OpenBLAS's
-Haswell kernels on one thread and numpy's loops of X86_V3, the dispatch an
-AVX2 host takes of itself and any x86-64 host with AVX2 and FMA3 can run.
-Twelve literals read as first captured; the four above were captured again,
-from ed33c02's code under the fixed dispatch (docs/PROGRESS.md, Departures).
-Each test checks its ids in this process; a process of its own started
-under the fixed dispatch checks every id and output hash
-(`test_every_output_hash_holds_under_the_fixed_dispatch`). A host that is
-not x86-64, or lacks AVX2 or FMA3, skips these pins and says why: every
-literal is x86-64's, and the fit's id itself rests on readings numpy
+D1's amendment at C.1, the dispatch. numpy and OpenBLAS choose their code paths by the host's CPU, and
+least_squares, a pseudo-inverse, an SVD, a multivariate normal draw and LSODA's linear algebra each round on
+the path taken. The dispatch of the host the literals were first captured on (an AVX-512 Xeon: numpy's
+X86_V4 loops, OpenBLAS's SkylakeX kernels) and an AVX2 host's (numpy's X86_V3 loops, OpenBLAS's Haswell or
+Zen kernels) give the chemostat_v1 simulation, the kinetic fit and both forecasts different output hashes,
+and every id the same, as an id hashes the basis only. So every output hash is computed under one fixed
+dispatch, FIXED_DISPATCH: OpenBLAS's Haswell kernels on one thread and numpy's loops of X86_V3, the dispatch
+an AVX2 host takes of itself and any x86-64 host with AVX2 and FMA3 can run. Twelve literals read as first
+captured; the four above were captured again, from ed33c02's code under the fixed dispatch. Each test checks
+its ids in this process; its own process started under the fixed dispatch checks every id and output hash
+(`test_every_output_hash_holds_under_the_fixed_dispatch`). A host that is not x86-64, or lacks AVX2 or FMA3,
+skips these pins and says why: every literal is x86-64's, and the fit's id itself depends on readings numpy
 computes in the test (test_fermos' `batch`).
 
 D1's amendment at C.2 (the forecast): fermOS's forecast takes each start
@@ -58,39 +48,30 @@ typed value's basis does. The forecast with a changed start value therefore
 gained a new id at C.2, and its output hash held; its pin names both ids and
 that decision. The forecast that changes nothing kept its id.
 
-From C.2 every fermOS request here takes its values as typed inputs (alpha
-2.2 D2), built from the same Overrides the tests typed before
-(`standins.as_inputs`), and fermOS converts each back into that Override at
-its door, so every other pin holds as captured. From C.3 the train run's
-request does the same, each input named by its place
-(`standins.train_inputs`), converted at pureOS's door
-(`train_spec.overrides_of`). From C.4 the Proforma run's request does the
-same (`standins.assumed_inputs`), converted at Proforma's door
-(`proforma.overrides_of`). The library's door takes typed inputs too,
-through the biosteam engine's own path (engine/biosteam.py `run_plant`),
-and the library pins hold whichever door sends the values.
+From C.2 every fermOS request here takes its values as typed inputs, built from the same Overrides the tests
+typed before (`standins.as_inputs`), and fermOS converts each back into that Override at its interface, so
+every other pin holds as captured. From C.3 the train run's request does the same, each input named by its
+place (`standins.train_inputs`), converted at pureOS's interface (`train_spec.overrides_of`). From C.4 the
+Proforma run's request does the same (`standins.assumed_inputs`), converted at Proforma's interface
+(`proforma.overrides_of`). The library's interface takes typed inputs too, through the biosteam engine's own
+path (engine/biosteam.py `run_plant`), and the library pins hold whichever interface sends the values.
 
-D1's amendment at C.4 (the Proforma run): the pin was captured through the
-older `assumptions` field, whose basis carried no line saying where its
-values came from, while every run a person made through the parameter
-panel sent overrides and carried `assumptions read from: overrides`. At C.4
-the older field retired, and a run's values sent as inputs base as the
-panel's overrides based them, that line included, so a run a person makes
-through the panel keeps its id (alpha 2.2 D6, the amendment at C.4). The
-pin's values therefore gained the line and the id the panel's overrides
-gave them at b6a85d0, and its output hash held; the pin names both ids and
-that decision, and the basis the older field built still gives ed33c02's id.
+D1's amendment at C.4 (the Proforma run): the pin was captured through the older `assumptions` field, whose
+basis carried no line saying where its values came from, while every run a person made through the parameter
+panel sent overrides and carried `assumptions read from: overrides`. At C.4 the older field retired, and a
+run's values sent as inputs base as the panel's overrides based them, that line included, so a run a person
+makes through the panel keeps its id. The pin's values therefore gained the line and the id the panel's
+overrides gave them at b6a85d0, and its output hash held; the pin names both ids and that decision, and the
+basis the older field built still gives ed33c02's id.
 
-One pin was captured at C.1 itself: a comparison of two runs of the sample
-engine. From C.1 on, a comparison that holds a run of an engine beside
-BioSTEAM's library reads its outputs.values, at the version `study
-comparison 2` (D3); on the same basis at `study comparison 1`, its id is the
-one ed33c02 gave it (ED33C02_SAMPLE_COMPARISON).
+One pin was captured at C.1 itself: a comparison of two runs of the sample engine. From C.1 on, a comparison
+that holds a run of an engine alongside BioSTEAM's library reads its outputs.values, at the version `study
+comparison 2`; on the same basis at `study comparison 1`, its id is the one ed33c02 gave it
+(ED33C02_SAMPLE_COMPARISON).
 
-The basis of a Proforma run and of a train run names whether the host draws
-the flowsheet's diagram (OF-BLD-019 §2.R: `proforma.DIAGRAM_DRAWN` or
-`DIAGRAM_NOT_DRAWN`), so every pin here is made as on a host without
-Graphviz's dot.
+The basis of a Proforma run and of a train run names whether the host draws the flowsheet's diagram
+(`proforma.DIAGRAM_DRAWN` or `DIAGRAM_NOT_DRAWN`), so every pin here is made as on a host without Graphviz's
+dot.
 """
 from __future__ import annotations
 
@@ -192,7 +173,7 @@ PINS: dict[str, tuple[str, str]] = {
         "865207a4ef20c0e2", "4dc4045b4dbdee26a1cab55402a264d581c2456d89f1588373f9f9c904e5728f"),
     "engine.sample": (
         "e969303b7d29de5e", "45093e0dd24d5d28a243b35dd7db86913fc8cd5821d8cead6c7d138d7d5d78da"),
-    # Captured at C.1 (D3): the comparison's version is `study comparison 2`.
+    # Captured at C.1: the comparison's version is `study comparison 2`.
     "study.comparison of the sample engine's runs": (
         "827eabc32b1a659f", "41aff7dbb53287b847a6504dc79f0917859be71c1053bfa345e3241610515fac"),
 }
@@ -241,9 +222,8 @@ def pinned(name: str, art) -> None:
 
 @pytest.fixture(autouse=True)
 def as_on_any_host(monkeypatch, tmp_path):
-    """A run's diagram drawn by no host (OF-BLD-019 §2.R), so a Proforma
-    run's and a train run's basis read the same everywhere; each module's
-    data folder the test's."""
+    """A run's diagram drawn by no host, so a Proforma run's and a train run's basis read the same everywhere;
+    each module's data folder the test's."""
     monkeypatch.setattr(proforma, "drawn_here", lambda: False)
     monkeypatch.setattr(intake, "DATA_DIR", tmp_path)
 
@@ -314,9 +294,8 @@ def train_worker(monkeypatch):
 
 
 def test_a_train_run_on_the_stand_in_worker_holds_its_pin(train_worker):
-    """From C.3 a train run's request takes typed inputs (alpha 2.2 D2), each
-    named by its place; pureOS converts each at its door into the Override
-    the pin was captured with, so the request sent as inputs and the same
+    """From C.3 a train run's request takes typed inputs, each named by its place; pureOS converts each at its
+    interface into the Override the pin was captured with, so the request sent as inputs and the same
     request's Overrides are one artifact."""
     spec = spec_of()
     changed = [Override(scope="pureos:unit:t1:F1", key="V", value=0.2, by="Another Person", at=TRAIN_AT,
@@ -341,14 +320,11 @@ def evaluator(monkeypatch):
 
 
 def test_a_proforma_run_on_the_stand_in_evaluator_holds_its_pin(evaluator):
-    """From C.4 a Proforma run's request takes typed inputs (alpha 2.2 D2):
-    test_proforma_runs' ASSUMED, sent as inputs, converted at Proforma's door
-    into the Overrides of the scenario's scope, give the pin's artifact; the
-    same request's Overrides, laid on by the binding and based as the panel's
-    overrides were, the line saying so written out here word for word, give
-    its basis; and that basis less the line, the older field's, gives
-    ed33c02's id (D1's amendment at C.4). The run is kept as one row of the
-    biosteam engine."""
+    """From C.4 a Proforma run's request takes typed inputs: test_proforma_runs' ASSUMED, sent as inputs,
+    converted at Proforma's interface into the Overrides of the scenario's scope, give the pin's artifact;
+    the same request's Overrides, laid on by the binding and based as the panel's overrides were, the line
+    saying so written out here word for word, give its basis; and that basis less the line, the older
+    field's, gives ed33c02's id (D1's amendment at C.4). The run is kept as one row of the biosteam engine."""
     from openferment_core.models import BasisInput, BasisSource
 
     inputs = assumed_inputs(ASSUMED)
@@ -365,9 +341,9 @@ def test_a_proforma_run_on_the_stand_in_evaluator_holds_its_pin(evaluator):
                                 "overrides for one release; a basis without this input read the older field alone"))]
     version = artifacts.registered(proforma.RUN).version_for(panel)
     assert artifacts.artifact_id(proforma.RUN, version, panel, 0) == r.artifactId
-    # The bug hunt's fix of H1-04 moved the run version alone: under the
-    # version ed33c02 and b6a85d0 ran ('shelf run 2'), the same two bases give
-    # their ids as they were.
+    # The bug hunt's fix of H1-04 moved the run version only: under the version
+    # ed33c02 and b6a85d0 ran ('shelf run 2'), the same two bases give their
+    # ids as they were.
     assert proforma.RUN_VERSION == "shelf run 3"
     before = version.replace(proforma.RUN_VERSION, "shelf run 2", 1)
     assert artifacts.artifact_id(proforma.RUN, before, panel, 0) == B6A85D0_PROFORMA
@@ -406,10 +382,9 @@ def _two_runs_compared() -> tuple:
 
 
 def test_a_library_run_on_the_stand_in_worker_holds_its_pin(plant_worker):
-    """From C.4 the library's door takes typed inputs (alpha 2.2 D2) through
-    the biosteam engine's own path (engine/biosteam.py `run_plant`): the
-    request sent as inputs, at the route and at the engine, and the same
-    request's Override are one artifact, the pin's."""
+    """From C.4 the library's interface takes typed inputs through the biosteam engine's own path
+    (engine/biosteam.py `run_plant`): the request sent as inputs, at the route and at the engine, and the
+    same request's Override are one artifact, the pin's."""
     typed = over("stream.sugarcane.price", 0.05, by="Ada Moreno")
     units = {p.key: p.unit for p in biosteam.ENGINE.parameters("sugarcane", None)}
     (sent,) = as_inputs([typed], units)
@@ -458,8 +433,8 @@ def test_a_comparison_of_the_sample_engines_runs_holds_its_pin():
 
 
 def test_every_output_hash_holds_under_the_fixed_dispatch():
-    """Every pin of this file computed again in a process of its own,
-    started under FIXED_DISPATCH, each id and output hash held."""
+    """Every pin of this file computed again in its own process, started under FIXED_DISPATCH, each id and
+    output hash held."""
     if under_fixed_dispatch():
         pytest.skip("this process computes under the fixed dispatch: each pin held its output hash in place")
     here = Path(__file__).resolve()

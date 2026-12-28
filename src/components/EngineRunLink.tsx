@@ -1,7 +1,7 @@
-// A kept computation's run on the project's Runs (alpha 2.2 D3): every kept
-// simulation, forecast and vessel design is one run of the engine `kinetics`,
-// as a train run is one of `train`'s, its id the artifact's, read at
-// /proforma/runs/<id> beside every other engine's run.
+// A saved computation's run on the project's Runs: every saved simulation,
+// forecast and vessel design is one run of the engine `kinetics`, as a train
+// run is one of `train`'s, its id the artifact's, read at /proforma/runs/<id>
+// alongside every other engine's run.
 import { href } from '@/router';
 
 export function EngineRunLink({ artifactId, engine }: { artifactId: string; engine: string }) {

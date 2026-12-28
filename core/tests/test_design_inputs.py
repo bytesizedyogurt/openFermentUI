@@ -1,15 +1,14 @@
 """A design input's unit and the values it can have (workers/design_inputs.py;
 docs/api/runs.md, Design inputs), offline.
 
-The words each unit was read from are found again in the installed package,
-whose files are read and never imported. The plant is a STAND-IN: test_scales'
-column, solved for the spacing a run is given by the package's own height
-relation, with an exchanger that has a count, a pressure drop of zero and an
-input whose unit BioSTEAM leaves open. A value no unit of its class can have
-is refused at every door, in words that name the field, before the simulator
-is asked anything; a run that was kept before the refusal opens as it was kept,
-names the field and the value it holds, and is no evidence of an effect. The
-real solves are test_design_inputs_sim.py.
+The words each unit was read from are found again in the installed package, whose files
+are read and never imported. The plant is a STAND-IN: test_scales' column, solved for
+the spacing a run is given by the package's own height relation, with an exchanger that
+has a count, a pressure drop of zero and an input whose unit BioSTEAM leaves open. A
+value no unit of its class can have is refused at every interface, with a message that
+name the field, before the simulator is asked anything; a run that was kept before the
+refusal opens as it was kept, names the field and the value it holds, and is no evidence
+of an effect. The real solves are test_design_inputs_sim.py.
 """
 from __future__ import annotations
 
@@ -50,7 +49,8 @@ DEFAULTS = {p["key"]: p["value"] for p in PARAMETERS}
 
 
 class Column(StandIn):
-    """test_runs.py's stand-in with a column in the plant: a run's file holds the inputs it was given and the height they make."""
+    """test_runs.py's stand-in with a column in the plant: a run's file has the inputs
+    it was given and the height they make."""
 
     given: dict = {}
 
@@ -102,7 +102,8 @@ def solve(former: bool = False, **given):
 
 
 def before(monkeypatch, **given):
-    """A run kept before the limits: the number reached the simulator, and its answer was kept."""
+    """A run kept before the limits: the number reached the simulator, and its answer
+    was saved."""
     with monkeypatch.context() as m:
         m.setattr(params, "refused", lambda *a: None)
         return solve(former=True, **given)
@@ -286,7 +287,8 @@ def test_a_reading_from_the_bench_is_held_to_the_same_limits(client, worker):
 
 
 def as_kept_before(value: float) -> str:
-    """A scenario as the project held it before the unit was named: a bare number, its row written straight to the table."""
+    """A scenario as the project had it before the unit was named: a bare number, its
+    row written straight to the table."""
     values = [ScenarioValue(key=GAP, quantity=Quantity(value=value, unit="", origin=Origin(kind="person-assumption", by="Ada Moreno", at="2026-12-01T08:00:00Z")))]
     row = StudyScenario(id=scenarios.scenario_id("sugarcane", None, values), title="Kept before", plant="sugarcane", values=values, by="Ada Moreno", at="2026-12-01T08:00:00Z")
     db.run(scenarios._put(TEST_PROJECT, row, "Ada Moreno"))

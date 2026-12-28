@@ -1,12 +1,12 @@
-// Agent Workspace (OF-DES-001 §8.2). The platform's front door, and the screen
-// that must earn trust: answers with visible retrieval, auditable citations,
-// and honest uncertainty.
+// Agent Workspace. The platform's front interface, and the screen that must earn
+// trust: answers with visible retrieval, auditable citations, and honest
+// uncertainty.
 //
-// ONE PATH (OF-BLD-016 §3.1). Every answer on this screen comes from the
-// service: Postdoc's bounded loop in openferment-core, its steps drawn as they
-// arrive. There is no scripted player behind it and no mode to switch. With
-// the service down the screen says so and how to start it, the conversations
-// stay where they were, and a question typed meanwhile stays in the box.
+// ONE PATH. Every answer on this screen comes from the service: Postdoc's
+// bounded loop in openferment-core, its steps drawn as they arrive. There is no
+// scripted player behind it and no mode to switch. With the service down the
+// screen says so and how to start it, the conversations stay where they were,
+// and a question typed meanwhile stays in the box.
 import { useEffect, useRef, useState } from 'react';
 import { MessageSquarePlus, PanelLeft, RefreshCw, Send, Sparkles, Square } from 'lucide-react';
 import { useStore } from '@/store';
@@ -26,9 +26,9 @@ import { PlanTrace } from '@/components/PlanTrace';
 import { stamp } from '@/lib/proforma';
 
 /**
- * A conversation of questions, each answered by Postdoc's bounded loop
- * (OF-BLD-014 §5.4), its steps drawn as the service completes them: what was
- * searched, what came back, how long it took.
+ * A conversation of questions, each answered by Postdoc's bounded loop, its steps
+ * drawn as the service completes them: what was searched, what came back, how
+ * long it took.
  *
  * A turn is a question and the AnswerPlan the service returned (LiveTurn), in
  * its own list (`liveConversations`), kept in the open project's rows
@@ -76,7 +76,7 @@ function LiveTurnView({
               <>
                 Working on{' '}
                 <span className="font-num normal-case">
-                  {/* After a restart the second model in the chain answers (§5.R), the first fallbackModel names. */}
+                  {/* After a restart the second model in the chain answers, the first fallbackModel names. */}
                   {(steps.some((s) => s.kind === 'restart')
                     ? health?.fallbackModel.split(',')[0].trim() || health?.model
                     : health?.model) ?? 'the model'}
@@ -283,9 +283,9 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
   }, [conversation?.turns.length, steps]);
 
   /**
-   * One question, asked through `startAsk` (lib/askPostdoc.ts), which keeps it
-   * as a turn in the store and writes its answer there, whichever screen is
-   * open by then. This screen shows the conversation it stands in.
+   * One question, asked through `startAsk` (lib/askPostdoc.ts), which keeps it as
+   * a turn in the store and writes its answer there, whichever screen is open by
+   * then. This screen shows the conversation it is in.
    *
    * When nothing answers at all, the question never reached a service:
    * `startAsk` takes its turn back, and here the page goes back to where it

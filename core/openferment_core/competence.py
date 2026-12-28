@@ -1,26 +1,20 @@
 """Competence, mirrored.
 
-`src/engine/competence.ts` is the reference implementation; this is its
-mirror, for the one place the service needs a level: deciding whether the
-person cosigning a run, or claiming to have run a step alone, holds the skill.
-The two are held together by a fixture the TypeScript side writes
-(`pnpm export:competence-fixtures`, run by `pnpm test:core`), which
-tests/test_competence.py replays here. If they disagree, the TypeScript side
-is right.
+`src/engine/competence.ts` is the reference implementation; this is its mirror, for the only place the service
+needs a level: deciding whether the person cosigning a run, or claiming to have run a step only, holds the skill.
+The two are held together by a fixture the TypeScript side writes (`pnpm export:competence-fixtures`, run by `pnpm
+test:core`), which tests/test_competence.py replays here. If they disagree, the TypeScript side is right.
 
 Only what a rule needs is mirrored: the ladder, the lapse, the suspension,
 the effective level, and (since checks are proposed by the service at night) the confidence sort.
 
-A SKILL WITH NO POLICY (alpha 2.2 E.8). The skills are the project's skills
-catalogue (catalogues.py, `as_skills`), and an entry there may be kept with
-no policy: no criticality, no recency, no count of supervised runs. Such a
-skill is left out of every level (`unrated`): its level is 0, nobody holds
-it, and the rules that read a level (guild.py's cosign and run alone,
-checks.py's ranking and a check asked for by name) say so in words. The
-browser's skills are the same catalogue's (alpha 2.2 E.12), and
-competence.ts leaves such a skill out the same way: the competence fixture
-holds skills that each carry a policy, and competence-unrated.json a skill
-kept with none beside one that needs it, each held equal here.
+A SKILL WITH NO POLICY. The skills are the project's skills catalogue (catalogues.py, `as_skills`), and an entry
+there may be saved with no policy: no criticality, no recency, no count of supervised runs. Such a skill is left
+out of every level (`unrated`): its level is 0, nobody holds it, and the rules that read a level (guild.py's cosign
+and run alone, checks.py's ranking and a check asked for by name) say so. The browser's skills are the same
+catalogue's, and competence.ts leaves such a skill out the same way: the competence fixture holds skills that each
+have a policy, and competence-unrated.json a skill kept with none alongside one that needs it, each held equal
+here.
 """
 from __future__ import annotations
 
@@ -31,15 +25,15 @@ from typing import Any, Iterable
 from .models import GuildEvidence, GuildPerson
 
 PERFORMED = frozenset({"witnessed", "supervised", "independent"})
-# A skill's policy, as its catalogue entry holds it: how critical it is, how
-# many days a qualification stands with nobody seeing the person perform, and
-# how many cosigned runs come before a witnessed check can qualify.
+# A skill's policy, as its catalogue entry has it: how critical it is, how many
+# days a qualification is with nobody seeing the person perform, and how many
+# cosigned runs come before a witnessed check can qualify.
 POLICY = ("criticality", "recencyDays", "supervisedRuns")
 
 
 def unrated(skill: dict[str, Any]) -> str | None:
-    """Why Guild rates nobody on `skill`, in words: a skill whose catalogue
-    entry holds no policy. None when it holds one."""
+    """Why Guild rates nobody on `skill`, in words: a skill whose catalogue entry has no policy. None when it holds
+    one."""
     if all(skill.get(k) is not None for k in POLICY):
         return None
     return (f"{skill.get('name') or skill.get('id')} has no policy in the project's skills catalogue (its criticality, "

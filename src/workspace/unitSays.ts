@@ -61,7 +61,7 @@ const sentence = (parts: string[]) => {
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 };
 
-/** Null where the record holds nothing the unit does, such as a tank with no streams. */
+/** Null where the record has nothing the unit does, such as a tank with no streams. */
 export function unitSays(u: SheetUnit, sheet: FlowsheetSheet, units: Units): string | null {
   const flows = material(u, sheet, units);
   const warm = heatWords(u, sheet, units);

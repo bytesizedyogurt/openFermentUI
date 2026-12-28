@@ -1,15 +1,15 @@
-// Lesson page (OF-DES-001 §8.14). Reading column interleaved with live embeds,
-// closing on a checkpoint whose numeric grading is unit-aware. The lesson is
-// an entry of the project's lesson catalogue (alpha 2.2 E.12; ADR-018): its
-// words, the skills it counts toward, and its body, its minutes, blocks and
-// checkpoint. A lesson kept with no body shows its words and its skills.
+// Lesson page. Reading column interleaved with live embeds, closing on a
+// checkpoint whose numeric grading is unit-aware. The lesson is an entry of
+// the project's lesson catalogue (ADR-018): its words, the skills it counts
+// toward, and its body, its minutes, blocks and checkpoint. A lesson kept with
+// no body shows its words and its skills.
 //
-// A lesson that names skills (OF-BLD-013 §3.2) counts toward them: the moment
-// its checkpoint is passed, Primer writes a knowledge entry for each skill on
-// the ledger of whoever is learning, which is whoever is signing in Guild.
-// That entry puts them at Learning, and it is how the lesson shows passed: the
-// browser keeps no lesson of its own. Supervised waits for an assessor's
-// training sign-off at the bench, and the page says so before and after.
+// A lesson that names skills counts toward them: the moment its checkpoint is
+// passed, Primer writes a knowledge entry for each skill on the ledger of
+// whoever is learning, which is whoever is signing in Guild. That entry puts
+// them at Learning, and it is how the lesson shows passed: the browser stores
+// no lesson of its own. Supervised waits for an assessor's training sign-off
+// at the bench, and the page says so before and after.
 //
 // Previous and next walk the project's lessons in the catalogue's order.
 import { useState } from 'react';

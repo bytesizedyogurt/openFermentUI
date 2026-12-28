@@ -1,10 +1,8 @@
-"""What a project keeps of its pages (project_state.py): each kind on its
-table under the project, loaded whole, written one row at a time, refused in
-words when it is not a row of its kind, and taken back only where a person
-may take it back. Each kind reads as its model (alpha 2.2 E.0b): a write that
-does not read is refused in words, `GET /api/state` serves each row as the
-page sent it, and a row kept before its kind had a model, that does not read,
-is named in `refused` while the rest load."""
+"""What a project keeps of its pages (project_state.py): each kind on its table under the project, loaded whole, written
+one row at a time, refused with a message when it is not a row of its kind, and taken back only where a person may
+take it back. Each kind reads as its model: a write that does not read is refused with a message, `GET /api/state`
+serves each row as the page sent it, and a row kept before its kind had a model, that does not read, is named in
+`refused` while the rest load."""
 from __future__ import annotations
 
 import json
@@ -146,7 +144,7 @@ def test_two_pages_writing_one_scope_from_two_lists_each_holding_one_key_keep_bo
 def test_a_key_another_page_changed_since_this_page_read_it_refuses_the_write_in_words_and_keeps_nothing():
     first = _o("titre", 5.678, "Ada Moreno", "2026-10-30T07:05:00Z")
     project_state.put("overrides", SCOPE, [first], "Ada Moreno", base=[])
-    # A second page read the scope empty, and sets the same key to another value, beside a key of its own.
+    # A second page read the scope empty, and sets the same key to another value, alongside its own key.
     with pytest.raises(project_state.StateRefused,
                        match=r"titre was kept by Ada Moreno at 2026-10-30T07:05:00Z; .*nothing in this write was kept"):
         project_state.put("overrides", SCOPE, [_o("titre", 6.0, "Ben Okafor"), _o("price", 1.25, "Ben Okafor")],
@@ -195,7 +193,7 @@ def test_two_pages_that_set_a_key_alike_are_one_change_and_a_number_reads_as_the
     project_state.put("overrides", SCOPE, [_o("titre", 3.0)], "Ada Moreno", base=[])
     # The other page read nothing and sends the same row: the scope already holds what it sends.
     assert project_state.put("overrides", SCOPE, [_o("titre", 3.0)], "Ada Moreno", base=[]) == [_o("titre", 3.0)]
-    # A page that read `3` where the service keeps `3.0` read the same row, and its change is kept.
+    # A page that read `3` where the service keeps `3.0` read the same row, and its change is saved.
     kept = project_state.put("overrides", SCOPE, [_o("titre", 4.5)], "Ada Moreno", base=[_o("titre", 3)])
     assert kept == [_o("titre", 4.5)] == list(_kept_overrides().values())
 
@@ -249,8 +247,8 @@ def test_a_projects_rows_are_its_own():
         ("runbookLocks", "rb-1", {"lockedAt": "yesterday", "lockHash": "abc"}, "is not a time"),
         ("runbookLocks", "rb-1", {"lockHash": "abc"}, "names when it was made"),
         ("overrides", "proforma:sc-1", [{"scope": "proforma:sc-2", "key": "price"}], "naming this scope"),
-        # A reading in its own unit stands on a Proforma scenario's scope alone: a saved train keeps each value in
-        # its parameter's unit (src/lib/pureos.ts `trainSpecOf`), and fermOS's panels offer no reading.
+        # A reading in its own unit stands on a Proforma scenario's scope only: a saved train keeps each value in its
+        # parameter's unit (src/lib/pureos.ts `trainSpecOf`), and fermOS's panels offer no reading.
         *[("overrides", scope, [{"scope": scope, "key": "a_placeholder_key", "value": 2.0, "by": "Ada Moreno",
                                  "at": AT, "origin": "measurement", "ref": "dep-1/de-1", "unit": "placeholder-unit"}],
            "which a Proforma scenario's scope alone keeps")
@@ -303,9 +301,8 @@ def test_the_routes_load_write_refuse_and_take_back():
 
 @pytest.mark.parametrize("number", ["NaN", "Infinity", "-Infinity", "1e999", "1" + "0" * 400])
 def test_a_row_holding_a_number_json_cannot_carry_is_refused_in_words(number):
-    """Alpha 2.2 D.0: a page's row holding NaN, an infinity or a number past
-    a float's range (each of which Python reads from a JSON body) is a 422 in
-    words naming where it stands, and nothing is kept."""
+    """Alpha 2.2 D.0: a page's row holding NaN, an infinity or a number past a float's range (each of which Python reads
+    from a JSON body) is a 422 with a message naming where it stands, and nothing is saved."""
     body = '{"by": "Ada Moreno", "value": {"id": "s-nan", "values": [{"key": "a-placeholder", "value": %s}]}}' % number
     r = client().put("/api/state/scenarios/s-nan", content=body, headers={"content-type": "application/json"})
     assert r.status_code == 422, r.text
@@ -337,8 +334,8 @@ def _closed(body: dict = BENCH) -> dict:
 
 
 def test_the_benchs_own_writes_to_a_deposition_are_kept():
-    """Every write the bench makes (src/store.ts: capture, read back, correct, attach a series, give a sample
-    time, structure an observation, name a series' role, close, reconcile) stands over the row before it."""
+    """Every write the bench makes (src/store.ts: capture, read back, correct, attach a series, give a sample time,
+    structure an observation, name a series' role, close, reconcile) is over the row before it."""
     put = lambda body: project_state.put("depositions", "dep-b", body, "Ada Moreno")  # noqa: E731
     put({**BENCH, "state": "staged", "entries": [], "observations": []})
     put(BENCH)
@@ -434,7 +431,7 @@ def test_the_route_refuses_a_closed_depositions_rewrite_by_another_person_and_it
     assert held["depositions"] == [_closed()] and held["depositedBy"] == {"dep-b": "Ada Moreno"}
 
 
-# ── each kind read as its model (alpha 2.2 E.0b) ───────────────────────
+# ── each kind read as its model ───────────────────────
 
 # Every kind of row as a page writes it (src/store.ts), placeholders throughout: fields a row may leave out written
 # in some and left out in others, nulls where the page writes null, and a field the kind's model does not name, kept
@@ -484,7 +481,7 @@ PANEL = [{"scope": "proforma:sc-1", "key": "a_placeholder_key", "value": 1.5, "l
           "by": "Ada Moreno", "at": AT, "note": None},
          {"scope": "proforma:sc-1", "key": "another_placeholder_key", "value": 2, "low": 1, "high": 3,
           "by": "Ada Moreno", "at": AT, "note": "a placeholder", "origin": "measurement", "ref": "dep-2/de-2"},
-         # A reading as Proforma's parameter panel keeps one (alpha 2.2 E.17): its own value and unit, one value.
+         # A reading as Proforma's parameter panel keeps one: its own value and unit, one value.
          {"scope": "proforma:sc-1", "key": "a_third_placeholder_key", "value": 7.5, "unit": "placeholder-unit",
           "low": None, "high": None, "by": "Ada Moreno", "at": AT, "note": None, "origin": "measurement",
           "ref": "dep-2/de-1"}]
@@ -624,7 +621,7 @@ def test_a_question_that_does_not_read_is_refused_in_words(wrong, says):
 
 def test_every_projects_places_are_read_without_opening_one():
     """GET /api/places names no project: it answers the site records with coordinates, whose project each is, and what it
-    was started from. Another kind of record, and a site without coordinates, stand in none."""
+    was started from. Another kind of record, and a site without coordinates, are in none."""
     c = client()
     assert c.get("/api/places", headers={"X-OpenFerment-Project": ""}).json() == []
     assert c.post("/api/projects", json={"id": "elsewhere", "name": "Elsewhere", "by": "Ada Moreno"}).status_code < 300
@@ -683,8 +680,8 @@ def test_each_kind_comes_back_through_the_route_byte_for_byte_as_the_page_wrote_
 
 
 def kept_before_its_model(kind: str, item_id: str, body: Any) -> None:
-    """A row as an earlier page wrote it, kept in its table as it stood: no
-    row was read as its kind's model before alpha 2.2 E.0b."""
+    """A row as an earlier page wrote it, kept in its table as it was: no row was read as its kind's model before alpha
+    2.2 E.0b."""
     async def keep() -> None:
         async with db.session() as s:
             if kind == project_state.OVERRIDES:
@@ -726,12 +723,12 @@ def test_a_row_kept_before_its_kind_had_a_model_that_does_not_read_is_named_and_
                                                       "required",
         ("fits", "sc-old"): "a_placeholder_key: Input should be a valid string",
     }
-    # Every other row loads beside them, the other override of the scope among them.
+    # Every other row loads alongside them, the other override of the scope among them.
     for kind, item_id, row in PAGE_ROWS:
         assert as_the_page_writes(served_row(served, kind, item_id)) == as_the_page_writes(row), (kind, item_id)
     assert [o["key"] for o in served["overrides"]["fermos:family:a-placeholder"]] == ["another_placeholder_key"]
     assert "dep-old" not in {d["id"] for d in served["depositions"]} and "sc-old" not in served["fits"]
-    # The service's own readers read each body as it was kept.
+    # The service's own readers read each body as it was saved.
     assert "dep-old" in {d["id"] for d in project_state.load()["depositions"]}
 
 

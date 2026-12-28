@@ -1,4 +1,4 @@
-"""A project's catalogues as one table (alpha 2.1 stage D, debt 1; catalogues.py).
+"""A project's catalogues as one table (catalogues.py).
 
 Revision ID: 0007
 Revises: 0006

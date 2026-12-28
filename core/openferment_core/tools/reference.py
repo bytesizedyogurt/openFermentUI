@@ -1,18 +1,15 @@
-"""`docs/TOOLS.md`, written from the registry (execution prompt §7.3 item 7, A5).
+"""`docs/TOOLS.md`, written from the registry.
 
-`render()` is the whole file: what every tool takes and says, as a model and an
-outside assistant read it, its family, whether it writes, and its scope; what
-a module read answers (`models.ModuleRead`) and what each kind's rows hold
-(`module_stores.DETAIL`); the gate table from `gates.GATES`; the MCP server:
-its own two names, read from its listing, how it starts, the two ways it
-reaches a project, and what a client of it reads; and the `sci-rag` server's
-tools, read from its listing over a service that opens nothing
-(`literature_mcp.Unopened`), with how it starts and the scope its graph tools
-read in. `pnpm gen:tools` writes
-it (scripts/gen-tools.py); `pnpm check:tools` fails when the file on disk
-differs from it. Nothing in the file
-is written by hand: a change to a tool is a change to its registration, and
-the file follows.
+`render()` is the whole file: what every tool takes and says, as a model and an outside
+assistant read it, its family, whether it writes, and its scope; what a module read
+answers (`models.ModuleRead`) and what each kind's rows have (`module_stores.DETAIL`); the
+gate table from `gates.GATES`; the MCP server: its own two names, read from its listing,
+how it starts, the two ways it reaches a project, and what a client of it reads; and the
+`sci-rag` server's tools, read from its listing over a service that opens nothing
+(`literature_mcp.Unopened`), with how it starts and the scope its graph tools read in.
+`pnpm gen:tools` writes it (scripts/gen-tools.py); `pnpm check:tools` fails when the file
+on disk differs from it. Nothing in the file is written by hand: a change to a tool is a
+change to its registration, and the file follows.
 """
 from __future__ import annotations
 
@@ -155,8 +152,8 @@ def _tool(name: str) -> list[str]:
 
 
 def _module_reads() -> list[str]:
-    """What a module read answers (ModuleRead) and what each kind's rows hold
-    in `detail` (module_stores.DETAIL), after the read tools."""
+    """What a module read answers (ModuleRead) and what each kind's rows have in `detail`
+    (module_stores.DETAIL), after the read tools."""
     from .. import module_stores
     from ..models import ModuleRead
 
@@ -327,8 +324,8 @@ def render() -> str:
         tool = REGISTRY[name]
         lines.append(f"| `{name}` | {family(name)} | {'writes' if tool.writes else 'read'} | {tool.scope} |")
     lines.append("")
-    # Every tool stands in a section: a family the order does not name would
-    # leave its tools off the page a client reads.
+    # Every tool is in a section: a family the order does not name would leave
+    # its tools off the page a client reads.
     unplaced = sorted({family(n) for n in WHITELIST} - set(ORDER))
     if unplaced:
         raise ValueError(f"docs/TOOLS.md has no section for the families {unplaced}: add each to ORDER")

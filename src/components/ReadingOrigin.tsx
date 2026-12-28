@@ -1,15 +1,15 @@
-// A measurement origin in words (ADR-006's `measurement`, alpha 2.2 C.5): a
-// reading a person deposited at the bench, named as `<deposition id>/<entry
-// id>`, with the time it was taken, linked to the deposition's record
-// (DepositionDetail), which opens at the reading, marked. The tables it sits
-// in name the depositor in a column of their own, and `by` adds it here
-// where none does. The service filled each from the deposition's rows when
-// the value was set (measurements.py); nothing here reads a deposition.
+// A measurement origin in words (ADR-006's `measurement`): a reading a person
+// deposited at the bench, named as `<deposition id>/<entry id>`, with the time
+// it was taken, linked to the deposition's record (DepositionDetail), which
+// opens at the reading, marked. The tables it sits in name the depositor in
+// their own column, and `by` adds it here where none does. The service filled
+// each from the deposition's rows when the value was set (measurements.py);
+// nothing here reads a deposition.
 //
 // It also draws a reading as a person chooses it (`ReadingChoice`), for
-// NewScenarioDialog and a Proforma scenario's parameter panel (alpha 2.2
-// E.17): each one the service listed (GET /api/depositions/readings?unit=),
-// said as what it measured and what it would set.
+// NewScenarioDialog and a Proforma scenario's parameter panel: each one the
+// service listed (GET /api/depositions/readings?unit=), said as what it
+// measured and what it would set.
 import type { DepositionReading, Origin } from '@/lib/studies';
 import { href } from '@/router';
 import { fmt } from '@/engine/units';
@@ -28,7 +28,7 @@ export const depositionPath = (depositionId: string, entryId?: string) =>
 /** A time as the record shows it: the day and the minute, in UTC where the time names it. */
 export const minute = (at: string) => `${at.slice(0, 16).replace('T', ' ')}${/(Z|[+-]00:00)$/.test(at) ? ' UTC' : ''}`;
 
-/** A measurement's note as a table shows it beside the time it was taken: the basis's "measured on <time>" read off. */
+/** A measurement's note as a table shows it alongside the time it was taken: the basis's "measured on <time>" read off. */
 export const readingNote = (note: string | null | undefined) => (note ?? '').replace(/^measured on \S+?(?:: |$)/, '');
 
 export function ReadingOrigin({ origin, by = false }: { origin: Pick<Origin, 'ref' | 'by' | 'at'>; by?: boolean }) {
@@ -106,7 +106,7 @@ export function ReadingChoice({
         aria-label={`Reading ${reading.ref}`}
       />
       <span className="min-w-0">
-        {/* What the reading measured, and what it would set: the pairing is the person's to choose, and the service holds the unit alone. */}
+        {/* What the reading measured, and what it would set: the pairing is the person's to choose, and the service has the unit only. */}
         <span className="block">
           a reading of {reading.measure ?? `measure ${reading.measureId}`}:{' '}
           <span className="font-num" title={String(reading.value)}>

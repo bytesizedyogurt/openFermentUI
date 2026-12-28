@@ -1,7 +1,7 @@
-// Competence (OF-BLD-013 §1.3): a person's level on a skill, computed from the
-// ledger by fixed rules. Pure, like `provenanceOf`: no store, no clock of its
-// own (today is passed in), no model output anywhere near it. Nothing stores a
-// level, so nothing can disagree with the entries it rests on.
+// Competence: a person's level on a skill, computed from the ledger by fixed
+// rules. Pure, like `provenanceOf`: no store, no clock of its own (today is
+// passed in), no model output anywhere near it. Nothing stores a level, so
+// nothing can disagree with the entries it depends on.
 //
 // THE LADDER, per person and skill, over entries that are not withdrawn:
 //
@@ -15,8 +15,8 @@
 //
 // "Knowledge signed off" means a training sign-off by an assessor. A lesson
 // passed in Primer is a knowledge entry too, recorded by the machine with
-// nobody watching (OF-BLD-013 §3.1): it puts the person at Learning and
-// leaves the step to Supervised with the assessor who hears them talk it back.
+// nobody watching: it puts the person at Learning and leaves the step to
+// Supervised with the assessor who hears them talk it back.
 //
 // Two overlays on Qualified, both of which make the gate treat the person as
 // Supervised until an assessor sees them again:
@@ -32,13 +32,13 @@
 // whether an observer may sign, so the screen and the service agree on who
 // is an assessor without either computing the other's answer.
 //
-// A SKILL WITH NO POLICY (alpha 2.2 E.12). The skills are the project's skill
-// catalogue (lib/catalogues.ts), and an entry there may be kept with no
-// policy: no criticality, no recency window, no count of supervised runs.
-// Such a skill is left out of every level (`rated`): its level is 0, nobody
-// holds it, nothing lapses or is suspended on it, and its status says so
-// (`unrated`). competence.py leaves it out the same way (`unrated`), and the
-// competence fixture holds the two equal on one.
+// A SKILL WITH NO POLICY. The skills are the project's skill catalogue
+// (lib/catalogues.ts), and an entry there may be saved with no policy: no
+// criticality, no recency window, no count of supervised runs. Such a skill is
+// left out of every level (`rated`): its level is 0, nobody holds it, nothing
+// lapses or is suspended on it, and its status says so (`unrated`).
+// competence.py leaves it out the same way (`unrated`), and the competence
+// fixture holds the two equal on one.
 import type { Skill } from '@/lib/catalogues';
 import type { GateMode, Guild, GuildEvidence, GuildPerson, GuildPolicy } from '@/lib/guild';
 import type { Step } from '@/lib/protocols';
@@ -55,11 +55,11 @@ export const LEVEL_NAME: Record<Level, string> = {
 
 export type Confidence = 'high' | 'medium' | 'low';
 
-/** A skill whose catalogue entry holds its policy: how critical it is, its recency window and its supervised runs. */
+/** A skill whose catalogue entry has its policy: how critical it is, its recency window and its supervised runs. */
 export type RatedSkill = Skill & { criticality: NonNullable<Skill['criticality']>; recencyDays: number; supervisedRuns: number };
 
 /**
- * Whether Guild rates anyone on `skill`: its catalogue entry holds its policy. A skill kept with none is left out of
+ * Whether Guild rates anyone on `skill`: its catalogue entry has its policy. A skill kept with none is left out of
  * every level, as competence.unrated leaves it on the service.
  */
 export function rated(skill: Skill | undefined): skill is RatedSkill {
@@ -87,9 +87,9 @@ export interface CompetenceStatus {
   knowledgeComplete: boolean;
   /** Prerequisites still below Supervised, which hold this skill at Learning. */
   blockedBy: string[];
-  /** The entries the level rests on, oldest first. */
+  /** The entries the level depends on, oldest first. */
   basis: string[];
-  /** The skill's catalogue entry holds no policy, so Guild rates nobody on it and its level stands at 0 (`rated`). */
+  /** The skill's catalogue entry has no policy, so Guild rates nobody on it and its level is at 0 (`rated`). */
   unrated: boolean;
 }
 
@@ -278,7 +278,7 @@ export function mayCosign(map: StatusMap, personId: string, skillIds: string[]):
   return skillIds.every((s) => statusOf(map, personId, s).effective >= 3);
 }
 
-// ── the gate (OF-BLD-013 §2) ───────────────────────────────────────────
+// ── the gate ───────────────────────────────────────────
 
 type GateState = 'none' | 'clear' | 'cosign' | 'blocked';
 
@@ -304,7 +304,7 @@ export function gateFor(
   return { state: blocked.length ? 'blocked' : cosign.length ? 'cosign' : 'clear', cosign, blocked };
 }
 
-// ── enforce mode (OF-BLD-013 §5.1) ─────────────────────────────────────
+// ── enforce mode ─────────────────────────────────────
 
 export const DEFAULT_POLICY: GuildPolicy = { routineGate: 'advise', criticalGate: 'enforce', checksPerQuarter: 1 };
 
@@ -329,7 +329,7 @@ function modeFor(skill: Pick<Skill, 'criticality'> | undefined, policy: GuildPol
  *
  *   operator   nobody is named as performing the steps
  *   cosigner   the operator is Supervised, lapsed or suspended on an enforced
- *              skill, and nobody who holds it is recorded beside them
+ *              skill, and nobody who holds it is recorded alongside them
  *   qualified  the operator is below Supervised on an enforced skill; only a
  *              handover to someone who holds it releases the step
  *
@@ -361,7 +361,7 @@ export function holdFor(
   return null;
 }
 
-/** Who can run every step of a set of steps alone, needs a cosigner somewhere, or cannot run it yet. */
+/** Who can run every step of a set of steps only, needs a cosigner somewhere, or cannot run it yet. */
 export function verdictFor(
   steps: Pick<Step, 'skills'>[],
   personId: string,

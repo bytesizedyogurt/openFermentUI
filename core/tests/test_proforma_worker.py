@@ -1,8 +1,7 @@
-"""Proforma's worker (OF-BLD-014 §8.1), against a real BioSTEAM process.
+"""Proforma's worker, against a real BioSTEAM process.
 
-Marked `sim`: `pnpm test:sim` runs these, `test:core` leaves them out. The toy
-flowsheet's answer is worked by hand in `flowsheets/toy.py`: a mixer feeding
-a splitter, so the top carries the split share of each feed."""
+Marked `sim`: `pnpm test:sim` runs these, `test:core` leaves them out. The toy flowsheet's answer is worked
+by hand in `flowsheets/toy.py`: a mixer feeding a splitter, so the top has the split share of each feed."""
 from __future__ import annotations
 
 import pytest
@@ -41,7 +40,7 @@ def test_an_unknown_input_or_flowsheet_is_refused_in_words(warm, tmp_path):
         with pytest.raises(WorkerError) as e:
             warm.call(op, {"flowsheet": "nowhere", **args})
         assert str(e.value).startswith("Refused: there is no flowsheet nowhere; there are "), (op, str(e.value))
-    # A replay names the runs it replays: those kept from the two retired reference entries (alpha 2.2 D8).
+    # A replay names the runs it replays: those kept from the two retired reference entries.
     with pytest.raises(WorkerError) as e:
         warm.call("replay_reference", {"flowsheet": "nowhere", "digits": 10})
     assert str(e.value) == ("Refused: nowhere is no retired reference entry whose kept runs replay here; they are "
@@ -110,8 +109,8 @@ def _digits(value, n: int = 12):
 
 
 def test_the_committed_toy_fixtures_are_what_the_worker_makes(warm):
-    # §8.1: the fixtures that need BioSTEAM are regenerated here, where the
-    # real worker runs; write `standins.sim_fixtures()` over the file to refresh it.
+    # The fixtures that need BioSTEAM are regenerated here, where the real worker runs; write
+    # `standins.sim_fixtures()` over the file to refresh it.
     import json
 
     import standins

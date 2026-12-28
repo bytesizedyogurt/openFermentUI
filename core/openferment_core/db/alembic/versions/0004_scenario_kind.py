@@ -1,14 +1,14 @@
-"""Scenarios of two kinds (execution prompt §7.4; studies/, stage 5).
+"""Scenarios of two kinds (studies/).
 
 Revision ID: 0004
 Revises: 0003
 Create Date: 2026-10-30
 
-The `scenarios` table keeps the Proforma screens' scenarios (project_state.py)
-and, from stage 5, a study's scenarios on a library plant or an openFerment
-flowsheet (studies/scenarios.py). The `kind` column says which: every row
-written before this revision is a Proforma scenario, so the column comes with
-that default. An index on the project and the kind serves each reader.
+The `scenarios` table stores the Proforma screens' scenarios (project_state.py) and,
+from stage 5, a study's scenarios on a library plant or an openFerment flowsheet
+(studies/scenarios.py). The `kind` column says which: every row written before this
+revision is a Proforma scenario, so the column comes with that default. An index on the
+project and the kind serves each reader.
 """
 from __future__ import annotations
 

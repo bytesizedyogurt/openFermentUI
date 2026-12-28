@@ -1,5 +1,5 @@
-// Making a study at a place: a private project, then the site it stands at, as one record in it (ADR-021). The two go to
-// the service one after the other. Both ids are chosen before the first press, so a press again after a lost answer goes on
+// Making a study at a place: a private project, then the site it is at, as one record in it (ADR-021). The two go to the
+// service one after the other. Both ids are chosen before the first press, so a press again after a lost answer goes on
 // with the same project.
 import { useStore } from '@/store';
 import type { components } from '@/api/types.gen';

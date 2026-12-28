@@ -1,5 +1,5 @@
-// One input of the run on the sheet: the value the run holds beside the one proposed, typed exactly, stepped with the
-// arrow keys or dragged. A proposal joins the draft and nothing runs; the run it starts from keeps every value.
+// One input of the run on the sheet: the value the run has alongside the one proposed, typed exactly, stepped with
+// the arrow keys or dragged. A proposal joins the draft and nothing runs; the run it starts from keeps every value.
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { MoveHorizontal, RotateCcw, X } from 'lucide-react';
 import { readNumber } from '@/lib/numbers';
@@ -69,7 +69,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
   const never = impossible(spec, n, units);
   const wrong = Number.isFinite(read) ? never && `${name} ${never}.` : text.includes(',') ? 'Write the decimal with a point, such as 4.5.' : 'Write a plain number, such as the one the run holds.';
   const outside = wrong ? null : outsideBounds(spec, n, units);
-  // A few letters stand in the field; more go in the line under it.
+  // A few letters are in the field; more go in the line under it.
   const noun = spec.unitBasis?.noun ?? '';
   const after = entry.unit || (noun.length <= 12 ? noun : '');
   const rests = unitWords(spec, Number.isFinite(read) ? n : base);

@@ -1,12 +1,11 @@
-// The project's event stream (execution prompt §7.3 item 2; core/openferment_core/events.py).
+// The project's event stream (core/openferment_core/events.py).
 //
-// Every worker job, tool call, artifact and Postdoc turn says what happened as
-// it happens, on `GET /api/events?project=`; a page renders a card for each at
-// once (components/TraceCards.tsx). An EventSource sends no header, so the
-// project is named in the address. It reconnects by itself and sends the last
-// id it read, so a page is sent what it missed while the service holds it; a
-// page that opens the stream is sent what happens from then on, and reads the
-// record from the tables.
+// Every worker job, tool call, artifact and Postdoc turn says what happened as it happens, on
+// `GET /api/events?project=`; a page renders a card for each at once
+// (components/TraceCards.tsx). An EventSource sends no header, so the project is named in the
+// address. It reconnects by itself and sends the last id it read, so a page is sent what it
+// missed while the service has it; a page that opens the stream is sent what happens from
+// then on, and reads the record from the tables.
 
 type EventType =
   | 'job.queued'
@@ -51,27 +50,25 @@ interface Reader {
 }
 
 /**
- * A project's one stream, shared by every reader on the page and by every tab
- * of the app. The service is plain HTTP/1.1, where a browser keeps six
- * connections to one address across all its tabs, and an open stream holds
- * one of them for as long as it is open; once streams fill that pool, every
- * request of every tab waits with no word (bug hunt round 2, the jobs tray).
+ * A project's one stream, shared by every reader on the page and by every tab of the app. The
+ * service is plain HTTP/1.1, where a browser keeps six connections to one address across all
+ * its tabs, and an open stream has one of them for as long as it is open; once streams fill
+ * that pool, every request of every tab waits with no word (bug hunt round 2, the jobs tray).
  *
- * So one tab holds the project's stream for the whole browser: the tab that
- * holds the Web Lock named for the project opens the EventSource and passes
- * each event to the other tabs on a BroadcastChannel of the same name. When
- * that tab closes, the lock passes to a waiting tab, which opens the stream
- * from the last event it heard (`?after=`), so nothing is missed while the
- * service holds it. A browser without Web Locks or BroadcastChannel holds one
- * stream a page, closed while the page is hidden and opened again, from the
- * last event read, when it is shown.
+ * So one tab has the project's stream for the whole browser: the tab that holds the Web Lock
+ * named for the project opens the EventSource and passes each event to the other tabs on a
+ * BroadcastChannel of the same name. When that tab closes, the lock passes to a waiting tab,
+ * which opens the stream from the last event it heard (`?after=`), so nothing is missed while
+ * the service has it. A browser without Web Locks or BroadcastChannel holds one stream a
+ * page, closed while the page is hidden and opened again, from the last event read, when it
+ * is shown.
  */
 interface Shared {
   readers: Set<Reader>;
   source: EventSource | null;
   last: number | null;
   open: boolean;
-  /** The tabs' channel, and whether this tab holds the lock (shared mode). */
+  /** The tabs' channel, and whether this tab has the lock (shared mode). */
   channel: BroadcastChannel | null;
   leading: boolean;
   release: (() => void) | null;

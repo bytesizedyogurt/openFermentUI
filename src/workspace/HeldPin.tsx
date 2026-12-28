@@ -197,7 +197,7 @@ function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: 
 }
 
 /** The card comes down over the drawing it was read from. Where it would cover the thing, or a number on the sheet that
- *  the value rests on, the drawing moves aside by the least that shows them, and that is the place kept for Return. */
+ *  the value depends on, the drawing moves aside by the least that shows them, and that is the place kept for Return. */
 function useClearAtHold(box: RefObject<HTMLElement>, held: Held, top: number) {
   const cleared = useRef<{ place: Held['place']; top: number } | null>(null);
   useEffect(() => {

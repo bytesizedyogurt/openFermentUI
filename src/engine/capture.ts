@@ -1,4 +1,4 @@
-// Freeform in, structured out (OF-BLD-006 §4.3).
+// Freeform in, structured out.
 //
 // The operator never fills a form. They describe what they see, and this
 // decides whether what they said lands in the measurement schema or is kept as

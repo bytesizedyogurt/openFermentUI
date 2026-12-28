@@ -52,6 +52,6 @@ def evaluate(system: Any, values: dict[str, float]) -> dict[str, float]:
 
 
 def parts(system: Any) -> dict[str, Any]:
-    """What the worker reads the run's tables from: the system alone, since
-    the toy prices nothing and has no TEA."""
+    """What the worker reads the run's tables from: the system only, since the toy prices
+    nothing and has no TEA."""
     return {"system": system}

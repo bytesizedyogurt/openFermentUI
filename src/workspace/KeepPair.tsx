@@ -40,7 +40,7 @@ export function KeepPair({ c, title }: { c: Comparison; title: string }) {
   }, [looked, base, other]);
 
   const keep = async () => {
-    // The comparison as it stands at the press, whatever comes while a name is asked for.
+    // The comparison as it is at the press, whatever comes while a name is asked for.
     const made = pin ? null : draftPin('pin', { title: title.slice(0, 300) });
     const by = await signer();
     if (!by) return;

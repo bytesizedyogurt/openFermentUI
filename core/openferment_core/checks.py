@@ -14,9 +14,8 @@ is a read-check-write in one transaction under the project's checks lock
   person     the person is not active on the ledger, or is an auditor; an
              open check on someone no longer active can only be dismissed
   skill      a skill named is not one Guild holds, a check names none, or a
-             check is asked for by name on a skill whose catalogue entry
-             holds no policy (competence.unrated); the ranking leaves such
-             a skill out
+             check is asked for by name on a skill whose catalogue entry has no policy
+             (competence.unrated); the ranking leaves such a skill out
   authority  the one acting may not do this: proposing and dismissing take an
              assessor or the lead; scheduling and running take an assessor on
              every skill in the check, and never the person checked; asking
@@ -29,7 +28,7 @@ is a read-check-write in one transaction under the project's checks lock
   results    a run that does not call every criterion of every skill once
   check      no such check
   brief      the model's brief named a step or criterion the check does not
-             involve, or wrote a number of its own (§5.3)
+             involve, or wrote its own number
 
 Running a check writes one witnessed entry per skill through Guild
 (`guild.write_check_entries_in`), with the check as its source and the
@@ -38,9 +37,9 @@ was met. The entries are asked against one ledger and written in the same
 transaction that closes the check, so a run lands whole or not at all; an
 entry naming a check as its source is taken from nowhere else.
 
-The nightly job is a second process; the lock is the database's, so it holds
-across processes as well as threads. The nightly commands act in the project
-OPENFERMENT_PROJECT names, or in every project the database holds.
+The nightly job is a second process; the lock is the database's, so it holds across processes as
+well as threads. The nightly commands act in the project OPENFERMENT_PROJECT names, or in every
+project the database has.
 """
 from __future__ import annotations
 
@@ -274,8 +273,8 @@ def _day(value: str) -> date | None:
 
 
 def propose(by: str | None, *, today: str | None = None, limit: int = PROPOSALS_PER_RUN) -> list[Check]:
-    """Run the ranking and keep what it proposes beside the open checks.
-    `by` is None for the nightly job, else an assessor or the lead."""
+    """Run the ranking and keep what it proposes alongside the open checks. `by` is None for the
+    nightly job, else an assessor or the lead."""
     ledger = guild.read()
     if by is not None and not (_lead(ledger, by) or _assessor_anywhere(ledger, by)):
         raise CheckRefused("authority", "the ranking is run by an assessor or the lead")
@@ -445,10 +444,10 @@ async def _record(
         held = await guild.read_in(s, project_id)
         landed = [e for e in held.evidence if e.source.kind == "check" and e.source.ref == c.id and not e.withdrawnAt]
         if landed:
-            # The ledger holds this run and the check is still open: entries
+            # The ledger has this run and the check is still open: entries
             # written by `guild.write_check_entries` on its own, or carried
-            # over from alpha 1.0's two files, which were written one after
-            # the other. The ledger is the record; close from it.
+            # over from alpha 1.0's two files, which were written one after the
+            # other. The ledger is the record; close from it.
             if {e.skillId for e in landed} != set(c.skillIds) or any(e.observerId != r.by for e in landed):
                 raise CheckRefused("state", f"a run of {c.id} is already on the ledger, signed by someone else")
             done = c.model_copy(
@@ -484,13 +483,13 @@ async def _record(
         return await _keep(s, project_id, done), stored
 
 
-# ── briefs (§5.3) ──────────────────────────────────────────────────────
+# ── briefs ──────────────────────────────────────────────────────
 #
-# What the model suggests the assessor watch: the steps to watch, by the
-# refs it was given; the criteria to probe, by their place in the skill's
-# list; and questions to ask, in words with no number (practice.check_text,
-# the same check Practice uses). The model is told what the skills ask and
-# what the ledger holds on them, and never who the person is.
+# What the model suggests the assessor watch: the steps to watch, by the refs
+# it was given; the criteria to probe, by their place in the skill's list; and
+# questions to ask, in words with no number (practice.check_text, the same
+# check Practice uses). The model is told what the skills ask and what the
+# ledger has on them, and never who the person is.
 
 BRIEF_TOKENS = 4000
 MAX_QUESTIONS = 6
@@ -540,10 +539,9 @@ BRIEF_SCHEMA: dict[str, Any] = {
 
 
 def _unnamed(text: str, ledger: Guild) -> str:
-    """A ledger note with every name on the ledger taken out. The notes are
-    people's own words, and they name people: the model is told what the
-    ledger shows, never who (§5.5). Whole names first, then each part of
-    three letters or more, as whole words, ignoring case."""
+    """A ledger note with every name on the ledger taken out. The notes are people's own words, and
+    they name people: the model is told what the ledger shows, never who. Whole names first, then
+    each part of three letters or more, as whole words, ignoring case."""
     parts: set[str] = set()
     for p in ledger.people:
         parts.add(p.name.strip())
@@ -637,14 +635,13 @@ async def _keep_brief(project_id: str, check_id: str, drafted: CheckBrief) -> Ch
 
 
 def main(argv: list[str]) -> int:
-    """`python -m openferment_core.checks propose` and `brief --missing`,
-    which the nightly job runs in that order, in the project
-    OPENFERMENT_PROJECT names or in every project the database holds."""
+    """`python -m openferment_core.checks propose` and `brief --missing`, which the nightly job runs
+    in that order, in the project OPENFERMENT_PROJECT names or in every project the database has."""
     from .nightly_checks import each_project
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     # The nightly job's environment holds no key; it lives in core/.env, read
-    # here as extract and intake read it (§5.5).
+    # here as extract and intake read it.
     from dotenv import load_dotenv
 
     load_dotenv(ENV_FILE, override=False)

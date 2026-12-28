@@ -6,9 +6,9 @@ The result is stored as an artifact and returned as one `Evidence` whose basis
 names the record. A conversion the engine refuses comes back as the result's
 `error`, in the engine's words.
 
-The basis carries a second input, the unit asked for, as a convention: it
-changes nothing about the provenance, and without it two conversions of one
-record into two units would share an artifact id.
+The basis has a second input, the unit asked for, as a convention: it changes nothing
+about the provenance, and without it two conversions of one record into two units would
+share an artifact id.
 """
 from __future__ import annotations
 

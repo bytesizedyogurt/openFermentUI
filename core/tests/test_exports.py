@@ -39,8 +39,8 @@ from test_engines import given
 from test_runbooks import FlowsheetStandIn
 from test_studies import asked
 
-# What opens the package: the standard library alone (`-S` leaves every
-# installed package off the path), in a directory of its own.
+# What opens the package: only the standard library (`-S` leaves every
+# installed package off the path), in its own directory.
 READER = '''\
 import hashlib, json, sys, zipfile
 
@@ -158,10 +158,9 @@ def test_a_run_its_plant_refused_is_in_the_package_as_its_receipt(worker, monkey
 
 
 def test_a_contract_engines_run_and_receipt_export_with_its_outputs_and_its_own_versions():
-    """A run of any engine beside BioSTEAM's library (the contract's sample,
-    whose worker computes nothing) exports its outputs.values, each with its
-    unit and origin, and the distributions it names; its receipt is the
-    engine's refusal in its words."""
+    """A run of any engine alongside BioSTEAM's library (the contract's sample, whose
+    worker computes nothing) exports its outputs.values, each with its unit and origin,
+    and the distributions it names; its receipt is the engine's refusal in its words."""
     run = SAMPLE.run("placeholder", None, [given("a-parameter", 2.5, note="a placeholder")], "Ada Moreno")
     with pytest.raises(library.LibraryRefused):
         SAMPLE.run("refuses", None, [], "Ada Moreno")
@@ -218,9 +217,8 @@ def test_the_route_and_the_command_line_hand_over_the_same_package(worker, tmp_p
 
 
 def test_a_proforma_runs_scenario_is_named_in_the_package(monkeypatch, tmp_path):
-    """A Proforma scenario's run is a run of BioSTEAM's (alpha 2.2 D6): the
-    package names the scenario it belongs to by its name, as the project
-    keeps it, in study.json and study.md."""
+    """A Proforma scenario's run is a run of BioSTEAM's: the package names the scenario it
+    belongs to by its name, as the project stores it, in study.json and study.md."""
     from types import SimpleNamespace
 
     import standins

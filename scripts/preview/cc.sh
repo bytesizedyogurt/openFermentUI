@@ -1,6 +1,6 @@
 #!/bin/bash
 # Zig's C compiler, called as a Python build calls `cc` (scripts/preview/start.sh, where Apple's tools are absent).
-# The flags that name Apple's SDK, its architecture and its bundles are left out: Zig carries its own headers and
+# The flags that name Apple's SDK, its architecture and its bundles are left out: Zig has its own headers and
 # libraries for macOS, and Python loads a shared library as readily as a bundle.
 args=()
 while [ $# -gt 0 ]; do

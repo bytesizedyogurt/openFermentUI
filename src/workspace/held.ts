@@ -1,9 +1,9 @@
 // The result a person holds in sight while they go on looking: one a project, kept in this browser.
 //
-// What is held is a copy of what was read: the quantity in words, the value and its unit as they stood on the screen, the
+// What is held is a copy of what was read: the quantity in words, the value and its unit as they were on the screen, the
 // object and the run. Nothing that happens afterwards rewrites it, so another lens, another run or another way of writing
-// units leaves the words as they were. Beside it stands the place it was read in, and one action goes back there.
-// Keeping it with the project is a separate step (keepPin.ts), since a pin is kept in a person's name.
+// units leaves the words as they were. Alongside it stands the place it was read in, and one action goes back there.
+// Keeping it with the project is a separate step (keepPin.ts), since a pin is saved in a person's name.
 import { create } from 'zustand';
 import type { EngineRun } from '@/lib/studies';
 import { loopOf, parseRef, probe as askProbe, streamName, targetOf, type FlowsheetSheet, type ProbeResult, type SheetValue } from '@/lib/sheet';
@@ -17,7 +17,7 @@ import { scopeKey, useSheet, type Comparison, type Drawer, type FlowBasis, type 
 
 // ── a place, and going back to one ───────────────────────────────────
 
-/** Where a person stands: the record, the part of it in view, and what is open beside it. */
+/** Where a person stands: the record, the part of it in view, and what is open alongside it. */
 export interface Place {
   recordId: string;
   view: View;
@@ -46,7 +46,7 @@ export function placeNow(): Place | null {
   };
 }
 
-/** What stands over the whole sheet and steps aside for a return: the scale stage names its own way out here. */
+/** What is over the whole sheet and steps aside for a return: the scale stage names its own way out here. */
 let stepAside: () => void = () => undefined;
 export const givesWay = (leave: () => void) => {
   stepAside = leave;
@@ -111,7 +111,7 @@ export function owned(sheet: FlowsheetSheet, ref: string): string {
 }
 /** A thing as the owner of what follows: "D403’s". */
 export const of = (name: string) => (name.endsWith('s') ? `${name}’` : `${name}’s`);
-/** A name as it stands inside a sentence; an area keeps its capital, being called by it. */
+/** A name as it is inside a sentence; an area keeps its capital, being called by it. */
 export const inSentence = (name: string) => (/^Area\b/.test(name) ? name : midway(name));
 
 /** What is read of a thing, by the label the sheet gives it. */
@@ -158,7 +158,7 @@ export interface Held {
 }
 
 interface HeldState {
-  /** How tall its card stands over the sheet, once drawn: a drawing shown whole makes room for it. */
+  /** How tall its card is over the sheet, once drawn: a drawing shown whole makes room for it. */
   tall: number;
   project: string | null;
   held: Held | null;
@@ -248,7 +248,7 @@ export const useHeld = create<HeldState>((set, get) => {
   };
 });
 
-/** Each project holds its own: opening another puts this one's away and takes out what was held there. */
+/** Each project has its own: opening another puts this one's away and takes out what was held there. */
 function follow(s: SheetState) {
   if (s.project === useHeld.getState().project) return;
   useHeld.setState({ project: s.project, held: s.project ? stored(s.project) : null, asking: false });
@@ -283,7 +283,7 @@ export function newerRun(runs: EngineRun[] | null, runId: string | null | undefi
   return later.sort((a, b) => b.at.localeCompare(a.at))[0] ?? null;
 }
 
-/** A relation is read from one kept record, which never changes, so each is asked once. */
+/** A relation is read from one saved record, which never changes, so each is asked once. */
 const relations = new Map<string, Promise<ProbeResult>>();
 export function relationOf(project: string, recordId: string, a: string, b: string): Promise<ProbeResult> {
   const k = JSON.stringify([project, recordId, a, b]);

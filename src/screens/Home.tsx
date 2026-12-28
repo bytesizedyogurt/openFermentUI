@@ -1,5 +1,5 @@
-// Home (OF-DES-001 §8.1) — orient any persona in five seconds: what is in the
-// corpus, where you left off, and what to do next. Three bands plus a rail.
+// Home — orient any persona in five seconds: what is in the corpus, where you left off, and what to do next.
+// Three bands plus a rail.
 import { FirstProject, HomeStart } from '@/components/HomeStart';
 import React, { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
@@ -52,7 +52,7 @@ function dominant(list: ProvKind[], fallback: ProvKind): ProvKind {
   return ranked.length > 0 ? ranked[0][0] : fallback;
 }
 
-/** A failing tile degrades to a labelled error card; the page never dies (§9.7). */
+/** A failing tile degrades to a labelled error card; the page never dies. */
 class TileBoundary extends React.Component<
   { label: string; children: ReactNode },
   { error: Error | null }
@@ -156,7 +156,7 @@ function ResumeCard({
   kicker: string;
   title: string;
   meta?: ReactNode;
-  /** The provenance tick, or null for a card that shows no value of its own to tick (§3.R, finding 2). */
+  /** The provenance tick, or null for a card that shows no value of its own to tick. */
   prov: ProvKind | null;
   children?: ReactNode;
 }) {
@@ -232,14 +232,12 @@ const ACTIVITY_ICONS: Record<string, LucideIcon> = {
 // first-time reader meets them. The verb is what they came to do; the name is
 // what they will type next time.
 /**
- * What each destination actually has, right now (§7).
+ * What each destination actually has, right now.
  *
- * Counted from the store's lists where there is something to count, and
- * stated as "nothing" where there is not. `built` drives the greying: a
- * destination with no code renders dimmed, so a person learns on Home that a
- * page is empty before opening it. fermOS fits the runs deposited here, and
- * keeps its fits, forecasts, simulations and vessel designs with the project
- * (alpha 2.2 E.20).
+ * Counted from the store's lists where there is something to count, and stated as "nothing" where there is
+ * not. `built` drives the greying: a destination with no code renders dimmed, so a person learns on Home that
+ * a page is empty before opening it. fermOS fits the runs deposited here, and keeps its fits, forecasts,
+ * simulations and vessel designs with the project.
  */
 interface Counted {
   records: number;
@@ -251,7 +249,7 @@ interface Counted {
   lessons: number;
   /** The deposited runs fermOS can fit: each with a biomass series of four readings or more (lib/fermos `qualifies`). */
   fittable: number;
-  /** The project's studies as the service keeps them (GET /api/studies/scenarios, /api/runs, /api/studies/comparisons); null until read. */
+  /** The project's studies as the service stores them (GET /api/studies/scenarios, /api/runs, /api/studies/comparisons); null until read. */
   studies: { scenarios: number; runs: number; comparisons: number } | null;
 }
 
@@ -426,11 +424,10 @@ export default function Home() {
     return dominant(provs, 'assumed');
   }, [protocols, records]);
 
-  // ── catalogue numbers (OF-BLD-005) ───────────────────────────────────
+  // ── catalogue numbers ───────────────────────────────────
   //
-  // Kept out of the project vitals: those tiles count real literature, and these
-  // count runbooks, which are modeled. One row for both would imply the same
-  // standard of evidence stands behind each.
+  // Kept out of the project vitals: those tiles count real literature, and these count runbooks, which are
+  // modeled. One row for both would imply the same standard of evidence is behind each.
   const runbooksWaiting = useMemo(
     () =>
       runbooks.filter((r) =>
@@ -482,7 +479,7 @@ export default function Home() {
       </div>
     );
 
-  // Everything below the project list counts the open project's work, so with none open the list stands alone.
+  // Everything below the project list counts the open project's work, so with none open the list is alone.
   if (!projectId)
     return (
       <div className="max-w-[1000px]">
@@ -638,7 +635,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ── Band 1b · Runbooks (OF-BLD-005) ────────────────────────── */}
+        {/* ── Band 1b · Runbooks ────────────────────────── */}
         <section aria-labelledby="home-runbooks" className="mb-7">
           <SectionTitle
             right={
@@ -681,9 +678,8 @@ export default function Home() {
         </section>
 
         {/* ── Band 2 · Your work / cold start ────────────────────────── */}
-        {/* OF-BLD-015 §7.4 — what a model asked for at a gate, each with the
-            one button a person presses. Nothing when the service is down or
-            nothing waits. */}
+        {/* What a model asked for at a gate, each with the one button a person presses. Nothing when the
+            service is down or nothing waits. */}
         <ProposalsCard />
 
         <section aria-labelledby="home-work" className="mb-7">
@@ -782,8 +778,7 @@ export default function Home() {
                   to="/biorepo/compare"
                   kicker="Pinned scenarios"
                   title={pinnedScenarios.map((s) => s.name).join(' · ')}
-                  // What is pinned decides the line and the tick (OF-BLD-019
-                  // §3.R, finding 2): Cost model v0 is the authored surfaces'.
+                  // What is pinned decides the line and the tick: Cost model v0 is the authored surfaces'.
                   prov={pinned.prov}
                   meta={<span data-testid="pinned-scenarios">{pinned.words}</span>}
                 />
@@ -807,10 +802,9 @@ export default function Home() {
         </section>
 
         {/* ── Band 3 · The destinations ──────────────────────────────── */}
-        {/* OF-BLD-008 §7 — the whole navigation, laid out once with an honest
-            current state per entry. "Empty" is a legitimate state and is shown
-            as one: a reader who wants sequence work learns here that geneOS
-            has none, before clicking through. */}
+        {/* The whole navigation, laid out once with an honest current state per entry. "Empty" is a legitimate
+            state and is shown as one: a reader who wants sequence work learns here that geneOS has none,
+            before clicking through. */}
         <section aria-labelledby="home-destinations">
           <SectionTitle
             right={
@@ -922,14 +916,14 @@ export default function Home() {
 
       {/* ── Right rail · recent activity ─────────────────────────────── */}
       <aside className="min-w-0" aria-labelledby="home-activity">
-        {/* OF-BLD-013 §2 — the workforce, from Guild's ledger. */}
+        {/* The workforce, from Guild's ledger. */}
         <SectionTitle>
           <span>Workforce</span>
         </SectionTitle>
         <div className="mb-6">
           <WorkforceCard />
         </div>
-        {/* OF-BLD-014 §9.3 — predictions, counted as the ledger counts them. */}
+        {/* Predictions, counted as the ledger counts them. */}
         <SectionTitle>
           <span>Predictions</span>
         </SectionTitle>

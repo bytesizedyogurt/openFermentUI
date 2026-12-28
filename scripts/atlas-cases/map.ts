@@ -37,7 +37,7 @@ async function open(page: Page, w = 1280, h = 800): Promise<{ box: { x: number; 
   const at = await still(page);
   return { box: (await map(page).boundingBox())!, at };
 }
-/** Where a ground place stands under a camera, on the map's own glass. */
+/** Where a ground place is under a camera, on the map's own glass. */
 const glass = (g: P, c: Cam, box: { width: number; height: number }): P => {
   const dx = g.x - c.x;
   return { x: box.width / 2 + (dx - Math.round(dx)) * c.k, y: box.height / 2 + (g.y - c.y) * c.k };
@@ -248,7 +248,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.keyboard.press('0');
     const all = await still(page);
     say(Math.abs(all.k / from.k - 1) < 1e-6, '0 did not show every point again');
-    // To a point by Tab alone, wherever the page puts the map among its controls.
+    // To a point by Tab only, wherever the page puts the map among its controls.
     await map(page).focus();
     await page.keyboard.press('Tab');
     const id = await page.evaluate(() => document.activeElement?.getAttribute('data-id'));

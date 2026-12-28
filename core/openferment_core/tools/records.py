@@ -1,9 +1,8 @@
 """`search_records`: the records and candidates Postdoc may cite, found by words.
 
-It searches `ctx.pool`: the project's candidates as reviewers' decisions
-leave them (evidence_pool.py). Each hit names its kind, record or candidate,
-by the rule biorepo_read lists them by (module_stores.RECORD, alpha 2.2
-E.16)."""
+It searches `ctx.pool`: the project's candidates as reviewers' decisions leave them
+(evidence_pool.py). Each hit names its kind, record or candidate, by the rule
+biorepo_read lists them by (module_stores.RECORD)."""
 from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator

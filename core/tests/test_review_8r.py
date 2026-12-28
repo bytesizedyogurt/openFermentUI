@@ -1,10 +1,10 @@
-"""The final review of OF-BLD-020's night one, fixed (§8.R).
+"""The final review of OF-BLD-020's night one, fixed.
 
-A simulation fed to Proforma is called a simulation wherever it feeds it
-(findings 0, 4, 5, 10, 11); a kept vessel design replays on a service just
-started (1); the vessel says what it took a simulation's cells and product
-to be, and refuses another organism (6, 13); Simulate and the panel refuse
-what the run refuses, before it runs, by the run's own function (12, 14).
+A simulation fed to Proforma is called a simulation wherever it feeds it; a saved vessel
+design replays on a service just started (1); the vessel says what it took a
+simulation's cells and product to be, and refuses another organism (6, 13); Simulate and
+the panel refuse what the run refuses, before it runs, by the run's own function (12,
+14).
 
 Every value a person "types" here is a STAND-IN chosen in the test and
 every artifact a STAND-IN in its tool's shape; none is a measurement and no
@@ -49,7 +49,8 @@ def typed(scope=f"fermos:family:{BATCH}", **values):
 
 
 def typed_in(**values):
-    """`typed`'s values as the typed inputs a batch_v1 request takes, each in its parameter's unit (alpha 2.2 D2)."""
+    """`typed`'s values as the typed inputs a batch_v1 request takes, each in its
+    parameter's unit."""
     return as_inputs(typed(**values), family_units(BATCH))
 
 
@@ -84,8 +85,8 @@ def test_a_simulation_fed_to_proforma_is_never_called_a_fit_or_a_forecast(store)
     with pytest.raises(proforma.ScenarioRefused) as e:
         proforma.apply_fits(proforma.bind_inputs(ETHANOL, [], None, None), {"productivity": sim.artifactId}, ETHANOL)
     assert "median sugar" not in str(e.value) and "harvest hour" in str(e.value)
-    # The panel serves each as a simulation, identified null (D2), never "fitted":
-    # a scenario made here, on the ethanol flowsheet.
+    # The panel serves each as a simulation, identified null, never "fitted": a
+    # scenario made here, on the ethanol flowsheet.
     scope = params.scope("proforma:sc-made-here", ParamResolveRequest(fits=all3, flowsheet=ETHANOL))
     for v in scope.values:
         if v.key in all3:
@@ -103,7 +104,7 @@ def test_a_fit_and_a_forecast_keep_their_own_words(store):
     assert "harvest hour of simulation abc" in proforma.simulation_batch_note("abc", "its run's end")
 
 
-# ── finding 1: a vessel design replays on a service just started ───────
+# ── A vessel design replays on a service just started ───────
 
 
 def test_the_vessel_tool_is_registered_when_the_service_starts():

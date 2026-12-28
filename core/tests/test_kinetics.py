@@ -1,7 +1,6 @@
-"""fermOS's model families (OF-BLD-020 §3.1, D5). Every process number here
-is a STAND-IN chosen for a synthetic case, never a result and never a record;
-none of them is in kinetics.py, which an AST test below holds to its named
-solver settings."""
+"""fermOS's model families. Every process number here is a STAND-IN chosen for a synthetic case,
+never a result and never a record; none of them is in kinetics.py, which an AST test below holds
+to its named solver settings."""
 from __future__ import annotations
 
 import ast
@@ -39,9 +38,9 @@ STANDIN_WASHOUT_MARGIN = 0.05
 STANDIN_PMAX = dict(mu_max=0.40, ks=0.20, kd=0.0, yxs=0.15, alpha=2.0, beta=0.5, yps=0.45, maintenance=0.0,
                     p_max=20.0, n_inhibition=1.0, ki_substrate=None, yxo=None, mo=0.0)
 STANDIN_PMAX_START = {"X": 0.2, "S": 150.0, "P": 0.0}
-# §3.R (finding 1): a Haldane μ that peaks at low sugar and falls far by the
-# feed's sugar, so μ(Sf) − kd is under D while μ's peak is above it. Two
-# starts: one near the culture, one near washout. STAND-INs, the reviewer's.
+# A Haldane μ that peaks at low sugar and falls far by the feed's sugar, so μ(Sf) − kd is under
+# D while μ's peak is above it. Two starts: one near the culture, one near washout. STAND-INs,
+# the reviewer's.
 STANDIN_HALDANE = dict(mu_max=0.5, ks=0.5, kd=0.0, yxs=0.5, alpha=0.1, beta=0.0, yps=0.45, maintenance=0.0,
                        n_inhibition=1.0, p_max=90.0, ki_substrate=2.0, yxo=None, mo=0.0, dilution_rate=0.15,
                        feed_conc=50.0)
@@ -117,9 +116,8 @@ def test_the_module_docstring_writes_every_family_as_d5_does():
 
 
 def test_every_family_with_a_product_shows_the_pmax_gate_on_beta():
-    """§3.R finding 5: the rate law gates β·X by (1 − P/Pmax)ⁿ in every
-    family with a product (_rates), and fed-batch's and chemostat's
-    equations, which fermOS → Simulate shows, wrote β bare."""
+    """The rate law gates β·X by (1 − P/Pmax)ⁿ in every family with a product (_rates), and
+    fed-batch's and chemostat's equations, which fermOS → Simulate shows, wrote β bare."""
     for fid, fam in FAMILIES.items():
         if not fam.has_P or fam.socket:
             continue
@@ -147,7 +145,7 @@ def test_every_family_declares_the_appendix_parameters_with_bounds_and_groups():
     assert b["kd"].convention == 0 and b["beta"].convention == 0 and b["maintenance"].convention == 0
     assert b["ki_substrate"].convention == "off" and b["n_inhibition"].convention == 1
     assert b["yxo"].convention == "anaerobic" and b["t_end"].convention == "until the sugar runs out"
-    # D6's order: a fit, the records, a kept simulation, a person, a convention.
+    # D6's order: a fit, the records, a saved simulation, a person, a convention.
     assert b["mu_max"].sourceRule == ["fit", "record:growth_rate_mu", "simulation", "assumption"]
     assert b["s0"].sourceRule == ["fit", "record:medium_component_conc", "simulation", "assumption"]
     assert "convention" not in b["p_max"].sourceRule and "convention" not in b["alpha"].sourceRule
@@ -155,7 +153,7 @@ def test_every_family_declares_the_appendix_parameters_with_bounds_and_groups():
     assert b["maintenance"].sourceRule == ["fit", "record:maintenance_coefficient", "simulation", "assumption",
                                            "convention"]
     assert b["yxo"].sourceRule == ["fit", "record:biomass_yield_oxygen", "simulation", "assumption", "convention"]
-    # The run length is a fit's only under the fit-length preset, and never a kept simulation's.
+    # The run length is a fit's only under the fit-length preset, and never a saved simulation's.
     assert b["t_end"].sourceRule == ["fit", "convention", "assumption"]
     assert all("simulation" not in s.sourceRule for s in FAMILIES["light_v1"].specs())
 
@@ -211,10 +209,9 @@ def test_the_sugar_never_goes_negative():
 
 
 def test_the_balance_catches_a_wrong_rate_law(monkeypatch):
-    """Sabotage: the sugar equation forgets 1/Yps on the product, in the
-    sugar and in the consumption state alike. The cross-check through the
-    yields reads it; the check of the consumption states, which carry the
-    same wrong term, cannot."""
+    """Sabotage: the sugar equation forgets 1/Yps on the product, in the sugar and in the
+    consumption state alike. The cross-check through the yields reads it; the check of the
+    consumption states, which have the same wrong term, cannot."""
     right = K._rhs
 
     def wrong(fam, v, mode, t_regime, counter):
@@ -342,11 +339,10 @@ def test_the_chemostat_reaches_its_steady_state_and_washes_out_at_the_predicted_
 
 
 def test_a_haldane_chemostat_finds_its_culture_where_mu_at_the_feed_is_under_d():
-    """§3.R finding 1: washout was decided on μ(Sf) − kd alone. A Haldane μ
-    can rise above D + kd at low sugar while μ(Sf) − kd is under D: then a
-    steady culture exists at the low-S root, and washout is a second stable
-    state. The steady state is the culture, said bistable; which one a run
-    reaches depends on where it starts, and `reached` says which."""
+    """Washout was decided on μ(Sf) − kd only. A Haldane μ can rise above D + kd at low sugar while
+    μ(Sf) − kd is under D: then a steady culture exists at the low-S root, and washout is a
+    second stable state. The steady state is the culture, said bistable; which one a run reaches
+    depends on where it starts, and `reached` says which."""
     ch = FAMILIES["chemostat_v1"]
     p = STANDIN_HALDANE
     ss = ch.steady_state(p)
@@ -369,9 +365,9 @@ def test_a_haldane_chemostat_finds_its_culture_where_mu_at_the_feed_is_under_d()
 
 
 def test_a_chemostat_with_no_dilution_is_refused_in_words():
-    """§3.R finding 2: D = 0 sits inside the spec's bounds, and the steady
-    state divided nothing by nothing (NaN into brentq, a 500). With nothing
-    flowing it is a batch: refused in words before anything integrates."""
+    """D = 0 sits inside the spec's bounds, and the steady state divided nothing by nothing (NaN
+    into brentq, a 500). With nothing flowing it is a batch: refused with a message before
+    anything integrates."""
     ch = FAMILIES["chemostat_v1"]
     still = {**STANDIN_CHEMOSTAT, "kd": 0.0, "beta": 0.0, "maintenance": 0.0, "dilution_rate": 0.0}
     for call in (lambda: ch.simulate(still, STANDIN_CHEMOSTAT_START, STANDIN_CHEMOSTAT_RUN_H),
@@ -437,10 +433,9 @@ def test_a_product_and_substrate_only_fit_reports_mu_unidentified(monkeypatch):
 
 
 def test_a_fit_keeps_why_each_parameter_is_unidentified(monkeypatch):
-    """§3.R finding 3: a parameter was unidentified for one of several
-    reasons (its interval, the Jacobian's null space, the optimizer's budget,
-    the no-biomass rule), and every reader said "the interval reaches zero".
-    The fit now keeps the reasons by key, and a reason the interval beside it
+    """A parameter was unidentified for one of several reasons (its interval, the Jacobian's null
+    space, the optimizer's budget, the no-biomass rule), and every reader said "the interval
+    reaches zero". The fit now keeps the reasons by key, and a reason the interval alongside it
     contradicts is never one of them."""
     keys = (*STANDIN_FIT_KEYS, "x0")
     start = {**{k: STANDIN_FIT_START[k] for k in STANDIN_FIT_KEYS}, "x0": STANDIN_START["X"] * 2}

@@ -1,5 +1,4 @@
-"""Glucose to ethanol, and the scenario run contract (OF-BLD-019 §2.3), with
-no simulator.
+"""Glucose to ethanol, and the scenario run contract, with no simulator.
 
 Every record and assumption here is a FIXTURE written in the test, the
 records on placeholder paper ids; none is a measurement and no price here is
@@ -7,9 +6,8 @@ a result. The runs go through the real binding and artifact code over the
 closed-form STAND-IN evaluator (standins.py). The flowsheet itself runs in
 `test_proforma.py` (marked `sim`) and `test_proforma_slow.py`.
 
-The seed's scenarios went with the seed (alpha 2.0, ADR-010), so the service
-holds none by its id; the rules a held scenario's run keeps are tested on one
-a fixture holds (`held`).
+The seed's scenarios went with the seed (alpha 2.0, ADR-010), so the service has none by its id; the rules a
+held scenario's run keeps are tested on one a fixture holds (`held`).
 """
 from __future__ import annotations
 
@@ -51,7 +49,7 @@ def standin(monkeypatch, store):
 
 @pytest.fixture()
 def held(monkeypatch):
-    """One scenario the service holds by its id, on the ethanol flowsheet."""
+    """One scenario the service has by its id, on the ethanol flowsheet."""
     row = {"id": HELD, "name": "A held test scenario", "kind": "biosteam", "modelId": ETHANOL}
     monkeypatch.setattr(proforma, "held_scenarios", lambda: [row])
     return row
@@ -93,11 +91,11 @@ ASSUMED = [assume("plant_scale", 100000.0), assume("glucose_price", 0.4, 0.3, 0.
 
 
 def typed(assumptions) -> list[dict]:
-    """A person's values as a run request's JSON `inputs` (alpha 2.2 D2)."""
+    """A person's values as a run request's JSON `inputs`."""
     return [i.model_dump(mode="json", exclude_none=True) for i in assumed_inputs(assumptions)]
 
 
-# ── the flowsheet and its shelf entry (D4) ─────────────────────────────
+# ── the flowsheet and its shelf entry ─────────────────────────────
 
 
 def test_the_flowsheet_file_holds_no_number():
@@ -286,16 +284,16 @@ def test_the_latest_run_and_its_evidence_follow_the_scenario(standin, held):
     assert HELD in ev.label and ev.unit == shelf.ETHANOL_PRICE_BASIS
 
 
-# ── the Phase 2 review (OF-BLD-019 §2.R), offline ──────────────────────
+# ── the Phase 2 review, offline ──────────────────────
 # Each test below was written before its fix and seen to fail for the
 # reason the review gave; the worker's own (sim and slow) are in
 # test_proforma.py and test_proforma_slow.py.
 
 
 def test_every_run_names_the_utility_prices_and_cost_index_it_priced_on():
-    # §2.R, review 1: the run's utilities and every equipment cost rest on
-    # BioSTEAM's utility prices and plant cost index; the basis names them,
-    # BioSTEAM's own defaults set for every case, and the run reads them back.
+    # §2.R, review 1: the run's utilities and every equipment cost depend on BioSTEAM's utility prices and
+    # plant cost index; the basis names them, BioSTEAM's own defaults set for every case, and the run reads
+    # them back.
     for flowsheet in (ETHANOL, shelf.COMPOSITE):
         named = {i.name: i for i in proforma.basis_inputs([], flowsheet, 8)}
         u = named["utility prices and cost index"]
@@ -305,11 +303,9 @@ def test_every_run_names_the_utility_prices_and_cost_index_it_priced_on():
 
 
 def test_a_run_with_no_sample_the_flowsheet_holds_says_why_and_names_its_run(standin, client):
-    # §2.R, review 3: every case asks a yield above the theoretical, so no
-    # sample runs; the 422 says why and names the run it kept, which was
-    # stored before the refusal and was found nowhere on the screen. From
-    # alpha 2.2 (D3) the run is kept as a row of the biosteam engine like any
-    # other, done, its price block empty.
+    # §2.R, review 3: every case asks a yield above the theoretical, so no sample runs; the 422 says why and
+    # names the run it kept, which was stored before the refusal and was found nowhere on the screen. From
+    # alpha 2.2 the run is kept as a row of the biosteam engine like any other, done, its price block empty.
     from openferment_core.engine import runs
 
     above = standins.STANDIN_THEORETICAL * 1.2
@@ -340,7 +336,7 @@ def test_a_number_that_is_not_finite_and_a_negative_seed_are_refused_in_words(st
                 + ", ".join(__import__("json").dumps(x) for x in (a, *typed(ASSUMED[1:])))
                 + "]}").replace('"INF"', "Infinity")
         r = client.post("/api/proforma/run", content=body, headers={"Content-Type": "application/json"})
-        # Refused as the request's fields are read (alpha 2.2 D0.6): a 422 whose field errors say it in words.
+        # Refused as the request's fields are read: a 422 whose field errors say it in words.
         said = __import__("json").dumps(r.json()["detail"])
         assert r.status_code == 422 and "plant_scale" in said and "finite" in said, (field, r.text)
     called = []

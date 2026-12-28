@@ -81,7 +81,7 @@ def jobs_of(sheet: FlowsheetSheet) -> dict[str, ProcessJob]:
     for u in sheet.units:
         if u.id in out:
             continue
-        # A store the product or its denaturant stands in, past the last column.
+        # A store the product or its denaturant is in, past the last column.
         if u.symbol == "storage-tank" and at["separate"] and u.id not in before and u.id not in toward_column:
             out[u.id] = "product"
         elif u.symbol == "evaporator":

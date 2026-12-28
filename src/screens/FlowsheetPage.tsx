@@ -1,6 +1,6 @@
-// A flowsheet's page (execution prompt §8.5): an SFF record of the project, as
-// the toolkit checked and scored it, and its graph, units as nodes and streams
-// as edges. A run's file, a library plant's, or one a person imported.
+// A flowsheet's page: an SFF record of the project, as the toolkit checked and
+// scored it, and its graph, units as nodes and streams as edges. A run's file,
+// a library plant's, or one a person imported.
 import { useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
 import { SffGraph } from '@/components/SffGraph';

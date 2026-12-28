@@ -21,7 +21,7 @@ interface Mark {
   element: string;
   hydrogens: number;
   charge: number;
-  /** Where the hydrogens stand: beside the letter, or over or under it where a bond leaves on both sides. */
+  /** Where the hydrogens stand: alongside the letter, or over or under it where a bond leaves on both sides. */
   side: 'left' | 'right' | 'over' | 'under';
 }
 

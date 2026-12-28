@@ -1,6 +1,6 @@
-// Review queue (OF-DES-001 §8.7). One record at a time, every decision on the
-// home row. The target is twenty records mouse-free in under four minutes, so
-// the keyboard path is the primary path and the mouse is the fallback.
+// Review queue. One record at a time, every decision on the home row. The
+// target is twenty records mouse-free in under four minutes, so the keyboard
+// path is the primary path and the mouse is the fallback.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
@@ -81,8 +81,8 @@ interface SpanContext {
  */
 function spanContext(text: string, quote: string, radius = 440): SpanContext | null {
   if (!quote) return null;
-  // Located the way the service locates it (OF-BLD-012 §2.4 rule 2): a
-  // quote the model wrote with 'L-1' still sits in a section that says 'L⁻¹'.
+  // Located the way the service locates it: a quote the model wrote with 'L-1' still sits in a
+  // section that says 'L⁻¹'.
   const hit = locateQuote(text, quote);
   if (!hit) return null;
   const at = hit.start;
@@ -173,8 +173,8 @@ export default function Guild() {
   const toast = useStore((s) => s.toast);
   // Whether the service is up, which decides what the queue is for.
   const serviceUp = useStore((s) => s.serviceUp);
-  // OF-BLD-012 §5.4 — the reader's "pending verification" rail links here
-  // with ?record=<id>, and the card it names must be the one on screen.
+  // The reader's "pending verification" rail links here with ?record=<id>, and
+  // the card it names must be the one on screen.
   const route = useRoute();
   const focusId = route.query.get('record');
 
@@ -191,13 +191,11 @@ export default function Guild() {
   const lastAt = useRef(Date.now());
   const timings = useRef<number[]>([]);
 
-  // OF-BLD-012.1 F9 — `biorepo.write` refuses every decision about a record on
-  // a document the project does not hold, so such a record can be reviewed
-  // here and never reach the service. A reviewer working towards the
-  // project's decisions should not be shown them: with the
-  // service up this filter is ON, and the strip says how many it is hiding
-  // and why. Off, the queue is everything, and those records are still
-  // reviewable in this browser, which keeps the decisions in its outbox.
+  // `biorepo.write` refuses every decision about a record on a document the project does not
+  // hold, so such a record can be reviewed here and never reach the service. A reviewer working
+  // towards the project's decisions should not be shown them: with the service up this filter is
+  // ON, and the strip says how many it is hiding and why. Off, the queue is everything, and those
+  // records are still reviewable in this browser, which keeps the decisions in its outbox.
   //
   // `null` until the reviewer touches the box: the default FOLLOWS the
   // service rather than being copied out of it once, because `serviceUp` is
@@ -221,7 +219,7 @@ export default function Guild() {
   // Arriving without a queue (deep link, refresh) fills it with everything
   // still unverified, so the screen is never a dead end. Re-run whenever the
   // queue is empty and records change: an overlay that lands after this
-  // mounted can bring new candidates to review (OF-BLD-012 §7.3).
+  // mounted can bring new candidates to review.
   useEffect(() => {
     if (queue.length > 0) return;
     // Hold until /api/health has answered: what the queue is FOR depends on
@@ -289,7 +287,7 @@ export default function Guild() {
 
   const elapsed = (frozenEnd ?? now) - stats.startedAt;
 
-  // ── what the service would say (OF-BLD-012.1 F1.5) ───────────────────
+  // ── what the service would say  ───────────────────
   //
   // `biorepo.write` owns the rules; the card asks it rather than mirroring
   // them. Keyed on what a decision about this record would carry, so the
@@ -384,8 +382,7 @@ export default function Guild() {
       if (!id || !draft) return;
       const before = state.records.find((r) => r.id === id);
       const changed = !before || before.value !== draft.value || before.unit !== draft.unit;
-      // A correction is signed like every decision (OF-BLD-012.1 F2), and its
-      // editor waits as it is for the name.
+      // A correction is signed like every decision, and its editor waits as it is for the name.
       if ((changed || thenAccept) && !(reviewerName() ?? (await askName()))) return;
       // A refused correction leaves the record as it was and the editor open:
       // nothing is accepted on a value the reviewer did not mean.
@@ -858,14 +855,15 @@ export default function Guild() {
   const section = paper?.sections.find((s) => s.id === record.sectionId);
   const ctx = section ? spanContext(section.text, record.quote) : null;
   const prov = provOf(record);
-  // What the paper published, which a correction leaves as it stands; the correction shows beside it.
+  // What the paper published, which a correction leaves as it is; the
+  // correction shows alongside it.
   const published = publishedOf(record);
   const draftSI = draft ? toSI(draft.value, draft.unit) : null;
 
-  // §2.3 — what the service would refuse. The predicate in review.ts is the
-  // fallback; while the service is up the card asks it directly (F1.5), so
-  // the screen is gated on the rules themselves rather than on a copy.
-  // Whose decision it is gets asked at the press, so a name nobody has given yet stops nothing here.
+  // What the service would refuse. The predicate in review.ts is the fallback; while the service is
+  // up the card asks it directly (F1.5), so the screen is gated on the rules themselves rather than
+  // on a copy. Whose decision it is gets asked at the press, so a name nobody has given yet stops
+  // nothing here.
   const signer = reviewer.trim() || 'the person deciding';
   const localAccept = writeRefusal('accept', record, paper, serviceUp, signer);
   const rejectBlocked = writeRefusal('reject', record, paper, serviceUp, signer);
@@ -1147,8 +1145,8 @@ export default function Guild() {
           {(record.organism || record.carbonSource) && (
             <div className="mt-4 pt-3 border-t border-line">
               <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">Context</div>
-              {/* OF-BLD-014 §2.1 — what the cells were fed sits beside the
-                  organism, in the paper's own words. */}
+              {/* What the cells were fed sits alongside the organism, in the
+                  paper's own words. */}
               <div className="flex flex-wrap items-baseline gap-x-3">
                 {record.organism && <span className="text-body italic">{record.organism}</span>}
                 {record.carbonSource && (

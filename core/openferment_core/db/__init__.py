@@ -1,5 +1,5 @@
-"""PostgreSQL: the one store (ADR-001). `db` imports `models` and nothing else
-of the service (execution prompt §7.2)."""
+"""PostgreSQL: the only store (ADR-001). `db` imports `models` and nothing else of the
+service."""
 from __future__ import annotations
 
 from .engine import (

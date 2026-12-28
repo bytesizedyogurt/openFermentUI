@@ -1,4 +1,4 @@
-// A Deposition, as a record (OF-BLD-006 §4).
+// A Deposition, as a record.
 //
 // RunMode is where a deposition is written; this is where it is read. The
 // distinction matters because a Deposition outlives the session that produced
@@ -57,7 +57,7 @@ const STATE_COPY: Record<Deposition['state'], { label: string; note: string; ton
 };
 
 /**
- * Predicted beside observed, with the delta (OF-BLD-006 §5).
+ * Predicted alongside observed, with the delta.
  *
  * The outcome is proposed here and recorded by a person. 'Refuted' is the
  * valuable one and is styled to say so rather than to apologise: it is the
@@ -95,7 +95,7 @@ function ReconciliationPanel({ deposition }: { deposition: Deposition }) {
         )}
       </div>
 
-      {/* §9.3 — the reconciliation drawn, above the table. */}
+      {/* The reconciliation drawn, above the table. */}
       {deltas.length > 0 && (
         <div className="mb-3">
           <IntervalLedger
@@ -225,9 +225,9 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
   const [closing, setClosing] = useState(false);
 
   const deposition = depositions.find((d) => d.id === depositionId);
-  // The operator as Guild's ledger names them (OF-BLD-013 §2).
+  // The operator as Guild's ledger names them.
   const operatorName = useStore((s) => s.guild.people.find((p) => p.id === deposition?.operatorId)?.name);
-  // The person who deposited it, as the service keeps its row's maker: the one a measurement on its readings names.
+  // The person who deposited it, as the service stores its row's maker: the one a measurement on its readings names.
   const depositor = useStore((s) => s.depositedBy[depositionId]);
   // The project's rows still on their way from the service.
   const loading = useStore((s) => s.projectId !== null && s.stateSeen === null && s.stateProblem === null);
@@ -282,8 +282,8 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
   const state = STATE_COPY[deposition.state];
   // A number a later entry corrects waits for nothing: the correction stands (engine/readings.ts).
   const unconfirmed = awaitingReadBack(deposition).length;
-  // The readings alone resume at their own bench (alpha 2.2 C.5); a protocol's steps at the run in this page's
-  // memory, or, once a reload or a closed tab ended it, at a run that takes the deposition up again.
+  // Only the readings resume at their own bench; a protocol's steps at the run in this page's memory, or, once a
+  // reload or a closed tab ended it, at a run that takes the deposition up again.
   const bench = benchOf(deposition, runs, protocols);
 
   return (
@@ -436,7 +436,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
         </Card>
       </section>
 
-      {/* ── time series (OF-BLD-014 §7.1) ───────────────────────────────── */}
+      {/* ── time series ───────────────────────────────── */}
       {runbook && (
         <section className="mb-6" aria-labelledby="band-series">
           <SectionTitle>

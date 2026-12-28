@@ -210,7 +210,8 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   },
 
   'touch-holds': async (page) => {
-    // Two fingers that come to rest on the glass still hold the view between the two, and it goes to an end as they leave.
+    // Two fingers that come to depend on the glass still hold the view between the two, and it goes to an end as they
+    // leave.
     const p = await overStep(page);
     const cdp = await page.context().newCDPSession(page);
     const points = (d: number) => [{ x: p.x - d, y: p.y, id: 0 }, { x: p.x + d, y: p.y, id: 1 }];

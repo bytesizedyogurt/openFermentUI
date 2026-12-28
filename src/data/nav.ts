@@ -1,4 +1,4 @@
-// The navigation vocabulary (OF-BLD-006 §2.2 as reversed, OF-BLD-008 §1).
+// The navigation vocabulary (OF-BLD-006 §2.2 as reversed).
 //
 // ═══════════════════════════════════════════════════════════════════════
 // THE RAIL. The projects plus eleven destinations:
@@ -62,7 +62,7 @@ interface NavSurface {
   component?: ComponentName;
 }
 
-/** The list of projects, which stands outside every one of them. */
+/** The list of projects, which is outside every one of them. */
 export const PROJECTS = '/projects';
 
 /**
@@ -230,7 +230,7 @@ export const RAIL: (NavSurface & { key: string })[] = [
       'review queue',
       'triage',
       'guild of applied life',
-      // OF-BLD-013 — the competence ledger.
+      // The competence ledger.
       'training',
       'training matrix',
       'competence',
@@ -243,7 +243,7 @@ export const RAIL: (NavSurface & { key: string })[] = [
     key: 'g',
   },
   {
-    // alpha 2.2 E.8. Its chord key is 'a', since Proforma holds 'c'.
+    // Its chord key is 'a', since Proforma holds 'c'.
     label: 'Catalogues',
     to: '/catalogues',
     descriptor: 'strains, products, skills, lessons',
@@ -259,9 +259,9 @@ export const DESTINATIONS = RAIL.filter((r) => r.to !== PROJECTS);
 /**
  * Sub-views worth naming in search but which are not destinations.
  *
- * Each belongs to one destination and is reached from inside it. They are
- * here so the palette can take somebody who types "organisms" straight to the
- * catalogue rather than to fermOS's front door.
+ * Each belongs to one destination and is reached from inside it. They are here so
+ * the palette can take somebody who types "organisms" straight to the catalogue
+ * rather than to fermOS's front interface.
  */
 export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
@@ -297,9 +297,8 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
     owner: 'fermOS',
   },
   {
-    // OF-BLD-020 §3.3 — 'simulate' and 'vessel' are reserved under /fermos:
-    // a model family integrated from its sources,
-    // and (§4.2) the fermenter a simulation needs.
+    // 'simulate' and 'vessel' are reserved under /fermos: a model family integrated from its
+    // sources, and the fermenter a simulation needs.
     label: 'Simulate',
     to: '/fermos/simulate',
     descriptor: 'a run integrated from a model family, every parameter with its source',
@@ -316,7 +315,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
     owner: 'fermOS',
   },
   {
-    // OF-BLD-020 §5.3 — 'build' is reserved under /pureos: /pureos/build/:trainId, `new` for a fresh train.
+    // 'build' is reserved under /pureos: /pureos/build/:trainId, `new` for a fresh train.
     label: 'Builder',
     to: '/pureos/build',
     descriptor: 'a train built unit by unit from the catalogue, every parameter in hand, run on BioSTEAM',
@@ -334,9 +333,8 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
     owner: 'pureOS',
   },
   {
-    // OF-BLD-019 §3.3 — 'reference' is reserved under /proforma: a reference
-    // plant's page, /proforma/reference/:plant, one a plant of the library
-    // shelf (alpha 2.2 D8).
+    // 'reference' is reserved under /proforma: a reference plant's page,
+    // /proforma/reference/:plant, one a plant of the library shelf.
     label: 'Corn ethanol reference',
     to: '/proforma/reference/corn',
     descriptor: 'the dry-grind corn plant of the library shelf run whole, beside its package\u2019s own test',
@@ -410,7 +408,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
     icon: LibraryIcon,
     owner: 'BioRepo',
   },
-  // ── OF-BLD-013: Primer's path and Guild's competence ledger ─────────
+  // ── Primer's path and Guild's competence ledger ─────────
   {
     label: 'My path',
     to: '/primer/path',
@@ -467,7 +465,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
     icon: Table2,
     owner: 'Intake',
   },
-  // alpha 2.2 E.8 — the catalogues' other three tabs; the strains are the destination's own path.
+  // The catalogues' other three tabs; the strains are the destination's own path.
   {
     label: 'Products',
     to: '/catalogues/products',
@@ -516,13 +514,13 @@ export const DESCRIPTOR: Record<string, string> = Object.fromEntries(
  * entry pointing at a screen.
  */
 const REDIRECTS: Record<string, string> = {
-  // ── OF-BLD-011: the strain catalogue moved from fermOS to geneOS ────
+  // ── The strain catalogue moved from fermOS to geneOS ────
   // Re-aimed rather than chained: '/organisms' used to land on
   // '/fermos/organisms', which is itself retired now, and a redirect whose
   // target redirects bounces the reader through two interstitials.
   '/fermos/organisms': '/geneos/hosts',
 
-  // ── OF-BLD-008: five destinations became views ──────────────────────
+  // ── Five destinations became views ──────────────────────
   '/organisms': '/geneos/hosts',
   // alpha 2.0 (ADR-010): Dominion left with its seeded catalogue; its paths
   // land on the projects.
@@ -533,14 +531,13 @@ const REDIRECTS: Record<string, string> = {
   '/witness': '/biorepo/witness',
   '/clearance': PROJECTS,
 
-  // ── OF-BLD-008: paths that moved between owners ─────────────────────
+  // ── Paths that moved between owners ─────────────────────
   '/biorepo/papers': '/biorepo/paper',
   '/biorepo/ingest': '/intake/ingest',
   '/proforma/compare': '/biorepo/compare',
-  // OF-BLD-019 §3.3 — the benchmark's card and the old BioSTEAM page became
-  // the reference page of the corn stover plant; alpha 2.2 D8 — the shelf's
-  // two hand-written reference entries retired, and their pages are the
-  // library shelf's plants' own.
+  // The benchmark's card and the old BioSTEAM page became the reference page of the corn stover
+  // plant; alpha 2.2 D8 — the shelf's two hand-written reference entries retired, and their pages
+  // are the library shelf's plants' own.
   '/proforma/benchmark': '/proforma/reference/cornstover',
   '/proforma/biosteam': '/proforma/reference/cornstover',
   '/proforma/reference/cornstover_benchmark': '/proforma/reference/cornstover',
@@ -573,10 +570,9 @@ const REDIRECTS: Record<string, string> = {
  * anybody remembering to add it.
  */
 const PATTERN_REDIRECTS: [RegExp, string][] = [
-  // /proforma/sc-s1 → /proforma/scenario/sc-s1 (but not /proforma/scenario/…,
-  // nor the reserved /proforma/reference, OF-BLD-019 §3.3, nor the studies'
-  // /proforma/studies, /proforma/runs and /proforma/comparisons, execution
-  // prompt §9.1 step 5)
+  // /proforma/sc-s1 → /proforma/scenario/sc-s1 (but not /proforma/scenario/…, nor the reserved
+  // /proforma/reference, nor the studies' /proforma/studies, /proforma/runs and
+  // /proforma/comparisons, execution prompt §9.1 step 5)
   [/^\/proforma\/(?!(?:scenario|reference|studies|runs|comparisons)(?:\/|$))([^/]+)$/, '/proforma/scenario/$1'],
   // /simulate/sc-s1 → /proforma/scenario/sc-s1. The `compare` exclusion is
   // redundant now that exact entries run first, and is kept so the pattern is

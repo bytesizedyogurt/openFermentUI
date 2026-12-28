@@ -1,10 +1,9 @@
-// Live lesson embeds (OF-DES-001 §8.14). These are the real components, not
-// screenshots — the pedagogy is the product. A decision made in the mini-queue
-// here propagates to the strain pages and the validation metrics.
+// Live lesson embeds. These are the real components, not screenshots — the
+// pedagogy is the product. A decision made in the mini-queue here propagates to
+// the strain pages and the validation metrics.
 //
-// An embed shows what the store holds and nothing typed in its place: one
-// whose lesson block names no paper, record, protocol, question or scenario
-// says so.
+// An embed shows what the store has and nothing typed in its place: one whose
+// lesson block names no paper, record, protocol, question or scenario says so.
 import { useMemo, useState } from 'react';
 import { ArrowRight, Check, SkipForward, X } from 'lucide-react';
 import { useStore, provenanceOf, aggregateExclusion, isAggregatable, EXCLUSION_NOTE, useSkillById } from '@/store';
@@ -370,9 +369,9 @@ function ProtocolCard({ protocolId }: { protocolId: string }) {
 
 /**
  * The steps a skill is needed for, read live from the protocols, with what an
- * assessor watches for (OF-BLD-013 §3.1). Every number the learner sees here
- * is the protocol's own, rendered by the same code run mode uses, so a lesson
- * built on this embed carries no quantity of its own.
+ * assessor watches for. Every number the learner sees here is the protocol's
+ * own, rendered by the same code run mode uses, so a lesson built on this embed
+ * has no quantity of its own.
  */
 function SkillSteps({ skillId }: { skillId: string }) {
   const SKILL_BY_ID = useSkillById();

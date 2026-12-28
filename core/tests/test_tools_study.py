@@ -1,16 +1,13 @@
 """The study tools and the registry's quantities (tools/engine.py, studies.py,
 literature.py; tools/__init__.py; alpha 2.0 stage 6; ADR-006), offline.
 
-The worker is test_runs.py's STAND-IN (the sugarcane plant's parameters, a
-small SFF file). A number stands in a tool's input only inside a quantity, and
-the service writes the quantity's origin from who called: the answering
-model's estimate, or the person the endpoint names; nobody named, nothing
-typed. A model keeps a scenario of its estimates, runs it and reads the run's
-numbers as evidence ids on the run's artifact, the run `assumed` and audited as
-the model's; it runs a plant at the library's defaults, compares two runs and
-lists the project's studies; a refusal is the plant's or the service's words.
-The literature tools list the documents the project holds and read one
-section's passages, citable as search_passages' are.
+The worker is test_runs.py's STAND-IN (the sugarcane plant's parameters, a small SFF file). A number is in a
+tool's input only inside a quantity, and the service writes the quantity's origin from who called: the
+answering model's estimate, or the person the endpoint names; nobody named, nothing typed. A model keeps a
+scenario of its estimates, runs it and reads the run's numbers as evidence ids on the run's artifact, the run
+`assumed` and audited as the model's; it runs a plant at the library's defaults, compares two runs and lists
+the project's studies; a refusal is the plant's or the service's words. The literature tools list the documents
+the project has and read one section's passages, citable as search_passages' are.
 """
 from __future__ import annotations
 
@@ -134,9 +131,9 @@ class Rated(Priced):
 
 
 def test_a_runs_rate_of_return_is_cited_with_its_unit(monkeypatch):
-    """Seen on the sweep: a claim citing a run's internal rate of return showed
-    the number bare beside its USD/kg neighbours. The run's price block keeps
-    the unit blank (its output hash holds it); its evidence names it."""
+    """Seen on the sweep: a claim citing a run's internal rate of return showed the number bare alongside its
+    USD/kg neighbours. The run's price block keeps the unit blank (its output hash holds it); its evidence
+    names it."""
     monkeypatch.setattr(simulator, "call", Rated())
     monkeypatch.setattr(library, "_PARAMETERS", {})
     made = tools.run("study_scenario", dearer_cane(), as_model())
@@ -225,7 +222,7 @@ def test_the_shelf_and_a_plants_parameters(worker):
     shelf = tools.run("engine_plants", {"words": "", "limit": 40}, as_model())
     ids = [p["plant"] for p in shelf.summary["plants"]]
     assert "sugarcane" in ids and "cellulosic_ethanol_v0" in ids
-    # The library's plants and flowsheets, then the shelf's flowsheets a Proforma scenario runs (alpha 2.2 D6).
+    # The library's plants and flowsheets, then the shelf's flowsheets a Proforma scenario runs.
     kinds = [p["kind"] for p in shelf.summary["plants"]]
     assert set(kinds) <= {"plant", "flowsheet", "scenario"} and "scenario" in kinds
     assert kinds == sorted(kinds, key=lambda k: k == "scenario"), "the library's own rows first"

@@ -1,4 +1,4 @@
-"""fermOS sizes the vessel on BioSTEAM (OF-BLD-020 §4.1, D7, E.2‴).
+"""fermOS sizes the vessel on BioSTEAM (D7, E.2‴).
 
 Every simulation here is a STAND-IN: an artifact in §3.1's shape written
 straight into the test's own data directory, its numbers chosen to exercise
@@ -184,7 +184,7 @@ def test_a_family_with_a_feed_or_another_tool_is_refused_in_words(store):
         vessel.simulation_inputs(other)
 
 
-# ── the scope (Appendix 2 §C) ──────────────────────────────────────────
+# ── the scope ──────────────────────────────────────────
 
 
 def test_the_scope_serves_every_parameter_with_its_source_in_six_groups(store, worker):
@@ -228,7 +228,7 @@ def test_an_anaerobic_scope_is_the_nrel_vessel_and_takes_no_vessel_type(store, w
 def test_every_declared_spec_has_a_bounds_reason_and_check_seed_says_so(monkeypatch):
     n, problems = params.check()
     assert problems == [] and n >= len(AER_KEYS) + len(ANA_KEYS)
-    # Negative test: a declaration with no reason fails the check (D4).
+    # Negative test: a declaration with no reason fails the check.
     d = next(d for d in vessel.DECLARED if d.key == "theta_O2")
     monkeypatch.setattr(d, "reason", " ")
     _, problems = params.check()
@@ -271,7 +271,7 @@ def test_the_basis_names_every_parameter_its_source_and_the_person(store, worker
     assert named["vessel class"].value == "AeratedBioreactor" and named["unit id"].value == "R1"
     assert named["tau"].source.id == AEROBIC_ID
     assert {"utility prices and cost index", "chemicals", "operating hours", "heat per oxygen consumed"} <= set(named)
-    # An assumption makes it assumed (D1, D3).
+    # An assumption makes it assumed.
     assert d.provenance == "assumed" and art.tool == vessel.TOOL
     p = by_key(d.parameters)
     assert p["theta_O2"].overriddenBy == BY and p["theta_O2"].libraryDefault == 0.5
@@ -336,7 +336,7 @@ def test_a_fit_designs_the_anaerobic_vessel_from_its_titre_yield_and_batch_time(
         vessel.design(vessel_request(fit=fit_id, vesselType="stirred-tank"))
 
 
-# ── the vessel type in the panel, a correlation by name (§4.2) ─────────
+# ── the vessel type in the panel, a correlation by name ─────────
 
 
 def test_the_vessel_type_is_a_panel_choice_and_a_persons_choice_is_named(store, worker):
@@ -353,7 +353,7 @@ def test_the_vessel_type_is_a_panel_choice_and_a_persons_choice_is_named(store, 
     assert got["design"].origin == "assumption" and got["design"].overriddenBy == BY
     assert got["method"].value == "Dewes" and got["kW_per_m3"].origin == "convention"
     assert [b.name for b in r.basisInputs] == ["design"]
-    # The same choice with no vesselType reads the same; a request that disagrees is refused in words.
+    # The same choice with no vesselType reads the same; a request that disagrees is refused with a message.
     assert by_key(params.resolve_scope(scope, ParamResolveRequest(inputs=as_inputs(chosen, vessel.UNITS))).values)[
         "method"].value == "Dewes"
     with pytest.raises(params.ParamRefused, match="differ"):
@@ -390,7 +390,7 @@ def test_a_kla_correlation_named_by_the_request_is_its_convention(store, worker)
             override(AEROBIC_ID, "plant_scale", 1000.0), override(AEROBIC_ID, "method", "Shah")]))
 
 
-# ── §3.1's real simulation, read and designed (§4.2) ───────────────────
+# ── §3.1's real simulation, read and designed ───────────────────
 
 # STAND-IN parameters for fermos.simulate, named as such on every override:
 # chosen to exercise the code (a short batch on glucose), none a result.
@@ -417,11 +417,11 @@ def test_a_real_simulation_is_read_as_kept(store):
         assert src["start"] == {"x0": SIM_STANDIN["x0"], "s0": SIM_STANDIN["s0"], "p0": SIM_STANDIN["p0"]}
         assert src["end"] == {k: sim.end[k] for k in ("X", "S", "P")} and src["harvestH"] == sim.harvestH
         assert src["finalTitre"] == sim.finalTitre and src["used"] == pytest.approx(SIM_STANDIN["s0"] - sim.end["S"])
-        # It names no strain: the vessel says it reads its cells as yeast (§8.R, finding 6), and nothing else.
+        # It names no strain: the vessel says it reads its cells as yeast, and nothing else.
         assert src["our"]["t"] == sim.our.t and len(src["readNotes"]) == 1 and "names no strain" in src["readNotes"][0]
         assert [a["name"] for a in src["assumed"]] == ["cells read as"]
         peak, _ = vessel.oxygen_uptake(src)
-        # The peak the simulation states, read on its solver's steps (§4.R, finding 11).
+        # The peak the simulation states, read on its solver's steps.
         assert (peak == sim.our.peak and peak > 0) if aerobic else peak == 0
 
 
@@ -439,7 +439,7 @@ def test_a_run_past_its_harvest_is_read_at_harvest_with_the_uptake_up_to_it(stor
     assert any("reads its broth at harvest" in n for n in vessel.scope(sim.artifactId).notes)
 
 
-# ── §4.R: the Phase 4 review's findings, each held ─────────────────────
+# ── The Phase 4 review's findings, each held ─────────────────────
 
 
 def test_our_peak_is_the_peak_the_simulation_states(store, worker):
@@ -457,11 +457,9 @@ def test_our_peak_is_the_peak_the_simulation_states(store, worker):
 
 
 def test_a_vessel_count_is_whole_and_at_least_the_classes_own_minimum(store, worker, client):
-    """Findings 3, 8, 4, 9: N is a whole number, at least the class's own
-    minimum (the NREL class refuses N at or below one, read from its code);
-    the spec says so, and the service refuses in words before the worker is
-    asked, as it does a V_max the class cannot use: never a 503 for a
-    person's value."""
+    """Findings 3, 8, 4, 9: N is a whole number, at least the class's own minimum (the NREL class refuses N at or
+    below one, read from its code); the spec says so, and the service refuses with a message before the worker
+    is asked, as it does a V_max the class cannot use: never a 503 for a person's value."""
     aer = lambda *more: vessel_request(simulation=AEROBIC_ID, overrides=[  # noqa: E731
         override(AEROBIC_ID, "plant_scale", 2000.0), *(override(AEROBIC_ID, k, v) for k, v in more)])
     with pytest.raises(vessel.VesselRefused, match=r"N is a number of vessels, a whole number; 2\.5 is not"):
@@ -492,10 +490,9 @@ def test_a_vessel_count_is_whole_and_at_least_the_classes_own_minimum(store, wor
 
 
 def test_a_batch_volume_design_names_no_v_max_it_did_not_use(store, worker):
-    """Finding 5: a batch volume designs one vessel of that working volume,
-    and V_max does not bound it; a person's V_max beside a batch volume is
-    refused in words, and the basis never names a V_max the design did not
-    use."""
+    """Finding 5: a batch volume designs one vessel of that working volume, and V_max does not bound it; a
+    person's V_max alongside a batch volume is refused with a message, and the basis never names a V_max the
+    design did not use."""
     bv = [override(AEROBIC_ID, "batch_volume", 400.0), override(AEROBIC_ID, "loading_time", 2.0)]
     with pytest.raises(vessel.VesselRefused, match="V_max does not apply"):
         vessel.design(vessel_request(simulation=AEROBIC_ID, overrides=[*bv, override(AEROBIC_ID, "V_max", 100.0)]))
@@ -510,8 +507,8 @@ def test_a_batch_volume_design_names_no_v_max_it_did_not_use(store, worker):
 
 
 def test_the_kept_parameters_carry_the_built_designs_library_defaults(store, worker):
-    """Finding 10: a kept design's parameters carry BioSTEAM's defaults for
-    the class and design it built, as the scope serves them."""
+    """Finding 10: a saved design's parameters carry BioSTEAM's defaults for the class and design it built, as
+    the scope serves them."""
     for vtype, method, power in (("bubble-column", "Dewes", "false"), ("stirred-tank", "Riet", "true")):
         d = vessel.design(vessel_request(simulation=AEROBIC_ID, vesselType=vtype,
                                         overrides=[override(AEROBIC_ID, "plant_scale", 1000.0)]))
@@ -668,7 +665,7 @@ def test_a_vessel_is_designed_for_each_real_simulation(real):
     d = vessel.design(vessel_request(simulation=aer.artifactId, overrides=[override(aer.artifactId, "plant_scale", 2000.0)]))
     assert d.unitClass == "AeratedBioreactor" and d.oxygen.method == "Riet" and d.oxygen.kLa > 0
     assert _row(d, "Vessels") >= 1 and _row(d, "Batch time (reacting)") == pytest.approx(aer.harvestH)
-    # Sized for the peak the simulation states (§4.R, finding 11), which the display grid lies under.
+    # Sized for the peak the simulation states, which the display grid lies under.
     assert d.oxygen.otr == pytest.approx(d.oxygen.targetUptake, rel=1e-6) and d.oxygen.short == []
     assert d.oxygen.otr >= max(d.oxygen.our)
     bubble = vessel.design(vessel_request(simulation=aer.artifactId, overrides=[
@@ -685,11 +682,10 @@ WHO = "Stand-In Person"
 
 @pytest.mark.sim
 def test_the_heat_cross_check_rests_on_the_simulated_uptake_and_flags_a_gap(real):
-    """Finding 0 (D7): Cooney's estimate is the heat per oxygen times the
-    oxygen the simulation took up (the trapezoid integral of its uptake to
-    harvest, times each vessel's working volume and the vessels, over the
-    cycle), beside BioSTEAM's duty; when the reaction's balanced oxygen and
-    the simulation's differ beyond the stated tolerance, a flag names both."""
+    """Finding 0: Cooney's estimate is the heat per oxygen times the oxygen the simulation took up (the trapezoid
+    integral of its uptake to harvest, times each vessel's working volume and the vessels, over the cycle),
+    alongside BioSTEAM's duty; when the reaction's balanced oxygen and the simulation's differ beyond the
+    stated tolerance, a flag names both."""
     keep(YXO_ID, standin_simulation(True, yxo=12.0))
     d = vessel.design(vessel_request(simulation=YXO_ID, overrides=[override(YXO_ID, "plant_scale", 2000.0)]))
     ox, q = d.oxygen, vessel.worker_specs(vessel.AEROBIC)["heatPerO2"]
@@ -760,9 +756,9 @@ def test_a_batch_volume_vessel_says_what_it_does_with_v_max(real):
 
 @pytest.mark.sim
 def test_a_class_that_refuses_its_construction_is_refused_in_words(real):
-    """Findings 4, 9 at the root: a unit BioSTEAM refuses to build is the
-    worker's refusal in words (a 422), never an error the service reads as a
-    simulator that cannot answer (a 503); the worker answers after."""
+    """Findings 4, 9 at the root: a unit BioSTEAM refuses to build is the worker's refusal with a message (a
+    422), never an error the service reads as a simulator that cannot answer (a 503); the worker returns
+    after."""
     from openferment_core.workers import WorkerError
 
     spec = _requests(real)["anaerobic"]
@@ -777,7 +773,7 @@ def test_a_class_that_refuses_its_construction_is_refused_in_words(real):
 ETHANOL_STANDIN = {"feed_glucose_conc": 100.0, "titre": 45.0, "yield": 0.45, "productivity": 2.0,
                    "plant_scale": 50000.0, "glucose_price": 0.4}  # STAND-IN inputs, as test_proforma's
 ETHANOL_RUN = ("run", {"flowsheet": "ethanol_glucose_v0", "base": ETHANOL_STANDIN, "specs": {}, "samples": 0, "seed": 0})
-# The corn plant, loaded whole as the library shelf runs it (alpha 2.2 D8): it rebinds names in its package
+# The corn plant, loaded whole as the library shelf runs it: it rebinds names in its package
 # (biorefineries.corn.tea becomes its TEA object as an attribute of the package), which a design run after it must
 # not trip on (found by verify's sim stage).
 CORN_RUN = ("library_run", {"plant": "corn", "configuration": None, "overrides": {}, "digits": 10})

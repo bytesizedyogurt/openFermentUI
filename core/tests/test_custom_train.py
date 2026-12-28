@@ -1,16 +1,14 @@
-"""The seam: a vessel and a train become a flowsheet Proforma prices, and every
-reader reads the one run (OF-BLD-020 §6.1; D11, D3, E.2‴, E.3‴).
+"""The seam: a vessel and a train become a flowsheet Proforma prices, and every reader reads the one run (D11, D3,
+E.2‴, E.3‴).
 
-Offline: `custom_train_v1` is on the shelf, built on the yeast chemical set
-(the one pureOS holds) from a vessel design and a train run; its file holds
-no number but zero and one; a run, a binding and the panel refuse in words a
-part that is missing, of another tool, not on file, damaged, built on another
-chemical set, or whose unit id the fermenter takes; the vessel design binds the plant scale it was designed at (a
-person's value wins); the panel serves the group Finance, each parameter the
-package's own default read from its file, a person's value their named
-assumption; a run hands the worker the fermenter as the design holds it, the
-train's units as their run held them and the finance a person set, and its
-basis names both artifacts and every finance parameter's source.
+Offline: `custom_train_v1` is on the shelf, built on the yeast chemical set (the one pureOS holds) from a vessel
+design and a train run; its file has no number but zero and one; a run, a binding and the panel refuse with a
+message a part that is missing, of another tool, not on file, damaged, built on another chemical set, or whose
+unit id the fermenter takes; the vessel design binds the plant scale it was designed at (a person's value wins);
+the panel serves the group Finance, each parameter the package's own default read from its file, a person's value
+their named assumption; a run hands the worker the fermenter as the design holds it, the train's units as their
+run had them and the finance a person set, and its basis names both artifacts and every finance parameter's
+source.
 
 Marked `sim` (the real Proforma worker): a vessel designed for a stand-in
 simulation and a three-unit train run on its harvest broth price on stand-in
@@ -131,9 +129,8 @@ POOL = SimpleNamespace(records=[], records_by_id={})
 
 
 def request(parts, overrides=None, **kw) -> ProformaRunRequest:
-    """A run of the composite as the browser sends one: the scope's overrides,
-    the inputs' and the Finance group's, as typed inputs in each parameter's
-    unit (alpha 2.2 D2)."""
+    """A run of the composite as the browser sends one: the scope's overrides, the inputs' and the Finance group's,
+    as typed inputs in each parameter's unit."""
     typed = inputs_typed() if overrides is None else overrides
     return ProformaRunRequest(**{"scenarioId": SCENARIO, "flowsheet": FLOWSHEET, "vessel": parts.vessel,
                                  "trainRun": parts.train, "inputs": proforma_inputs(typed, FLOWSHEET), "samples": 3,
@@ -152,7 +149,7 @@ def test_the_shelf_holds_the_composite_the_yeast_programs_built_from_a_vessel_an
                                            "glucose_price"]
     assert set(info.gridInputs) <= {i.key for i in info.inputs} and info.priceOutput in info.outputs
     assert "the fermenter's beer is its inlet" in info.description
-    # No seed scenario names it: a scenario on it is made in the browser alone.
+    # No seed scenario names it: a scenario on it is made in the browser only.
     assert all(s.get("modelId") != FLOWSHEET for s in proforma.held_scenarios())
     # The worker loads it by its id; its module is that id's (the tree's rule for every shelf flowsheet).
     assert (PKG / "flowsheets" / f"{FLOWSHEET}.py").is_file()
@@ -171,7 +168,7 @@ def test_the_shelf_endpoint_lists_it(client):
     assert next(f for f in served if f["id"] == FLOWSHEET)["builtFrom"] == ["fermos.vessel", "pureos.train_run"]
 
 
-# ── the parts, refused in words (offline) ──────────────────────────────
+# ── the parts, refused with a message (offline) ──────────────────────────────
 
 
 def test_a_missing_part_refuses_the_run_and_the_binding_in_words(parts, worker):
@@ -249,9 +246,9 @@ def test_a_batch_volume_design_is_refused_as_the_composites_fermenter(store, wor
                                             for i in art.inputs]})
     monkeypatch.setattr(artifacts, "get", lambda aid, real=artifacts.get: art if aid == d.artifactId else real(aid))
     run = pureos.run_train(spec_of())
-    # OF-BLD-020 §6.R (main-4/22): one vessel's batch volume sizes no plant, so
-    # the composite refuses it in words, where it once waited for a plant scale
-    # and then priced one vessel of whatever size the plant's flow asked.
+    # OF-BLD-020 §6.R (main-4/22): one vessel's batch volume sizes no plant, so the composite refuses it with
+    # a message, where it once waited for a plant scale and then priced one vessel of whatever size the
+    # plant's flow asked.
     with pytest.raises(proforma.ScenarioRefused, match=rf"vessel design {d.artifactId} was designed for one vessel's "
                                                        r"batch volume \(batch_volume\)"):
         proforma.bind_flowsheet(FLOWSHEET, pool=POOL, vessel=d.artifactId, train_run=run.artifactId)
@@ -297,7 +294,7 @@ def test_the_panel_serves_finance_from_the_packages_own_file_and_a_persons_value
     bad = {**ask, "inputs": resolve_json(SCOPE, [over("construction_schedule.1", 0.9)], **fields)}
     r = client.post(f"/api/params/{SCOPE}/resolve", json=bad)
     assert r.status_code == 422 and "the construction schedule's shares sum to" in r.json()["detail"]
-    # A choice not offered, and a scope with no parts, are refused in words.
+    # A choice not offered, and a scope with no parts, are refused with a message.
     r = client.post(f"/api/params/{SCOPE}/resolve", json={**ask, "inputs": resolve_json(SCOPE, [over("depreciation", "MACRS8")],
                                                                                      **fields)})
     assert r.status_code == 422 and "depreciation is one of" in r.json()["detail"]
@@ -328,7 +325,7 @@ def test_a_run_hands_the_worker_the_vessels_fermenter_the_trains_units_and_the_p
     assert st["fermenter"]["params"] == {k: vessel._bool(given[k].value) for k in vessel.DESIGN_KEYS
                                          if k in given and given[k].source.kind != "model"}
     assert st["fermenter"]["tau"] == float(given["tau"].value)
-    # The train's units as their run held them, on the fermenter's beer.
+    # The train's units as their run had them, on the fermenter's beer.
     assert st["train"]["units"] == train_spec.worker_units(artifacts.get(parts.train))["units"]
     assert [u["id"] for u in st["train"]["units"]] == ["C1", "F1"] and st["train"]["product"] == "Ethanol"
     # The finance a person set, alone; every key named for the read-back.
@@ -441,9 +438,8 @@ def test_a_vessel_and_a_three_unit_train_price_and_converge_and_every_reader_rea
     assert [u.id for u in r.units] == ["M1", p.design.unitId, "C1", "F1", "D1"]
     beer = next(s for s in r.streams if s.id == "beer")
     assert beer.source == p.design.unitId and beer.sink == "C1" and beer.massFlows["Ethanol"] > 0
-    # The read-back: the yield reached, the batch time the titre over the
-    # productivity, the vessel's own reacting time beside it, the finance as
-    # the TEA holds it (the package's, the person's IRR).
+    # The read-back: the yield reached, the batch time the titre over the productivity, the vessel's own
+    # reacting time alongside it, the finance as the TEA holds it (the package's, the person's IRR).
     rb = r.readBack
     assert rb["batchTimeH"] == pytest.approx(INPUTS_STANDIN["titre"] / INPUTS_STANDIN["productivity"])
     assert rb["vesselTauH"] == pytest.approx(p.design.parameters and next(
@@ -466,11 +462,10 @@ def test_a_vessel_and_a_three_unit_train_price_and_converge_and_every_reader_rea
     assert [u.id for u in tr.units] == ["M1", p.design.unitId, "C1", "F1", "D1"]
     t = proforma.tables_of(artifacts.get(r.artifactId))
     assert t.flowsheet == FLOWSHEET
-    # The cost card closes on the run's price (bug hunt H4-02): the TEA's
-    # breakdown is per kg of the Ethanol the product stream contains, its
-    # lines sum to its product price on that basis, and that price is the
-    # run's base-case price; the stream's own row carries the same sales per
-    # kg of the whole stream, which holds more than its Ethanol.
+    # The cost card closes on the run's price (bug hunt H4-02): the TEA's breakdown is per kg of the Ethanol
+    # the product stream contains, its lines sum to its product price on that basis, and that price is the
+    # run's base-case price; the stream's own row has the same sales per kg of the whole stream, which holds
+    # more than its Ethanol.
     stream = next(s for s in t.streams if s.id == t.tea.product)
     assert stream.massFlow > stream.massFlows["Ethanol"]
     assert t.tea.basisFlow == pytest.approx(stream.massFlows["Ethanol"], rel=1e-12)
@@ -523,15 +518,14 @@ def test_a_composite_run_sent_as_inputs_keeps_the_artifact_id_its_overrides_gave
         assert got[proforma.ASSUMPTIONS_READ].value == "overrides", name
 
 
-# ── the composite as a thing of the biosteam engine (alpha 2.2 D6) ─────
+# ── the composite as a thing of the biosteam engine ─────
 
 
 def test_the_biosteam_engine_runs_the_composite_in_each_pair_its_kept_scenarios_name(parts, worker):
-    """custom_train_v1 is built from a vessel design and a train run a
-    scenario names, so the biosteam engine lists it while the project keeps a
-    scenario of it, one configuration for each pair of parts those name;
-    its parameters are what the scenario binds with those parts, and a run
-    in one is one row of proforma.run, its configuration the parts'."""
+    """custom_train_v1 is built from a vessel design and a train run a scenario names, so the biosteam engine lists
+    it while the project stores a scenario of it, one configuration for each pair of parts those name; its
+    parameters are what the scenario binds with those parts, and a run in one is one row of proforma.run, its
+    configuration the parts'."""
     from openferment_core import project_state
     from openferment_core.engine import EngineRefused, registry, runs
 
@@ -560,11 +554,10 @@ def test_the_biosteam_engine_runs_the_composite_in_each_pair_its_kept_scenarios_
 
 
 def test_every_kept_scenario_is_the_projects_and_a_kept_composite_binds_with_the_parts_it_names(parts, worker, client):
-    """alpha 2.2 D9: GET /api/proforma/scenarios reads every scenario the
-    project keeps as the project's, and a kept custom_train_v1 scenario binds
-    with the vessel design and the train run it names, where it answered 500
-    before (composite.parts_of(None, None)); one whose parts cannot stand is
-    listed with its refusal in words, so one scenario never stops the list."""
+    """GET /api/proforma/scenarios reads every scenario the project keeps as the project's, and a saved
+    custom_train_v1 scenario binds with the vessel design and the train run it names, where it answered 500
+    before (composite.parts_of(None, None)); one whose parts cannot stand is listed with its refusal with a
+    message, so one scenario never stops the list."""
     from openferment_core import project_state
 
     project_state.put("scenarios", SCENARIO, kept_scenario(SCENARIO, FLOWSHEET, "A STAND-IN composite",
@@ -581,7 +574,7 @@ def test_every_kept_scenario_is_the_projects_and_a_kept_composite_binds_with_the
     by_key = {i["key"]: i for i in composite["inputs"]}
     assert by_key["plant_scale"]["binding"] == "artifact" and by_key["plant_scale"]["value"] == PLANT_STANDIN
     assert listed["sc-ethanol-test"]["refused"] is None and listed["sc-ethanol-test"]["flowsheet"] == proforma.ETHANOL
-    # A kept composite whose parts cannot stand is listed, refused in words, beside the rest.
+    # A saved composite whose parts cannot stand is listed, refused with a message, alongside the rest.
     project_state.put("scenarios", "sc-composite-missing", kept_scenario("sc-composite-missing", FLOWSHEET, "No parts"),
                       by=BY)
     again = client.get("/api/proforma/scenarios")
@@ -589,7 +582,7 @@ def test_every_kept_scenario_is_the_projects_and_a_kept_composite_binds_with_the
     missing = {s["id"]: s for s in again.json()}["sc-composite-missing"]
     assert "no vessel design (vessel) and no train run (trainRun)" in missing["refused"] and missing["inputs"] == []
     assert {s["id"] for s in again.json()} == {SCENARIO, "sc-ethanol-test", "sc-composite-missing"}
-    # A kept scenario on a flowsheet the shelf no longer holds (a retired entry's id, alpha 2.2 D8) is listed too.
+    # A saved scenario on a flowsheet the shelf no longer holds (a retired entry's id) is listed too.
     project_state.put("scenarios", "sc-retired-entry", kept_scenario("sc-retired-entry", "cornstover_benchmark",
                                                                      "Retired"), by=BY)
     third = client.get("/api/proforma/scenarios")

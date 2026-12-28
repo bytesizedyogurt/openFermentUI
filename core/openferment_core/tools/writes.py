@@ -4,53 +4,38 @@
 `proforma_write`, `biorepo_write`, `guild_write`, `primer_write`,
 `intake_write`, `home_write`.
 
-THE RULE. A write tool never touches a store. Each action calls the
-module's own write function, where the module's rules already live:
-`geneos.ceiling` and its kin, `fermos.forecast_run`, `proforma.run`,
-`extract.add_candidate` (anchoring, §2.4), `intake.collect`,
-`extract.extract_paper`, and `checks.request` in a person's name. A module
-with no write function on the service refuses in words with the reason
-(a Primer lesson is a catalogue entry, kept with catalogue_write; pureOS's
-vocabulary and unit catalogue are curated; a person writes protocols and
-depositions on their pages), and that
-refusal is a result Postdoc reports in `gaps`. `check:tools` greps this file for a store write and fails on one.
+THE RULE. A write tool never touches a store. Each action calls the module's own write function, where the
+module's rules already live: `geneos.ceiling` and its kin, `fermos.forecast_run`, `proforma.run`,
+`extract.add_candidate` (anchoring), `intake.collect`, `extract.extract_paper`, and `checks.request` in a
+person's name. A module with no write function on the service refuses with a message with the reason (a Primer
+lesson is a catalogue entry, kept with catalogue_write; pureOS's vocabulary and unit catalogue are curated; a
+person writes protocols and depositions on their pages), and that refusal is a result Postdoc reports in `gaps`.
+`check:tools` greps this file for a store write and fails on one.
 
-THE MARK. Every write that goes through carries `agent: model`, the model
-id, the effort the plan route answers at and the ask id into the audit log
-(`audit.py`; alpha 2.2 F.2a), with the note
-its call carried, and what it made lands in the open lane: an artifact with
-its basis, a candidate `unverified`, a fetched paper. A person or a run
-promotes it. The call's answer names the row by its id (`auditIds`,
-`tools.run`).
+THE MARK. Every write that goes through carries `agent: model`, the model id, the effort
+the plan route returns at and the ask id into the audit log (`audit.py`), with the note
+its call carried, and what it made lands in the open lane: an artifact with its basis, a
+candidate `unverified`, a fetched paper. A person or a run promotes it. The call's
+answer names the row by its id (`auditIds`, `tools.run`).
 
-THE GATES. An action in `gates.GATES` writes nothing: it becomes a proposal
-with `state: proposed`, and Home shows it with one button (§7.4). The spend
-gate is reached at run time, when the budget refuses an extraction. A
-flowsheet run is at no gate: it spends no model money and keeps one artifact
-in the open lane, as a ceiling does.
+THE GATES. An action in `gates.GATES` writes nothing: it becomes a proposal with `state:
+proposed`, and Home shows it with one button. The spend gate is reached at run time,
+when the budget refuses an extraction. A flowsheet run is at no gate: it spends no model
+money and keeps one artifact in the open lane, as a ceiling does.
 
-ONE RUN, TWO NAMES. `proforma_write`'s `run` and the
-registry's `run_flowsheet` (tools/proforma.py) both run a scenario through
-`run_scenario` below, so the one call to `proforma.run` stays in this file,
-where `check:tools` reads it, and both are refused, run and audited alike.
-So with a simulation: `fermos_write`'s `simulate` and the
-registry's `fermos_simulate` (tools/fermos.py) both run `run_simulation`
-below, the one call to `fermos.simulate`, free (compute, no model money) and
-at no gate, audited with the model as agent. So with a vessel: `fermos_write`'s `design_vessel` and the registry's `fermos_vessel`
-(tools/fermos.py) both design through `design_vessel` below, the one call to
-`vessel.design`. So with a train: `pureos_write`'s
-`new_train`, `add_unit`, `remove_unit`, `set_from_record` and `run_train` and
-the registry's `pureos_build` (tools/pureos.py) share one function an action
-below, so the calls to `pureos.kept.keep_train` (the one write to the store of
-the trains a model built) and to `pureos.train_spec.run_train` stay in this
-file; each is free, at no gate, and audited with the model as agent. So with
-a forecast (alpha 2.2 D3): `fermos_write`'s `forecast` and the registry's
-`growth_forecast` (tools/fermos.py) both forecast through `run_forecast`
-below, the one call to `fermos.forecast_run`, whose kept forecast is a run of
-the kinetics engine in its caller's name. A simulation, a vessel design and a
-kept forecast each keep one runs row (fermos_engine.py), and so does a
-train's run (the train engine, pureos/engine.py), its created_by the caller
-`_actor` names.
+ONE RUN, TWO NAMES. `proforma_write`'s `run` and the registry's `run_flowsheet` (tools/proforma.py) both run a scenario through
+`run_scenario` below, so the one call to `proforma.run` stays in this file, where `check:tools` reads it, and both are refused,
+run and audited alike. So with a simulation: `fermos_write`'s `simulate` and the registry's `fermos_simulate` (tools/fermos.py)
+both run `run_simulation` below, the one call to `fermos.simulate`, free (compute, no model money) and at no gate, audited with
+the model as agent. So with a vessel: `fermos_write`'s `design_vessel` and the registry's `fermos_vessel` (tools/fermos.py) both
+design through `design_vessel` below, the one call to `vessel.design`. So with a train: `pureos_write`'s `new_train`, `add_unit`,
+`remove_unit`, `set_from_record` and `run_train` and the registry's `pureos_build` (tools/pureos.py) share one function an action
+below, so the calls to `pureos.kept.keep_train` (the one write to the store of the trains a model built) and to
+`pureos.train_spec.run_train` stay in this file; each is free, at no gate, and audited with the model as agent. So with a
+forecast: `fermos_write`'s `forecast` and the registry's `growth_forecast` (tools/fermos.py) both forecast through `run_forecast`
+below, the one call to `fermos.forecast_run`, whose kept forecast is a run of the kinetics engine in its caller's name. A
+simulation, a vessel design and a saved forecast each keep one runs row (fermos_engine.py), and so does a train's run (the train
+engine, pureos/engine.py), its created_by the caller `_actor` names.
 
 THE STUDY TOOLS (alpha 2.0 stage 6). `engine_run` (tools/engine.py) runs
 through `run_engine` below, the one call to `engine.runs.run` and to
@@ -108,8 +93,8 @@ ACTIONS: dict[str, dict[str, tuple[str, tuple[str, ...]]]] = {
                           "keep it, as fermos_vessel does; refused in words while its plant scale waits for a person",
                           ("simulationArtifact", "fitArtifact", "vesselType", "klaMethod")),
     },
-    # OF-BLD-020 §5.4 — a train a model builds, kept on the service, as
-    # pureos_build builds it (the same function an action).
+    # A train a model builds, kept on the service, as pureos_build builds it
+    # (the same function an action).
     "pureos": {
         "new_train": ("start a train for a product (its id) from the inlet a kept artifact gives (inletRef: a kept "
                       "simulation's artifact id, a kept vessel design's, or a kept run's stream as "
@@ -161,9 +146,9 @@ NO_WRITE = {
     "primer": "primer_write keeps nothing and has no write function, since a lesson is a catalogue entry kept with "
               "catalogue_write",
 }
-# What a module that writes some things keeps curated beside them, said when an
-# action is not one of its own (OF-BLD-020 §5.4: pureOS keeps a model's train,
-# and its vocabulary and catalogue stay curated).
+# What a module that writes some things keeps curated alongside them, said when
+# an action is not one of its own (pureOS keeps a model's train, and its
+# vocabulary and catalogue stay curated).
 CURATED_NOTE = {
     "pureos": "pureOS's unit operations and its unit catalogue are curated (core/openferment_core/schema/"
               "vocabulary.yaml, core/openferment_core/pureos/catalogue.py); the service has no write function for them",
@@ -200,10 +185,9 @@ class ModuleWriteInput(BaseModel):
 
 
 def _plan_effort() -> str:
-    """The effort the plan route's models answer at, the route Postdoc's loop
-    answers on (`llm.routes`): a route table's own, so a write made on a table
-    carries the table's effort, and core/.env's single effort setting where
-    the table cannot be read."""
+    """The effort the plan route's models answer at, the route Postdoc's loop answers on
+    (`llm.routes`): a route table's own, so a write made on a table has the table's
+    effort, and core/.env's single effort setting where the table cannot be read."""
     try:
         return llm.routes()["plan"].effort
     except llm.RoutesInvalid:
@@ -211,9 +195,8 @@ def _plan_effort() -> str:
 
 
 def _who(ctx: ToolContext | None = None) -> tuple[str, str]:
-    """The model a write is marked with when no person calls: the one
-    answering the run when a loop owns it (§7.R finding 7), else the chain's
-    first name; and the plan route's effort."""
+    """The model a write is marked with when no person calls: the one answering the run
+    when a loop owns it, else the chain's first name; and the plan route's effort."""
     model = getattr(ctx, "model", "") or llm.chain("answer")[0]
     return model, _plan_effort()
 
@@ -237,8 +220,8 @@ def _effort(ctx: ToolContext, agent: str) -> str | None:
 
 
 def _detail(ctx: ToolContext, agent: str, detail: dict[str, Any]) -> dict[str, Any]:
-    """An audit row's detail, with the door a write in the model's lane came
-    in by (`via`: postdoc, mcp or http; ToolContext.door)."""
+    """An audit row's detail, with the interface a write in the model's lane came in by
+    (`via`: postdoc, mcp or http; ToolContext.interface)."""
     door = ctx.door() if agent == "model" else None
     return {**detail, "via": door} if door else detail
 
@@ -263,9 +246,8 @@ def _propose(ctx: ToolContext, module: str, action: str, gate: gates.Gate, inp: 
 
     agent, who = _actor(ctx)
     try:
-        # The store holds a proposal's words to Rule 1 and refuses an open
-        # twin in the same ask (OF-BLD-016 §1.R findings 2, 5 and 8). The
-        # proposal waits for a person to carry it out, whoever proposed it.
+        # The store holds a proposal's words to Rule 1 and refuses an open twin in the same ask (5
+        # and 8). The proposal waits for a person to carry it out, whoever proposed it.
         made = proposals.propose(module=module, action=action, gate=gate, title=title, why=why, by=who, agent=agent,
                                  target=inp.target or None, fields=inp.fields, note=inp.note,
                                  ask_id=getattr(ctx, "ask_id", None), effort=_effort(ctx, agent),
@@ -311,7 +293,7 @@ def _geneos(action: str, inp: ModuleWriteInput, ctx: ToolContext) -> ToolResult:
     except (WorkerError, WorkerCrashed, WorkerTimeout) as e:
         return ToolResult(error=f"geneos_write could not compute it: {e}")
     if r.finding:
-        # A finding stores nothing (§7.R finding 3): the audit line says so.
+        # A finding stores nothing: the audit line says so.
         _audit(ctx, "geneos", action, "finding", f["modelId"], {"finding": r.finding, "note": inp.note})
         return ToolResult(summary={"state": "finding", "model": f["modelId"], "finding": r.finding,
                                    "meaning": "nothing was kept: the model cannot take this feed up, which is the answer"})
@@ -326,14 +308,13 @@ def _geneos(action: str, inp: ModuleWriteInput, ctx: ToolContext) -> ToolResult:
 
 
 def run_forecast(tool: str, fit: str, note: str, ctx: ToolContext) -> Any:
-    """A band for the next run from a kept kinetic fit, under the fitted
-    run's own start values and length, kept as one `growth_forecast` artifact
-    and as a run of the kinetics engine in its caller's name (`_actor`), and
-    audited as its caller's (alpha 2.2 D3). `growth_forecast` and
-    `fermos_write`'s `forecast` both forecast here, so the one call to
-    `fermos.forecast_run` stays in this file. Ids in: the fit's artifact id;
-    a start value or a length of a person's own is set at fermOS → Forecast.
-    Answers the forecast, or the refusal in words as the tool's result."""
+    """A band for the next run from a saved kinetic fit, under the fitted run's own start
+    values and length, kept as one `growth_forecast` artifact and as a run of the
+    kinetics engine in its caller's name (`_actor`), and audited as its caller's.
+    `growth_forecast` and `fermos_write`'s `forecast` both forecast here, so the one
+    call to `fermos.forecast_run` stays in this file. Ids in: the fit's artifact id; a
+    start value or a length of a person's own is set at fermOS → Forecast. Answers the
+    forecast, or the refusal with a message as the tool's result."""
     from .. import artifacts, fermos
 
     try:
@@ -364,16 +345,14 @@ VESSEL_WAITS = ("A named person types the plant scale (or one vessel's batch vol
 
 def design_vessel(tool: str, simulation: str, fit: str, vessel_type: str, kla_method: str, note: str,
                   ctx: ToolContext) -> ToolResult:
-    """Design the vessel a kept simulation (or, anaerobic, a kept fit) needs
-    on BioSTEAM, keep it as one `fermos.vessel` artifact and as a run of the
-    kinetics engine in its caller's name (alpha 2.2 D3), and mark it as the
-    model's. `fermos_vessel` and `fermos_write`'s
-    `design_vessel` both run here, so the one call to `vessel.design` stays
-    in this file. Ids and words in: the artifact, the vessel type, the kLa
-    correlation by BioSTEAM's name. A person's plant scale or batch volume is
-    an override typed in the panel, and this call reads none, so the design
-    is refused in vessel.design's own words until a person's design is asked
-    for on the screen."""
+    """Design the vessel a saved simulation (or, anaerobic, a saved fit) needs on BioSTEAM,
+    keep it as one `fermos.vessel` artifact and as a run of the kinetics engine in its
+    caller's name, and mark it as the model's. `fermos_vessel` and `fermos_write`'s
+    `design_vessel` both run here, so the one call to `vessel.design` stays in this
+    file. Ids and words in: the artifact, the vessel type, the kLa correlation by
+    BioSTEAM's name. A person's plant scale or batch volume is an override typed in the
+    panel, and this call reads none, so the design is refused in vessel.design's own
+    words until a person's design is asked for on the screen."""
     from .. import artifacts, vessel
     from ..models import VesselRequest
     from ..workers import WorkerCrashed, WorkerError, WorkerTimeout
@@ -426,7 +405,7 @@ def _vessel_summary(d: Any) -> dict[str, Any]:
             "method": ox.method, "kLa": ox.kLa, "kLaNeededAtPeak": ox.kLaNeededAtPeak, "kLaUnit": ox.kLaUnit,
             "otr": ox.otr, "unit": ox.unit, "short": ox.short, "oxygenBasis": ox.oxygenBasis, "aerated": ox.aerated},
         "oxygenNote": d.oxygenNote,
-        # How BioSTEAM found its duty and what the cross-check rests on, in the service's words (§4.R).
+        # How BioSTEAM found its duty and what the cross-check depends on, in the service's words.
         "heat": {"bst": d.heat.bst, "method": d.heat.method, "dutyNote": d.heat.dutyNote,
                  "convention": d.heat.convention, "conventionNote": d.heat.conventionNote, "unit": d.heat.unit},
         "cost": {"purchase": d.cost.purchase, "installed": d.cost.installed, "unit": "USD",
@@ -452,15 +431,13 @@ RUN_WAITS = ("A named person types each waiting input in Proforma, on the scenar
 
 def run_engine(tool: str, plant: str, configuration: str, scenario_id: str, note: str, ctx: ToolContext, *,
                engine: Any = None) -> ToolResult:
-    """Run a thing of BioSTEAM's at its defaults (a library plant, a
-    composed flowsheet or a scenario's flowsheet, through the biosteam
-    engine's own run: a plant that takes a configuration, asked with none,
-    runs in its default), or a study scenario with its values, as an engine
-    run, keep it and mark it as the caller's (alpha 2.0 stage 6). A plant's
-    refusal is kept as the run's receipt (engine/runs.py) and comes back in
-    the plant's words. `engine`, when it names a registered engine beside
-    BioSTEAM (docs/api/engines.md), runs one of its things at its defaults,
-    kept the same way."""
+    """Run a thing of BioSTEAM's at its defaults (a library plant, a composed flowsheet or
+    a scenario's flowsheet, through the biosteam engine's own run: a plant that takes a
+    configuration, asked with none, runs in its default), or a study scenario with its
+    values, as an engine run, keep it and mark it as the caller's (alpha 2.0 stage 6). A
+    plant's refusal is kept as the run's receipt (engine/runs.py) and comes back in the
+    plant's words. `engine`, when it names a registered engine alongside BioSTEAM
+    (docs/api/engines.md), runs one of its things at its defaults, kept the same way."""
     from ..engine import library, runs
     from ..engine import EngineBroken, EngineRefused
     from ..engine.biosteam import ENGINE as BIOSTEAM
@@ -518,10 +495,9 @@ def run_engine(tool: str, plant: str, configuration: str, scenario_id: str, note
 
 
 def import_flowsheet(tool: str, file_id: str, note: str, ctx: ToolContext) -> ToolResult:
-    """Import one of the toolkit's reference SFF files into the project and
-    mark it as the caller's (alpha 2.1 stage B): fetched at the pinned commit,
-    its hash checked, checked by the toolkit, drawn and kept with origin
-    `library`."""
+    """Import one of the toolkit's reference SFF files into the project and mark it as the
+    caller's: fetched at the pinned commit, its hash checked, checked by the toolkit,
+    drawn and kept with origin `library`."""
     from .. import projects
     from ..engine import sff
     from ..workers import WorkerCrashed, WorkerError, WorkerTimeout
@@ -543,21 +519,20 @@ def import_flowsheet(tool: str, file_id: str, note: str, ctx: ToolContext) -> To
     return record_result(record)
 
 
-# What a kept entry's source says of the door it came in by (ToolContext.door).
+# What a saved entry's source says of the interface it came in by
+# (ToolContext.interface).
 CATALOGUE_SOURCES = {"postdoc": "Postdoc ({who})", "mcp": "{who}, over MCP", "http": "{who}, at the HTTP endpoint"}
 CATALOGUE_KEPT = ("kept in the project's catalogue, marked as yours: a person may replace it, and so may a later write "
                   "of yours through the same kind of door under the same name.")
 
 
 def keep_catalogue(tool: str, inp: Any, ctx: ToolContext) -> ToolResult:
-    """One entry kept in the project's catalogue of its kind (alpha 2.1,
-    debt 1), marked as the caller's, in the caller's lane and through the
-    door it came in by, and audited under the module that reads that kind;
-    refused in words when the kind does not take it, and, for a model's write
-    (alpha 2.2 D.0), when the id holds an entry a person or another caller
-    kept (catalogues.keep). Its summary is the entry as kept, a protein's
-    sequence left to catalogue_read, with `state` and the service's word on
-    the keep (`meaning`)."""
+    """One entry kept in the project's catalogue of its kind, marked as the caller's, in
+    the caller's lane and through the interface it came in by, and audited under the
+    module that reads that kind; refused with a message when the kind does not take it,
+    and, for a model's write, when the id holds an entry a person or another caller kept
+    (catalogues.keep). Its summary is the entry as kept, a protein's sequence left to
+    catalogue_read, with `state` and the service's word on the keep (`meaning`)."""
     from .. import catalogues
 
     kind = str(inp.kind).strip().lower()
@@ -690,7 +665,7 @@ def _proforma_run(inp: ModuleWriteInput, ctx: ToolContext) -> ToolResult:
     return run_scenario("proforma_write", inp.target, inp.note, ctx)
 
 
-# ── a simulation (OF-BLD-020 §3.4) ────────────────────────────────────────
+# ── a simulation ────────────────────────────────────────
 
 SIM_WAITS = ("A named person types each waiting parameter in fermOS → Simulate under their reviewer name; a model "
              "never supplies one. Where a waiting parameter names a record field, records of that field can be named "
@@ -704,11 +679,11 @@ MAX_FLAG_CHARS = 300
 
 
 def _bound_by(v: Any, named: set[str], fields_of: dict[str, str]) -> dict[str, Any]:
-    """What bound one parameter, in words and counts: the records by how many
-    and of which field, and whether they were named for it; a fit or a kept
-    simulation by its artifact id; a deposition's reading by its ref and the
-    person who deposited it; a convention by its word when it is one. Never a
-    number of the parameter's, which the artifact holds."""
+    """What bound one parameter, in words and counts: the records by how many and of which
+    field, and whether they were named for it; a fit or a saved simulation by its
+    artifact id; a deposition's reading by its ref and the person who deposited it; a
+    convention by its word when it is one. Never a number of the parameter's, which the
+    artifact has."""
     line: dict[str, Any] = {"key": v.key, "origin": v.origin}
     src = v.source
     if v.origin == "record":
@@ -734,9 +709,9 @@ def _bound_by(v: Any, named: set[str], fields_of: dict[str, str]) -> dict[str, A
 
 
 def _simulation_evidence(r: Any) -> Any:
-    """A kept simulation as the one `Evidence` a claim cites it by: its id is
-    the artifact's, its value the product's titre at harvest as the artifact
-    holds it, its provenance and basis the artifact's."""
+    """A saved simulation as the one `Evidence` a claim cites it by: its id is the
+    artifact's, its value the product's titre at harvest as the artifact has it, its
+    provenance and basis the artifact's."""
     from .. import kinetics
     from ..models import Evidence
 
@@ -751,10 +726,9 @@ def _simulation_evidence(r: Any) -> Any:
 
 
 def _summary_flags(r: Any) -> list[str]:
-    """The simulation's flags as the summary says them: a value outside its bounds by its key alone, never the
-    value or its ends, which the artifact holds with the bounds and their
-    reason; any other flag whole, or cut at a sentence or clause under
-    MAX_FLAG_CHARS and said to be cut; each ending at a full stop."""
+    """The simulation's flags as the summary says them: a value outside its bounds by its key only, never the
+    value or its ends, which the artifact has with the bounds and their reason; any other flag whole, or
+    cut at a sentence or clause under MAX_FLAG_CHARS and said to be cut; each ending at a full stop."""
     outside = {v.outOfBounds: v.key for v in [*r.parameters, *r.start] if v.outOfBounds}
     out = []
     for f in r.flags:
@@ -772,20 +746,19 @@ def _summary_flags(r: Any) -> list[str]:
 
 
 def _sig(x: Any) -> Any:
-    """A number of the end state to four significant digits, for the summary
-    alone; the artifact holds every number whole."""
+    """A number of the end state to four significant digits, for the summary only; the
+    artifact has every number whole."""
     return float(f"{x:.4g}") if isinstance(x, float) else x
 
 
 def run_simulation(tool: str, req: Any, note: str, ctx: ToolContext) -> ToolResult:
-    """Simulate one model family as the service binds it, keep it as a run of
-    the kinetics engine in its caller's name and mark it as the model's
-    (alpha 2.2 D3). The request carries ids and words: a
-    family, a strain, a product, a sugar, the records named for a parameter,
-    a fit, a start and a run-length preset. A person's assumptions are the
-    project's overrides, and this call reads none: a parameter nothing binds
-    waits, and the refusal is fermos.simulate's own words (what
-    `POST /api/fermos/simulate` answers with a 422)."""
+    """Simulate one model family as the service binds it, keep it as a run of the kinetics
+    engine in its caller's name and mark it as the model's. The request carries ids and
+    words: a family, a strain, a product, a sugar, the records named for a parameter, a
+    fit, a start and a run-length preset. A person's assumptions are the project's
+    overrides, and this call reads none: a parameter nothing binds waits, and the
+    refusal is fermos.simulate's own words (what `POST /api/fermos/simulate` answers
+    with a 422)."""
     from .. import fermos, kinetics
 
     family = (req.family or "").strip()
@@ -865,14 +838,14 @@ def _fermos_simulate(inp: ModuleWriteInput, ctx: ToolContext) -> ToolResult:
     return run_simulation("fermos_write", req, inp.note, ctx)
 
 
-# ── a train a model builds (OF-BLD-020 §5.4, D9, D13) ─────────────────────
+# ── a train a model builds ─────────────────────
 #
 # pureos_build and pureos_write's train actions are one function an action
-# here. A model's train is kept on the service by pureos.kept.keep_train, the
+# here. A model's train is saved on the service by pureos.kept.keep_train, the
 # store's one write, under its locks; the change is pureos.build's, worked out
-# from the train as it stands. A run is pureos.train_spec.run_train, with no
-# person's value (the service holds none), so a value nothing binds waits and
-# the call returns the refusal's words.
+# from the train as it is. A run is pureos.train_spec.run_train, with no
+# person's value (the service has none), so a value nothing binds waits and the
+# call returns the refusal's words.
 
 TRAIN_WAITS = ("A named person types each waiting value in pureOS → Builder under their reviewer name; a model never "
                "supplies one. Where a waiting parameter binds from a record field, set_from_record names records for "
@@ -897,9 +870,8 @@ def _train_refused(tool: str, e: Exception) -> ToolResult:
 
 
 def new_train(tool: str, product: str, inlet_ref: str, note: str, ctx: ToolContext) -> ToolResult:
-    """A new train, no unit yet, for a product from the inlet a kept
-    artifact gives; kept as the model's (pureos_build new, pureos_write
-    new_train)."""
+    """A new train, no unit yet, for a product from the inlet a saved artifact gives; kept
+    as the model's (pureos_build new, pureos_write new_train)."""
     from ..pureos import build, kept
 
     try:
@@ -916,8 +888,8 @@ def new_train(tool: str, product: str, inlet_ref: str, note: str, ctx: ToolConte
 
 
 def add_unit(tool: str, train_id: str, unit_type: str, after: str, note: str, ctx: ToolContext) -> ToolResult:
-    """A unit of a catalogue type added to a kept train, after the unit
-    named (pureos_build add_unit, pureos_write add_unit)."""
+    """A unit of a catalogue type added to a saved train, after the unit named
+    (pureos_build add_unit, pureos_write add_unit)."""
     from ..pureos import build, kept
 
     made: list[str] = []
@@ -938,8 +910,8 @@ def add_unit(tool: str, train_id: str, unit_type: str, after: str, note: str, ct
 
 
 def remove_unit(tool: str, train_id: str, unit_id: str, note: str, ctx: ToolContext) -> ToolResult:
-    """A unit taken out of a kept train (pureos_build remove_unit,
-    pureos_write remove_unit)."""
+    """A unit taken out of a saved train (pureos_build remove_unit, pureos_write
+    remove_unit)."""
     from ..pureos import build, kept
 
     agent, who = _actor(ctx)
@@ -986,16 +958,14 @@ def set_from_record(tool: str, train_id: str, unit_id: str, records_by_param: di
 
 
 def run_train(tool: str, train_id: str, note: str, ctx: ToolContext) -> ToolResult:
-    """Run a kept train in the Proforma worker as the service binds it and
-    keep the run as one `pureos.train_run` artifact and as a run of the
-    train engine in its caller's name (`_actor`; alpha 2.2 D3: one `runs`
-    row, its SFF file written) (pureos_build run, pureos_write run_train).
-    The tool takes ids and words (rule E.4‴), and the service holds no
-    person's value, so no value is passed: a value nothing binds waits, and
-    the refusal is run_train's own words (what `POST /api/pureos/train/run`
-    answers with a 422). Returns the run as one Evidence whose id is the
-    artifact's, a summary a model reads, and the whole run in `data`, which
-    no model reads."""
+    """Run a saved train in the Proforma worker as the service binds it and keep the run as
+    one `pureos.train_run` artifact and as a run of the train engine in its caller's
+    name (`_actor`; one `runs` row, its SFF file written) (pureos_build run,
+    pureos_write run_train). The tool takes ids and words (rule E.4‴), and the service
+    has no person's value, so no value is passed: a value nothing binds waits, and the
+    refusal is run_train's own words (what `POST /api/pureos/train/run` answers with a
+    422). Returns the run as one Evidence whose id is the artifact's, a summary a model
+    reads, and the whole run in `data`, which no model reads."""
     from .. import artifacts
     from ..pureos import build, train_spec
     from ..workers import WorkerCrashed, WorkerError, WorkerTimeout
@@ -1042,12 +1012,11 @@ def _proposal(got: Any) -> tuple[Any, list[Any]]:
 
 
 def propose_train(tool: str, product: str, host: str, inlet_ref: str, note: str, ctx: ToolContext) -> ToolResult:
-    """A train proposed by OF-BLD-020 §7.2's rules (`pureos.propose`) for a
-    product made in a host, kept as the model's under an id of its own
-    (pureos_build propose). A proposal that proposes nothing is refused in
-    the words naming each missing property; the proposer's own refusals
-    (an unknown product or host, a
-    bad inlet) come back in its words."""
+    """A train proposed by OF-BLD-020 §7.2's rules (`pureos.propose`) for a product made in
+    a host, kept as the model's under its own id (pureos_build propose). A proposal that
+    proposes nothing is refused in the words naming each missing property; the
+    proposer's own refusals (an unknown product or host, a bad inlet) come back in its
+    words."""
     from .. import artifacts
     from ..pureos import build, kept
     from ..pureos import propose as proposer
@@ -1113,10 +1082,9 @@ def _biorepo_candidate(inp: ModuleWriteInput, ctx: ToolContext) -> ToolResult:
     need = _need(inp, "paperId", "sectionId", "field", "value", "unit", "quote")
     if need:
         return ToolResult(error=f"biorepo_write refused: {need}")
-    # Only the fields the action lists reach anchoring, and the two flags it
-    # reads, as the word true or false: every field is a string, and
-    # bool('false') is True (OF-BLD-016 §1.R finding 7). Anything else is
-    # refused, never passed on and never guessed at.
+    # Only the fields the action lists reach anchoring, and the two flags it reads, as
+    # the word true or false: every field is a string, and bool('false') is True.
+    # Anything else is refused, never passed on and never guessed at.
     listed = ACTIONS["biorepo"]["candidate"][1]
     flags = ("negativeResult", "isPrimary")
     unknown = [k for k in inp.fields if k not in listed and k not in flags]
@@ -1169,8 +1137,8 @@ def _intake_extract(inp: ModuleWriteInput, ctx: ToolContext, gate: gates.Gate) -
     try:
         r = extract.extract_paper(inp.target)
     except llm.BudgetExhausted:
-        # The why is the code's words: the budget's message carries its
-        # figures, and a proposal's words hold no number (§1.R finding 5).
+        # The why is the code's words: the budget's message has its figures, and a
+        # proposal's words hold no number.
         return _propose(ctx, "intake", "extract", gate, inp, f"Extract {inp.target} when the budget allows",
                         "the model budget refused the extraction when it was asked for; it runs when a person presses "
                         "the button and the budget allows")
@@ -1205,9 +1173,8 @@ def _runner(module: str) -> Callable[[ModuleWriteInput, ToolContext], ToolResult
         if (module, action) in NO_WRITE_ACTION:
             return ToolResult(error=f"{name} refused {action}: {NO_WRITE_ACTION[(module, action)]}. Say so in gaps.")
         if gate is not None and gate.id != "spend":
-            # The title is the code's words and the target's id (§1.R finding
-            # 8); a Guild proposal's names nobody, because who a check names
-            # is never shown before it is run (finding 9).
+            # The title is the code's words and the target's id; a Guild proposal's
+            # names nobody, because who a check names is never shown before it is run.
             what, _ = actions[action]
             words = what.split(" (")[0]
             title = f"{module_stores.LABEL[module]}: {words}" + (f" — {inp.target}" if inp.target and module != "guild" else "")

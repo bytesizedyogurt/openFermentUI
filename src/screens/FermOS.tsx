@@ -1,47 +1,44 @@
-// fermOS — the reactor (OF-BLD-011 §3, OF-BLD-014 Phase 7, OF-BLD-020 Phase 3).
+// fermOS — the reactor.
 //
 //     fermOS answers: what DOES a real vessel achieve over time?
 //
 // WHAT IT HOLDS NOW. Fits of deposited runs, forecasts from those fits,
 // simulations of a model family, and the vessel a simulation needs. A
-// deposition whose readings carry sample times becomes time series (§7.1); the
-// service fits a growth rate and a kinetic model to them — the closed-form
-// logistic (`logistic_v0`: logistic growth, Luedeking–Piret production, the
-// substrate balance), or kinetics.py's batch family (`batch_v1`), chosen on the
-// Fits tab — and keeps each fit as an artifact with the deposition as its
-// source (§7.2); a forecast is a band drawn from one fit's covariance (§7.3).
-// Simulate (OF-BLD-020 §3.3, FermOSSimulate.tsx) integrates a model family
-// (batch, fed-batch, chemostat; light as a socket that refuses) from its
-// parameters. Vessel (OF-BLD-020 §4.2,
-// FermOSVessel.tsx) is the vessel BioSTEAM sizes for a kept simulation, with
+// deposition whose readings carry sample times becomes time series; the service
+// fits a growth rate and a kinetic model to them — the closed-form logistic
+// (`logistic_v0`: logistic growth, Luedeking–Piret production, the substrate
+// balance), or kinetics.py's batch family (`batch_v1`), chosen on the Fits tab
+// — and keeps each fit as an artifact with the deposition as its source; a
+// forecast is a band drawn from one fit's covariance. Simulate
+// (FermOSSimulate.tsx) integrates a model family (batch, fed-batch, chemostat;
+// light as a socket that refuses) from its parameters. Vessel
+// (FermOSVessel.tsx) is the vessel BioSTEAM sizes for a saved simulation, with
 // the oxygen balance, so transport and scale are live. Fits is the default
-// view; Simulate, Vessel and Forecast sit beside it, in the order a run is
+// view; Simulate, Vessel and Forecast sit alongside it, in the order a run is
 // made. Control is not built, and the shelf below says so.
 //
 // THE RULE, AS OF-BLD-020 D1 AMENDS IT. A FIT takes only measurements: the
 // screen sends a deposition's own series and nothing else, because kinetic
-// parameters fitted to a run belong to that run in that vessel, and a fit
-// carries no number from a paper. The service cannot see the browser's
-// depositions, so it takes the readings as sent, and each fit's basis says so
-// (§7.R). A SIMULATION may take its parameters from records through the
-// aggregate gate, from a fit or forecast, from a kept simulation, from a named
-// person's assumption, or from a stated convention, each labelled with its
-// source in the parameter panel and in the artifact's basis; its provenance is
-// basis_provenance over all of them, so a simulation from unverified records
-// shows as unverified and one with any typed value as assumed. A
-// simulation never pretends to be a measurement: its curves are computed
-// lines, and its card says what it was built from. With no deposition to fit,
-// the Fits tab names the readings to deposit and where (OF-BLD-016 §3.2: the
+// parameters fitted to a run belong to that run in that vessel, and a fit has
+// no number from a paper. The service cannot see the browser's depositions, so
+// it takes the readings as sent, and each fit's basis says so. A SIMULATION may
+// take its parameters from records through the aggregate gate, from a fit or
+// forecast, from a saved simulation, from a named person's assumption, or from
+// a stated convention, each labelled with its source in the parameter panel and
+// in the artifact's basis; its provenance is basis_provenance over all of them,
+// so a simulation from unverified records shows as unverified and one with any
+// typed value as assumed. A simulation never pretends to be a measurement: its
+// curves are computed lines, and its card says what it was built from. With no
+// deposition to fit, the Fits tab names the readings to deposit and where (the
 // invented sample run left the screen).
 //
-// PROPERTIES OF A BROTH (OF-BLD-019 §4.2, D9). Below the fits, a person picks
-// an ethanol titre record, and thermosteam (BioSTEAM's
-// property engine, in the Proforma worker) gives the density, heat capacity
-// and boiling point of water and ethanol at that titre (the preset
-// `beer-at-titre-of`). A titre is a measured value, not a kinetic parameter:
-// it enters no fit and no forecast, and the card names the record it read, the
-// library's version and the artifact the answer is kept as. With no titre
-// record on file the card says what would fill it.
+// PROPERTIES OF A BROTH. Below the fits, a person picks an ethanol titre
+// record, and thermosteam (BioSTEAM's property engine, in the Proforma worker)
+// gives the density, heat capacity and boiling point of water and ethanol at
+// that titre (the preset `beer-at-titre-of`). A titre is a measured value, not
+// a kinetic parameter: it enters no fit and no forecast, and the card names the
+// record it read, the library's version and the artifact the answer is kept as.
+// With no titre record on file the card says what would fill it.
 //
 // RESERVED SEGMENTS. `simulate`, `vessel` and `forecast` are views under
 // /fermos (nav.ts); Simulate's "Design the vessel" links
@@ -87,9 +84,9 @@ import FermOSVessel from './FermOSVessel';
 
 /**
  * Why a fit reports a parameter unidentified, in the words of the reasons it
- * kept (OF-BLD-020 §3.R, finding 3; fermos.unidentified_words says the same
- * in the service). A fit that kept none (a logistic fit, or one kept before
- * fits did) says its interval reaches zero only when it does.
+ * kept (fermos.unidentified_words says the same in the service). A fit that
+ * kept none (a logistic fit, or one saved before fits did) says its interval
+ * reaches zero only when it does.
  */
 const UNIDENTIFIED_WORDS: Record<UnidentifiedReason, string> = {
   gauge: 'the run has no biomass series, so it scales with X0, which the fit held at a gauge',
@@ -147,15 +144,15 @@ function Fits() {
   const runbooks = useStore((s) => s.runbooks);
   const keepFit = useStore((s) => s.keepFermosFit);
   const route = useRoute();
-  // The runs Runbooks → Depositions shows (OF-BLD-016 §2) whose readings can be fitted.
+  // The runs Runbooks → Depositions shows whose readings can be fitted.
   const qualifying = useMemo(
     () => depositions.filter((d) => qualifies(d, runbooks.find((r) => r.id === d.runbookId))),
     [depositions, runbooks],
   );
   const options = qualifying.map((d) => d.id);
   const chosen = route.query.get('run') ?? options[0] ?? null;
-  // The family fitted (OF-BLD-020 §3.3): the closed-form logistic by
-  // default, or the batch family; Simulate's "Fit this family" names it.
+  // The family fitted: the closed-form logistic by default, or the batch
+  // family; Simulate's "Fit this family" names it.
   const asked = route.query.get('family');
   const family = isFitFamily(asked) ? asked : LOGISTIC;
   const goTo = (run: string | null, fam: string) => {
@@ -380,8 +377,8 @@ export default function FermOS() {
   const route = useRoute();
   const onForecast = route.path.startsWith('/fermos/forecast');
   const onSimulate = route.path.startsWith('/fermos/simulate');
-  // OF-BLD-020 §4.2 — 'vessel' is a second segment of its own: the vessel
-  // BioSTEAM designs for a kept simulation.
+  // 'vessel' is its own second segment: the vessel BioSTEAM designs for a saved
+  // simulation.
   const onVessel = route.path.startsWith('/fermos/vessel');
   const stubs = stubsFor('fermOS');
 

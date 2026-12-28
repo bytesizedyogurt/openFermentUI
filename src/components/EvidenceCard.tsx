@@ -1,4 +1,4 @@
-// A computed value a claim rests on (OF-BLD-014 §5.4, E.8).
+// A computed value a claim depends on.
 //
 // The value is the artifact's, carried in the plan's `evidence`; the model
 // cited it by id and wrote none of it. Its provenance is computed from its
@@ -24,9 +24,8 @@ function sourceWords(input: BasisInput): string {
 }
 
 /**
- * A ceiling drawn beside every reported yield of its product (OF-BLD-014
- * §6.4): an ethanol ceiling beside ethanol yields. The product is the one the
- * ceiling's basis names.
+ * A ceiling drawn alongside every reported yield of its product: an ethanol ceiling alongside
+ * ethanol yields. The product is the one the ceiling's basis names.
  */
 function InlineCeiling({ evidence }: { evidence: Evidence }) {
   const records = useStore((s) => s.records);

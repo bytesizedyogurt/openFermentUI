@@ -1,4 +1,4 @@
-"""Intake fetch and split (OF-BLD-012 §5.1, §5.5).
+"""Intake fetch and split.
 
 Two fixtures. `structural.xml` is not a paper: a minimal JATS document that
 exercises every element the parser handles, so each rule of `split_jats` is
@@ -57,8 +57,8 @@ def test_sections_are_numbered_in_document_order_with_nested_headings_prefixed()
     assert by_id["s1"].heading == "Introduction"
     assert by_id["s2"].heading == "Results"
     assert by_id["s3"].heading == "Results › Growth"
-    # A section with no paragraphs of its own emits nothing, but its title
-    # still prefixes what sits beneath it.
+    # A section with no its own paragraphs emits nothing, but its title still prefixes what
+    # sits beneath it.
     assert by_id["s4"].heading == "Results › Empty › Deeper"
     assert "Empty" not in {s.heading for s in r.sections}
 
@@ -235,12 +235,11 @@ def test_a_superscript_that_is_not_a_number_is_not_a_power():
 
 
 def test_a_linked_citation_is_dropped_and_an_unlinked_superscript_on_a_number_is_a_power():
-    # Europe PMC links every citation: of the first 31 real fetches
-    # (OF-BLD-014 §1.5) all 163 superscript citations hold an <xref
-    # ref-type="bibr">. So a linked mark goes wherever it sits, after a word
-    # or after a number, and an unlinked numeric superscript on a number is a
-    # power: C6 wrote 2<sup>4</sup>–2<sup>6</sup>, which the earlier rule read
-    # as '2–2'. A run of unlinked numbers is still citations.
+    # Europe PMC links every citation: of the first 31 real fetches all 163 superscript
+    # citations hold an <xref ref-type="bibr">. So a linked mark goes wherever it sits,
+    # after a word or after a number, and an unlinked numeric superscript on a number is a
+    # power: C6 wrote 2<sup>4</sup>–2<sup>6</sup>, which the earlier rule read as '2–2'. A
+    # run of unlinked numbers is still citations.
     xml = NESTED.replace(
         "After the table, 10<sup>-3</sup> M.",
         'Titres reached 4.2<sup><xref ref-type="bibr" rid="B12">12</xref></sup> g/L, as growth'
@@ -254,7 +253,7 @@ def test_a_linked_citation_is_dropped_and_an_unlinked_superscript_on_a_number_is
     assert "2 × 10^6 cells mL-1" in s1 and "10^-3 M" in s1, "a superscript on a ten is still a power"
 
 
-# ── what the first real fetch taught (OF-BLD-014 §1.5, docs/history/build-2026-10-21/JATS-AUDIT.md) ──
+# ── what the first real fetch taught ──
 
 
 def _doc(body: str, *, front: str = "", after_body: str = "") -> str:
@@ -286,7 +285,7 @@ def test_an_empty_cell_keeps_its_column():
 
 
 def test_a_cell_that_spans_rows_is_repeated_in_each():
-    # F4: 'Fat' spanned thirteen rows and named the first alone.
+    # F4: 'Fat' spanned thirteen rows and named the first only.
     t1 = _sections(_table("<tr><td rowspan='2'>Fat</td><td>AA</td><td>1.2</td></tr>"
                           "<tr><td>AB</td><td>1.4</td></tr>"))["t1"].splitlines()
     assert t1 == ["Fat | AA | 1.2", "Fat | AB | 1.4"], t1
@@ -418,8 +417,8 @@ def test_a_figure_supplement_nested_in_its_figure_is_a_figure_of_its_own():
 
 
 def test_a_header_cell_given_as_td_in_thead_spans_its_columns_too():
-    # M8: Frontiers writes every header cell as <td>; the group header stood
-    # over its first column alone.
+    # M8: Frontiers writes every header cell as <td>; the group header stood over its first
+    # column only.
     t1 = _sections(_table("<thead><tr><td>NH<sub>4</sub>Cl (g/L)</td><td colspan='2'>NaAc (g/L)</td></tr>"
                           "<tr><td/><td>0</td><td>2</td></tr></thead>"
                           "<tbody><tr><td>0.5</td><td>1.1</td><td>1.4</td></tr></tbody>"))["t1"].splitlines()
@@ -469,8 +468,8 @@ def test_a_subscript_reads_without_its_padding_and_a_break_after_a_slash_adds_no
 
 
 def test_back_matter_named_by_its_title_alone_is_dropped():
-    # A2, A5, A7, C2, G3, G9, H1, H10, L6, O3: author contributions, funding
-    # (with grant numbers), conflicts and data statements carry no sec-type.
+    # A2, A5, A7, C2, G3, G9, H1, H10, L6, O3: author contributions, funding (with grant
+    # numbers), conflicts and data statements have no sec-type.
     xml = _doc("<sec><title>Results</title><p>Titres rose.</p></sec>"
                "<sec><title>Author Contributions</title><p>AB wrote it.</p></sec>"
                "<sec><title>Funding</title><p>Grant 2019-0071.</p></sec>"
@@ -494,8 +493,8 @@ def test_supplementary_legends_are_kept():
 
 
 def test_a_citation_group_in_brackets_or_parentheses_is_dropped():
-    # A6, B5, L6, M4, O5: linked citations in brackets sat beside values,
-    # '68% [10,56]', where a quote would carry 10 and 56 as numbers.
+    # A6, B5, L6, M4, O5: linked citations in brackets sat alongside values, '68% [10,56]',
+    # where a quote would carry 10 and 56 as numbers.
     s1 = _sections(_doc(
         "<sec><title>I</title><p>GC content of 68% [<xref ref-type='bibr' rid='b10'>10</xref>,"
         "<xref ref-type='bibr' rid='b56'>56</xref>] and ~120 Mb (<xref ref-type='bibr' rid='r4'>4</xref>). "
@@ -535,7 +534,7 @@ def test_no_placeholder_survives_anywhere():
     t1 = next(s for s in r.sections if s.id == "t1")
     assert t1.heading == "Table 1 From." and t1.text.splitlines() == [" | x 1"], (t1.heading, t1.text)
 
-# ── §6.9 — an outage is not a miss ──────────────────────────────────────
+# ── An outage is not a miss ──────────────────────────────────────
 
 
 def test_an_outage_is_transient_and_a_definitive_answer_is_not(monkeypatch):
@@ -585,7 +584,7 @@ def test_a_5xx_from_the_lookup_raises_transient(monkeypatch):
 
 
 
-# ── a paste one letter's case apart from a held text (H8-01) ──────────────
+# ── a paste one letter's case apart from a held text ──────────────
 
 OTHER_PROJECT = "other-project"
 
@@ -604,10 +603,10 @@ def _add_project(project_id: str) -> None:
 
 
 def test_a_paste_in_letter_case_apart_from_a_held_text_is_answered_in_words(kit_database):
-    # The kit keys a text with its letter case folded, so "2000 mg" finds a
-    # held "2000 Mg"; a link would show the pasting project a unit 10^9 times
-    # the one it gave. The kit's rows are committed in the session's
-    # database, so the sentence carries a run of this test's own.
+    # The kit keys a text with its letter case folded, so "2000 mg" finds a held "2000 Mg";
+    # a link would show the pasting project a unit 10^9 times the one it gave. The kit's
+    # rows are committed in the session's database, so the sentence has a run of this
+    # test's own.
     import uuid
 
     from openferment_core import db, intake

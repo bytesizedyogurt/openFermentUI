@@ -8,9 +8,8 @@ that stays. The cap is the machine's, across every project and process (the
 nightly job is a second process), so the check and the hold run under one
 advisory lock on the day.
 
-The cap is a setting in `core/.env` (D8). Its default is the figure D8
-accepted; it is a software budget, a convention in E.1's sense, and no
-result depends on it.
+The cap is a setting in `core/.env`. Its default is the figure D8 accepted; it is a
+software budget, a convention in E.1's sense, and no result depends on it.
 """
 from __future__ import annotations
 
@@ -37,7 +36,7 @@ ROLES = ("answer", "index")
 # reservation is `charged`.
 SPENT = ("settled", "charged")
 
-# Where the spend is kept when it is not the session under way: a live test
+# Where the spend is saved when it is not the session under way: a live test
 # charges the machine's real total here (core/tests/conftest.py), while every
 # other test's spend is rolled back with the test.
 _ENGINE: AsyncEngine | None = None
@@ -65,7 +64,7 @@ def daily_budget() -> float:
 
 
 def ask_budget() -> float:
-    """The cap on one question (D8). Postdoc's loop reads it from §5.2 on."""
+    """The cap on one question. Postdoc's loop reads it from §5.2 on."""
     return _setting(ASK_SETTING, DEFAULT_ASK_USD)
 
 
@@ -80,8 +79,8 @@ RESERVATION_TTL_S = 1800
 
 
 class SpendUnknown(RuntimeError):
-    """The day's spend cannot be read: the database did not answer. The gate
-    closes rather than starting the day from zero (§3.R)."""
+    """The day's spend cannot be read: the database did not answer. The gate closes rather
+    than starting the day from zero."""
 
 
 class CapReached(RuntimeError):
@@ -172,9 +171,9 @@ async def _reserve(role: str, projected_usd: float, project_id: str | None) -> s
 
 
 def reserve(role: str, projected_usd: float) -> str:
-    """Hold `projected_usd` against today's cap, or raise CapReached. Check
-    and hold are one step under the day's lock, so two calls at once cannot
-    each see room that only one of them has (§3.R)."""
+    """Hold `projected_usd` against today's cap, or raise CapReached. Check and hold are
+    one step under the day's lock, so two calls at once cannot each see room that only
+    one of them has."""
     return _run(_reserve(role, projected_usd, projects.current_or_none()))
 
 

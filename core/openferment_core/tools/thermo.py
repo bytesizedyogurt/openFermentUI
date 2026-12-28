@@ -1,14 +1,13 @@
 """`thermo_props`: what thermosteam says of a mixture on file.
 
-Ids and words in, never a number: a Proforma run's artifact id with one of
-its streams, or a preset the service fills — `ethanol-water-azeotrope`, or
-`beer-at-titre-of` with an ethanol titre record's id. The service reads the
-composition, temperature and pressure from what is on file (thermo.py), the
-Proforma worker asks thermosteam, and the answer is kept as one
-`thermo_props` artifact. Each property the library answered comes back as
-its own `Evidence`, citable by its id like any computed value (`SeenSet`
-keeps it, `validate_plan` takes its provenance); a chemical the library
-lacks, a stream not on file or a record that is no titre is refused in words.
+Ids and words in, never a number: a Proforma run's artifact id with one of its streams,
+or a preset the service fills — `ethanol-water-azeotrope`, or `beer-at-titre-of` with an
+ethanol titre record's id. The service reads the composition, temperature and pressure
+from what is on file (thermo.py), the Proforma worker asks thermosteam, and the answer
+is kept as one `thermo_props` artifact. Each property the library answered comes back as
+its own `Evidence`, citable by its id like any computed value (`SeenSet` keeps it,
+`validate_plan` takes its provenance); a chemical the library lacks, a stream not on
+file or a record that is no titre is refused with a message.
 
 Offered loose, the module tools' way: every field is a
 string and an empty one means "not this".
@@ -24,7 +23,7 @@ from . import Tool, ToolContext, register
 
 NAME = "thermo_props"
 # How many components of a mixture the summary names, largest first; the
-# artifact holds every one.
+# artifact has every one.
 MAX_COMPONENTS = 12
 
 

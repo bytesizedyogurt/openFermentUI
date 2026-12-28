@@ -11,31 +11,26 @@ Three rungs, climbed as far as the record allows:
     demonstrated  two runs of this project, of one plant and configuration,
                   both solved again, differ in it alone and the value moved
 
-A simulator solves a whole plant together, so an input of a unit upstream went
-into the streams a value rests on. The record states no relation that carries
-it through, so that is a connection until a trace or a pair of runs shows more.
-Streams and loops carry material and heat, so a price, a cost or a size of a
-unit's design is tied to a flow or a duty by a trace or a pair of runs alone.
+A simulator solves a whole plant together, so an input of a unit upstream went into the streams a value depends on.
+The record states no relation that carries it through, so that is a connection until a trace or a pair of runs shows
+more. Streams and loops carry material and heat, so a price, a cost or a size of a unit's design is tied to a flow or
+a duty by a trace or a pair of runs alone.
 
-A run that set nothing is read as the package built the plant. Any other is
-solved again, which moves recycles and duties by itself, so a pair that mixes
-the two shows no effect of the input, and stands in no list beside a pair that
+A run that set nothing is read as the package built the plant. Any other is solved again, which moves recycles and
+duties by itself, so a pair that mixes the two shows no effect of the input, and is in no list alongside a pair that
 shows one. One run stands for each value of the input tried.
 
-A loop's load may hold while its parts move against each other. The answer then
-gives the parts, for the total alone would read as no effect.
+A loop's load may hold while its parts move against each other. The answer then gives the parts, for only the total
+would read as no effect.
 
-A run that was given a value its input cannot have (`params.limits_check`) is
-evidence of nothing: the simulator answered it, and no plant stands behind the
-answer. It is left out of every pair, and the words name the run, the input and
-the value it holds.
+A run that was given a value its input cannot have (`params.limits_check`) is evidence of nothing: the simulator
+answered it, and no plant is behind the answer. It is left out of every pair, and the words name the run, the input
+and the value it holds.
 
-What stands outside the plant (a context record a person kept, a general
-reference) is excluded only when the record establishes it: the run is one of
-ours, its parameter list is the plant's whole list as the run read it back,
-nothing in it names a thing of that kind, and the file states the fixed values
-that stand where such a reading would enter. A file with no run behind it
-leaves the question open, and the answer names the missing link.
+What is outside the plant (a context record a person kept, a general reference) is excluded only when the record
+establishes it: the run is one of ours, its parameter list is the plant's whole list as the run read it back, nothing
+in it names a thing of that kind, and the file states the fixed values that stand where such a reading would enter. A
+file with no run behind it leaves the question open, and the answer names the missing link.
 
     GET /api/flowsheets/{id}/influence?of=&on=
 """
@@ -373,8 +368,8 @@ def _reference(key: str) -> str | None:
 
 @dataclass
 class Tie:
-    """What ties the thing asked about to the value: the nearest place it
-    stands in the trace, the way the streams run, and the loop both are on."""
+    """What ties the thing asked about to the value: the nearest place it is in the trace, the way the streams run, and
+    the loop both are on."""
 
     itself: bool = False  # it is the value asked of
     hit: str | None = None  # the value of the trace that is it, or where its parameter entered
@@ -462,7 +457,7 @@ def _beside(read: Read, parent: str, child: str) -> str | None:
 
 
 def _reads(read: Read, chain: list[str], on: str) -> str:
-    """How the trace of `on` takes in the first value of `chain`, in words that hold it to what each step shows."""
+    """How the trace of `on` takes in the first value of `chain`, with a message that hold it to what each step shows."""
     steps = [_beside(read, parent, child) for child, parent in zip(chain, chain[1:])]
     named_so = [s for s in steps if s is not None]
     if not named_so:
@@ -556,7 +551,7 @@ def _connected(read: Read, asked: Asked, at: Resolved, tie: Tie, on: str) -> Inf
 
 
 def _size_apart(read: Read, asked: Asked, at: Resolved, on: str) -> InfluenceStep:
-    """A size of a unit's design beside a value whose trace does not name it."""
+    """A size of a unit's design alongside a value whose trace does not name it."""
     of, standing = f"{_up(asked.said)} is a result of {asked.sized}'s design", "unknown"
     first = f"{of}, which BioSTEAM works out once the streams are solved, so no stream carries it on." if read.biosteam else f"{of}, and no stream of the file carries it on."
     if _is_money(read, at.ref):
@@ -745,12 +740,12 @@ def _mark(value: Any) -> str:
 
 @dataclass
 class Pairs:
-    """The runs that differ in one input alone, one for each value of it, set beside one of them."""
+    """The runs that differ in one input only, one for each value of it, set alongside one of them."""
 
     key: str
     anchor: Sibling
     others: list[Sibling]
-    # the run that stands for this one: it holds the same inputs and was solved again, as the run beside it was
+    # the run that stands for this one: it holds the same inputs and was solved again, as the run alongside it was
     instead: Sibling | None = None
 
 
@@ -825,7 +820,7 @@ class Shown:
     fact: str | None = None
     # this run is in the pairs that show it, and every input of the thing asked about was tried
     settled: bool = False
-    # the pairs are there and leave it open: a change less than reads as a move, or one under other settings alone
+    # the pairs are there and leave it open: a change less than reads as a move, or one under other settings only
     open: bool = False
     # the value is a loop's load that held while its parts moved against each other
     traded: bool = False
@@ -837,10 +832,9 @@ class Shown:
 
 @dataclass
 class Beside:
-    """One run beside the anchor: how far its value moved, and whether one of
-    the two was read as the package built the plant while the other was solved
-    again. Solving again moves recycles and the duties on them by itself, by
-    any amount, so a mixed pair that moved shows nothing of the input."""
+    """One run alongside the anchor: how far its value moved, and whether one of the two was read as the package built
+    the plant while the other was solved again. Solving again moves recycles and the duties on them by itself, by any
+    amount, so a mixed pair that moved shows nothing of the input."""
 
     run: Sibling
     moved: float
@@ -848,7 +842,7 @@ class Beside:
 
     @property
     def shows(self) -> bool:
-        """The input moved the value: two runs solved alike differ in it alone."""
+        """The input moved the value: two runs solved alike differ in it only."""
         return self.moved > MOVED and not self.mixed
 
     @property
@@ -876,8 +870,8 @@ Group = tuple[Pairs, list[InfluenceRun], list[Beside]]
 
 @dataclass
 class Together:
-    """The groups of runs set beside each other for one input: how many pairs
-    were left unread, and how many state no value to compare."""
+    """The groups of runs set alongside each other for one input: how many pairs were left unread, and how many state no
+    value to compare."""
 
     key: str
     groups: list[Group] = field(default_factory=list)
@@ -918,8 +912,8 @@ def _set_beside(read: Read, key: str, pairs: list[Pairs], on: str, project_id: s
 
 
 def _listing(groups: list[Group], told: Beside) -> list[InfluenceRun]:
-    """The rows of an answer, `MAX_PAIRS` pairs at most: the pair told in
-    words, then those that show the value move, each under the run it is set beside."""
+    """The rows of an answer, `MAX_PAIRS` pairs at most: the pair told in words, then those that show the value move,
+    each under the run it is set alongside."""
     every = [(i, j, b) for i, (_, _, bs) in enumerate(groups) for j, b in enumerate(bs)]
     kept = {(i, j) for i, j, _ in sorted(every, key=lambda x: (x[2] is not told, not x[2].shows, x[0], x[1]))[:MAX_PAIRS]}
     out: list[InfluenceRun] = []
@@ -962,7 +956,7 @@ def _why_outside(read: Read, key: str, pair: Pairs, runs: list[Sibling], mine: s
 
 
 def _left_out(read: Read, runs: list[Sibling], keys: list[str], mine: str) -> str:
-    """The runs that would stand in a pair of `keys` and are no evidence, each with why; empty when there are none."""
+    """The runs that would be in a pair of `keys` and are no evidence, each with why; empty when there are none."""
     paired = {r.id for k in keys for p in _paired(read, runs, k, mine)[0] for r in (p.anchor, *p.others)}
     bad = [r for r in runs if r.impossible is not None and r.id in paired and r.id != mine]
     own = next((r for r in runs if r.id == mine and r.impossible is not None), None)
@@ -1070,7 +1064,7 @@ def _traded(read: Read, one: Sibling, other: Sibling, ref: str, project_id: str)
 def _shown(read: Read, got: Together, at: Resolved, on: str, mine: str, apart_words: str, runs: list[Sibling], project_id: str) -> Shown:
     """The step the pairs support, the pair that shows most said in numbers."""
     key, groups = got.key, got.groups
-    # Where two runs solved alike differ in the input, a pair that mixes the two kinds of run is no evidence beside them.
+    # Where two runs solved alike differ in the input, a pair that mixes the two kinds of run is no evidence alongside them.
     built = next((r for p, _, bs in groups for b in bs if b.mixed for r in (p.anchor, b.run) if r.as_built), None)
     if any(not b.mixed for _, _, bs in groups for b in bs):
         kept = [(p, [(b, row) for b, row in zip(bs, rows_[1:]) if not b.mixed], rows_[0]) for p, rows_, bs in groups]
@@ -1150,12 +1144,10 @@ def _shown(read: Read, got: Together, at: Resolved, on: str, mine: str, apart_wo
 
 
 def _held(read: Read, at: Resolved, runs: list[Sibling], project_id: str) -> tuple[str, str] | None:
-    """Whether the value asked of is an input that the rest of the plant
-    leaves as it was set, with the words for it; None when it is a result. A
-    file lists the inputs of a unit's design as the solved plant holds them,
-    and a unit may work one out as it is solved (an evaporator its vapour
-    share), so an input the run left alone is held only when a run solved
-    again reads the package's own value for it."""
+    """Whether the value asked of is an input that the rest of the plant leaves as it was set, with the words for it;
+    None when it is a result. A file lists the inputs of a unit's design as the solved plant has them, and a unit may
+    work one out as it is solved (an evaporator its vapour share), so an input the run left alone is held only when a
+    run solved again reads the package's own value for it."""
     with read.lock:
         if draft(read, at.ref).standing != "given":
             return None
@@ -1233,7 +1225,7 @@ def _missing(read: Read, asked: Asked, on: str, tie: Tie, shown: Shown, built: b
         first = _param_named(read, min(keys, key=lambda k: (k == shown.key, k != tie.key)))
         return (f"Two runs that set one input of {asked.said} to two values, and nothing else: {first}, for one. {ALONE}" if built else
                 f"A run with one input of {asked.said} changed alone, set beside this one: {first}, for one.")
-    # A chemical may stand in many streams, and the one the trace names is the one that counts.
+    # A chemical may be in many streams, and the one the trace names is the one that counts.
     met = find(read, tie.hit).target if asked.component and tie.hit else None
     near = _nearest_inputs(read, {met} if met else asked.nodes) if asked.nodes else []
     if near:
@@ -1284,7 +1276,7 @@ def _last(steps: list[InfluenceStep], shown: Shown, on: str, at: Resolved) -> st
 
 
 def influenced(record_id: str, of: str, on: str, *, project_id: str) -> Influence:
-    """The answer for one thing and one value of a kept record."""
+    """The answer for one thing and one value of a saved record."""
     held, _ = read_record(record_id, project_id=project_id)
     at = find(held, on)
     if on == at.target:
@@ -1347,7 +1339,7 @@ def _no_pair(why: str) -> InfluenceStep:
     return InfluenceStep(kind="demonstrated", standing="unknown", words=f"{why} No pair of runs can show its effect alone.")
 
 
-# ── what stands outside the plant ───────────────────────────────────────
+# ── what is outside the plant ───────────────────────────────────────
 
 
 def _naming(read: Read, asked: Asked) -> tuple[list[str], list[str]]:

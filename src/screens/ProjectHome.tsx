@@ -1,7 +1,7 @@
-// A project's home (execution prompt §8.5): the conversation on the left, the
-// live trace and its cards on the right, and every view of the project one
-// click away. The module screens are views inside the project:
-// `/p/:project/<view>` opens one with the project open (router.tsx).
+// A project's home: the conversation on the left, the live trace and its cards
+// on the right, and every view of the project one click away. The module
+// screens are views inside the project: `/p/:project/<view>` opens one with
+// the project open (router.tsx).
 import { useStore } from '@/store';
 import { href } from '@/router';
 import { PageHeader } from '@/components/ui';

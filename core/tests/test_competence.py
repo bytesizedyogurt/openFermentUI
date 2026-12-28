@@ -1,11 +1,10 @@
-"""competence.py reproduces src/engine/competence.ts (OF-BLD-013 §2.1).
+"""competence.py reproduces src/engine/competence.ts.
 
-The fixture is what the TypeScript engine answered, written by
-`pnpm export:competence-fixtures`; `pnpm test:core` regenerates it first, so
-it never lags the engine. Every status on every ledger in it has to come out
-the same here, field for field. A second file holds a skill kept in the
-project's skill catalogue with no policy (alpha 2.2 E.12), which both sides
-leave out of every level.
+The fixture is what the TypeScript engine answered, written by `pnpm
+export:competence-fixtures`; `pnpm test:core` regenerates it first, so it never lags the
+engine. Every status on every ledger in it has to come out the same here, field for
+field. A second file has a skill kept in the project's skill catalogue with no policy,
+which both sides leave out of every level.
 """
 from __future__ import annotations
 

@@ -1,9 +1,7 @@
-// Guild · Checks (OF-BLD-013 §5.4). The assessor queue: witnessed checks
-// proposed by fixed rules over the ledger (src/engine/checks.ts, mirrored in
-// core/openferment_core/checks.py and run each night by nightly.sh) or asked
-// for by a person or an assessor; each one scheduled, run at the bench, or
-// dismissed with a reason that stays on the record. Desktop-first. The bench
-// itself is BenchCheck.tsx, a full-screen takeover.
+// Guild · Checks. The assessor queue: witnessed checks proposed by fixed rules over the ledger
+// (src/engine/checks.ts, mirrored in core/openferment_core/checks.py and run each night by nightly.sh) or
+// asked for by a person or an assessor; each one scheduled, run at the bench, or dismissed with a reason
+// that stays on the record. Desktop-first. The bench itself is BenchCheck.tsx, a full-screen takeover.
 //
 // Who sees what. The queue is for the lead and for assessors. A check never
 // shows to the person it names while they are acting: they learn of it when
@@ -185,7 +183,7 @@ function CheckCard({ ctx, check: c }: { ctx: GuildContext; check: Check }) {
 
   const me = ctx.acting!;
   const mine = me.id === c.personId;
-  // Someone no longer active can only have the check dismissed (§5.5).
+  // Someone no longer active can only have the check dismissed.
   const gone = !ctx.personById.get(c.personId)?.active;
   const canRun = !gone && !mine && c.skillIds.every((k) => isAssessor(ctx.status, me.id, k));
   const canDismiss = !mine && (me.role === 'lead' || c.skillIds.some((k) => isAssessor(ctx.status, me.id, k)));

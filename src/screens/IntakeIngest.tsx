@@ -1,12 +1,12 @@
-// Ingest (OF-DES-001 §8.5; ADR-002). A document enters the open project's
-// literature on the left (CollectCard): a paper, a report or a strain entry by
-// its identifier, a file, or pasted text, split into passages and embedded on
-// this machine by Sci RAG Kit. The board on the right lists every document the
-// project holds, as the overlay brings it, with its extraction: one
-// structured model response over the document's passages, every candidate
-// anchored to a verbatim quote (extract.py). Extraction spends on the model
-// and runs when a person presses Extract; nothing on this screen is timed or
-// simulated, and with the service down the board says so and offers nothing.
+// Ingest (ADR-002). A document enters the open project's literature on the
+// left (CollectCard): a paper, a report or a strain entry by its identifier, a
+// file, or pasted text, split into passages and embedded on this machine by
+// Sci RAG Kit. The board on the right lists every document the project has, as
+// the overlay brings it, with its extraction: one structured model response
+// over the document's passages, every candidate anchored to a verbatim quote
+// (extract.py). Extraction spends on the model and runs when a person presses
+// Extract; nothing on this screen is timed or simulated, and with the service
+// down the board says so and offers nothing.
 import { useMemo } from 'react';
 import { CheckCircle2, Loader2, Sparkles } from 'lucide-react';
 import type { Candidate } from '@/lib/review';
@@ -29,7 +29,7 @@ export default function IntakeIngest() {
   const serviceUp = useStore((s) => s.serviceUp);
   const overlayProblem = useStore((s) => s.overlayProblem);
 
-  // Every paper the store keeps is a document the project holds (ADR-002).
+  // Every paper the store keeps is a document the project has (ADR-002).
   const held = papers;
   const extracted = useMemo(() => {
     const counts = new Map<string, number>();

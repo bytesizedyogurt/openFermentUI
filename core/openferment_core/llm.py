@@ -1,7 +1,7 @@
 """The one place openFerment calls a Claude model (Postdoc, Extract).
 
-Each task family has a default route in `ROUTES`, its models tried in order
-and the effort they run at (ADR-008, Implementation 17):
+Each task family has a default route in `ROUTES`, its models tried in order and the
+effort they run at (ADR-008):
 
     plan     claude-opus-5-5 then claude-sonnet-5-5   effort high
     explain  claude-opus-5-5 then claude-sonnet-5-5   effort high
@@ -17,38 +17,34 @@ thinking depth; OPENFERMENT_INDEX_MODEL is index's model. judge, the
 evaluation's grader, and index's effort keep their defaults under every plain
 setting, and OPENFERMENT_ROUTES moves them.
 
-THE ROUTING TABLE (execution prompt §4.8; ADR-008). A call names its task
-family, and `routes()` gives the family's models, tried in order, and the
-effort they run at: `plan` (Postdoc's loop of tools), `explain` (an answer in
-one call, the literature layer's cited answers), `extract` (a document read
-into candidates), `index` (bulk helper work, its model OPENFERMENT_INDEX_MODEL,
-default claude-haiku-5-5) and `judge` (an evaluation's grading). `ROUTES`
-holds each family's default; OPENFERMENT_ROUTES lays a JSON object of
-family to `{"models": [...], "effort": ...}` over it. A model is a spec in
-Sci RAG Kit's syntax, `provider:model` (a bare id is Anthropic's), so every
-provider routes the same way; the service serves Anthropic's models itself,
-and a route naming another provider waits, said in words, for the owner's
-decision on how its key is read (execution prompt §11.1). The day's spend is
-charged under two roles, `answer` and `index` (`SPEND_ROLES`); `role=` names
-a family as it did before (`answer` reads `plan`'s route). Sci RAG Kit's
-calls read the routes by its roles (`KIT_ROLES`), each with the room for its
-thinking that its route's effort sets (`KIT_ROOM`).
+THE ROUTING TABLE (ADR-008). A call names its task family, and `routes()` gives the
+family's models, tried in order, and the effort they run at: `plan` (Postdoc's loop of
+tools), `explain` (an answer in one call, the literature layer's cited answers),
+`extract` (a document read into candidates), `index` (bulk helper work, its model
+OPENFERMENT_INDEX_MODEL, default claude-haiku-5-5) and `judge` (an evaluation's
+grading). `ROUTES` holds each family's default; OPENFERMENT_ROUTES lays a JSON object of
+family to `{"models": [...], "effort":...}` over it. A model is a spec in Sci RAG Kit's
+syntax, `provider:model` (a bare id is Anthropic's), so every provider routes the same
+way; the service serves Anthropic's models itself, and a route naming another provider
+waits, said, for the owner's decision on how its key is read. The day's spend is charged
+under two roles, `answer` and `index` (`SPEND_ROLES`); `role=` names a family as it did
+before (`answer` reads `plan`'s route). Sci RAG Kit's calls read the routes by its roles
+(`KIT_ROLES`), each with the room for its thinking that its route's effort sets
+(`KIT_ROOM`).
 
 ONE DAILY CAP. Every response is charged to `spend.py` under its role, and a
 call whose worst case could take the UTC day past `OPENFERMENT_DAILY_BUDGET_USD`
 is refused before it is sent (`BudgetExhausted`).
 
-A RUN'S OWN COUNT (alpha 2.2 F.5; ADR-008, Implementation 18). Within `tally()`, every `call` adds one
-`Spent` to the list the tally yields, an answer, a refusal and an outage
-alike: its family and effort, the model that answered, the models asked and
-those that declined, its tokens and USD, how the answer stopped, and a
-refusal or an outage in words. A command that reports what one run spent
-opens a tally around the run; outside every tally nothing is kept.
+A RUN'S OWN COUNT (ADR-008). Within `tally()`, every `call` adds one `Spent` to the list the tally
+yields, an answer, a refusal and an outage alike: its family and effort, the model that answered, the
+models asked and those that declined, its tokens and USD, how the answer stopped, and a refusal or an
+outage in words. A command that reports what one run spent opens a tally around the run; outside every
+tally nothing is saved.
 
-TOOL TURNS. `converse` runs one turn of a conversation the caller owns, each
-tool strict unless the registry marks it loose (the module tools), `tool_choice` `auto` or `none` and nothing else, the answer schema in
-`output_config.format`, and top-level `cache_control`. It falls back
-nowhere; the loop that owns the conversation decides (§5.2).
+TOOL TURNS. `converse` runs one turn of a conversation the caller owns, each tool strict unless the registry marks it loose (the module
+tools), `tool_choice` `auto` or `none` and nothing else, the answer schema in `output_config.format`, and top-level `cache_control`. It
+falls back nowhere; the loop that owns the conversation decides.
 
 STRUCTURED OUTPUT BY CONSTRUCTION. Both callers used to pin `tool_choice` to a
 single tool, so the model had exactly one way to answer. Claude Opus 5.5 and
@@ -143,7 +139,7 @@ def index_model() -> str:
     return os.environ.get("OPENFERMENT_INDEX_MODEL", "").strip() or DEFAULT_INDEX
 
 
-# ── the routing table (execution prompt §4.8; ADR-008) ─────────────────────
+# ── the routing table (ADR-008) ─────────────────────
 
 FAMILIES = ("plan", "explain", "extract", "index", "judge")
 # The day's-spend role each family is charged under.
@@ -155,14 +151,14 @@ ROUTES_SETTING = "OPENFERMENT_ROUTES"
 PROVIDERS = ("anthropic", "openai-compatible", "google")
 # The providers this service calls itself. Another provider's model is called
 # through the kit's client, which reads that provider's key from the kit's
-# settings: a change to how keys are read, which waits for the owner (§11.1).
+# settings: a change to how keys are read, which waits for the owner.
 SERVED = ("anthropic",)
 # A local model behind an OpenAI-compatible endpoint (vLLM, Ollama, LM Studio)
-# may stand in a route (the owner, 2 November 2026): core/.env names the
-# endpoint, and a route's `openai-compatible:<model>` is called through Sci RAG
-# Kit's adapter, its key read from core/.env too, at no charge on the day's
-# cap. It answers a single call (`call`); Postdoc's loop of tools (`converse`)
-# passes it over in words. A route naming another provider still waits.
+# may be in a route (the owner, 2 November 2026): core/.env names the endpoint,
+# and a route's `openai-compatible:<model>` is called through Sci RAG Kit's
+# adapter, its key read from core/.env too, at no charge on the day's cap. It
+# answers a single call (`call`); Postdoc's loop of tools (`converse`) passes
+# it over in words. A route naming another provider still waits.
 LOCAL = "openai-compatible"
 LOCAL_URL_SETTING = "OPENFERMENT_LOCAL_BASE_URL"
 LOCAL_KEY_SETTING = "OPENFERMENT_LOCAL_API_KEY"
@@ -180,7 +176,7 @@ def served_providers() -> tuple[str, ...]:
 
 
 class RoutesInvalid(ValueError):
-    """OPENFERMENT_ROUTES, or a model spec it holds, in words."""
+    """OPENFERMENT_ROUTES, or a model spec it holds, with the reason."""
 
 
 @dataclass(frozen=True)
@@ -192,11 +188,10 @@ class Route:
 
 
 _DEFAULT_CHAIN = (DEFAULT_PRIMARY, DEFAULT_FALLBACK)
-# Each family's default, and the measure it rests on (ADR-008, Implementation
-# 17; docs/reports/model-routing-2026-11.md, the section of 8 November 2026).
-# A second model stands behind Opus for a refusal in plan, explain, extract
-# and judge (stage B's lesson: the `bio` classifier declines yeast literature
-# on Opus).
+# Each family's default, and the measure it depends on (ADR-008, Implementation 17;
+# docs/reports/model-routing-2026-11.md, the section of 8 November 2026). A second
+# model is behind Opus for a refusal in plan, explain, extract and judge (stage B's
+# lesson: the `bio` classifier declines yeast literature on Opus).
 ROUTES: dict[str, Route] = {
     # The model comparison: the opus-high table, its answers above haiku's and
     # sonnet's by more than the judge's own noise on answering and coverage.
@@ -206,14 +201,14 @@ ROUTES: dict[str, Route] = {
     # kit's answers graded for grounding; ADR-008, Implementation 18); none
     # of the fourteen questions reaches this family.
     "explain": Route(_DEFAULT_CHAIN, "high"),
-    # The rebuild's extraction (F.1): Sonnet answered each of the nine
-    # documents Opus declined in `bio`.
+    # The rebuild's extraction: Sonnet answered each of the nine documents Opus
+    # declined in `bio`.
     "extract": Route(_DEFAULT_CHAIN, "high"),
-    # F.0's probe, its one call on Haiku at low; every table of the
-    # comparison held index there, and none of the fourteen's calls reached
-    # it. Haiku alone, so a graph build's batch costs Haiku's price.
+    # F.0's probe, its one call on Haiku at low; every table of the comparison held
+    # index there, and none of the fourteen's calls reached it. Haiku only, so a
+    # graph build's batch costs Haiku's price.
     "index": Route((DEFAULT_INDEX,), "low"),
-    # The comparison's method, its room `evaluate.JUDGE_TOKENS` (Implementation 15).
+    # The comparison's method, its room `evaluate.JUDGE_TOKENS`.
     "judge": Route(_DEFAULT_CHAIN, "max"),
 }
 # The families OPENFERMENT_MODEL with its fallback, and OPENFERMENT_EFFORT,
@@ -249,14 +244,13 @@ def plain_chain() -> tuple[str, ...]:
 
 
 def routes() -> dict[str, Route]:
-    """The routing table a call reads, when it is made: `ROUTES`, each family
-    with its own default; then each plain setting the environment names, laid
-    over the families it covers (OPENFERMENT_MODEL with its fallback over the
-    models of plan, explain and extract, OPENFERMENT_EFFORT over their effort,
-    OPENFERMENT_INDEX_MODEL over index's first model), a setting left unset
-    leaving the defaults as they stand; then OPENFERMENT_ROUTES laid over it
-    family by family, the one setting that moves judge and index's effort.
-    Raises RoutesInvalid in words."""
+    """The routing table a call reads, when it is made: `ROUTES`, each family with its own
+    default; then each plain setting the environment names, laid over the families it
+    covers (OPENFERMENT_MODEL with its fallback over the models of plan, explain and
+    extract, OPENFERMENT_EFFORT over their effort, OPENFERMENT_INDEX_MODEL over index's
+    first model), a setting left unset leaving the defaults as they are; then
+    OPENFERMENT_ROUTES laid over it family by family, the one setting that moves judge
+    and index's effort. Raises RoutesInvalid in words."""
     table = dict(ROUTES)
     if _named("OPENFERMENT_MODEL") or _named("OPENFERMENT_FALLBACK_MODEL"):
         answer = plain_chain()
@@ -302,7 +296,7 @@ def family_of(name: str) -> str:
 
 
 def waits(named: str) -> str:
-    """Why a route's model the service does not serve is passed over, in words."""
+    """Why a route's model the service does not serve is passed over, with the reason."""
     if spec(named)[0] == LOCAL:
         return (f"{named} is a local model behind an OpenAI-compatible endpoint, and core/.env names none "
                 f"({LOCAL_URL_SETTING})")
@@ -339,7 +333,7 @@ PRICES: dict[str, tuple[float, float]] = {
 }
 # A model whose price rises with the prompt: past the threshold (in prompt
 # tokens, cache reads and writes included) the whole request pays the second
-# pair. Claude Haiku 5.5 alone, as of the date above.
+# pair. Claude Haiku 5.5 only, as of the date above.
 LONG_PROMPT_PRICES: dict[str, tuple[int, tuple[float, float]]] = {
     "claude-haiku-5-5": (100_000, (0.50, 2.50)),
 }
@@ -374,10 +368,10 @@ class ModelUnavailable(RuntimeError):
         self.usage = usage or Usage()
 
 
-#: What the API answers (HTTP 400) when the one grammar it compiles for a
-#: request's answer schema and its strict tools grows too large. Measured
-#: 2026-10-30: Postdoc's plan schema, with each claim's typed values, beside
-#: seven strict tools; the same schema with every tool loose was accepted.
+#: What the API answers (HTTP 400) when the one grammar it compiles for a :
+#request's answer schema and its strict tools grows too large. Measured :
+#2026-10-30: Postdoc's plan schema, with each claim's typed values, alongside :
+#seven strict tools; the same schema with every tool loose was accepted.
 GRAMMAR_TOO_LARGE = "compiled grammar is too large"
 
 
@@ -407,10 +401,9 @@ def regains(said: str) -> str:
 
 
 def _bad_request(e: Any, usage: Usage | None = None) -> ModelUnavailable:
-    """A 400 in words: the account's usage limit, a grammar too large, or a
-    request the API could not take. The usage limit is said from the date the
-    API names alone; the API's own message, its body and request id with it,
-    goes to the log."""
+    """A 400 in words: the account's usage limit, a grammar too large, or a request the API
+    could not take. The usage limit is said from the date the API names only; the API's
+    own message, its body and request id with it, goes to the log."""
     message = str(getattr(e, "message", e))
     low = message.lower()
     if USAGE_LIMIT in low:
@@ -457,14 +450,13 @@ class ModelRefused(RuntimeError):
 
 @dataclass
 class Result:
-    """What one call produced. `data` is the parsed JSON, or None when the
-    response stopped at max_tokens or held no parseable JSON; `text` is the
-    response's words as written, for a call that asked for prose. `tried`
-    names the models asked, in order, and `refused` those of them the
-    safety classifier declined before one answered, by the ids they were
-    asked by; a model tried and passed over for another reason (a status
-    such as 529, a model this key cannot reach) stands in `tried` alone,
-    and the log line names why."""
+    """What one call produced. `data` is the parsed JSON, or None when the response stopped
+    at max_tokens or held no parseable JSON; `text` is the response's words as written,
+    for a call that asked for prose. `tried` names the models asked, in order, and
+    `refused` those of them the safety classifier declined before one answered, by the
+    ids they were asked by; a model tried and passed over for another reason (a status
+    such as 529, a model this key cannot reach) is in `tried` alone, and the log line
+    names why."""
 
     data: dict[str, Any] | None
     model: str
@@ -481,10 +473,9 @@ class Result:
 
 
 def chain(name: str = "plan") -> list[str]:
-    """The model specs a call in a family tries, in order, without repeats
-    (`routes()`). The fallback may name several, comma-separated, each tried
-    in turn; `index` runs on its own model alone unless a route names more
-    (ADR-008, Implementation 17)."""
+    """The model specs a call in a family tries, in order, without repeats (`routes()`).
+    The fallback may name several, comma-separated, each tried in turn; `index` runs on
+    only its own model unless a route names more (ADR-008)."""
     return list(routes()[family_of(name)].models)
 
 
@@ -574,10 +565,10 @@ def worst_case_usd(model: str, request: dict[str, Any], max_tokens: int) -> floa
 
 
 def _reserve(model: str, request: dict[str, Any], max_tokens: int, spent: Usage, role: str) -> str:
-    """Hold the call's worst case against the daily cap before it is sent,
-    or refuse it. The hold and the check are one step (`spend.reserve`), so
-    the service and the nightly job cannot each take the last of the day;
-    the caller settles what the call cost (§3.R)."""
+    """Hold the call's worst case against the daily cap before it is sent, or refuse it.
+    The hold and the check are one step (`spend.reserve`), so the service and the
+    nightly job cannot each take the last of the day; the caller settles what the call
+    cost."""
     if model not in PRICES:
         raise BudgetExhausted(
             f"There is no price on file for {model}, so the daily cap cannot hold for a call on it. "
@@ -691,11 +682,11 @@ _REQUEST_KEY: contextvars.ContextVar[str | None] = contextvars.ContextVar("openf
 
 @contextlib.contextmanager
 def request_key(key: str | None) -> Iterator[None]:
-    """Within it, every model call of this request runs on `key` in place of
-    core/.env's: the service's own, and the kit's, which call through `call`
-    here on a thread that copies this context, as the threads a request starts
-    do. The key is held in this context alone: never stored, logged or
-    echoed. An empty key is none, and core/.env's serves."""
+    """Within it, every model call of this request runs on `key` in place of core/.env's:
+    the service's own, and the kit's, which call through `call` here on a thread that
+    copies this context, as the threads a request starts do. The key is held in this
+    context only: never stored, logged or echoed. An empty key is none, and core/.env's
+    serves."""
     token = _REQUEST_KEY.set((key or "").strip() or None)
     try:
         yield
@@ -721,21 +712,20 @@ def _default_client() -> Any:
     return make_client(api_key=key)
 
 
-# ── a run's own count (alpha 2.2 F.5) ──────────────────────────────────
+# ── a run's own count ──────────────────────────────────
 
 
 @dataclass(frozen=True)
 class Spent:
-    """One `call` as a tally counts it. `family` and `effort` are its route as
-    it stood when the call was made, and `max_tokens` the ceiling the call
-    asked. `outcome` is `answered`, `refused` (every model asked declined) or
-    `unavailable` (no model answered: the key, the network, the daily cap, or
-    every model passed over), and `failure` says why in the words the caller
-    was given, for the last two. `model` is the model that answered, None when
-    none did; `tried` names the models asked, in order, and `refused` those of
-    them the safety classifier declined, by the ids they were asked by.
-    `usage` is what the call spent, a billed refusal before the answer or the
-    outage included; `stop_reason` is how the answer stopped, and `fell_back`
+    """One `call` as a tally counts it. `family` and `effort` are its route as it was when
+    the call was made, and `max_tokens` the ceiling the call asked. `outcome` is
+    `answered`, `refused` (every model asked declined) or `unavailable` (no model
+    answered: the key, the network, the daily cap, or every model passed over), and
+    `failure` says why in the words the caller was given, for the last two. `model` is
+    the model that answered, None when none did; `tried` names the models asked, in
+    order, and `refused` those of them the safety classifier declined, by the ids they
+    were asked by. `usage` is what the call spent, a billed refusal before the answer or
+    the outage included; `stop_reason` is how the answer stopped, and `fell_back`
     whether a model after the route's first gave it."""
 
     family: str
@@ -761,15 +751,14 @@ _TALLIES: contextvars.ContextVar[tuple[list[Spent], ...]] = contextvars.ContextV
 
 @contextlib.contextmanager
 def tally() -> Iterator[list[Spent]]:
-    """Count the calls made within it: every `call` adds its `Spent` to the
-    list this yields, in the order the calls end. Tallies nest, and a call is
-    counted in every tally open around it. A context copied from this one
-    carries it: a thread `asyncio.to_thread` starts (the kit's calls arrive
-    so), a task begun within it, a coroutine `db.run` hands to the database
-    loop. A thread `threading.Thread` starts begins with an empty context on
-    Python 3.12 and 3.13, and its calls reach a tally only when it runs them
-    in a copy (`contextvars.copy_context().run`). Outside every tally nothing
-    is kept; the day's spend is charged to `spend.py` either way."""
+    """Count the calls made within it: every `call` adds its `Spent` to the list this
+    yields, in the order the calls end. Tallies nest, and a call is counted in every
+    tally open around it. A context copied from this one carries it: a thread
+    `asyncio.to_thread` starts (the kit's calls arrive so), a task begun within it, a
+    coroutine `db.run` hands to the database loop. A thread `threading.Thread` starts
+    begins with an empty context on Python 3.12 and 3.13, and its calls reach a tally
+    only when it runs them in a copy (`contextvars.copy_context().run`). Outside every
+    tally nothing is saved; the day's spend is charged to `spend.py` either way."""
     spent: list[Spent] = []
     token = _TALLIES.set((*_TALLIES.get(), spent))
     try:
@@ -794,12 +783,11 @@ def call(
     role: str = "answer",
     family: str | None = None,
 ) -> Result:
-    """One question, answered as JSON matching `schema` (or in words when
-    `schema` is None), by the first model in the family's route that will
-    (`role` names one as before: `answer` is `explain` here, an answer in one
-    call). Raises ModelRefused or ModelUnavailable (BudgetExhausted among
-    them) otherwise. Every tally open around the call counts it, an answer, a
-    refusal and an outage alike (`tally`)."""
+    """One question, answered as JSON matching `schema` (or with a message when `schema` is
+    None), by the first model in the family's route that will (`role` names one as
+    before: `answer` is `explain` here, an answer in one call). Raises ModelRefused or
+    ModelUnavailable (BudgetExhausted among them) otherwise. Every tally open around the
+    call counts it, an answer, a refusal and an outage alike (`tally`)."""
     family = family_of(family or ("explain" if role == "answer" else role))
     route = routes()[family]
     tried: list[str] = []
@@ -947,11 +935,11 @@ def _call(
     raise ModelUnavailable("no model to call")  # pragma: no cover - chain() is never empty
 
 
-# ── one turn of a conversation the caller owns (OF-BLD-014 §3.3) ────────
+# ── one turn of a conversation the caller owns ────────
 
 # The only values `converse` sends as `tool_choice`. `any` and `tool` force a
-# tool, which these models answer with a 400 (B.4); the loop uses `auto`, and
-# `none` on the last turn of a spent budget (Part G, rule 13).
+# tool, which these models answer with a 400; the loop uses `auto`, and `none` on
+# the last turn of a spent budget (Part G, rule 13).
 TOOL_CHOICES = ("auto", "none")
 
 
@@ -1111,18 +1099,17 @@ def _converse_once(request: dict[str, Any], ask: Callable[[dict[str, Any]], Any]
 #: entity names) is an index chore, and its judge judges.
 KIT_ROLES = {"answer": "explain", "extraction": "index", "judge": "judge"}
 
-#: The room a kit call has for thinking, in output tokens, by its route's
-#: effort (ADR-008, Implementation 18). The kit sizes each call for a model
-#: that writes its answer at once (a judgement in 1,024 tokens, a graph batch
-#: in 8,192, HyDE's passage in 512), and a model's output tokens include its
-#: thinking, so at a high effort the thinking may spend the ceiling before the
-#: answer is written. A kit call asks the larger of the kit's ceiling and this
-#: room; at effort low the kit's ceiling stands. At max the room is
-#: openFerment's own judge's, 32,000 (`postdoc.evaluate.JUDGE_TOKENS`), where
-#: Implementation 15 measured 16,000 too small for a judgement at max; the
-#: judge route runs at max (Implementation 17), so every kit judgement asks
-#: it. The kit's own judgements at max are measured by the retrieval report's
-#: run, its truncated count (`literature/report.py`).
+#: The room a kit call has for thinking, in output tokens, by its route's: effort
+#(ADR-008). The kit sizes each call for a model: that writes its answer at once
+#(a judgement in 1,024 tokens, a graph batch: in 8,192, HyDE's passage in 512),
+#and a model's output tokens include its: thinking, so at a high effort the
+#thinking may spend the ceiling before the: answer is written. A kit call asks
+#the larger of the kit's ceiling and this: room; at effort low the kit's ceiling
+#stands. At max the room is: openFerment's own judge's, 32,000
+#(`postdoc.evaluate.JUDGE_TOKENS`), where: Implementation 15 measured 16,000 too
+#small for a judgement at max; the: judge route runs at max, so every kit
+#judgement asks: it. The kit's own judgements at max are measured by the
+#retrieval report's: run, its truncated count (`literature/report.py`).
 KIT_ROOM = {"low": 0, "medium": 4096, "high": 8192, "xhigh": 12000, "max": 32000}
 
 

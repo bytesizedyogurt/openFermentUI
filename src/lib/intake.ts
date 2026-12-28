@@ -1,4 +1,4 @@
-// The browser's side of Intake (OF-BLD-012 §5.4).
+// The browser's side of Intake.
 //
 // Calls with no key: extract one of the project's documents, post a review
 // decision, ask whether the service would keep one, and ask for the overlay
@@ -91,10 +91,10 @@ export async function explain(response: Response, signal?: AbortSignal): Promise
 }
 
 /**
- * The service stored nothing: `biorepo.write` refused the decision (OF-BLD-012
- * §2.3). `rule` is which of its conditions held — record, reviewer,
- * fulltext, quote — and the message is the reason in words. Not an outage:
- * the service is up and said no.
+ * The service stored nothing: `biorepo.write` refused the decision. `rule` is
+ * which of its conditions held — record, reviewer, fulltext, quote — and the
+ * message is the reason in words. Not an outage: the service is up and said
+ * no.
  */
 export class DecisionRefused extends Error {
   constructor(
@@ -107,9 +107,9 @@ export class DecisionRefused extends Error {
 }
 
 /**
- * Post one review decision (§7.2, §7.3). The service's `biorepo.write` is the
- * only thing that stores it; this returns what was stored — the decision as
- * sent, plus the quote and section a gold decision anchored on — or throws
+ * Post one review decision. The service's `biorepo.write` is the only thing
+ * that stores it; this returns what was stored — the decision as sent, plus
+ * the quote and section a gold decision anchored on — or throws
  * DecisionRefused with the rule, or IntakeDown when there is no service.
  */
 export async function postDecision(decision: ReviewDecision, signal?: AbortSignal): Promise<ReviewDecision> {
@@ -140,7 +140,7 @@ export async function postDecision(decision: ReviewDecision, signal?: AbortSigna
 }
 
 /**
- * Would the service keep this decision? (OF-BLD-012.1 F1.5)
+ * Would the service keep this decision?
  *
  * `biorepo.write` runs every one of its rules with nothing written and
  * answers 200 either way — a refusal is an answer here, not an error, so
@@ -165,10 +165,10 @@ export async function checkDecision(decision: ReviewDecision, signal?: AbortSign
 }
 
 /**
- * Extract one fetched paper through the service (OF-BLD-012 §6.3): one
- * structured model response, every candidate anchored, the refusals counted. 422 when
- * the paper has no full text and 503 when there is no key both surface as
- * IntakeDown with the service's own reason; nothing is invented to fill in.
+ * Extract one fetched paper through the service: one structured model response, every
+ * candidate anchored, the refusals counted. 422 when the paper has no full text and
+ * 503 when there is no key both surface as IntakeDown with the service's own reason;
+ * nothing is invented to fill in.
  */
 export async function extractPaper(
   paperId: string,

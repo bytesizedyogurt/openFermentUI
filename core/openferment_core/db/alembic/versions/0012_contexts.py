@@ -1,4 +1,4 @@
-"""What stands round a plant, as a person keeps it, as a table of its own (project_state.py).
+"""What stands round a plant, as a person keeps it, as its own table (project_state.py).
 
 Revision ID: 0012
 Revises: 0011

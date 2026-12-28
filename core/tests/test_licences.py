@@ -1,4 +1,4 @@
-"""The licence check decides as the ledger says (OF-BLD-014 §1.2, E.9).
+"""The licence check decides as the ledger says.
 
 Offline, on packages built in the test: an allowed string passes, an unknown
 one fails, an accepted one passes and names who accepted it, and the listing
@@ -84,7 +84,7 @@ def test_an_acceptance_belongs_to_its_package(policy):
 
 def test_any_of_the_three_fields_can_decide(policy):
     # A License field holding the whole licence text matches nothing; the
-    # classifier or the expression beside it still can.
+    # classifier or the expression alongside it still can.
     assert lic.decide("pkg", ["Permission is hereby granted, free of charge...", "MIT"], policy).ok
     assert lic.decide("pkg", ["Permission is hereby granted, free of charge..."], policy).ok is False
 
@@ -253,7 +253,7 @@ def test_the_listing_names_the_package_version_licence_and_part(policy):
     assert "| certifi | MPL-2.0 | Sean Creighton | 2026-10-14 | a certificate bundle, used unmodified |" in text
 
 
-# ── what the review of Phase 1 found (OF-BLD-014 §1.R) ──────────────────
+# ── what the review of Phase 1 found ──────────────────
 
 
 def _metadata(**fields):
@@ -268,7 +268,7 @@ def _metadata(**fields):
 
 def test_a_licence_expression_decides_alone_when_a_package_states_one(policy):
     # PEP 639: the expression is the licence; a stale License field or
-    # classifier beside it cannot carry a copyleft package past the ledger.
+    # classifier alongside it cannot have a copyleft package past the ledger.
     meta = _metadata(License_Expression="GPL-3.0-only", License="MIT",
                      Classifier=["License :: OSI Approved :: MIT License"])
     assert lic.deciding_strings(meta) == ("GPL-3.0-only",)
@@ -303,7 +303,7 @@ def test_the_listing_says_what_it_leaves_out(policy):
 
 
 def test_a_package_with_no_licence_metadata_passes_only_on_its_named_acceptance(policy):
-    # OF-BLD-014 §4.2: py_rust_stemmers states no licence in its metadata.
+    # Py_rust_stemmers states no licence in its metadata.
     ok = lic.decide("py_rust_stemmers", [], policy)
     assert ok.ok and "Sean Creighton" in ok.how
     assert not lic.decide("other_package", [], policy).ok, "no metadata and no acceptance fails"
@@ -311,7 +311,7 @@ def test_a_package_with_no_licence_metadata_passes_only_on_its_named_acceptance(
     assert not later.ok, "once it states a licence, the acceptance of none no longer covers it"
 
 
-# ── an engine installed beside the lock (alpha 2.2 D0.10) ───────────────
+# ── an engine installed alongside the lock ───────────────
 
 
 class _Installed:

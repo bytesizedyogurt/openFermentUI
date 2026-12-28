@@ -18,7 +18,7 @@ from . import Tool, ToolContext, register
 
 # At most this many passages per search, each cut to this many characters in
 # the summary: six full hits stay under the 9,000 characters a summary may
-# hold. Conventions (E.1).
+# hold. Conventions.
 MAX_K = 6
 TEXT_CHARS = 900
 

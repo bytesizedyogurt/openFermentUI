@@ -42,7 +42,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
       {dated(site, f)}
     </span>
   );
-  /** One of the two lines that sum a site up, over the documents it rests on, each named once. */
+  /** One of the two lines that sum a site up, over the documents it depends on, each named once. */
   const line = (site: ReferenceSite, words: string, rests: string[]) => {
     const facts = rests.map((k) => factOf(site, k)!);
     return cell(

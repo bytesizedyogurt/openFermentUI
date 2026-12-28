@@ -1,24 +1,23 @@
-"""The seam: the broth that leaves fermOS is the stream that enters pureOS
-(OF-BLD-020 §6.2, D10).
+"""The seam: the broth that leaves fermOS is the stream that enters pureOS.
 
-Offline (scipy, no BioSTEAM; a stand-in Proforma worker answers the
-stream defaults as test_train's does):
+Offline (scipy, no BioSTEAM; a stand-in Proforma worker returns the stream defaults as
+test_train's does):
 
-- `fermos.harvest` reads a kept simulation's broth from the series its
-  artifact keeps, never integrating again: at the simulation's own harvest
-  hour it is the end state, by component; at a person's hour it reads that
-  hour's kept point, or the nearest one and says so; an hour outside the
-  simulated span is refused in words; a simulation that keeps no product in
-  the broth refuses to be an inlet in words naming what it lacks.
+- `fermos.harvest` reads a saved simulation's broth from the series its artifact keeps,
+  never integrating again: at the simulation's own harvest hour it is the end state, by
+  component; at a person's hour it reads that hour's kept point, or the nearest one and
+  says so; an hour outside the simulated span is refused with a message; a simulation
+  that keeps no product in the broth refuses to be an inlet with a message naming what
+  it lacks.
 - A train's simulation inlet reads its composition through the same read:
   at harvest it equals the simulation's end state within rounding; a
   person's hour reads that hour's state and the basis names the person;
   `inlet source` says which source was read.
-- A run-stream inlet that names a scenario reads that scenario's newest run
-  and the stream its flowsheet names on the shelf as its broth; a flowsheet
-  that names none is refused in words naming the streams the run holds; a
-  scenario with no run is refused; the shelf's broth streams are the ids
-  each flowsheet file gives its fermenter's outlet.
+- A run-stream inlet that names a scenario reads that scenario's newest run and the
+  stream its flowsheet names on the shelf as its broth; a flowsheet that names none is
+  refused with a message naming the streams the run has; a scenario with no run is
+  refused; the shelf's broth streams are the ids each flowsheet file gives its
+  fermenter's outlet.
 - `GET /api/fermos/harvest` answers the read, 404 for a simulation not on
   file, 409 for one damaged in its row and 422 in words for the refusals.
 
@@ -60,8 +59,8 @@ from test_train import (  # noqa: F401 (the fixtures, by name)
 PKG = Path(__file__).resolve().parent.parent / "openferment_core"
 # How the program's chemicals read a yeast simulation's states (train_spec).
 CHEMICAL_OF = {"X": "Yeast", "S": "Glucose", "P": "Ethanol"}
-# Within rounding: the kept series' last point and the end state the
-# artifact keeps are the solver's dense output and its last step at one hour.
+# Within rounding: the saved series' last point and the end state the artifact
+# keeps are the solver's dense output and its last step at one hour.
 ROUNDING = 1e-9
 
 
@@ -87,12 +86,12 @@ def states_of(h) -> dict[str, float]:
 
 
 def keep_copy(art: Artifact, aid: str, **output) -> Artifact:
-    """A copy of a kept simulation written by hand under another id, its
-    output changed as given (a STAND-IN artifact for a refusal)."""
+    """A copy of a saved simulation written by hand under another id, its output changed as
+    given (a STAND-IN artifact for a refusal)."""
     return plant_artifact(art.model_copy(update={"id": aid, "output": {**art.output, **output}}))
 
 
-# ── fermos.harvest: read from the kept series, never integrated again ──
+# ── fermos.harvest: read from the saved series, never integrated again ──
 
 
 def test_the_harvest_is_the_end_state_read_from_the_kept_series_and_nothing_is_integrated_again(store, monkeypatch):
@@ -251,7 +250,7 @@ def test_a_scenario_inlet_reads_its_newest_runs_broth_as_its_flowsheet_names_it(
     # A stream the train names is taken instead, from the same newest run.
     named = pureos.inlet_stream(spec_of(inlet={"kind": "run-stream", "ref": "sc-k3x9q-1", "streamId": "s1"}))
     assert named.read.streamId == "s1" and "as the train names it" in by_name(named.basis)["inlet source"].source.note
-    # The run keeps what it read: the run, the stream and the source.
+    # The run stores what it read: the run, the stream and the source.
     spec = spec_of(inlet={"kind": "run-stream", "ref": "sc-k3x9q-1"}, units=[
         {"id": "C1", "type": "centrifugation", "params": {"split.Ethanol": typed(0.05)}},
         {"id": "F1", "type": "flash", "params": {"P": typed(101325.0), "V": typed(0.1)},

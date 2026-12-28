@@ -20,33 +20,30 @@ built plant per structure. The structure is the service's
                 rebuilt by `flowsheets/vessel.make_unit`, the function the
                 design itself is built with
     train       a `pureos.train_run`: each unit's catalogue type, values,
-                outlets and side flows as that run held them, built by
-                `flowsheets/train.Built` on the fermenter's beer (the train's
-                own inlet is not an input here: the beer is its inlet)
+                outlets and side flows as that run had them, built by
+                `flowsheets/train.Built` on the fermenter's beer (the train's own inlet
+                is not an input here: the beer is its inlet)
     finance     the values a person set in the panel's Finance group, by key;
                 every other parameter of the dry-grind corn plant's TEA is the
                 package's own `default_tea_parameters`, read here from the
                 package and handed to `biorefineries.corn.create_tea`
 
-THE REACTION IS THE VESSEL'S, AT THE BOUND YIELD. A case sets the
-conversion so the ethanol made per gram of glucose fed is the scenario's
-bound yield: an aerated vessel's one reaction (glucose and oxygen to cells,
-ethanol, carbon dioxide and water, per glucose used, its oxygen scaled as the
-design scaled it) at the yield over the ethanol it makes of a gram of glucose
-used; the NREL vessel's two in parallel, glucose to two ethanol and two
-carbon dioxide at the yield over that reaction's theoretical yield (thermosteam's
-molecular weights), beside the cells' reaction at the share of the glucose the
-design gave it. A yield the reaction cannot reach is a case the flowsheet
-cannot hold, said so. The batch time is the titre over the productivity, as
-the ethanol flowsheet's is; the reacting time the vessel was designed for is
-read back beside it.
+THE REACTION IS THE VESSEL'S, AT THE BOUND YIELD. A case sets the conversion so the
+ethanol made per gram of glucose fed is the scenario's bound yield: an aerated vessel's
+one reaction (glucose and oxygen to cells, ethanol, carbon dioxide and water, per
+glucose used, its oxygen scaled as the design scaled it) at the yield over the ethanol
+it makes of a gram of glucose used; the NREL vessel's two in parallel, glucose to two
+ethanol and two carbon dioxide at the yield over that reaction's theoretical yield
+(thermosteam's molecular weights), alongside the cells' reaction at the share of the
+glucose the design gave it. A yield the reaction cannot reach is a case the flowsheet
+cannot hold, said so. The batch time is the titre over the productivity, as the ethanol
+flowsheet's is; the reacting time the vessel was designed for is read back alongside it.
 
-Every case sets BioSTEAM's default utility prices and plant cost index, as
-the other scenario flowsheets do, empties the train's recycles and the NREL
-vessel's vent (which that class never empties of itself), and starts the
-TEA's price solve from nothing, so a case gives one answer whatever ran
-before. BIOSTEAM IS IMPORTED AT THE TOP OF THIS FILE: it runs in the worker
-alone (test_workers holds flowsheets/ to that).
+Every case sets BioSTEAM's default utility prices and plant cost index, as the other
+scenario flowsheets do, empties the train's recycles and the NREL vessel's vent (which
+that class never empties of itself), and starts the TEA's price solve from nothing, so a
+case gives one answer whatever ran before. BIOSTEAM IS IMPORTED AT THE TOP OF THIS FILE:
+it runs in only the worker (test_workers holds flowsheets/ to that).
 
 Rule 1: no number in this file but zero and one (an AST test holds it).
 Every value is the service's, named in the run's basis, or the package's or
@@ -151,8 +148,8 @@ def tea_parameters(finance: dict[str, Any]) -> dict[str, Any]:
 
 
 def tea_values(tea: Any, keys: list[str]) -> dict[str, float]:
-    """Each panel key's value as the TEA object holds it after a case, a
-    number (a word, the depreciation schedule, is in the basis alone)."""
+    """Each panel key's value as the TEA object holds it after a case, a number (a word,
+    the depreciation schedule, is in the basis only)."""
     out: dict[str, float] = {}
     for key in keys:
         base, _, part = key.partition(SEP)

@@ -1,4 +1,4 @@
-// Depositions, as a Runbooks tab (OF-BLD-008 §2, §6).
+// Depositions, as a Runbooks tab.
 //
 // A Deposition stopped being a rail destination and became a view inside
 // Runbooks, which is where it belongs: a deposition is the inbound account of

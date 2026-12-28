@@ -1,63 +1,58 @@
 """The concept graph over a project's passages: the build, and the reads a
 project makes of it (ADR-002).
 
-Sci RAG Kit keeps one concept graph for its whole store. An entity is one row
-a name (`kg_entities`), holding the chunks and the documents a model named it
-in and the first description a model wrote of it; a relationship is one row an
-edge (`kg_relationships`), holding its evidence quote and the chunk that quote
-came from; a chunk a build has read is stamped. The kit's own build reads every
-chunk the store holds, whoever collected it.
+Sci RAG Kit keeps one concept graph for its whole store. An entity is one row a name
+(`kg_entities`), holding the chunks and the documents a model named it in and the first
+description a model wrote of it; a relationship is one row an edge (`kg_relationships`),
+holding its evidence quote and the chunk that quote came from; a chunk a build has read
+is stamped. The kit's own build reads every chunk the store has, whoever collected it.
 
-THE BUILD. `build` reads the project's chunks that no build has read
-(`pending`: the chunks of the documents the project holds, in the kit's order,
-the document's content hash and then the chunk's index), ten to a batch within
-one document (`batches`), each batch through the kit's own batch step
-(`_extract_with_recovery`): one model call on the client the caller hands in, a
-batch whose answer cannot be read halved down to one chunk, a batch that fails
-left unstamped for the next build. A batch ends where its document ends: the
-kit writes one description a name from the whole batch and files each entity
-and edge against the passage numbers the model names, so a batch of one
-document keeps every word of its answer inside a document that each project
-holding any of its passages holds whole. A chunk of a document two projects
-hold is read by the first build that reaches it and serves both; two builds that
-run at once can each send a batch of it to the model before either stamps it,
-and pay for it twice (the lock below keeps the graph whole, not the spend).
-Each batch reads the entities it names, merges their chunk and document lists
-in Python and writes them back, with no lock of the kit's own, so two builds at
-once could each write a list read before the other committed and lose a
-document; the entity would then keep the description that document's passage
-produced, which the scoped reads below show only while the entity's document
-list is whole. So every transaction a build's batches open first takes one
-advisory lock (`GRAPH_LOCK`, `_GraphWrite`): the batches of every build write
-one after another, each reading what the last committed. The model call comes
-before the batch's transaction, so it stays outside the lock.
-`literature/` imports no `llm`, so the command hands in the client and `stop`,
-a predicate read after each batch: its words (no key, the account's usage
-limit, the day's cap) end the build, and the chunks it had yet to read wait for
-the next one. Both run on the database loop (`db.run`), on the kit's pooled
-engine.
+THE BUILD. `build` reads the project's chunks that no build has read (`pending`: the
+chunks of the documents the project has, in the kit's order, the document's content hash
+and then the chunk's index), ten to a batch within one document (`batches`), each batch
+through the kit's own batch step (`_extract_with_recovery`): one model call on the
+client the caller hands in, a batch whose answer cannot be read halved down to one
+chunk, a batch that fails left unstamped for the next build. A batch ends where its
+document ends: the kit writes one description a name from the whole batch and files each
+entity and edge against the passage numbers the model names, so a batch of one document
+keeps every word of its answer inside a document that each project holding any of its
+passages holds whole. A chunk of a document two projects have is read by the first build
+that reaches it and serves both; two builds that run at once can each send a batch of it
+to the model before either stamps it, and pay for it twice (the lock below keeps the
+graph whole, not the spend). Each batch reads the entities it names, merges their chunk
+and document lists in Python and writes them back, with no lock of the kit's own, so two
+builds at once could each write a list read before the other committed and lose a
+document; the entity would then keep the description that document's passage produced,
+which the scoped reads below show only while the entity's document list is whole. So
+every transaction a build's batches open first takes one advisory lock (`GRAPH_LOCK`,
+`_GraphWrite`): the batches of every build write one after another, each reading what
+the last committed. The model call comes before the batch's transaction, so it stays
+outside the lock. `literature/` imports no `llm`, so the command hands in the client and
+`stop`, a predicate read after each batch: its words (no key, the account's usage limit,
+the day's cap) end the build, and the chunks it had yet to read wait for the next one.
+Both run on the database loop (`db.run`), on the kit's pooled engine.
 
 THE SCOPED READS. A project reads what its own passages prove, by the rule the
 kit's retrieval follows when it seeds its graph walk under a scope (the kit's
 `retrieve/stages/graph.py`): a name and a passage compared in lower case, each
 run of other characters one space.
 
-- An entity is the project's when one of its evidence chunks is a passage of a
-  document the project holds and that passage names it; the names the kit
-  holds as aliases find nothing here. Its passage count counts those passages.
-- An entity's description is shown when a model wrote one and every document
-  the entity is named in is one the project holds; the kit keeps one
-  description a name. An entity listed with no description carries one note,
-  the same whichever of the two left it out (`DESCRIPTION_NOTE`).
-- A relationship is the project's when its evidence chunk is the project's and
-  that passage names both its ends. Its quote is shown when its words stand in
-  that passage, compared as a name is, and withheld with a note otherwise.
-- The kit matches each name a build extracts against every entity's aliases
-  across the store, so a name another project's build kept as an alias joins
-  that entity at build time. Where the project's passage holds that name
-  alone, its reads list neither the name nor the edges that passage states of
-  it, so another project's name for the entity stays out of them.
-- A count counts the project's passages alone.
+- An entity is the project's when one of its evidence chunks is a passage of a document
+  the project has and that passage names it; the names the kit has as aliases find
+  nothing here. Its passage count counts those passages.
+- An entity's description is shown when a model wrote one and every document the entity
+  is named in is one the project has; the kit stores one description a name. An entity
+  listed with no description has one note, the same whichever of the two left it out
+  (`DESCRIPTION_NOTE`).
+- A relationship is the project's when its evidence chunk is the project's and that
+  passage names both its ends. Its quote is shown when its words are in that passage,
+  compared as a name is, and withheld with a note otherwise.
+- The kit matches each name a build extracts against every entity's aliases across the
+  store, so a name another project's build kept as an alias joins that entity at build
+  time. Where the project's passage holds that name only, its reads list neither the
+  name nor the edges that passage states of it, so another project's name for the entity
+  stays out of them.
+- A count counts the project's passages only.
 
 Communities stay unbuilt: the kit reads none under a scope. Entity resolution
 stays off: it merges rows every project reads, and a merged row is read by none
@@ -90,10 +85,10 @@ NO_GRAPH = ("No concept graph is built over this project's passages yet: `pnpm l
 #: project of the id, a project with no document, documents with no chunk.
 NO_PASSAGES = ("The project {project} holds no passage yet: its documents enter on Intake, and `pnpm lit:graph "
                "--project {project} --by <name>` then builds the concept graph over their passages.")
-#: The note beside every entity a read lists with no description.
+#: The note alongside every entity a read lists with no description.
 DESCRIPTION_NOTE = ("A read shows the kit's one description of a name when a model wrote one and every document "
                     "naming the entity is one this project holds.")
-#: The note beside an edge whose quote a read leaves out.
+#: The note alongside an edge whose quote a read leaves out.
 EVIDENCE_WITHHELD = "Withheld: the quote's words do not stand in the passage this edge cites."
 #: The most entities one read lists, as the kit's own tool bounds it.
 MOST = 100
@@ -161,10 +156,9 @@ def _on_the_database_loop(what: str) -> None:
 
 async def pending(project_id: str, *, rebuild: bool = False,
                   limit: int | None = None) -> list[Row[tuple[str, str, str]]]:
-    """The project's chunks that no build has read, as the kit's batch step
-    takes them (chunk id, document id, content), in the kit's order; with
-    `rebuild`, every chunk the project holds; with `limit`, the first that
-    many."""
+    """The project's chunks that no build has read, as the kit's batch step takes them
+    (chunk id, document id, content), in the kit's order; with `rebuild`, every chunk
+    the project has; with `limit`, the first that many."""
     _on_the_database_loop("pending")
     documents = list((await kit.visible(project_id)).documents)
     if not documents:
@@ -353,12 +347,11 @@ async def entities(session_factory: async_sessionmaker[AsyncSession], documents:
 
 async def relationships(session_factory: async_sessionmaker[AsyncSession], documents: Sequence[str],
                         entity_name: str, *, project: str) -> dict[str, Any]:
-    """Every relationship of the project's entity named `entity_name` (case
-    aside, aliases left out) that the project holds, its passage naming both
-    its ends, each with its statement, its quote where the module's rule
-    shows it, its confidence, its chunk, and the document and passage
-    (`p<index>`) it stands in (the kit's `get_entity_relationships`, read
-    under the rule)."""
+    """Every relationship of the project's entity named `entity_name` (case aside, aliases
+    left out) that the project has, its passage naming both its ends, each with its
+    statement, its quote where the module's rule shows it, its confidence, its chunk,
+    and the document and passage (`p<index>`) it is in (the kit's
+    `get_entity_relationships`, read under the rule)."""
     async with session_factory() as session:
         chunks, read = await _coverage(session, documents) if documents else (0, 0)
         if not read:

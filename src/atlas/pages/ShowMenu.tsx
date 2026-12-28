@@ -1,4 +1,4 @@
-// What the map draws beside its plants. Both are on from the start, and a choice lasts as long as the page.
+// What the map draws alongside its plants. Both are on from the start, and a choice lasts as long as the page.
 import { Check, Layers2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';

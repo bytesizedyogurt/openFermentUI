@@ -42,7 +42,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await at(page, '#/good');
     return `${n} goods, each a press from its own page, and back again`;
   },
-  // A good that feeds no ethanol plant reads as well as corn does (docs/INDUSTRY-MAP-PLAN.md §6, phase 5).
+  // A good that feeds no ethanol plant reads as well as corn does.
   'good-reads': async (page) => {
     const read = async (good: string, heads: string[]) => {
       await open(page, `/good/${good}`);

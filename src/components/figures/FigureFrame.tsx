@@ -1,4 +1,4 @@
-// Every figure's frame (OF-BLD-014 E.8, rule 4).
+// Every figure's frame.
 //
 // A title that states the question, one line saying what is drawn, the axis
 // units, a "View as table" twin built from the same rows the chart draws, the
@@ -172,7 +172,7 @@ export function Mark({ p, x, y, size = 5, faint = false, flagged = false }: { p:
   return (
     <g opacity={faint ? 0.35 : 1} data-provenance={p}>
       {m.ring && <circle cx={x} cy={y} r={s + 3} fill="none" stroke={color} strokeWidth={1} />}
-      {/* Dashed, so in greyscale it stays apart from gold's solid ring (§6.R). */}
+      {/* Dashed, so in greyscale it stays apart from gold's solid ring. */}
       {flagged && <circle cx={x} cy={y} r={s + 5} fill="none" stroke="rgb(var(--signal-warn))" strokeWidth={1.5} strokeDasharray="2 2" data-flag="above" />}
       {shape}
     </g>
@@ -185,7 +185,7 @@ export function lineStroke(p: Provenance) {
   return { stroke: markColor(p), strokeWidth: LINE_WIDTH[l.weight], strokeDasharray: DASH_ARRAY[l.dash] };
 }
 
-/** The legend: every provenance's point and line, in words beside each. */
+/** The legend: every provenance's point and line, in words alongside each. */
 export function EncodingLegend({ only }: { only?: Provenance[] }) {
   const classes = (only ?? (Object.keys(ENCODING) as Provenance[])) as Provenance[];
   return (

@@ -1,15 +1,14 @@
-"""SFF flowsheet records (ADR-003; execution prompt §8.3).
+"""SFF flowsheet records (ADR-003).
 
-A flowsheet travels in and out of openFerment as an SFF file (the PISCES
-Standard Flowsheet Format). A record holds the file as it came, what the
-vendored toolkit said of it (its validation against the schema the toolkit
-ships, its completeness report, the tags it earns), the graph the UI draws
-(units as nodes, streams as edges, the feeds and products at the boundary)
-and its origin, computed from where the file came from:
+A flowsheet travels in and out of openFerment as an SFF file (the PISCES Standard
+Flowsheet Format). A record has the file as it came, what the vendored toolkit said of
+it (its validation against the schema the toolkit ships, its completeness report, the
+tags it earns), the graph the UI draws (units as nodes, streams as edges, the feeds and
+products at the boundary) and its origin, computed from where the file came from:
 
     run       exported by openFerment from a run of the project (`export`)
     library   one of the toolkit's reference flowsheets at the pinned commit,
-              known by its sha256 whichever door it came through
+              known by its sha256 whichever interface it came through
     imported  any other file a person brought (`import_sff`), or fetched from
               the https address a person named (`import_url`)
 
@@ -17,11 +16,11 @@ The toolkit imports BioSTEAM, so validating, scoring and exporting are the
 Proforma worker's ops (workers/sff_toolkit.py), reached through
 engine/simulator.py; the graph is plain JSON and is read here.
 
-The reference flowsheets are never committed. `sff_library.json` names each
-file at the commit, with its sha256 and size; `fetch` brings one from GitHub
-into core/data/sff-library/<commit>/ (OPENFERMENT_SFF_LIBRARY moves it) and
-refuses a file that does not hash as pinned; the toolkit's verdict on a
-fetched file is kept beside it, keyed by its hash and the toolkit's schema.
+The reference flowsheets are never committed. `sff_library.json` names each file at the
+commit, with its sha256 and size; `fetch` brings one from GitHub into
+core/data/sff-library/<commit>/ (OPENFERMENT_SFF_LIBRARY moves it) and refuses a file
+that does not hash as pinned; the toolkit's verdict on a fetched file is kept alongside
+it, keyed by its hash and the toolkit's schema.
 
 A record is a row of the project's `flowsheets` table: the record in
 `body`, the file whole in `document`. The same file kept twice is one
@@ -84,16 +83,16 @@ BOUNDARY = "None"
 # largest reference flowsheet is 1.1 MB.
 MAX_FILE = 16 * 1024 * 1024
 DOWNLOAD_TIMEOUT_S = 120.0
-# The spellings of the units a graph reports flows and prices in. A file in
-# the inline style (SFF 0.0.6 and before) writes each value's unit beside it;
-# a later file writes one unit per quantity in `quantity_units_global`. A
-# value in any other unit is left out of the graph, never converted here.
+# The spellings of the units a graph reports flows and prices in. A file in the
+# inline style (SFF 0.0.6 and before) writes each value's unit alongside it; a
+# later file writes one unit per quantity in `quantity_units_global`. A value in
+# any other unit is left out of the graph, never converted here.
 MASS_FLOW_UNITS = frozenset({"kg/hr", "kg/h"})
 PRICE_UNITS = frozenset({"USD/kg", "$/kg"})
 
 
 class SFFRefused(ValueError):
-    """The file or the request cannot be taken, in words."""
+    """The file or the request cannot be taken, with the reason."""
 
 
 class FlowsheetNotFound(KeyError):
@@ -184,7 +183,7 @@ def _held(f: LibraryFile) -> bool:
 
 
 def download(url: str) -> bytes:
-    """The bytes GitHub serves at `url`; a failure is said in words."""
+    """The bytes GitHub serves at `url`; a failure is said."""
     import httpx
 
     try:
@@ -370,9 +369,8 @@ def title_of(doc: dict[str, Any], fallback: str) -> str:
 
 
 def parsed(data: bytes, name: str) -> tuple[str, dict[str, Any]]:
-    """The file as text and as JSON, refused in words when it is not a file
-    the graph can be read from: UTF-8 JSON, an object with `units` and
-    `streams` lists."""
+    """The file as text and as JSON, refused with a message when it is not a file the graph
+    can be read from: UTF-8 JSON, an object with `units` and `streams` lists."""
     if len(data) > MAX_FILE:
         raise SFFRefused(f"{name} is larger than {MAX_FILE // (1024 * 1024)} MB")
     try:
@@ -403,9 +401,8 @@ def _checked(path: Path) -> dict[str, Any]:
 
 
 def _checked_library(f: LibraryFile, path: Path) -> dict[str, Any]:
-    """The toolkit's verdict on a fetched reference file, kept beside it and
-    keyed by the file's hash and the toolkit's schema: a file is checked once
-    per toolkit."""
+    """The toolkit's verdict on a fetched reference file, kept alongside it and keyed by
+    the file's hash and the toolkit's schema: a file is checked once per toolkit."""
     kept = path.with_name(path.name + ".checked.json")
     if kept.is_file():
         try:
@@ -461,9 +458,9 @@ async def _put(project_id: str, record: SFFFlowsheet, text: str) -> SFFFlowsheet
 
 
 async def _put_first(project_id: str, record: SFFFlowsheet, text: str) -> SFFFlowsheet:
-    """An imported file's record written once: the first import of a file
-    keeps its record, and an import of the same file in flight beside it
-    answers with the record the first kept."""
+    """An imported file's record written once: the first import of a file keeps its record,
+    and an import of the same file in flight alongside it answers with the record the
+    first kept."""
     async with db.session() as s:
         held = await rows.put_first(s, t.flowsheets, project_id, record.id, record.model_dump(mode="json"),
                                     by=record.createdBy, schema_version=record.sffVersion or "unstated", recipe=None,
@@ -507,11 +504,10 @@ def document(record_id: str, *, project_id: str) -> str:
 
 
 def import_sff(data: bytes, filename: str, *, project_id: str, by: str) -> SFFFlowsheet:
-    """An SFF file kept in the project: read, checked by the toolkit in the
-    worker (validated and scored; a file that fails validation is kept with
-    its findings), drawn, and stored. Its origin is `library` when its hash
-    is one of the reference flowsheets', else `imported`. The same file kept
-    again is the record already held."""
+    """An SFF file kept in the project: read, checked by the toolkit in the worker
+    (validated and scored; a file that fails validation is saved with its findings),
+    drawn, and stored. Its origin is `library` when its hash is one of the reference
+    flowsheets', else `imported`. The same file kept again is the record already held."""
     name = filename or "the file"
     return _imported(data, parsed(data, name), project_id=project_id, by=by, source=f"the file {name}, imported",
                      title=Path(name).stem)
@@ -519,17 +515,16 @@ def import_sff(data: bytes, filename: str, *, project_id: str, by: str) -> SFFFl
 
 def import_url(url: str, data: bytes, *, project_id: str, by: str, served: str | None = None,
                kind: str = "") -> SFFFlowsheet:
-    """An SFF file fetched from the https address a person named, kept as an
-    uploaded file is (`import_sff`): read, checked by the toolkit in the
-    worker, drawn and stored, its hash kept. The door fetches `data` the way
-    Intake fetches a document (literature/collectors.py `fetch_file`): `url`
-    is the address named, `served` the one that served the file after a
-    redirect, `kind` the content type it was served as. The record's source
-    names the address, its `url` holds the address named, and its origin is
-    `imported`, or `library` when the file hashes as a reference flowsheet,
-    whose source is the reference flowsheet's words followed by the address
-    it was fetched from. The same file kept again is the record already
-    held, whichever address served it."""
+    """An SFF file fetched from the https address a person named, kept as an uploaded file
+    is (`import_sff`): read, checked by the toolkit in the worker, drawn and stored, its
+    hash kept. The interface fetches `data` the way Intake fetches a document
+    (literature/collectors.py `fetch_file`): `url` is the address named, `served` the
+    one that served the file after a redirect, `kind` the content type it was served as.
+    The record's source names the address, its `url` holds the address named, and its
+    origin is `imported`, or `library` when the file hashes as a reference flowsheet,
+    whose source is the reference flowsheet's words followed by the address it was
+    fetched from. The same file kept again is the record already held, whichever address
+    served it."""
     name = f"the file at {url}"
     try:
         found = parsed(data, name)
@@ -553,7 +548,7 @@ def _reads_as_json(data: bytes) -> bool:
 
 
 def _served_as(kind: str) -> str:
-    """A content type in a person's words, the type itself beside them."""
+    """A content type in a person's words, the type itself alongside them."""
     said = {"text/html": "an HTML page", "application/xhtml+xml": "an HTML page", "text/plain": "plain text",
             "application/pdf": "a PDF", "application/zip": "a zip archive",
             "application/octet-stream": "bytes of no stated kind"}.get(kind)
@@ -562,14 +557,13 @@ def _served_as(kind: str) -> str:
 
 def _imported(data: bytes, found: tuple[str, dict[str, Any]], *, project_id: str, by: str, source: str, title: str,
               url: str | None = None, fetched: str = "") -> SFFFlowsheet:
-    """A file a person brought, read (`found`, from `parsed`), kept as its
-    record: the one already held when the project holds the same file,
-    else checked by the toolkit in the worker, drawn and stored. `source`
-    and `title` (the fallback when the file names no title, the record's id
-    when empty) say where an imported file came from; a reference
-    flowsheet's own words say where it did, followed by `fetched` (the
-    address it was fetched from, for a file fetched by its address). Two
-    imports of one file in flight together keep one record, the first's."""
+    """A file a person brought, read (`found`, from `parsed`), kept as its record: the one
+    already held when the project has the same file, else checked by the toolkit in the
+    worker, drawn and stored. `source` and `title` (the fallback when the file names no
+    title, the record's id when empty) say where an imported file came from; a reference
+    flowsheet's own words say where it did, followed by `fetched` (the address it was
+    fetched from, for a file fetched by its address). Two imports of one file in flight
+    together keep one record, the first's."""
     text, doc = found
     sha = sha256_of(data)
     record_id = f"sff-{sha[:16]}"
@@ -605,8 +599,8 @@ def import_library(file_id: str, *, project_id: str, by: str, get: Callable[[str
 
 
 def library_flowsheet(file_id: str, *, get: Callable[[str], bytes] = download) -> SFFFlowsheet:
-    """One reference flowsheet loaded as a record with origin `library`,
-    kept in no project: fetched and checked here, its verdict kept beside it."""
+    """One reference flowsheet loaded as a record with origin `library`, kept in no
+    project: fetched and checked here, its verdict kept alongside it."""
     m = manifest()
     f = m.file(file_id)
     if f is m.registry:
@@ -621,18 +615,16 @@ def library_flowsheet(file_id: str, *, get: Callable[[str], bytes] = download) -
 
 def export(plant: dict[str, Any], *, project_id: str, run_artifact_id: str, by: str,
            title: str | None = None, call: Callable[[str, dict[str, Any]], Any] | None = None) -> SFFFlowsheet:
-    """A run's base case written as an SFF file by the toolkit in the worker,
-    checked there, drawn and kept with origin `run`. `plant` is what the
-    worker builds the base case from: the shelf flowsheet's id and, for a
-    flowsheet run case by case, its base values (and a structured
-    flowsheet's structure); or a pureOS train, `train` the train_run request
-    its run's basis gives, with `trainId` and `title`, its name
-    (pureos/train_spec.py `plant_of`). The file's metadata carries
-    openFerment's block (docs/api/sff.md): the project, the run's artifact,
-    the origin, and the flowsheet or the train written. `title` is the
-    file's process title, the plant's own `title` when none is given.
-    `call` is the door the run's module reaches the Proforma worker by
-    (pureOS's `proforma.call`), the simulator's own when none is given."""
+    """A run's base case written as an SFF file by the toolkit in the worker, checked
+    there, drawn and kept with origin `run`. `plant` is what the worker builds the base
+    case from: the shelf flowsheet's id and, for a flowsheet run case by case, its base
+    values (and a structured flowsheet's structure); or a pureOS train, `train` the
+    train_run request its run's basis gives, with `trainId` and `title`, its name
+    (pureos/train_spec.py `plant_of`). The file's metadata carries openFerment's block
+    (docs/api/sff.md): the project, the run's artifact, the origin, and the flowsheet or
+    the train written. `title` is the file's process title, the plant's own `title` when
+    none is given. `call` is the interface the run's module reaches the Proforma worker
+    by (pureOS's `proforma.call`), the simulator's own when none is given."""
     flowsheet = str(plant.get("flowsheet") or "")
     train = plant.get("train") if isinstance(plant.get("train"), dict) else None
     if not flowsheet and train is None:
@@ -658,10 +650,10 @@ def export(plant: dict[str, Any], *, project_id: str, run_artifact_id: str, by: 
 
 def keep_run_file(data: bytes, *, project_id: str, run_artifact_id: str, source: str, title: str,
                   by: str) -> SFFFlowsheet:
-    """An SFF file an engine wrote for one of its runs (docs/api/engines.md,
-    The SFF file): checked by the toolkit in the worker (validated and
-    scored; a file that fails validation is kept with its findings), drawn,
-    and kept as the record `run-<id>` with origin `run`."""
+    """An SFF file an engine wrote for one of its runs (docs/api/engines.md, The SFF file):
+    checked by the toolkit in the worker (validated and scored; a file that fails
+    validation is saved with its findings), drawn, and kept as the record `run-<id>`
+    with origin `run`."""
     text, doc = parsed(data, f"the file run {run_artifact_id} wrote")
     with tempfile.TemporaryDirectory(prefix="openferment-sff-") as tmp:
         path = Path(tmp) / f"{run_artifact_id}.sff.json"

@@ -36,7 +36,7 @@ def goods() -> list[dict]:
 
 @functools.cache
 def places(cache: Cache) -> dict[str, dict]:
-    """Each country by its three letters: its name, the point its name stands at, its numeric code."""
+    """Each country by its three letters: its name, the point its name is at, its numeric code."""
     got = json.loads(cache.get("world/ne_50m_admin_0_countries.geojson", PLACES).read_text(encoding="utf-8"))
     out = {}
     for f in got["features"]:

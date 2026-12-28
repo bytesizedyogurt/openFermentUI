@@ -1,7 +1,6 @@
-"""geneOS's worker and shelf (OF-BLD-014 §6.2). The toy network is built in the
-worker and worked by hand here. The published models on the shelf need their
-fetched files, so a test that reaches the service runs on the toy (allowed
-where the test asks for it) or on a STAND-IN network of its own."""
+"""geneOS's worker and shelf. The toy network is built in the worker and worked by hand here.
+The published models on the shelf need their fetched files, so a test that reaches the
+service runs on the toy (allowed where the test asks for it) or on its own STAND-IN network."""
 from __future__ import annotations
 
 import re
@@ -172,7 +171,7 @@ def test_a_fetched_model_that_is_not_here_says_how_to_fetch_it(monkeypatch, tmp_
     monkeypatch.setattr(intake, "DATA_DIR", tmp_path)
     with pytest.raises(geneos.GeneosUnavailable, match="pnpm geneos:fetch"):
         geneos.model_args("Yeast9")
-    # A model bundled with cobra is named by its id alone (the stand-in entry above).
+    # A model bundled with cobra is named by only its id (the stand-in entry above).
     monkeypatch.setitem(shelf.SHELF, "mapped", MAPPED)
     assert geneos.model_args("mapped") == {"modelId": "mapped"}
 
@@ -255,7 +254,7 @@ def test_fetch_reports_every_fetched_model_and_fails_when_one_does(monkeypatch, 
     assert "✗ iMM904: https://bigg.ucsd.edu" in out.err
 
 
-# ── §6.3: the ceiling, the frontier and the sugar mix ──────────────────
+# ── The ceiling, the frontier and the sugar mix ──────────────────
 #
 # Through the service, on the toy (allowed here) or on a STAND-IN network the
 # test builds and runs in this process. The published models' values need
@@ -282,9 +281,9 @@ class InProcessWorker:
 
 
 def two_sugar_toy() -> gw.Model:
-    """The toy with a xylose feed beside its glucose: XSPLIT turns one xylose
-    into one of the intermediate. A STAND-IN of the tests' own, so a sugar mix
-    has two sugars the network takes up."""
+    """The toy with a xylose feed alongside its glucose: XSPLIT turns one xylose into one of
+    the intermediate. A STAND-IN of the tests' own, so a sugar mix has two sugars the
+    network takes up."""
     m = gw.build_toy()
     xyl = gw.Metabolite("xyl__D_e", formula="C5H10O5", compartment="e", name="xylose")
     ex = gw.Reaction("EX_xyl__D_e", lower_bound=0.0, upper_bound=1000.0)
@@ -316,8 +315,8 @@ def test_a_ceiling_is_kept_with_its_basis_and_replays(store):
     r = geneos.ceiling("toy", "ethanol", "glucose", allow_toy=True)
     art = artifacts.get(r.artifactId)
     kinds = {i.name: (i.source.kind, i.source.id) for i in art.inputs}
-    # The toy is a stand-in: its model input is an assumption, so what is
-    # computed on it is assumed, never computed evidence (§6.R).
+    # The toy is a stand-in: its model input is an assumption, so what is computed on it is
+    # assumed, never computed evidence.
     assert kinds["model"] == ("assumption", "toy") and art.provenance == "assumed"
     assert "add-on" not in kinds, "the toy carries its own route"
     assert kinds["uptake"][0] == "convention" and kinds["substrate"][0] == "convention"
@@ -328,9 +327,9 @@ def test_a_ceiling_is_kept_with_its_basis_and_replays(store):
 
 
 def test_an_add_on_route_is_named_in_the_basis(monkeypatch):
-    # A route the worker adds to a model that lacks one (ADDONS) is named in
-    # the basis as the model it comes from. The shelf holds none since alpha
-    # 2.0 removed the phaCAB route (ADR-010): a STAND-IN entry carries one.
+    # A route the worker adds to a model that lacks one (ADDONS) is named in the basis as
+    # the model it comes from. The shelf holds none since alpha 2.0 removed the phaCAB route
+    # (ADR-010): a STAND-IN entry has one.
     addon = {"id": "test-route", "source": "model: a published model (STAND-IN)", "metabolites": [],
              "reactions": [{"id": "TESTR", "equation": "a_c --> etoh_e", "lowerBound": 0.0}]}
     monkeypatch.setitem(shelf.ADDONS, "test-route", addon)
@@ -353,14 +352,14 @@ def test_the_endpoints(store):
     assert {m["id"]: (m["product"], m["products"]) for m in listed} == {
         "iMM904": ("ethanol", ["ethanol"]), "Yeast9": ("ethanol", ["ethanol"]),
     }
-    # The store fixture's data folder holds no model file.
+    # The store fixture's data folder has no model file.
     assert all("pnpm geneos:fetch" in m["unavailable"] for m in listed)
     # Both are reconstructions of S288C, so they sit on its strain page.
     yeast = {m["id"]: m for m in listed if m["host"] == "s-cerevisiae-s288c"}
     assert set(yeast) == {"iMM904", "Yeast9"} and yeast["iMM904"]["source"].startswith("https://bigg.ucsd.edu/")
     assert yeast["Yeast9"]["source"] == "https://github.com/SysBioChalmers/yeast-GEM at v9.1.1 (2d594ae1c4a2d550ccef120d96a58c7bbf586255)"
     assert c.post("/api/geneos/ceiling", json={"modelId": "Yeast9", "product": "ethanol", "substrate": "glucose"}).status_code == 409
-    # The toy is a stand-in for the tests: refused here like any model off the shelf (§6.R).
+    # The toy is a stand-in for the tests: refused here like any model off the shelf.
     assert c.post("/api/geneos/ceiling", json={"modelId": "toy", "substrate": "glucose"}).status_code == 409
     assert c.post("/api/geneos/ceiling", json={"modelId": "nothing", "substrate": "glucose"}).status_code == 409
     guarded = c.post("/api/geneos/mix", json={"modelId": "Yeast9", "a": "glucose", "b": "xylose"},
@@ -393,7 +392,7 @@ def test_yield_ceiling_names_each_models_products_and_refuses_in_words(store):
     schema = tools.REGISTRY["yield_ceiling"].info().inputSchema["properties"]
     assert "Yeast9 (ethanol)" in schema["modelId"]["description"] and "iMM904 (ethanol)" in schema["modelId"]["description"]
     assert schema["product"]["description"] == "The product: ethanol."
-    # The store fixture's data folder holds no model files.
+    # The store fixture's data folder has no model files.
     refused = tools.run("yield_ceiling", {"modelId": "Yeast9", "product": "ethanol", "substrate": "glucose"})
     assert "Yeast9's file is not on this machine: run pnpm geneos:fetch" in (refused.error or "")
     nothing = tools.run("yield_ceiling", {"modelId": "Yeast9", "product": "nothing", "substrate": "glucose"})
@@ -401,10 +400,9 @@ def test_yield_ceiling_names_each_models_products_and_refuses_in_words(store):
 
 
 def test_each_request_solves_a_fresh_copy_of_the_model_read_once():
-    # OF-BLD-014 §10.2: the nightly replay found a warm model's answer drifting
-    # in the last digits with the solve before it, so a kept ceiling did not
-    # replay identically. Each request now solves a fresh copy of the model
-    # the worker read once.
+    # The nightly replay found a warm model's answer drifting in the last digits with the
+    # solve before it, so a saved ceiling did not replay identically. Each request now
+    # solves a fresh copy of the model the worker read once.
     first, mid = gw._model({"modelId": "toy"})
     second, _ = gw._model({"modelId": "toy"})
     loaded = gw.load("toy")

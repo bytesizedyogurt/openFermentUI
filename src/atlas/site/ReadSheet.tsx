@@ -1,4 +1,4 @@
-// A library plant's sheet, read only: the workspace's plan, pipes, equipment and lenses, under a camera of its own. A
+// A library plant's sheet, read only: the workspace's plan, pipes, equipment and lenses, under its own camera. A
 // closer view opens from a closed area or a unit once it is large on the glass and a hand pushes on.
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { FlowsheetSheet } from '@/lib/sheet';
@@ -39,7 +39,7 @@ export function ReadSheet({ site, preview, sheet, area, lens, lit, sel, onSel, g
   const plan = useMemo(() => planOf(sheet, { area, grouped: !area && opensGrouped(sheet) }, shape), [sheet, area, shape]);
   const view = useMemo((): LensView => {
     const own = lensView(sheet, lens, 'massFlow', 'plant', null);
-    // The record numbers its areas. What most of an area's units do stands under its number.
+    // The record numbers its areas. What most of an area's units do is under its number.
     return lens === 'process' ? { ...own, area: (a: FlowsheetSheet['areas'][number]) => ({ text: `${a.unitIds.length} units, ${JOB_SHORT[jobOfArea(preview, a)]}`, tone: 'quiet' }) } : own;
   }, [preview, sheet, lens]);
 

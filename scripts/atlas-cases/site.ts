@@ -223,7 +223,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const from = await camera(page);
     const at = await middle(page, `${marker('jewell')} svg`);
     for (let i = 0; i < 10; i++) {
-      // The board gives the map back as it stood; a push goes in again, and the map moves under it by what the hand gave.
+      // The board gives the map back as it was; a push goes in again, and the map moves under it by what the hand gave.
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => !window.location.hash.includes('board'));
       const back = await camera(page);
@@ -313,7 +313,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       for (const f of await page.getByTestId('figure').all()) {
         const [written, words] = [(await f.getAttribute('data-written'))!, await f.locator('b').innerText()];
         say(held(s).includes(JSON.stringify(written).slice(1, -1)), `${s.name}: ${written} is no figure of the directory`);
-        // A cell of a table is a bare number, which stands with the unit its heading gives.
+        // A cell of a table is a bare number, which is with the unit its heading gives.
         say(words === written || /^[\d.,\s]+(\(|$)/.test(written), `${s.name}: the board says ${words} where the source writes ${written}`);
         figures += 1;
       }
@@ -403,7 +403,8 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       await open(page, `/site/${s.id}/board`);
       await page.getByTestId('model-cell').first().waitFor();
       say(/facility/.test(await page.getByTestId('lane-model').innerText()), `${s.name}: the lane does not say what it is`);
-      // Every published step but those beside the line stands over what the model has for it, or over words that it has none.
+      // Every published step but those alongside the line is over what the model has for it, or over words that it
+      // has none.
       const main = s.pathway.filter((p) => p.role !== 'aside').length;
       const under = (await page.getByTestId('model-cell').count()) + (await page.getByTestId('model-none').count());
       say(under === main, `${s.name}: ${under} places under ${main} steps`);
@@ -711,7 +712,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       const row = page.locator(`[data-testid=lanes-row][data-site=${id}]`);
       say((await row.getByTestId('lanes-step').count()) === s.pathway.length, `${s.name}: ${await row.getByTestId('lanes-step').count()} of ${s.pathway.length} steps stand in its lane`);
     }
-    // A job stands in one column of both lanes.
+    // A job is in one column of both lanes.
     const columns = await page.locator('[data-testid=lanes-row]').evaluateAll((rows) => rows.map((r) => [...r.querySelectorAll('td')].map((c) => `${(c as HTMLElement).dataset.job}@${Math.round(c.getBoundingClientRect().x)}`).join()));
     say(columns[0] === columns[1], 'the lanes are not in line');
     await page.locator('[data-testid=lanes-job][data-job=ferment]').click();

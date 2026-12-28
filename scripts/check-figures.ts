@@ -1,5 +1,5 @@
 /**
- * The figure grammar's guard (OF-BLD-014 §6.1, E.8 rules 2 to 4).
+ * The figure grammar's guard (E.8 rules 2 to 4).
  *
  *   pnpm check:figures
  *
@@ -10,35 +10,34 @@
  * 3. Each figure's `toTable` returns one row per mark of the test sample below.
  * 4. `recharts` is imported nowhere under src/, by any import form: every
  *    chart is drawn from src/components/figures/ (the dependency is gone).
- * 5. What the review of Phase 6 found (§6.R): a modeled mark is held out of
- *    the median, a ceiling's rule keeps its own provenance, and a yield is
- *    held against a sugar's ceiling only when it was measured on that sugar.
- * 6. OF-BLD-019 §4.1: RecoveryByUnit draws one row per unit, never divides a
- *    recovery out of a unit no product enters, and keeps the run's provenance.
- *    §4.R: a run that kept no unit table says so, with the train's own words
- *    for why, before it says the run names no product.
- * 7. OF-BLD-019 §3.2: CostWaterfall draws one row per TEA line and closes on
- *    the price the run solved, never a sum it made; a line with no per-unit
- *    value draws no bar; a credit runs back; every row keeps the run's
- *    provenance. CostWaterfall and Tornado each stand on the grammar (their
- *    own toTable, ENCODING, FigureFrame, no recharts), are exported from the
- *    figures index, and the BioSTEAM scenario's sections draw with them.
- * 8. OF-BLD-020 §3.3 (D14): TimeCourse draws one row per mark (every curve
- *    point, OUR's, each reading, each band point, each ceiling rule, each
- *    yield point); a simulation's curves keep its provenance, a reading is
- *    measured, a ceiling's rule keeps its own, and a yield is flagged above a
- *    ceiling only where the service said so, never by a comparison the figure
- *    makes. It stands on the grammar, and fermOS → Simulate and Forecast draw
- *    with it.
- * 9. OF-BLD-020 §4.2 (D14): OxygenBalance draws one row per hour of the
- *    simulated uptake, the vessel's transfer the one value the design gives
- *    on every row, the short hours exactly the service's intervals, every row
- *    the design's provenance; it finds no short hour of its own (rendered,
- *    it shades exactly the intervals the service named, none when it named
- *    none though the uptake rises above the transfer, §8.R); it says what
- *    would fill it when there is no uptake to draw; it stands on the grammar,
- *    is exported from the index, and fermOS → Vessel draws with it.
- * 10. OF-BLD-020 §5.3 (D14): PurityByStream draws one row per stream of a
+ * 5. What the review of Phase 6 found: a modeled mark is held out of the median,
+ *    a ceiling's rule keeps its own provenance, and a yield is held against a
+ *    sugar's ceiling only when it was measured on that sugar.
+ * 6. RecoveryByUnit draws one row per unit, never divides a recovery out of a
+ *    unit no product enters, and keeps the run's provenance. §4.R: a run that
+ *    kept no unit table says so, with the train's own words for why, before it
+ *    says the run names no product.
+ * 7. CostWaterfall draws one row per TEA line and closes on the price the run
+ *    solved, never a sum it made; a line with no per-unit value draws no bar; a
+ *    credit runs back; every row stores the run's provenance. CostWaterfall and
+ *    Tornado each stand on the grammar (their own toTable, ENCODING,
+ *    FigureFrame, no recharts), are exported from the figures index, and the
+ *    BioSTEAM scenario's sections draw with them.
+ * 8. TimeCourse draws one row per mark (every curve point, OUR's, each reading,
+ *    each band point, each ceiling rule, each yield point); a simulation's
+ *    curves keep its provenance, a reading is measured, a ceiling's rule keeps
+ *    its own, and a yield is flagged above a ceiling only where the service said
+ *    so, never by a comparison the figure makes. It stands on the grammar, and
+ *    fermOS → Simulate and Forecast draw with it.
+ * 9. OxygenBalance draws one row per hour of the simulated uptake, the vessel's
+ *    transfer the one value the design gives on every row, the short hours
+ *    exactly the service's intervals, every row the design's provenance; it
+ *    finds no short hour of its own (rendered, it shades exactly the intervals
+ *    the service named, none when it named none though the uptake rises above
+ *    the transfer); it says what would fill it when there is no uptake to draw;
+ *    it stands on the grammar, is exported from the index, and fermOS → Vessel
+ *    draws with it.
+ * 10. PurityByStream draws one row per stream of a
  *    train run, each the run's provenance; a stream that carries nothing has
  *    no share, draws no bar and says why, and no cell holds NaN or Infinity;
  *    rendered, it draws one bar per stream with a share and outlines exactly
@@ -193,7 +192,7 @@ const frontierRows = frontierTable({ title: 't', points: f.points, growthUnit: f
 if (frontierRows !== f.points.length) problems.push(`Frontier's table has ${frontierRows} rows for ${f.points.length} points`);
 const provs = new Set(stripPoints(strip).points.map((p) => p.provenance));
 for (const p of Object.keys(ENCODING) as Provenance[]) if (!provs.has(p)) problems.push(`the sample draws no ${p} mark`);
-// §8.4 — a histogram bin or a percentile rule is a mark; so is a tornado row.
+// A histogram bin or a percentile rule is a mark; so is a tornado row.
 const bins = [0, 1, 2].map((i) => ({ low: i, high: i + 1, count: i + 1 }));
 const quantiles = { p5: 0.2, p25: 0.8, p50: 1.5, p75: 2.2, p95: 2.9 };
 const distRows = distributionTable({ title: 't', quantity: 'q', unit: 'u', bins, quantiles, provenance: 'assumed', samples: 6, infeasible: [] }).rows;
@@ -201,7 +200,7 @@ if (distRows.length !== bins.length + 5) problems.push(`Distribution's table has
 if (distRows.some((r) => r[3] !== 'assumed')) problems.push("a Distribution's marks lose the run's provenance");
 const tRows = tornadoTable({ title: 't', drawn: 'd', series: ['a'], unit: 'u', provenance: 'assumed', rows: [{ label: 'x', values: [0.2] }, { label: 'y', values: [-0.7] }] }).rows;
 if (tRows.length !== 2 || tRows[0][0] !== 'y') problems.push('the Tornado table is not one row per input, strongest first');
-// §9.3 — one ledger row per prediction, each saying its kind and verdict.
+// One ledger row per prediction, each saying its kind and verdict.
 const lp = (id: string, extra: object) => ({ id, label: id, value: 5, unit: 'g L-1', confidence: 'low' as const, basis: 'b', ...extra });
 const lRows = ledgerTable({ title: 't', rows: [
   { key: 'a', label: 'a', prediction: lp('a', {}), lockedAt: '2026-10-15', observed: { value: 5.2, unit: 'g L-1' }, held: true },
@@ -235,9 +234,9 @@ if (assumedRule[0]?.[4] !== 'assumed') problems.push(`an assumed ceiling's rule 
 const mk = (id: string, carbonSource?: string) => ({ ...records[0], id, carbonSource }) as unknown as ExtractionRecord;
 const sorted = yieldsOnSugar([mk('a', 'glucose'), mk('b', 'glycerol'), mk('c'), mk('d', 'D-glucose syrup')], 'glucose');
 if (sorted.on.map((r) => r.id).join() !== 'a,d' || sorted.elsewhere !== 2) problems.push(`yieldsOnSugar kept ${sorted.on.map((r) => r.id).join()} for glucose`);
-// A ceiling meets only its own product's yields: a record of another field
-// never stands beside an ethanol ceiling, and a product whose field the
-// ontology lacks draws nothing.
+// A ceiling meets only its own product's yields: a record of another field never is
+// alongside an ethanol ceiling, and a product whose field the ontology lacks draws
+// nothing.
 const other = { ...mk('a', 'glucose'), field: 'biomass_yield_substrate' } as unknown as ExtractionRecord;
 const etoh = { ...mk('e', 'glucose'), field: YIELD_FIELD.ethanol } as unknown as ExtractionRecord;
 const onEthanol = yieldsOnSugar([other, etoh], 'glucose', 'ethanol');
@@ -247,8 +246,8 @@ const unknown = yieldsOnSugar([mk('a', 'glucose')], 'glucose', 'no-such-product'
 if (unknown.on.length || unknown.elsewhere) problems.push('a product with no yield field in the ontology draws records');
 ok.push('an assumed mark is held out of the median, a ceiling keeps its provenance, a yield meets only its own sugar\'s and its own product\'s ceiling');
 
-// §9.R — the dossier keeps what came back, in the chain's order, and names
-// what did not; one missing artifact no longer blanks the band.
+// The dossier keeps what came back, in the chain's order, and names what did not; one
+// missing artifact no longer blanks the band.
 {
   const art = (id: string, tool: string) => ({ id, tool }) as never;
   const store: Record<string, unknown> = { p: art('p', 'proforma.run'), f: art('f', 'growth_forecast'), c: art('c', 'geneos.ceiling') };
@@ -284,9 +283,8 @@ ok.push('an assumed mark is held out of the median, a ceiling keeps its provenan
   if (rows[0][7] !== '—' || !String(rows[0][10]).includes('formed here')) problems.push('a unit no product enters is given a recovery, or not told why');
   if (noBar(units[0]) == null || noBar(units[2]) == null || noBar(units[1]) != null) problems.push('RecoveryByUnit draws a bar for a unit with no recovery, or none for one with');
   if (rows.some((r) => r[9] !== 'assumed')) problems.push("a RecoveryByUnit row loses the run's provenance");
-  // §4.R: a run with no tables names no product too; the figure says the
-  // tables are missing and why, in the train's words, never that the run's
-  // flowsheet prices nothing.
+  // A run with no tables names no product too; the figure says the tables are missing and
+  // why, in the train's words, never that the run's flowsheet prices nothing.
   const why = 'this run was kept before runs carried their tables; run the scenario again';
   const old = recoveryEmpty({ title: 't', product: null, units: [], provenance: 'assumed', massUnit: 'kg/hr', why });
   if (!old || !/kept no unit table/.test(old.what) || /names no product/.test(old.what) || old.where !== why)
@@ -317,9 +315,9 @@ ok.push('an assumed mark is held out of the median, a ceiling keeps its provenan
   if (!credit || !(credit.to < credit.from)) problems.push('a co-product credit does not run back');
   const util = drawn.find((b) => b.key === 'utilities');
   if (!util || util.from !== 1.0) problems.push('a CostWaterfall bar does not start where the line before it ended');
-  // A library run reads its breakdown at the product's set price, and its TEA
-  // may solve another: the last row is the price the lines sum to, and the
-  // solved price is said beside the figure.
+  // A library run reads its breakdown at the product's set price, and its TEA may solve
+  // another: the last row is the price the lines sum to, and the solved price is said
+  // alongside the figure.
   const apart = waterfallTotal(0.72, 0.85);
   if (apart?.value !== 0.72 || apart.label === 'Base-case price') problems.push("CostWaterfall's last row leaves the price its lines sum to for a solved price they do not sum to");
   if (!priceNote(0.72, 0.85, 'USD per kg')?.includes('0.85')) problems.push('a run whose TEA solved another price than its breakdown reads says nothing of it');
@@ -351,8 +349,8 @@ ok.push('an assumed mark is held out of the median, a ceiling keeps its provenan
     our: { unit: 'g O2 L⁻¹ h⁻¹', values: [0, 0.1, 0.2] },
     readings: [{ key: 'X', points: [{ t: 0, value: 0.1 }, { t: 2, value: 1.1 }] }],
     bands: [{ key: 'S', t: [0, 1], low: [48, 37], high: [52, 43], provenance: 'computed' }],
-    // The service flagged Yp/s above the ceiling; the achieved yield, below
-    // it, carries no word, and the figure makes no comparison of its own.
+    // The service flagged Yp/s above the ceiling; the achieved yield, below it, has no
+    // word, and the figure makes no comparison of its own.
     yields: {
       unit: 'g g⁻¹',
       points: [{ label: 'Yp/s, the parameter', value: 0.5, above: true }, { label: 'yield achieved', value: 0.6 }],
@@ -404,11 +402,10 @@ ok.push('an assumed mark is held out of the median, a ceiling keeps its provenan
   if (!/from '\.\/encoding'/.test(src) || !/\bENCODING\[/.test(src)) problems.push('OxygenBalance does not take its marks from ENCODING');
   if (/['"]recharts/.test(src)) problems.push('OxygenBalance draws with recharts');
   if (/our\[[^\]]*\]\s*[<>]=?\s*props\.otr|props\.otr\s*[<>]=?\s*props\.our|\.otr\s*[<>]/.test(src)) problems.push('OxygenBalance compares the uptake with the transfer itself: the short hours are the service\'s');
-  // §8.R (finding 9): the drawing is held by what it draws, not by a spelling
-  // of its source. Rendered with the uptake above the transfer and the
-  // service naming no short hour, it shades nothing; with one interval named,
-  // exactly one; with two, two. A figure that found short hours of its own,
-  // however it spelled the comparison, shades where the service did not.
+  // The drawing is held by what it draws, not by a spelling of its source. Rendered with
+  // the uptake above the transfer and the service naming no short hour, it shades nothing;
+  // with one interval named, exactly one; with two, two. A figure that found short its own
+  // hours, however it spelled the comparison, shades where the service did not.
   const shaded = (p: typeof props) =>
     (renderToStaticMarkup(createElement(OxygenBalanceFigure, p)).match(/data-testid="oxygen-short"/g) ?? []).length;
   const drawn = [shaded({ ...props, short: [] }), shaded(props), shaded({ ...props, short: [[0.5, 1], [2.5, 3.5]] })];
@@ -462,9 +459,9 @@ ok.push('an assumed mark is held out of the median, a ceiling keeps its provenan
   ok.push(`tables: purity by stream ${rows.length}, one row per stream; ${bars} bars for the streams with a share, the product stream the service's alone; PurityByStream stands on toTable, ENCODING and FigureFrame`);
 }
 
-// 11 — a basis's link opens where its id is kept: an SFF flowsheet record on
-// its flowsheet's page (GET /api/flowsheets/{id} answers it), and a kept
-// artifact on BioRepo's (GET /api/biorepo/artifacts/{id} answers it).
+// 11 — a basis's link opens where its id is kept: an SFF flowsheet record on its
+// flowsheet's page (GET /api/flowsheets/{id} answers it), and a saved artifact on
+// BioRepo's (GET /api/biorepo/artifacts/{id} answers it).
 {
   const SFF = 'sff-be74817c298f211b';
   const RUN_FILE = 'run-e953f85cb5dc338a';

@@ -1,4 +1,4 @@
-// What one BioSTEAM run holds, drawn (OF-BLD-014 §8.4; OF-BLD-019 §3.2, D1).
+// What one BioSTEAM run has, drawn.
 //
 // A run is one `proforma.run` artifact: the price's samples and their
 // Spearman sensitivity, the base case, and the base case's tables as the
@@ -10,11 +10,10 @@
 // table exports as CSV, and each chart is drawn by the figure grammar
 // (CostWaterfall, Tornado, Distribution), never by recharts.
 //
-// The scenario page (ProformaScenario.tsx) composes these sections under its
-// inputs and its Run; a run's page (ProformaRun.tsx) and a reference plant's
-// page (ProformaReference.tsx, OF-BLD-019 §3.3; alpha 2.2 D8) read the same
-// sections over a library plant's `library.run` artifact through
-// `runViewOfRun`, one case and no samples.
+// The scenario page (ProformaScenario.tsx) composes these sections under its inputs and its
+// Run; a run's page (ProformaRun.tsx) and a reference plant's page (ProformaReference.tsx)
+// read the same sections over a library plant's `library.run` artifact through `runViewOfRun`,
+// one case and no samples.
 import { useMemo, useState, type ReactNode } from 'react';
 import { Download } from 'lucide-react';
 import type { CostLine, FlowsheetInfo, ResultGrid, ScenarioInput } from '@/lib/proforma';
@@ -38,7 +37,7 @@ import {
   type RunView,
 } from '@/lib/proforma';
 
-/** Where a sampled input came from, beside its tornado bar. */
+/** Where a sampled input came from, alongside its tornado bar. */
 const SOURCE_WORDS: Record<string, string> = {
   record: 'records',
   assumption: 'assumption',
@@ -49,7 +48,7 @@ const SOURCE_WORDS: Record<string, string> = {
   convention: 'convention',
 };
 
-/** A number as a CSV cell: the run's own value, unrounded; empty where the run holds none. */
+/** A number as a CSV cell: the run's own value, unrounded; empty where the run has none. */
 export const raw = (v: number | null | undefined): number | string => (v == null || !Number.isFinite(v) ? '' : v);
 
 /** A number as a table cell: thousands grouped from a thousand up, else a few significant places. */
@@ -238,8 +237,8 @@ function CostBreakdown({
 }
 
 /**
- * The line under the cost breakdown (§3.R, finding 10): sales are a year's,
- * in the run's annual unit; the capital sums are one-off, in its cost unit.
+ * The line under the cost breakdown: sales are a year's, in the run's annual unit; the capital sums are one-off, in
+ * its cost unit.
  */
 function costBreakdownNote(view: RunView): string | null {
   const tea = view.tables.tea;
@@ -248,9 +247,8 @@ function costBreakdownNote(view: RunView): string | null {
 }
 
 /**
- * Why the breakdown is empty (§3.R, finding 11): a base case that could not
- * run keeps no TEA, and running again gives the same case; only a run
- * stored before the tables is helped by running again.
+ * Why the breakdown is empty: a base case that could not run stores no TEA, and running again gives the same case;
+ * only a run stored before the tables is helped by running again.
  */
 function costBreakdownEmpty(view: RunView): { what: string; where: string } {
   if (view.baseInfeasible)
@@ -298,10 +296,9 @@ function PriceDistribution({ view, priceBasis, csvName }: { view: RunView; price
 }
 
 /**
- * The grid's cost lines, as the flowsheets split them (§3.R, finding 28):
- * the fermentation section's utilities apart from the downstream units',
- * which is not how the TEA breakdown above splits the same plant, so no line
- * here takes a word the waterfall uses for another quantity.
+ * The grid's cost lines, as the flowsheets split them: the fermentation section's utilities apart from the downstream
+ * units', which is not how the TEA breakdown above splits the same plant, so no line here takes a word the waterfall
+ * uses for another quantity.
  */
 const SLIDER_LINE_LABEL: Record<CostLine, string> = {
   capex: 'Capital: what the price leaves after the operating lines',
@@ -411,7 +408,7 @@ function streamsTable(view: RunView) {
       .join('; '),
     cell(s.price),
   ]);
-  // The CSV carries the run's own numbers, unrounded and ungrouped (§3.R, finding 12).
+  // The CSV has the run's own numbers, unrounded and ungrouped.
   const csv = view.tables.streams.map((s) => [
     s.id,
     s.source ?? 'feed',
@@ -576,7 +573,7 @@ function DiagramCard({ view, csvName, sffRecord = null }: { view: RunView; csvNa
 
 // ── What the run read back, credited to whoever set it ──────────────────
 
-/** Each group's heading and line, by who set its values (§3.R, findings 6 and 20). */
+/** Each group's heading and line, by who set its values. */
 const READ_BACK_GROUPS: { origin: ReadBackRow['origin']; title: string; reads: string }[] = [
   {
     origin: 'setting',
@@ -651,11 +648,9 @@ export function inputLabels(inputs: ScenarioInput[] | null, flowsheet: Flowsheet
 }
 
 /**
- * Every section of one run, in the order a reader takes them: the result,
- * the cost breakdown, the sensitivity, the distribution, the sliders when
- * the run walked a grid, the streams, the equipment, the utilities, the
- * diagram, and what the run read back, each value credited to whoever set it.
- * A run of one case (an engine run, execution prompt §7.4) has no samples, so
+ * Every section of one run, in the order a reader takes them: the result, the cost breakdown, the sensitivity, the
+ * distribution, the sliders when the run walked a grid, the streams, the equipment, the utilities, the diagram, and
+ * what the run read back, each value credited to whoever set it. A run of one case (an engine run) has no samples, so
  * it has no sensitivity, distribution or sliders, and shows none.
  */
 export function RunReport({

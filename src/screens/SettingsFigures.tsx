@@ -1,10 +1,10 @@
-// Settings → Figure grammar (OF-BLD-014 §6.1): the written definition of the
-// grammar, and the encoding legend.
+// Settings → Figure grammar: the written definition of the grammar, and the
+// encoding legend.
 //
-// OF-BLD-016 §3.2: the page draws over real results or not at all. When the
-// service keeps a computed ceiling or frontier (BioRepo → Artifacts), the
-// latest of each is drawn here beside the records it is held against; with
-// none kept, or no service, the legend stands alone.
+// The page draws over real results or not at all. When the service stores a
+// computed ceiling or frontier (BioRepo → Artifacts), the latest of each is
+// drawn here alongside the records it is held against; with none kept, or no
+// service, the legend is alone.
 import { useEffect, useMemo, useState } from 'react';
 import type { Artifact } from '@/lib/studies';
 import { useStore } from '@/store';
@@ -25,7 +25,7 @@ const latest = (all: Artifact[], tool: string): Artifact | null =>
   all.filter((a) => a.tool === tool).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0] ?? null;
 
 export function FiguresSection() {
-  // The newest ceiling and frontier the service keeps, drawn beside the
+  // The newest ceiling and frontier the service keeps, drawn alongside the
   // records they are held against.
   const records = useStore((s) => s.records);
   const [artifacts, setArtifacts] = useState<Artifact[] | null>(null);

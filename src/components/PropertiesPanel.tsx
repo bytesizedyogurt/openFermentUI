@@ -1,20 +1,19 @@
-// What thermosteam says of one mixture on file (OF-BLD-019 §4.2, D9), for
-// pureOS → Train and fermOS.
+// What thermosteam says of one mixture on file, for pureOS → Train and fermOS.
 //
 // The panel names a question, never a number: a run's stream, or a preset the
-// service fills. On mount it reads the answer stored for that question
-// (`GET /api/thermo/props`, which starts no simulator); with none stored it
-// offers to ask (`POST`), which runs in the Proforma worker. Every number on
-// it is the service's, from one `thermo_props` artifact, in the library's own
-// units, beside the library's version, the answer's provenance and a link to
-// the artifact. A chemical the library lacks comes back as the service's
-// words, and with the service down the panel says so; nothing stands in.
+// service fills. On mount it reads the answer stored for that question (`GET
+// /api/thermo/props`, which starts no simulator); with none stored it offers
+// to ask (`POST`), which runs in the Proforma worker. Every number on it is
+// the service's, from one `thermo_props` artifact, in the library's own units,
+// alongside the library's version, the answer's provenance and a link to the
+// artifact. A chemical the library lacks comes back as the service's words,
+// and with the service down the panel says so; nothing is in.
 //
-// ONE QUESTION, ONE ANSWER (§4.R). An ask belongs to the question it was made
-// for: a new question, or the panel leaving, aborts it, and an answer that
-// arrives after that is dropped, so one record's numbers never show under
-// another's title. A caller whose question names a different thing also keys
-// the panel by it, so a new thing mounts a new panel.
+// ONE QUESTION, ONE ANSWER. An ask belongs to the question it was made for: a
+// new question, or the panel leaving, aborts it, and an answer that arrives
+// after that is dropped, so one record's numbers never show under another's
+// title. A caller whose question names a different thing also keys the panel
+// by it, so a new thing mounts a new panel.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ExternalLink, FlaskConical } from 'lucide-react';
 import { PROPERTY_ROWS, ThermoDown, ThermoRefused, thermoAsk, thermoStored, type ThermoPropsAnswer, type ThermoPropsRequest } from '@/lib/thermo';

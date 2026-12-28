@@ -1,5 +1,5 @@
-// What the library's general model draws, beside what is published of a plant. Its numbers come from the model's own sheet as
-// it stands in this session, in the model's own colour, and none of them is a figure of the chain (ADR-022, ADR-024).
+// What the library's general model draws, alongside what is published of a plant. Its numbers come from the model's own sheet
+// as it is in this session, in the model's own colour, and none of them is a figure of the chain (ADR-022, ADR-024).
 import { ChevronRight } from 'lucide-react';
 import { show } from '@/workspace/format';
 import type { Part } from '../chain/types';

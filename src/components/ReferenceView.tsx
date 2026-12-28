@@ -1,9 +1,9 @@
-// The subsystem shelf, rendered at the foot of an owner's screen (OF-BLD-010 §2).
+// The subsystem shelf, rendered at the foot of an owner's screen.
 //
 // Each named part of a module that has no implementation says so, in an
-// EmptyState that describes the code. The statement describes the code alone:
-// a stub stays a stub until the code exists, and this component never changes
-// a subsystem's status.
+// EmptyState that describes the code. The statement describes the code only: a
+// stub stays a stub until the code exists, and this component never changes a
+// subsystem's status.
 //
 // The reference shelf that sat beneath each statement (tables on what the
 // field looks like) left with the seed in alpha 2.0 (ADR-010): literature
@@ -50,9 +50,8 @@ function SubsystemBlock({
  * has, so the part that is not built reads as such wherever the owner's live
  * views stand.
  *
- * `stubsFor` lists the unbuilt subsystems alone (OF-BLD-011 §2): a built one has
- * its own view, and listing it here under "no implementation" would contradict
- * that view.
+ * `stubsFor` lists the unbuilt subsystems only: a built one has its own view, and
+ * listing it here under "no implementation" would contradict that view.
  */
 export function SubsystemShelf({ owner }: { owner: SubsystemOwner }) {
   const stubs = stubsFor(owner);

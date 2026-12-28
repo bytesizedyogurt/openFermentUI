@@ -1,5 +1,5 @@
-// Two runs beside each other: which they are, what was set apart, what limits a conclusion, how the results moved and
-// where on the sheet. The way back to the run the comparison started from stands at its head. Keeping the comparison
+// Two runs alongside each other: which they are, what was set apart, what limits a conclusion, how the results moved
+// and where on the sheet. The way back to the run the comparison started from is at its head. Keeping the comparison
 // has the service work the differences out again and hold them.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowLeftRight, ArrowRight, ChevronLeft, ChevronRight, Info, TriangleAlert } from 'lucide-react';
@@ -17,7 +17,7 @@ import { loopChange } from './loopCompare';
 import { samePlant } from './marks';
 import { changedInputs, runName, useSheet } from './state';
 
-/** A run's name; beside a run of another plant it says its plant too. */
+/** A run's name; alongside a run of another plant it says its plant too. */
 const nameOf = (sheet: FlowsheetSheet, alone = true) => (alone ? nameIn(sheet) : `${plantName(sheet.title)}: ${lower(nameIn(sheet))}`);
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 

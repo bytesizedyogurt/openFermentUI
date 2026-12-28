@@ -1,5 +1,5 @@
-"""A simulation's parameters from a fit, the records, a kept simulation or a
-named person, in that order, each named (OF-BLD-020 §3.2, D6).
+"""A simulation's parameters from a fit, the records, a saved simulation or a named person, in that order, each
+named.
 
 Every record here is a STAND-IN written in the test, on stand-in paper ids;
 every series is SYNTHETIC, made from parameters chosen here. None is a
@@ -57,7 +57,7 @@ def typed(**values):
 
 
 def typed_in(**values):
-    """`typed`'s values as the typed inputs a simulation request takes, each in its parameter's unit (alpha 2.2 D2)."""
+    """`typed`'s values as the typed inputs a simulation request takes, each in its parameter's unit."""
     return as_inputs(typed(**values), family_units(BATCH))
 
 
@@ -169,10 +169,10 @@ def test_the_strain_filter_and_every_strain_each_bind_what_they_should(store, ca
                                 by_pool=pool)
     named = {i.name: i for i in artifacts.get(every_sim.artifactId).inputs}
     assert named["records of"].value == "every strain on every paper the evidence pool holds"
-    # A strain is named by its id among the hosts the catalogue holds.
+    # A strain is named by its id among the hosts the catalogue has.
     with pytest.raises(fermos.SimulationRefused, match="there is no catalogued strain"):
         bind(pool, strain="s-cerevisiae-nowhere")
-    # The kept strain rolls back with the test's transaction; its held aliases go with it.
+    # The saved strain rolls back with the test's transaction; its held aliases go with it.
     catalogues._ALIASES.changed()
 
 
@@ -267,7 +267,7 @@ def test_an_override_replaces_a_record_and_the_basis_names_the_person(store):
     assert artifacts.replay(r.artifactId).identical
 
 
-# ── a fit, and a kept simulation ───────────────────────────────────────
+# ── a fit, and a saved simulation ───────────────────────────────────────
 
 STANDIN_BATCH = dict(mu_max=0.40, ks=0.20, kd=0.0, yxs=0.15, alpha=2.0, beta=0.05, yps=0.45, maintenance=0.0,
                      p_max=None, n_inhibition=1.0, ki_substrate=None, yxo=None, mo=0.0)
@@ -300,15 +300,15 @@ def test_yps_binds_from_a_fit_with_its_interval_and_identified_and_the_fit_comes
     yps = v["yps"]
     assert yps.origin == "fit" and yps.value == pytest.approx(0.45, rel=0.01) and yps.identified is True
     assert yps.low < yps.value < yps.high and yps.source.kind == "artifact" and yps.source.id == fit_id
-    # The fit comes before the records it stands in place of.
+    # The fit comes before the records it replaces.
     assert v["mu_max"].origin == "fit" and not v["mu_max"].recordIds
     assert v["x0"].origin == "fit" and v["p0"].origin == "fit" and v["s0"].origin == "fit"
-    # What one batch's readings cannot pin binds as the fit held it (OF-BLD-020 §3.R, finding 4): Pmax off, from
-    # the fit, ahead of its record, so a simulation from the fit is the model that was fitted.
+    # What one batch's readings cannot pin binds as the fit had it: Pmax off, from the fit, ahead of its record,
+    # so a simulation from the fit is the model that was fitted.
     assert v["p_max"].origin == "fit" and v["p_max"].value == kinetics.OFF and v["p_max"].source.id == fit_id
     assert waiting == []
-    # With nothing typed the simulation rests on the fit alone, its held terms included (§3.R): computed, not
-    # assumed (D1); a value bound to records would make it unverified, as the records-only case above is.
+    # With nothing typed the simulation depends on the fit only, its held terms included: computed, not assumed;
+    # a value bound to records would make it unverified, as the records-only case above is.
     r = fermos.simulate(SimulationRequest(family=BATCH, product="ethanol", sugar="glucose", fitArtifact=fit_id),
                         by_pool=pool)
     assert r.provenance == "computed" and not [v for v in r.parameters + r.start if v.origin == "record"]
@@ -319,7 +319,7 @@ def test_yps_binds_from_a_fit_with_its_interval_and_identified_and_the_fit_comes
     # The fit-length preset runs as long as the fit's run.
     v, _ = bind(pool, fit=fit_id, preset="fit-length")
     assert v["t_end"].origin == "fit" and v["t_end"].value == TIMES[-1]
-    # A fit of another family is refused in words.
+    # A fit of another family is refused with a message.
     with pytest.raises(fermos.SimulationRefused, match="takes a fit of its own family or a logistic_v0 fit"):
         fermos.bind_parameters("fedbatch_v1", None, "ethanol", "glucose", pool, [], fit_id)
 
@@ -411,7 +411,7 @@ def test_the_bind_endpoint_and_the_family_scope_bind_alike(client):
     assert artifacts.all_artifacts() == []
 
 
-# ── records named for a parameter (OF-BLD-020 §3.4, D13) ───────────────
+# ── records named for a parameter ───────────────
 
 
 def test_a_parameter_named_records_binds_exactly_them_and_the_rest_bind_by_the_rule(store):

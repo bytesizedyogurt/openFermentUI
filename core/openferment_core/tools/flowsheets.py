@@ -1,17 +1,15 @@
-"""SFF flowsheets, for Postdoc (alpha 2.1 stage B; ADR-003): the toolkit's
-reference files, a reference file imported into the project, and a kept
-record read back.
+"""SFF flowsheets, for Postdoc (ADR-003): the toolkit's reference files, a reference file
+imported into the project, and a saved record read back.
 
-`flowsheet_library` lists the toolkit's reference flowsheets at the pinned
-commit and which this machine holds. `flowsheet_import` brings one into the
-project (`engine.sff.import_library`: fetched, its hash checked, checked by
-the toolkit in the worker, drawn and kept with origin `library`) through
-`writes.import_flowsheet`, which keeps it audited as its caller's.
-`flowsheet_read` reads a record the project holds, or lists them by words.
-`flowsheet_sheet`, `flowsheet_trace` and `flowsheet_probe` read a record's
-sheet, where one of its values comes from and how two things on it relate
-(`engine.sheet`); a value they give is one Evidence whose id is
-`sheet:<record id>:<ref>`.
+`flowsheet_library` lists the toolkit's reference flowsheets at the pinned commit and
+which this machine holds. `flowsheet_import` brings one into the project
+(`engine.sff.import_library`: fetched, its hash checked, checked by the toolkit in the
+worker, drawn and kept with origin `library`) through `writes.import_flowsheet`, which
+keeps it audited as its caller's. `flowsheet_read` reads a record the project has, or
+lists them by words. `flowsheet_sheet`, `flowsheet_trace` and `flowsheet_probe` read a
+record's sheet, where one of its values comes from and how two things on it relate
+(`engine.sheet`); a value they give is one Evidence whose id is `sheet:<record
+id>:<ref>`.
 
 A RECORD'S EVIDENCE. What the file's graph counts (its units, the streams
 between them, its feeds and its products) and each feed's and product's mass

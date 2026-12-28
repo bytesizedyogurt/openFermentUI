@@ -4,9 +4,9 @@ audited under the person named, the run whole kept in the data folder and its
 numbers rendered, the stop read from the command's own tally, and core/.env
 read with a setting the environment holds standing.
 
-Offline: no key, no model. The kit's model is a stand-in where a build or a
-run asks one, and the loader of core/.env is a stand-in everywhere except its
-own test, which reads a file of its own.
+Offline: no key, no model. The kit's model is a stand-in where a build or a run asks
+one, and the loader of core/.env is a stand-in everywhere except its own test, which
+reads its own file.
 """
 from __future__ import annotations
 
@@ -99,9 +99,9 @@ def test_a_dry_run_measures_what_a_build_would_send_and_calls_no_model(tmp_path,
 
 
 def test_a_dry_run_prices_each_batch_as_the_one_request_a_build_sends_for_it(tmp_path, monkeypatch, capsys):
-    """Each batch's prompt stands under the long-prompt threshold and their sum passes it: each batch is
-    priced at the short pair as the request it is sent as, and one batch keeps one price at any batch count
-    (R1-03, where the summed prompts read as one request priced every batch at the long pair)."""
+    """Each batch's prompt is under the long-prompt threshold and their sum passes it: each batch is priced at
+    the short pair as the request it is sent as, and one batch keeps one price at any batch count (where
+    the summed prompts read as one request priced every batch at the long pair)."""
     _store(tmp_path, "The placeholder organism grew.")
     model, (threshold, _) = next(iter(llm.LONG_PROMPT_PRICES.items()))
     monkeypatch.setenv("OPENFERMENT_INDEX_MODEL", model)
@@ -167,7 +167,7 @@ def test_a_run_keeps_its_whole_in_the_data_folder_and_renders_its_numbers_alone(
     [row] = _audited("literature_report")
     assert (row.who, row.state, row.detail["file"], row.detail["questions"]) == (BY, "done", said["file"], 1)
 
-    # A kept run's file renders alone, and spends nothing: no client, no store.
+    # A saved run's file renders only, and spends nothing: no client, no store.
     report.OUT.with_suffix(".md").unlink()
     kit.install_model(None)
 

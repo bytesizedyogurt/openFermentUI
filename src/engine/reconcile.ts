@@ -1,9 +1,8 @@
-// Reconciliation (OF-BLD-006 §5).
+// Reconciliation.
 //
-// Predicted beside observed, with the delta. This is the one thing in the
-// system that exists in no other tool, and the only ground truth the platform
-// ever gets about its own predictions — nothing in the literature can tell you
-// whether a yield model works.
+// Predicted alongside observed, with the delta. This is the one thing in the system that exists in no
+// other tool, and the only ground truth the platform ever gets about its own predictions — nothing in the
+// literature can tell you whether a yield model works.
 //
 // THE OUTCOME IS SUGGESTED, NEVER DECIDED. This module computes deltas, which
 // is arithmetic, and proposes an outcome, which is judgement. A person records
@@ -19,11 +18,11 @@ export interface Delta {
   observed: number;
   unit: string;
   /**
-   * Signed percent. For a point, from the predicted value. For an interval or
-   * a bound, from the nearer edge it was held to: zero when it held (§9.1).
+   * Signed percent. For a point, from the predicted value. For an interval or a
+   * bound, from the nearer edge it was held to: zero when it held.
    */
   pctDelta: number;
-  /** Whether the operator ever read the observed value back (§4.4). */
+  /** Whether the operator ever read the observed value back. */
   confirmed: boolean;
   /** The prediction's kind; a prediction with none is a point. */
   kind: PredictionKind;
@@ -36,9 +35,9 @@ type PredictionKind = NonNullable<Prediction['kind']>;
 export const kindOf = (p: Prediction): PredictionKind => p.kind ?? 'point';
 
 /**
- * Whether an observed value holds a prediction (OF-BLD-014 §9.1), the one
- * place this is decided. A point holds within `CONFIRM_BAND_PCT`; an interval
- * holds inside its ends; a bound is a ceiling and holds at or below its value.
+ * Whether an observed value holds a prediction, the only place this is decided. A
+ * point holds within `CONFIRM_BAND_PCT`; an interval holds inside its ends; a
+ * bound is a ceiling and holds at or below its value.
  */
 export function holds(p: Prediction, observed: number): boolean {
   const kind = kindOf(p);
@@ -48,7 +47,7 @@ export function holds(p: Prediction, observed: number): boolean {
 }
 
 function pointDelta(predicted: number, observed: number): number {
-  // From a zero reference a percent is undefined; the sign of the reading says which side it fell (§9.R).
+  // From a zero reference a percent is undefined; the sign of the reading says which side it fell.
   return predicted === 0 ? Math.sign(observed) * 100 : ((observed - predicted) / Math.abs(predicted)) * 100;
 }
 
@@ -153,7 +152,7 @@ export function suggestOutcome(deltas: Delta[], deviationCount: number): Outcome
       why: `${deviationCount} deviations were logged during the run — enough that the comparison may be measuring the deviations rather than the prediction.`,
     };
 
-  // §9.1: held and missed are counted across the three kinds, as `holds` decided.
+  // Held and missed are counted across the three kinds, as `holds` decided.
   const missed = deltas.filter((d) => !d.held);
   if (missed.length === 0)
     return {
@@ -169,7 +168,7 @@ export function suggestOutcome(deltas: Delta[], deviationCount: number): Outcome
   };
 }
 
-/** Formatted delta, signed, for display beside the pair it came from. */
+/** Formatted delta, signed, for display alongside the pair it came from. */
 export function deltaLabel(d: Delta): string {
   const sign = d.pctDelta > 0 ? '+' : '';
   return `${sign}${d.pctDelta.toFixed(Math.abs(d.pctDelta) < 10 ? 1 : 0)}%`;

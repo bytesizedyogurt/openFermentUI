@@ -8,7 +8,7 @@ import { toneOf } from './lens';
 
 export type Spec = NonNullable<RunReport['parameters']>['specs'][number];
 
-/** An input a scenario may set and the value the run holds; null for one held in words, and while the run is unread. */
+/** An input a scenario may set and the value the run has; null for one held in words, and while the run is unread. */
 export function settable(report: RunReport | null, key: string): { spec: Spec; value: number } | null {
   const spec = report?.parameters?.specs.find((s) => s.key === key);
   const value = report?.parameters?.values.find((v) => v.key === key)?.value;
@@ -62,7 +62,7 @@ export function inputShown(value: SheetValue['value'], { key, unit, written = un
 export const inputWords = (value: SheetValue['value'], of: Known, units: Units): string => words(inputShown(value, of, units));
 
 export interface Entry {
-  /** The unit beside the field. */
+  /** The unit alongside the field. */
   unit: string;
   /** From the parameter's own value to the number in the field, and back. */
   to: (value: number) => number;
@@ -73,7 +73,7 @@ export interface Entry {
 const trim = (n: number) => Number(n.toPrecision(12));
 const times = (unit: string, k: number): Entry => ({ unit, to: (v) => trim(v / k), from: (t) => trim(t * k) });
 
-/** The unit a person types an input in: the one the sheet shows, chosen by the size of the value the run holds. */
+/** The unit a person types an input in: the one the sheet shows, chosen by the size of the value the run has. */
 export function entryOf({ key, unit }: Pick<Spec, 'key' | 'unit'>, base: number, units: Units, written = unit): Entry {
   const own: Entry = { unit: prettyUnit(written), to: (v) => v, from: (t) => t };
   if (units === 'recorded' || written !== unit || isDifference(key)) return own;
@@ -106,7 +106,7 @@ const sentence = (s: string) => {
   return t ? `${t.charAt(0).toUpperCase()}${t.slice(1)}.` : '';
 };
 
-/** The bounds the service states for an input, with its reason; for one with limits alone, what it has to be. Once a
+/** The bounds the service states for an input, with its reason; for one with limits only, what it has to be. Once a
  *  refusal has said that (`told`), the customary range is what is left to say. */
 export function boundsOf(spec: Spec, entry: Entry, told = false): string {
   const at = (v: number) => `${num(entry.to(v), 6)} ${entry.unit}`.trim();
@@ -125,7 +125,8 @@ export function outsideBounds(spec: Spec, value: unknown, units: Units = 'plant'
   return `${past[0]} the stated ${past[1]} bound, ${`${num(e.to(past[2]), 6)} ${e.unit}`.trim()}. ${sentence(spec.boundsReason)}`.trim();
 }
 
-/** What an input has to be where a value cannot be one of its at all, in words that follow the input's name; null when it
+/** What an input has to be where a value cannot be one of its at all, with a message that follow the input's name;
+ * null when it
  *  can. The limits are the service's, which refuses the same values before a run. Its bounds are advice, and a value past
  *  those may still run. */
 export function impossible({ unit, limits: l }: Pick<Spec, 'unit' | 'limits'>, value: unknown, units: Units = 'plant'): string | null {
@@ -136,15 +137,15 @@ export function impossible({ unit, limits: l }: Pick<Spec, 'unit' | 'limits'>, v
   return `has to be ${l.words}${at}${l.why ? `: ${l.why}` : ''}`;
 }
 
-/** What the unit beside an input rests on, in a line: the number as it reads where it has none, then the service's words. */
+/** What the unit alongside an input depends on, in a line: the number as it reads where it has none, then the service's words. */
 export function unitWords(spec: Spec, value: number): string | null {
   const b = spec.unitBasis;
   return b ? `${b.noun ? `${num(value, 6)} ${b.noun}. ` : ''}${b.words}` : null;
 }
 
 /**
- * A value a kept run set, as a new scenario sends it: in the unit the plant's list gives its input. The simulator was
- * handed the number as it stands, so the number holds where a run was kept under an older word for the unit. A bench
+ * A value a saved run set, as a new scenario sends it: in the unit the plant's list gives its input. The simulator
+ * was handed the number as it is, so the number holds where a run was saved under an older word for the unit. A bench
  * reading keeps its own unit, which the service converts.
  */
 export function inListed<T extends { key: string; quantity: { unit?: string; origin?: { kind: string } | null } }>(v: T, report: RunReport | null): T {
@@ -153,7 +154,7 @@ export function inListed<T extends { key: string; quantity: { unit?: string; ori
   return { ...v, quantity: { ...v.quantity, unit: spec.unit } };
 }
 
-/** Who gave a value that stands in a run. */
+/** Who gave a value that is in a run. */
 const GIVEN: Record<NonNullable<ReturnType<typeof toneOf>>, string> = { person: 'a person’s assumption', measured: 'a bench measurement', estimate: 'a model’s estimate' };
 export const givenBy = (origin: string): string => {
   const tone = toneOf(origin);

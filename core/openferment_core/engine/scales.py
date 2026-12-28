@@ -8,12 +8,10 @@ records a person kept, then general references (the atmosphere, Earth, the
 Sun). Inward, up to three ways: how a unit is built, down to its material; what
 a stream holds, down to a molecule; and what a value is worked out from.
 
-A stop states whose picture it is. A length is the file's, or follows from the
-file's numbers, or is a source's the person named, or a standard's; a stop with
-none of these has no span and is a schematic. Nothing stands in for a size the
-record leaves out: `skipped` says what is missing and why, and a path with no
-stop is closed with its reason. Context records and references set the scene
-alone, and no run reads one.
+A stop states whose picture it is. A length is the file's, or follows from the file's numbers, or is a source's the
+person named, or a standard's; a stop with none of these has no span and is a schematic. Nothing stands in for a size
+the record leaves out: `skipped` says what is missing and why, and a path with no stop is closed with its reason.
+Context records and references set the scene only, and no run reads one.
 """
 from __future__ import annotations
 
@@ -409,7 +407,7 @@ def _reference_stop(ref: Reference, site: ContextRecord | None) -> ScaleStop:
     land = REFERENCES["land"] if ref.view == "earth" else None
     words = f"{INDEPENDENT} {ref.words}"
     if place is not None:
-        # The globe carries a mark for a verified site alone, and says so of an assumed one.
+        # The globe has a mark for a verified site only, and says so of an assumed one.
         words += f" The mark on it is {place.words}" if place.standing == "verified" else f" {place.name} is a site a study assumes, so the globe carries no mark for it."
     return ScaleStop(
         id=ref.key, path="site", label=ref.label, direction="out", view=ref.view, standing="reference", ref=f"reference:{ref.key}",  # type: ignore[arg-type]
@@ -507,7 +505,7 @@ def _construction(out: _Ladder, uid: str) -> None:
 
 
 def _vessel_stops(out: _Ladder, uid: str, kind: str, sizes: Sizes) -> str:
-    """The shell, what stands inside it and its wall; the id of the last stop."""
+    """The shell, what is inside it and its wall; the id of the last stop."""
     data = sizes.data
     bodies = data.bodies
     along = "Tubes" if data.shape == "exchanger" else "Tallest section" if len(bodies) > 1 else None
@@ -552,7 +550,7 @@ UNTESTED = "It states no heat treatment and no test of a sample."
 
 def _material_stops(out: _Ladder, uid: str, sizes: Sizes, before: str) -> None:
     """The material the record names, then a typical arrangement of its atoms where a verified reference holds one. A
-    wall names its own metal, so the name takes a view of its own only where the path has no wall or ends there."""
+    wall names its own metal, so the name takes its own view only where the path has no wall or ends there."""
     names = list(dict.fromkeys(m.name for m in sizes.materials))
     main = sizes.data.material.value if sizes.data.material else names[0]
     found = crystal_of(main)
@@ -575,7 +573,7 @@ def _material_stops(out: _Ladder, uid: str, sizes: Sizes, before: str) -> None:
                                                                               sites=found.more["sites"])))
 
 
-# ── inward: what a stream holds ─────────────────────────────────────────
+# ── inward: what a stream has ─────────────────────────────────────────
 
 
 def _named(s: Stream) -> str:

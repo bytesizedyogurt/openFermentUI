@@ -1,5 +1,5 @@
-// How the contributors of a value add up to it. A sum the service writes as one symbol (Q = ΔH) says little beside its
-// result, so the panel sets out the contributors themselves, each with the sign it enters with, and keeps the
+// How the contributors of a value add up to it. A sum the service writes as one symbol (Q = ΔH) says little alongside
+// its result, so the panel sets out the contributors themselves, each with the sign it enters with, and keeps the
 // arrangement only when it gives the service's own result back.
 import type { ValueTrace } from '@/lib/sheet';
 

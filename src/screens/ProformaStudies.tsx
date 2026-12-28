@@ -1,13 +1,11 @@
-// A project's studies (execution prompt §7.2, §9.1 step 5): /proforma/studies.
+// A project's studies (§9.1 step 5): /proforma/studies.
 //
-// What the project asked of its plants and kept of the answers, each list as
-// the service holds it (studies/):
+// What the project asked of its plants and kept of the answers, each list as the service has it (studies/):
 //
 //   engine runs   every run of every engine, newest first, each a link to
-//                 its page: a library plant's or a flowsheet's, a Proforma
-//                 scenario's (BioSTEAM's since alpha 2.2 D6, its scenario
-//                 named), a kinetics run, a train run; two or more chosen are
-//                 set side by side as a comparison (POST /api/studies/comparisons);
+//                 its page: a library plant's or a flowsheet's, a Proforma scenario's (BioSTEAM's since its scenario
+//                 named), a kinetics run, a train run; two or more chosen are set side by side as a comparison (POST
+//                 /api/studies/comparisons);
 //   scenarios     a plant, its configuration and the values it sets, each a
 //                 person's assumption or a model's estimate with its author,
 //                 or a reading deposited at the bench, linked to its
@@ -19,19 +17,14 @@
 //   the package   the export: study.json, study.md, each run's SFF file and the
 //                 versions, one zip that opens without the service.
 //
-// RUN A PLANT (alpha 2.1 stage B; every engine, alpha 2.2). A person runs any
-// plant the installed package holds, or openFerment's composed flowsheet, in a
-// configuration it built in when discovery built it (GET /api/library), on the
-// package's own values (POST /api/library/{plant}/run, in the person's name);
-// the run lands in the list and its page is a link away. Configurations that
-// did not build here are named with the package's words. With another engine
-// registered (GET /api/engines; docs/api/engines.md), the card offers its
-// things too, each run on the engine's own defaults
-// (POST /api/engines/{name}/run), and names each configuration by the
-// engine's title for it beside its name where the engine gives one (the
-// kinetics engine's: the kind of artifact and when the project kept it), on
-// the chooser and on the line for the run it made; an engine that cannot be
-// used is named with its error.
+// RUN A PLANT (every engine). A person runs any plant the installed package holds, or openFerment's composed
+// flowsheet, in a configuration it built in when discovery built it (GET /api/library), on the package's own values
+// (POST /api/library/{plant}/run, in the person's name); the run lands in the list and its page is a link away.
+// Configurations that did not build here are named with the package's words. With another engine registered (GET
+// /api/engines; docs/api/engines.md), the card offers its things too, each run on the engine's own defaults (POST
+// /api/engines/{name}/run), and names each configuration by the engine's title for it alongside its name where the
+// engine gives one (the kinetics engine's: the kind of artifact and when the project kept it), on the chooser and on
+// the line for the run it made; an engine that cannot be used is named with its error.
 //
 // Nothing here is typed as a number: a scenario's values are set on a run's
 // page, each a person's assumption or a deposition's reading, or by Postdoc,
@@ -84,7 +77,7 @@ const configurationWords = (c: string | null) => c ?? 'its own';
 
 /**
  * What a run answered, a link to its page and to its SFF file, or the engine's words; its configuration read by the
- * engine's title for it beside its name where the card holds the thing's titles.
+ * engine's title for it alongside its name where the card has the thing's titles.
  */
 function Ran({ ran, titles }: { ran: RunReport; titles?: Record<string, string> }) {
   return (
@@ -239,7 +232,7 @@ function BiosteamPlants({ onRan }: { onRan: () => void }) {
  * values in pureOS → Builder (a train a model built, on a copy of it). Each value set there is the person's
  * assumption, and the run is kept as one row of the engine. `says` is what the thing's values are, when it is more
  * than the words for a thing whose parameters wait. `waits` marks a kind no run on the engine's own defaults can
- * compute: every kinetics family has parameters with no default (D4), so the card offers its page alone.
+ * compute: every kinetics family has parameters with no default, so the card offers its page only.
  */
 const SETS_VALUES: Record<string, Record<string, { to: (thing: string) => string; words: string; says?: string; waits?: boolean }>> = {
   kinetics: {
@@ -270,7 +263,7 @@ const MAKES_THINGS: Record<string, { to: string; words: string }> = {
 
 /**
  * Another engine's things (docs/api/engines.md), each run on the engine's own defaults in a configuration it names,
- * each configuration read by the engine's title for it beside its name where the engine gives one
+ * each configuration read by the engine's title for it alongside its name where the engine gives one
  * (`offeredConfigurations`).
  */
 function EngineThings({ engine, onRan }: { engine: EngineInfo; onRan: () => void }) {
@@ -384,7 +377,7 @@ function EngineThings({ engine, onRan }: { engine: EngineInfo; onRan: () => void
 
 /**
  * A refusal in the engine's words: its first sentence, and the rest (each parameter that waits, each bound) folded
- * under it when there is more. A leading `<thing> refused:` is part of that sentence, so the summary carries the first
+ * under it when there is more. A leading `<thing> refused:` is part of that sentence, so the summary has the first
  * clause of the engine's words after it.
  */
 function Refusal({ words }: { words: string }) {
@@ -407,7 +400,7 @@ function Refusal({ words }: { words: string }) {
   );
 }
 
-/** biosteam's scenario flowsheets (alpha 2.2 D6): a run of one is a Proforma scenario's, made on Proforma. */
+/** biosteam's scenario flowsheets: a run of one is a Proforma scenario's, made on Proforma. */
 function ScenarioThings({ engine }: { engine: EngineInfo | null }) {
   const things = (engine?.things ?? []).filter((t) => t.kind === 'scenario');
   if (things.length === 0) return null;
@@ -476,13 +469,13 @@ function Runs({ runs, scenarios, engines }: { runs: EngineRun[]; scenarios: Stud
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [engine, setEngine] = useState('');
-  // A run's scenario by its title: a study's, or a Proforma scenario's name (its run is BioSTEAM's since alpha 2.2 D6).
+  // A run's scenario by its title: a study's, or a Proforma scenario's name (its run is BioSTEAM's since).
   const proformaScenarios = useStore((s) => s.scenarios);
   const titles = new Map<string, string>([...proformaScenarios.map((s) => [s.id, s.name] as const), ...scenarios.map((s) => [s.id, s.title] as const)]);
   // The engines the project's runs name (docs/api/engines.md); the filter shows one engine's runs.
   const named = [...new Set(runs.map((r) => r.engine))].sort();
   const shown = engine ? runs.filter((r) => r.engine === engine) : runs;
-  // A run's configuration by the engine's title for it, as the run card names it (alpha 2.2 E.18), where the engine gives one.
+  // A run's configuration by the engine's title for it, as the run card names it, where the engine gives one.
   const titlesOf = (r: EngineRun) =>
     engines?.find((e) => e.name === r.engine)?.things?.find((t) => t.id === r.plant)?.configurationTitles ?? null;
   // A run kept done that holds no price (a Proforma run whose samples all failed) has nothing to compare.

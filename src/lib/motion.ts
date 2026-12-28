@@ -27,7 +27,7 @@ export type Motion = typeof SHIPPED;
 export type Named = 'settle' | 'snap' | 'drift' | 'give';
 
 const KEPT = 'of-motion';
-/** The values in use: those shipped, or a person's own from the tuning sheet, in this browser alone. */
+/** The values in use: those shipped, or a person's own from the tuning sheet, in this browser only. */
 export const MOTION: Motion = { ...SHIPPED, ...kept() };
 function kept(): Partial<Motion> {
   try {
@@ -37,7 +37,7 @@ function kept(): Partial<Motion> {
     return {};
   }
 }
-/** What of a kept sheet can be used: numbers above nothing, and a coast that slows. */
+/** What of a saved sheet can be used: numbers above nothing, and a coast that slows. */
 export function sound(own: Partial<Motion>): Partial<Motion> {
   const out: Record<string, unknown> = {};
   const good = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0;

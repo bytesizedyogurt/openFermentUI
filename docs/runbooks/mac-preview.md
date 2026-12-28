@@ -28,7 +28,7 @@ deletes no volume.
 | Docker Desktop has not come up | Look at Docker's window, which may be asking something, then start again |
 | Port 8000 is in use | Close the program it names, or start with `--port 8001`. The browser keeps unsent drafts and your name by address, so keep one port |
 | Another version is running | Answer y to stop it, or run the line it gives |
-| This Docker holds openFerment databases from before | Type the name of the one to open, or `n` for an empty one. The choice is kept; `--database NAME` changes it |
+| This Docker holds openFerment databases from before | Type the name of the one to open, or `n` for an empty one. The choice is saved; `--database NAME` changes it |
 | The storage that held your projects is missing | Docker was reset or changed. Go back to the earlier Docker, or start with `--new-database` |
 | The projects were last opened by a newer version | Start the newer version. Nothing was changed |
 | "Apple could not verify…" on opening the file in Finder | macOS says this of any script from a browser. Use the Terminal line in the README |

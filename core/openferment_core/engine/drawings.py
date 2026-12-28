@@ -2,10 +2,9 @@
 motor and leaves the outline out (docs/api/runs.md, A model before any project;
 ADR-022).
 
-Three rules, each a drawing convention with its note. None of them is a size of
-a plant: a rule's result goes to a picture beside the sentence that says so, and
-no run, scenario or record reads it. A unit whose record states its diameter and
-its length is drawn from those and needs no rule.
+Three rules, each a drawing convention with its note. None of them is a size of a plant: a rule's result goes to a
+picture alongside the sentence that says so, and no run, scenario or record reads it. A unit whose record states its
+diameter and its length is drawn from those and needs no rule.
 
     vessel      the recorded volume, in a cylinder half again as tall as wide
     exchanger   the recorded tube length, and a shell as wide as the recorded

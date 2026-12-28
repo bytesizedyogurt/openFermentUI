@@ -72,14 +72,13 @@ def version_string(engine: Engine) -> str:
 
 
 class WorkerEngine:
-    """An engine over the four ops of its own worker (docs/api/engines.md,
-    WorkerEngine). `version()` reads the installed distributions; `things()`
-    asks the `things` op once a process; `parameters()` asks the
-    `parameters` op; `run()` asks `things`, `parameters`, `run` and
-    `sff_export` in turn through `runs.run_engine`, which keeps the
-    diagnostics the `run` op answers beside its outputs on the run's row;
-    `replay()` asks the `run` op again through the run's artifact tool;
-    `export_sff()` reads the record the run kept."""
+    """An engine over the four its own ops worker (docs/api/engines.md, WorkerEngine).
+    `version()` reads the installed distributions; `things()` asks the `things` op once
+    a process; `parameters()` asks the `parameters` op; `run()` asks `things`,
+    `parameters`, `run` and `sff_export` in turn through `runs.run_engine`, which keeps
+    the diagnostics the `run` op answers alongside its outputs on the run's row;
+    `replay()` asks the `run` op again through the run's artifact tool; `export_sff()`
+    reads the record the run kept."""
 
     def __init__(self, *, name: str, worker: str, distributions: tuple[str, ...] | list[str] = (),
                  heavy: tuple[str, ...] | list[str] = (), timeout_s: float = WORKER_TIMEOUT_S) -> None:
@@ -197,14 +196,13 @@ class WorkerEngine:
         return items
 
     def compute(self, thing: str, configuration: str | None, values: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """The worker's `run` op on values already checked: its outputs, each
-        a name, a finite number or a string, and a unit, every name its own.
-        The op may answer `diagnostics` beside them, in the same shape, at
-        most MAX_DIAGNOSTICS: what the computation reports about itself (the
-        time it took, the iterations it made). They are handed to the run
-        that asked for the computation (`diagnosed`), which keeps them on its
-        row; the artifact keeps the outputs alone, so a replay compares the
-        outputs alone. A shape outside these breaks the contract."""
+        """The worker's `run` op on values already checked: its outputs, each a name, a
+        finite number or a string, and a unit, every name its own. The op may answer
+        `diagnostics` alongside them, in the same shape, at most MAX_DIAGNOSTICS: what
+        the computation reports about itself (the time it took, the iterations it made).
+        They are handed to the run that asked for the computation (`diagnosed`), which
+        keeps them on its row; the artifact keeps the outputs only, so a replay compares
+        the outputs only. A shape outside these breaks the contract."""
         got = self.call("run", {"thing": thing, "configuration": configuration, "inputs": values})
         if not isinstance(got, dict) or "outputs" not in got:
             raise self._broken("run", "no 'outputs'", got)
@@ -238,13 +236,13 @@ class WorkerEngine:
         return artifacts.replay(run.artifactId)
 
     def export_sff(self, run: EngineRun) -> SFFFlowsheet | str:
-        """The SFF file the run wrote, as its flowsheet record (validated and
-        scored when it was kept), or the words the run kept for why none was."""
+        """The SFF file the run wrote, as its flowsheet record (validated and scored when
+        it was saved), or the words the run kept for why none was."""
         return sff_of(run)
 
 
 def sff_of(run: EngineRun) -> SFFFlowsheet | str:
-    """A kept run's SFF file as its flowsheet record, or its words for why none was written."""
+    """A saved run's SFF file as its flowsheet record, or its words for why none was written."""
     from .. import projects
     from . import sff
 

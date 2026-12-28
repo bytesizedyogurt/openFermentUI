@@ -10,7 +10,7 @@ import { useSheet } from './state';
 /** A panel's title. */
 export const TITLE = 'text-[21px] leading-[27px] font-semibold tracking-[-0.01em] text-balance break-words';
 
-/** What stands in the chip at a panel's head for the object a ref is on, and the kind of thing it is. */
+/** What is in the chip at a panel's head for the object a ref is on, and the kind of thing it is. */
 export function headOf(sheet: FlowsheetSheet, ref: string): { tag: string | null; kind: string } {
   const p = parseRef(targetOf(ref) ?? ref);
   if (p?.kind === 'unit') return { tag: p.id, kind: sheet.units.find((u) => u.id === p.id)?.type ?? 'Unit' };
@@ -23,7 +23,7 @@ export function headOf(sheet: FlowsheetSheet, ref: string): { tag: string | null
   return { tag: null, kind: 'What this run gave' };
 }
 
-/** Holds the open value, or else the selection, in sight, where a card offers to keep it; a filled mark says it is kept with the project from here already. */
+/** Holds the open value, or else the selection, in sight, where a card offers to keep it; a filled mark says it is saved with the project from here already. */
 export function PinMark({ what }: { what: string }) {
   const result = useSheet(openResult);
   const kept = useStore((x) => keptAs(x.pins, result) !== null);

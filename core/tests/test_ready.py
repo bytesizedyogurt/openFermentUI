@@ -1,4 +1,4 @@
-"""pnpm ready: each check says the right thing, and never the key (OF-BLD-012 §B.9).
+"""pnpm ready: each check says the right thing, and never the key.
 
 Offline: the model check is handed a fake client that answers or raises the
 way the Anthropic SDK does; the network checks run in fixture mode, where
@@ -128,8 +128,8 @@ def test_model_checks_both_models_in_the_chain(errors, mark, says):
 
 
 def test_the_model_row_names_the_plan_routes_models_and_effort(monkeypatch):
-    """alpha 2.2 F.2f: the row reads the plan route, its default effort high,
-    and a route table's own effort where one names it."""
+    """The row reads the plan route, its default effort high, and a route table's own
+    effort where one names it."""
     check = ready.check_model(True, client_factory=FakeClient)
     assert check.mark == "ok" and check.detail.endswith(f"{OPUS} then {SONNET} on the plan route, effort high"), check.detail
     monkeypatch.setenv("OPENFERMENT_ROUTES", '{"plan": {"models": ["claude-haiku-5-5"], "effort": "max"}}')
@@ -184,7 +184,7 @@ def test_network_checks_skip_in_fixture_mode(monkeypatch):
     assert ready.check_huggingface().mark == "skip"
 
 
-# ── Hugging Face, the optional row (OF-BLD-014 §1.3) ───────────────────
+# ── Hugging Face, the optional row ───────────────────
 
 
 def _hf_answers(monkeypatch, outcome):
@@ -224,7 +224,7 @@ def test_a_blocked_huggingface_leaves_the_exit_code_alone(monkeypatch, capsys):
     assert "! huggingface" in out and out.rstrip().endswith("lane: full")
 
 
-# ── Graphviz (OF-BLD-019 D8) ───────────────────────────────────────────
+# ── Graphviz  ───────────────────────────────────────────
 
 
 def test_graphviz_is_ok_with_dot_on_the_path_and_a_warning_without(monkeypatch):
@@ -253,7 +253,7 @@ def test_a_missing_graphviz_leaves_the_exit_code_and_the_lane_alone(monkeypatch,
     assert "! graphviz" in out and out.rstrip().endswith("lane: full")
 
 
-# ── the lane (OF-BLD-014 A.4) ──────────────────────────────────────────
+# ── the lane  ──────────────────────────────────────────
 
 
 def _checks(key: str, europepmc: str, model: str = "ok") -> list:
@@ -289,15 +289,15 @@ def test_the_lane_is_the_last_line_of_every_report(monkeypatch):
         "a model unasked is a key unconfirmed, as Europe PMC unasked is Europe PMC unconfirmed"
 
 
-# ── the probe (alpha 2.2, A.4) ─────────────────────────────────────────
+# ── the probe ─────────────────────────────────────────
 # An account past its own usage limit still answers the Models API (measured
 # 2026-11-02), so the model row passes; one real call is the only check that
 # sees the limit.
 
 
 class FakeMessages:
-    """The Messages API: every stream answers with `outcome`, or opening one
-    raises it. Each request is kept."""
+    """The Messages API: every stream answers with `outcome`, or opening one raises it.
+    Each request is saved."""
 
     def __init__(self, outcome):
         self.outcome = outcome
@@ -504,7 +504,7 @@ def test_service_address_without_an_installed_job(tmp_path, monkeypatch):
     assert ready.service_address() == ("127.0.0.1", 8000)
 
 
-# ── roles (OF-BLD-014 §3.3) ────────────────────────────────────────────
+# ── roles ────────────────────────────────────────────
 
 
 class FakeRolesClient:
@@ -541,7 +541,7 @@ def test_roles_fails_on_a_budget_that_is_not_dollars(monkeypatch):
     assert check.mark == "fail" and "OPENFERMENT_DAILY_BUDGET_USD" in check.detail
 
 
-# ── what OF-BLD-014 added (§10.2) ──────────────────────────────────────
+# ── what OF-BLD-014 added ──────────────────────────────────────
 
 
 @pytest.fixture(autouse=True)

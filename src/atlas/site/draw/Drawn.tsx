@@ -5,7 +5,7 @@ import { lengthWords } from '@/workspace/scale/ladder';
 import { Man } from '../Layout';
 import type { Drawing } from './alone';
 
-/** The ground a drawing needs round it, in metres: the thing, its measures and the person beside it. */
+/** The ground a drawing needs round it, in metres: the thing, its measures and the person alongside it. */
 export function extent(d: Drawing): { x: number; y: number; w: number; h: number } {
   if (d.family === 'vessel') {
     const side = Math.max(1.3, d.diameter * 0.35);
@@ -41,7 +41,7 @@ const BAND = 7;
 function Measure({ x1, y1, x2, y2, children, ruled }: { x1: number; y1: number; x2: number; y2: number; children: ReactNode; ruled: boolean }) {
   const up = x1 === x2;
   const [cx, cy] = [(x1 + x2) / 2, (y1 + y2) / 2];
-  // A short height carries its words beside it, and a long one along it.
+  // A short height has its words alongside it, and a long one along it.
   const turned = up && Math.abs(y2 - y1) > 64;
   return (
     <g className="sd-measure" data-ruled={ruled || undefined}>

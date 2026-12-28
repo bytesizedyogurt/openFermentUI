@@ -1,4 +1,4 @@
-"""The Proforma worker: BioSTEAM in a process of its own, kept warm.
+"""The Proforma worker: BioSTEAM in its own process, kept warm.
 
 With flowsheets/, the only place in openferment_core that imports `biosteam`
 (test_workers holds it to that). A cold import takes about forty seconds, so
@@ -10,26 +10,24 @@ its inputs on the built objects and re-simulates (Appendix 3, trap 3).
     grid        the outputs over a grid of up to three inputs
     montecarlo  Latin hypercube samples of the inputs, seeded
     run         one whole run: the base case, the tables
-                read from BioSTEAM's objects right after it (TEA breakdown,
-                streams, units, utility duties, the diagram), the grid and
-                the samples; proforma.py keeps it as one artifact (D1). A
-                flowsheet built from a structure (`custom_train_v1`: a vessel design's fermenter, a train run's
-                units and the TEA's finance) takes it as `structure`, and the
-                worker keeps a built plant per structure (STRUCTURES_KEPT)
+                read from BioSTEAM's objects right after it (TEA breakdown, streams, units, utility duties, the
+                diagram), the grid and the samples; proforma.py keeps it as one artifact. A flowsheet built
+                from a structure (`custom_train_v1`: a vessel design's fermenter, a train run's units and the
+                TEA's finance) takes it as `structure`, and the worker keeps a built plant per structure
+                (STRUCTURES_KEPT)
     replay_reference, replay_benchmark  a run kept from one of the two
-                reference entries that retired from the shelf (alpha 2.2
-                D8), recomputed from its basis for its replay
-                (`kept_references.py`): the plant built afresh inside
-                `package_defaults()`, as the package's own test builds it;
-                its outputs, the quantities that test asserts, its defaults
-                read back and every table, numbers rounded to the digits
-                the basis states; or the corn stover plant's price solved
-                as the package solves it
+                reference entries that retired from the shelf, recomputed from its basis
+                for its replay (`kept_references.py`): the plant built afresh inside
+                `package_defaults()`, as the package's own test builds it; its outputs,
+                the quantities that test asserts, its defaults read back and every
+                table, numbers rounded to the digits the basis states; or the corn
+                stover plant's price solved as the package solves it
     thermo_props  thermosteam's answer for one mixture:
                 a Stream on the library's own chemicals at T and P, and its
                 density, heat capacity, viscosity, bubble and dew points;
                 thermo.py keeps it as one artifact
-    volatility  a chemical's volatility beside a partner: each one's normal boiling point as the library holds
+    volatility  a chemical's volatility alongside a partner: each one's normal boiling
+    point as the library holds
                 it, and whether the library's own vapour-liquid equilibrium
                 gives the pair a minimum-boiling azeotrope at its default
                 pressure, by the preset's search; thermo.py keeps it as one
@@ -78,12 +76,11 @@ its inputs on the built objects and re-simulates (Appendix 3, trap 3).
     library_cases  cases one after another on one warm build, each set to
                 the library defaults and then its own values (A→B→A)
 
-NO WORKER STOPS IN A DEBUGGER. BioSTEAM 2.54.0's AeratedBioreactor answers a
-failure of its bubble-column correlation with a bare `breakpoint()`, which
-would open pdb on this process's JSON channel and hang it. `SimWorker` starts
-every worker with PYTHONBREAKPOINT=0, and this module also sets
-`sys.breakpointhook` to raise in words, so the request fails and the worker
-answers the next one.
+NO WORKER STOPS IN A DEBUGGER. BioSTEAM 2.54.0's AeratedBioreactor answers a failure of
+its bubble-column correlation with a bare `breakpoint()`, which would open pdb on this
+process's JSON channel and hang it. `SimWorker` starts every worker with
+PYTHONBREAKPOINT=0, and this module also sets `sys.breakpointhook` to raise in words, so
+the request fails and the worker returns the next one.
 
 THE WARM WORKER KEEPS NO PLANT'S SETTINGS. BioSTEAM keeps
 process-wide state a plant can change: the utility prices and the plant cost
@@ -96,18 +93,17 @@ had built nothing before, and the worker puts back what it held afterwards;
 a scenario flowsheet sets BioSTEAM's default utility prices and cost index
 for every case it runs, and says so in its read-back.
 
-The tables are read through BioSTEAM's own attributes and methods, never
-recomputed: the TEA object's sales, material and utility cost, installed
-equipment cost, FCI, TCI, FOC and IRR; each unit's costs, heat utilities and
-power utility; the UnitGroup's duties in the units it states; and
-`System.diagram` as SVG when Graphviz's `dot` is on the path (D8).
+The tables are read through BioSTEAM's own attributes and methods, never recomputed: the
+TEA object's sales, material and utility cost, installed equipment cost, FCI, TCI, FOC
+and IRR; each unit's costs, heat utilities and power utility; the UnitGroup's duties in
+the units it states; and `System.diagram` as SVG when Graphviz's `dot` is on the path.
 
-THERMOSTEAM ANSWERS, NEVER GUESSES (D9). A chemical is looked up in the
-library by its name; one the library lacks, or cannot build, refuses the
-whole question in words naming it. A property the library cannot compute for
-this mixture is left out with the library's own reason, never filled. The
-units are the library's (`stream_units_of_measure`), and a temperature or
-pressure nobody gave is the library's own Stream default, said so.
+THERMOSTEAM ANSWERS, NEVER GUESSES. A chemical is looked up in the library by its name;
+one the library lacks, or cannot build, refuses the whole question with a message naming
+it. A property the library cannot compute for this mixture is left out with the
+library's own reason, never filled. The units are the library's
+(`stream_units_of_measure`), and a temperature or pressure nobody gave is the library's
+own Stream default, said so.
 """
 from __future__ import annotations
 
@@ -153,7 +149,7 @@ sys.breakpointhook = _no_debugger
 
 
 class Refused(ValueError):
-    """The request cannot be computed, in words."""
+    """The request cannot be computed, with the reason."""
 
 
 def _said(e: KeyError) -> str:
@@ -163,9 +159,9 @@ def _said(e: KeyError) -> str:
     return str(e.args[0]) if e.args else str(e)
 
 
-# How many plants built from a structure (OF-BLD-020 §6.1: custom_train_v1,
-# one per vessel design, train run and finance) the worker keeps warm; the
-# oldest is let go past it. A setting, not a measurement.
+# How many plants built from a structure (custom_train_v1, one per vessel
+# design, train run and finance) the worker keeps warm; the oldest is let go
+# past it. A setting, not a measurement.
 STRUCTURES_KEPT = 4
 
 
@@ -189,11 +185,11 @@ def built(name: str, structure: dict[str, Any] | None = None) -> tuple[Any, Any]
         raise Refused(f"{name} is built once, whole, and takes no structure")
     key = name if structure is None else _structure_key(name, structure)
     if key not in _BUILT:
-        # Built as it would be in a worker that had built nothing before
-        # (OF-BLD-019 §2.R): BioSTEAM's tickets start at one, so the streams a
-        # package leaves unnamed take the same ids whichever plant this worker
-        # built first; and every chemical comes from fresh caches, so nothing
-        # this plant changes reaches a plant built later, nor the other way.
+        # Built as it would be in a worker that had built nothing before:
+        # BioSTEAM's tickets start at one, so the streams a package leaves
+        # unnamed take the same ids whichever plant this worker built first;
+        # and every chemical comes from fresh caches, so nothing this plant
+        # changes reaches a plant built later, nor the other way.
         with package_defaults():
             _BUILT[key] = module.build(structure, unit_class) if takes else module.build()
         made = [k for k in _BUILT if ":" in k]
@@ -267,11 +263,11 @@ def montecarlo(name: str, specs: dict[str, dict[str, Any]], n: int, seed: int, b
     return {"n": n, "seed": seed, "samples": samples}
 
 
-# ── the run's tables (OF-BLD-019 §2.1) ─────────────────────────────────
+# ── the run's tables ─────────────────────────────────
 
-# The units of what the tables hold are BioSTEAM's, written into every run
-# as `tableUnits` (flowsheets/shelf.py's TABLE_UNITS; the tests' stand-in
-# claims the same). D8's words when the diagram cannot be drawn here:
+# The units of what the tables have are BioSTEAM's, written into every run as
+# `tableUnits` (flowsheets/shelf.py's TABLE_UNITS; the tests' stand-in claims
+# the same). D8's words when the diagram cannot be drawn here:
 NO_GRAPHVIZ = ("Graphviz was not on the host that made this run, so it has no diagram; a host that has it "
                "(brew install graphviz on the Mini) draws its own run of the same inputs. The units are listed in run order.")
 # A run whose basis asks for the diagram, replayed where dot is not found.
@@ -280,7 +276,7 @@ DOT_MISSING = ("This run's basis asks for the diagram Graphviz draws, and Graphv
 
 
 def _num(x: Any) -> float | None:
-    """A finite float, or None: an artifact holds no NaN or infinity."""
+    """A finite float, or None: an artifact has no NaN or infinity."""
     try:
         v = float(x)
     except (TypeError, ValueError):
@@ -483,10 +479,9 @@ def tea_breakdown(parts: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def diagram(system: Any, draw: bool | None = None) -> dict[str, Any]:
-    """The flowsheet as SVG text when the run's basis asks for it (`draw`,
-    the `diagram` input the service sets from whether this host has
-    Graphviz's dot; None, a caller that names nothing, draws when dot is
-    here) (D8); else None and the words why."""
+    """The flowsheet as SVG text when the run's basis asks for it (`draw`, the `diagram`
+    input the service sets from whether this host has Graphviz's dot; None, a caller
+    that names nothing, draws when dot is here); else None and the words why."""
     here = shutil.which("dot") is not None
     if draw is None:
         draw = here
@@ -497,7 +492,7 @@ def diagram(system: Any, draw: bool | None = None) -> dict[str, Any]:
     try:
         # BioSTEAM names each node by its object's address; renamed by their
         # order in the digraph, two builds of one plant draw one SVG, so a
-        # drawn run replays (OF-BLD-019 §7.R, workers/dot_names.py).
+        # drawn run replays (workers/dot_names.py).
         graph = system.diagram(format="svg", display=False)
         graph.body[:] = stable_names(list(graph.body))
         svg = graph.pipe(format="svg").decode("utf-8")
@@ -508,11 +503,10 @@ def diagram(system: Any, draw: bool | None = None) -> dict[str, Any]:
 
 
 def tables(module: Any, b: Any, draw: bool | None = None) -> dict[str, Any]:
-    """Every table of the base case, read from the objects it left. Where
-    the flowsheet solved a price, the product carries it while every table
-    is read, its stream row included, and gets back what it had after
-    (OF-BLD-019 §2.R: the row once showed the package's list price beside
-    the price the run solved)."""
+    """Every table of the base case, read from the objects it left. Where the flowsheet
+    solved a price, the product carries it while every table is read, its stream row
+    included, and gets back what it had after (the row once showed the package's list
+    price alongside the price the run solved)."""
     parts = module.parts(b) if hasattr(module, "parts") else {"system": b}
     system = parts["system"]
     tea, product, price = parts.get("tea"), parts.get("product"), parts.get("price")
@@ -558,7 +552,7 @@ def run(name: str, base: dict[str, float], specs: dict[str, dict[str, Any]], sam
     return {"base": base_out, "baseInfeasible": base_infeasible, "tables": out_tables, "grid": out_grid, "montecarlo": mc}
 
 
-# ── a plant built as its package's own test builds it (OF-BLD-019 §2.R) ──
+# ── a plant built as its package's own test builds it ──
 
 
 # The code every function thermosteam's `chemical_cache` decorator makes
@@ -590,26 +584,24 @@ def _cache_of(fn: Any) -> Any:
 
 
 def _fresh_cache(fn: Any) -> None:
-    """Give a `chemical_cache` function an empty cache of its own, so the
-    next call makes its chemicals anew, as in a fresh worker."""
+    """Give a `chemical_cache` function its own empty cache, so the next call makes its
+    chemicals anew, as in a fresh worker."""
     plain = fn.__closure__[fn.__code__.co_freevars.index("f")].cell_contents
     _cache_of(fn).cell_contents = functools.cache(plain)
 
 
 @contextmanager
 def package_defaults() -> Iterator[None]:
-    """A plant builds, and a kept reference run replays, as in a worker
-    that had built nothing before: BioSTEAM's defaults first, as the
-    package's own test runs it (`default_settings` in
-    biorefineries/tests/test_biorefineries.py calls
-    `bst.process_tools.default()`, which also clears the tickets and
-    thermosteam's chemical cache), the stream utility prices BioSTEAM
-    imports with (which `default()` leaves as the last plant set them), and
-    every package's chemicals made anew from empty caches. Afterwards what the worker held
-    before is put back, not the defaults, because the worker keeps other
-    plants warm whose costs read these globals (a PowerUtility's cost reads
-    the class's price when it is asked); a chemicals cache first filled
-    inside is emptied, so nothing a plant made here is shared with the next."""
+    """A plant builds, and a saved reference run replays, as in a worker that had built
+    nothing before: BioSTEAM's defaults first, as the package's own test runs it
+    (`default_settings` in biorefineries/tests/test_biorefineries.py calls
+    `bst.process_tools.default()`, which also clears the tickets and thermosteam's
+    chemical cache), the stream utility prices BioSTEAM imports with (which `default()`
+    leaves as the last plant set them), and every package's chemicals made anew from empty
+    caches. Afterwards what the worker held before is put back, not the defaults, because
+    the worker keeps other plants warm whose costs read these globals (a PowerUtility's
+    cost reads the class's price when it is asked); a chemicals cache first filled inside
+    is emptied, so nothing a plant made here is shared with the next."""
     cached = _cached_chemicals()
     saved = {
         "cachedChemicals": {k: _cache_of(fn).cell_contents for k, fn in cached.items()},
@@ -689,10 +681,9 @@ def rounded(value: Any, digits: int) -> Any:
 
 
 def replay_reference(name: str, digits: int, draw: bool | None = None) -> dict[str, Any]:
-    """A run kept from a retired reference entry (alpha 2.2 D8), recomputed
-    for its replay as the entry's reference run computed it: the plant built
-    afresh inside `package_defaults()`, then everything read before the
-    settings go back."""
+    """A run kept from a retired reference entry, recomputed for its replay as the entry's
+    reference run computed it: the plant built afresh inside `package_defaults()`, then
+    everything read before the settings go back."""
     try:
         module = kept_references.plant(name)
     except KeyError as e:
@@ -717,7 +708,7 @@ def _op_replay_reference(args):
     return replay_reference(str(args["flowsheet"]), int(args.get("digits", 17)), args.get("diagram"))
 
 
-# ── thermosteam answers property questions (OF-BLD-019 §4.2, D9) ───────
+# ── thermosteam answers property questions ───────
 
 # The properties asked of every mixture: (output key, the Stream attribute,
 # the key of its unit in thermosteam's stream_units_of_measure).
@@ -918,7 +909,7 @@ def _op_thermo_props(args):
                         args.get("solve") or None)
 
 
-# ── a product's volatility (OF-BLD-020 §7.1, D12) ──────────────────────
+# ── a product's volatility ──────────────────────
 
 VOLATILITY_HOW = ("each chemical's normal boiling point is the library's own Tb; the azeotrope is the liquid whose first "
                   "bubble, by the library's own vapour-liquid equilibrium at this pressure, has the liquid's own "
@@ -1013,10 +1004,10 @@ def _op_montecarlo(args):
 
 
 def _op_replay_benchmark(args):
-    """A kept benchmark recomputed for its replay (alpha 2.2 D8), built afresh
-    inside `package_defaults()`: the corn stover plant sets its own utility
-    prices and cost index as it builds, and these go back with everything
-    else afterwards, so no later case prices on them."""
+    """A saved benchmark recomputed for its replay, built afresh inside
+    `package_defaults()`: the corn stover plant sets its own utility prices and cost
+    index as it builds, and these go back with everything else afterwards, so no later
+    case prices on them."""
     with package_defaults():
         return kept_references.benchmark()
 
@@ -1033,7 +1024,7 @@ def _op_vessel_design(args):
     return vessel.design(dict(args))
 
 
-# ── pureOS's unit catalogue (OF-BLD-020 §5.1) ──────────────────────────
+# ── pureOS's unit catalogue ──────────────────────────
 
 
 def unit_class(type_id: str) -> tuple[Any, Any]:
@@ -1111,7 +1102,7 @@ def _op_catalogue_unit_check(args):
         return catalogue.unit_report(unit, keys)
 
 
-# ── pureOS's train (OF-BLD-020 §5.2, D9, D10) ─────────────────────────
+# ── pureOS's train ─────────────────────────
 
 
 def _versions() -> dict[str, str]:
@@ -1132,11 +1123,11 @@ def _op_train_specs(args):
 
 
 def _op_flowsheet_unit_values(args):
-    """The values of a shelf flowsheet's own units by catalogue key, as its
-    package builds them (§5.2, `TrainUnitReadFrom`): the flowsheet built once
-    and kept, each unit found by its ID and held to the catalogue type's
-    class, and read (`flowsheets/train.read_unit`). Read, never simulated: a
-    unit's design values are set when it is built."""
+    """The values of a shelf flowsheet's own units by catalogue key, as its package builds
+    them (`TrainUnitReadFrom`): the flowsheet built once and kept, each unit found by
+    its ID and held to the catalogue type's class, and read
+    (`flowsheets/train.read_unit`). Read, never simulated: a unit's design values are
+    set when it is built."""
     from ..flowsheets import train as train_fs
 
     name = str(args.get("flowsheet") or "")
@@ -1162,12 +1153,11 @@ def _op_flowsheet_unit_values(args):
 
 
 def _simulated_train(spec: dict[str, Any]) -> Any:
-    """A train built from its plain spec and simulated whole, inside the
-    caller's `package_defaults()`: on the yeast program's chemicals,
-    BioSTEAM's default utility prices and cost index set as every scenario
-    flowsheet sets them, a fresh flowsheet, the train built by
-    `flowsheets/train.Built`. A train that cannot be built or run is the
-    module's refusal, in words naming the unit and BioSTEAM's error."""
+    """A train built from its plain spec and simulated whole, inside the caller's
+    `package_defaults()`: on the yeast program's chemicals, BioSTEAM's default utility
+    prices and cost index set as every scenario flowsheet sets them, a fresh flowsheet,
+    the train built by `flowsheets/train.Built`. A train that cannot be built or run is
+    the module's refusal with a message naming the unit and BioSTEAM's error."""
     from ..flowsheets import train as train_fs
 
     chems = yeast_chemicals()
@@ -1181,11 +1171,10 @@ def _simulated_train(spec: dict[str, Any]) -> Any:
 
 
 def _op_train_run(args):
-    """One train built and run: inside `package_defaults()`,
-    built and simulated whole (`_simulated_train`); then its tables read with
-    this worker's own readers (no TEA: a train is not priced here) and each
-    unit's costs. A train that cannot be built or run is the module's
-    refusal, in words naming the unit and BioSTEAM's error."""
+    """One train built and run: inside `package_defaults()`, built and simulated whole
+    (`_simulated_train`); then its tables read with this worker's own readers (no TEA: a
+    train is not priced here) and each unit's costs. A train that cannot be built or run
+    is the module's refusal with a message naming the unit and BioSTEAM's error."""
     with package_defaults():
         b = _simulated_train(args)
         system = b.system
@@ -1221,17 +1210,16 @@ def _train_needs_tea() -> str:
 
 
 def _train_export(spec: dict[str, Any], path: str, meta: dict[str, Any] | None, title: str | None) -> dict[str, Any]:
-    """A pureOS train run's train written as an SFF file and checked, as a
-    library plant's is. A train carries no TEA (no TEA prices a train here),
-    so while the schema the toolkit ships requires every file's TEA year
-    (`sff_toolkit.metadata_required`), the train is refused in those words
-    before anything is built (`_train_needs_tea`), and a run's file costs no
-    second build. Once the schema leaves the year to the file, the train is
-    rebuilt from the train_run request its run's basis gives, inside
+    """A pureOS train run's train written as an SFF file and checked, as a library plant's
+    is. A train has no TEA (no TEA prices a train here), so while the schema the toolkit
+    ships requires every file's TEA year (`sff_toolkit.metadata_required`), the train is
+    refused in those words before anything is built (`_train_needs_tea`), and a run's
+    file costs no second build. Once the schema leaves the year to the file, the train
+    is rebuilt from the train_run request its run's basis gives, inside
     `package_defaults()`, simulated whole as `train_run` simulates it
-    (`_simulated_train`) and written by the toolkit with no TEA; what the
-    toolkit cannot write then is refused with its own words quoted after.
-    The run keeps the words as its `sffRefused`."""
+    (`_simulated_train`) and written by the toolkit with no TEA; what the toolkit cannot
+    write then is refused with its own words quoted after. The run stores the words as
+    its `sffRefused`."""
     if TEA_YEAR in sff_toolkit.metadata_required():
         raise Refused(_train_needs_tea())
     with package_defaults():

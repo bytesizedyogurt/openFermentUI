@@ -93,16 +93,14 @@ has_key() {
 }
 
 # A setting from core/.env, by name, for the names that are not the key
-# (OPENFERMENT_DATABASE_URL, OPENFERMENT_PROJECT, OPENFERMENT_TEST_DATABASE_URL):
-# the environment's value as it stands when it has one, else the file's last
-# line for it, in the forms of python-dotenv these settings take: an `export`
-# before the name, blanks around `=`, one pair of quotes, a ` #` comment after
-# a bare value and a carriage return, each taken off. Three forms read here as
-# the line stands: a `${VAR}` stays as written, a quoted value ends at its next
-# quote (the quote of a `\"` inside it among them), and a quoted value running
-# onto a second line gives its first line. Empty when neither names it, and the
-# status 0 either way, so a caller under `set -e` may assign it. Never reads
-# the key.
+# (OPENFERMENT_DATABASE_URL, OPENFERMENT_PROJECT, OPENFERMENT_TEST_DATABASE_URL): the
+# environment's value as it is when it has one, else the file's last line for it, in the forms
+# of python-dotenv these settings take: an `export` before the name, blanks around `=`, one
+# pair of quotes, a ` #` comment after a bare value and a carriage return, each taken off.
+# Three forms read here as the line stands: a `${VAR}` stays as written, a quoted value ends at
+# its next quote (the quote of a `\"` inside it among them), and a quoted value running onto a
+# second line gives its first line. Empty when neither names it, and the status 0 either way,
+# so a caller under `set -e` may assign it. Never reads the key.
 env_setting() {
   local name="$1" value=""
   if [ -n "${!name:-}" ]; then
@@ -119,10 +117,10 @@ env_setting() {
   printf '%s' "$value"
 }
 
-# PostgreSQL, the one store (alpha 2.0, ADR-001): Homebrew's postgresql@18 (Homebrew's pgvector
-# builds for postgresql@18 and @19 alone)
-# with pgvector, answering on this Mac, a database named `openferment`, and
-# its address in core/.env. Makes what is missing and says what it made.
+# PostgreSQL, the only store (alpha 2.0, ADR-001): Homebrew's postgresql@18 (Homebrew's
+# pgvector builds for postgresql@18 and @19 only) with pgvector, answering on this Mac, a
+# database named `openferment`, and its address in core/.env. Makes what is missing and says
+# what it made.
 ensure_database() {
   # Homebrew keeps postgresql@18 keg-only: its tools live under its own prefix,
   # which goes first on the path whenever the formula is installed.
@@ -160,21 +158,19 @@ ensure_database() {
   [ "$vector" = 1 ] || die "pgvector is not installed for this PostgreSQL. Run: brew install pgvector, then run this again"
   psql -X -h 127.0.0.1 -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'openferment'" | grep -q 1 ||
     createdb -h 127.0.0.1 openferment || die "createdb openferment failed; the message above says why"
-  # On a line of its own, whether or not the file's last line ends in one.
+  # On its own line, whether or not the file's last line ends in one.
   printf '\nOPENFERMENT_DATABASE_URL=postgresql://%s@127.0.0.1:5432/openferment\n' "$(id -un)" >> "$REPO/core/.env"
   chmod 600 "$REPO/core/.env"
   echo "Database openferment is ready, and its address is in core/.env."
 }
 
-# The night's dump (the alpha 2.2 prompt §3): `pg_dump openferment` on
-# 127.0.0.1, as the owner, into ~/openferment-backups/, one file a day named
-# by its date, the newest seven kept. The file is pg_dump's custom format,
-# which pg_restore reads back into a database of its own (the runbook's step
-# 7). The dump is written beside its name and moved into place once whole, so
-# a failed night keeps the seven as they were. Guild's ledger, personnel data,
-# is in every dump, so the folder and its files are the owner's alone.
-# Homebrew keeps postgresql@18 keg-only, so pg_dump comes from the keg's
-# prefix, else from the path.
+# The night's dump: `pg_dump openferment` on 127.0.0.1, as the owner, into
+# ~/openferment-backups/, one file a day named by its date, the newest seven kept. The file is
+# pg_dump's custom format, which pg_restore reads back into its own database (the runbook's
+# step 7). The dump is written alongside its name and moved into place once whole, so a failed
+# night keeps the seven as they were. Guild's ledger, personnel data, is in every dump, so the
+# folder and its files are the owner's only. Homebrew keeps postgresql@18 keg-only, so pg_dump
+# comes from the keg's prefix, else from the path.
 backup_database() {
   local dir="$HOME/openferment-backups" keep=7 keg tool file past old
   if command -v brew >/dev/null && keg="$(brew --prefix --installed postgresql@18 2>/dev/null)" &&

@@ -1,10 +1,10 @@
 // The browser's side of the literature layer (ADR-002): a document collected
 // into the open project's corpus in Sci RAG Kit, by its identifier, as a file
-// or as pasted text, and the list of what the project holds.
+// or as pasted text, and the list of what the project has.
 //
 // Not collected is an answer, not an error: the service returns the outcome
 // with `status: 'failed'` and the reason, and the Intake card shows it as it
-// stands. Only a service that cannot be reached throws (IntakeDown).
+// is. Only a service that cannot be reached throws (IntakeDown).
 import type { components } from '@/api/types.gen';
 import { IntakeDown, explain } from './intake';
 import { parseEvents } from './postdoc';
@@ -18,7 +18,7 @@ export type CollectOutcome = S['CollectOutcome'];
 export type CollectRequest = S['CollectRequest'];
 /** POST /api/intake/paste: text under its title, in a person's name, with its licence class and licence. */
 export type PasteRequest = S['PasteRequest'];
-/** One document a project holds (GET /api/literature/documents). */
+/** One document a project has (GET /api/literature/documents). */
 export type LiteratureDocument = S['LiteratureDocument'];
 /** GET /api/literature/search: the passages that best answer a question, best first. */
 export type SearchResponse = S['SearchResponse'];
@@ -63,7 +63,7 @@ export function pasteDocument(request: PasteRequest, signal?: AbortSignal): Prom
   return asked<CollectOutcome>('/api/intake/paste', json(request), signal);
 }
 
-/** Every document the open project holds, newest first. */
+/** Every document the open project has, newest first. */
 export function projectDocuments(signal?: AbortSignal): Promise<LiteratureDocument[]> {
   return asked<LiteratureDocument[]>('/api/literature/documents', {}, signal);
 }

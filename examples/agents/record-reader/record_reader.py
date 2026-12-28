@@ -43,9 +43,9 @@ ROOT = Path(__file__).resolve().parents[3]  # examples/agents/record-reader/ is 
 CLIENT = Implementation(name="example-agent", version="0.1")
 WHO = f"{CLIENT.name}/{CLIENT.version}"  # the name the service keeps this client's writes under
 
-# A placeholder, under an id of its own that starts with the client's name, its
-# "/" written as "." (docs/TOOLS.md, catalogue_write). Words only: it names no
-# real strain, species or product, since the repository ships software alone.
+# A placeholder, under its own id that starts with the client's name, its "/"
+# written as "." (docs/TOOLS.md, catalogue_write). Words only: it names no real
+# strain, species or product, since the repository ships software only.
 ENTRY = {
     "kind": "skill",
     "id": "example-agent.0.1-a-skill",
@@ -57,7 +57,7 @@ TARGET = f"{ENTRY['kind']}/{ENTRY['id']}"  # how the audit row names what was wr
 
 
 class Refused(Exception):
-    """A refusal in words: a tool's `error`, the server's own, or the service's."""
+    """A refusal with a message: a tool's `error`, the server's own, or the service's."""
 
 
 def server_parameters(root: Path, project: str, service: str) -> StdioServerParameters:

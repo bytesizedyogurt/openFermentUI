@@ -1,5 +1,5 @@
 #!/bin/bash
-# The engines this machine keeps installed beside core/uv.lock (alpha 2.2 D0.11).
+# The engines this machine keeps installed alongside core/uv.lock.
 #
 #   bash scripts/engines-local.sh
 #
@@ -18,13 +18,13 @@
 # versions (`uv export --frozen`) are each install's constraints, so a package
 # whose dependencies would move one (BioSTEAM, thermosteam and biorefineries
 # among them) is refused in uv's words and installs nothing; a dependency the
-# lock does not name is installed beside it, and `pnpm check:licences` holds
+# lock does not name is installed alongside it, and `pnpm check:licences` holds
 # it to core/licences.toml.
 #
-# With no core/engines.local it says so and exits 0. A line naming no
-# directory, and a directory that fails to install, are each said in words,
-# the rest installed, and it exits 1; a lock that cannot be read as the
-# constraints is said in words, nothing installed, and it exits 1.
+# With no core/engines.local it says so and exits 0. A line naming no directory,
+# and a directory that fails to install, are each said, the rest installed, and
+# it exits 1; a lock that cannot be read as the constraints is said, nothing
+# installed, and it exits 1.
 #
 # The tests name another list and another uv (OPENFERMENT_ENGINES_LOCAL,
 # OPENFERMENT_UV); a machine names neither.

@@ -1,9 +1,9 @@
-// Naming what does not exist (OF-BLD-008 §4).
+// Naming what does not exist.
 //
 // A placeholder screen is only honest if the absence is legible. The failure
 // mode this avoids is the "coming soon" panel that lists five features in
 // confident present tense and leaves a reader unsure which of them they can
-// use today — so everything rendered here is visibly greyed, carries a dashed
+// use today — so everything rendered here is visibly greyed, has a dashed
 // marker rather than a tick, and says what it is for rather than promising a
 // date.
 //

@@ -1,12 +1,10 @@
-"""What fermOS → Simulate and Forecast ask of the service (OF-BLD-020 §3.3).
+"""What fermOS → Simulate and Forecast ask of the service.
 
-A kept simulation feeds a Proforma scenario's titre, yield and batch time
-(the §5.1 bridge, now over simulations), what waits is asked with the
-person's overrides laid on (GET /api/fermos/bind?inputs=, each a typed
-input since alpha 2.2), and a
-forecast's start values and length are a parameter scope
-(`fermos:forecast:<kinetic fit id>`), so the Forecast tab types no number of
-its own (E.1‴).
+A saved simulation feeds a Proforma scenario's titre, yield and batch time (the §5.1
+bridge, now over simulations), what waits is asked with the person's overrides laid on
+(GET /api/fermos/bind?inputs=, each a typed input since), and a forecast's start values
+and length are a parameter scope (`fermos:forecast:<kinetic fit id>`), so the Forecast
+tab types no number of its own (E.1‴).
 
 Every value a person "types" here is a STAND-IN chosen in the test, and
 every series is SYNTHETIC; none is a measurement and no number here is a
@@ -40,7 +38,8 @@ def typed(scope=SCOPE, **values):
 
 
 def typed_in(family=BATCH, **values):
-    """`typed`'s values on a family's scope as the typed inputs a request takes, each in its unit (alpha 2.2 D2)."""
+    """`typed`'s values on a family's scope as the typed inputs a request takes, each in
+    its unit."""
     return as_inputs(typed(scope=fermos.family_scope(family), **values), family_units(family))
 
 
@@ -78,7 +77,7 @@ def test_a_kept_simulation_feeds_titre_yield_and_productivity_from_its_end_state
     assert info.batchTimeH == pytest.approx(sim.harvestH) and sim.harvestH == sim.sugarRunsOutH
     assert any("not a measurement" in w for w in info.flags), "a simulation never passes for a measurement (D1)"
     assert "the hour its sugar runs out" in feeds["titre"].derivation
-    # GET /api/fermos/fits lists it beside the fits and forecasts.
+    # GET /api/fermos/fits lists it alongside the fits and forecasts.
     assert [i.artifactId for i in proforma.fermos_fits(ETHANOL)] == [sim.artifactId]
 
 
@@ -131,9 +130,9 @@ def test_bind_lays_the_persons_overrides_on_so_waiting_is_what_simulate_would_re
     assert r.status_code == 200 and r.json()["waiting"] == ["p_max"]
     mu = next(v for v in r.json()["values"] if v["key"] == "mu_max")
     assert mu["origin"] == "assumption" and mu["overriddenBy"] == BY
-    # A value the family has no parameter for is refused in words;
-    # an input that names a scope of its own, and a list that is not one, are
-    # the 422 the request's shape gives.
+    # A value the family has no parameter for is refused with a message; an
+    # input that names its own scope, and a list that is not one, are the 422
+    # the request's shape gives.
     stray = client.get("/api/fermos/bind", params={
         "family": BATCH, "inputs": json.dumps(inputs_json(typed(titre=1.0), {"titre": "g L⁻¹"}))})
     assert stray.status_code == 422 and "there is no parameter titre here" in stray.json()["detail"]
@@ -212,10 +211,9 @@ def test_a_forecast_scope_takes_the_runs_own_units_and_refuses_what_is_not_a_log
 def test_a_forecast_from_the_panels_values_names_the_person_as_it_did_before(store):
     # The Forecast tab sends the scope's overrides as the forecast's typed
     # inputs (src/lib/fermos.ts fermosForecast, through lib/params.ts
-    # inputsOf); the service keeps a changed start an assumption by name,
-    # and the length one too, each by the person who set it, with the day
-    # (OF-BLD-020 §3.R, findings 7 and 11; alpha 2.2 D1, D2; test_fermos_3r
-    # holds the length alone).
+    # inputsOf); the service stores a changed start an assumption by name, and
+    # the length one too, each by the person who set it, with the day (findings
+    # 7 and 11; test_fermos_3r holds the length only).
     fit = _logistic_fit(store)
     scope = fermos.forecast_scope(fit.kineticArtifactId)
     fc = fermos.forecast_run(fit_artifact=fit.kineticArtifactId,

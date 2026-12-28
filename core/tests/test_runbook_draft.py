@@ -1,6 +1,5 @@
-"""Postdoc drafts a runbook, and the service writes every number
-(OF-BLD-014 §9.2). The pool is test_tools' stand-in fixture; the evidence
-items are built here. Nothing here is a measurement."""
+"""Postdoc drafts a runbook, and the service writes every number. The pool is test_tools'
+stand-in fixture; the evidence items are built here. Nothing here is a measurement."""
 from __future__ import annotations
 
 import pytest

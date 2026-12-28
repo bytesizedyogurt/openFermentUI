@@ -15,7 +15,8 @@
  *   lost-reply    a run whose answer was lost is found again, once, for the draft that asked for it
  *   readable      the fitted loop's chosen words are tall enough to read at 1280x800
  *   probe-framed  both ends of a probe and the way between stand whole in the free canvas, and a hand-set view stays
- *   compare-framed  a fitted loop stays fitted as a comparison opens beside it, whenever that comes, and a hand-set view stays
+ *   compare-framed  a fitted loop stays fitted as a comparison opens alongside it, whenever that comes, and a hand-set view
+ *   stays
  *   focus         closing a thing gives the keyboard back, to a place a person can see
  *   keys          a key, a press or a slide does one thing, on the thing it was meant for, and Escape takes one back
  *   lists         a run has one name everywhere, and a comparison is kept in one press and opened from its page
@@ -25,7 +26,7 @@
  *   scales        a view names its run, says its sizes first, and leaves room for its words; one press goes one step
  *   zoom          the point under a hand stays there, one gesture opens one view, and in and out come back to the same place
  *   map-passage   out past the fence to the project's point on the map, and in at that point to the sheet as it was left
- *   evidence-said a finding beside a drawing names the input its runs tried, their values, and where the open run stands
+ *   evidence-said a finding alongside a drawing names the input its runs tried, their values, and where the open run stands
  *   by-hand       the named buttons of the sheet, a held card, the scale and a draft, each pressed with the pointer
  *
  *   pnpm build && pnpm check:flowsheet          a service, a database and a data directory of its own, removed after
@@ -61,7 +62,7 @@ const BY = 'Flowsheet Check';
 const REFUSED_BY = 'Flowsheet Check, refusals';
 /** One stamp for every scenario made through the API: the same ask is the same scenario, so a second run finds it solved. */
 const STAMP = '2026-12-25T00:00:00.000Z';
-/** The tray spacing the brief sets beside the package's own, in the unit the column counts it in. */
+/** The tray spacing the brief sets alongside the package's own, in the unit the column counts it in. */
 const SPACING = 500;
 
 const WIDE = { width: 1440, height: 900 };
@@ -215,7 +216,7 @@ async function api<T>(project: string | null, path: string, ask: { method?: stri
   try {
     body = JSON.parse(text);
   } catch {
-    /* an answer in words alone */
+    /* an answer in words only */
   }
   const detail = body && typeof body === 'object' ? (body as { detail?: unknown }).detail : undefined;
   return { status: r.status, body: body as T, words: typeof detail === 'string' ? detail : JSON.stringify(detail ?? text.slice(0, 300)) };
@@ -234,7 +235,7 @@ interface Said {
   data: Record<string, unknown>;
 }
 
-/** The project's event stream, kept open for the whole check: the one place that says when the solver was called. */
+/** The project's event stream, kept open for the whole check: the only place that says when the solver was called. */
 class Wire {
   readonly said: Said[] = [];
   opened = false;
@@ -309,7 +310,7 @@ const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
 type Kept = Awaited<ReturnType<BrowserContext['storageState']>>;
 
-/** One page in a browser of its own: nothing carries over from another but what is handed to it. */
+/** One page in its own browser: nothing carries over from another but what is handed to it. */
 interface View {
   page: Page;
   ctx: BrowserContext;
@@ -344,7 +345,7 @@ class Case {
     this.told.push(words);
   }
 
-  /** A part of the case with browsers of its own, closed when it ends; what stops it is a failure, and so is one that held nothing. The case goes on. */
+  /** A part of the case with its own browsers, closed when it ends; what stops it is a failure, and so is one that held nothing. The case goes on. */
   async scene(what: string, run: (look: (size?: { width: number; height: number }, state?: Kept) => Promise<View>) => Promise<void>): Promise<void> {
     const views: View[] = [];
     const before = this.count;
@@ -377,8 +378,8 @@ class Case {
 }
 
 /**
- * Whether this browser's own store holds a reviewer name, read on a page of the service's. The app makes that store when
- * it first needs it, which on a busy machine is after this has asked; an empty database left here would then keep it from
+ * Whether this browser's own store has a reviewer name, read on a page of the service's. The app makes that store when it
+ * first needs it, which on a busy machine is after this has asked; an empty database left here would then keep it from
  * ever being made, so one that opening makes is undone.
  */
 function holdsName(name: string): Promise<boolean> {
@@ -453,7 +454,7 @@ interface Place {
 
 function readPlace(): Place {
   const text = (e: Element | null | undefined) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
-  /** As it is seen: a button's words stand apart from the sentence before them. */
+  /** As it is seen: a button's words are apart from the sentence before them. */
   const read = (e: Element | null | undefined) => ((e as HTMLElement | null | undefined)?.innerText ?? '').replace(/\s+/g, ' ').trim();
   const q = (s: string) => document.querySelector(s);
   const middle = (r: DOMRect) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
@@ -513,7 +514,7 @@ function holdStill(need: number): Promise<boolean> {
 
 /**
  * The middle of every unit's drawing and tag, and both ends of every branch, on the glass. A build that marks no
- * `loop-branch` is read by its pipes: one that carries a single unit's agent names the unit, and is held where it meets it.
+ * `loop-branch` is read by its pipes: one that has a single unit's agent names the unit, and is held where it meets it.
  */
 interface Spots {
   at: Record<string, { x: number; y: number }>;
@@ -563,7 +564,7 @@ interface Word {
   /** The ink of the line: from the top of its capitals to the foot of its descenders. */
   box: { l: number; t: number; r: number; b: number };
   of: 'tag' | 'name' | 'callout' | 'number' | 'lead' | 'change' | 'chip' | 'reading' | 'other';
-  /** The unit it stands with, or the value it writes. */
+  /** The unit it is with, or the value it writes. */
   owner: string | null;
   /** Lines of one label share it. */
   label: number;
@@ -586,8 +587,8 @@ function readWords(): Word[] {
       const text = (line.textContent ?? '').replace(/\s+/g, ' ').trim();
       const r = line.getBoundingClientRect();
       if (!text || !r.width) continue;
-      // A line may carry a size of its own, and a unit in it a smaller one: the smallest of them counts. A change is told by
-      // its arrow wherever it is written.
+      // A line may have its own size, and a unit in it a smaller one: the smallest of them counts. A change is told by its
+      // arrow wherever it is written.
       const own = [line, ...line.querySelectorAll('tspan')].filter((x) => [...x.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()));
       const px = Math.min(...own.map((x) => parseFloat(getComputedStyle(x).fontSize))) * Math.hypot(m.a, m.b);
       const of = kind !== 'tag' && (/[▲▼]/.test(text) || line.closest('.of-differ')) ? 'change' : kind;
@@ -713,7 +714,7 @@ async function openLoop(v: View, loop: string): Promise<void> {
   await still(v);
 }
 
-/** From the open trace to a proposed value in the draft; what the field says beside it comes back. */
+/** From the open trace to a proposed value in the draft; what the field says alongside it comes back. */
 async function propose(v: View, text: (unit: string) => string): Promise<string> {
   await v.t('try-change-go').first().click();
   await v.t('change-editor').waitFor();
@@ -748,7 +749,7 @@ async function askBetween(v: View, from: string, to: string): Promise<Asked> {
   return { words, path: a.paths[0]?.unitIds ?? [] };
 }
 
-/** What stands beside the proposed value's field. */
+/** What is alongside the proposed value's field. */
 const unitBeside = async (v: View) =>
   squeeze(await v.t('change-value').evaluate((e) => [...(e.parentElement?.children ?? [])].filter((x) => x !== e && !x.hasAttribute('aria-hidden')).map((x) => x.textContent ?? '').join(' ')));
 
@@ -838,7 +839,7 @@ const lazily = <T>(make: () => Promise<T>) => {
 
 interface Exchanger {
   id: string;
-  /** The parameter that sets its outlet temperature, and the value the record holds, in kelvin. */
+  /** The parameter that sets its outlet temperature, and the value the record has, in kelvin. */
   key: string;
   unit: string;
   T: number;
@@ -913,7 +914,7 @@ function twoOn(sheet: Sheet, from: string): string {
 const inletOf = (sheet: Sheet, x: Exchanger) => numberOf(sheet.streams.find((s) => s.key === x.inlet)!.values.find((v) => v.ref === `stream:${x.inlet}:temperature`));
 
 /**
- * An outlet temperature, in kelvin, at which the exchanger's load on the loop passes another user's, so the users stand
+ * An outlet temperature, in kelvin, at which the exchanger's load on the loop passes another user's, so the users are
  * in another order by load on the two sides of a comparison. The load goes as the fall in temperature across the
  * exchanger; the answer is a whole degree Celsius with half a degree to spare.
  */
@@ -1049,11 +1050,11 @@ function calledOut(text: string, value: number): string | undefined {
  *
  * The repaired build: the column's Design inputs, the trace of the value and the editor's field each write mm; 0, a
  * negative number and an empty field each say what is wrong and cannot join the draft, and 500 can. The service refuses
- * 0, a negative number and a length in metres at both doors, a scenario and a run, with a 422 that names the input;
- * nothing is kept and the solver is never called, which the event stream shows by staying silent. A scenario an older
- * build kept with such a spacing is refused when it is run again. A run it solved with one opens still: the trace and a
- * comparison say that a spacing cannot be that, the column as it is built gives the value the record holds, and it
- * stands behind no effect that runs are said to show. An input whose own recorded value is 0 still takes one. The two
+ * 0, a negative number and a length in metres at both interfaces, a scenario and a run, with a 422 that names the
+ * input; nothing is saved and the solver is never called, which the event stream shows by staying silent. A scenario an
+ * older build kept with such a spacing is refused when it is run again. A run it solved with one opens still: the trace
+ * and a comparison say that a spacing cannot be that, the column as it is built gives the value the record holds, and
+ * it is behind no effect that runs are said to show. An input whose own recorded value is 0 still takes one. The two
  * real solves add up: the height is the spacings and the clear ends the tower is built with, and the wall is the plate
  * its diameter needs, the same at both spacings unless the narrower tower comes to a thinner one.
  */
@@ -1113,7 +1114,7 @@ async function spacing(c: Case, g: Ground): Promise<void> {
       await v.page.keyboard.press('d');
       await v.t('scale-stage').waitFor();
       await still(v);
-      // What names a spacing, with its row where the value stands beside its label.
+      // What names a spacing, with its row where the value is alongside its label.
       const spoken = await v.page.evaluate(() => {
         const words = (e: Element | null) => [...(e?.childNodes ?? [])].map((n) => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
         const named = [...document.querySelectorAll('[data-testid=scale-stage] *, #sheet-panel *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && /spacing/i.test(n.textContent ?? '')));
@@ -1138,7 +1139,7 @@ async function spacing(c: Case, g: Ground): Promise<void> {
     });
   }
 
-  // A zero is refused for what a spacing is. The inputs this run holds at 0 keep theirs.
+  // A zero is refused for what a spacing is. The inputs this run has at 0 keep theirs.
   const zeros = (atRest.parameters?.values ?? []).filter((p) => p.value === 0).map((p) => ({ key: p.key, value: 0, unit: g.specs.find((s) => s.key === p.key)?.unit ?? '' }));
   if (!zeros.length) c.note('no input of this run stands at 0, so whether a legitimate zero passes is left open');
   else {
@@ -1175,7 +1176,7 @@ async function spacing(c: Case, g: Ground): Promise<void> {
     }
   });
 
-  // The two solves, worked out here from the counts and the spacing alone.
+  // The two solves, worked out here from the counts and the spacing only.
   const sheets = [g.sheet, await sheetOf(g.project, spaced.run)];
   for (const col of g.columns) {
     const read = await Promise.all(
@@ -1204,7 +1205,7 @@ async function spacing(c: Case, g: Ground): Promise<void> {
           `${s.name} at ${h.spacing} mm, its height`,
           `${h.spacings} spacings of ${h.spacing} mm and ${(h.metres - (h.spacings * h.spacing) / MM_IN_A_M).toFixed(4)} m of clear ends are ${h.metres.toFixed(4)} m, by ${FT_IN_A_M_BIOSTEAM} ft/m ${h.feet.toFixed(6)} ft; recorded ${h.recorded.toFixed(6)} ft, which is ${(h.recorded * M_IN_A_FT).toFixed(4)} m (within ${HEIGHT_FT} ft)`,
         );
-      // The rise alone, which leaves the clear ends out of it.
+      // Only the rise, which leaves the clear ends out of it.
       const [a, b] = heights;
       const rise = ((b.spacings * b.spacing - a.spacings * a.spacing) / MM_IN_A_M) * FT_IN_A_M_BIOSTEAM;
       c.hold(Math.abs(b.recorded - a.recorded - rise) <= HEIGHT_FT, `${s.name}, the rise between the two`, `${rise.toFixed(6)} ft from ${b.spacings} spacings, recorded ${(b.recorded - a.recorded).toFixed(6)} ft`);
@@ -1422,7 +1423,7 @@ async function lateZoom(c: Case, g: Ground): Promise<void> {
 
 // ── [loop-places] ────────────────────────────────────────────────────
 
-/** A user with a branch of the loop. One the total leaves out, and one that lowers the load, stand beside it with no pipe. */
+/** A user with a branch of the loop. One the total leaves out, and one that lowers the load, are alongside it with no pipe. */
 const branched = (u: Loop['users'][number]) => u.counted && !u.saves;
 /** The pipes of its branch: a supply, and a return unless the record says that the agent goes into the process. */
 const pipesOf = (u: Loop['users'][number]) => (branched(u) ? ['supply', ...(u.returns === false ? [] : ['return'])].map((way) => `${u.unitId} ${way}`) : []);
@@ -1438,7 +1439,7 @@ function movedBetween(from: Sheet, to: Sheet): { id: string; way: '▲' | '▼' 
 /** What the drawing says changed at one unit: over it, on its branch, or in the loop's own list. */
 const changeAt = (words: Word[], unit: string) => words.filter((w) => w.of === 'change' && (w.owner === unit || w.owner === `unit:${unit}` || !!w.owner?.endsWith(`.${unit}`)));
 
-/** Lay a second run beside the one on the sheet, chosen from the runs drawer. */
+/** Lay a second run alongside the one on the sheet, chosen from the runs drawer. */
 async function compareWith(v: View, run: Run): Promise<void> {
   await v.page.keyboard.press('c');
   await v.t('runs-drawer').waitFor();
@@ -1468,16 +1469,16 @@ async function swapSides(v: View): Promise<void> {
 /**
  * Two runs differ in one exchanger's outlet temperature, far enough that its load passes another user's.
  *
- * The repaired build: every unit of the loop, and both ends of every branch, stand where they stood through three
- * turns between the sides, Swap and every lens, on this loop and on another, to within a CSS pixel; the camera is
- * nobody's to move here, and the selection's brackets stay on the unit that was chosen. The repaired build marks each
- * branch's supply and return pipe with `loop-branch`, its unit and its way; a build that marks none is read by its pipes.
- * A unit that the record says puts the agent into the process has a supply alone. What the drawing says of a change goes
- * the way the recorded loads went, and the other way after Swap. Where one run takes the exchanger off the loop, that
- * side draws no pipe for it, the others keep their places and no change is a percentage of nothing. A comparison with
- * the package's own run says what limits it. The inspector still lists the users by their load, which the drawing's
- * places no longer tell. The records add up on every build: the exchanger's duty is the fall in enthalpy between its two
- * streams, the counted loads add to the loop's, and the changes of the branches add to the change of the total.
+ * The repaired build: every unit of the loop, and both ends of every branch, stand where they stood through three turns
+ * between the sides, Swap and every lens, on this loop and on another, to within a CSS pixel; the camera is nobody's to
+ * move here, and the selection's brackets stay on the unit that was chosen. The repaired build marks each branch's supply
+ * and return pipe with `loop-branch`, its unit and its way; a build that marks none is read by its pipes. A unit that the
+ * record says puts the agent into the process has a supply only. What the drawing says of a change goes the way the
+ * recorded loads went, and the other way after Swap. Where one run takes the exchanger off the loop, that side draws no
+ * pipe for it, the others keep their places and no change is a percentage of nothing. A comparison with the package's own
+ * run says what limits it. The inspector still lists the users by their load, which the drawing's places no longer tell.
+ * The records add up on every build: the exchanger's duty is the fall in enthalpy between its two streams, the counted
+ * loads add to the loop's, and the changes of the branches add to the change of the total.
  */
 async function loopPlaces(c: Case, g: Ground): Promise<void> {
   const runs = [await g.warm(), await g.cool()];
@@ -1535,7 +1536,7 @@ async function loopPlaces(c: Case, g: Ground): Promise<void> {
         if (p.drawn !== chosen) brackets.set(p.drawn ?? 'nothing', step);
         for (const k of new Set([...Object.keys(first.at), ...Object.keys(now.at)])) {
           const [a, b] = [first.at[k], now.at[k]];
-          // A tag may be given up where a look has no room for it. Equipment and pipes stand in every one.
+          // A tag may be given up where a look has no room for it. Equipment and pipes are in every one.
           if (!(a && b) && / tag$/.test(k)) continue;
           const px = a && b ? Math.hypot(a.x - b.x, a.y - b.y) : Infinity;
           if (px > (far.get(k)?.px ?? 0)) far.set(k, { px, step });
@@ -1651,7 +1652,7 @@ async function keepPin(v: View, hold: Locator = v.t('pin-this').first()): Promis
   return ((await answer.json()) as { value: Pin }).value;
 }
 
-/** Open a kept pin from the project's list, up to the panel it is read in; null where it may open on none. */
+/** Open a saved pin from the project's list, up to the panel it is read in; null where it may open on none. */
 async function openPin(v: View, project: string, id: string, panel: string | null = 'trace-value'): Promise<Place> {
   if (!(await v.t('sheet-canvas').count())) {
     await v.page.goto(`${ORIGIN}/#/p/${project}`);
@@ -1669,14 +1670,12 @@ async function openPin(v: View, project: string, id: string, panel: string | nul
 /**
  * A quantity is traced, its loop opened with the trace still up, and the result kept.
  *
- * The repaired build: opened again from Pins in a fresh browser, the pin brings back the loop, the lens, the selection,
- * the trace with its value and run, and at the same viewport the camera; at a smaller one the framing holds the target
- * clear of what floats over the canvas. The same quantity kept in its area is a pin of its own, and each opens its own
- * place, the second time and after a reload as well. A pin on the loop itself opens on it with the camera the person had set. So does a comparison kept on the loop,
- * with its two runs and the side that was read, and a kept probe opens with both its ends. A pin written before loops
- * were kept still opens, by the drawing it has, and one that names its loop among its refs, as views always did, opens on
- * it. Where the run has no such loop the page says so. A pin whose save is on its way when the person opens another
- * project stays in the project it was made in.
+ * The repaired build: opened again from Pins in a fresh browser, the pin brings back the loop, the lens, the selection, the trace with its value and run, and at the
+ * same viewport the camera; at a smaller one the framing holds the target clear of what floats over the canvas. The same quantity kept in its area is its own pin,
+ * and each opens its own place, the second time and after a reload as well. A pin on the loop itself opens on it with the camera the person had set. So does a
+ * comparison kept on the loop, with its two runs and the side that was read, and a saved probe opens with both its ends. A pin written before loops were kept still
+ * opens, by the drawing it has, and one that names its loop among its refs, as views always did, opens on it. Where the run has no such loop the page says so. A pin
+ * whose save is on its way when the person opens another project stays in the project it was made in.
  */
 async function reopen(c: Case, g: Ground): Promise<void> {
   const x = g.exchanger;
@@ -1990,13 +1989,13 @@ function refusable(specs: Spec[], values: Map<string, number>): { spec: Spec; ot
  * two pages at once still are, and an older run of another scenario is never taken for it. An ask that never reached
  * the service leaves no run to find: the draft keeps its value, blames neither the value nor the service, and one more
  * press makes the one run. With everything cut the draft says the service cannot be reached (data-kind "unreachable"),
- * keeps its value beside the last run, and has its run once the service answers again. What the engine refuses is a
+ * keeps its value alongside the last run, and has its run once the service returns again. What the engine refuses is a
  * refusal (data-kind "refused") in the engine's own words, and another value can be tried. A slow answer leaves the
  * draft running, and a reload or a visit to another project on the way ends in the right run on the right draft.
  */
 async function lostReply(c: Case, g: Ground): Promise<void> {
   const x = g.exchanger;
-  // An older run of another scenario of the same input stands in every list the draft reads.
+  // An older run of another scenario of the same input is in every list the draft reads.
   const older = await g.warm();
   const [first, second] = [x.T - 1, x.T - 2];
   let ready: Kept | null = null;
@@ -2057,7 +2056,7 @@ async function lostReply(c: Case, g: Ground): Promise<void> {
   const { id, scenario } = done as { id: string; scenario: string };
   const six = id.slice(0, 6);
 
-  // The browser as it stood before that press asks for the same scenario again, which the service answers from its row.
+  // The browser as it was before that press asks for the same scenario again, which the service answers from its row.
   await c.scene('a slow answer', async (look) => {
     const v = await look(WIDE, ready!);
     await reviewAgain(v, g);
@@ -2270,10 +2269,10 @@ const sized = (words: Word[]) => [...new Set(words.map((w) => `“${w.text}” $
 /**
  * The cooling water loop fitted at 1280x800 with the inspector open.
  *
- * The repaired build: the selected unit's tag and the traced quantity with its unit of measure stand at least 12 CSS
+ * The repaired build: the selected unit's tag and the traced quantity with its unit of measure are at least 12 CSS
  * pixels tall once every transform is counted; so do the changes, in a comparison, on the branches that changed. The
- * readings the trace rests on stand as tall where the drawing writes them, and in the panel where it has no room for
- * them. Every branch still shows its unit's tag, and no two words of the drawing lie on each other.
+ * readings the trace depends on stand as tall where the drawing writes them, and in the panel where it has no room
+ * for them. Every branch still shows its unit's tag, and no two words of the drawing lie on each other.
  */
 async function readable(c: Case, g: Ground): Promise<void> {
   const x = g.exchanger;
@@ -2478,18 +2477,18 @@ function pressInTime([loop, run, drawer, row]: [string, string, Moment, Moment])
  * after: with nothing in hand and with a unit of the loop selected, with both records read before and with the second
  * held back until the drawing rests, at three moments, with motion and without.
  *
- * The repaired build: a loop that was fitted is fitted beside the comparison. Every symbol, every tag, both ends of every
- * branch and what the changed branches say stand whole in the free canvas, and Fit has nothing left to move. After that
- * the sides and Swap move no symbol and no pipe's end. A view set by hand, before the runs are asked for or while the
- * second is on its way, stays where it was put, with a unit in hand that is in sight there as well. Back from the
- * comparison the loop is whole again, as it was left, whatever was moved beside the panel.
+ * The repaired build: a loop that was fitted is fitted alongside the comparison. Every symbol, every tag, both ends of
+ * every branch and what the changed branches say stand whole in the free canvas, and Fit has nothing left to move. After
+ * that the sides and Swap move no symbol and no pipe's end. A view set by hand, before the runs are asked for or while
+ * the second is on its way, stays where it was put, with a unit in hand that is in sight there as well. Back from the
+ * comparison the loop is whole again, as it was left, whatever was moved alongside the panel.
  */
 async function compareFramed(c: Case, g: Ground): Promise<void> {
   const runs = [(await g.warm()).run, (await g.cool()).run];
   const [one, two] = await Promise.all(runs.map((r) => sheetOf(g.project, r)));
   const users = one.loops.find((l) => l.id === LOOP)!.users;
   const branches = users.flatMap(pipesOf);
-  /** The run on the sheet and the one laid beside it. A project is read from its newest run on, so what is to come late is the older. */
+  /** The run on the sheet and the one laid alongside it. A project is read from its newest run on, so what is to come late is the older. */
   const pair = (warm: boolean) => (warm ? runs : [runs[1], runs[0]]);
   const comesLate = (v: View) => holdAnswer(v, (url) => url.pathname.endsWith('/sheet') && decodeURIComponent(url.pathname).includes(runs[0].sff!.recordId));
 
@@ -2757,7 +2756,7 @@ async function focus(c: Case, g: Ground): Promise<void> {
 
 // ── [keys] ───────────────────────────────────────────────────────────
 
-/** Whether what has the keyboard stands inside this. */
+/** Whether what has the keyboard is inside this. */
 const inside = (v: View, css: string) => v.page.evaluate((q) => !!document.activeElement?.closest(q), css);
 
 /** What the keys, the presses and the wheel do on the sheet, one act each. */
@@ -3052,16 +3051,15 @@ async function keys(c: Case, g: Ground): Promise<void> {
 // ── [lists] ──────────────────────────────────────────────────────────
 
 /**
- * The lists beside the drawing say what the drawing says.
+ * The lists alongside the drawing say what the drawing says.
  *
- * The repaired build: the package's own run goes by the title's name for it in the Runs drawer and on the held card,
- * whole. One press keeps a comparison as a pin and on a page; the page names the input that was changed in the sheet's
- * own words, says what limits a conclusion, and opens the sheet on the loop, the lens and the selection it was kept
- * with. Opened again from Pins in another browser, the comparison says that it is kept. Whether one thing mattered to
- * the held result is read in the side panel, whole, while the held card keeps its size and both things stay in sight.
- * The faint words of an empty field have the contrast of the text round them. The stream table shows each stream's name
- * beside the column it is sorted by, is one stop for Tab with the arrows between its rows, and lights the row in hand on
- * the drawing. The held card calls a loop by its name. What a person presses in the lists is 24 px at the least. A lens that lists no difference names those that do.
+ * The repaired build: the package's own run goes by the title's name for it in the Runs drawer and on the held card, whole. One press keeps a comparison as a pin and
+ * on a page; the page names the input that was changed in the sheet's own words, says what limits a conclusion, and opens the sheet on the loop, the lens and the
+ * selection it was saved with. Opened again from Pins in another browser, the comparison says that it is saved. Whether one thing mattered to the held result is read
+ * in the side panel, whole, while the held card keeps its size and both things stay in sight. The faint words of an empty field have the contrast of the text round
+ * them. The stream table shows each stream's name alongside the column it is sorted by, is one stop for Tab with the arrows between its rows, and lights the row in
+ * hand on the drawing. The held card calls a loop by its name. What a person presses in the lists is 24 px at the least. A lens that lists no difference names those
+ * that do.
  */
 async function lists(c: Case, g: Ground): Promise<void> {
   const x = g.exchanger;
@@ -3695,7 +3693,7 @@ async function zoom(c: Case, g: Ground): Promise<void> {
     const drift = Math.hypot(a[0] - b[0], a[1] - b[1]) * (glass.height / a[2]);
     c.hold(drift <= NEAR && Math.abs(a[2] / b[2] - 1) < 0.002, `${column.id}, ten times in and out`, `its middle comes back within ${drift.toFixed(2)} px, its span within ${(Math.abs(a[2] / b[2] - 1) * 100).toFixed(3)} per cent`);
 
-    // Bare paper, well beside the shell: nothing finer is there, and the notice names what is.
+    // Bare paper, well alongside the shell: nothing finer is there, and the notice names what is.
     const paper = { x: Math.round(glass.x + glass.width * 0.86), y: Math.round(glass.y + glass.height * 0.45) };
     const bare: string[][] = [];
     for (let i = 0; i < 3; i++) bare.push(steps((await v.page.evaluate(playWheel, [paper, swipe(-60), 200] as [typeof mid, Pushed[], number])).frames));
@@ -3843,7 +3841,7 @@ async function mapPassage(c: Case, g: Ground): Promise<void> {
     c.hold(worst <= NEAR && (await leaving(v)) === 0 && !(await v.t('scale-stage').count()), 'five times out and straight back', `the camera of the sheet at most ${worst.toFixed(2)} away, with nothing left over it`);
   });
 
-  // By the wheel alone, from the sheet itself. Its own outward turns bring it to the end it leaves by, and every trip after
+  // By the wheel only, from the sheet itself. Its own outward turns bring it to the end it leaves by, and every trip after
   // the first leaves from there and comes back to there.
   await c.scene('six trips by the wheel', async (look) => {
     const v = await look(SMALL);
@@ -3895,9 +3893,9 @@ interface Tried {
 }
 
 /**
- * The stage draws a unit's material and shells beside a finding that two runs gave. The finding is about the input those
+ * The stage draws a unit's material and shells alongside a finding that two runs gave. The finding is about the input those
  * runs differ in, and it reads so with its steps folded: the input, the result, both runs with the values their own records
- * hold, and whether the open run is one of them. A size of a column that its own tray spacing moved reads the same way, and
+ * have, and whether the open run is one of them. A size of a column that its own tray spacing moved reads the same way, and
  * a file with no runs behind it says why there is no comparison.
  */
 async function evidenceSaid(c: Case, g: Ground): Promise<void> {
@@ -3913,7 +3911,7 @@ async function evidenceSaid(c: Case, g: Ground): Promise<void> {
     alone.push((await api<Report>(g.project, `/api/studies/scenarios/${kept.body.id}/run`, { body: { by: BY } })).body);
   }
 
-  /** The unit's view of a run, reached from one of its values, and what stands beside the verdict there. */
+  /** The unit's view of a run, reached from one of its values, and what is alongside the verdict there. */
   const read = async (look: (size?: { width: number; height: number }) => Promise<View>, run: Run, id: string, ref: string, section?: RegExp) => {
     const v = await look(SMALL);
     await openRun(v, g.project, run);
@@ -4003,12 +4001,12 @@ async function evidenceSaid(c: Case, g: Ground): Promise<void> {
 
 // ── the service of the check's own, and the run ──────────────────────
 
-/** How many failures a case's own line carries; each stands on a line of its own above it. */
+/** How many failures a case's own line carries; each stands on its own line above it. */
 const SHOWN = 4;
 
 // ── the answer first ───────────────────────────────────────────────────
 
-/** Where the parts of the open panel stand on the glass, and the pane they stand in, above the composer. */
+/** Where the parts of the open panel stand on the glass, and the pane they are in, above the composer. */
 function readPanel(): { pane: Rect; at: Record<string, Rect | null>; says: string; rows: string[] } {
   const pane = document.querySelector<HTMLElement>('#sheet-panel')!;
   const box = (e: Element | null) => {
@@ -4177,7 +4175,7 @@ async function traceFirst(c: Case, g: Ground): Promise<void> {
 
 /** What the pages of a service that holds no project show, read before this check makes its own. */
 interface Bare {
-  /** The bare address: what stands there, and anything on it that asks for a name or a project. */
+  /** The bare address: what is there, and anything on it that asks for a name or a project. */
   map: boolean;
   asks: string;
   focus: string;
@@ -4349,7 +4347,7 @@ const standing = async (v: View) =>
 /**
  * A person with no name kept in this browser keeps something from the workspace, one way after another.
  *
- * Each press asks in the one dialog, over the thing as it stands, with nowhere else to go. Escape and Cancel send nothing,
+ * Each press asks in the one dialog, over the thing as it is, with nowhere else to go. Escape and Cancel send nothing,
  * leave the place, the card, the draft and every typed value as they were, and give the keyboard back to what was pressed.
  * Pressed again and given a name, the very thing goes on by itself: one thing kept, in that name. Holding a result in sight
  * and proposing a value ask for nobody. A form says what it lacks before it asks who fills it in.

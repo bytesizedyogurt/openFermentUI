@@ -30,7 +30,7 @@ export function Tag({ to, children, quiet, keepProbe, keepReview }: { to: string
 }
 
 /** A value with its unit; the record's own figure is its title. */
-/** `as` is how it is written where it stands beside another reading. */
+/** `as` is how it is written where it is alongside another reading. */
 export function Reading({ v, strong, as }: { v: Named; strong?: boolean; as?: Shown }) {
   const units = useSheet((s) => s.units);
   const s = as ?? showValue(v, units);
@@ -70,7 +70,7 @@ export function ShareBar({ share, part, whole, of, said }: { share: number; part
   );
 }
 
-/** One of the record's values, a row that asks where it comes from. Long words and lists take a line of their own under the label. */
+/** One of the record's values, a row that asks where it comes from. Long words and lists take their own line under the label. */
 export function ValueRow({ v, label, as }: { v: SheetValue; label?: string; /** How it is written in the column it stands in. */ as?: Shown }) {
   const investigate = useSheet((s) => s.investigate);
   const on = useSheet((s) => s.value === v.ref);

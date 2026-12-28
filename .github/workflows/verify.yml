@@ -1,4 +1,4 @@
-# The whole of `pnpm verify`, on every push and pull request (OF-BLD-012 §4.3).
+# The whole of `pnpm verify`, on every push and pull request.
 #
 # No secrets. Verify is designed to run with no key and no network beyond
 # package registries and one model file, and this workflow holds it to that: a
@@ -6,9 +6,9 @@
 #
 # Four things the local machine has that a runner does not, each provided
 # explicitly rather than assumed:
-#   - PostgreSQL with pgvector (ADR-001, ADR-002): a service container of the
-#     image compose.yaml runs. The tests, the tools check and the smoke each
-#     make a database of their own on it and drop it after.
+#   - PostgreSQL with pgvector (ADR-001, ADR-002): a service container of the image
+#     compose.yaml runs. The tests, the tools check and the smoke each make their
+#     own database on it and drop it after.
 #   - FastEmbed's model file (ADR-002), fetched from Hugging Face by the first
 #     run and restored from the cache after, for test:lit.
 #   - a Chromium for Playwright. The browser scripts try the pre-installed
@@ -78,8 +78,7 @@ jobs:
 
       - run: pnpm verify
 
-      # The proof (execution prompt §9.1, acceptance A2): every step offline
-      # against a real service on a database of its own, the UI walk in
-      # Chromium through the app verify built among them (step 9).
+      # The proof: every step offline against a real service on its own database,
+      # the UI walk in Chromium through the app verify built among them (step 9).
       - name: The proof
         run: pnpm prove

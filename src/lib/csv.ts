@@ -1,9 +1,9 @@
-// CSV export. Every export carries the disclosure header so a file can't
-// launder a modeled or unchecked value into a real analysis (OF-DES-001 §20.7).
+// CSV export. Every export has the disclosure header so a file can't launder a
+// modeled or unchecked value into a real analysis.
 import { useStore } from '@/store';
 
 /**
- * Export disclosure (OF-DES-001 §20.7).
+ * Export disclosure.
  *
  * The literature is real, so a blanket "this is fictional" header would be a
  * lie. What a downstream reader needs to know is which rows carry what

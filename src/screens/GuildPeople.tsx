@@ -1,6 +1,5 @@
-// Guild · People (OF-BLD-013 §1.4). The list of who is on the ledger, and one
-// person's ledger: a bar per skill family, every skill with its level, and
-// every entry recorded about them, newest first, withdrawn ones included.
+// Guild · People. The list of who is on the ledger, and one person's ledger: a bar per skill family, every skill
+// with its level, and every entry recorded about them, newest first, withdrawn ones included.
 import { useState } from 'react';
 import { UserPlus } from 'lucide-react';
 import { useStore } from '@/store';

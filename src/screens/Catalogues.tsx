@@ -1,4 +1,4 @@
-// The project's catalogues (alpha 2.2 E.8; the execution prompt's §6.5): /catalogues.
+// The project's catalogues: /catalogues.
 //
 // The strains and the other names papers give them, the products, Guild's skills and Primer's lessons the project
 // keeps, one tab a catalogue (/catalogues, /catalogues/products, /catalogues/skills, /catalogues/lessons). Each tab
@@ -13,11 +13,11 @@
 // product's class and where the cells leave it; Postdoc reads the strains among geneOS's hosts and finds a strain a
 // question names by any of its names; ProtParam computes from a product's sequence; Guild rates people on each skill
 // by its policy, and nobody on a skill kept with none; a lesson passed counts toward the skills it names. The store
-// reads all four catalogues (alpha 2.2 E.9 and E.12) as the page opens and again after each keep and each file taken
-// in here, so geneOS's hosts, the strain choosers, the runbooks, Guild, the protocols and Primer name what this screen
-// keeps. A lesson's body (its minutes, its blocks and its checkpoint, ADR-018) arrives in a file of lessons; the form
-// edits the rest of a lesson and sends its body back as the lesson holds it (`edited`). Every shape is the service's
-// own (src/lib/catalogues.ts).
+// reads all four catalogues as the page opens and again after each keep and each file taken in here, so geneOS's
+// hosts, the strain choosers, the runbooks, Guild, the protocols and Primer name what this screen keeps. A lesson's
+// body (its minutes, its blocks and its checkpoint, ADR-018) arrives in a file of lessons; the form edits the rest of
+// a lesson and sends its body back as the lesson has it (`edited`). Every shape is the service's own
+// (src/lib/catalogues.ts).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BookMarked, Pencil, Plus, Upload } from 'lucide-react';
 import { useStore } from '@/store';
@@ -129,12 +129,12 @@ const lines = (s: string): string[] =>
     .split('\n')
     .map((x) => x.trim())
     .filter(Boolean);
-/** A count a person typed, or none when the box is empty; the service refuses one that is no whole number, in words. */
+/** A count a person typed, or none when the box is empty; the service refuses one that is no whole number, with the reason. */
 const count = (s: string): number | null => (s.trim() === '' ? null : Number(s));
 
 /**
  * The entry a draft sends: the entry as the form opened it with the fields its kind's form holds laid over it, a blank
- * field as none (`edited`), so a lesson's body goes back as the lesson holds it. The service writes who kept it and when.
+ * field as none (`edited`), so a lesson's body goes back as the lesson has it. The service writes who kept it and when.
  */
 function entryOf(kind: CatalogueKind, d: Draft, start: CatalogueEntry): CatalogueEntry {
   const base: Partial<CatalogueEntry> = { id: d.id.trim(), name: d.name.trim(), summary: words(d.summary), note: words(d.note), source: words(d.source) };
@@ -185,8 +185,8 @@ function SkillChoice({
   onChange: (ids: string[]) => void;
   testid: string;
 }) {
-  // An id the entry names that the catalogue holds no skill under stays offered, so a keep leaves it as it was. A
-  // skill kept with no policy is marked: nobody reaches Supervised on it, so a skill that needs it first waits too.
+  // An id the entry names that the catalogue has no skill under stays offered, so a keep leaves it as it was. A skill
+  // kept with no policy is marked: nobody reaches Supervised on it, so a skill that needs it first waits too.
   const offered = [
     ...held.filter((s) => s.id !== leaveOut).map((s) => ({ id: s.id, name: s.name, rated: hasPolicy(s) })),
     ...chosen.filter((id) => !held.some((s) => s.id === id)).map((id) => ({ id, name: 'an id the skills catalogue keeps no entry under', rated: true })),
@@ -462,7 +462,7 @@ function TakeInFile({ kind, onTaken }: { kind: CatalogueKind; onTaken: () => voi
   );
 }
 
-/** What a row says of one entry, beside its id and name, by kind. */
+/** What a row says of one entry, alongside its id and name, by kind. */
 function Cells({ entry }: { entry: CatalogueEntry }) {
   const none = <span className="text-ink-soft">—</span>;
   switch (entry.kind) {

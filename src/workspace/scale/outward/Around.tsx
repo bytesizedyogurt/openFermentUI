@@ -1,5 +1,5 @@
 // What stands round the plant, as a person kept it: each record a shape of its stated span, set where its source puts it.
-// A record holds a span and a place and no outline, so a shape says how large and where, and nothing of the edge.
+// A record has a span and a place and no outline, so a shape says how large and where, and nothing of the edge.
 import type { ContextData, ScaleStop } from '@/lib/scales';
 import type { ContextKind, ContextRecord } from '@/lib/contexts';
 import { glassOf } from '../inward/glass';
@@ -50,7 +50,7 @@ function cuts(a: Round, b: Box): boolean {
 const meet = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /** The place for the name of an edge that crosses the clear glass: as far from what the view is of as the names already
- *  there and the outline of the view's own shape allow. The name stands on the edge, or beside it. */
+ *  there and the outline of the view's own shape allow. The name stands on the edge, or alongside it. */
 function edgeSpot(a: Round, ring: Pt[], c: Metric['clear'], from: Round | null, long: number, taken: Box[]): Pt | null {
   const [x0, y0, x1, y1] = [c.x, c.y + 24, c.x + c.w, c.y + c.h - 44];
   const mid = from ?? { x: c.x + c.w / 2, y: c.y + c.h / 2 };
@@ -89,7 +89,7 @@ export function Around(p: Metric) {
       return { s, record, placed: !!m, x, y, r: px(metresOf(s)! / 2), on: s.id === stop.id };
     });
   const seen = shapes.filter((a) => a.x + a.r > 0 && a.x - a.r < w && a.y + a.r > 0 && a.y - a.r < h);
-  // A label stands over its shape; one whose top is off the glass is left to the ruler.
+  // A label is over its shape; one whose top is off the glass is left to the ruler.
   const labelled = seen.filter((a) => a.y - a.r > clear.y - 4 && a.x > 40 && a.x < w - 40);
   const set = spread(labelled.map((a) => (a.r < 5 ? a.y - 18 : a.y - a.r - 11)), 21, clear.y + 6, clear.y + clear.h);
   const mine = shapes.find((a) => a.on);
@@ -257,13 +257,13 @@ interface Box {
   w: number;
   h: number;
 }
-/** The plate the first readings stand on; null when none is kept. */
+/** The plate the first readings stand on; null when none is saved. */
 function readingsAt(record: ContextRecord, x: number, y: number): Box | null {
   const list = firstReadings(record);
   return list.length ? { x, y, w: Math.min(340, Math.max(...list.map((r) => wide(labelReading(r), 12) + wide(sayReading(r), 12, true) + 34))), h: 14 + list.length * 21 } : null;
 }
 
-/** The first readings beside the shape they speak for; the panel has them all. */
+/** The first readings alongside the shape they speak for; the panel has them all. */
 function Readings({ record, at: { x, y, w, h } }: { record: ContextRecord; at: Box }) {
   const list = firstReadings(record);
   const [say, label] = [sayReading, labelReading];

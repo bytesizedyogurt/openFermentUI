@@ -1,12 +1,12 @@
-"""The concept graph over a project's passages (literature/graph.py; ADR-002):
-a build reads the project's chunks alone, through the kit's own batch step,
-and each read shows what the project's own passages prove.
+"""The concept graph over a project's passages (literature/graph.py; ADR-002): a build
+reads the project's chunks only, through the kit's own batch step, and each read shows
+what the project's own passages prove.
 
-Offline: the kit embeds with its local embedder (conftest), and the model is a
-stand-in that reads the kit's extraction prompt and names each placeholder
-entity in the passages that hold it. The kit's rows are committed in the
-session's database, and the kit keeps one entity a name across the store, so
-every text and every entity name a test writes carries a tag of its own.
+Offline: the kit embeds with its local embedder (conftest), and the model is a stand-in
+that reads the kit's extraction prompt and names each placeholder entity in the passages
+that hold it. The kit's rows are committed in the session's database, and the kit stores
+one entity a name across the store, so every text and every entity name a test writes
+has its own tag.
 """
 from __future__ import annotations
 
@@ -473,11 +473,10 @@ def test_the_kits_batch_step_is_the_one_this_build_calls(tmp_path, monkeypatch):
 
 @pytest.fixture
 def graphs(tmp_path, two_projects):
-    """Two projects' graphs, built one after the other. The other project's
-    passage names an organism, a substrate they share and a vessel of its
-    own; this project's passages name an organism of their own and the
-    substrate, and one of them writes the other's organism under another
-    name, which this project's model reads as that organism."""
+    """Two projects' graphs, built one after the other. The other project's passage names
+    an organism, a substrate they share and its own vessel; this project's passages name
+    their own organism and the substrate, and one of them writes the other's organism
+    under another name, which this project's model reads as that organism."""
     tag = _tag()
     n = SimpleNamespace(
         here=f"organism-h{tag}", there=f"organism-t{tag}", shared=f"substrate-s{tag}", vessel=f"vessel-t{tag}",
@@ -530,8 +529,8 @@ def test_an_entity_is_listed_where_the_projects_passages_name_it(graphs):
     assert [(e["name"], e["evidence_chunk_count"]) for e in theirs] == [(n.there, 1), (n.shared, 1), (n.vessel, 1)]
     by_name = {e["name"]: e for e in theirs}
     assert by_name[n.vessel]["description"] == f"A placeholder vessel {n.there_says}."
-    # This project's model named the other's organism in a passage of its own,
-    # so that organism is named in a document the other project does not hold.
+    # This project's model named the other's organism in its own passage, so
+    # that organism is named in a document the other project does not hold.
     assert by_name[n.there]["description"] is None and by_name[n.there]["description_note"] == graph.DESCRIPTION_NOTE
 
 

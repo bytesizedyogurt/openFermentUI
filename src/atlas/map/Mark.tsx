@@ -1,4 +1,4 @@
-// One shape for each family of process, told apart by its outline alone: a silo for grain, a ring of six for cellulose, a
+// One shape for each family of process, told apart by its outline only: a silo for grain, a ring of six for cellulose, a
 // drop for molasses, half an orange for citrus, a square on its corner for a person's own study.
 import type { Family } from '../contract';
 

@@ -1,14 +1,12 @@
-"""The project's studies, for Postdoc (alpha 2.0 stage 6; execution prompt
-§4.6, §9.1 step 6; ADR-006).
+"""The project's studies, for Postdoc (alpha 2.0 stage 6; §9.1 step 6; ADR-006).
 
-`study_scenario` keeps a scenario on a plant from the library shelf: each value
-a parameter's key and a quantity in the parameter's unit, typed by the caller
-and marked by the service as the caller's (a model's estimate with its id, or
-a named person's assumption, `tools.stamped`), with what it rests on in words.
-`study_compare` sets two to twelve kept runs side by side as one
-`study.comparison` artifact. Both keep through `tools/writes.py`, audited as
-the caller's. `study_read` lists the project's scenarios, comparisons and the
-runbooks studies made.
+`study_scenario` keeps a scenario on a plant from the library shelf: each value a
+parameter's key and a quantity in the parameter's unit, typed by the caller and marked
+by the service as the caller's (a model's estimate with its id, or a named person's
+assumption, `tools.stamped`), with what it depends on in words. `study_compare` sets two
+to twelve kept runs side by side as one `study.comparison` artifact. Both keep through
+`tools/writes.py`, audited as the caller's. `study_read` lists the project's scenarios,
+comparisons and the runbooks studies made.
 
 A COMPARISON'S EVIDENCE. Each output the runs answer, each later run's change
 from the first run's value as a fraction of it, is one Evidence whose id is

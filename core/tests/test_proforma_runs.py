@@ -1,8 +1,7 @@
-"""A scenario's newest run on the service (OF-BLD-019 §3.R, findings 8 and
-21): `GET /api/proforma/runs?scenarioId=` answers the newest stored
-`proforma.run` whose basis names the scenario, or none, so Proforma's page,
-its index card and Compare find a run made from another browser, by
-Postdoc's run_flowsheet or by the API, as pureOS and selling_price do.
+"""A scenario's newest run on the service: `GET /api/proforma/runs?scenarioId=` answers the newest stored
+`proforma.run` whose basis names the scenario, or none, so Proforma's page, its index card and Compare
+find a run made from another browser, by Postdoc's run_flowsheet or by the API, as pureOS and
+selling_price do.
 
 Every record and assumption here is a FIXTURE written in the test; the runs
 go through the real binding and artifact code over the closed-form STAND-IN
@@ -29,7 +28,7 @@ HELD = "sc-held-1"  # a scenario the service holds by its id, as the `held` fixt
 
 @pytest.fixture(autouse=True)
 def held(monkeypatch):
-    """One scenario the service holds by its id, on the ethanol flowsheet."""
+    """One scenario the service has by its id, on the ethanol flowsheet."""
     row = {"id": HELD, "name": "A held test scenario", "kind": "biosteam", "modelId": ETHANOL}
     monkeypatch.setattr(proforma, "held_scenarios", lambda: [row])
     return row
@@ -83,7 +82,7 @@ def test_the_newest_run_of_each_scenario_is_found_by_the_scenario_its_basis_name
     assert got["artifact"]["tool"] == proforma.RUN
     assert [i["value"] for i in got["artifact"]["inputs"] if i["name"] == "scenario"] == [HELD]
     assert client.get(f"/api/proforma/runs?scenarioId={MADE_HERE}").json()["artifact"]["id"] == made.artifactId
-    # The answer is the artifact as the store keeps it, the one pureOS and selling_price read.
+    # The answer is the artifact as the store stores it, the one pureOS and selling_price read.
     assert got["artifact"] == artifacts.get(kept.artifactId).model_dump(mode="json")
     assert proforma.latest_run(HELD).id == kept.artifactId
     # A newer run of the same scenario is the one answered. Its time is set a
@@ -105,12 +104,11 @@ def test_the_newest_run_of_each_scenario_is_found_by_the_scenario_its_basis_name
 
 
 def test_the_latest_run_is_the_run_asked_for_last_when_a_kept_run_answers_again(client, standin, monkeypatch):
-    """A tester on the owner's data: a scenario run on valid values (A), then
-    with a yield above the theoretical (B, refused and kept), then on A's
-    values again, which the route answers with A as kept; the page showed A,
-    and after a reload it read B, the run kept latest. The scenario's latest
-    run is the run asked for last, at the route Proforma's pages and BioRepo
-    Compare read and in `latest_run`, which pureOS and selling_price read."""
+    """A tester on the owner's data: a scenario run on valid values (A), then with a yield above the
+    theoretical (B, refused and kept), then on A's values again, which the route responds with A as
+    kept; the page showed A, and after a reload it read B, the run kept latest. The scenario's latest
+    run is the run asked for last, at the route Proforma's pages and BioRepo Compare read and in
+    `latest_run`, which pureOS and selling_price read."""
     from datetime import datetime, timedelta, timezone
 
     def ask(*values):
@@ -139,7 +137,7 @@ def test_the_latest_run_is_the_run_asked_for_last_when_a_kept_run_answers_again(
     assert latest() == a_id and proforma.latest_run(HELD).id == a_id
     # B asked again is answered by B as kept, and B is the latest once more.
     assert ask(above).status_code == 422 and latest() == b_id == proforma.latest_run(HELD).id
-    # Another scenario's request leaves this one's latest run as it stands.
+    # Another scenario's request leaves this one's latest run as it is.
     proforma.run(ProformaRunRequest(scenarioId=MADE_HERE, flowsheet=ETHANOL, inputs=assumed_inputs(ASSUMED),
                                     samples=4), pool=standin)
     assert latest() == b_id
@@ -164,9 +162,8 @@ def test_a_blank_scenario_is_refused_in_words(client):
     assert client.get("/api/proforma/runs").status_code == 422
 
 
-# OF-BLD-019 §7.R (finding 3): a `?fits=` or `?inputs=` nested past
-# Python's recursion limit is refused in words, as any other malformed
-# value is, never a bare 500.
+# A `?fits=` or `?inputs=` nested past Python's recursion limit is refused with
+# a message, as any other malformed value is, never a bare 500.
 @pytest.mark.parametrize("path,params,name,words", [
     ("/api/proforma/bind", {"flowsheet": ETHANOL}, "fits", "fits is a JSON object"),
     ("/api/proforma/bind", {"flowsheet": ETHANOL}, "inputs", "inputs is a JSON list"),
@@ -186,14 +183,13 @@ def test_deeply_nested_json_in_a_query_is_refused_in_words(monkeypatch, standin,
         assert words in r.json()["detail"]
 
 
-# ── a Proforma run is a run of the biosteam engine (alpha 2.2 D3, D6) ──
+# ── a Proforma run is a run of the biosteam engine ──
 
 
 def test_a_run_is_kept_as_one_row_of_biosteam_with_its_sff_file_and_its_price(client, standin):
-    """D3: proforma.run keeps one runs row through engine/runs.keep_run: engine
-    biosteam, tool proforma.run, thing the scenario's flowsheet, no
-    configuration, the scenario's id on the row, created by the request's
-    `by`; its SFF file written as it is kept; outputs.values its price block
+    """D3: proforma.run stores one runs row through engine/runs.keep_run: engine biosteam, tool
+    proforma.run, thing the scenario's flowsheet, no configuration, the scenario's id on the row,
+    created by the request's `by`; its SFF file written as it is saved; outputs.values its price block
     in the unit and on the basis its artifact states."""
     from openferment_core.engine import runs
 
@@ -213,7 +209,7 @@ def test_a_run_is_kept_as_one_row_of_biosteam_with_its_sff_file_and_its_price(cl
     assert {k: q["value"] for k, q in values.items() if k != "price.solvedPrice"} == {
         f"quantiles.{k}": v for k, v in r.quantiles.items()}
     assert all(q["unit"] == unit and q["basis"] == on for q in values.values()) and set(run.outputs) == {"values"}
-    # Served as every run is, its artifact and SFF record beside it, and listed under its engine.
+    # Served as every run is, its artifact and SFF record alongside it, and listed under its engine.
     report = client.get(f"/api/runs/{run.id}").json()
     assert (report["run"]["id"], report["artifact"]["id"], report["flowsheet"]["id"]) == (run.id, run.id,
                                                                                         run.sff.recordId)

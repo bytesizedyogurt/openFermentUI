@@ -105,7 +105,7 @@ export const mayOpen = (turn: Pick<Turn, 'id' | 'at' | 'coasting' | 'fades'>): b
 /** What is left of a turn in the view its gesture has just opened: nothing of a run that dies away, and a steady one takes
  *  hold again little by little. */
 export const residual = (turn: Turn): number => (turn.id !== spent.id ? 1 : turn.coasting ? 0 : Math.max(0, Math.min(1, (turn.at - spent.at - 120) / 380)));
-/** A press, a drag or a key begins a gesture of its own. */
+/** A press, a drag or a key begins its own gesture. */
 export const begins = (): number => {
   run = { ...RESTING, id: run.id + 1, at: performance.now() };
   return run.id;
@@ -115,7 +115,7 @@ export const inHand = (): number => run.id;
 /** How many fingers are on the screen, wherever they came down. */
 let onScreen = 0;
 if (typeof window !== 'undefined') for (const k of ['touchstart', 'touchend', 'touchcancel']) window.addEventListener(k, (e) => void (onScreen = (e as TouchEvent).touches.length), { capture: true, passive: true });
-/** Two fingers that rest on the glass still hold what they moved. A pad says nothing of the kind. */
+/** Two fingers that depend on the glass still hold what they moved. A pad says nothing of the kind. */
 export const pinches = () => onScreen > 1;
 
 // ── one surface ──────────────────────────────────────────────────────
@@ -188,7 +188,7 @@ export function listen(el: HTMLElement, hands: Hands, { from = el, name, takes }
     traced({ at: now, by: name, delta: [e.deltaX, e.deltaY], pinch: e.ctrlKey, id: run.id, way: read.turn.way, ln: read.turn.ln, coasting: read.turn.coasting, share: residual(read.turn) });
     take(read.turn, e.clientX, e.clientY);
   };
-  // Safari on a Mac tells a trackpad's pinch by events of its own. On a touch screen the fingers themselves are read.
+  // Safari on a Mac tells a trackpad's pinch by its own events. On a touch screen the fingers themselves are read.
   let scale = 1;
   const safari = (e: Event) => {
     if (takes && !takes(e)) return;

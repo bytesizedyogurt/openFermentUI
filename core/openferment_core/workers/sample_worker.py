@@ -1,13 +1,12 @@
 """A worker for the engine contract's own tests (docs/api/engines.md; ADR-015).
 
-The worker of `engine/sample.py`'s engine, which no entry point registers. It
-computes nothing: its things and parameters are placeholders in placeholder
-units, one configuration titled in placeholder words and the other read by
-its name, a run answers the values it was given and their count, and an SFF
-export is refused in words, as the contract has an engine with no plant say
-so. One thing refuses every run, so a receipt is exercised; `environment`
-answers the names of the variables the worker was started with, so the tests
-see that no key and no database address reaches it.
+The worker of `engine/sample.py`'s engine, which no entry point registers. It computes
+nothing: its things and parameters are placeholders in placeholder units, one
+configuration titled in placeholder words and the other read by its name, a run answers
+the values it was given and their count, and an SFF export is refused with a message, as
+the contract has an engine with no plant say so. One thing refuses every run, so a
+receipt is exercised; `environment` answers the names of the variables the worker was
+started with, so the tests see that no key and no database address reaches it.
 """
 from __future__ import annotations
 

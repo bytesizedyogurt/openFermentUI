@@ -1,32 +1,23 @@
-// One parameter in the panel (OF-BLD-020 §2.2, D2–D4). ParameterPanel.tsx
-// renders one of these per `ParameterSpec`; no screen writes a form for a
-// parameter of its own (E.1‴): a numeric control in a module's screens
-// stands in these two files alone.
+// One parameter in the panel (D2–D4). ParameterPanel.tsx renders one of these per `ParameterSpec`; no screen writes a
+// form for its own parameter (E.1‴): a numeric control in a module's screens is in these two files only.
 //
-// The row COMPUTES NOTHING. The value, its interval, its source, the bounds
-// and their reason, the warning outside them and the words that explain a
-// value all came from the service (`ParamScope`, `ParamResolveResult`);
-// the override's value, interval and note came from the person who typed
-// them. A slider is a way of choosing a number inside the spec's bounds and
-// nothing more: a typed value outside them is kept, never clamped (D4), and
-// the service's warning says so on the row.
+// The row COMPUTES NOTHING. The value, its interval, its source, the bounds and their reason, the warning outside
+// them and the words that explain a value all came from the service (`ParamScope`, `ParamResolveResult`); the
+// override's value, interval and note came from the person who typed them. A slider is a way of choosing a number
+// inside the spec's bounds and nothing more: a typed value outside them is kept, never clamped, and the service's
+// warning says so on the row.
 //
-// A row the caller lets offer readings (`offersReadings`: a Proforma
-// scenario's panel, alpha 2.2 E.17) also lists, on asking, the project's
-// readings deposited at the bench that this parameter may take (GET
-// /api/depositions/readings?unit=, the service's lookup deciding), and a
-// person may set the parameter to one: the panel keeps it as the scope's
-// override in the reading's own value and unit (`onRead`), and the service
-// sets it in the parameter's unit each time it is sent. A typed value or the
-// slider then replaces the reading with the person's own.
+// A row the caller lets offer readings (`offersReadings`: a Proforma scenario's panel) also lists, on asking, the
+// project's readings deposited at the bench that this parameter may take (GET /api/depositions/readings?unit=, the
+// service's lookup deciding), and a person may set the parameter to one: the panel keeps it as the scope's override
+// in the reading's own value and unit (`onRead`), and the service sets it in the parameter's unit each time it is
+// sent. A typed value or the slider then replaces the reading with the person's own.
 //
-// The bench may use it (pureOS's Builder, fermOS at the fermenter), so the
-// constraints Deposition.tsx's header lists hold here too: every control is
-// labelled, every touch target is at least 44 px (the citation chips a
-// record-bound row opens included, through TOUCH_CHIP), nothing appears only
-// on hover (Why, the records and the readings are disclosures a key or a tap
-// opens), and the keyboard reaches every control, here and in the records
-// Proforma renders into a row.
+// The bench may use it (pureOS's Builder, fermOS at the fermenter), so the constraints Deposition.tsx's header lists
+// have here too: every control is labelled, every touch target is at least 44 px (the citation chips a record-bound
+// row opens included, through TOUCH_CHIP), nothing appears only on hover (Why, the records and the readings are
+// disclosures a key or a tap opens), and the keyboard reaches every control, here and in the records Proforma renders
+// into a row.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { readingLeftTheList, type Override, type ParameterSpec, type ParameterValue } from '@/lib/params';
 import { StudiesDown, depositionReadings, type DepositionReading } from '@/lib/studies';
@@ -68,7 +59,7 @@ interface ParameterRowProps {
   override: Override | null;
   /** A name is held to keep edits under. Without one a typed value waits until the person is done with its field, and the panel asks. */
   named: boolean;
-  /** Show the value and its source alone. */
+  /** Show the value and its source only. */
   readOnly?: boolean;
   /** The service's warning when the value lies outside its bounds (kept, never clamped). */
   warning: string | null;
@@ -76,7 +67,7 @@ interface ParameterRowProps {
   records?: ReactNode;
   onSet: (change: ParameterChange) => void;
   onReset: () => void;
-  /** Offer the project's readings deposited at the bench this parameter may take, beside a typed value (a Proforma scenario's panel). */
+  /** Offer the project's readings deposited at the bench this parameter may take, alongside a typed value (a Proforma scenario's panel). */
   offersReadings?: boolean;
   /** The scope the row belongs to: it names the row's group of reading choices. */
   scope?: string;
@@ -85,9 +76,8 @@ interface ParameterRowProps {
 }
 
 /**
- * A citation chip inside the panel as a bench-sized touch target
- * (OF-BLD-020 §2.R, finding 11): CitationChip's own trigger is a 12 px line,
- * so the panel, and the records a caller renders into it, give it this.
+ * A citation chip inside the panel as a bench-sized touch target: CitationChip's own trigger is a 12 px line, so the
+ * panel, and the records a caller renders into it, give it this.
  */
 export const TOUCH_CHIP = 'min-h-[44px] inline-flex items-center';
 
@@ -97,7 +87,7 @@ export const shown = (v: number | string | null | undefined, digits = 4): string
 /** A unit as the row prints it: a share has none of its own. */
 const unitWords = (spec: ParameterSpec): string => spec.unit || (spec.dimension === 'fraction' ? 'share' : '');
 
-/** One entry of a source rule, in words. */
+/** One entry of a source rule, with the reason. */
 export function ruleWords(entry: string, spec: ParameterSpec): string {
   if (entry.startsWith('record:')) return `records of ${entry.slice('record:'.length)} through the aggregate gate`;
   switch (entry) {
@@ -207,8 +197,8 @@ export function SourceChip({ value, records }: { value: ParameterValue | null; r
         </span>
       );
     case 'measurement': {
-      // A deposition's reading (alpha 2.2 C.5): its source names it, `<deposition id>/<entry id>`, and links to the
-      // deposition's record.
+      // A deposition's reading: its source names it, `<deposition id>/<entry id>`, and links to the deposition's
+      // record.
       const who = value.overriddenBy ?? value.source?.by ?? 'nobody named';
       const reading = readingOf(id);
       return reading ? (
@@ -234,7 +224,7 @@ export function SourceChip({ value, records }: { value: ParameterValue | null; r
         </span>
       );
     case 'not-read':
-      // The other values leave it unread (a fed-batch's μset under a constant feed): it waits for nothing (OF-BLD-020 §3.R).
+      // The other values leave it unread (a fed-batch's μset under a constant feed): it waits for nothing.
       return (
         <span className="chip text-ink-soft" data-testid="param-chip" data-origin="not-read">
           not read here
@@ -342,7 +332,7 @@ function NumberBox({
   label: string;
   value: number | null;
   disabled: boolean;
-  /** Give the number once the person is done with the field; what they typed stays in it until it is kept. */
+  /** Give the number once the person is done with the field; what they typed stays in it until it is saved. */
   waits: boolean;
   onNumber: (n: number) => void;
   onEmpty?: () => void;
@@ -475,10 +465,10 @@ const listedProblem = (e: unknown) =>
   e instanceof StudiesDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof Error ? e.message : String(e);
 
 /**
- * A reading deposited at the bench, as a row offers one (alpha 2.2 E.17): on first opening, the project's readings
- * this parameter may take in its unit or one that converts into it, as the service's lookup lists them, each said as
- * what it measured and what it would set; the one the row is set to is checked. Choosing one keeps it, with why it
- * stands for the parameter in the person's words, through `onRead`.
+ * A reading deposited at the bench, as a row offers one: on first opening, the project's readings this parameter may
+ * take in its unit or one that converts into it, as the service's lookup lists them, each said as what it measured
+ * and what it would set; the one the row is set to is checked. Choosing one keeps it, with why it stands for the
+ * parameter in the person's words, through `onRead`.
  */
 function Readings({
   spec,
@@ -599,8 +589,8 @@ export function ParameterRow({
   onRead,
 }: ParameterRowProps) {
   const labelId = useId();
-  // A person may change a parameter whose rule takes a person's value; a
-  // convention stated in words, or a library's default alone, is shown.
+  // A person may change a parameter whose rule takes a person's value; a convention stated in words, or a library's
+  // default only, is shown.
   const editable = !readOnly && spec.sourceRule.includes('assumption');
   const words = spec.choices != null;
   // A reading set on the row is its one value: Your value stays empty, and a person's change builds on no part of it.

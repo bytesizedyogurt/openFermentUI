@@ -1,4 +1,4 @@
-// Scenario comparison (OF-DES-001 §8.13; OF-BLD-019 §3.3, D1, D6).
+// Scenario comparison.
 //
 // Pinned BioSTEAM scenarios (kind 'biosteam', each the project's) side by
 // side from each one's NEWEST RUN ARTIFACT (its `lastRunId`, read at GET
@@ -39,7 +39,7 @@ import {
   type RunView,
 } from '@/lib/proforma';
 
-/** The project's kept comparisons (GET /api/studies/comparisons), each opening its page; nothing while none is kept. */
+/** The project's kept comparisons (GET /api/studies/comparisons), each opening its page; nothing while none is saved. */
 function KeptComparisons() {
   const [kept, setKept] = useState<StudyComparison[] | null>(null);
   useEffect(() => {
@@ -130,8 +130,8 @@ function inputWords(i: RunInput): string {
     case 'assumption':
       return `assumption by ${i.by ?? 'nobody named'}: ${i.value == null ? '' : fmt(i.value, 4)}${u}${i.low != null && i.high != null ? `, range ${range(i.low, i.high)}` : ''}`;
     case 'artifact':
-      // A fermOS fit's value with its range, and what the basis says of it
-      // (§7.R): the run took this input from a kept artifact.
+      // A fermOS fit's value with its range, and what the basis says of it: the
+      // run took this input from a saved artifact.
       return `artifact ${i.by ?? ''}${i.value != null ? `: ${typeof i.value === 'number' ? fmt(i.value, 4) + u : i.value}` : ''}${i.low != null && i.high != null ? `, range ${range(i.low, i.high)}` : ''}${i.note ? `; ${i.note}` : ''}`.trim();
     case 'absent':
       return i.note ?? 'not in this run\u2019s basis';
@@ -143,9 +143,9 @@ function inputWords(i: RunInput): string {
 function BiosteamCompare({ scenarios }: { scenarios: Scenario[] }) {
   const [shelf, setShelf] = useState<FlowsheetInfo[]>([]);
   const [arts, setArts] = useState<Record<string, Artifact | string>>({});
-  // Each scenario's newest run on the service (§3.R, findings 8 and 21): a
-  // run made in another browser, by the API or by Postdoc is compared too;
-  // the run this browser kept stands in only where the service holds none.
+  // Each scenario's newest run on the service: a run made in another browser, by
+  // the API or by Postdoc is compared too; the run this browser kept is in only
+  // where the service has none.
   const [served, setServed] = useState<Record<string, Artifact | null>>({});
   const scenarioIds = scenarios.map((s) => s.id).join('|');
   useEffect(() => {
@@ -193,9 +193,9 @@ function BiosteamCompare({ scenarios }: { scenarios: Scenario[] }) {
 
   const flowsheets = [...new Set(columns.map((c) => c.flowsheetId))];
   const basisOf = (c: Column) => c.flowsheet?.priceBasis ?? 'on the basis its flowsheet states';
-  // Each column's inputs carry its own flowsheet's names (§3.R, finding 16):
-  // two flowsheets share keys (titre, yield, productivity), so with more
-  // than one flowsheet a row is the key, and each cell names its input.
+  // Each column's inputs have its own flowsheet's names: two flowsheets share
+  // keys (titre, yield, productivity), so with more than one flowsheet a row is
+  // the key, and each cell names its input.
   const several = flowsheets.length > 1;
   const inputsOf = (c: Column) => (c.view ? runInputs(c.view, c.flowsheet) : []);
   const rowLabel = (k: string) => {

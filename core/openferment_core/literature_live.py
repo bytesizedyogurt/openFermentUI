@@ -1,5 +1,5 @@
-"""`python -m openferment_core.literature_live` — the literature lanes that
-call a model, over one project (alpha 2.2 F.5; ADR-002, Implementation F).
+"""`python -m openferment_core.literature_live` — the literature lanes that call a model, over one project
+(ADR-002).
 
     pnpm lit:graph --project <id> --by <name> [--limit N] [--rebuild] [--dry-run]
     pnpm lit:report                         the kit's demo corpus, offline (literature/report.py)
@@ -13,18 +13,14 @@ what their input and the most a build could cost come to on the route's first
 model (each batch's whole answer, the figure the day's cap holds against),
 each batch priced as the one request a build sends for it; it calls no model.
 
-`report --project` runs the project's lanes (`literature/report.py`): the
-ground truth built from its kept candidates, retrieval in each configuration,
-and with `--judge` the judge route's relevance grades and the answers graded
-for grounding. The run whole, its questions, answers and rationales among it,
-is written to `<data folder>/literature/<project>-<UTC time>.json`, the data
-folder being OPENFERMENT_DATA_DIR or else core/data, outside git. `--render`
-sets the run's public numbers beside the demo in
-docs/reports/literature-retrieval.md and .json; with `--from` it renders a
-kept run's file and spends nothing: the part it sets is rebuilt from the
-kept run whole (`report.public`), so the committed report holds the numbers
-`public` keeps and the part is filed under the run's own project. `--limit`
-counts one at least.
+`report --project` runs the project's lanes (`literature/report.py`): the ground truth built from its saved
+candidates, retrieval in each configuration, and with `--judge` the judge route's relevance grades and the
+answers graded for grounding. The run whole, its questions, answers and rationales among it, is written to
+`<data folder>/literature/<project>-<UTC time>.json`, the data folder being OPENFERMENT_DATA_DIR or else
+core/data, outside git. `--render` sets the run's public numbers alongside the demo in
+docs/reports/literature-retrieval.md and .json; with `--from` it renders a saved run's file and spends nothing:
+the part it sets is rebuilt from the saved run whole (`report.public`), so the committed report holds the
+numbers `public` keeps and the part is filed under the run's own project. `--limit` counts one at least.
 
 The command reads core/.env as `python -m openferment_core.extract` does (a
 setting the environment holds stands), installs llm.py's client for the kit
@@ -56,9 +52,8 @@ CORE = Path(__file__).resolve().parent.parent
 
 
 def _data_dir() -> Path:
-    """The service's data folder, as it stands once core/.env is read: a
-    relative OPENFERMENT_DATA_DIR is taken from the repository's root, as
-    intake.DATA_DIR takes it (read at import, before core/.env is)."""
+    """The service's data folder, as it is once core/.env is read: a relative OPENFERMENT_DATA_DIR is taken from
+    the repository's root, as intake.DATA_DIR takes it (read at import, before core/.env is)."""
     return collectors._env_path("OPENFERMENT_DATA_DIR", CORE / "data")
 
 
@@ -105,8 +100,8 @@ def graph_command(args: argparse.Namespace) -> int:
             model = llm.chain("index")[0]
             chars = sum(len(p) for p in prompts)
             answer = max(graph.ANSWER_TOKENS, llm.KIT_ROOM[llm.routes()["index"].effort])
-            # A build sends each batch as a request of its own, and a request's own prompt sets its price's tier
-            # (llm.LONG_PROMPT_PRICES), so each prompt is priced alone, as its call is charged and held, and the
+            # A build sends each batch as its own request, and a request's own prompt sets its price's tier
+            # (llm.LONG_PROMPT_PRICES), so each prompt is priced only, as its call is charged and held, and the
             # prices are summed: one batch keeps one price at any batch count.
             input_usd = sum(llm.cost_usd(model, round(len(p) / 4), 0) for p in prompts)
             most_usd = sum(llm.cost_usd(model, len(p) // llm.CHARS_PER_TOKEN_ESTIMATE + 1, answer) for p in prompts)

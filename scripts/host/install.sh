@@ -14,9 +14,9 @@
 # nightly job); waits for /api/health; publishes the port to your own devices
 # with Tailscale; then runs pnpm ready (docs/runbooks/live-host-install.md).
 #
-# It asks for your password (sudo) for the power settings, for the two files it
-# puts in /Library/LaunchDaemons, and for Tailscale's CLI when the background
-# service answers root alone. It never reads the key and never prints it.
+# It asks for your password (sudo) for the power settings, for the two files it puts in /Library/LaunchDaemons,
+# and for Tailscale's CLI when the background service answers root only. It never reads the key and never
+# prints it.
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"

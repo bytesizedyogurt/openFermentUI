@@ -1,6 +1,6 @@
-// Extract — the dense extraction table (OF-DES-001 §8.6). Every quantitative
-// row in the system lives here, faceted, unit-switchable, and exportable with
-// its provenance attached. This is the screen that makes the corpus auditable.
+// Extract — the dense extraction table. Every quantitative row in the system lives here, faceted,
+// unit-switchable, and exportable with its provenance attached. This is the screen that makes the corpus
+// auditable.
 import { useCallback, useMemo, useState } from 'react';
 import { ClipboardCheck, Download, Gauge, Table2 } from 'lucide-react';
 import { publishedOf, type ExtractionRecord } from '@/lib/review';
@@ -32,7 +32,7 @@ import { SubsystemShelf } from '@/components/ReferenceView';
 
 interface ExRow {
   rec: ExtractionRecord;
-  /** What the paper published, which a correction leaves as it stands (`publishedOf`). */
+  /** What the paper published, which a correction leaves as it is (`publishedOf`). */
   published: ReturnType<typeof publishedOf>;
   prov: ProvKind;
   family: string;
@@ -148,8 +148,8 @@ export default function Intake() {
 
   const scopedPaper = paperParam ? papers.find((p) => p.id === paperParam) : undefined;
 
-  // The table, its facets, its counts and the review session it starts hold
-  // every record; a `?paper=` link names a paper and holds its records alone.
+  // The table, its facets, its counts and the review session it starts hold every record; a `?paper=` link
+  // names a paper and holds its records only.
   const allRows = useMemo<ExRow[]>(
     () =>
       records
@@ -306,7 +306,7 @@ export default function Intake() {
       width: '110px',
       numeric: true,
       priority: 1,
-      // Always converts from the stored pair, never from a displayed string. The paper's value stands in the
+      // Always converts from the stored pair, never from a displayed string. The paper's value is in the
       // cell, and a reviewer's correction shows beneath it in the same unit mode.
       render: ({ rec, published }) => (
         <span className="inline-flex flex-col items-end">
@@ -572,8 +572,8 @@ export default function Intake() {
             }
           />
         </Card>
-        {/* The subsystems stand whatever the table holds: with no record yet
-            the shelf still says what is built. */}
+        {/* The subsystems stand whatever the table has: with no record yet the shelf still says what is
+            built. */}
         <SubsystemShelf owner="Intake" />
       </>
     );

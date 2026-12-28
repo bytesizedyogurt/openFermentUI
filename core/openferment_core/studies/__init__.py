@@ -1,5 +1,4 @@
-"""Studies (execution prompt §7.2, §9.1 step 5): what a project asks of its
-plants and keeps of the answers.
+"""Studies (§9.1 step 5): what a project asks of its plants and keeps of the answers.
 
     scenarios   a plant on the shelf, its configuration and the values it
                 sets, each a quantity whose origin is a named person's
@@ -14,9 +13,8 @@ plants and keeps of the answers.
                 runs' SFF files and the versions they ran on, readable with
                 no service
 
-Studies import the engine, the literature layer and the store (§7.2), and
-the project, artifact and provenance modules a study is kept and computed
-with, the store of the project's runbooks and the lock digest
-(test_boundaries.py names each). Importing this package imports none of
-its modules.
+Studies import the engine, the literature layer and the store, and the project, artifact
+and provenance modules a study is saved and computed with, the store of the project's
+runbooks and the lock digest (test_boundaries.py names each). Importing this package
+imports none of its modules.
 """

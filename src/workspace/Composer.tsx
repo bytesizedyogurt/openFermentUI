@@ -91,7 +91,7 @@ export function Composer({ sheet }: { sheet: FlowsheetSheet }) {
   const given = useAsking((a) => a.words);
   useEffect(() => {
     if (given === null) return;
-    // What stands in the box unsent is the person's own, and stays over the words that arrive.
+    // What is in the box unsent is the person's own, and stays over the words that arrive.
     setText((t) => (t.trim() && t.trim() !== given.trim() ? `${t.trimEnd()}\n${given}` : given));
     useAsking.setState({ words: null });
     box.current?.focus();

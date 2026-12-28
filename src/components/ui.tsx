@@ -1,5 +1,4 @@
-// Shared UI primitives. Border-first elevation; one shadow reserved for
-// overlays (OF-DES-001 §6.4).
+// Shared UI primitives. Border-first elevation; one shadow reserved for overlays.
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X, AlertTriangle, Info, CheckCircle2, XCircle } from 'lucide-react';
@@ -33,10 +32,9 @@ export function PageHeader({
         {eyebrow && (
           <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">{eyebrow}</div>
         )}
-        {/* A null title is a screen mounted inside an owner that already has a
-            header (OF-BLD-008 §6). The actions still belong on screen, so the
-            row survives and only the heading is dropped — an empty <h1> would
-            hold its line height and leave a gap nobody can explain. */}
+        {/* A null title is a screen mounted inside an owner that already has a header. The
+            actions still belong on screen, so the row survives and only the heading is dropped —
+            an empty <h1> would hold its line height and leave a gap nobody can explain. */}
         {title !== null && title !== undefined && (
           <h1 className="font-serif text-page-title font-semibold leading-tight">{title}</h1>
         )}
@@ -77,10 +75,9 @@ export function EmptyState({
 }: {
   title: string;
   /**
-   * ReactNode rather than string since OF-BLD-010 §2, which asks an empty
-   * state to say three things — what this does, what would appear, what must
-   * exist first — and three statements crammed into one sentence is a
-   * paragraph nobody finishes. Every existing caller passes a string, which is
+   * ReactNode rather than string, which asks an empty state to say three things — what this
+   * does, what would appear, what must exist first — and three statements crammed into one
+   * sentence is a paragraph nobody finishes. Every existing caller passes a string, which is
    * still a ReactNode, so nothing else changes.
    */
   body: ReactNode;
@@ -197,7 +194,7 @@ export function Popover({
   useEffect(() => {
     if (!open) return;
     place();
-    // The dialog that asks for a name stands over the panel, which waits as it is for the answer.
+    // The dialog that asks for a name is over the panel, which waits as it is for the answer.
     const outside = (at: EventTarget | null) =>
       !ref.current?.contains(at as Node) && !panelRef.current?.contains(at as Node) && !(at as Element | null)?.closest?.('[data-ask-name]');
     const close = (e: MouseEvent) => outside(e.target) && setOpen(false);
@@ -205,7 +202,7 @@ export function Popover({
     // The keyboard has gone on to something else, such as Find.
     const gone = (e: FocusEvent) => outside(e.target) && setOpen(false);
     from.current = document.activeElement as HTMLElement | null;
-    // A panel a press opened takes the keyboard with it, since it stands at the end of the page.
+    // A panel a press opened takes the keyboard with it, since it is at the end of the page.
     if (!openOnHover) panelRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true });
     window.addEventListener('mousedown', close);
     window.addEventListener('keydown', esc);
@@ -290,7 +287,7 @@ export function Sheet({
     const prev = document.activeElement as HTMLElement | null;
     ref.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      // Find stands over it with keys of its own.
+      // Find is over it with its own keys.
       if (useStore.getState().ui.paletteOpen) return;
       if (e.key === 'Escape') close.current();
       if (e.key === 'Tab' && ref.current) {
@@ -382,7 +379,7 @@ export function Modal({
   );
 }
 
-// ── Toasts (§9.3) ──────────────────────────────────────────────────────
+// ── Toasts ──────────────────────────────────────────────────────
 
 const TOAST_ICON = {
   info: Info,
@@ -495,7 +492,7 @@ export function Callout({
   );
 }
 
-/** Explainer popover trigger — the ambient-pedagogy affordance (§4). */
+/** Explainer popover trigger — the ambient-pedagogy affordance. */
 export function Explain({ children, label = 'What is this?', width = 320 }: { children: ReactNode; label?: string; width?: number }) {
   return (
     <Popover

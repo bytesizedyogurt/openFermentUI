@@ -1,9 +1,9 @@
-// The browser's side of Guild's ledger (OF-BLD-013 §1.3).
+// The browser's side of Guild's ledger.
 //
 // Five calls, no key: read the ledger, add or change a person, append an
 // entry, ask whether an entry would be kept, withdraw an entry. The rules live
 // in `core/openferment_core/guild.py` and the browser asks them; when the
-// service is down, the store keeps what was made here in the Durable tier and
+// service is down, the store stores what was made here in the Durable tier and
 // posts it the next time the service answers.
 //
 // `offlineRefusal` below is the OFFLINE FALLBACK and says so: the few rules a
@@ -33,14 +33,14 @@ export type GuildRole = GuildPerson['role'];
 /** `POST /api/guild/check`: whether the service would keep an entry, and the rule of Guild's it would refuse it under. */
 export type EvidenceCheck = S['EvidenceCheck'];
 export type GuildEvidence = S['GuildEvidence'];
-/** What an entry rests on: a sign-off, the lead, a run at the bench, a lesson, a practice session or a check. */
+/** What an entry depends on: a sign-off, the lead, a run at the bench, a lesson, a practice session or a check. */
 export type EvidenceSource = S['EvidenceSource'];
 /** `POST /api/guild/withdraw`: an entry taken back, by whom, when and why; the entry stays on the ledger, marked. */
 export type GuildWithdrawal = S['GuildWithdrawal'];
 /**
- * The lead's choices for the team (OF-BLD-013 §5.1). In advise mode the
- * run-mode gate warns and records a deviation; in enforce mode it holds the
- * step until a cosigner is recorded, or someone qualified takes over.
+ * The lead's choices for the team. In advise mode the run-mode gate warns and
+ * records a deviation; in enforce mode it holds the step until a cosigner is
+ * recorded, or someone qualified takes over.
  */
 export type GuildPolicy = S['GuildPolicy'];
 /** Whether the gate holds a step or only warns. */
@@ -131,9 +131,9 @@ export function newEvidenceId(now: number = Date.now()): string {
 
 /**
  * OFFLINE FALLBACK. Whether the service would certainly refuse this entry,
- * judged from the ledger the browser holds: the rules a sign-off sheet needs
- * to say why its button is grey. The service's answer replaces this one
- * whenever the service is up.
+ * judged from the ledger the browser has: the rules a sign-off sheet needs to
+ * say why its button is grey. The service's answer replaces this one whenever
+ * the service is up.
  */
 export function offlineRefusal(e: GuildEvidence, ledger: Guild): { rule: string; why: string } | null {
   const people = new Map(ledger.people.map((p) => [p.id, p]));

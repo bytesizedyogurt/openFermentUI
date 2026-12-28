@@ -1,5 +1,5 @@
-// How the sheet writes a number. A display unit changes the presentation alone: the value stays as the record states
-// it, and `recorded` gives that back beside every converted reading.
+// How the sheet writes a number. A display unit changes the presentation only: the value stays as the record states
+// it, and `recorded` gives that back alongside every converted reading.
 import type { SheetValue } from '@/lib/sheet';
 
 export type Units = 'plant' | 'recorded';
@@ -123,7 +123,7 @@ export function show(value: number, unit: string, units: Units = 'plant', figure
   }
 }
 
-/** An amount in the unit that suits another of its kind, as the branches of a loop stand in the unit of its load. One too
+/** An amount in the unit that suits another of its kind, as the branches of a loop are in the unit of its load. One too
  *  small to show in it takes the unit of its own size. */
 export function showLike(n: number, of: number, unit: string, units: Units = 'plant', figures = 4): Shown {
   if (units === 'recorded') return { text: figured(n, 6), unit: prettyUnit(unit) };
@@ -141,10 +141,10 @@ export interface Column {
 const MONEY = /^(\$|USD)(\/yr)?$/;
 
 /** How a column of amounts in one unit is written: every one in the display unit that suits `like`, with the places the
- *  largest needs, so their points line up. An amount too small for those places keeps its first figure. Money stands in
- *  whole dollars. With `sum`, what the list or its `parts` add up to, it carries the places at which the figures shown add up as
- *  well; `fine` gives it one place more where its smallest amount would keep a single figure, and says of one smaller
- *  still what it lies under. */
+ *  largest needs, so their points line up. An amount too small for those places keeps its first figure. Money is in whole
+ *  dollars. With `sum`, what the list or its `parts` add up to, it has the places at which the figures shown add up as well;
+ *  `fine` gives it one place more where its smallest amount would keep a single figure, and says of one smaller still what it
+ *  lies under. */
 export function column(list: number[], unit: string, units: Units = 'plant', like?: number, { sum, parts = list, fine }: { sum?: number; parts?: number[]; fine?: boolean } = {}): Column {
   const most = Math.max(0, ...list.map(Math.abs));
   const own = prettyUnit(unit);
@@ -202,7 +202,7 @@ export const isDifference = (...names: (string | null | undefined)[]): boolean =
   });
 
 /** A difference of two values in one unit: a temperature difference keeps its kelvins. `from`: the first of the two, where
- *  both stand beside the change, which then is what a person reckons from the figures shown, or finer than they are. */
+ *  both are alongside the change, which then is what a person reckons from the figures shown, or finer than they are. */
 export function showChange(delta: number, unit: string, units: Units = 'plant', from?: number): Shown {
   const s = unit === 'K' ? { text: num(delta, 3), unit: units === 'plant' ? '°C' : 'K' } : ((from !== undefined && reckoned(from, from + delta, unit, units)) || show(delta, unit, units));
   return { ...s, text: delta > 0 ? `+${s.text}` : s.text };
@@ -224,7 +224,7 @@ function reckoned(a: number, b: number, unit: string, units: Units): Shown | nul
 /** Whether a value with no unit is a rate a year, such as a rate of return, which a person reads as a percentage. */
 export const isRate = (...names: (string | null | undefined)[]): boolean => names.some((n) => !!n && /(^|[.:\s])IRR$|\brate of return$/i.test(n));
 
-/** What a reading is written from: a value, its unit, what the unit rests on, and whatever names it carries. */
+/** What a reading is written from: a value, its unit, what the unit depends on, and whatever names it carries. */
 export interface Named extends Pick<SheetValue, 'value' | 'unit'> {
   ref?: string | null;
   key?: string | null;
@@ -247,7 +247,7 @@ export function showValue(v: Named, units: Units = 'plant'): Shown {
 }
 
 /** A sentence or a fact of the service's with its amounts in the units the sheet is read in. A temperature is one where the
- *  words say what stands at it; a difference of two, such as “10 K apart”, stays as written. */
+ *  words say what is at it; a difference of two, such as “10 K apart”, stays as written. */
 export function inUnits(text: string, units: Units, alone = false): string {
   const n = String.raw`([-−]?\d[\d,]*(?:\.\d+)?(?:e[-+]?\d+)?)`;
   const read = (at: string) => Number(at.replace(/,/g, '').replace('−', '-'));
@@ -271,7 +271,7 @@ export function inUnits(text: string, units: Units, alone = false): string {
 
 /** The sentences of a text of the service's. */
 export const sentences = (text: string): string[] => text.split(/(?<=[.!?])\s+(?=\S)/);
-/** What a text adds to what stands beside it: its sentences that none of the others says already. */
+/** What a text adds to what is alongside it: its sentences that none of the others says already. */
 export const unsaid = (text: string, ...said: string[]): string => sentences(text).filter((x) => !said.some((t) => t.toLowerCase().includes(x.toLowerCase()))).join(' ');
 
 /** What one of a heat or mass flow's units is worth in kJ/h or kg/h. */
@@ -302,7 +302,7 @@ const SIZED = /\b(pressure|spacing|height|length|diameter|weight|thickness|time|
 
 export const words = (s: Shown) => (s.unit ? `${s.text}${s.unit.startsWith('/') ? '' : ' '}${s.unit}` : s.text);
 
-/** The value exactly as the record holds it, for a title or a note. */
+/** The value exactly as the record has it, for a title or a note. */
 export const recorded = (v: Pick<SheetValue, 'value' | 'unit'>) =>
   v.value === null || v.value === undefined ? 'The record states no value.' : `Recorded as ${String(v.value)}${v.unit ? ` ${v.unit}` : ''}`;
 
@@ -318,15 +318,15 @@ export function listed(value: SheetValue['value'] | undefined): string[] | null 
   return parts.length > 4 && parts.every((p) => p !== '' && Number.isFinite(Number(p))) ? parts : null;
 }
 
-/** A label as it stands inside a sentence; an acronym and a unit's id, such as Ammonia_storage, keep their capitals. */
+/** A label as it is inside a sentence; an acronym and a unit's id, such as Ammonia_storage, keep their capitals. */
 export const midway = (label: string) => (/^[A-Z][a-z]+\b/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label);
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 const PHASES: Record<string, string> = { l: 'liquid', L: 'second liquid', g: 'gas', s: 'solid', S: 'second solid' };
-/** Money short enough to stand over a unit. */
+/** Money short enough to be over a unit. */
 export const brief = (usd: number) => (usd >= 1e6 ? `$${num(usd / 1e6, 3)}M` : usd >= 1000 ? `$${num(usd / 1000, 3)}k` : `$${num(usd, 3)}`);
-/** A stream's phases in words; a letter the record uses and this page does not know is written as it stands. */
+/** A stream's phases in words; a letter the record uses and this page does not know is written as it is. */
 export const phaseWords = (phases: string[]) => phases.map((p) => PHASES[p] ?? p).join(' and ');
 /** The phase the record writes for a stream, and what its own volume says where the two disagree. */
 export const phaseOf = (st: { phases: string[]; density?: 'gas' | 'liquid' | null }) => `${phaseWords(st.phases)}${st.density ? ` at ${st.density} density` : ''}`;

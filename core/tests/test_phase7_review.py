@@ -1,5 +1,5 @@
-"""What the review of Phase 7 found (OF-BLD-014 §7.R). Each test failed
-before its fix. Every series is SYNTHETIC, built in test_fermos."""
+"""What the review of Phase 7 found. Each test failed before its fix. Every series is
+SYNTHETIC, built in test_fermos."""
 from __future__ import annotations
 
 import numpy as np

@@ -1,5 +1,4 @@
-// Engine runs and studies, the browser's side (execution prompt §7.4, §9.1
-// step 5; core/openferment_core/engine/runs.py and studies/).
+// Engine runs and studies, the browser's side (§9.1 step 5; core/openferment_core/engine/runs.py and studies/).
 //
 //   GET  /api/runs, /api/runs/{id}              the project's engine runs; one run's
 //                                               report (the run, its artifact, its SFF
@@ -14,7 +13,7 @@
 //   GET  /api/studies/export                    the export package, one zip
 //   GET  /api/flowsheets/{id}/file              an SFF file, byte for byte as held
 //
-// And the person's own starts (alpha 2.1 stage B):
+// And the person's own starts:
 //
 //   GET  /api/engines                           the engines registered here, each with its things
 //   POST /api/engines/{name}/run                one run of an engine's thing, in a person's name
@@ -32,9 +31,8 @@
 // service down a call says so (ServiceDown); a refusal comes back in the
 // service's words (ServiceRefused).
 //
-// Every shape here is the service's own, generated from its models into
-// src/api/types.gen.ts (ADR-007); the screens read a run, its artifact and
-// the values it rests on by these names.
+// Every shape here is the service's own, generated from its models into src/api/types.gen.ts (ADR-007); the
+// screens read a run, its artifact and the values it depends on by these names.
 import type { components } from '@/api/types.gen';
 import type { LibraryShelf } from './library';
 
@@ -57,11 +55,11 @@ export type ComputedBasis = S['ComputedBasis'];
 export type Artifact = S['Artifact'];
 /** One engine run in a project: a row of `runs` (GET /api/runs). */
 export type EngineRun = S['EngineRun'];
-/** A value a run's computation reports about itself, kept on the run beside its outputs. */
+/** A value a run's computation reports about itself, kept on the run alongside its outputs. */
 export type RunDiagnostic = S['RunDiagnostic'];
 /** GET /api/runs/{id}: a run with its computation, its SFF record and its parameters as the panel reads them. */
 export type RunReport = S['RunReport'];
-/** An SFF file as the project keeps it, and the graph drawn from it (docs/api/sff.md). */
+/** An SFF file as the project stores it, and the graph drawn from it (docs/api/sff.md). */
 export type SFFFlowsheet = S['SFFFlowsheet'];
 export type SFFGraph = S['SFFGraph'];
 /** A scenario's value as a person or a reading sets it, and the scenario a person makes (POST /api/studies/scenarios). */
@@ -72,13 +70,13 @@ export type StudyScenario = S['StudyScenario'];
 export type ComparisonCreate = S['ComparisonCreate'];
 export type StudyComparison = S['StudyComparison'];
 export type ComparisonReport = S['ComparisonReport'];
-/** A runbook predicting a run's outputs, as studies make it and as the service keeps it. */
+/** A runbook predicting a run's outputs, as studies make it and as the service stores it. */
 export type RunbookCreate = S['RunbookCreate'];
 /**
- * A runbook as the project keeps it, a person's or a study's, served as kept (studies/runbooks.py, project_state.py):
- * a field its row never set stays out of the answer. A reader reads its stages, predictions, measures and outputs
- * through `stagesOf`, `predictionsOf`, `measuresOf` and `outputsOf`, and its note and its progress as a row may leave
- * them out, which the document names as present for their defaults.
+ * A runbook as the project stores it, a person's or a study's, served as kept (studies/runbooks.py,
+ * project_state.py): a field its row never set stays out of the answer. A reader reads its stages, predictions,
+ * measures and outputs through `stagesOf`, `predictionsOf`, `measuresOf` and `outputsOf`, and its note and its
+ * progress as a row may leave them out, which the document names as present for their defaults.
  */
 export type Runbook = S['Runbook'];
 export type RunbookStatus = Runbook['status'];
@@ -94,9 +92,9 @@ export type RunbookStageStatus = RunbookStage['status'];
 export type Prediction = S['Prediction'];
 export type Measure = S['Measure'];
 /**
- * The bench's record of a run against a runbook (project_state.py): its readings and observations as they were
- * taken, its state, its reconciliation, and a reading's hours into the run and a measure's series role where a
- * person set them. A row keeps every field the page sent.
+ * The bench's record of a run against a runbook (project_state.py): its readings and observations as they were taken,
+ * its state, its reconciliation, and a reading's hours into the run and a measure's series role where a person set
+ * them. A row stores every field the page sent.
  */
 export type Deposition = S['Deposition'];
 export type DepositionEntry = S['DepositionEntry'];
@@ -140,7 +138,7 @@ export type EngineInfo = components['schemas']['EngineInfo'];
 export type EngineThing = components['schemas']['EngineThing'];
 
 /**
- * A configuration as a person reads it on Studies' run card: the engine's title for it beside its name
+ * A configuration as a person reads it on Studies' run card: the engine's title for it alongside its name
  * (`EngineThing.configurationTitles`; the kinetics engine's names the kind of artifact the configuration names and when
  * the project kept it), or its name where the engine gives none.
  */
@@ -158,7 +156,7 @@ interface OfferedConfiguration {
 
 /**
  * The configurations a thing of another engine is offered in on Studies' run card: its default first, then the rest in
- * the engine's order (the kinetics engine's, newest first), each read by the engine's title for it beside its name
+ * the engine's order (the kinetics engine's, newest first), each read by the engine's title for it alongside its name
  * (`titledConfiguration`); a thing that takes no configuration is offered in its own.
  */
 export function offeredConfigurations(thing: EngineThing | null): OfferedConfiguration[] {
@@ -172,7 +170,7 @@ export function offeredConfigurations(thing: EngineThing | null): OfferedConfigu
 /**
  * A reading a run may take as a measurement (GET /api/depositions/readings): a confirmed entry of one of the
  * project's depositions that stands for its measure, with its runbook, its measure, its depositor and its time; asked
- * in a unit, its value in that unit (`inUnit`) beside its own.
+ * in a unit, its value in that unit (`inUnit`) alongside its own.
  */
 export type DepositionReading = components['schemas']['DepositionReading'];
 import { downloadBlob } from './csv';
@@ -229,8 +227,8 @@ export const runEngine = (engine: string, thing: string, configuration: string |
   call<RunReport>(`/api/engines/${id(engine)}/run`, post({ thing, configuration, inputs: [], by }));
 /**
  * One engine run of a plant on its package's own values, in a configuration it built in (null: the plant's default,
- * as the biosteam engine names it). It sets no value of its own: `inputs` is the typed values a run sets (alpha 2.2
- * D2), and a run with values is a scenario's (`makeScenario`, then `runScenario`).
+ * as the biosteam engine names it). It sets no value of its own: `inputs` is the typed values a run sets, and a run
+ * with values is a scenario's (`makeScenario`, then `runScenario`).
  */
 export const runPlant = (plant: string, configuration: string | null, by: string, project?: string) =>
   call<RunReport>(`/api/library/${id(plant)}/run`, within(project, post({ configuration, inputs: [], by })));
@@ -247,7 +245,7 @@ export const listFlowsheets = (signal?: AbortSignal, project?: string | null) =>
 export const flowsheetLibrary = (signal?: AbortSignal) => call<SFFLibraryEntry[]>('/api/flowsheets/library', { signal });
 export const importLibraryFlowsheet = (fileId: string, by: string) =>
   call<SFFFlowsheet>(`/api/flowsheets/library/${id(fileId)}`, post({ by }));
-/** An SFF file the person chose, kept in the project as the toolkit checked it (a file that fails validation is kept with its findings). */
+/** An SFF file the person chose, kept in the project as the toolkit checked it (a file that fails validation is saved with its findings). */
 export function importFlowsheet(file: File, by: string): Promise<SFFFlowsheet> {
   const form = new FormData();
   form.append('file', file);
@@ -288,7 +286,7 @@ async function fetchFile(path: string, fallback: string): Promise<string> {
 /** The project's studies as one zip that opens without the service (studies/exports.py). */
 export const downloadExport = (by: string) => fetchFile(`/api/studies/export?by=${id(by)}`, 'studies.zip');
 
-/** A run's SFF file, byte for byte as the project holds it. */
+/** A run's SFF file, byte for byte as the project has it. */
 export const downloadFlowsheet = (recordId: string) => fetchFile(`/api/flowsheets/${id(recordId)}/file`, `${recordId}.sff.json`);
 
 /**

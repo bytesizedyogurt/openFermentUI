@@ -56,8 +56,8 @@ def units_for(design: dict) -> dict:
 
 
 def built(bare: bool = False) -> dict:
-    """The plant of test_sheet with a column (D1), a divided column (D2), a lying vessel (T1), a tank that states a volume
-    (T2), an exchanger with an area (X1) and electricity (G1). `bare` writes no unit beside a length."""
+    """The plant of test_sheet with a column, a divided column, a lying vessel, a tank that states a volume, an exchanger
+    with an area (X1) and electricity (G1). `bare` writes no unit alongside a length."""
     doc = plant()
     column = section(10.0, STAGES - 1, 0.5)
     halves = section(12.0, 7, 0.5, "Rectifier") | section(6.0, 11, 0.25, "Stripper")
@@ -354,8 +354,8 @@ def test_the_fence_adds_up_what_the_file_lets_in_and_out(record):
 
 
 def watered(*fed: float) -> dict:
-    """built() with BioSTEAM's water centre: `fed` are three feeds of water alone, and the centre's loose outlet is written
-    as the sum of the first two, beside one more water feed of its own and what it gives off."""
+    """built() with BioSTEAM's water centre: `fed` are three feeds of water only, and the centre's loose outlet is written
+    as the sum of the first two, alongside one more water feed of its own and what it gives off."""
     doc = built()
 
     def water(sid, source, sink, mass, of="Water"):
@@ -439,7 +439,7 @@ def test_electricity_is_what_is_made_less_what_is_used_and_a_fuel_of_zero_is_sai
     assert use["steam"].direction == "in" and "comes from outside" in use["steam"].words
 
 
-# ── what a stream holds ─────────────────────────────────────────────────
+# ── what a stream has ─────────────────────────────────────────────────
 
 
 def test_a_stream_shows_the_parts_above_the_floor_and_counts_the_rest(record):

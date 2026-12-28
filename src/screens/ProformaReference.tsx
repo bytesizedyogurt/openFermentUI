@@ -1,11 +1,9 @@
-// A reference plant's page (alpha 2.2 D8; OF-BLD-019 §3.3): /proforma/reference/:plant.
+// A reference plant's page: /proforma/reference/:plant.
 //
-// One page for each plant of the library shelf a reference run reads: the
-// corn stover plant (the NREL 2011 design, the benchmark) and the dry-grind
-// corn plant, each run whole by BioSTEAM on its package's own values through
-// the library's door, and any other plant of the shelf by its id (called a
-// plant of the library shelf, and held to a package test only when its
-// entry names one). It reads, and never types:
+// One page for each plant of the library shelf a reference run reads: the corn stover plant (the NREL 2011
+// design, the benchmark) and the dry-grind corn plant, each run whole by BioSTEAM on its package's own
+// values through the library's interface, and any other plant of the shelf by its id (called a plant of the
+// library shelf, and held to a package test only when its entry names one). It reads, and never types:
 //
 //   GET  /api/library                     the plant's entry: its title, its module,
 //                                         its package test, its default
@@ -18,27 +16,22 @@
 //   GET  /api/runs/{id}                   that run's report: its artifact, its SFF
 //                                         record, its parameters
 //   GET  /api/biorepo/artifacts?tool=     the runs a person kept from the shelf's
-//                                         retired reference entry for this plant
-//                                         (alpha 2.2 D8), each listed with its
+//                                         retired reference entry for this plant, each listed with its
 //                                         checks and a link to BioRepo's page
 //   GET  /api/library/{plant}/regression  the package test's values, before a run
 //   POST /api/library/{plant}/run         Run or Rerun, in the person's name (a
 //                                         basis already run answers from its row)
 //
-// The header names the plant's package and version, the provenance as the
-// run's artifact computes it, and the package test the run is held to. The
-// price is the one the run's TEA solves at the package's rate of return.
-// Below it, "Held to its package's own test" sets each value of the
-// package's test beside what this run measured, the relative difference and
-// whether it is within the package's tolerance, every number from the
-// artifact's `checks` (or, before a run, the service's `regression`), none
-// typed here (the table is lib/proforma's `regressionTable`, the run's page
-// shows the same). Then the sections the run's page shows, over the library
-// run read as one case (`runViewOfRun`): the result, the cost breakdown, the
-// streams, the equipment, the utilities and what the package set, read back;
-// the plant's drawing is its SFF file's graph, on the run's page. A change
-// this installation makes so the package builds at all (the plant's
-// `compat`) is said in words.
+// The header names the plant's package and version, the provenance as the run's artifact computes it, and
+// the package test the run is held to. The price is the one the run's TEA solves at the package's rate of
+// return. Below it, "Held to its package's own test" sets each value of the package's test alongside what
+// this run measured, the relative difference and whether it is within the package's tolerance, every number
+// from the artifact's `checks` (or, before a run, the service's `regression`), none typed here (the table is
+// lib/proforma's `regressionTable`, the run's page shows the same). Then the sections the run's page shows,
+// over the library run read as one case (`runViewOfRun`): the result, the cost breakdown, the streams, the
+// equipment, the utilities and what the package set, read back; the plant's drawing is its SFF file's graph,
+// on the run's page. A change this installation makes so the package builds at all (the plant's `compat`) is
+// said.
 import { useEffect, useState } from 'react';
 import { BookOpen, Play } from 'lucide-react';
 import type { PackageRegression, RegressionCheck } from '@/lib/proforma';
@@ -165,7 +158,7 @@ function RegressionCard({
   );
 }
 
-// ── Runs kept from the retired reference entry (alpha 2.2 D8) ───────────
+// ── Runs kept from the retired reference entry ───────────
 
 function KeptRunsCard({ kept }: { kept: Artifact[] }) {
   const entries = [...new Set(kept.map((a) => retiredEntryOf(a)).filter((e): e is string => !!e))];
@@ -287,7 +280,7 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
   }, [plantId]);
 
   const plant: LibraryPlant | null = shelf?.plants?.find((p) => p.id === plantId) ?? null;
-  // The configuration a run of the plant takes when it names none: its default, as the library door runs it.
+  // The configuration a run of the plant takes when it names none: its default, as the library interface runs it.
   const configuration = plant ? (runnable(plant).configurations[0] ?? null) : null;
   const chosen = runs && shelfAsked ? referenceRunOf(plantId, runs, configuration) : null;
   useEffect(() => {

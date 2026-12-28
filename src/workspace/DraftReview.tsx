@@ -1,4 +1,4 @@
-// The way from a draft to a run: what is proposed beside the baseline, what stays as it is, what still has to be
+// The way from a draft to a run: what is proposed alongside the baseline, what stays as it is, what still has to be
 // settled, and the one press that runs it. The baseline stays open and readable through all of it.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, Check, Info, LocateFixed, Loader2, Lock, Pencil, Play, Redo2, RotateCcw, Trash2, TriangleAlert, Undo2, X } from 'lucide-react';
@@ -118,7 +118,7 @@ function feedShares(changes: Change[], report: RunReport | null): number | null 
     .reduce((n, v) => n + (by.get(v.key) ?? (v.value as number)), 0);
 }
 
-/** A kept run that holds exactly these values already, whoever set them. */
+/** A saved run that holds exactly these values already, whoever set them. */
 function sameRun(draft: Draft, report: RunReport | null, runs: EngineRun[] | null, sheet: FlowsheetSheet): EngineRun | undefined {
   const keys = new Set(report?.parameters?.specs.map((p) => p.key));
   const own = new Map(report?.parameters?.values.map((v) => [v.key, v.libraryDefault]));
@@ -230,11 +230,11 @@ function HeldFixed({ draft, sheet, report }: { draft: Draft; sheet: FlowsheetShe
   );
 }
 
-/** What became of the run, or of the asking for it, in words. A refusal and a failure bring the service's own, with the units and the proposals they bear on. */
+/** What became of the run, or of the asking for it, with the reason. A refusal and a failure bring the service's own, with the units and the proposals they bear on. */
 function Diagnostic({ draft, sheet }: { draft: Draft; sheet: FlowsheetSheet }) {
   const s = useSheet();
   const card = useRef<HTMLDivElement>(null);
-  // The press that ran it stands at the foot of the panel; what came of it is brought into view.
+  // The press that ran it is at the foot of the panel; what came of it is brought into view.
   useEffect(() => {
     card.current?.scrollIntoView({ block: 'nearest' });
   }, [draft.problem]);

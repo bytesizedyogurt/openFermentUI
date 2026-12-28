@@ -1,14 +1,13 @@
-// Strain page (OF-DES-001 §8.9) — the platform's thesis in one screen: every
-// number the corpus holds about one organism, normalized to canonical units,
-// summarized honestly, and traceable back to the span it came from.
+// Strain page — the platform's thesis in one screen: every number the corpus holds about one
+// organism, normalized to canonical units, summarized honestly, and traceable back to the span it
+// came from.
 //
 // Statistics are derived from the live store, so a record verified in the
 // review queue changes the median and turns its dot green without a reload.
 //
-// Everything the page lists about the strain (papers, records, media,
-// protocols, scenarios) is what the store holds for it. The strain is its
-// entry in the project's strain catalogue (lib/catalogues.ts, alpha 2.2 E.9):
-// its name, species, chemical set, the other names papers give it, its note
+// Everything the page lists about the strain (papers, records, media, protocols, scenarios) is
+// what the store holds for it. The strain is its entry in the project's strain catalogue
+// (lib/catalogues.ts): its name, species, chemical set, the other names papers give it, its note
 // and who kept it, edited on the Catalogues screen.
 import { HostCeilingCard } from './GeneOSModel';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
@@ -182,7 +181,7 @@ interface PlotPoint extends SPoint {
 
 /**
  * A point whose value converts into its field's canonical unit, so it is drawn and counted; one whose unit does not
- * convert is left out of the plot and the statistics and counted as unconvertible, in words beside them.
+ * convert is left out of the plot and the statistics and counted as unconvertible, in words alongside them.
  */
 const converted = (p: SPoint): p is PlotPoint => p.canonical !== null;
 
@@ -1157,7 +1156,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
         )}
       </section>
 
-      {/* OF-BLD-014 §6.4 — the ceiling a published model of this host allows. */}
+      {/* The ceiling a published model of this host allows. */}
       <HostCeilingCard strainId={strainId} />
 
       {/* ── BAND 2 — media ─────────────────────────────────────────────── */}

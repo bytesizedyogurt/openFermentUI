@@ -1,5 +1,5 @@
 // One unit of the model, to scale: its shell, the trays in it, its wall and what the wall is made of, each from the plant's
-// own record or named as a general reference. The drawings are the workspace's; this holds a camera of its own.
+// own record or named as a general reference. The drawings are the workspace's; this holds its own camera.
 import { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cx as names } from '@/components/ui';
 import type { ScaleLadder, ScaleStop } from '@/lib/scales';
@@ -45,7 +45,7 @@ export function UnitView({ plant, unit, give, rule, ruled }: { plant: string; un
   }, [plant, unit.id, again]);
   const route = useMemo(() => {
     const own = ladder?.stops.filter((s) => s.path === 'construction' && s.direction === 'in') ?? [];
-    // A unit whose record names no build, or its metal alone, still has its drawing to open on.
+    // A unit whose record names no build, or its metal only, still has its drawing to open on.
     return ladder && rule && !own.some((s) => s.view === 'vessel') ? [drawnAlone(unit, rule), ...own] : own;
   }, [ladder, rule, unit]);
   give.current = null;
@@ -86,7 +86,7 @@ export function UnitView({ plant, unit, give, rule, ruled }: { plant: string; un
   return <Scales key={route[0].id === ALONE ? ALONE : unit.id} unit={unit} ladder={ladder} route={route} give={give} rule={rule} ruled={ruled} />;
 }
 const ALONE = 'drawn';
-/** The first stop of a unit whose build is known by a drawing rule alone. */
+/** The first stop of a unit whose build is known by a drawing rule only. */
 const drawnAlone = (unit: Unit, rule: Drawing): ScaleStop => ({
   id: ALONE, path: 'construction', label: unit.id, direction: 'in', view: 'vessel', standing: 'record', ref: `unit:${unit.id}`, span: null, features: [], resolution: null,
   facts: unit.values.flatMap((v) => (v.value === null || typeof v.value === 'object' ? [] : [{ label: v.label, value: words(showValue(v)), ref: v.ref }])),

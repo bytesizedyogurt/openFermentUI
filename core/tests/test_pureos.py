@@ -1,5 +1,4 @@
-"""pureOS reads the train, unit by unit, from the run Proforma priced
-(OF-BLD-019 §4.1, D1).
+"""pureOS reads the train, unit by unit, from the run Proforma priced.
 
 Every train here is read by `pureos.train_of` from a `proforma.run`
 artifact's stream and unit tables. The tables are written by hand for the
@@ -154,9 +153,8 @@ def test_a_run_kept_before_runs_carried_tables_says_how_to_get_them():
 
 
 def test_a_run_kept_before_the_tables_is_not_said_to_have_had_no_tea():
-    """§4.R: a run of OF-BLD-014 Phase 8 was priced by a TEA and kept its
-    price, never its tables; its product basis says it predates the tables,
-    not that it had no TEA."""
+    """A run of OF-BLD-014 Phase 8 was priced by a TEA and kept its price, never its tables; its
+    product basis says it predates the tables, not that it had no TEA."""
     old = _art(tables=False)
     old.output.update(basePrice=5.1, quantiles={"p50": 5.0}, samples=200)
     tr = pureos.train_of(old, scenarios=[])
@@ -165,9 +163,9 @@ def test_a_run_kept_before_the_tables_is_not_said_to_have_had_no_tea():
 
 
 def test_a_run_whose_base_case_could_not_run_says_so_and_why():
-    """§4.R: a run made after §2.1 whose base case was infeasible keeps empty
-    tables beside its reason; the train says the base case could not run and
-    why, never that the run predates the tables or had no TEA."""
+    """A run made after §2.1 whose base case was infeasible keeps empty tables alongside its reason;
+    the train says the base case could not run and why, never that the run predates the tables or
+    had no TEA."""
     bad = _art(tables=False)
     bad.output.update(baseInfeasible="Infeasible: carbon: this yield and content leave no sugar for respiration",
                       tablesSource=None, tea=None, streams=[], units=[], utilities=None, diagram=None, unitOrder=[],
@@ -179,7 +177,7 @@ def test_a_run_whose_base_case_could_not_run_says_so_and_why():
     assert pureos.summary(tr).note == tr.note and tr.units == [] and tr.overallRecovery is None
 
 
-# ── a unit whose passes stay apart (§4.R) ────────────────────────────────
+# ── a unit whose passes stay apart ────────────────────────────────
 #
 # BioSTEAM's own ethanol purification (biorefineries.ethanol, the train
 # ethanol_glucose_v0 runs): the beer is pumped through one side of a
@@ -230,7 +228,7 @@ def test_a_mixing_unit_still_joins_every_inlet_to_every_outlet():
 
 
 def test_product_that_enters_a_unit_on_the_path_and_does_not_leave_it_is_lost_there():
-    """§4.R: R forms 50 E, H passes 40 E on and nothing elsewhere, D delivers
+    """R forms 50 E, H passes 40 E on and nothing elsewhere, D delivers
     40. The ten H consumed are lost at H, so the cumulative and the overall
     recovery agree with H's own."""
     streams = [_stream("feed", None, "R", {"Glucose": 100.0}), _stream("broth", "R", "H", {"E": 50.0, "Water": 50.0}),
@@ -284,11 +282,10 @@ def test_a_train_opens_by_scenario_or_by_run_and_refuses_anything_else_in_words(
 
 
 def test_a_library_run_is_a_train_keyed_by_the_study_scenario_its_runs_row_names(monkeypatch):
-    """Seen on the sweep: every scenario run of the project was a library run,
-    and pureOS read trains from Proforma runs and train runs alone, so Trains
-    said none was on file beside six runs. A library run's tables hold a
-    Proforma run's keys; its train is known by the study scenario its runs
-    row names, else by its own id, and named by that scenario's title."""
+    """Seen on the sweep: every scenario run of the project was a library run, and pureOS read trains
+    from Proforma runs and train runs alone, so Trains said none was on file alongside six runs. A
+    library run's tables have a Proforma run's keys; its train is known by the study scenario its
+    runs row names, else by its own id, and named by that scenario's title."""
     old = _art("aaaaaaaaaaaaaab1", tool="library.run", created="2026-10-01T00:00:00Z")
     new = _art("aaaaaaaaaaaaaab2", tool="library.run", created="2026-10-02T00:00:00Z")
     alone = _art("aaaaaaaaaaaaaab3", tool="library.run", created="2026-10-03T00:00:00Z")
@@ -345,9 +342,9 @@ def test_get_train_reads_by_scenario_or_run_and_404s_in_words(stored):
 
 
 def test_the_page_and_pureos_read_give_one_train_one_provenance(tmp_path, monkeypatch, pool):  # noqa: F811
-    """§4.R: a run stored as `computed` whose bound record is no longer in
-    the pool is worth less now. pureos_read worked that out from its inputs;
-    the page served the file's word. Both read it as it stands now."""
+    """A run stored as `computed` whose bound record is no longer in the pool is worth less now.
+    pureos_read worked that out from its inputs; the page served the file's word. Both read it as it
+    is now."""
     monkeypatch.setattr(intake, "DATA_DIR", tmp_path)
     from standins import plant_artifact
 
@@ -385,9 +382,9 @@ def test_pureos_read_finds_a_train_and_its_units_by_scenario_or_by_run(pool):  #
 
 
 def test_the_kinds_name_trains_and_the_registry_stays_closed():
-    # OF-BLD-020 §5.4: a train a model built is a kind train row too, and its
-    # kept runs are kind train-run; pureos_build builds one. §7.2's proposer
-    # (D13) proposes a train and reads none.
+    # A train a model built is a kind train row too, and its saved runs are
+    # kind train-run; pureos_build builds one. §7.2's proposer proposes a train
+    # and reads none.
     assert module_stores.KINDS["pureos"] == ("unit-operation", "train", "train-unit", "train-run")
     assert [n for n in tools.WHITELIST if n.startswith("pureos")] == \
         ["pureos_read", "pureos_write", "pureos_build", "pureos_propose"], \
@@ -400,8 +397,8 @@ def test_the_kinds_name_trains_and_the_registry_stays_closed():
 
 
 def _biosteam_unit_classes() -> set[str]:
-    """Every class BioSTEAM's units package defines, read from its files:
-    found without importing BioSTEAM, which lives in the worker alone."""
+    """Every class BioSTEAM's units package defines, read from its files: found without importing
+    BioSTEAM, which lives in the worker only."""
     import ast
     import warnings
 
@@ -433,12 +430,11 @@ def test_every_class_the_vocabulary_names_is_one_biosteam_defines_and_names_one_
 
 @pytest.mark.sim
 def test_the_ethanol_train_loses_at_the_beer_column_and_the_exchanger_passes_on_its_beer(tmp_path, monkeypatch):
-    """§4.R on BioSTEAM's own `create_ethanol_purification_system`, which
-    ethanol_glucose_v0 runs (§2.3): the beer column's bottoms are lost at
-    the column, the HXprocess that heats the beer with them passes on all the
-    beer, and the pump on the bottoms is off the path. The inputs are the
-    test_proforma STAND-INs, a fixture's assumptions: no number here is a
-    result, and only which unit loses what is asserted."""
+    """§4.R on BioSTEAM's own `create_ethanol_purification_system`, which ethanol_glucose_v0 runs: the
+    beer column's bottoms are lost at the column, the HXprocess that heats the beer with them passes
+    on all the beer, and the pump on the bottoms is off the path. The inputs are the test_proforma
+    STAND-INs, a fixture's assumptions: no number here is a result, and only which unit loses what
+    is asserted."""
     from openferment_core import proforma
     from openferment_core.models import InputAssumption
     from test_proforma import ETHANOL_STANDIN

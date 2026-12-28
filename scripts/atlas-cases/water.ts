@@ -1,5 +1,5 @@
 // The water round a plant: a month chosen colours the basins, says its number and stays in the address, and the general model
-// keeps its flows in a box of its own.
+// keeps its flows in its own box.
 import type { Page } from 'playwright';
 
 const say = (ok: unknown, words: string) => {

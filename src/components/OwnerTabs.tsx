@@ -1,4 +1,4 @@
-// The sub-view tab strip (OF-BLD-008 §6).
+// The sub-view tab strip.
 //
 // Five things stopped being destinations and became views inside their owner.
 // This is the one component that renders that relationship, so the pattern is
@@ -20,7 +20,7 @@ export interface OwnerTab {
   label: string;
   /** The route it owns. The first tab is the owner's own path. */
   to: string;
-  /** Count or state, shown quietly beside the label when there is one. */
+  /** Count or state, shown quietly alongside the label when there is one. */
   badge?: string | number;
   /** Greyed and non-navigating when the view has nothing behind it yet. */
   disabled?: boolean;

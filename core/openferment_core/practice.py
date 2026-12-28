@@ -20,10 +20,9 @@ draft is refused whole, never repaired, when:
   steps       a named step does not exist, or none of them needs the skill
   skill       the skill is not one Guild holds
 
-Every scenario and every session is a row of the project's `practice_scenarios`
-and `practice_sessions` (ADR-001). A session holds a person's own words: the
-file it was kept in never entered git, and the row stays in the project's
-database.
+Every scenario and every session is a row of the project's `practice_scenarios` and
+`practice_sessions` (ADR-001). A session holds a person's own words: the file it was
+saved in never entered git, and the row stays in the project's database.
 """
 from __future__ import annotations
 
@@ -71,8 +70,8 @@ DRAFT_TOKENS = 8000
 MARKER = re.compile(r"\[v(\d+)\]")
 
 # What validate.find_number lets through and a bench conversation reaches for:
-# a pH written as an identifier (pH7, pH-7), a dilution or magnification
-# (x10, ×10), and multiplying words. Checked here, beside find_number, so
+# a pH written as an identifier (pH7, pH-7), a dilution or magnification (x10,
+# ×10), and multiplying words. Checked here, alongside find_number, so
 # Postdoc's claims keep the validator they were tuned against.
 PRACTICE_QUANTITY = re.compile(
     r"(?<![A-Za-z])(?:pH\s*-?\s*\d|[x×]\s?\d|double[sd]?|triple[sd]?|quadruple[sd]?|halve[sd]?|single)(?![a-z])",
@@ -83,9 +82,9 @@ PRACTICE_QUANTITY = re.compile(
 class PracticeRefused(ValueError):
     """What the model wrote was discarded, and `rule` says why.
 
-    `why` goes to the browser and never quotes what the model wrote: a
-    refusal that repeated a number the model invented would put it on screen
-    after all. `detail` names it, for the service's log alone."""
+    `why` goes to the browser and never quotes what the model wrote: a refusal that
+    repeated a number the model invented would put it on screen after all. `detail`
+    names it, for the service's log only."""
 
     def __init__(self, rule: str, why: str, usage: Usage | None = None, detail: str | None = None):
         assert rule in RULES, rule
@@ -179,7 +178,7 @@ async def _keep_answer(
 
 
 async def _keep_link(pid: str, held: PracticeSession) -> None:
-    """The ledger entry's id on a session the project holds."""
+    """The ledger entry's id on a session the project has."""
     async with db.session() as s:
         await db.lock(s, "practice", pid)
         if await rows.body(s, t.practice_sessions, pid, held.id, for_update=True) is not None:
@@ -536,7 +535,7 @@ def draft(request: PracticeDraftRequest, *, ask: Ask | None = None) -> PracticeS
     return scenario
 
 
-# ── the tutor (§4.2) ───────────────────────────────────────────────────
+# ── the tutor ───────────────────────────────────────────────────
 #
 # A session is held here, turn by turn: the trainee's answer and the tutor's
 # reply are kept together or not at all. A reply is refused, and the answer

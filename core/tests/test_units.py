@@ -1,4 +1,4 @@
-"""The unit engine agrees with the browser (OF-BLD-012 §5.3).
+"""The unit engine agrees with the browser.
 
 `core/tests/fixtures/units.json` is not written by hand. `scripts/
 export-unit-fixtures.ts` runs the TypeScript engine over a fixed set of inputs
@@ -131,7 +131,7 @@ def test_an_unknown_unit_is_an_error_not_a_guess():
 def test_every_ontology_field_has_a_canonical_unit_the_engine_knows():
     for field_id, d in tables()["ontology"].items():
         if d["categorical"]:
-            # A string carries no unit.
+            # A string has no unit.
             assert d["canonicalUnit"] == "", f"{field_id}: categorical, yet carries a unit"
             continue
         assert normalize(d["canonicalUnit"]) is not None, (
@@ -212,7 +212,7 @@ KINETICS = {
     "ethanol_lp_alpha": "g g⁻¹",
     "ethanol_lp_beta": "g g⁻¹ h⁻¹",
     "ethanol_mesp": "USD gal⁻¹",
-    # OF-BLD-020 §3.2: the oxygen and maintenance fields fermOS's simulations read.
+    # The oxygen and maintenance fields fermOS's simulations read.
     "maintenance_coefficient": "g g⁻¹ h⁻¹",
     "biomass_yield_oxygen": "g g⁻¹",
     "specific_oxygen_uptake": "mmol g⁻¹ h⁻¹",
@@ -350,7 +350,7 @@ def test_a_percent_weight_per_volume_is_grams_per_hundred_millilitres():
 
 @pytest.mark.parametrize("raw", ["g/gal", "gal/g", "g/gmol", "gmol/g", "g gal-1", "gal g-1", "g/gallon", "gpm/gpm", "g/gpm"])
 def test_a_label_joined_to_its_gram_never_completes_a_unit_word(raw):
-    # H3-08: 'gal', 'gmol' and 'gpm' are units of their own; 0.45 g/gal is no yield.
+    # 'gal', 'gmol' and 'gpm' are their own units; 0.45 g/gal is no yield.
     assert normalize(raw) is None
     with pytest.raises(UnitError):
         convert(1.0, raw, "g g⁻¹")
@@ -358,7 +358,7 @@ def test_a_label_joined_to_its_gram_never_completes_a_unit_word(raw):
 
 @pytest.mark.parametrize("raw", ["Mg", "MG", "ML", "Mm", "MM", "S", "G", "MG/L", "G/L"])
 def test_a_letter_case_that_carries_an_si_prefix_is_never_folded(raw):
-    # H3-07: a megagram is no milligram, a siemens no second.
+    # A megagram is no milligram, a siemens no second.
     assert normalize(raw) is None
     with pytest.raises(UnitError):
         convert(1.0, raw, "kg")
@@ -370,5 +370,5 @@ def test_a_lone_m_is_the_molar_and_mm_the_millimolar():
 
 @pytest.mark.parametrize("greek, micro", [("\u03bcg/mL", "µg/mL"), ("\u03bcL", "µL"), ("\u03bcM", "µM")])
 def test_greek_mu_reads_as_the_micro_sign(greek, micro):
-    # H3-16: every micro key is spelled with U+00B5; a paper may write U+03BC.
+    # Every micro key is spelled with U+00B5; a paper may write U+03BC.
     assert normalize(greek) is not None and normalize(greek) == normalize(micro)

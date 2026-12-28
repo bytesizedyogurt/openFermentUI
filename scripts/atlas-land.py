@@ -5,8 +5,8 @@
 """The map's land and market (src/atlas/land/*), and the shape of its ground (src/atlas/base/relief-*, ports.json).
 
 Run by hand when a source is raised: ``uv run scripts/atlas-land.py [cache folder] [land|trade|relief]``. It fetches public files once into
-the cache, checks the large one against its publisher's own hash, cuts them to what the map shows, and writes the files the
-map imports. Its three readers are tools of this script alone and join none of openFerment's dependencies.
+the cache, checks the large one against its publisher's own hash, cuts them to what the map shows, and writes the files the map imports.
+Its three readers are tools of only this script and join none of openFerment's dependencies.
 
   CROPGRIDS 1.08, the year 2020 (Tang and others, 2024): CC BY 4.0, credited on the map.
   US Energy Information Administration, Fuel Ethanol Exports by Destination: a work of the United States government.
@@ -54,7 +54,7 @@ REGIONS = {
     "region-c": ((73.9, 27.0, 79.9, 32.0), "rice"),
     "region-d": ((146.2, -23.9, 152.2, -18.9), "sugarcane"),
 }
-#: A second crop of a region, for a plant that takes in something else than the one beside it.
+#: A second crop of a region, for a plant that takes in something else than the one alongside it.
 BESIDE = {"region-b-oranges": ("region-b", "orange")}
 SAYS = {"maize": "Maize", "sugarcane": "Sugarcane", "rice": "Rice", "orange": "Oranges"}
 #: A crop whose file is named otherwise than the grid it is cut from.

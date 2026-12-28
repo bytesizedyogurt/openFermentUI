@@ -1,8 +1,7 @@
-"""Postdoc's SFF tools (alpha 2.1 stage B; ADR-003): the toolkit's reference
-files listed, one imported into the project and marked as the caller's, a
-kept record read back with what its graph counts as evidence. The tool
-takes a reference file's id alone: an address is a person's to name, at
-POST /api/flowsheets/import-url (alpha 2.2 D10, its amendment at C.6).
+"""Postdoc's SFF tools (ADR-003): the toolkit's reference files listed, one imported into
+the project and marked as the caller's, a saved record read back with what its graph
+counts as evidence. The tool takes a reference file's id only: an address is a person's
+to name, at POST /api/flowsheets/import-url.
 
 Asked live to import a reference file and say what plant it describes,
 Postdoc had no tool for it. The toolkit is test_sff's stand-in and the

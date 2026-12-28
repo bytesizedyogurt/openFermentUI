@@ -1,12 +1,12 @@
-// Primer's lessons (OF-DES-001 §8.14; alpha 2.2 E.12).
+// Primer's lessons.
 //
-// The lessons are the project's lesson catalogue (lib/catalogues.ts), read
-// from GET /api/catalogues/lesson, each with the skills it counts toward and
-// its body (ADR-018). No lesson ships with the app (ADR-010): until the lab
-// keeps one at /catalogues/lessons, the page says so. A lesson shows passed
-// from Guild's ledger: passing its checkpoint writes a knowledge entry for
-// each skill it counts toward on the ledger of whoever is learning, and this
-// browser keeps no lesson of its own.
+// The lessons are the project's lesson catalogue (lib/catalogues.ts), read from GET
+// /api/catalogues/lesson, each with the skills it counts toward and its body
+// (ADR-018). No lesson ships with the app (ADR-010): until the lab keeps one at
+// /catalogues/lessons, the page says so. A lesson shows passed from Guild's ledger:
+// passing its checkpoint writes a knowledge entry for each skill it counts toward
+// on the ledger of whoever is learning, and this browser stores no lesson of its
+// own.
 import { BookOpen, Check, Clock } from 'lucide-react';
 import { useSkillById, useStore } from '@/store';
 import { lessonPassed } from '@/engine/path';

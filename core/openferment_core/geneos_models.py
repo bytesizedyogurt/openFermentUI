@@ -1,9 +1,9 @@
 """geneOS's shelf of published reaction networks.
 
-Data alone: which models there are, where each file comes from, how a sugar
-enters each and the product leaves, and the add-on route to the product where
-a model lacks one. The geneOS worker (workers/geneos_worker.py) is the only
-module that reads these into cobra; nothing here imports it.
+Data only: which models there are, where each file comes from, how a sugar enters each
+and the product leaves, and the add-on route to the product where a model lacks one. The
+geneOS worker (workers/geneos_worker.py) is the only module that reads these into cobra;
+nothing here imports it.
 
     iMM904        S. cerevisiae S288C, genome scale, fetched from BiGG    native, EX_etoh_e        ethanol
     Yeast9        S. cerevisiae S288C, genome scale, fetched from GitHub  native, r_1761           ethanol
@@ -22,7 +22,7 @@ from pathlib import Path
 
 from . import intake
 
-# ── conventions (E.1) ──────────────────────────────────────────────────
+# ── conventions ──────────────────────────────────────────────────
 
 # The substrate's uptake, mmol per gram dry weight per hour, opened for a
 # ceiling. The ceiling in mol per mol does not depend on it while no other
@@ -72,7 +72,7 @@ ADDONS: dict[str, dict] = {}
 # ── the shelf ──────────────────────────────────────────────────────────
 
 def model_dir() -> Path:
-    """Read at call time, so a test's data directory holds its own models."""
+    """Read at call time, so a test's data directory has its own models."""
     return intake.DATA_DIR / "models"
 
 
@@ -253,8 +253,8 @@ def file_sha256(path: Path) -> str:
 
 
 def available(model: ShelfModel) -> str | None:
-    """Why the model cannot be loaded here, or None when it can. A fetched
-    file is checked against its pinned hash every time it is used (§6.R)."""
+    """Why the model cannot be loaded here, or None when it can. A fetched file is checked
+    against its pinned hash every time it is used."""
     if not model.fetched:
         return None
     if not model.fetched.local.is_file():

@@ -6,13 +6,13 @@
 //
 // A metric view draws in metres. `px` turns a length into pixels and `at` a point into a place on the glass, both worked
 // out in JavaScript's own 64-bit numbers. A view writes the pixels they give and culls what falls outside `size`, and no
-// SVG transform carries metres: a browser's 32-bit transforms lose a nanometre beside twenty metres. y grows downwards on
-// the glass as in the view's own metres.
+// SVG transform carries metres: a browser's 32-bit transforms lose a nanometre alongside twenty metres. y grows downwards
+// on the glass as in the view's own metres.
 //
-// A schematic lays itself out in `size` at zoom 1. The stage carries its pan and its zoom on a transform, so `zoom` is
-// only for a view that reveals more as it grows or keeps its words one size.
-// The stage itself draws what every stop shares: the ruler, the title with its standing and source, the scale bar with its
-// faint squares, and the hatched border and label of a general reference or a typical structure. A view leaves those out.
+// A schematic lays itself out in `size` at zoom 1. The stage has its pan and its zoom on a transform, so `zoom` is only
+// for a view that reveals more as it grows or keeps its words one size. The stage itself draws what every stop shares: the
+// ruler, the title with its standing and source, the scale bar with its faint squares, and the hatched border and label of
+// a general reference or a typical structure. A view leaves those out.
 import type { ReactElement } from 'react';
 import type { ScaleLadder, ScaleStop, ScaleView } from '@/lib/scales';
 
@@ -31,7 +31,7 @@ export interface Metric {
   cam: ScaleCam;
   /** The whole glass, in pixels. */
   size: { w: number; h: number };
-  /** The part of the glass no title, chooser or button stands over: words and marks that must be read keep to it. */
+  /** The part of the glass no title, chooser or button is over: words and marks that must be read keep to it. */
   clear: { x: number; y: number; w: number; h: number };
   px: (m: number) => number;
   at: (x: number, y: number) => [number, number];
@@ -71,11 +71,11 @@ export interface Near {
 export interface ScaleViewSpec {
   metric?: (p: Metric) => ReactElement;
   schematic?: (p: Schematic) => ReactElement;
-  /** The camera that shows the stop whole, with its sizes beside it, on a glass so large. Left out, the stage centres the
+  /** The camera that shows the stop whole, with its sizes alongside it, on a glass so large. Left out, the stage centres the
    *  stop's own span on the origin. */
   home?: (stop: ScaleStop, glass: { w: number; h: number } | null) => ScaleCam;
   /** The point a closer view grows from, in this view's metres. Left out, the origin; null where any place in
-   *  the view will do, as the standard air stands over any place on Earth. */
+   *  the view will do, as the standard air is over any place on Earth. */
   focusFor?: (stop: ScaleStop) => { x: number; y: number } | null;
   /** The nearest place to `from` that a closer view may also grow from, where it has many: a wall runs all round its shell.
    *  `beyond` says that `from` lies on bare paper, outside everything the view draws to a size. */

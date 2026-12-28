@@ -86,20 +86,20 @@ _PLURAL_NUMBER = re.compile(r"(?<![a-z])(" + "|".join(_PLURAL_NUMBERS) + r")(?![
 
 # A multiplying verb states a quantity: "the titre doubled", "halved",
 # "quadrupling" (bug hunt H9-04; the plan prompt's own example of a discarded
-# claim). The verb's forms alone, so "a double mutant" and "a triple knockout"
-# name strains and pass.
+# claim). Only the verb's forms, so "a double mutant" and "a triple knockout" name
+# strains and pass.
 _MULTIPLYING = re.compile(r"(?<![a-z])(?:doubl|tripl|quadrupl|halv)(?:ed|es|ing)(?![a-z])", re.IGNORECASE)
 
-# A table or figure numbered in Roman numerals states its number as "Table 4"
-# does (H9-04). Held to the reference words, so "photosystem II" and "type IV
-# secretion" name things and pass.
+# A table or figure numbered in Roman numerals states its number as "Table 4" does.
+# Held to the reference words, so "photosystem II" and "type IV secretion" name
+# things and pass.
 _ROMAN_REFERENCE = re.compile(
     r"(?<![A-Za-z])(?:Tables?|Figs?\.?|Figures?|Schemes?)\s+([IVX]{1,5})(?![A-Za-z])"
 )
 
 # A pH or a multiplier written against its number reads as an identifier's
-# letters-then-digit ("pH7", "pH-4", "x10") and is a quantity (H9-04). Read
-# before identifiers are blanked; the strain X33 keeps its capital.
+# letters-then-digit ("pH7", "pH-4", "x10") and is a quantity. Read before
+# identifiers are blanked; the strain X33 keeps its capital.
 _PH_OR_TIMES = re.compile(r"(?<![A-Za-z])(?:pH\s*-?\s*\d+(?:\.\d+)?|x\s?\d+)")
 
 # Ranges and comparisons written without digits are quantities too: "roughly
@@ -169,8 +169,8 @@ _UNIT_WORDS = frozenset(
     "second seconds sec secs minute minutes min mins hour hours hr hrs day days week weeks month months "
     "year years gram grams milligram milligrams microgram micrograms kilogram kilograms litre litres liter "
     "liters millilitre millilitres milliliter milliliters mole moles percent fold times degree degrees "
-    # A score is a measure too: "two of the three points" is a grade, and a
-    # grade the tutor gives is a number of its own (test_practice).
+    # A score is a measure too: "two of the three points" is a grade, and a grade
+    # the tutor gives is its own number (test_practice).
     "point points mark marks score scores "
     # Money and mass a sentence counts in words: "two dollars per gallon",
     # "Ten per cent", "Ten tonnes" (bug hunt H3-02).
@@ -209,11 +209,11 @@ def _blank_prose_counts(text: str) -> str:
     return _DETERMINER.sub(determiner, _STEP_LABEL.sub(label, text))
 
 
-# The names of kinetic models and their constants that carry a number word
-# (ethanol kinetics papers, 2026-10-20): "the half-saturation constant" is Ks's name, and
-# "first-order kinetics" names a model, neither a quantity. The list is closed
-# and each entry is a whole hyphenated term, so "half the titre", "first of
-# the strains" and "a half-saturating dose" still trip the rule.
+# The names of kinetic models and their constants that have a number word (ethanol
+# kinetics papers, 2026-10-20): "the half-saturation constant" is Ks's name, and
+# "first-order kinetics" names a model, neither a quantity. The list is closed and each
+# entry is a whole hyphenated term, so "half the titre", "first of the strains" and "a
+# half-saturating dose" still trip the rule.
 _NAMED_TERMS = re.compile(
     r"(?<![A-Za-z-])(?:half-saturation|half-velocity|zero-order|first-order|second-order)(?![A-Za-z-])",
     re.IGNORECASE,
@@ -247,8 +247,8 @@ def find_number(text: str) -> str | None:
 
 # The words that name a thing on a flowsheet's sheet before its tag.
 _TAG_NOUN = r"(?i:units?|streams?)"
-# After a bare tag ("stream 34"), a word that would make the number a
-# measure, beside the units the ontology knows.
+# After a bare tag ("stream 34"), a word that would make the number a measure,
+# alongside the units the ontology knows.
 _MEASURE_WORDS = frozenset("% x × percent square cubic metre metres meter meters °c °f degrees".split())
 
 
@@ -279,9 +279,9 @@ def blank_tags(text: str, tags: Iterable[str] = (), areas: Iterable[str] = ()) -
     blanked only as the record writes it and only as a whole word:
 
     a tag of letters and digits, unless it alone reads as a quantity
-    (`_reads_as_quantity`), which stays refused;
-    a tag of digits alone, and an area's, only straight after the word
-    unit, stream or area, and only when no unit of measure follows."""
+    (`_reads_as_quantity`), which stays refused; a tag of digits only, and an area's,
+    only straight after the word unit, stream or area, and only when no unit of measure
+    follows."""
     named = {t for t in tags if t and any(c.isdigit() for c in t)}
     lettered = sorted((t for t in named if any(c.isalpha() for c in t) and not _reads_as_quantity(t)), key=len, reverse=True)
     bare = sorted((t for t in named if not any(c.isalpha() for c in t)), key=len, reverse=True)
@@ -303,44 +303,41 @@ class ValidationResult:
     reasons: list[str] = field(default_factory=list)
 
 
-# ── the agent's plan (OF-BLD-014 §5.1) ─────────────────────────────────
+# ── the agent's plan ─────────────────────────────────
 
 # The longest quote a claim may carry: a sentence, never a page. A convention.
 MAX_QUOTE_CHARS = 300
 
 
-# The kept runs a claim cites by their artifact id (OF-BLD-020 §3.4): the
-# artifact's tool, and the module and kind of the row a read returns for one.
-# The tool that keeps one returns it as one Evidence whose id is the
-# artifact's; a read returns it as a row, cited by its ref. A simulation
-# (fermos_simulate, §3.4), a vessel design (fermos_vessel, §4.2) and a train
-# run (pureos_build's run, §5.4) alike.
+# The saved runs a claim cites by their artifact id: the artifact's tool, and
+# the module and kind of the row a read returns for one. The tool that keeps
+# one returns it as one Evidence whose id is the artifact's; a read returns it
+# as a row, cited by its ref. A simulation (fermos_simulate), a vessel design
+# (fermos_vessel) and a train run (pureos_build's run) alike.
 KEPT_RUNS = {"fermos.simulation": ("fermos", "simulation"), "fermos.vessel": ("fermos", "vessel"),
              "pureos.train_run": ("pureos", "train-run")}
 
 
 @dataclass
 class SeenSet:
-    """What this run's tool calls returned. A claim may cite only these: a
-    record, passage or computed value the model never retrieved is one it
-    cannot have read. A vessel design is learned as the
-    evidence fermos_vessel returns, by its `fermos.vessel` artifact id, and as
-    the `fermos/vessel/<id>` row fermos_read returns (a kept run, KEPT_RUNS,
-    as a simulation is); a refused call teaches it nothing, so a design
-    nobody returned in this run is not citable. A train run (§5.4) is learned
-    the same way: the evidence pureos_build's run returns, by its
-    `pureos.train_run` artifact id, and the `pureos/train-run/<id>` row
-    pureos_read returns."""
+    """What this run's tool calls returned. A claim may cite only these: a record, passage
+    or computed value the model never retrieved is one it cannot have read. A vessel
+    design is learned as the evidence fermos_vessel returns, by its `fermos.vessel`
+    artifact id, and as the `fermos/vessel/<id>` row fermos_read returns (a saved run,
+    KEPT_RUNS, as a simulation is); a refused call teaches it nothing, so a design
+    nobody returned in this run is not citable. A train run is learned the same way: the
+    evidence pureos_build's run returns, by its `pureos.train_run` artifact id, and the
+    `pureos/train-run/<id>` row pureos_read returns."""
 
     records: set[str] = field(default_factory=set)
     passages: dict[str, Any] = field(default_factory=dict)
     evidence: dict[str, Any] = field(default_factory=dict)
-    # Module rows by ref (OF-BLD-015 §7.2).
+    # Module rows by ref.
     rows: dict[str, Any] = field(default_factory=dict)
-    # The kept runs this run's tools returned (KEPT_RUNS: a simulation, a
+    # The saved runs this run's tools returned (KEPT_RUNS: a simulation, a
     # vessel design or a train run), by artifact id, to the ref of the row a
     # read returns for it: learned from the Evidence the tool that keeps one
-    # returns, and from a read's row (OF-BLD-020 §3.4, §4.2, §5.4).
+    # returns, and from a read's row.
     runs: dict[str, str] = field(default_factory=dict)
     # The tags of the sheet the question was asked on (sheet_context.py): the
     # units' and streams' ids, and the areas', which a claim may write.
@@ -382,12 +379,11 @@ def _number(x: Any) -> bool:
 
 
 def claim_values(raw: Any, seen: SeenSet, pool: Any, model: str, at: str) -> tuple[list[ClaimValue], str | None]:
-    """A claim's `values` as typed quantities with their origins (ADR-006),
-    or the reason they cannot stand. Each names one source: a computed value
-    a tool returned (its evidence id), a record a tool returned (its id), or
-    the answering model's estimate, with its unit, its range when it has one
-    and in words what it rests on. The number of an evidence or a record is
-    read from it, never from the plan."""
+    """A claim's `values` as typed quantities with their origins (ADR-006), or the reason
+    they cannot stand. Each names one source: a computed value a tool returned (its
+    evidence id), a record a tool returned (its id), or the answering model's estimate,
+    with its unit, its range when it has one and in words what it depends on. The number
+    of an evidence or a record is read from it, never from the plan."""
     if raw is None:
         return [], None
     if not isinstance(raw, list):
@@ -457,25 +453,23 @@ def validate_plan(raw_claims: list[dict[str, Any]], seen: SeenSet, pool: Any, *,
 
     1. Its text holds a number.
     2. A record id does not resolve in the evidence pool.
-    3. A record, passage, evidence id or module ref was never returned by a
-       tool call in this run. A kept run (a simulation, a vessel design or a
-       train run, KEPT_RUNS) a read returned only as a row is cited by that
-       row's ref, and a claim citing it by evidence id is told so.
-    4. A quote is longer than MAX_QUOTE_CHARS, or is not one whole sentence
-       or table row of its passage, or a run of them, after `normalize_text`
-       (§5.R: a fragment can lift a number out of its negation).
+    3. A record, passage, evidence id or module ref was never returned by a tool call in
+       this run. A saved run (a simulation, a vessel design or a train run, KEPT_RUNS) a
+       read returned only as a row is cited by that row's ref, and a claim citing it by
+       evidence id is told so.
+    4. A quote is longer than MAX_QUOTE_CHARS, or is not one whole sentence or table row
+       of its passage, or a run of them, after `normalize_text` (a fragment can lift a
+       number out of its negation).
     5. It cites nothing, and its support is not `unsupported`.
-    6. A value it states (ADR-006) names no single source, reads an id no
-       tool returned in this run, or is an estimate without a finite value,
-       a unit, a range it stands in, or words that say what it rests on
-       (`claim_values`). A value read from a computed value or a record is
-       cited by the claim with it.
+    6. A value it states (ADR-006) names no single source, reads an id no tool returned
+       in this run, or is an estimate without a finite value, a unit, a range it is in,
+       or words that say what it depends on (`claim_values`). A value read from a
+       computed value or a record is cited by the claim with it.
 
-    Its provenance is the weakest of its records, computed values and module
-    rows that carry a mark, and `assumed` when it states the model's
-    estimate (`model`, at `at`); a claim resting on quotes or unmarked rows
-    alone is `unverified`. Its papers are derived from its records and
-    passages, never taken from the model.
+    Its provenance is the weakest of its records, computed values and module rows that
+    have a mark, and `assumed` when it states the model's estimate (`model`, at `at`); a
+    claim depending on quotes or unmarked rows alone is `unverified`. Its papers are
+    derived from its records and passages, never taken from the model.
     """
     from datetime import datetime, timezone
 
@@ -606,7 +600,7 @@ def decline_reason(result: ValidationResult, model_declined: str | None) -> str 
     )
 
 
-# ── Anchoring — the mirror of Rule 1 (OF-BLD-012 §2.4) ───────────────────
+# ── Anchoring — the mirror of Rule 1 ───────────────────
 #
 # Rule 1 says the model originates no quantity. Its mirror for extraction: A
 # QUANTITY ENTERS BIOREPO ONLY WHEN IT IS STANDING INSIDE A SENTENCE THE PAPER
@@ -643,7 +637,7 @@ _SOFT_HYPHEN = "\u00ad"
 _SPACES = re.compile(r"\s+")
 
 MAX_QUOTE_CHARS = 300
-# §2.4 rule 3: tolerates 4.2 against 4.20, refuses 4.2 against 42.
+# Tolerates 4.2 against 4.20, refuses 4.2 against 42.
 VALUE_TOLERANCE = 0.005
 
 
@@ -691,16 +685,15 @@ def parse_numbers(text: str) -> list[float]:
     return [v for _, v in sorted(found, key=lambda t: t[0])]
 
 
-# ── the quantities a sentence states (OF-BLD-012.1 F1.2) ───────────────
+# ── the quantities a sentence states  ───────────────
 #
 # Rule 3 asks whether the sentence says this number. Read as bare numbers it
-# cannot see three things a record carries and the papers write plainly:
-# a number in another unit ("15 mg/L" for 0.015 g/L), a range ("7-10 days",
-# whose midpoint the record holds), and a number written in words ("all
-# eight sites"). So the quote is parsed into QUANTITIES — a number, and the
-# unit token the sentence attached to it — and into the RANGES those
-# quantities form. Both lists below are closed: adding to either is a commit
-# with a test (OF-BLD-012.1 §7).
+# cannot see three things a record carries and the papers write plainly: a
+# number in another unit ("15 mg/L" for 0.015 g/L), a range ("7-10 days", whose
+# midpoint the record has), and a number written in words ("all eight sites").
+# So the quote is parsed into QUANTITIES — a number, and the unit token the
+# sentence attached to it — and into the RANGES those quantities form. Both
+# lists below are closed: adding to either is a commit with a test.
 
 # Cardinals only. Ordinals ('second', 'third'), fractions ('half', 'quarter')
 # and 'once/twice' are deliberately absent: 'the second impeller' is not the
@@ -714,7 +707,7 @@ _CARDINAL_VALUE = {
     "fifty": 50.0, "sixty": 60.0, "seventy": 70.0, "eighty": 80.0,
     "ninety": 90.0, "hundred": 100.0,
 }
-# A scale word multiplies the number beside it: 'USD 1 million/kg' is 1e6.
+# A scale word multiplies the number alongside it: 'USD 1 million/kg' is 1e6.
 _SCALE_VALUE = {"thousand": 1e3, "million": 1e6, "billion": 1e9, "trillion": 1e12}
 _WORD_VALUE = {**_CARDINAL_VALUE, **_SCALE_VALUE}
 _WORD_QUANTITY = re.compile(
@@ -754,13 +747,13 @@ _UNIT_TOKENS = 4
 # USD gal⁻¹, and 'USD 12 thousand/kg' is 12000 in USD kg⁻¹. The mark joins
 # the unit written after the number, and the unit table reads the two as one.
 _CURRENCY_BEFORE = re.compile(r"(?:(?<![A-Za-z])(?:US\$|USD|EUR|GBP)|\$|€|£) ?$")
-# A unit the table reads can stop short of the unit the sentence wrote. In
-# 'g ethanol per litre', 'g DCW/L', 'g EtOH L-1' or '12% of total soluble
-# protein' the table reads the first token alone, and the words after it say
-# what the gram weighs or what the share is of. The sentence's unit runs on
-# when, after up to three label words, a '/', a 'per' or a unit token comes
-# ('L-1', 'h'), or when 'of' follows a percentage. A bracketed qualifier
-# ('45% (v/v)') qualifies the unit read and ends it.
+# A unit the table reads can stop short of the unit the sentence wrote. In 'g
+# ethanol per litre', 'g DCW/L', 'g EtOH L-1' or '12% of total soluble protein'
+# the table reads the first token only, and the words after it say what the
+# gram weighs or what the share is of. The sentence's unit runs on when, after
+# up to three label words, a '/', a 'per' or a unit token comes ('L-1', 'h'),
+# or when 'of' follows a percentage. A bracketed qualifier ('45% (v/v)')
+# qualifies the unit read and ends it.
 _UNIT_LABEL_WORDS = 3
 _LABEL_WORD = re.compile(r"[A-Za-z][A-Za-z0-9-]*")
 _UNIT_FACTOR = re.compile(r"[A-Za-zµ]+-\d+")  # 'L-1', 'h-1', 'g-1': a unit and its exponent
@@ -782,7 +775,7 @@ _AND_CONNECTOR = re.compile(r"\s*and\s*", re.IGNORECASE)
 
 @dataclass(frozen=True)
 class QuoteQuantity:
-    """One number the sentence states, with the unit token it wrote beside it.
+    """One number the sentence states, with the unit token it wrote alongside it.
 
     `unit` is None when the sentence gave none — then it compares as a bare
     number, which is what rule 3 did for every number before F1.2."""
@@ -894,9 +887,9 @@ def _unit_runs_on(text: str, unit: str, unit_end: int) -> bool:
 def parse_quantities(text: str) -> list[QuoteQuantity]:
     """Every quantity a (normalised) sentence states, in order.
 
-    Numbers as digits, numbers written in words, and a number multiplied by
-    the scale word beside it. The unit is the token the sentence wrote after
-    the number, when that token is one the unit engine knows."""
+    Numbers as digits, numbers written in words, and a number multiplied by the scale
+    word alongside it. The unit is the token the sentence wrote after the number, when
+    that token is one the unit engine knows."""
     norm = normalize_text(text)
     atoms: list[tuple[int, int, float, bool]] = [
         (a, b, v, False) for a, b, v in _numbers_with_spans(norm)
@@ -956,8 +949,8 @@ def _unconvertible(unit: str, candidate_unit: str) -> str | None:
 
 
 def _rule_4_takes(number: float, unit: str, field_id: str) -> bool:
-    """Whether rule 4 takes the candidate's unit for its field: the unit
-    normalises and stands in the field's family."""
+    """Whether rule 4 takes the candidate's unit for its field: the unit normalises and is
+    in the field's family."""
     if not unit:
         return False
     try:
@@ -1090,22 +1083,21 @@ def value_basis(
 # Rule codes, in rule order. The counts are keyed by these.
 ANCHOR_RULES = ("field", "section", "quote", "value", "unit", "method")
 
-# Fields anchoring may drop from a candidate it KEEPS (OF-BLD-014 §2.1), each
-# its own reason. A drop is not a rejection: the candidate stays, without the
-# field, and the drop is counted here rather than in ANCHOR_RULES.
+# Fields anchoring may drop from a candidate it KEEPS, each its own reason. A
+# drop is not a rejection: the candidate stays, without the field, and the drop
+# is counted here rather than in ANCHOR_RULES.
 FIELD_DROP_REASONS = ("carbonSource",)
 
 
-# ── the paper's wording, resolved (OF-BLD-014 §2.1) ────────────────────
+# ── the paper's wording, resolved ────────────────────
 #
-# Two vocabularies resolve a paper's wording: a project's strain aliases
-# (each kept strain's name and other names, from the project's strain
-# catalogue) and the carbon sources with their
-# spellings (`schema/vocabulary.yaml`, mirrored by `CARBON_SOURCES` in
-# src/data/vocabulary.ts). The rule that reads them is `matchWholeWord` in
-# vocabulary.ts, and this is its mirror, step for step: the fixture
-# `scripts/export-unit-fixtures.ts` records what the TypeScript answers and
-# tests/test_validate.py asserts the same here.
+# Two vocabularies resolve a paper's wording: a project's strain aliases (each
+# saved strain's name and other names, from the project's strain catalogue) and
+# the carbon sources with their spellings (`schema/vocabulary.yaml`, mirrored
+# by `CARBON_SOURCES` in src/data/vocabulary.ts). The rule that reads them is
+# `matchWholeWord` in vocabulary.ts, and this is its mirror, step for step: the
+# fixture `scripts/export-unit-fixtures.ts` records what the TypeScript answers
+# and tests/test_validate.py asserts the same here.
 
 
 def vocabulary(path: str | None = None) -> dict[str, dict[str, str]]:
@@ -1139,11 +1131,11 @@ def _carbon_spellings() -> dict[str, str]:
 
 
 def strain_aliases() -> dict[str, str]:
-    """The open project's strain aliases: each kept strain's name and other
-    names, lower-cased, to its id, as the strain catalogue holds them
-    (`catalogues.as_strain_aliases`, which reads them once a project and
-    afresh after a keep). Where no project is open there are none, so a
-    wording read outside a project stays as the paper wrote it."""
+    """The open project's strain aliases: each saved strain's name and other names,
+    lower-cased, to its id, as the strain catalogue has them
+    (`catalogues.as_strain_aliases`, which reads them once a project and afresh after a
+    keep). Where no project is open there are none, so a wording read outside a project
+    stays as the paper wrote it."""
     from . import catalogues, projects
 
     if projects.current_or_none() is None:
@@ -1241,12 +1233,12 @@ class AnchorResult:
     rejected: int = 0
     reasons: dict[str, int] = field(default_factory=lambda: {r: 0 for r in ANCHOR_RULES})
     details: list[str] = field(default_factory=list)
-    # What was refused, with the rule — for `match_run` (§6.2), never BioRepo.
+    # What was refused, with the rule — for `match_run`, never BioRepo.
     dropped: list[DroppedCandidate] = field(default_factory=list)
     # Emissions that collapsed onto an earlier one under the same content id.
     duplicates: int = 0
-    # Fields removed from candidates that were KEPT (OF-BLD-014 §2.1), by
-    # reason, and what each removal said.
+    # Fields removed from candidates that were KEPT, by reason, and what each
+    # removal said.
     field_drops: dict[str, int] = field(default_factory=lambda: {r: 0 for r in FIELD_DROP_REASONS})
     field_drop_details: list[str] = field(default_factory=list)
 
@@ -1290,10 +1282,10 @@ _MEAN_AND_SPREAD = re.compile(
 
 
 def _one_value(text: str) -> tuple[float, tuple[float, float] | None] | None:
-    """The one value in a (normalised) value string a model copied whole from
-    the paper: a mean with its spread is the mean; a range is its low end with
-    the range beside it, as the extraction's schema asks for one. None for
-    anything else, which rule 3 refuses."""
+    """The one value in a (normalised) value string a model copied whole from the paper: a
+    mean with its spread is the mean; a range is its low end with the range alongside
+    it, as the extraction's schema asks for one. None for anything else, which rule 3
+    refuses."""
     if m := _MEAN_AND_SPREAD.match(text):
         return float(m.group(1).replace(",", "")), None
     ranges = parse_ranges(text)
@@ -1320,10 +1312,10 @@ def anchor_candidate(
     `sections` are the document's passages in the kit. The record fields and
     the unit tables come from `schema/` through `units`.
 
-    A candidate that anchors may still lose a field: a
-    carbon source whose words are not in the cited section, or carry a number,
-    is dropped and the candidate kept. Each drop is appended to `field_drops`
-    as (reason, detail) when the caller passes a list to count them in.
+    A candidate that anchors may still lose a field: a carbon source whose words are not
+    in the cited section, or have a number, is dropped and the candidate kept. Each drop
+    is appended to `field_drops` as (reason, detail) when the caller passes a list to
+    count them in.
     """
     field_id = str(raw.get("field") or "").strip()
     spec = ontology_field(field_id)
@@ -1435,17 +1427,17 @@ def anchor_candidate(
     except (TypeError, ValueError):
         confidence = 0.0
 
-    # OF-BLD-014 §2.1 — the organism, resolved to a strain id where the
-    # wording names one (an exact alias, or an alias standing in it as a
-    # whole word). The id is what every screen matches on; the wording stays
-    # beside it. No match leaves the wording as the paper wrote it.
+    # The organism, resolved to a strain id where the wording names one (an
+    # exact alias, or an alias standing in it as a whole word). The id is what
+    # every screen matches on; the wording stays alongside it. No match leaves
+    # the wording as the paper wrote it.
     organism_text = (str(raw["organism"]).strip() or None) if raw.get("organism") else None
     resolved_strain = strain_id(organism_text) if organism_text else None
 
-    # OF-BLD-014 §2.1 — the carbon source, kept only when its words stand in
-    # the cited section (the quote's normalisation, case aside, as for a
-    # categorical value) and state no number (Rule 1's detector). Otherwise
-    # the field goes, the candidate stays, and the drop is counted.
+    # The carbon source, kept only when its words are in the cited section (the
+    # quote's normalisation, case aside, as for a categorical value) and state
+    # no number (Rule 1's detector). Otherwise the field goes, the candidate
+    # stays, and the drop is counted.
     carbon_source: str | None = None
     carbon_raw = raw.get("carbonSource")
     if carbon_raw is not None and not (isinstance(carbon_raw, str) and not carbon_raw.strip()):
@@ -1462,8 +1454,8 @@ def anchor_candidate(
             field_drops.append(("carbonSource", why))
 
     anchored_value = value.strip() if categorical else number  # type: ignore[union-attr]
-    # §2.4 rule 3's answer, computed here and nowhere else (OF-BLD-012.1 §7):
-    # no model output and no reviewer sets it.
+    # §2.4 rule 3's answer, computed here and nowhere else: no model output and
+    # no reviewer sets it.
     is_primary = bool(raw.get("isPrimary", True))
     recorded_span = recorded_range(raw)
     recorded_low, recorded_high = recorded_span or (0.0, 0.0)
@@ -1509,9 +1501,9 @@ def anchor_all(
     rejection report and the log line."""
     out = AnchorResult()
     by_id: dict[str, int] = {}
-    # The fields each kept candidate lost, beside it: a drop is counted once
-    # per candidate kept, so an emission that collapses into a duplicate or
-    # is rejected leaves no count behind (OF-BLD-014 §2.R).
+    # The fields each saved candidate lost, alongside it: a drop is counted
+    # once per candidate kept, so an emission that collapses into a duplicate
+    # or is rejected leaves no count behind.
     kept_drops: list[list[tuple[str, str]]] = []
     for raw in raws:
         drops: list[tuple[str, str]] = []

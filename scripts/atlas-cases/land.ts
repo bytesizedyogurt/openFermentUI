@@ -1,5 +1,5 @@
-// What lies on the ground and whose it is: growing land with its key and its credit, and one country's trade in a lane of
-// its own (ADR-023).
+// What lies on the ground and whose it is: growing land with its key and its credit, and one country's trade in its own
+// lane (ADR-023).
 import { readFileSync } from 'node:fs';
 import type { Page } from 'playwright';
 

@@ -1,9 +1,9 @@
 #!/bin/bash
-# The nightly job (OF-BLD-012 §B.8, OF-BLD-013 §5.2). The
-# com.umutuzo.openferment.nightly LaunchDaemon runs this at 03:00; running it
-# by hand does the same thing. In order: the database's dump into
-# ~/openferment-backups/ (the newest seven kept), the night's extraction, the
-# nightly checks, the check proposals, and a brief for each new check.
+# The nightly job. The com.umutuzo.openferment.nightly LaunchDaemon runs this
+# at 03:00; running it by hand does the same thing. In order: the database's
+# dump into ~/openferment-backups/ (the newest seven kept), the night's
+# extraction, the nightly checks, the check proposals, and a brief for each new
+# check.
 #
 # Extracts from every document the project OPENFERMENT_PROJECT names holds in
 # its literature (ADR-002; documents arrive through Intake, collected by a
@@ -40,12 +40,12 @@ else
   echo "no OPENFERMENT_PROJECT in core/.env, so tonight's extraction waits: name the project it extracts into"
 fi
 # Every fetched model file against its pinned hash, and the ten newest
-# artifacts recomputed and compared with what was kept. A difference is
+# artifacts recomputed and compared with what was saved. A difference is
 # reported and fails the night; nothing is rewritten.
 "$PY" -m openferment_core.nightly_checks || status=$?
-# OF-BLD-013 §5.2 — rank the team against the ledger and put the highest
-# person and skill pairs in the assessors' queue. A pair an open check
-# already covers is never proposed again, so a quiet night proposes nothing.
+# Rank the team against the ledger and put the highest person and skill pairs
+# in the assessors' queue. A pair an open check already covers is never
+# proposed again, so a quiet night proposes nothing.
 "$PY" -m openferment_core.checks propose || status=$?
 # Each new check gets the model's brief while the key is there; without one
 # the checks wait in the queue and an assessor can ask for a brief later.

@@ -73,7 +73,7 @@ interface PipeProps {
   raised?: boolean;
 }
 
-/** Every pipe carries a margin in the paper's colour, so one that crosses over another leaves a gap in it. The lines of a
+/** Every pipe has a margin in the paper's colour, so one that crosses over another leaves a gap in it. The lines of a
  *  loop cross nowhere and meet at every branch, so they carry none. */
 export const Pipe = memo(function Pipe({ pipe, view, label, s, dim, lit, selected, violet, proposed, outlined, far, raised }: PipeProps) {
   const look = view.look(pipe);
@@ -86,7 +86,7 @@ export const Pipe = memo(function Pipe({ pipe, view, label, s, dim, lit, selecte
   const end = pts[pts.length - 1];
   const before = pts[pts.length - 2] ?? end;
   const size = arrowSize(width, s, far);
-  // A pipe that ends at equipment stops at its flange; one that runs on into another carries no arrow there.
+  // A pipe that ends at equipment stops at its flange; one that runs on into another has no arrow there.
   const back = pipe.to.startsWith('end:') ? 1 : 5;
   const len = Math.hypot(end.x - before.x, end.y - before.y) || 1;
   const twice = pipe.returns && !pipe.line;
@@ -145,7 +145,7 @@ interface UnitProps {
   far: boolean;
   /** Its reading alone would. */
   mute: boolean;
-  /** How it differs between two runs stands in the fewest words. */
+  /** How it differs between two runs is in the fewest words. */
   short: boolean;
   /** Named whatever the distance: selected, pointed at or lit. */
   named: boolean;
@@ -168,10 +168,10 @@ export const UnitNode = memo(function UnitNode({ node, view, s, detail, names, d
   const said = !!onLoop || !far || named || violet;
   const card = onLoop ? onLoop.card : mute && !named && !violet && !lead ? null : overUnit(node, view, mark, lead, s, short);
   const set = onLoop ? onLoop.set : setOver(node, mark, card, s);
-  // Marks flank the tag, and stay small beside the equipment from far off.
+  // Marks flank the tag, and stay small alongside the equipment from far off.
   const near = Math.min(s, 1.8);
   const level = tag.y + tag.h / 2;
-  // A frame of its own gives way a little to the words inside it, and keeps off the line beside it.
+  // Its own frame gives way a little to the words inside it, and keeps off the line alongside it.
   const apart = Math.min(5, Math.max(0, ((onLoop?.name?.box.w ?? 0) + 10 * s - node.box.w) / 2));
   return (
     <g className={cx('of-unit', dim && 'of-dim', violet && 'of-violet', node.user?.absent && 'of-absent')} data-pick={node.ref} data-testid="sheet-unit" data-unit={u.id}>
@@ -221,7 +221,7 @@ export const UnitNode = memo(function UnitNode({ node, view, s, detail, names, d
 
 export const PinMark = ({ x, y, s }: { x: number; y: number; s: number }) => <path className="of-pinned" transform={`translate(${x} ${y}) scale(${s})`} d="M0 -7H10V7L5 3L0 7Z" />;
 
-/** A closed area's card. Its name and the first thing it says stand at `head`, which is larger while the card is in hand. */
+/** A closed area's card. Its name and the first thing it says are at `head`, which is larger while the card is in hand. */
 export const AreaNode = memo(function AreaNode({ node, view, s, head, dim, violet, mark, onOpen }: Pick<UnitProps, 'node' | 'view' | 's' | 'dim' | 'violet' | 'mark'> & { head: number; onOpen: boolean }) {
   const a = node.area!;
   const { box } = node;
@@ -234,7 +234,8 @@ export const AreaNode = memo(function AreaNode({ node, view, s, head, dim, viole
   const sized = (lines: string[]) => Math.min(15 * head, (wide - btn) / bold(lines[0]), ...lines.slice(1).map((l) => wide / bold(l)));
   const names = [[a.label], wrap(a.label, 9)].sort((x, y) => Number(sized(y) >= 12 * s) - Number(sized(x) >= 12 * s))[0];
   const title = sized(names);
-  // Two runs beside each other are read for what moved: the first of it by name, and how much more there is where that fits.
+  // Two runs alongside each other are read for what moved: the first of it by name, and how much more there is where
+  // that fits.
   const moved = mark.inside.get(a.id);
   const fits = (text: string) => 12 * head * bold(text) <= wide;
   const [change, more] = moved ? [`${moved.badge.mark ? `${moved.badge.mark} ` : ''}${moved.badge.text}`, moved.n > 1 ? `, ${moved.n - 1} more` : ''] : ['', ''];
@@ -355,7 +356,7 @@ export function Brackets({ box, s, violet }: { box: Box; s: number; violet: bool
   );
 }
 
-/** A trace's numbered values beside what they belong to, with a leader to the exact point. `lit` is the number its row in the panel, or the pointer here, points at. */
+/** A trace's numbered values alongside what they belong to, with a leader to the exact point. `lit` is the number its row in the panel, or the pointer here, points at. */
 export function CalloutMark({ c, s, lit, onPoint }: { c: Callout; s: number; lit: number | null; onPoint: (n: number | null) => void }) {
   return (
     <g className="of-callout" data-testid="sheet-callout">

@@ -1,4 +1,4 @@
-// pureOS → Train (OF-BLD-019 §4.1, D1): the units of the run Proforma priced.
+// pureOS → Train: the units of the run Proforma priced.
 //
 // /pureos/train/:scenarioId opens the newest run of that scenario (or one run
 // by its artifact id) and reads its stream and unit tables, unit by unit, in
@@ -12,18 +12,17 @@
 // (`biosteamClasses` in src/data/vocabulary.ts) links to that step on pureOS's
 // front page.
 //
-// PROPERTIES (§4.2, D9): the broth and the product stream, and any other
-// stream a person picks, as thermosteam answers for them at the stream's own
-// temperature, pressure and phase. The page names the run and the stream; the
-// service reads the stream from the run and asks thermosteam in the Proforma
-// worker, and the answer is one `thermo_props` artifact (PropertiesPanel).
+// PROPERTIES: the broth and the product stream, and any other stream a person picks,
+// as thermosteam answers for them at the stream's own temperature, pressure and
+// phase. The page names the run and the stream; the service reads the stream from the
+// run and asks thermosteam in the Proforma worker, and the answer is one
+// `thermo_props` artifact (PropertiesPanel).
 //
-// A TRAIN BUILT IN PUREOS (OF-BLD-020 §5.3) opens here too, by its train id
-// (its newest run) or a run's artifact id: the same reading of the one
-// `pureos.train_run` artifact, with a link back to the Builder when this
-// browser saved the train. A Proforma or reference run offers **Build a train
-// from this run**, which opens the Builder with the run's units read into a
-// train by the service.
+// A TRAIN BUILT IN PUREOS opens here too, by its train id (its newest run) or a run's
+// artifact id: the same reading of the one `pureos.train_run` artifact, with a link
+// back to the Builder when this browser saved the train. A Proforma or reference run
+// offers **Build a train from this run**, which opens the Builder with the run's
+// units read into a train by the service.
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Download, Filter } from 'lucide-react';
 import { stamp, type StreamRow } from '@/lib/proforma';

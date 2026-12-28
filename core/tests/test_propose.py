@@ -1,5 +1,4 @@
-"""pureOS proposes a train by rules that each name the property they read
-(OF-BLD-020 §7.2, D12, D13, E.4‴).
+"""pureOS proposes a train by rules that each name the property they read (D12, D13, E.4‴).
 
 Offline, thermosteam's answer is a STAND-IN in the worker's shape with
 invented numbers (the boiling points and the azeotrope a test names), and
@@ -27,9 +26,9 @@ from openferment_core.workers import WorkerError
 CORE = Path(__file__).resolve().parent.parent
 STANDIN = "STAND-IN for a test: thermosteam's answer in its shape, every number invented"
 
-# Human insulin's B chain: UniProt P01308 (INS_HUMAN), residues 25–54 of the
-# preproinsulin, the mature chain after the signal peptide (as test_protparam
-# cites it). A STAND-IN product carries it here, in this test's seed alone.
+# Human insulin's B chain: UniProt P01308 (INS_HUMAN), residues 25–54 of the preproinsulin,
+# the mature chain after the signal peptide (as test_protparam cites it). A STAND-IN product
+# carries it here, in this test's seed only.
 INSULIN_B = "FVNQHLCGSHLVEALYLVCGERGFFYTPKT"
 INSULIN_B_SOURCE = "UniProt P01308 (INS_HUMAN), residues 25–54: the insulin B chain"
 
@@ -61,8 +60,8 @@ class VolatilityStandIn:
                 "units": {"boilingPoint": "K"}, "how": STANDIN, "notes": []}
 
 
-# A products catalogue and the strains on file, in the corpus's shape: STAND-IN
-# entries beside real ids, so each rule is reached.
+# A products catalogue and the strains on file, in the corpus's shape: STAND-IN entries
+# alongside real ids, so each rule is reached.
 MOLECULES = [
     {"id": "insulin-b-chain", "name": "Insulin B chain (STAND-IN)", "category": "therapeutic_protein",
      "location": "secreted"},
@@ -192,7 +191,7 @@ def test_a_secreted_protein_proposes_clarify_uf_and_chromatography_keyed_on_pi(s
         ("secreted-clarify", "location", None), ("protein-concentrate", "molecularWeight", pp.id),
         ("protein-capture", "isoelectricPoint", pp.id), ("protein-polish", "molecularWeight", pp.id),
         ("protein-formulate", "class", None)]
-    # The capture's mode waits: no inlet carries a pH, and the reason says so.
+    # The capture's mode waits: no inlet has a pH, and the reason says so.
     capture = p.reasons[2]
     assert "carries no pH" in capture.words and "mode waits" in capture.words
     assert p.train.units[2].params == {}
@@ -433,10 +432,9 @@ def test_a_claim_may_cite_a_property_the_tool_returned(store, seed, worker):
 
 
 def test_a_claim_that_copies_a_property_label_word_for_word_is_kept(store, seed, monkeypatch):
-    """OF-BLD-020 §7.R, finding 33: every property the tool returns is labelled
-    in words a claim may copy, so validate's digit rule keeps such a claim
-    (thermosteam's answer here carries the real worker's library words, its
-    name and version, and ProtParam's is Biopython's own)."""
+    """Every property the tool returns is labelled in words a claim may copy, so validate's digit
+    rule keeps such a claim (thermosteam's answer here has the real worker's library words,
+    its name and version, and ProtParam's is Biopython's own)."""
     from importlib.metadata import version
     from openferment_core.validate import SeenSet, validate_plan
 

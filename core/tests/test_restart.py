@@ -1,10 +1,9 @@
-"""A restart keeps everything (execution prompt §10, stage 2 gate).
+"""A restart keeps everything (stage 2 gate).
 
-A real service process, on a database of its own whose rows are committed,
-makes a project and keeps rows of several stores through the API; it stops,
-a second process starts on the same database, and every row reads back as it
-was. Nothing here is rolled back: the database is made for this test and
-dropped after it.
+A real service process, on its own database whose rows are committed, makes a project
+and keeps rows of several stores through the API; it stops, a second process starts on
+the same database, and every row reads back as it was. Nothing here is rolled back: the
+database is made for this test and dropped after it.
 """
 from __future__ import annotations
 

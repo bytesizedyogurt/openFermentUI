@@ -1,5 +1,5 @@
-// One step of a published process, with everything it rests on, what is still open about it, and which units of the
-// general model do the same job.
+// One step of a published process, with everything it depends on, what is still open about it, and which units of
+// the general model do the same job.
 import { useEffect, type ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { plural } from '@/workspace/format';

@@ -172,7 +172,7 @@ def oranges(cache: Cache) -> None:
     source = cache.get("br/citrus.pdf", CITRUS)
     lines = subprocess.run(["pdftotext", "-layout", "-f", "2", "-l", "2", str(source), "-"], check=True, capture_output=True, text=True).stdout.splitlines()
     begins = re.findall(r"Jul (\d{4})", next(ln for ln in lines if "Market Year Begins" in ln))
-    # Two columns a year, the office's own the second of each; the last year has its own alone.
+    # Two columns a year, the office's own the second of each; the last year has its own only.
     own = lambda name: [int(v) for v in re.findall(r"\d+", next(ln for ln in lines if ln.startswith(f"{name} (1000 MT)")).split(")", 1)[1])][1::2] + [int(re.findall(r"\d+", next(ln for ln in lines if ln.startswith(f"{name} (1000 MT)")))[-1])]  # noqa: E731
     cells = [own(n) for n in ("Production", "Imports", "Fresh Dom. Consumption", "For Processing")]
     assert len(begins) == 3 and all(len(c) == 3 for c in cells), (begins, cells)

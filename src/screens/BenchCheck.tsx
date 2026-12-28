@@ -1,6 +1,5 @@
-// Bench check (OF-BLD-013 §5.4). A witnessed check run at the bench: one
-// mastery criterion at a time, Meets or Needs work, the assessor's own words,
-// and a final step that signs it in the assessor's name. Full-screen
+// Bench check. A witnessed check run at the bench: one mastery criterion at a time, Meets or Needs
+// work, the assessor's own words, and a final step that signs it in the assessor's name. Full-screen
 // takeover; App renders this without the shell.
 //
 // It lives under Deposition's constraints, which are load-bearing here for
@@ -116,7 +115,7 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
   const [busy, setBusy] = useState(false);
   const [why, setWhy] = useState<string | null>(null);
   const [signed, setSigned] = useState<{ by: string; day: string } | null>(null);
-  // Whose calls these are: set at Begin, and a different assessor beginning starts afresh (§5.5).
+  // Whose calls these are: set at Begin, and a different assessor beginning starts afresh.
   const [startedBy, setStartedBy] = useState<string | null>(null);
 
   const key = (k: string, i: number) => `${k}#${i}`;

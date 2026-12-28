@@ -1,15 +1,13 @@
 """A study's scenarios (studies/scenarios.py; execution prompt §9.1 step 5;
 ADR-006), offline.
 
-The worker is test_runs.py's STAND-IN (the sugarcane plant's parameters, a
-small SFF file). A scenario is checked against its plant's parameters and
-kept, one per plant, configuration and values; it refuses what the plant
-cannot take; running it is an engine run whose basis names each value's
-author and which is `assumed`; a refused run is kept with the scenario as a
-receipt; the Proforma screens' scenarios in the same table stay theirs. What
-became of a scenario's run is said at every moment (`run_state`): none kept,
-under way, done, refused or failed in words, from that scenario's own runs in
-that project alone; a scenario made again as its run ends keeps the run.
+The worker is test_runs.py's STAND-IN (the sugarcane plant's parameters, a small SFF file). A scenario is checked
+against its plant's parameters and kept, one per plant, configuration and values; it refuses what the plant
+cannot take; running it is an engine run whose basis names each value's author and which is `assumed`; a refused
+run is saved with the scenario as a receipt; the Proforma screens' scenarios in the same table stay theirs. What
+became of a scenario's run is said at every moment (`run_state`): none kept, under way, done, refused or failed
+in words, from that scenario's own runs in that project only; a scenario made again as its run ends keeps the
+run.
 """
 from __future__ import annotations
 
@@ -119,8 +117,8 @@ def test_running_a_scenario_is_an_engine_run_naming_each_values_author(worker):
     assert scenarios.get(made.id).runIds == [rep.run.id]
     again = scenarios.run(made.id, by="Ada Moreno")
     assert again.run.id == rep.run.id and scenarios.get(made.id).runIds == [rep.run.id]
-    # The scenario's run takes the library's one path (alpha 2.2 D2): its values, sent as inputs at the library's
-    # door, are the same run.
+    # The scenario's run takes the library's one path: its values, sent as inputs at the library's interface, are
+    # the same run.
     inputs = [i.model_dump(mode="json", exclude_none=True) for i in scenarios.inputs(made)]
     routed = TestClient(app).post("/api/library/sugarcane/run", json={"inputs": inputs, "by": "Grace Hopper"})
     assert routed.status_code == 200 and routed.json()["run"]["id"] == rep.run.id
@@ -166,10 +164,9 @@ def test_the_routes_make_read_run_and_refuse(worker):
 
 
 def test_a_kept_value_its_plant_no_longer_reads_is_refused_in_words_at_the_route_and_the_tool(worker, monkeypatch):
-    """A kept scenario whose value the plant's parameters refuse before
-    anything runs (a key the plant no longer reads, as a package change
-    would leave one) is a 422 in words at its run route and the tool's
-    refusal in words, and nothing is kept (docs/api/studies.md)."""
+    """A saved scenario whose value the plant's parameters refuse before anything runs (a key the plant no longer
+    reads, as a package change would leave one) is a 422 in words at its run route and the tool's refusal with a
+    message, and nothing is kept (docs/api/studies.md)."""
     from openferment_core import tools
     from test_library import SUGARCANE_PARAMETERS
 
@@ -192,9 +189,8 @@ def test_a_kept_value_its_plant_no_longer_reads_is_refused_in_words_at_the_route
 
 
 def test_a_scenario_on_a_plant_that_takes_configurations_runs_in_its_default(worker):
-    """A plant that takes configurations, a scenario naming none: made,
-    checked against the parameters of the plant's default (engine/biosteam.py
-    `default_configuration`) and run there, as every door runs it."""
+    """A plant that takes configurations, a scenario naming none: made, checked against the parameters of the
+    plant's default (engine/biosteam.py `default_configuration`) and run there, as every interface runs it."""
     from openferment_core.engine import biosteam
 
     default = biosteam.default_configuration("cane", None)

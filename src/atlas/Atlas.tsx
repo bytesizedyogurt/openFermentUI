@@ -88,7 +88,7 @@ function nearestTo(sites: ReferenceSite[], cam: MapCam): ReferenceSite {
   return sites.reduce((a, b) => (apart(b.position, here) < apart(a.position, here) ? b : a));
 }
 
-/** The study a country's page asks for: its question, and the way back to the figures beside it. No figure is copied. */
+/** The study a country's page asks for: its question, and the way back to the figures alongside it. No figure is copied. */
 function studyOf(book: Book, ask: { country: string; make?: string }): StudyPlace {
   const land = book.countries().get(ask.country)!;
   const good = book.shelf.goods.find((g) => g.id === ask.make)!;
@@ -129,7 +129,7 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
   const [owning, setOwning] = useState<(OwnModel & { from: string }) | null>(null);
   const settled = useSettled(`${route.view} ${route.a ?? ''} ${route.b ?? ''} ${route.lanes ? 'lanes' : ''} ${route.figure ?? ''} ${JSON.stringify(route.deep ?? '')}`);
   const [offlineSeen, setOfflineSeen] = useState(false);
-  /** What a place found does on the map as it stands: choosing it, or taking it as the second of two. */
+  /** What a place found does on the map as it is: choosing it, or taking it as the second of two. */
   const picker = useRef<((id: string) => void) | null>(null);
   // Whether the last thing done was a press of a key. It is known here, above the pages, since a key pressed on one of them
   // can be what brings the map.
@@ -276,13 +276,13 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const home = project ? (project.enter?.id ?? project.points[project.points.length - 1]?.id ?? null) : null;
   useEffect(() => setPicked(home), [project?.id, home]);
   const comparing = route.view === 'compare' ? siteOf(route.a) : null;
-  // A closer view of a site stands over the map, which keeps its camera and its choice beneath.
+  // A closer view of a site is over the map, which keeps its camera and its choice beneath.
   const deep = !project && route.view === 'site' && route.deep && route.deep.at !== 'ground' && route.deep.at !== 'tour' && route.deep.at !== 'view' ? route.deep : null;
   const under = deep && siteOf(route.a);
   const chosen = comparing ? comparing.id : project ? (siteOf(picked) || project.points.some((p) => p.id === picked) ? picked : null) : route.view === 'site' && route.deep?.at !== 'tour' && !(under && openedFrom() === 'map') ? (route.a ?? null) : null;
   const site = siteOf(chosen);
   const own = project?.points.find((p) => p.id === chosen) ?? null;
-  // The view of a chain a closer view was opened from stands beneath it, with its panel, until the hand comes back out.
+  // The view of a chain a closer view was opened from is beneath it, with its panel, until the hand comes back out.
   const asked = !project && route.view === 'site' && route.deep?.at === 'view' ? route.deep : null;
   const beneath = useRef(asked);
   if (!under) beneath.current = asked;
@@ -299,7 +299,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const [looking, setLooking] = useState<string | null>(null);
   const [hint, setHint] = useState(() => !hinted());
   const [cam, setCam] = useState<MapCam | null>(left?.cam ?? null);
-  /** The foot of the glass the rail has, between what stands at its two sides. */
+  /** The foot of the glass the rail has, between what is at its two sides. */
   const [clear, setClear] = useState({ left: 330, right: EDGE, of: 0 });
   const frames = useRef(new Set<() => void>());
   const onFrame = useCallback(() => frames.current.forEach((f) => f()), []);
@@ -402,7 +402,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
       if (!viewing) map.current?.frame(chosen, near300(chosen));
     } else {
       const stands = framed.current === 'coming' || (framed.current && map.current && same(map.current.camera(), framed.current));
-      // A tour that begins as the plant is put away has a flight of its own.
+      // A tour that begins as the plant is put away has its own flight.
       if (before && stands && !stay.current && !asksTour && !useTour.getState().site) map.current?.go(before);
       before = null;
       framed.current = null;
@@ -443,7 +443,8 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [under?.id]);
-  // The models are asked for one after another once the map has been still a moment, the one beside the nearest site first.
+  // The models are asked for one after another once the map has been still a moment, the one alongside the nearest
+  // site first.
   useEffect(() => {
     if (project || offline) return;
     const t = setTimeout(async () => {
@@ -486,7 +487,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
 
   const pick = (id: string) => {
     if (comparing) {
-      // A study on the map is a place of its own, and two plants are what is compared here.
+      // A study on the map is its own place, and two plants are what is compared here.
       if (id !== comparing.id && siteOf(id)) go(at.compare(comparing.id, id));
       return;
     }
@@ -551,7 +552,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const low = !!cam && (map.current?.across() ?? Infinity) < CARD.closes;
   const near = siteOf(route.a) ?? (cam && (low || !looked.current) ? nearestTo(SITES, cam) : (looked.current ?? SITES[0]));
   looked.current = near;
-  // In the middle of the glass where there is room, and in what is left of it beside a panel.
+  // In the middle of the glass where there is room, and in what is left of it alongside a panel.
   const rail = under ? Math.max(204, clear.of / 2 - 235) : 0;
   const target = points.find((p) => p.id === chosen);
   const box = stage.current?.getBoundingClientRect();

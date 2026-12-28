@@ -1,5 +1,5 @@
-// The weather a person kept, beside the temperatures the run was given: one axis for both, the record's readings above it
-// and the run's cooling services below. Nothing joins the two, since no run reads a context record.
+// The weather a person kept, alongside the temperatures the run was given: one axis for both, the record's readings above
+// it and the run's cooling services below. Nothing joins the two, since no run reads a context record.
 import type { ContextData, ScaleStop } from '@/lib/scales';
 import type { ContextReading } from '@/lib/contexts';
 import type { FlowsheetSheet, SheetValue } from '@/lib/sheet';
@@ -45,7 +45,7 @@ export function axisOf(all: number[]): { low: number; high: number; step: number
 }
 
 /**
- * Where each reading's words stand over the axis: a row, and the left edge of the words. No words touch others in their
+ * Where each reading's words are over the axis: a row, and the left edge of the words. No words touch others in their
  * row, and no line down to the axis runs through words beneath it. Words stand centred on their line where they can.
  */
 export function placed(marks: { x: number; long: number }[], least: number, most: number): { row: number; left: number }[] {

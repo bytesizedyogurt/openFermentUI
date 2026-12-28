@@ -37,7 +37,7 @@ interface Props {
   moves?: ContextRecord;
 }
 
-/** What a person typed for a study of one site, and how far its making came. This page keeps it while the dialog is closed. */
+/** What a person typed for a study of one site, and how far its making came. This page stores it while the dialog is closed. */
 interface Draft {
   name?: string;
   notes?: string;
@@ -131,7 +131,7 @@ export function StartStudy(props: Props) {
 interface FormProps extends Props {
   titleId: string;
   back: (() => void) | null;
-  /** The site what is typed is kept for, while this page stands. */
+  /** The site what is typed is saved for, while this page stands. */
   draftOf: string | null;
   typed: Draft;
   /** Set from the press that makes the study until it stands, fails or is called off. */
@@ -291,7 +291,7 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
                 className="underline underline-offset-2"
                 href={`#/p/${encodeURIComponent(stands!.id)}`}
                 onClick={() => {
-                  // It stands as a project of its own now, and the next study here starts afresh.
+                  // It stands as its own project now, and the next study here starts afresh.
                   if (draftOf) drafts.delete(draftOf);
                   onClose();
                 }}

@@ -1,12 +1,12 @@
-"""What Postdoc may cite: one view over every record the project holds.
+"""What Postdoc may cite: one view over every record the project has.
 
-The pool is the project's candidates, read from PostgreSQL: the extractor's
-current ones and the copies kept with standing decisions (biorepo.py). A
-candidate nobody has decided is in the pool as what it is, `unverified`, and a
-claim resting on it is worth that much (`weakest_provenance`). One a reviewer
-decided is in it as the decision left it: the class `biorepo.provenance_of`
-computes from the decision, the value a correction typed, and the sentence a
-promotion re-anchored to. A record a reviewer rejected is never in the pool.
+The pool is the project's candidates, read from PostgreSQL: the extractor's current ones
+and the copies kept with standing decisions (biorepo.py). A candidate nobody has decided
+is in the pool as what it is, `unverified`, and a claim depending on it is worth that
+much (`weakest_provenance`). One a reviewer decided is in it as the decision left it:
+the class `biorepo.provenance_of` computes from the decision, the value a correction
+typed, and the sentence a promotion re-anchored to. A record a reviewer rejected is
+never in the pool.
 
 Search ranks the pool's records with BM25, in memory, for one question at a
 time: a project's records are few, and the rules below (the coverage rule,
@@ -23,16 +23,16 @@ from rank_bm25 import BM25Okapi
 from . import biorepo, extract, projects
 from .models import Candidate, ReviewDecision
 
-# The most records one search returns (§3.4).
+# The most records one search returns.
 MAX_LIMIT = 10
 
 # A question this long or longer must find a record matching more than one of
 # its terms, or the pool is judged not to cover it. See `EvidencePool.search`.
 MIN_QUERY_TOKENS_FOR_COVERAGE = 3
 
-# Words that carry no retrieval signal where every record is about
-# fermentation. Kept small on purpose: an aggressive stop list throws away the
-# terms that separate two similar questions.
+# Words that have no retrieval signal where every record is about fermentation.
+# Kept small on purpose: an aggressive stop list throws away the terms that
+# separate two similar questions.
 STOP = {
     "a", "an", "and", "are", "as", "at", "be", "by", "can", "do", "does", "for",
     "from", "has", "have", "how", "in", "is", "it", "its", "of", "on", "or",
@@ -54,11 +54,11 @@ def tokenize(text: str) -> list[str]:
 def _document(record: dict[str, Any], papers_by_id: dict[str, Any]) -> str:
     """The searchable text for one record.
 
-    The quote and the field label do most of the work. The paper's title and
-    the section heading are included because a question often names the
-    subject in words that appear in the title and nowhere in the quote. The
-    numeric value is deliberately NOT indexed: matching on digits retrieves
-    records that share a magnitude rather than a meaning.
+    The quote and the field label do most of the work. The paper's title and the section
+    heading are included because a question often names the subject with a message that
+    appear in the title and nowhere in the quote. The numeric value is deliberately NOT
+    indexed: matching on digits retrieves records that share a magnitude rather than a
+    meaning.
     """
     paper = papers_by_id.get(record["paperId"], {})
     section = next((s for s in paper.get("sections", []) if s["id"] == record.get("sectionId")), {})
@@ -87,9 +87,9 @@ def candidate_record(c: Candidate, labels: dict[str, str], decision: ReviewDecis
     `unverified`, until a reviewer's decision stands on it, and then as the
     decision left it.
 
-    `organism` is a strain id exactly when anchoring resolved the paper's
-    wording to one, and then `organismText` keeps the wording (§2.1); a
-    wording that resolved to nothing stays words and names no strain."""
+    `organism` is a strain id exactly when anchoring resolved the paper's wording to
+    one, and then `organismText` keeps the wording; a wording that resolved to nothing
+    stays words and names no strain."""
     resolved = c.organismText is not None
     value, unit, quote, section_id = c.value, c.unit, c.quote, c.sectionId
     status, provenance = "unverified", "unverified"
@@ -148,13 +148,12 @@ class EvidencePool:
         `MAX_LIMIT` records. A query with no words returns the filtered
         records in pool order.
 
-        Two things are dropped rather than returned. Zero-scoring records:
-        handing the model filler to reach a round number is how a question
-        the pool cannot answer gets answered anyway, and "nothing matched"
-        has to stay visible. And the whole result set when a question of
-        `MIN_QUERY_TOKENS_FOR_COVERAGE` terms or more has a best hit resting
-        on a single one: in a pool this small almost every token is rare, so
-        IDF cannot tell a generic verb from a discriminative one, and a lone
+        Two things are dropped rather than returned. Zero-scoring records: handing the
+        model filler to reach a round number is how a question the pool cannot answer
+        gets answered anyway, and "nothing matched" has to stay visible. And the whole
+        result set when a question of `MIN_QUERY_TOKENS_FOR_COVERAGE` terms or more has
+        a best hit depending on a single one: in a pool this small almost every token is
+        rare, so IDF cannot tell a generic verb from a discriminative one, and a lone
         one-word hit is a coincidence the model would cite."""
         limit = max(0, min(int(limit), MAX_LIMIT))
         if limit == 0:
@@ -210,9 +209,9 @@ def build(
 
 
 def load() -> EvidencePool:
-    """The pool as the project holds it now: the extractor's current
-    candidates, the copies kept with standing decisions, the decisions, and
-    the titles of the documents the project holds."""
+    """The pool as the project has it now: the extractor's current candidates, the copies
+    kept with standing decisions, the decisions, and the titles of the documents the
+    project has."""
     from . import units
     from .literature import kit
 

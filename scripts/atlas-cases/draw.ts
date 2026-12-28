@@ -1,5 +1,5 @@
 // What a model's record gives to draw: the layout with height, a unit drawn by a rule, and the marks that run along its
-// streams (docs/FIELD-TO-MARKET-PLAN.md, 6.7 and 7.3 to 7.5).
+// streams.
 import type { Page } from 'playwright';
 
 const say = (ok: boolean, words: string) => {
@@ -39,7 +39,7 @@ const settle = async (page: Page) => {
   await page.waitForFunction(() => !document.querySelector('.st-air, canvas[data-carry]'));
   await page.waitForTimeout(250);
 };
-/** How a vessel stands in the picture of a layout with height, as layout25.ts has it. */
+/** How a vessel is in the picture of a layout with height, as layout25.ts has it. */
 const DEPTH = 0.5;
 
 export const cases: Record<string, (page: Page) => Promise<string>> = {

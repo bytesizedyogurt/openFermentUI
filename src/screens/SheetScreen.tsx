@@ -41,7 +41,7 @@ import { tell } from '@/workspace/tell';
 
 const NO_CHANGES: never[] = [];
 
-/** The side panel's width beside the drawing, and the strip its closed tabs keep at the edge. */
+/** The side panel's width alongside the drawing, and the strip its closed tabs keep at the edge. */
 const SIDE = 384;
 const EDGE = 66;
 /** A window that gives the drawing and the panel less than this between them has room for one at a time. */
@@ -115,7 +115,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   const marks = useMemo(() => (sheet ? marksOf(sheet, changes, diff, pinned, s.pathShown, set, s.units, s.compare?.showing ?? null) : null), [sheet, changes, diff, pinned, s.pathShown, set, s.units, s.compare?.showing]);
   const view = useMemo(() => (sheet ? lensView(sheet, s.lens, s.basis, s.units, s.report, plan?.loop?.loop) : null), [sheet, s.lens, s.basis, s.units, s.report, plan?.loop?.loop]);
 
-  // The panel stands beside the stage. In a window too narrow for both it lies over the drawing: what is selected stays
+  // The panel is alongside the stage. In a window too narrow for both it lies over the drawing: what is selected stays
   // clear of it, and the controls it covers go.
   const whole = size.w + size.beside;
   const over = s.sideOpen && whole < NARROW;
@@ -136,12 +136,12 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   const free: Insets = useMemo(() => ({ top, right, bottom, left }), [top, right, bottom, left]);
   // In a narrow window a drawer lies over the title and the controls, and what is selected still moves out from under it.
   const bare: Insets = useMemo(() => ({ top, right, bottom, left: leftOpen && stageW > 340 + 180 ? 340 : left }), [top, right, bottom, left, leftOpen, stageW]);
-  // Words over the drawing stand beside the held result's card where there is room, so both are read.
+  // Words over the drawing are alongside the held result's card where there is room, so both are read.
   const by = left + 16 + WIDTH + 12;
   const room = size.w - right - by - 16;
   const handle = useCallback((h: CanvasHandle) => setCanvas(h), []);
 
-  // What the side panel holds: another step is a panel of its own, read from its top.
+  // What the side panel has: another step is its own panel, read from its top.
   const comparing = !!s.compare && !s.value && !s.probing && s.tool !== 'probe';
   const reading = `${sheet?.recordId}/${s.probing ? `${s.probing.a}/${s.probing.b}` : (s.value ?? s.sel ?? '')}`;
   const step = s.side === 'postdoc' ? 'postdoc' : writing ? 'writing' : scaled ? `scale/${scaled}` : s.reviewing ? `review/${sheet?.recordId}` : comparing ? 'compare' : reading;
@@ -151,7 +151,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
 
   const pressed = useWholePress();
 
-  // Keys belong to the sheet while nobody is typing and nothing stands over it.
+  // Keys belong to the sheet while nobody is typing and nothing is over it.
   const canvasRef = useRef(canvas);
   canvasRef.current = canvas;
   useEffect(() => {
@@ -159,7 +159,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       const el = e.target;
       if (e.defaultPrevented || e.altKey) return;
       if (takesText(el)) {
-        // Escape leaves the field first, for the panel or the drawer it stands in. The next one is theirs.
+        // Escape leaves the field first, for the panel or the drawer it is in. The next one is theirs.
         if (e.key !== 'Escape' || !el.closest('[data-testid=sheet-screen]')) return;
         const holds = el.closest<HTMLElement>('[tabindex="-1"]');
         if (holds) holds.focus({ preventScroll: true });
@@ -170,7 +170,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       const ui = useStore.getState().ui;
       if (ui.paletteOpen || ui.helpOpen || document.documentElement.dataset.chord || document.querySelector('[role="dialog"]')) return;
       const st = useSheet.getState();
-      // The scale stage has keys of its own while it is up.
+      // The scale stage has its own keys while it is up.
       if (!st.sheet || useScale.getState().stop) return;
       if (e.metaKey || e.ctrlKey) {
         // Undo and redo belong to the draft of the run on the sheet, and a comparison shows none.

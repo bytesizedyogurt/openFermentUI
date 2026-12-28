@@ -1,6 +1,6 @@
-// The citation chip (OF-DES-001 §7.3) — the load-bearing primitive. One
-// component in agent answers, extraction tables, protocol references,
-// simulation assumptions, and lesson text.
+// The citation chip — the load-bearing primitive. One component in agent
+// answers, extraction tables, protocol references, simulation assumptions, and
+// lesson text.
 import { ExternalLink, Copy, AlertTriangle } from 'lucide-react';
 import { useStore, provenanceOf } from '@/store';
 import { navigate } from '@/router';
@@ -28,7 +28,7 @@ export function CitationChip({
   const pid = paperId ?? record?.paperId;
   const paper = pid ? papers.find((p) => p.id === pid) : undefined;
 
-  // Broken links render as an error chip rather than failing silently (§7.3).
+  // Broken links render as an error chip rather than failing silently.
   if (!paper) {
     return (
       <span

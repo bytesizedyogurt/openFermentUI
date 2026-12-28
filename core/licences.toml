@@ -1,4 +1,4 @@
-# The licence ledger (OF-BLD-014 §1.2, E.9).
+# The licence ledger.
 #
 # `pnpm check:licences` (scripts/check-licences.py) reads the licence metadata
 # of every distribution installed in core/.venv that core/uv.lock names, and of
@@ -7,12 +7,11 @@
 # written in the spelling the package's own metadata uses: `Apache2.0` and
 # `Apache-2.0` are two strings.
 #
-# The allowed list holds permissive licences alone, each one measured on what
-# is installed, with the packages that carried it on the day it was added. A
-# licence outside the permissive families is accepted package by package,
-# under [accepted], by a named person, with the date and one line of why.
-# The project's own package, openferment-core, carries no licence metadata
-# (the repository declares no licence yet) and the check skips it by name.
+# The allowed list has permissive licences only, each one measured on what is installed, with the packages
+# that carried it on the day it was added. A licence outside the permissive families is accepted package by
+# package, under [accepted], by a named person, with the date and one line of why. The project's own package,
+# openferment-core, has no licence metadata (the repository declares no licence yet) and the check skips it by
+# name.
 
 allowed = [
   # Measured 2026-10-14 on core/.venv (Python 3.13) and `pnpm licenses list --prod`.
@@ -28,28 +27,28 @@ allowed = [
   "Apache-2.0 OR BSD-2-Clause",   # packaging
   "PSF-2.0",                      # typing_extensions
   "OFL-1.1",                      # the three @fontsource font packages
-  # Added 2026-10-15 with the rag extra (OF-BLD-014 §4.2, fastembed 0.9.0).
+  # Added 2026-10-15 with the rag extra (fastembed 0.9.0).
   "Apache-2.0",                   # fastembed, hf-xet, huggingface_hub, requests
   "Apache 2.0",                   # flatbuffers spells it so
   "License :: OSI Approved :: Apache Software License",  # tokenizers, by classifier alone
   "License :: OSI Approved :: MIT License",              # loguru and mmh3, by classifier
   "MIT-CMU",                      # pillow: the historical PIL licence, MIT-style
   "3-Clause BSD License",         # protobuf spells it so
-  # Added 2026-10-15 with the sim extra (OF-BLD-014 §6.2).
+  # Added 2026-10-15 with the sim extra.
   "License :: OSI Approved :: BSD License",  # scipy, pandas, sympy, mpmath, by classifier
-  # Added 2026-10-16 with mcp in the agent extra (OF-BLD-014 §10.1).
+  # Added 2026-10-16 with mcp in the agent extra.
   "MIT-0",                         # cffi
   "Apache-2.0 OR BSD-3-Clause",    # cryptography
-  # Added 2026-10-15 with BioSTEAM in the sim extra (OF-BLD-014 §8.1).
+  # Added 2026-10-15 with BioSTEAM in the sim extra.
   "License :: OSI Approved :: University of Illinois/NCSA Open Source License",  # biosteam, thermosteam
   "MIT license",                  # chaospy spells it so
   "BSD-2-Clause AND Apache-2.0 WITH LLVM-exception",  # llvmlite
   "License :: OSI Approved :: Python Software Foundation License",  # matplotlib, by classifier
   "ISC license",                  # pexpect
   "License :: OSI Approved :: ISC License (ISCL)",  # pexpect, ptyprocess, by classifier
-  # Added 2026-10-21 with biopython in the service (OF-BLD-020 §7.1; PROMPT-020 Part C.2 names it permissive).
-  # The Biopython License Agreement: use, copy, modify and distribute for any purpose without fee, keeping the
-  # notices (its LICENSE.rst, read 2026-10-21, also offers some files under BSD-3-Clause).
+  # Added 2026-10-21 with biopython in the service (PROMPT-020 Part C.2 names it permissive). The Biopython
+  # License Agreement: use, copy, modify and distribute for any purpose without fee, keeping the notices (its
+  # LICENSE.rst, read 2026-10-21, also offers some files under BSD-3-Clause).
   "LicenseRef-Biopython-License-Agreement",  # biopython, in its License-Expression
   # Added 2026-10-30 with PostgreSQL (alpha 2.0, ADR-001): SQLAlchemy, alembic and Mako are MIT,
   # asyncpg Apache-2.0, MarkupSafe BSD-3-Clause, all allowed above; greenlet, under SQLAlchemy's
@@ -98,7 +97,7 @@ by = "Sean Creighton"
 date = 2026-10-15
 why = "Reads SBML model files for cobra in the geneOS worker process alone; accepted under D4 for this research prototype, to revisit before hosted or commercial use."
 
-# Model files are data (E.9): read by the geneOS worker, never imported.
+# Model files are data: read by the geneOS worker, never imported.
 
 [data.Yeast9]
 licence = "CC-BY-4.0"
@@ -124,9 +123,8 @@ by = "Sean Creighton"
 date = 2026-10-15
 why = "thermosteam's dependency, pulled in by BioSTEAM in the sim extra and loaded in the Proforma worker; its metadata states no licence, and its repository (github.com/pyglet/pyglet) carries a BSD 3-clause LICENSE, read 2026-10-15."
 
-# Vendored code (alpha 2.0, ADR-003): source copied into the repository
-# unmodified at a pinned commit, with its LICENSE beside it. `pnpm
-# check:licences` holds each entry to its directory: the directory and its
+# Vendored code (alpha 2.0, ADR-003): source copied into the repository unmodified at a pinned commit, with
+# its LICENSE alongside it. `pnpm check:licences` holds each entry to its directory: the directory and its
 # LICENSE are there, and the licence is one `allowed` lists.
 
 [vendored.pisces_sff]

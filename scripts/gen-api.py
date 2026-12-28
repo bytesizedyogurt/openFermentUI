@@ -1,5 +1,4 @@
-"""`pnpm gen:api`: the OpenAPI document and the browser's types, written from the
-service (execution prompt §4.7, §7.3 item 1, A5).
+"""`pnpm gen:api`: the OpenAPI document and the browser's types, written from the service.
 
     docs/api/openapi.json   the FastAPI app's OpenAPI document, every route's project
                             scope written on it (api._scoped_openapi), keys sorted

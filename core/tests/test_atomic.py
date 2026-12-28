@@ -1,5 +1,4 @@
-"""Files the service keeps land whole, and decisions do not erase each other
-(OF-BLD-012 §B.8).
+"""Files the service keeps land whole, and decisions do not erase each other.
 
 `atomic.write_text` replaces a file in one rename, so a failure part-way
 leaves the old file as it was. `biorepo.write` holds one lock across its
@@ -68,8 +67,7 @@ def scratch_repo(monkeypatch, tmp_path):
 
 
 def _planted(n: int) -> list[str]:
-    """n candidates on one document the project holds, each one a decision
-    may name."""
+    """n candidates on one document the project has, each one a decision may name."""
     paper = "A1"
     db.run(kit._link(projects.current(), paper, {}, "test"))
     candidates = []

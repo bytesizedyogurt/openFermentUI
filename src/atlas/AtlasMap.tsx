@@ -31,7 +31,7 @@ export function AtlasMap(props: AtlasMapProps) {
   useLayoutEffect(() => {
     const { offsetWidth: w, offsetHeight: h } = foot.current!;
     view.current?.footed(w, h);
-    // What floats over a narrow map stands above the words at its foot.
+    // What floats over a narrow map is above the words at its foot.
     root.current!.parentElement?.style.setProperty('--foot', `${h}px`);
   });
   const fars = useRef(new Map<string, HTMLDivElement>());
@@ -114,7 +114,7 @@ export function AtlasMap(props: AtlasMapProps) {
     const r = root.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
-  /** What a page laid under the pointer says its number beside it. */
+  /** What a page laid under the pointer says its number alongside it. */
   const hovers = (on: Element | null, at: Pt) => {
     const el = tip.current;
     if (!el) return;
@@ -221,7 +221,7 @@ export function AtlasMap(props: AtlasMapProps) {
     does[e.key]();
   };
 
-  // A far end says what it rests on under a pointer that rests on it, to a press and to Enter.
+  // A far end says what it depends on under a pointer that depends on it, to a press and to Enter.
   const [told, setTold] = useState<{ id: string; pressed: boolean } | null>(null);
   const tells = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(tells.current), []);

@@ -1,5 +1,5 @@
 // What a question to Postdoc goes with. The composer shows every thing as a label a person can take off, and what is
-// sent is those labels and nothing more: refs of one kept record, which the service reads for itself.
+// sent is those labels and nothing more: refs of one saved record, which the service reads for itself.
 import { create } from 'zustand';
 import type { AskContext, TurnContext } from '@/lib/postdoc';
 import { loopRef, parseRef, streamName, targetOf, type FlowsheetSheet } from '@/lib/sheet';
@@ -23,7 +23,7 @@ const MOST_IN_WORDS = 'twelve';
 interface AskingState {
   /** Refs a person took off, while they stay pointed at. */
   off: string[];
-  /** On another record's sheet, the question is about the held result alone. */
+  /** On another record's sheet, the question is about the held result only. */
   heldAlone: boolean;
   /** Where the answer was being read when a tag took the person to the sheet. */
   answer: { place: Place; turnId: string; ref: string } | null;
@@ -103,7 +103,7 @@ export function attachedNow(s: SheetState, held: Held | null, asking: Pick<Askin
 export const limitWords = (over: Attached[]) =>
   `A question takes up to ${MOST_IN_WORDS} things, so ${over.length > 3 ? `${over.length} of these are` : `${over.map((x) => x.words).join(' and ')} ${over.length > 1 ? 'are' : 'is'}`} left out. Take one off to make room.`;
 
-/** What is sent: refs alone, of the record they stand in. */
+/** What is sent: refs only, of the record they are in. */
 export function contextOf(s: SheetState, held: Held | null, on: Attached[]): AskContext | null {
   if (!s.sheet) return null;
   const has = (ref: string | null | undefined) => !!ref && on.some((x) => x.ref === ref);
@@ -139,7 +139,7 @@ export function provisional(s: SheetState, held: Held | null, on: Attached[]): T
   };
 }
 
-/** A label as it stands inside a sentence. Earth, the Sun and a place a person named keep their capitals. */
+/** A label as it is inside a sentence. Earth, the Sun and a place a person named keep their capitals. */
 export const inWords = (x: Pick<Attached, 'ref' | 'words'>): string => (/^(context:|reference:(earth|sun))/.test(x.ref) ? x.words : inSentence(x.words).replace(/^A /, 'a '));
 
 /** Questions that name what is attached, offered for a person to change and send. */
@@ -192,7 +192,7 @@ export function suggest(s: SheetState, on: Attached[]): string[] {
   return [sheet.runId ? `Did ${inWords(one)} affect this run?` : `Did ${inWords(one)} affect any result in this file?`];
 }
 
-/** Turn to Postdoc with the box ready to type in, its question about the held result alone when another run is on the sheet. */
+/** Turn to Postdoc with the box ready to type in, its question about only the held result when another run is on the sheet. */
 export function askHere(heldAlone = false) {
   useAsking.setState({ off: [], heldAlone });
   useSheet.getState().set({ side: 'postdoc', sideOpen: true, reviewing: false });

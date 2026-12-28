@@ -2,8 +2,8 @@
 // it the same way. A hand moves the change itself: how far it has pushed is how far the change has come, and it can turn
 // round in any frame. Let go, a spring takes the change to the end it was heading for (src/lib/motion.ts).
 //
-// Two views stand at once, each in a layer of its own that is moved and faded and laid out once. The one the address names
-// is live. The other is a picture: nothing in it can be pressed, heard or found.
+// Two views are at once, each in its own layer that is moved and faded and laid out once. The one the address names is
+// live. The other is a picture: nothing in it can be pressed, heard or found.
 import { create } from 'zustand';
 import { mayOpen, opened, pinches, type Turn } from '@/lib/gesture';
 import { carry, MOTION, Speed, still, type At, type Named } from '@/lib/motion';
@@ -16,11 +16,11 @@ export interface Pair {
   /** 1 going closer, -1 going wider. */
   way: 1 | -1;
 }
-/** Who stands on the stage beside the view of the address. The page reads it to draw them. */
+/** Who stands on the stage alongside the view of the address. The page reads it to draw them. */
 export const usePair = create<{ pair: Pair | null }>(() => ({ pair: null }));
 
 type Box = { x: number; y: number; w: number; h: number };
-/** A thing that stands in both views, and the copy of it that travels between the two while both of its own places are bare. */
+/** A thing that is in both views, and the copy of it that travels between the two while both of its own places are bare. */
 interface Twin {
   wide: { el: HTMLElement | SVGElement; box: Box; grade: number };
   close: { el: HTMLElement; box: Box; grade: number };
@@ -216,7 +216,7 @@ class Passage {
     this.speed.clear();
     const { twins, seat, off } = this;
     this.set({ from: s.to, to: s.from, way: s.way === 1 ? -1 : 1 });
-    // The two views and all that travels between them stand as they stood.
+    // The two views and all that travels between them stand as they were.
     Object.assign(this, { twins, seat, off });
   }
 
@@ -239,7 +239,7 @@ class Passage {
       return this.run({ x: this.p, v: 0 }, 1);
     }
     this.end();
-    // Beside each other at one level there is no way in or out to show. A model has two pictures of the same units.
+    // Alongside each other at one level there is no way in or out to show. A model has two pictures of the same units.
     const pictures = from.site === to.site && from.deep?.at === 'model' && to.deep?.at === 'model' && from.deep.lens !== to.deep.lens;
     if (still() || (from.depth === to.depth && !pictures) || !this.stage?.host()) return;
     this.p = 0;
@@ -269,7 +269,7 @@ class Passage {
     );
     this.stops = steps;
   }
-  /** The change has come to its end, or is taken there at once. It stands there until the address has followed. */
+  /** The change has come to its end, or is taken there at once. It is there until the address has followed. */
   finish() {
     if (!this.pair) return;
     if (!this.over || this.there) return this.end();
@@ -329,7 +329,7 @@ class Passage {
   }
   private marked = () => (this.pair ? (this.stage?.mark(this.sides().close.site) ?? null) : null);
 
-  /** Reads where everything stands with nothing moved, and lays out what travels. */
+  /** Reads where everything is with nothing moved, and lays out what travels. */
   private measure(host: HTMLElement): boolean {
     const { wide, close } = this.sides();
     const near = this.views.get(close.key);
@@ -433,7 +433,7 @@ class Passage {
     const kf = far ? 1 + NEARER * q : 1;
     const F = { k: kf, x: far ? (s.x + s.w / 2) * (1 - kf) : dx, y: far ? (s.y + s.h / 2) * (1 - kf) : dy };
     if (far) place(far, F);
-    // What stands in both leaves its place in the one and has reached its place in the other half way, and goes on with it.
+    // What is in both leaves its place in the one and has reached its place in the other half way, and goes on with it.
     const e = ramp(q, 0, 0.55);
     const m = e * e * (3 - 2 * e);
     this.twins?.forEach(({ wide: a, close: b, copy }) => {

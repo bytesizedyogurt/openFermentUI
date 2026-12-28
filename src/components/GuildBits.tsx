@@ -1,7 +1,6 @@
-// Shared pieces of Guild's workforce views (OF-BLD-013 §1.4): the header with
-// its tab strip and Acting as, one ledger entry, the sign-off sheet, the form
-// that adds a person, and the ledger export. The review queue in
-// src/screens/Guild.tsx shares only the tab strip.
+// Shared pieces of Guild's workforce views: the header with its tab strip and Acting as, one
+// ledger entry, the sign-off sheet, the form that adds a person, and the ledger export. The
+// review queue in src/screens/Guild.tsx shares only the tab strip.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Check, Download, UserPlus, X } from 'lucide-react';
 import type { Skill } from '@/lib/catalogues';
@@ -40,7 +39,7 @@ export interface GuildContext {
   /** Active people who can hold skills: everyone but auditors and the inactive. */
   members: GuildPerson[];
   personById: Map<string, GuildPerson>;
-  /** The lab's skills by id, as the store holds them. */
+  /** The lab's skills by id, as the store has them. */
   skillById: Record<string, Skill>;
 }
 
@@ -55,7 +54,7 @@ export function useGuild(): GuildContext {
   return { guild, status, today, actingId, acting: (actingId && personById.get(actingId)) || null, members, personById, skillById: SKILL_BY_ID };
 }
 
-// ── checks, as every Guild view reads them (OF-BLD-013 §5.4) ──────────
+// ── checks, as every Guild view reads them ──────────
 
 /** The checks the service last answered. `loaded` is false until it answers. */
 export function useChecks(): { all: GuildCheck[]; loaded: boolean } {
@@ -769,9 +768,9 @@ export function ExportLedgerButton({ ctx, personId }: { ctx: GuildContext; perso
 const CALM = new Set(['ready for a witnessed check', 'checks open in the assessor queue']);
 
 /**
- * The workforce at a glance, for Home's right rail (OF-BLD-013 §2): what
- * lapses in the next 30 days, who is ready for a witnessed check, and the
- * deviations runs wrote this week. Each line opens the view that acts on it.
+ * The workforce at a glance, for Home's right rail: what lapses in the next 30 days, who is
+ * ready for a witnessed check, and the deviations runs wrote this week. Each line opens the
+ * view that acts on it.
  */
 export function WorkforceCard() {
   const SKILL_BY_ID = useSkillById();

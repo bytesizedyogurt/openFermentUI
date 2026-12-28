@@ -1,4 +1,4 @@
-"""One parameter panel (OF-BLD-020 §2.1, D2–D4), with no simulator.
+"""One parameter panel (D2–D4), with no simulator.
 
 Every spec, candidate, record and override here is a FIXTURE written in the
 test: none is a measurement, a published value or a result. The Proforma
@@ -58,8 +58,8 @@ def override(key="mu_max", value=0.3, scope="fermos:family:batch_v1", **kw) -> O
 
 @pytest.fixture(autouse=True)
 def held(monkeypatch):
-    """One scenario the service holds by its id, on the ethanol flowsheet (the
-    seed's went with the seed, alpha 2.0, ADR-010)."""
+    """One scenario the service has by its id, on the ethanol flowsheet (the seed's went with the seed, alpha 2.0,
+    ADR-010)."""
     row = {"id": HELD, "name": "A held test scenario", "kind": "biosteam", "modelId": ETHANOL}
     monkeypatch.setattr(proforma, "held_scenarios", lambda: [row])
     return row
@@ -73,8 +73,8 @@ def store(monkeypatch, tmp_path):
 
 @pytest.fixture()
 def standin(monkeypatch, store):
-    """The yeast STAND-IN records as the pool, and every road to a simulator
-    or a kept artifact closed: the params endpoints bind and run nothing."""
+    """The yeast STAND-IN records as the pool, and every road to a simulator or a saved artifact closed: the params
+    endpoints bind and run nothing."""
     from openferment_core import artifacts, evidence_pool
 
     def no_worker(*_a, **_k):
@@ -167,8 +167,8 @@ def test_an_override_needs_a_person_a_number_or_a_choice_and_its_own_range():
     # A name the request gives stands in for an override that names nobody.
     (v,) = params.resolve([s], {}, [override(by="")], by=BY)
     assert v.overriddenBy == BY and v.source.by == BY
-    # A choice a person may make (the vessel's kLa correlation takes a person's
-    # value over the library's default; §2.R: a rule with no assumption takes none).
+    # A choice a person may make (the vessel's kLa correlation takes a person's value over the library's default; a
+    # rule with no assumption takes none).
     choice = spec(key="method", rule=["assumption", "library-default"], unit="", min=None, max=None,
                   choices=["Riet", "Dewes"], boundsReason="a choice of words: the library's own list")
     (v,) = params.resolve([choice], {"method": {"library-default": cand("Riet", "library-default")}},
@@ -229,7 +229,7 @@ def test_records_enter_a_basis_one_by_one_so_their_provenance_counts():
     assert basis.basis_provenance(b, {"r1": {"provenance": "verified"}, "r2": {"provenance": "unverified"}}, {}) == "unverified"
 
 
-# ── D4: every spec carries the reason for its bounds ──────────────────
+# ── D4: every spec has the reason for its bounds ──────────────────
 
 
 def test_a_spec_without_a_bounds_reason_or_with_an_unknown_source_is_refused():
@@ -250,10 +250,8 @@ def test_the_check_reads_every_declared_spec_and_names_one_with_no_reason(monkey
     from openferment_core import fermos, kinetics, vessel
     from openferment_core.pureos import catalogue
 
-    # The shelf's inputs, fermOS's family specs (OF-BLD-020 §3.1), its
-    # vessel declarations (§4.1), a forecast's start values and length
-    # (§3.3), every unit type of pureOS's catalogue (§5.1), and the group
-    # Finance of each flowsheet built from a vessel and a train (§6.1).
+    # The shelf's inputs, fermOS's family specs, its vessel declarations, a forecast's start values and length, every
+    # unit type of pureOS's catalogue, and the group Finance of each flowsheet built from a vessel and a train.
     from openferment_core import composite
 
     assert n == (sum(len(info.inputs) + (len(composite.finance_specs()) if info.builtFrom else 0)
@@ -287,7 +285,7 @@ def test_a_flowsheets_inputs_are_its_specs_with_bounds_and_their_reasons():
     assert feed.sourceRule == ["record:medium_component_conc", "assumption"]
     assert titre.sourceRule == ["fit", "simulation", "record:ethanol_titre", "assumption"], \
         "a chosen fit or kept simulation (§8.R: served as a simulation) replaces the records"
-    # A record field carries no range (alpha 2.0, ADR-010): a bound is a physical limit.
+    # A record field has no range (alpha 2.0, ADR-010): a bound is a physical limit.
     assert (titre.min, titre.max) == (0.0, None) and titre.boundsReason == "a physical limit: no negative ethanol titre at harvest"
     assert (scale.min, scale.max, scale.sourceRule) == (0.0, None, ["assumption"])
     assert scale.boundsReason == "a physical limit: no negative ethanol fermented in a year"
@@ -336,17 +334,17 @@ def test_an_override_of_a_proforma_input_is_an_assumption_in_the_basis(standin):
     values = {v.key: v for v in r.values}
     assert values["glucose_price"].origin == "assumption" and values["glucose_price"].overriddenBy == BY
     assert r.waiting == ["plant_scale"] and r.warnings == []
-    # What a run adds for it (§2.R): the value, its low and high, and the line saying the run set values.
+    # What a run adds for it: the value, its low and high, and the line saying the run set values.
     assert [i.name for i in r.basisInputs] == ["glucose_price", "glucose_price low", "glucose_price high",
                                                proforma.ASSUMPTIONS_READ]
     assert all(i.unit == "USD kg-1" and i.source.kind == "assumption" and i.source.by == BY for i in r.basisInputs[:3])
-    # D4: a person may type outside the bounds; it is kept and said.
+    # D4: a person may type outside the bounds; it is saved and said.
     far = params.resolve_scope(SCOPE, resolve_request(SCOPE, overrides=[
         override(key="titre", value=-5.0, scope=SCOPE)]))
     titre = next(v for v in far.values if v.key == "titre")
     assert titre.value == -5.0 and titre.origin == "assumption" and far.warnings == [titre.outOfBounds]
     assert "no negative ethanol titre at harvest" in titre.outOfBounds
-    # A value is laid on the scope the route names (alpha 2.2 D2): it carries no scope of its own to stray to.
+    # A value is laid on the scope the route names: it has no scope of its own to stray to.
     with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
         ParamResolveRequest.model_validate({"inputs": [{**resolve_json(SCOPE, [o])[0], "scope": "proforma:sc-other-1"}]})
 
@@ -388,7 +386,7 @@ def test_post_resolves_overrides_and_runs_nothing(client, store):
     body = r.json()
     assert set(body) == {"scope", "values", "waiting", "basisInputs", "warnings", "notes"}
     assert body["waiting"] == ["glucose_price"] and body["warnings"] == []
-    # As a run writes it (§2.R): held at itself, so its low and high are the value.
+    # As a run writes it: held at itself, so its low and high are the value.
     assert [(i["name"], i["value"]) for i in body["basisInputs"]] == [
         ("plant_scale", 100000.0), ("plant_scale low", 100000.0), ("plant_scale high", 100000.0),
         (proforma.ASSUMPTIONS_READ, "overrides")]
@@ -404,7 +402,7 @@ def test_post_resolves_overrides_and_runs_nothing(client, store):
     ):
         r = client.post(f"/api/params/{SCOPE}/resolve", json=payload)
         assert r.status_code == status and words in r.json()["detail"], (payload, r.json())
-    # A value names no scope of its own, and the overrides the route took before alpha 2.2 are refused in words.
+    # A value names no scope of its own, and the overrides the route took before alpha 2.2 are refused with a message.
     for payload in ({"inputs": [{**o, "scope": "proforma:sc-other-1"}]}, {"overrides": []}):
         r = client.post(f"/api/params/{SCOPE}/resolve", json=payload)
         assert r.status_code == 422 and "Extra inputs are not permitted" in str(r.json()["detail"]), r.json()
@@ -419,7 +417,7 @@ def test_the_post_is_guarded_like_every_changing_request(client):
     assert client.get(f"/api/params/{SCOPE}", headers={"origin": "https://evil.example.com"}).status_code == 200
 
 
-# ── OF-BLD-020 §2.R: the review's findings, held ───────────────────────
+# ── The review's findings, held ───────────────────────
 
 
 def test_a_parameter_whose_rule_takes_no_persons_value_refuses_an_override():
@@ -438,7 +436,7 @@ def test_a_parameter_whose_rule_takes_no_persons_value_refuses_an_override():
 
 
 def test_a_json_true_or_false_is_never_read_as_a_number():
-    """§2.R finding 6: pydantic read `true` as 1.0 before any check saw it."""
+    """Pydantic read `true` as 1.0 before any check saw it."""
     base = override(scope=SCOPE, key="glucose_price").model_dump()
     for field in ("value", "low", "high"):
         for flag in (True, False):
@@ -448,8 +446,7 @@ def test_a_json_true_or_false_is_never_read_as_a_number():
 
 
 def test_the_left_out_words_name_the_flowsheets_own_feed(monkeypatch, standin):
-    """§2.R finding 15: the left-out line a person sees is the service's; it
-    names glucose for the ethanol flowsheet."""
+    """The left-out line a person sees is the service's; it names glucose for the ethanol flowsheet."""
     from openferment_core import evidence_pool
 
     other = [{**r, "id": f"{r['id']}-other", "carbonSource": "xylose"}
@@ -462,8 +459,7 @@ def test_the_left_out_words_name_the_flowsheets_own_feed(monkeypatch, standin):
 
 
 def test_an_artifact_damaged_on_disk_under_a_vessel_scope_is_a_409_in_words(client, store):
-    """§2.R finding 17: the params endpoints answered a bare 500 where the
-    vessel's own route answers 409 in words."""
+    """The params endpoints answered a bare 500 where the vessel's own route returns 409 in words."""
     from standins import plant_damaged
 
     aid = "0123456789abcdef"

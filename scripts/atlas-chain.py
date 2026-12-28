@@ -2,7 +2,8 @@
 # requires-python = ">=3.11"
 # dependencies = ["openpyxl", "polars", "pyogrio", "pyshp", "shapely>=2.1", "xlrd"]
 # ///
-"""The public tables and outlines a plant's chain rests on (src/atlas/chain/tables, src/atlas/chain/areas; ADR-024).
+"""The public tables and outlines a plant's chain depends on (src/atlas/chain/tables,
+src/atlas/chain/areas; ADR-024).
 
 Run by hand when a source is raised: ``uv run scripts/atlas-chain.py [cache folder] [country[.part] …]``. It fetches public files
 once into the cache, reads them, and writes the tables the map imports, each with its paper: title, publisher, address,

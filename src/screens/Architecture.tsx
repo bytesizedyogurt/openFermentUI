@@ -1,13 +1,13 @@
-// The component architecture, made visible (OF-BLD-006 §2, §2.2 reversed).
+// The component architecture, made visible (§2.2 reversed).
 //
 // This screen renders the architecture as the thing it actually is: a
 // pipeline with a direction, the components named but not built, the code
 // with no name of its own, and one layer where the arrow reverses.
 //
-// It is also the glossary, and the map of the destinations (OF-BLD-008): every
-// component below is owned by one destination on the rail. A reader who has
-// met a few names in the rail sees the whole architecture here, including
-// which parts have nothing there yet.
+// It is also the glossary, and the map of the destinations: every component
+// below is owned by one destination on the rail. A reader who has met a few
+// names in the rail sees the whole architecture here, including which parts
+// have nothing there yet.
 import { ArrowDown, CircleDashed, FileCode2, Tag } from 'lucide-react';
 import {
   COMPONENTS,
@@ -41,8 +41,8 @@ function ComponentRow({ c }: { c: ComponentDef }) {
         {DESCRIPTOR[c.name] && (
           <span className="text-caption text-ink-soft">{DESCRIPTOR[c.name]}</span>
         )}
-        {/* OF-BLD-008 — which destination owns this. Shown on machinery
-            rather than on destinations, where it would just repeat the name. */}
+        {/* Which destination owns this. Shown on machinery rather than on
+            destinations, where it would just repeat the name. */}
         {c.owner !== c.name && (
           <span className="text-caption text-ink-soft">
             inside <span className="text-ink">{c.owner}</span>
@@ -141,8 +141,8 @@ export default function Architecture() {
                   {items.map((c) => (
                     <ComponentRow key={c.name} c={c} />
                   ))}
-                  {/* §3 — code in this layer that has no name. Primer used to
-                      name the unit engine and now names the Learn screens; the
+                  {/* Code in this layer that has no name. Primer used to name
+                      the unit engine and now names the Learn screens; the
                       engine was not handed a replacement on the spot. It is on
                       the map as unnamed rather than quietly dropped. */}
                   {UNNAMED.filter((u) => u.layer === layer.id).map((u) => (

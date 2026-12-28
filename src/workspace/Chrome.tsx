@@ -1,5 +1,5 @@
-// What stands over the drawing: its title and run, the lens in hand, the tools, the camera, the legend and the
-// status line. Each control says its name and its key.
+// What is over the drawing: its title and run, the lens in hand, the tools, the camera, the legend and the status
+// line. Each control says its name and its key.
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
   Boxes,
@@ -87,15 +87,15 @@ interface TitleOn {
   inside: boolean;
   covered: boolean;
 }
-/** Under this width the lenses take a row of their own under the title. */
+/** Under this width the lenses take their own row under the title. */
 const WRAPS = 740;
-/** Under this width the ways into the drawing take a row of their own under the run, unless the lenses have left them
+/** Under this width the ways into the drawing take their own row under the run, unless the lenses have left them
  *  the whole width and they are the few that a part of the plant has. */
 const STACKED = 1130;
 const apart = ({ room, inside, covered }: TitleOn) => room < STACKED && !(inside && !covered && room >= 522 && room < WRAPS);
-/** The room the title takes at the top of the stage, which the drawing keeps clear; `lines`: how many about the record or its draft stand under it. */
+/** The room the title takes at the top of the stage, which the drawing keeps clear; `lines`: how many about the record or its draft are under it. */
 export const titleRoom = (on: TitleOn, lines: number) => (apart(on) ? 118 : 94) + 24 * lines + (on.room < WRAPS && !on.covered ? 44 : 0);
-/** Under this width, with a drawer and the panel both open, the foot of the drawing keeps its buttons alone. */
+/** Under this width, with a drawer and the panel both open, the foot of the drawing keeps its buttons only. */
 const SLIM = 540;
 
 const LINK = 'inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-[13px] text-ink-soft hover:text-ink hover:bg-ink/[0.06] whitespace-nowrap';
@@ -262,7 +262,7 @@ export function LoopList({ sheet }: { sheet: FlowsheetSheet }) {
   );
 }
 
-/** The site a study refers to, where the sheet shows what a general model gave: the two stand apart, since no site has a
+/** The site a study refers to, where the sheet shows what a general model gave: the two are apart, since no site has a
  *  verified model of its own. Null where the study has none. */
 export function useGeneral(sheet: FlowsheetSheet | null): string | null {
   const place = useStore((x) => (x.stateSeen ? placeOf(x.contexts) : null));
@@ -273,7 +273,8 @@ function General({ sheet }: { sheet: FlowsheetSheet }) {
   if (!sheet.runId) return null;
   const says = `A general model that describes no facility.${site ? ` This study refers to ${site}.` : ''}`;
   return (
-    // One line. The second sentence stands whole beside the first, or stays under the pointer where there is no room for it.
+    // One line. The second sentence stands whole alongside the first, or stays under the pointer where there is no
+    // room for it.
     <p className="text-[13px] leading-[19px] h-[19px] overflow-hidden flex flex-wrap gap-x-1 text-ink-soft" title={says} data-testid="general-model">
       <span className="text-ink font-medium truncate max-w-full">A general model that describes no facility.</span>
       {site && <span className="max-w-full">This study refers to {site}.</span>}
@@ -391,7 +392,7 @@ export function AskEntry({ sheet, tight }: { sheet: FlowsheetSheet; tight: boole
 /** The closed side panel's own tabs, at the edge it opens from. */
 export function EdgeTabs({ under }: { under: number }) {
   const set = useSheet((s) => s.set);
-  // A view of another scale stands over the sheet, and the panel opens from there too.
+  // A view of another scale is over the sheet, and the panel opens from there too.
   const staged = useScale((s) => s.stop !== null);
   const tab = 'w-full flex flex-col items-center gap-1 py-2.5 text-[11.5px] leading-[14px] font-medium text-ink-soft hover:text-ink hover:bg-ink/[0.05]';
   return (

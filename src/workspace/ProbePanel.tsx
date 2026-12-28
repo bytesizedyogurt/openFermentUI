@@ -144,7 +144,7 @@ function Answer({ r, sheet, swap }: { r: ProbeResult; sheet: FlowsheetSheet; swa
     'first-common-supply': () => bring('probe-shared'),
     'why-no-path': () => bring('probe-limits'),
   };
-  // The way back has a button of its own above.
+  // The way back has its own button above.
   const next = r.followUps.filter((f) => f.id !== 'reverse');
   const [a, b] = [named(sheet, r.a.ref), named(sheet, r.b.ref)];
   const loop = loopOf(sheet, r.loop?.id);

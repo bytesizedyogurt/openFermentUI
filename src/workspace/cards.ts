@@ -12,7 +12,7 @@ export interface Span {
 export interface Card {
   rows: Span[][];
   /** `diff` for a difference between two runs, `set` for an input that two runs were given differently, `lead` for the
-   *  value being traced, `asked` for a reading that stands with it. */
+   *  value being traced, `asked` for a reading that is with it. */
   look: 'in' | 'out' | 'plain' | 'quiet' | 'diff' | 'set' | 'lead' | 'asked';
   /** A part of a whole, as a bar under it. */
   share?: number;

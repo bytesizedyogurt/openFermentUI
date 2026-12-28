@@ -31,9 +31,9 @@ import './scale.css';
 
 /** What floats over the glass, in pixels from its edges; the rest is clear. */
 const TOP = 116;
-/** The held result's line stands under the title. */
+/** The held result's line is under the title. */
 const HELD = 44;
-/** Under this width the paths take a line of their own under the title, and the ways to the next views stand over the
+/** Under this width the paths take their own line under the title, and the ways to the next views are over the
  *  glass's own buttons. */
 const SLIM = 620;
 /** Under this width an open side panel has to go before a drawing fits. */
@@ -205,7 +205,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
     o.observe(el);
     return () => o.disconnect();
   }, []);
-  // The sheet under the stage is out of reach until it comes back; what stands over the stage says so of itself.
+  // The sheet under the stage is out of reach until it comes back; what is over the stage says so of itself.
   useLayoutEffect(() => {
     const el = root.current;
     const beneath = [...(el?.parentElement?.children ?? [])].filter((x) => x !== el && !x.hasAttribute('data-over-scale'));
@@ -236,11 +236,11 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
   const thin = w < THIN;
   const sideOpen = useSheet((x) => x.sideOpen);
   const crowded = sideOpen && w < THIN;
-  // The buttons at the foot stand in one row, in two, and on the narrowest glass in three.
+  // The buttons at the foot are in one row, in two, and on the narrowest glass in three.
   const foot = w < 412 ? FOOT + 104 : slim ? FOOT + 52 : FOOT;
   // On a narrow glass the title takes a line more for the paths, and on any but a wide one when it names its source itself.
   const top = TOP + (thin ? 96 : slim ? 30 : 0) + (held ? HELD + (tight && !slim && !sideOpen ? 18 : 0) : 0);
-  // The line on how a drawing to scale is drawn stands under the drawing, beside the scale bar.
+  // The line on how a drawing to scale is drawn is under the drawing, alongside the scale bar.
   const under = foot + (isMetric(stop) ? STRIP : 0);
   const clear = useMemo(() => ({ x: SIDE, y: top, w: Math.max(120, w - SIDE - Math.max(SIDE, covered ? 0 : right)), h: Math.max(120, h - top - under) }), [w, h, top, under, right, covered]);
   const short = Math.min(clear.w, clear.h);
@@ -278,7 +278,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
   }, [stop.id, shown.stop.id]);
 
   // ── hands ──────────────────────────────────────────────────────────
-  /** A hand takes the glass as it stands, also half way through a jump. */
+  /** A hand takes the glass as it is, also half way through a jump. */
   const pressing = useRef(0);
   const take = useCallback(() => {
     pressing.current += 1;
@@ -437,7 +437,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
         h: () => st.setAuto(!st.auto),
         t: () => st.setFine(!st.fine),
         i: () => sheet.set({ sideOpen: !sheet.sideOpen }),
-        // The stream table and a comparison open on the sheet, as their buttons beside the stage do.
+        // The stream table and a comparison open on the sheet, as their buttons alongside the stage do.
         s: () => sheet.set({ drawer: 'streams' }),
         c: () => (sheet.compare ? void sheet.exitCompare() : sheet.set({ drawer: 'runs', choosing: true })),
       };
@@ -568,7 +568,8 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
           {((s.landed && !slim) || s.problem) && (
             <p
               className="absolute z-[3] of-float px-3 py-1.5 text-[13px] leading-[18px]"
-              // Beside the detail switch where that row has the room, else a row lower, to the right of the pinned value.
+              // Alongside the detail switch where that row has the room, else a row lower, to the right of the pinned
+              // value.
               style={
                 w - 484 >= 240
                   ? { right: 172, top: 58, maxWidth: Math.min(360, w - 484) }
@@ -620,7 +621,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
               <ArrowLeftToLine size={17} aria-hidden className="shrink-0" />
               <span className={cx('min-w-0', slim ? 'max-w-[112px]' : w < 670 ? 'max-w-[104px]' : 'max-w-[190px]')}>
                 {answer && slim ? (
-                  // Beside the glass's buttons its words take two lines, so the result it goes back to is named whole.
+                  // Alongside the glass's buttons its words take two lines, so the result it goes back to is named whole.
                   <span className="line-clamp-2" title={answer}>
                     Return to {answer}
                   </span>
@@ -725,7 +726,7 @@ function Title({ stop, of, span, zoom, plant, slim, width, foot, children }: { s
     </span>
   );
   const ours = stop.standing === 'record';
-  // The panel beside the glass names the source whole.
+  // The panel alongside the glass names the source whole.
   const told = useSheet((s) => s.sideOpen && s.side === 'inspector');
   const chain: ScaleStop[] = [];
   for (let p = stop.parent; p && chain.length < 8; ) {

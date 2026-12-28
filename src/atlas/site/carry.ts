@@ -7,7 +7,7 @@ export interface Carried {
 }
 type R = { x: number; y: number; w: number; h: number };
 
-/** Where each unit stands in a view. A flowsheet with its areas closed gives a unit the place of its area. */
+/** Where each unit is in a view. A flowsheet with its areas closed gives a unit the place of its area. */
 function seats(view: HTMLElement, o: DOMRect): { units: Map<string, R & { round: boolean; area: string }>; areas: Map<string, R> } {
   const read = (e: Element): R => {
     const r = e.getBoundingClientRect();

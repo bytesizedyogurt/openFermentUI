@@ -28,15 +28,13 @@ The rules, by name:
               holding a skill
   added       a person is added or changed by someone who is not an active lead
   duplicate   an entry id or a new person id is already on the ledger, or a
-              practice session already stands behind another entry
+              practice session already is behind another entry
   person      an entry names a person who is not on the ledger, or not active
   skill       an entry names a skill the projection does not hold
   source      an entry pairs a kind with a source that does not produce it,
-              comes from a run without naming its step, names a protocol
-              step that does not carry the skill, names a lesson that does
-              not count toward it, names a practice session that is not a
-              closed session of this person on this skill, or names a check
-              that is not an open check of this person on this skill
+              comes from a run without naming its step, names a protocol step that does not have the skill, names
+              a lesson that does not count toward it, names a practice session that is not a closed session of
+              this person on this skill, or names a check that is not an open check of this person on this skill
   observer    a sign-off, designation or cosigned run has no observer, an
               observer who is not an active person, or the person themselves;
               or an operator's own record of a run, a lesson passed or a
@@ -54,18 +52,14 @@ The rules, by name:
               withdrawn
   policy      a check rate outside none to twelve a quarter
 
-Nothing is repaired on the way through. The skills, the protocol steps that
-need them and the lessons that count toward them come from `projection()`:
-the skills and the lessons from the project's catalogues (catalogues.py),
-each skill with the policy its entry holds, and the steps from the project's
-protocols (protocols.py), each step with the skills a keep held to the skill
-catalogue; most tests hand in a frozen fixture in its place. A skill kept
-with no policy is left out of every level (competence.unrated): nobody holds
-it, so a run of it alone and a cosign of it are refused in words that say
-so. The projection is read before a transaction begins, and a write inside
-one takes what its caller read (`write_check_entries_in`): a store's read
-goes through `db.run`, which refuses to run on the database's own thread,
-where a transaction's coroutine runs.
+Nothing is repaired on the way through. The skills, the protocol steps that need them and the lessons that count
+toward them come from `projection()`: the skills and the lessons from the project's catalogues (catalogues.py),
+each skill with the policy its entry has, and the steps from the project's protocols (protocols.py), each step
+with the skills a keep held to the skill catalogue; most tests hand in a frozen fixture in its place. A skill kept
+with no policy is left out of every level (competence.unrated): nobody holds it, so a run of it alone and a cosign
+of it are refused with a message that say so. The projection is read before a transaction begins, and a write
+inside one takes what its caller read (`write_check_entries_in`): a store's read goes through `db.run`, which
+refuses to run on the database's own thread, where a transaction's coroutine runs.
 """
 from __future__ import annotations
 
@@ -96,11 +90,10 @@ POLICY_KEY = "guildPolicy"
 # The rules an entry is refused under, in order: the check route answers each by name (models.GuildRule).
 RULES: tuple[str, ...] = get_args(GuildRule)
 
-# What the ledger accepts, kind by kind, and from which sources (OF-BLD-013
-# §1, §2, §3). A sign-off is an assessor's; a designation is the lead's; a run
-# is Deposition's, recorded as the operator completes a step; a lesson passed
-# is Primer's, recorded as the learner answers its last checkpoint question;
-# practice is Primer's too, recorded as a tutor session closes.
+# What the ledger accepts, kind by kind, and from which sources. A sign-off is an assessor's; a
+# designation is the lead's; a run is Deposition's, recorded as the operator completes a step; a lesson
+# passed is Primer's, recorded as the learner answers its last checkpoint question; practice is Primer's
+# too, recorded as a tutor session closes.
 ACCEPTED: dict[str, frozenset[str]] = {
     "knowledge": frozenset({"signoff", "lesson"}),
     "supervised": frozenset({"signoff", "deposition"}),
@@ -131,20 +124,17 @@ class GuildRefused(ValueError):
 # ── the projection ─────────────────────────────────────────────────────
 
 
-# alpha 2.0 deleted the TypeScript skills, protocols and lessons these were
-# projected from (ADR-010); a project keeps its own (catalogues.py,
-# protocols.py), and a project that keeps none, like no project open, reads
-# every list empty. Most tests hand in alpha 1.0's frozen export in place of
-# `projection`.
+# alpha 2.0 deleted the TypeScript skills, protocols and lessons these were projected from (ADR-010); a
+# project stores its own (catalogues.py, protocols.py), and a project that keeps none, like no project
+# open, reads every list empty. Most tests hand in alpha 1.0's frozen export in place of `projection`.
 EMPTY_PROJECTION: dict[str, Any] = {"skills": [], "steps": [], "lessons": [], "protocols": []}
 
 
 def projection() -> dict[str, Any]:
-    """The skills and the lessons that count toward them, from the open
-    project's catalogues (catalogues.py), and the steps that need a skill,
-    from its protocols (protocols.py): every version's steps with their
-    skills, and the current version of each protocol a step of which needs
-    one, as Practice quotes it. A copy of its own for each caller."""
+    """The skills and the lessons that count toward them, from the open project's catalogues (catalogues.py), and the
+    steps that need a skill, from its protocols (protocols.py): every version's steps with their skills, and the
+    current version of each protocol a step of which needs one, as Practice quotes it. Its own copy for each
+    caller."""
     from . import catalogues, protocols
 
     out = copy.deepcopy(EMPTY_PROJECTION)
@@ -328,14 +318,12 @@ async def _write_policy(project_id: str, policy: GuildPolicy, dry_run: bool) -> 
 def write_person(person: GuildPerson, *, dry_run: bool = False) -> GuildPerson:
     """Add a person, or change one, or refuse with the rule that failed.
 
-    The ledger's first person is its lead and is added by nobody. Everyone
-    after is added by an active lead. A change names who made it in
-    `updatedBy`, also an active lead, and may change the title, role and
-    active flag; the name is held to the same rule as on the way in, and the
-    dates and the person who added them are kept as first written. A change
-    keeps the time it was made (`_change_time`), and a change made before the
-    one the ledger holds leaves the ledger as it is: the later change stands,
-    and the person comes back as the ledger holds them.
+    The ledger's first person is its lead and is added by nobody. Everyone after is added by an active lead. A
+    change names who made it in `updatedBy`, also an active lead, and may change the title, role and active flag;
+    the name is held to the same rule as on the way in, and the dates and the person who added them are kept as
+    first written. A change keeps the time it was made (`_change_time`), and a change made before the one the
+    ledger has leaves the ledger as it is: the later change stands, and the person comes back as the ledger has
+    them.
     """
     _check_name(person.name)
     if not PERSON_ID.match(person.id):
@@ -351,7 +339,7 @@ def write_person(person: GuildPerson, *, dry_run: bool = False) -> GuildPerson:
 
 
 async def _write_person(project_id: str, person: GuildPerson, dry_run: bool) -> tuple[GuildPerson, GuildPerson | None]:
-    """The person as stored, and as they stood before when they were already on the ledger."""
+    """The person as stored, and as they were before when they were already on the ledger."""
     async with db.session() as s:
         await db.lock(s, "guild", project_id)
         ledger = await read_in(s, project_id)
@@ -370,7 +358,7 @@ async def _write_person(project_id: str, person: GuildPerson, dry_run: bool) -> 
                     raise GuildRefused("added", "the first person on the ledger is added by nobody")
             elif not _active_lead(ledger, person.addedBy):
                 raise GuildRefused("added", f"{person.addedBy!r} is not an active lead; only a lead adds people")
-            # A person added and changed while the service was away arrives as one add that carries the change: the
+            # A person added and changed while the service was away arrives as one add that has the change: the
             # change keeps who made it and when, so a later change sent by another page is read against it, and an
             # earlier one is kept back (below).
             changed_by = person.updatedBy if person.updatedBy and (
@@ -397,7 +385,7 @@ async def _write_person(project_id: str, person: GuildPerson, dry_run: bool) -> 
             made = _change_time(person.updatedAt)
             held_at, made_at = _instant(existing.updatedAt), _instant(made)
             if held_at is not None and made_at is not None and made_at < held_at:
-                # A change made before the one the ledger holds, sent late (two pages syncing at once): the later
+                # A change made before the one the ledger has, sent late (two pages syncing at once): the later
                 # change stands, and the page takes it with the ledger.
                 return existing, existing
             stored = existing.model_copy(
@@ -576,8 +564,8 @@ def _admit(
     known: dict[str, dict[str, Any]],
     batch: list[GuildEvidence],
 ) -> GuildEvidence:
-    """Every rule that reads the ledger, with `batch` the entries already
-    admitted beside this one in the same write."""
+    """Every rule that reads the ledger, with `batch` the entries already admitted alongside this one in the same
+    write."""
     src = entry.source.kind
     kind = entry.kind
     held = ledger.evidence + batch
@@ -598,13 +586,13 @@ def _admit(
     if person.role == "auditor":
         raise GuildRefused("role", f"{person.name} is an auditor; an auditor reads the ledger and holds no skills")
     skill_name = known[entry.skillId]["name"]
-    # Why nobody holds the skill whatever the ledger says, when its catalogue entry holds no policy.
+    # Why nobody holds the skill whatever the ledger says, when its catalogue entry has no policy.
     no_policy = unrated(known[entry.skillId])
 
     def holds(person_id: str) -> bool:
-        # Judged on the day the step was run, from what the ledger held
-        # by then: a run recorded offline and posted days later is held
-        # to the level its operator and cosigner had when they did it.
+        # Judged on the day the step was run, from what the ledger had by then: a run recorded
+        # offline and posted days later is held to the level its operator and cosigner had when they
+        # did it.
         on = day.isoformat()
         seen = [e for e in ledger.evidence if e.at[:10] <= on]
         return Competence(seen, known, on).holds(person_id, entry.skillId)

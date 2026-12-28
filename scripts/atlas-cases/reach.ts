@@ -94,7 +94,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   },
 
   'area-as-stated': async (page) => {
-    // A district named by a newspaper is a dot at its town. A vicinity with no distance is said in words, with no ring.
+    // A district named by a newspaper is a dot at its town. A vicinity with no distance is said, with no ring.
     await open(page, '/site/panipat/board');
     const from = await page.getByTestId('board-from').innerText();
     say(/Karnal/.test(from) && /vicinity/.test(from), `the board says ${from}`);

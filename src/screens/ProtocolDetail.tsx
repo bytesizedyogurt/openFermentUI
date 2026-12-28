@@ -1,8 +1,7 @@
-// Protocol detail (OF-DES-001 §8.11) — the screen where a literature-derived
-// procedure becomes executable. The batch-size control is the spine: every
-// bound quantity in the steps and every row of the materials table is
-// recomputed from @/engine/scale, so scaling 1 L → 5 L is one number changing
-// in one place and nothing else needing to agree by hand.
+// Protocol detail — the screen where a literature-derived procedure becomes executable. The
+// batch-size control is the spine: every bound quantity in the steps and every row of the
+// materials table is recomputed from @/engine/scale, so scaling 1 L → 5 L is one number
+// changing in one place and nothing else needing to agree by hand.
 //
 // What its steps and materials cite is the protocol's own provenance and is
 // never filtered: a quantity shown without its source would read as though it
@@ -317,7 +316,7 @@ function StepCard({
 
             {(step.timerSec != null || (step.refs?.length ?? 0) > 0 || (step.skills?.length ?? 0) > 0) && (
               <div className="flex flex-wrap items-center gap-1.5">
-                {/* OF-BLD-013 §1.4 — what a person needs to perform this step. */}
+                {/* What a person needs to perform this step. */}
                 {(step.skills ?? []).map((sk) => (
                   <a
                     key={sk}
@@ -476,7 +475,7 @@ function MaterialsTable({
 
 // ── version compare ────────────────────────────────────────────────────
 
-/** The skills a step needs on one side of a compare, by name where the skill catalogue holds them. */
+/** The skills a step needs on one side of a compare, by name where the skill catalogue has them. */
 function StepSkills({ ids }: { ids: string[] }) {
   const byId = useSkillById();
   return (

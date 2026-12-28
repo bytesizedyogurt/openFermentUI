@@ -1,4 +1,4 @@
-"""Postdoc's conversations, kept under the project (execution prompt §4.8; ADR-008).
+"""Postdoc's conversations, kept under the project (ADR-008).
 
 A conversation is a row of `conversations` (its title, when it began, who began it); each
 of its turns a row of `turns`, in order (`seq`), holding the question, the loop's steps as
@@ -12,14 +12,13 @@ device or another caller asks in the same conversation. A turn is kept `running`
 begins and finished when the loop ends; one this process is not answering reads
 `interrupted`, as the service that was answering it stopped.
 
-The page writes its Live conversations through project_state as it always did; those writes
-land here (`merge`): a conversation it begins is kept, and a turn it holds that the service
-does not (asked while the service was away, in a browser before alpha 2.0) is kept as the
-page wrote it. A turn the service holds stays as the service kept it, unless it is `running`
-and nobody here is answering it (`_open`): the page may write the turn it is asking before
-the ask arrives, so the service takes over a page's running turn when it begins it, and a
-page's record of how a turn ended stands for one the service never received or stopped
-answering.
+The page writes its Live conversations through project_state as it always did; those writes land here
+(`merge`): a conversation it begins is kept, and a turn it holds that the service does not (asked
+while the service was away, in a browser before alpha 2.0) is kept as the page wrote it. A turn the
+service has stays as the service kept it, unless it is `running` and nobody here is answering it
+(`_open`): the page may write the turn it is asking before the ask arrives, so the service takes over
+a page's running turn when it begins it, and a page's record of how a turn ended stands for one the
+service never received or stopped answering.
 """
 from __future__ import annotations
 
@@ -47,7 +46,7 @@ _lock = threading.Lock()
 
 
 class ConversationRefused(ValueError):
-    """A conversation or a turn that cannot be kept, in words."""
+    """A conversation or a turn that cannot be kept, with the reason."""
 
 
 class ConversationNotFound(KeyError):
@@ -127,9 +126,8 @@ def get(cid: str) -> LiveConversation:
 
 
 def _pointing(context: TurnContext | None) -> str | None:
-    """What an earlier question pointed at on a sheet, in one line, by
-    ref alone: a turn a page wrote carries the page's own labels, which are not
-    read here. None for a question that pointed at nothing."""
+    """What an earlier question pointed at on a sheet, in one line, by ref only: a turn a page wrote has
+    the page's own labels, which are not read here. None for a question that pointed at nothing."""
     if context is None:
         return None
     said = [f"[{r.ref}]" for r in context.refs]
@@ -292,9 +290,9 @@ async def _merge(project_id: str, page: LiveConversation, by: str) -> None:
 
 
 def merge(page: dict[str, Any], *, by: str) -> None:
-    """A Live conversation as the page holds it, laid onto what the service keeps: the
-    conversation begun when it is new, each turn the service does not hold kept as the page
-    wrote it, each it holds left as the service kept it."""
+    """A Live conversation as the page has it, laid onto what the service keeps: the conversation begun
+    when it is new, each turn the service does not hold kept as the page wrote it, each it holds left
+    as the service kept it."""
     try:
         conversation = LiveConversation.model_validate(page)
     except ValueError as e:

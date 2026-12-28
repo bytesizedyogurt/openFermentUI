@@ -1,5 +1,5 @@
-"""The write tools, the gates, the proposals and the audit log (OF-BLD-015
-§7.3, §7.4), on a throwaway data directory with no key and no network.
+"""The write tools, the gates, the proposals and the audit log, on a throwaway data directory
+with no key and no network.
 """
 from __future__ import annotations
 
@@ -18,16 +18,15 @@ WRITES = [f"{m}_write" for m in module_stores.MODULES]
 
 
 class _Store(type(Path())):
-    """tmp_path, with the documents the project holds (`held`)."""
+    """tmp_path, with the documents the project has (`held`)."""
 
     held: dict[str, list[dict]]
 
 
 @pytest.fixture()
 def store(tmp_path, monkeypatch, pool, held_documents):  # noqa: F811
-    """The data directory the writes reach, under tmp_path; the audit log is
-    the test's rolled-back database; the documents the project holds in
-    `store.held`."""
+    """The data directory the writes reach, under tmp_path; the audit log is the test's
+    rolled-back database; the documents the project has in `store.held`."""
     monkeypatch.setattr(intake, "DATA_DIR", tmp_path)
     monkeypatch.setenv("OPENFERMENT_MODEL", "claude-haiku-5-5")
     monkeypatch.setenv("OPENFERMENT_EFFORT", "medium")
@@ -54,8 +53,7 @@ def test_every_read_tool_has_its_write_tool_in_the_whitelist():
     for m in module_stores.MODULES:
         assert {f"{m}_read", f"{m}_write"} <= names
     # A pair a module and no third module tool (study_read is the studies'
-    # read, no module's); the count of the whole registry is test_tools.NAMES'
-    # (OF-BLD-019 §6.1).
+    # read, no module's); the count of the whole registry is test_tools.NAMES'.
     module_tools = [n for n in tools.WHITELIST if n.endswith(("_read", "_write")) and n.rsplit("_", 1)[0] in module_stores.MODULES]
     assert len(module_tools) == 2 * len(module_stores.MODULES)
 
@@ -118,9 +116,9 @@ def test_a_gated_action_writes_nothing_and_comes_back_proposed(pool, store, modu
 
 
 def test_a_models_write_carries_the_effort_of_the_plan_route(pool, store, monkeypatch):  # noqa: F811
-    """alpha 2.2 F.2a: a write of Postdoc's names the effort the plan route
-    answers at, so the writes asked on a route table carry the table's
-    effort; core/.env's single setting stands where the table cannot be read."""
+    """A write of Postdoc's names the effort the plan route returns at, so the writes asked on a
+    route table have the table's effort; core/.env's single setting stands where the table
+    cannot be read."""
     monkeypatch.setenv("OPENFERMENT_ROUTES", json.dumps({"plan": {"effort": "high"}, "judge": {"effort": "max"}}))
     write("runbooks", ctx(pool), "lock", target="rb-1")
     [line] = audit.read()
@@ -185,7 +183,7 @@ def test_a_check_proposal_is_asked_for_in_the_persons_name(pool, store, monkeypa
     write("guild", ctx(pool), "propose_check", fields={"personId": "p-ada", "skillIds": "SK-OD, SK-DCW"})
     [p] = proposals.open_ones()
     # Asked for by the Guild person the browser acts as, by id; the reviewer
-    # name goes on the proposal (OF-BLD-016 §1.R finding 11).
+    # name goes on the proposal.
     done = proposals.carry_out(p.id, "Grace Hopper", acting="p-grace")
     assert asked[0].by == "p-grace" and asked[0].skillIds == ["SK-OD", "SK-DCW"] and "chk-1" in done.result
     assert done.carriedOutBy == "Grace Hopper"
@@ -195,7 +193,7 @@ def test_a_check_proposal_is_asked_for_in_the_persons_name(pool, store, monkeypa
 
 
 def _fetched(store, paper_id="X1", text="The culture reached a titre of 7 g/L of PHB on day three. Growth was slow."):
-    """A document the project holds whose one passage says `text`."""
+    """A document the project has whose one passage says `text`."""
     store.held[paper_id] = [FetchedSection(id="s1", heading="Results", text=text).model_dump()]
 
 
@@ -237,9 +235,8 @@ def _every_cached_id() -> list[str]:
 
 
 def test_a_candidate_written_by_hand_is_not_an_extraction(pool, store, monkeypatch):  # noqa: F811
-    """OF-BLD-016 §1.R finding 3: a hand-written candidate never makes the
-    extractor's file, so the extractor still runs on the paper and the
-    evidence pool still reads the candidate."""
+    """A hand-written candidate never makes the extractor's file, so the extractor still runs on
+    the paper and the evidence pool still reads the candidate."""
     from openferment_core import evidence_pool
 
     _fetched(store)
@@ -268,11 +265,10 @@ def test_a_candidate_written_by_hand_is_not_an_extraction(pool, store, monkeypat
 
 
 def test_a_decision_on_a_candidate_written_by_hand_finds_it(pool, store, monkeypatch):  # noqa: F811
-    """The tool says a person accepts or rejects a hand-written candidate on
-    Guild, so biorepo.write resolves its id (OF-BLD-016 §1.R, beside finding
-    3): it was refused on rule `record` for every such id, whose tail is four
-    digits and not the extractor's eight hex. X1 is no corpus paper, so the
-    rule that holds now is the next one, `paper`."""
+    """The tool says a person accepts or rejects a hand-written candidate on Guild, so
+    biorepo.write resolves its id (alongside finding 3): it was refused on rule `record` for
+    every such id, whose tail is four digits and not the extractor's eight hex. X1 is no
+    corpus paper, so the rule that holds now is the next one, `paper`."""
     from openferment_core import biorepo
     from openferment_core.models import ReviewDecision
 
@@ -303,7 +299,7 @@ def test_a_candidate_written_by_hand_leaves_an_earlier_runs_file_alone(pool, sto
     ({"negativeResult": " False", "isPrimary": "TRUE "}, None, True),
 ])
 def test_a_hand_candidates_flags_are_read_as_the_words_true_and_false(pool, store, flags, negative, primary):  # noqa: F811
-    """OF-BLD-016 §1.R finding 7: fields are strings, and bool('false') is True."""
+    """Fields are strings, and bool('false') is True."""
     _fetched(store)
     r = write("biorepo", ctx(pool), "candidate", fields={**HAND, **flags})
     assert r.error is None, r.error
@@ -426,7 +422,7 @@ def test_the_log_reads_its_newest_rows_newest_last(store):
 
 
 def test_the_audit_names_the_model_that_answered_not_the_chains_first(pool, store, monkeypatch):  # noqa: F811
-    """§7.R finding 7: after a fallback, the writing model is the fallback."""
+    """After a fallback, the writing model is the fallback."""
     c = ctx(pool)
     c.model = "claude-sonnet-5-5"
     write("home", c, "note", note="n")
@@ -435,7 +431,7 @@ def test_the_audit_names_the_model_that_answered_not_the_chains_first(pool, stor
 
 
 def test_a_finding_is_audited_as_a_finding_not_as_open(pool, store, monkeypatch):  # noqa: F811
-    """§7.R finding 3: a sugar the model cannot take up keeps nothing."""
+    """A sugar the model cannot take up keeps nothing."""
     from types import SimpleNamespace
 
     from openferment_core import geneos

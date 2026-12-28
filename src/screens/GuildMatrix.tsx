@@ -1,8 +1,8 @@
-// Guild · Matrix (OF-BLD-013 §1.4). People by skills: the training matrix a
-// regulated plant keeps on paper, computed from the ledger instead of typed
-// into it. Pick a protocol and the columns narrow to the skills its steps
-// need, and a last column says who can run it alone, who needs a cosigner
-// somewhere, and who cannot run it yet. A cell opens the sign-off sheet.
+// Guild · Matrix. People by skills: the training matrix a regulated plant
+// keeps on paper, computed from the ledger instead of typed into it. Pick a
+// protocol and the columns narrow to the skills its steps need, and a last
+// column says who can run it only, who needs a cosigner somewhere, and who
+// cannot run it yet. A cell opens the sign-off sheet.
 import { useMemo, useState } from 'react';
 import { ChevronDown, Users } from 'lucide-react';
 import { familyGroups, familyOf } from '@/data/skillFamilies';

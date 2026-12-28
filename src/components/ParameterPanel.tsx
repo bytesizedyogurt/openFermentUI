@@ -1,42 +1,31 @@
-// One parameter panel for the whole platform (OF-BLD-020 §2.2, D2–D4).
+// One parameter panel for the whole platform (D2–D4).
 //
-// Every model family, vessel design, catalogue unit and shelf flowsheet
-// declares its parameters once, in Python (`core/openferment_core/params.py`),
-// and this panel renders any scope the same way: Proforma's scenarios
-// (`proforma:<scenario id>`) now, fermOS's Simulate and Vessel and pureOS's
-// Builder in later steps, unchanged. A screen never hand-writes a form for a
-// parameter (E.1‴): a numeric control in a module's screens stands in this
-// file and ParameterRow.tsx alone.
+// Every model family, vessel design, catalogue unit and shelf flowsheet declares its parameters once, in Python
+// (`core/openferment_core/params.py`), and this panel renders any scope the same way: Proforma's scenarios
+// (`proforma:<scenario id>`) now, fermOS's Simulate and Vessel and pureOS's Builder in later steps, unchanged. A
+// screen never hand-writes a form for a parameter (E.1‴): a numeric control in a module's screens is in this
+// file and ParameterRow.tsx only.
 //
 //   the caller   fetches the scope (`GET /api/params/{scope}`, lib/params.ts)
 //                and passes it in as `data`, with what it binds by (a
 //                scenario made in a browser names its flowsheet; host, fits);
 //   the person   types a value, a low, a high and what it rests on: each
-//                change is an `Override` under the person's name, at now,
-//                kept in the open project's rows (`setOverride`;
-//                lib/projectState.ts); Reset to source drops it
-//                (`clearOverride`). On a panel that offers readings (a
-//                Proforma scenario's, `readings`; alpha 2.2 E.17) the person
-//                may also choose a reading deposited at the bench for a row:
-//                it is kept as the override in the reading's own value and
-//                unit (`Override.unit`), its depositor and the time it was
-//                taken, with the person's words on why it stands for the
-//                parameter, and the service sets it in the parameter's unit
-//                each time it is sent. With no name given yet, the first
-//                change kept asks for one (lib/askName.ts);
+//                change is an `Override` under the person's name, at now, kept in the open project's rows
+//                (`setOverride`; lib/projectState.ts); Reset to source drops it (`clearOverride`). On a panel
+//                that offers readings (a Proforma scenario's, `readings`) the person may also choose a reading
+//                deposited at the bench for a row: it is kept as the override in the reading's own value and
+//                unit (`Override.unit`), its depositor and the time it was taken, with the person's words on why
+//                it stands for the parameter, and the service sets it in the parameter's unit each time it is
+//                sent. With no name given yet, the first change kept asks for one (lib/askName.ts);
 //   the service  is asked after each change, debounced, to lay the scope's
-//                overrides on, each sent as a typed input in its spec's unit
-//                (`POST /api/params/{scope}/resolve`, lib/params.ts; a caller
-//                that shows fewer specs than its scope holds passes the
-//                scope's own as `unitSpecs`, so a value typed elsewhere on
-//                the scope goes in its unit too), and its
-//                answer, its out-of-bounds warnings included, is what each
-//                row shows. A value outside the bounds is kept, never clamped.
-//                The service binds the scope with the overrides as a run of
-//                it binds them, so a refusal here is the run's refusal, in
-//                its words: the caller hears it (`onRefused`) and holds Run
-//                (OF-BLD-020 §2.R). With the service down the panel says so,
-//                and the override is still kept and still sent with the run.
+//                overrides on, each sent as a typed input in its spec's unit (`POST
+//                /api/params/{scope}/resolve`, lib/params.ts; a caller that shows fewer specs than its scope
+//                holds passes the scope's own as `unitSpecs`, so a value typed elsewhere on the scope goes in
+//                its unit too), and its answer, its out-of-bounds warnings included, is what each row shows. A
+//                value outside the bounds is kept, never clamped. The service binds the scope with the overrides
+//                as a run of it binds them, so a refusal here is the run's refusal, in its words: the caller
+//                hears it (`onRefused`) and holds Run. With the service down the panel says so, and the override
+//                is still kept and still sent with the run.
 //
 // The panel COMPUTES NOTHING: every value, source and warning it shows came
 // from the service or the person. A model never sets an override.
@@ -67,7 +56,7 @@ interface ParameterPanelProps {
   onChange?: (overrides: Override[]) => void;
   /** The service's answer to the latest resolve, or null when there is none to read (no override, or no answer). */
   onResolved?: (result: ParamResolveResult | null) => void;
-  /** The service's words when it refuses the scope's overrides as they stand (a run of them would be refused alike), else null. */
+  /** The service's words when it refuses the scope's overrides as they are (a run of them would be refused alike), else null. */
   onRefused?: (words: string | null) => void;
   /** The order the groups are shown in; groups it does not name follow in the specs' order. */
   groups?: string[];

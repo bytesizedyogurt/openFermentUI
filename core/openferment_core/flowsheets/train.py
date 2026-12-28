@@ -23,10 +23,10 @@ chemicals, and this module builds the BioSTEAM objects:
     the system     `bst.System.from_units`, which finds every recycle loop in
                    the units' connections; simulated whole
 
-A unit that cannot run refuses the train in words naming the unit and
-BioSTEAM's own error. BIOSTEAM IS IMPORTED AT THE TOP OF THIS FILE, so it runs
-in the worker alone (test_workers holds flowsheets/ to that). The in-house
-classes reach it from the worker (`unit_class`), never by import here.
+A unit that cannot run refuses the train with a message naming the unit and BioSTEAM's
+own error. BIOSTEAM IS IMPORTED AT THE TOP OF THIS FILE, so it runs in only the worker
+(test_workers holds flowsheets/ to that). The in-house classes reach it from the worker
+(`unit_class`), never by import here.
 
 Rule 1: no number in this file but zero and one. Every value is the
 service's, named in the run's basis; the water is a balance; the rest is
@@ -101,7 +101,7 @@ def _balance(s: Any, chem: str, q: float) -> float:
     if gap(0) >= 0:
         raise Refused(f"the inlet's components other than {chem} take {s.F_vol:.6g} m³/hr by thermosteam's own "
                       f"volumes, at or above the broth flow, {q:.6g} m³/hr: no {chem} balances it")
-    # The chemical alone at the whole broth flow: more than enough, since the
+    # Only the chemical at the whole broth flow: more than enough, since the
     # other components take room of their own.
     high = q * float(s.chemicals[chem].rho(s.phase, s.T, s.P))
     if gap(high) <= 0:
@@ -119,10 +119,10 @@ class Built:
     def __init__(self, spec: dict[str, Any], unit_class: Callable[[str], tuple[Any, Any]], chems: Any,
                  upstream: Any = None) -> None:
         self.spec = spec
-        # OF-BLD-020 §6.1: `custom_train_v1` hands its fermenter's beer in as
-        # the train's inlet (`upstream`) and makes the system itself, of the
-        # fermenter and these units together; else the train builds its own
-        # inlet from the spec and its own system.
+        # `custom_train_v1` hands its fermenter's beer in as the train's inlet
+        # (`upstream`) and makes the system itself, of the fermenter and these
+        # units together; else the train builds its own inlet from the spec and
+        # its own system.
         if upstream is None:
             self.inlet, self.inlet_built = inlet_stream(chems, spec["inlet"])
         else:
@@ -199,12 +199,11 @@ class Built:
 
 
 def read_unit(type_id: str, unit: Any) -> tuple[dict[str, Any], dict[str, str]]:
-    """A built unit's values by catalogue key, as the unit holds them (a
-    shelf flowsheet's unit a train reads, §5.2): the class's own attribute for
-    each, its private one where the class keeps it under a leading
-    underscore; a split per chemical of the unit's set; the light and heavy
-    keys from LHK; an evaporator's pressures per effect. A value the unit
-    holds as None, or that cannot be read as a number or a word, is named in
+    """A built unit's values by catalogue key, as the unit holds them (a shelf flowsheet's
+    unit a train reads): the class's own attribute for each, its private one where the
+    class keeps it under a leading underscore; a split per chemical of the unit's set;
+    the light and heavy keys from LHK; an evaporator's pressures per effect. A value the
+    unit holds as None, or that cannot be read as a number or a word, is named in
     `unread` with why, and the class's own default stands for it."""
     e = catalogue.entry(type_id)
     values: dict[str, Any] = {}

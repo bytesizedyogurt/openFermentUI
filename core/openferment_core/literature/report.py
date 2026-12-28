@@ -1,18 +1,16 @@
-"""`python -m openferment_core.literature.report` — the retrieval report
-(ADR-002; execution prompt §8.2), and the lanes `literature_live.py` runs over
-a project's own corpus (alpha 2.2 F.5; ADR-002, Implementation F).
+"""`python -m openferment_core.literature.report` — the retrieval report (ADR-002), and the
+lanes `literature_live.py` runs over a project's own corpus (ADR-002).
 
     pnpm lit:report                       the kit's demo corpus, as below
     pnpm lit:report --project <id> ...    a project's lanes (literature_live.py)
 
-THE DEMO. In a database of its own on the tests' server
-(OPENFERMENT_TEST_DATABASE_URL, dropped after), a project holds the five demo
-documents (core/tests/fixtures/kit-demo/, CC0, fictional), embedded by
-FastEmbed. Each of the kit's seed questions for that corpus is asked of the
-retriever inside the project's scope, in the configurations that ask no model
-(vector and keyword together, as Search runs; each alone), and the kit scores
-where the passage holding the answer's evidence ranks: hit at 5 and 10, mean
-reciprocal rank, nDCG at 10, each with a bootstrap interval. It needs no key.
+THE DEMO. In its own database on the tests' server (OPENFERMENT_TEST_DATABASE_URL,
+dropped after), a project has the five demo documents (core/tests/fixtures/kit-demo/,
+CC0, fictional), embedded by FastEmbed. Each of the kit's seed questions for that corpus
+is asked of the retriever inside the project's scope, in the configurations that ask no
+model (vector and keyword together, as Search runs; each only), and the kit scores where
+the passage holding the answer's evidence ranks: hit at 5 and 10, mean reciprocal rank,
+nDCG at 10, each with a bootstrap interval. It needs no key.
 
 A PROJECT'S LANES (`lanes`). The ground truth is built by code from the
 project's kept candidates (`truth`): a candidate whose quote stands verbatim
@@ -32,18 +30,16 @@ a question. Then:
   route (the kit's blind grounding pass).
 
 `literature/` imports no `llm`: the command installs the model client
-(`kit.install_model`) and hands in `tally`, a context in which every model
-call is counted (`llm.tally`), and `stop`, read after each question, whose
-words (no key, the account's usage limit, the day's cap) end the run there.
-Each answer and each judgement is counted under its own tally, so it carries
-the model that gave it.
+(`kit.install_model`) and hands in `tally`, a context in which every model call is
+counted (`llm.tally`), and `stop`, read after each question, whose words (no key, the
+account's usage limit, the day's cap) end the run there. Each answer and each judgement
+is counted under its own tally, so it has the model that gave it.
 
-`lanes` answers the run whole: every question, answer, rationale and grade.
-The command writes that to a file under the service's data folder, outside
-git, and `public` keeps the numbers alone (scores, counts, ids, models, USD,
-seconds), which `write` sets beside the demo in
-docs/reports/literature-retrieval.md and .json: the committed report quotes
-no question, passage, answer, rationale or entity name.
+`lanes` answers the run whole: every question, answer, rationale and grade. The command
+writes that to a file under the service's data folder, outside git, and `public` keeps
+only the numbers (scores, counts, ids, models, USD, seconds), which `write` sets
+alongside the demo in docs/reports/literature-retrieval.md and .json: the committed
+report quotes no question, passage, answer, rationale or entity name.
 """
 from __future__ import annotations
 
@@ -173,10 +169,9 @@ def main(argv: list[str]) -> int:
 
 
 def read(out: Path | None = None) -> tuple[dict[str, Any] | None, dict[str, Any]]:
-    """The committed JSON's two parts (`OUT` unless another is named): the
-    demo's payload, and each project's public numbers by id. A JSON written
-    before the projects' parts existed is the kit's payload alone, and reads
-    as the demo."""
+    """The committed JSON's two parts (`OUT` unless another is named): the demo's payload,
+    and each project's public numbers by id. A JSON written before the projects' parts
+    existed is the kit's payload only, and reads as the demo."""
     path = (out or OUT).with_suffix(".json")
     if not path.is_file():
         return None, {}
@@ -203,20 +198,19 @@ def _save(out: Path, demo_md: str, demo: dict[str, Any] | None, parts: dict[str,
 
 
 def write(part: dict[str, Any], out: Path | None = None) -> None:
-    """Set a project's public numbers (`public`) in the committed report
-    (`OUT` unless another is named), beside the demo and the other projects'
-    parts, each as it stood."""
+    """Set a project's public numbers (`public`) in the committed report (`OUT` unless
+    another is named), alongside the demo and the other projects' parts, each as it was."""
     out = out or OUT
     demo, parts = read(out)
     parts[part["project"]] = part
     _save(out, _demo_text(out), demo, parts)
 
 
-# ── a project's ground truth, built from its kept candidates ──────────────
+# ── a project's ground truth, built from its saved candidates ──────────────
 
-#: The configurations a project's retrieval lane runs, of the kit's own.
-#: `no_retracted` carries a scope of its own and `with_citations` follows
-#: citations the project may not hold, so neither stays inside a project.
+#: The configurations a project's retrieval lane runs, of the kit's own. :
+#`no_retracted` has its own scope and `with_citations` follows : citations the
+#project may not hold, so neither stays inside a project.
 PROJECT_CONFIGS = ("interactive", "vector_only", "keyword_only", "full_deep", "no_graph", "no_hyde")
 #: The configurations the judge grades and the answers are given through,
 #: with the profile each answer runs on.
@@ -251,9 +245,8 @@ class Asked:
 
 @dataclass
 class Truth:
-    """What a project's candidates gave: the questions, the candidates read,
-    kept and left out (by reason), and the documents the project holds and
-    those a question asks of."""
+    """What a project's candidates gave: the questions, the candidates read, kept and left
+    out (by reason), and the documents the project has and those a question asks of."""
 
     asked: list[Asked] = field(default_factory=list)
     read: int = 0
@@ -322,13 +315,12 @@ def _words(field_name: str, organism: str | None, feed: str | None) -> str:
 
 
 async def truth(project_id: str, *, limit: int | None = None) -> Truth:
-    """The project's ground truth, built by code from its kept candidates. A
-    candidate counts when its passage is one of the project's, its quote
-    stands in that passage (whitespace aside) and its field is the
-    ontology's. One question a group of them by document, passage and field;
-    the groups are taken a document at a time in turn (documents by title,
-    passages in order), so `limit` spreads the questions over the documents.
-    Runs on the database loop."""
+    """The project's ground truth, built by code from its saved candidates. A candidate
+    counts when its passage is one of the project's, its quote is in that passage
+    (whitespace aside) and its field is the ontology's. One question a group of them by
+    document, passage and field; the groups are taken a document at a time in turn
+    (documents by title, passages in order), so `limit` spreads the questions over the
+    documents. Runs on the database loop."""
     if limit is not None and limit < 1:
         raise ValueError("a limit counts one question at least")
     titles, passages = await _corpus(project_id)
@@ -376,7 +368,7 @@ Stop = Callable[[], str | None]
 
 
 def as_spent(entry: Any) -> dict[str, Any]:
-    """One counted call (`llm.Spent`) as the run keeps it."""
+    """One counted call (`llm.Spent`) as the run stores it."""
     usage = entry.usage
     return {"family": entry.family, "effort": entry.effort, "maxTokens": entry.max_tokens, "outcome": entry.outcome,
             "model": entry.model, "tried": list(entry.tried), "refused": list(entry.refused),
@@ -402,7 +394,7 @@ def counted(spent: list[dict[str, Any]]) -> dict[str, Any]:
 
 @contextlib.contextmanager
 def _counted_into(tally: Tally, into: list[dict[str, Any]]) -> Iterator[None]:
-    """A tally of its own around the calls made within, each kept in `into`."""
+    """Its own tally around the calls made within, each kept in `into`."""
     with tally() as spent:
         try:
             yield
@@ -430,9 +422,9 @@ def _scored(result: RetrievalEvalResult) -> dict[str, Any]:
 
 async def _retrieval(asked: list[Asked], configs: tuple[str, ...], scope: Any, shown: dict[tuple[str, str], list[str]],
                      *, tally: Tally, stop: Stop) -> tuple[dict[str, Any], str | None]:
-    """Each question asked in each configuration, inside the project's scope,
-    the top ten scored under both rules; the passages of the configurations
-    the judge reads are kept in `shown` for it, by configuration and question."""
+    """Each question asked in each configuration, inside the project's scope, the top ten
+    scored under both rules; the passages of the configurations the judge reads are
+    saved in `shown` for it, by configuration and question."""
     retriever = kit.service().retriever
     lane: dict[str, Any] = {}
     for config in [c for name in configs for c in DEFAULT_ABLATIONS if c.name == name]:
@@ -510,10 +502,9 @@ def grades(payload: Any, n: int) -> list[int]:
 
 
 def judged(graded: list[int]) -> dict[str, float]:
-    """A question's measures under the judge's grades: the share of its
-    passages graded 1 or 2, whether a passage graded 2 stands in the top five
-    and the top ten, and nDCG at ten with graded gains over what was
-    retrieved (relative, as the kit's nDCG is)."""
+    """A question's measures under the judge's grades: the share of its passages graded 1
+    or 2, whether a passage graded 2 is in the top five and the top ten, and nDCG at ten
+    with graded gains over what was retrieved (relative, as the kit's nDCG is)."""
     dcg = sum((2 ** g - 1) / math.log2(r + 1) for r, g in enumerate(graded[:TOP], start=1))
     ideal = sum((2 ** g - 1) / math.log2(r + 1) for r, g in enumerate(sorted(graded, reverse=True)[:TOP], start=1))
     return {"precision_at_10": sum(g >= 1 for g in graded[:TOP]) / len(graded[:TOP]) if graded else 0.0,
@@ -626,7 +617,7 @@ async def _answers(asked: list[Asked], scope: Any, *, tally: Tally, stop: Stop) 
 
 
 class Refused(ValueError):
-    """A run asked for something it cannot do, in words."""
+    """A run asked for something it cannot do, with the reason."""
 
 
 def _truth(built: Truth) -> dict[str, Any]:

@@ -1,13 +1,12 @@
-// A deposition's readings as time series (OF-BLD-014 §7.1).
+// A deposition's readings as time series.
 //
-// Per measure, each reading with its hours into the run, which a person
-// types while the deposition runs; the role a series plays (biomass,
-// product, substrate), which a person assigns because a Measure carries no
-// such marker; and readings logged elsewhere, attached as CSV while it
-// runs. A closed deposition keeps its readings and their hours as they
-// closed (the service refuses a change, project_state.py), so its hours
-// read as text. Nothing here fits anything: fermOS reads these series
-// (§7.2).
+// Per measure, each reading with its hours into the run, which a person types
+// while the deposition runs; the role a series plays (biomass, product,
+// substrate), which a person assigns because a Measure has no such marker; and
+// readings logged elsewhere, attached as CSV while it runs. A closed
+// deposition keeps its readings and their hours as they closed (the service
+// refuses a change, project_state.py), so its hours read as text. Nothing here
+// fits anything: fermOS reads these series.
 import { useState } from 'react';
 import { measuresOf, type Deposition, type Runbook, type SeriesRole } from '@/lib/studies';
 import { useStore } from '@/store';

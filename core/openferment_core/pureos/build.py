@@ -1,12 +1,12 @@
-"""What a model's build does to a train, as data (D9, D13).
+"""What a model's build does to a train, as data.
 
-`pureos_build` and `pureos_write` (tools/writes.py) build a train a step at a
-time from ids and words: a product and the artifact its inlet is read from,
-then catalogue unit types in order, then the record ids that bind a unit's
-parameter, then a run. Every function here takes a train and returns it
-changed, or refuses in words (`BuildRefused`); none keeps anything. The change
-is kept by `pureos.kept.keep_train`, under its locks, through tools/writes.py,
-and a run is `pureos.train_spec.run_train`'s, through the same file.
+`pureos_build` and `pureos_write` (tools/writes.py) build a train a step at a time from
+ids and words: a product and the artifact its inlet is read from, then catalogue unit
+types in order, then the record ids that bind a unit's parameter, then a run. Every
+function here takes a train and returns it changed, or refuses with a message
+(`BuildRefused`); none keeps anything. The change is saved by `pureos.kept.keep_train`,
+under its locks, through tools/writes.py, and a run is `pureos.train_spec.run_train`'s,
+through the same file.
 
 THE INLET a model names (`inletRef`):
     a kept `fermos.simulation`'s artifact id   its broth at harvest (D10); its
@@ -34,9 +34,9 @@ id. A model types no value: a parameter binds from the records named for it,
 the records the rule finds, or the class's own default, else it waits and the
 run refuses naming it (a person types it in pureOS → Builder).
 
-WHAT A MODEL READS of a kept train or a run is written here by code, copied
-from it: the run's numbers to four significant digits from the artifact, what
-bound each parameter in counts and never its value, the artifact id to cite.
+WHAT A MODEL READS of a saved train or a run is written here by code, copied from it:
+the run's numbers to four significant digits from the artifact, what bound each
+parameter in counts and never its value, the artifact id to cite.
 
 Rule 1: no process number here. The constants below are an id's length and
 the significant digits a summary prints, each named with its reason.
@@ -50,15 +50,15 @@ from typing import Any
 from ..models import Artifact, Evidence, KeptTrain, TrainInlet, TrainRun, TrainSpec, TrainUnitSpec
 from . import catalogue, train_spec
 
-# A kept train's id: `tr-` and this many hex digits of a random UUID (a
-# name's length, not a process number).
+# A saved train's id: `tr-` and this many hex digits of a random UUID (a name's
+# length, not a process number).
 ID_PREFIX = "tr-"
 ID_HEX = 12
 # A run's stream in `inletRef`: `<artifact id>/<stream id>`.
 STREAM_SEP = "/"
 ARTIFACT_ID = re.compile(r"[0-9a-f]{16}")
-# The significant digits a summary prints a run's numbers to; the artifact
-# holds every number whole (a reading convention, as writes._sig's).
+# The significant digits a summary prints a run's numbers to; the artifact has
+# every number whole (a reading convention, as writes._sig's).
 SUMMARY_DIGITS = 4
 # A summary's flags and notes, each cut under this many characters at a
 # sentence or clause (a reading convention, as writes.MAX_FLAG_CHARS).
@@ -66,7 +66,7 @@ MAX_LINE_CHARS = 300
 
 
 class BuildRefused(ValueError):
-    """A step of a model's build that cannot be taken, in words."""
+    """A step of a model's build that cannot be taken, with the reason."""
 
 
 def new_id() -> str:
@@ -88,8 +88,8 @@ def _artifact(aid: str, what: str) -> Artifact:
 
 
 def inlet_of(inlet_ref: str) -> tuple[TrainInlet, Artifact, Artifact | None]:
-    """The inlet `inletRef` names, the artifact it names, and the kept
-    simulation the broth comes from (None for a run's stream)."""
+    """The inlet `inletRef` names, the artifact it names, and the saved simulation the
+    broth comes from (None for a run's stream)."""
     ref = (inlet_ref or "").strip()
     aid, sep, stream = ref.partition(STREAM_SEP)
     if not aid:
@@ -146,8 +146,8 @@ def _program(art: Artifact) -> tuple[str, str]:
 
 
 def new_spec(product: str, inlet_ref: str) -> tuple[TrainSpec, list[str]]:
-    """A new train with no unit yet: its id, a name of words, its program,
-    its product and its inlet; and what was read, in words."""
+    """A new train with no unit yet: its id, a name of words, its program, its product and
+    its inlet; and what was read, with the reason."""
     from .. import params, thermo
 
     inlet, art, sim = inlet_of(inlet_ref)
@@ -182,8 +182,8 @@ def _unit(spec: TrainSpec, unit_id: str) -> tuple[int, TrainUnitSpec]:
 
 
 def _unit_id(spec: TrainSpec, e: catalogue.Entry) -> str:
-    """The type's first letter and the smallest count no unit of the train
-    holds: BioSTEAM's form for a unit id."""
+    """The type's first letter and the smallest count no unit of the train has: BioSTEAM's
+    form for a unit id."""
     taken = {u.id for u in spec.units}
     letter = e.id[0].upper()
     n = 1
@@ -223,15 +223,13 @@ def without_unit(spec: TrainSpec, unit_id: str) -> TrainSpec:
 
 
 def with_records(spec: TrainSpec, unit_id: str, records_by_param: dict[str, list[str]], pool: Any) -> tuple[TrainSpec, dict[str, dict[str, Any]]]:
-    """The train with a unit's parameters bound to exactly the records named
-    for each (D13): each must be in the evidence pool, a record of the field
-    the parameter's source rule names, kept by the aggregate gate, naming the
-    unit's step where
-    its field says nothing of one, and in a unit the parameter reads; else the
-    call is refused naming the record and why. The check is the run's own:
-    the unit's scope (`train_spec.unit_scope`), which reads the class's
-    parameters in the Proforma worker. Returns, by key, the field and how many
-    records bind it; never a value."""
+    """The train with a unit's parameters bound to exactly the records named for each: each
+    must be in the evidence pool, a record of the field the parameter's source rule
+    names, kept by the aggregate gate, naming the unit's step where its field says
+    nothing of one, and in a unit the parameter reads; else the call is refused naming
+    the record and why. The check is the run's own: the unit's scope
+    (`train_spec.unit_scope`), which reads the class's parameters in the Proforma
+    worker. Returns, by key, the field and how many records bind it; never a value."""
     from .. import params, thermo
 
     n, unit = _unit(spec, (unit_id or "").strip())
@@ -289,7 +287,7 @@ def with_records(spec: TrainSpec, unit_id: str, records_by_param: dict[str, list
 
 
 def kept_or_refuse(train_id: str) -> KeptTrain:
-    """A kept train by its id, or a refusal naming where they are listed."""
+    """A saved train by its id, or a refusal naming where they are listed."""
     from . import kept
 
     tid = (train_id or "").strip()
@@ -319,12 +317,11 @@ def _cut(line: str) -> str:
 
 def to_run(spec: TrainSpec) -> tuple[list[str], str | None]:
     """What a run of the train would refuse now, in the run's own words
-    (`train_spec.check_train`): the validation's
-    refusals, then every value that waits and every need a unit has, as a
-    model's run would meet them (no person's value: the service holds none).
-    Runs no train and keeps nothing. When the simulator, where the classes'
-    parameters are read, cannot answer, the validation's words alone, and
-    words saying the values were not checked and why."""
+    (`train_spec.check_train`): the validation's refusals, then every value that waits
+    and every need a unit has, as a model's run would meet them (no person's value: the
+    service has none). Runs no train and keeps nothing. When the simulator, where the
+    classes' parameters are read, cannot answer, the validation's words only, and words
+    saying the values were not checked and why."""
     from .. import artifacts
     from ..workers import WorkerCrashed, WorkerError, WorkerTimeout
 
@@ -336,9 +333,8 @@ def to_run(spec: TrainSpec) -> tuple[list[str], str | None]:
 
 
 def described(k: KeptTrain) -> dict[str, Any]:
-    """A kept train as a model reads it: ids and words, what is named for
-    each unit, and what a run of it would refuse now, in the run's own words
-    (`to_run`)."""
+    """A saved train as a model reads it: ids and words, what is named for each unit, and
+    what a run of it would refuse now, in the run's own words (`to_run`)."""
     s = k.spec
     units = []
     for u in s.units:

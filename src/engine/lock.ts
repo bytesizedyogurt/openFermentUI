@@ -1,4 +1,4 @@
-// Prediction locking (OF-BLD-006 §3.3).
+// Prediction locking.
 //
 // Predictions freeze before execution. Without that the system grades its own
 // homework: a prediction edited after the result is in will always look
@@ -25,9 +25,9 @@ import type { Measure, Prediction, Runbook } from '@/lib/studies';
  * properties would fire false alarms forever.
  */
 function canonical(predictions: Prediction[], schema: Measure[]): string {
-  // §9.1: the four fields an interval or a bound carries are appended only
-  // when a prediction has one, so every point serialises exactly as before
-  // and no lock taken earlier changes (core/tests/fixtures/lock-digests.json, written by export-lock-fixtures).
+  // The four fields an interval or a bound carries are appended only when a prediction has one, so every point
+  // serialises exactly as before and no lock taken earlier changes (core/tests/fixtures/lock-digests.json,
+  // written by export-lock-fixtures).
   const p = predictions.map((x) => {
     const base: unknown[] = [x.id, x.label, x.value, x.unit, x.confidence, x.basis];
     if (x.kind === undefined && x.interval === undefined && x.artifactId === undefined && x.recordIds === undefined) return base;

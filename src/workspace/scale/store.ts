@@ -74,7 +74,7 @@ export interface ScaleState {
   glass: { w: number; h: number } | null;
   /** The feature a person picked: its size stands on the ruler. */
   picked: string | null;
-  /** The part of a schematic the hand is over that has a view of its own, and the way into it. */
+  /** The part of a schematic the hand is over that has its own view, and the way into it. */
   facing: { name: string; enter: () => void } | null;
   /** 1-2-5 ticks on the ruler. */
   fine: boolean;
@@ -120,7 +120,7 @@ export interface ScaleState {
   setFine: (fine: boolean) => void;
   /** Read the ladder again, once a context record is kept or taken back. */
   refresh: (contextId?: string | null) => Promise<void>;
-  /** Write a context record: a new one of a kind, or one that is kept. */
+  /** Write a context record: a new one of a kind, or one that is saved. */
   write: (of?: ContextRecord | ContextKind) => void;
   setForm: (form: ScaleState['form']) => void;
 }
@@ -273,7 +273,7 @@ export const useScale = create<ScaleState>((set, get) => {
     turn += 1;
     if (get().loading) set({ loading: false, coming: null });
   };
-  /** Put a stop on the glass, whole, or with the glass as it stands. */
+  /** Put a stop on the glass, whole, or with the glass as it is. */
   const stand = (ladder: ScaleLadder, stop: ScaleStop, over: Partial<ScaleState> = {}) => {
     const path = stop.direction === 'in' ? stop.path : stop.direction === 'out' ? 'site' : get().path;
     set({ ladder, stop: stop.id, path, cam: homeOf(stop, get().glass), flat: WHOLE, picked: null, facing: null, problem: null, landed: null, move: moved('jump'), ...over });

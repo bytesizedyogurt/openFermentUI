@@ -1,7 +1,7 @@
-"""The heating and cooling loops of a sheet, and a value's share (docs/api/sff.md,
-The loops; engine/sheet_loops.py), offline, over test_sheet's plant with its
-cooling tower given two streams of its own. Every number is a PLACEHOLDER,
-round and invented, chosen so that a relation closes or does not."""
+"""The heating and cooling loops of a sheet, and a value's share (docs/api/sff.md, The loops;
+engine/sheet_loops.py), offline, over test_sheet's plant with its cooling tower given two its own
+streams. Every number is a PLACEHOLDER, round and invented, chosen so that a relation closes or does
+not."""
 from __future__ import annotations
 
 import math
@@ -225,7 +225,8 @@ RELAY = 30.0  # kJ/hr, what K3 gives the chilled water, and K2 gives on to the c
 
 
 def relayed() -> dict:
-    """tower() with K2's cooling water in the total on W1, as BioSTEAM's chilled water package stands in its tower's."""
+    """tower() with K2's cooling water in the total on W1, as BioSTEAM's chilled water package is in
+    its tower's."""
     doc = tower()
     w1 = next(u for u in doc["units"] if u["id"] == "W1")
     w1["utility_consumption_results"]["cooling_water"] = TOWER + RELAY
@@ -242,7 +243,7 @@ def test_a_units_heat_reaches_a_second_loop_where_a_supplier_gives_its_own_on(to
     assert pair.relation == "shared" and pair.loop.id == "cooling_water" and "meets in the cooling water loop" in pair.title
     met = sheet.influence(rid, "unit:K3", f"{LOOP}:load", project_id=PROJECT)
     assert [s.standing for s in met.steps[:2]] == ["yes", "yes"] and "by way of" in met.steps[0].words
-    # K1 stands on the cooling water alone, and gives the chilled water nothing
+    # K1 stands on the cooling water only, and gives the chilled water nothing
     assert sheet.probe(rid, "unit:K1", "loop:chilled_water", project_id=PROJECT).relation != "shared"
 
 
@@ -397,7 +398,7 @@ def test_two_units_with_one_id_both_stand_on_the_sheet_and_on_their_loop(toolkit
     loop = loops(rid)["cooling_water"]
     assert loop.closes and loop.load.value == TOWER + 25.0
     assert {u.unitId: u.duty.value for u in loop.users if u.counted} == {"K1": -70.0, "E2": -50.0, "E2#2": -25.0}
-    # the streams say the id alone, so they stand on the first and confirm the heat of neither
+    # the streams say the id only, so they stand on the first and confirm the heat of neither
     assert (first.connected, second.connected) == (True, False) and "E2#2" in first.note and "unknown here" in second.note
     assert (first.duty.value, second.duty.value) == (-50.0, -25.0)
     assert all("gives the id E2 to 2 units" in u.duty.note for u in (first, second))

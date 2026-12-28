@@ -44,8 +44,8 @@ def sentence_spans(text: str) -> list[tuple[int, int]]:
 
 
 def quote_units(passage: HasText) -> set[str]:
-    """What a quote may copy, normalised: each whole sentence of the passage,
-    and each whole line (a table row is a unit of its own)."""
+    """What a quote may copy, normalised: each whole sentence of the passage, and each
+    whole line (a table row is its own unit)."""
     out: set[str] = set()
     for line in passage.text.split("\n"):
         if line.strip():

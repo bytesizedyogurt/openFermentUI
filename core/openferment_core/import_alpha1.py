@@ -1,30 +1,24 @@
-"""Carry an alpha 1.0 data directory into a new project (stage 2; ADR-001).
+"""Carry an alpha 1.0 data directory into a new project (ADR-001).
 
 Before alpha 2.0 a live instance kept its records as files under core/data/:
-`biorepo.json`, `guild.json`, `checks.json`, `practice.json`,
-`proposals.json`, `audit.jsonl`, `artifacts/`, `candidates/` (with `hand/`)
-and `pureos-trains.json`. This command makes a new project and writes those
-records into its rows as they stand, in the shape each store writes them, so
-nothing a person decided, signed or recorded is left behind when the
-instance moves to PostgreSQL:
+`biorepo.json`, `guild.json`, `checks.json`, `practice.json`, `proposals.json`,
+`audit.jsonl`, `artifacts/`, `candidates/` (with `hand/`) and `pureos-trains.json`. This
+command makes a new project and writes those records into its rows as they are, in the
+shape each store writes them, so nothing a person decided, signed or recorded is left
+behind when the instance moves to PostgreSQL:
 
     python -m openferment_core.import_alpha1 --name "Alpha 1.0 records" --by "Sean Creighton" [--data core/data]
 
-(`pnpm db:import-alpha1 --name … --by …`.) Every file is read and checked
-before anything is written, and everything is written in one transaction: an
-import lands whole or not at all. A database the migrations have yet to bring
-to the newest schema is refused in words that name `pnpm db:migrate`. The stores' rules are not run again on old
-records (several cite records alpha 2.0 does not hold); each ran when its
-record was written. The estimate rule is the one rule run on every decision
-before anything is written (ADR-006; bug hunt H6-02): a decision holding a
-model's estimate or anything assumed refuses the whole import in words naming
-the file and the record, as `biorepo.write` refuses it. A decision's
-provenance is the one thing computed again,
-as `biorepo.write` computes it from what the decision is (ADR-006); the label
-alpha 1.0's browser sent goes. The files are left where they are, to be moved
-aside by a person.
-The day's spend (`spend.json`) is not carried: the cap starts again the day
-the instance moves.
+(`pnpm db:import-alpha1 --name … --by …`.) Every file is read and checked before anything is written, and
+everything is written in one transaction: an import lands whole or not at all. A database the migrations have
+yet to bring to the newest schema is refused with a message that name `pnpm db:migrate`. The stores' rules are
+not run again on old records (several cite records alpha 2.0 does not hold); each ran when its record was
+written. The estimate rule is the one rule run on every decision before anything is written (ADR-006; bug hunt
+H6-02): a decision holding a model's estimate or anything assumed refuses the whole import with a message naming
+the file and the record, as `biorepo.write` refuses it. A decision's provenance is the one thing computed again,
+as `biorepo.write` computes it from what the decision is (ADR-006); the label alpha 1.0's browser sent goes. The
+files are left where they are, to be moved aside by a person. The day's spend (`spend.json`) is not carried: the
+cap starts again the day the instance moves.
 """
 from __future__ import annotations
 
@@ -63,12 +57,12 @@ CORE = Path(__file__).parent.parent
 
 
 class ImportRefused(ValueError):
-    """A data directory that cannot be carried whole, in words."""
+    """A data directory that cannot be carried whole, with the reason."""
 
 
 @dataclass
 class Found:
-    """What a data directory holds, read and checked, nothing written yet."""
+    """What a data directory has, read and checked, nothing written yet."""
 
     repo: BioRepo = field(default_factory=BioRepo)
     guild: Guild | None = None
@@ -114,10 +108,9 @@ def _model(path: Path, model: type[BaseModel], held: Any = None) -> Any:
 
 
 def _artifact(path: Path) -> Artifact:
-    """An alpha 1.0 artifact. One whose output named the old class carries
-    the hash of its output as renamed, as migration 0003 rewrites a stored
-    one, so a replay compares like with like; its id hashes the inputs and
-    stays as it was."""
+    """An alpha 1.0 artifact. One whose output named the old class has the hash of its
+    output as renamed, as migration 0003 rewrites a stored one, so a replay compares
+    like with like; its id hashes the inputs and stays as it was."""
     held = _json(path)
     a = _model(path, Artifact, held)
     output = held.get("output") if isinstance(held, dict) else None
@@ -167,9 +160,9 @@ async def _revision(s: AsyncSession) -> str | None:
 
 
 def _no_estimates(found: Found, data: Path) -> None:
-    """Refuse, in words naming the file and the record, an import whose
-    decisions hold a model's estimate or anything assumed: BioRepo keeps
-    records, and `biorepo.write` refuses such a decision (ADR-006)."""
+    """Refuse, with a message naming the file and the record, an import whose decisions
+    hold a model's estimate or anything assumed: BioRepo keeps records, and
+    `biorepo.write` refuses such a decision (ADR-006)."""
     for record_id, decision in found.repo.decisions.items():
         try:
             refuse_estimates(decision, "BioRepo")
@@ -181,7 +174,7 @@ def _no_estimates(found: Found, data: Path) -> None:
 async def _write(found: Found, asked: ProjectCreate) -> str:
     async with db.session() as s:
         # A database the migrations have yet to bring to the newest schema
-        # holds no table, or an older one, for these rows: say so in words.
+        # holds no table, or an older one, for these rows: say so.
         at, head = await _revision(s), migrate.head()
         if at != head:
             raise ImportRefused(f"the database is at revision {at or 'none'} of {head}. Run: pnpm db:migrate")

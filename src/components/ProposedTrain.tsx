@@ -1,7 +1,7 @@
-// A train pureOS's proposer proposed, as the service sent it (OF-BLD-020 §7.2,
-// D12): what is missing at the top, then each unit in order with its reason
-// beside it — the rule, the property it read and the artifact that holds
-// that property (a link to BioRepo → Artifacts), in the service's words.
+// A train pureOS's proposer proposed, as the service sent it: what is missing
+// at the top, then each unit in order with its reason alongside it — the rule,
+// the property it read and the artifact that holds that property (a link to
+// BioRepo → Artifacts), in the service's words.
 //
 // Nothing here decides or computes. The units, their order, every reason and
 // every missing property are the service's (`core/openferment_core/pureos/
@@ -11,9 +11,9 @@
 // or waits for a person in the Builder.
 //
 // pureOS's index shows a proposal here once it comes back; the Builder
-// (/pureos/build/:trainId, OF-BLD-020 §5.3) opens the same proposal from the
-// store (`proposedTrains`) and mounts `ProposalMissingList` above its steps
-// and `ProposalReasonLine` beside each unit's card.
+// (/pureos/build/:trainId) opens the same proposal from the store
+// (`proposedTrains`) and mounts `ProposalMissingList` above its steps and
+// `ProposalReasonLine` alongside each unit's card.
 import { UNIT_OPERATIONS_BY_ID } from '@/data/vocabulary';
 import { href } from '@/router';
 import { builderPath, type ProposalMissing, type ProposalReason, type TrainProposal } from '@/lib/pureos';

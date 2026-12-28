@@ -1,9 +1,9 @@
 """What Proforma and fermOS bind a value from records with.
 
-Moved here from proforma.py, unchanged, so fermOS's simulation binds through
-the same gate and the same statistic as Proforma's inputs do (D6). proforma.py
-imports each under the name it had there, so its bindings, its runs' bases
-and their artifact ids are what they were (test_fermos_bind holds them).
+Moved here from proforma.py, unchanged, so fermOS's simulation binds through the same
+gate and the same statistic as Proforma's inputs do. proforma.py imports each under the
+name it had there, so its bindings, its runs' bases and their artifact ids are what they
+were (test_fermos_bind holds them).
 
     exclusion(record)          the aggregate gate: why a record is kept out of
                                any aggregate (rejected, an industry estimate, a
@@ -23,7 +23,7 @@ from __future__ import annotations
 import statistics as _statistics
 from typing import NamedTuple
 
-# What the statistic says when it holds a value fixed (§8.3 of OF-BLD-014).
+# What the statistic says when it holds a value fixed (§8.3 of).
 SINGLE = "single source: held fixed in sampling"
 SAME = "every bound record gives the same value: held fixed in sampling"
 

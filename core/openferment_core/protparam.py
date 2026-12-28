@@ -1,31 +1,30 @@
 """A protein product's properties from its sequence.
 
-Biopython is an open-source library of tools for biological sequences. Its
-ProtParam module (`Bio.SeqUtils.ProtParam.ProteinAnalysis`) computes, from a
-protein's one-letter amino-acid sequence, its molecular weight, its
-isoelectric point, its molar extinction coefficients at 280 nm (with every
-cysteine reduced, and with every pair of cysteines a cystine) and its GRAVY
-(the grand average of hydropathy). pureOS's proposer (§7.2) reads them: a
-capture step keyed on the isoelectric point, a membrane's cut-off on the
-molecular weight.
+Biopython is an open-source library of tools for biological sequences. Its ProtParam
+module (`Bio.SeqUtils.ProtParam.ProteinAnalysis`) computes, from a protein's one-letter
+amino-acid sequence, its molecular weight, its isoelectric point, its molar extinction
+coefficients at 280 nm (with every cysteine reduced, and with every pair of cysteines a
+cystine) and its GRAVY (the grand average of hydropathy). pureOS's proposer reads them:
+a capture step keyed on the isoelectric point, a membrane's cut-off on the molecular
+weight.
 
 EVERY NUMBER IS THE LIBRARY'S. Nothing here computes a property or types a
 value: the sequence goes to `ProteinAnalysis` with the library's own defaults
 (average masses, Kyte and Doolittle's hydropathy scale), read from its
 signature and named in the basis, and the answer is what it returns.
 
-A SEQUENCE IS NAMED, NEVER TYPED BY A MODEL. A product entry carries its own
-chain (`sequence`, with `sequenceSource` saying where it was read, a UniProt
-accession say) in the products catalogue (`products()`); the endpoints take a
-product id, and `protparam()` takes a sequence only from a caller that names
-its source. No store holds a products catalogue yet and none is invented, so
-every product's properties are missing: `ProtParamMissing`, a 404 in words.
+A SEQUENCE IS NAMED, NEVER TYPED BY A MODEL. A product entry has its own chain
+(`sequence`, with `sequenceSource` saying where it was read, a UniProt accession say) in
+the products catalogue (`products()`); the endpoints take a product id, and
+`protparam()` takes a sequence only from a caller that names its source. No store has a
+products catalogue yet and none is invented, so every product's properties are missing:
+`ProtParamMissing`, a 404 in words.
 
-REFUSED WHOLE. A sequence holding anything but the twenty standard amino
-acids' one-letter codes (the library's own `protein_letters`), in upper case,
-is refused in words naming each letter and its positions, and an empty one is
-refused too (`ProtParamRefused`, a 422). Nothing is repaired: no letter is
-dropped, read as another or upper-cased.
+REFUSED WHOLE. A sequence holding anything but the twenty standard amino acids'
+one-letter codes (the library's own `protein_letters`), in upper case, is refused with a
+message naming each letter and its positions, and an empty one is refused too
+(`ProtParamRefused`, a 422). Nothing is repaired: no letter is dropped, read as another
+or upper-cased.
 
 THE ANSWER IS ONE ARTIFACT. `artifacts.compute` keeps one `protparam`
 artifact, versioned with Biopython's installed version; its basis names the
@@ -65,12 +64,11 @@ HOW = {
     "extinctionCystines": "ProteinAnalysis.molar_extinction_coefficient at 280 nm, every pair of cysteines a cystine",
     "gravy": "ProteinAnalysis.gravy on the hydropathy scale the basis names",
 }
-# What the evidence of an answer names, in the order a page shows them. A
-# label is words and ids alone: the library by its name, never its version
-# (the basis's `library` input carries that, and every evidence carries the
-# basis), and the subject a product's or a record's id. So a claim that copies
-# a label word for word copies no number (validate.find_number finds none;
-# OF-BLD-020 §7.R, finding 33).
+# What the evidence of an answer names, in the order a page shows them. A label
+# is words and ids only: the library by its name, never its version (the
+# basis's `library` input carries that, and every evidence has the basis), and
+# the subject a product's or a record's id. So a claim that copies a label word
+# for word copies no number (validate.find_number finds none).
 PROPERTIES = (
     ("molecularWeight", "Molecular weight"),
     ("isoelectricPoint", "Isoelectric point"),
@@ -84,7 +82,7 @@ SHOWN_POSITIONS = 10
 
 
 class ProtParamRefused(ValueError):
-    """The sequence cannot be computed from, in words."""
+    """The sequence cannot be computed from, with the reason."""
 
 
 class ProtParamMissing(LookupError):
@@ -181,7 +179,7 @@ def basis_inputs(sequence: str, source: BasisSource, product: str | None = None)
 
 
 def _compute(inputs: list[BasisInput], seed: int | None) -> dict[str, Any]:
-    """ProtParam's answer, from the basis alone. Pure, so a replay recomputes it."""
+    """ProtParam's answer, from the basis only. Pure, so a replay recomputes it."""
     from Bio.SeqUtils.ProtParam import ProteinAnalysis
 
     seq_input = _named(inputs, "sequence")
@@ -254,9 +252,9 @@ def products() -> list[dict[str, Any]]:
 
 
 def sequence_of(product: str) -> tuple[str, BasisSource]:
-    """The product entry's own sequence and its source, or
-    `ProtParamMissing` (no such product, or its entry carries no sequence) or
-    `ProtParamRefused` (a sequence that names no source), in words."""
+    """The product entry's own sequence and its source, or `ProtParamMissing` (no such
+    product, or its entry has no sequence) or `ProtParamRefused` (a sequence that names
+    no source), with the reason."""
     pid = (product or "").strip()
     if not pid:
         raise ProtParamRefused("a product's properties name the product by its id")
@@ -303,9 +301,9 @@ def output_of(art: Artifact) -> ProtParam:
 
 
 def evidence_of(art: Artifact) -> list[Evidence]:
-    """One Evidence a property (`<artifact id>:<key>`), each carrying the
-    artifact's basis, so a reason or a claim cites the one value it reads.
-    Its label names the library and not its version, which the basis holds."""
+    """One Evidence a property (`<artifact id>:<key>`), each carrying the artifact's basis,
+    so a reason or a claim cites the one value it reads. Its label names the library and
+    not its version, which the basis has."""
     from . import artifacts
 
     o = output_of(art)

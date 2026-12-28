@@ -170,8 +170,8 @@ const HERE: Record<InfluenceTested['here'], string> = {
   outside: 'is outside this comparison',
 };
 
-/** What was tried, on what, and by which two runs. It stands beside the verdict, so a finding about one input of a unit
- *  reads as that input while its steps are folded, whatever drawing it stands under. */
+/** What was tried, on what, and by which two runs. It is alongside the verdict, so a finding about one input of a unit
+ *  reads as that input while its steps are folded, whatever drawing it is under. */
 function Tested({ a, recordId }: { a: Answer; recordId: string }) {
   const units = useSheet((s) => s.units);
   const sheet = useSheet((s) => (s.sheet?.recordId === recordId ? s.sheet : null));

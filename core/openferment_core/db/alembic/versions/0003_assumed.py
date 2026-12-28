@@ -1,21 +1,19 @@
-"""`demo` renamed `assumed` in every stored row (ADR-006; execution prompt
-§4.6, §13 item 5).
+"""`demo` renamed `assumed` in every stored row (ADR-006).
 
 Revision ID: 0003
 Revises: 0002
 Create Date: 2026-10-30
 
-The provenance class alpha 1.0 called `demo` (a value resting on a named
-person's assumption) is `assumed` from alpha 2.0 on: the same class under
-its new name. Every row that names it is rewritten, so every reader reads
-one vocabulary: each text column named `provenance`, and, in each JSON column
-of the schema, the value of every key named `provenance`. Nothing else in a
-row changes. An artifact whose output named the class has its output hash
-computed again over the output as rewritten (in the canonical form
-`artifacts.canonical` gives when this was written), so a replay compares like
-with like. Artifact ids hash the inputs, which name no provenance, and a
-runbook's lock hash covers its predictions' values and its measures, which
-name none either; both stay as they are. The downgrade renames it back.
+The provenance class alpha 1.0 called `demo` (a value depending on a named person's
+assumption) is `assumed` from alpha 2.0 on: the same class under its new name. Every row
+that names it is rewritten, so every reader reads one vocabulary: each text column named
+`provenance`, and, in each JSON column of the schema, the value of every key named
+`provenance`. Nothing else in a row changes. An artifact whose output named the class
+has its output hash computed again over the output as rewritten (in the canonical form
+`artifacts.canonical` gives when this was written), so a replay compares like with like.
+Artifact ids hash the inputs, which name no provenance, and a runbook's lock hash covers
+its predictions' values and its measures, which name none either; both stay as they are.
+The downgrade renames it back.
 """
 from __future__ import annotations
 

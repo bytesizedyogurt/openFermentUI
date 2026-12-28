@@ -1,13 +1,11 @@
-"""openFerment's cellulosic ethanol flowsheet as an SFF recipe (ADR-003,
-ADR-004; execution prompt §8.3, §8.4), offline.
+"""openFerment's cellulosic ethanol flowsheet as an SFF recipe (ADR-003, ADR-004), offline.
 
-Read without BioSTEAM: the recipe directory has the SFF toolkit's
-model-directory shape and its declarations; its `load.py` imports nothing of
-openFerment, so the toolkit's harness can run it with BioSTEAM and
-biorefineries alone; its environment is the one core/uv.lock pins; its
-authored metadata names only the toolkit exporter's arguments; and no
-number of the process is typed in the flowsheet or its recipe. The plant
-itself is the `sim` tests in test_cellulosic_sim.py.
+Read without BioSTEAM: the recipe directory has the SFF toolkit's model-directory shape
+and its declarations; its `load.py` imports nothing of openFerment, so the toolkit's
+harness can run it with BioSTEAM and biorefineries only; its environment is the one
+core/uv.lock pins; its authored metadata names only the toolkit exporter's arguments;
+and no number of the process is typed in the flowsheet or its recipe. The plant itself
+is the `sim` tests in test_cellulosic_sim.py.
 """
 from __future__ import annotations
 

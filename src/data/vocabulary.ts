@@ -3,16 +3,16 @@
 //
 // Names, stages, spellings and the BioSTEAM classes each step maps to. No
 // value, range or claim about any organism or product lives here. alpha 2.0
-// (ADR-010) kept these two lists from the old facet vocabulary and deleted
-// the rest with the seeded catalogue. The types of both lists are declared
-// here with them (alpha 2.2 E.7).
+// (ADR-010) kept these two lists from the old facet vocabulary and deleted the
+// rest with the seeded catalogue. The types of both lists are declared here
+// with them.
 
 /**
  * Where a unit operation sits in a downstream train, fermenter to vial. The
  * order of `UNIT_OP_STAGE_ORDER` below is the display order; a train's own
- * units, in the order the train holds them (a pureOS train's `units`), are
- * the authority on its actual order, because two trains can use the same
- * operation at different points.
+ * units, in the order the train has them (a pureOS train's `units`), are the
+ * authority on its actual order, because two trains can use the same operation
+ * at different points.
  */
 export type UnitOperationStage =
   | 'harvest'
@@ -29,8 +29,8 @@ export type UnitOperationStage =
   | 'drying'
   | 'formulation'
   | 'finishing'
-  // OF-BLD-020 §5.1: a pump, a tank, a heat exchanger, a mixer or a splitter
-  // serves a train without being a step of it.
+  // A pump, a tank, a heat exchanger, a mixer or a splitter serves a train
+  // without being a step of it.
   | 'utility';
 
 export interface UnitOperation {
@@ -43,18 +43,18 @@ export interface UnitOperation {
   resin?: string;
   note?: string;
   /**
-   * The BioSTEAM unit classes this step is (OF-BLD-019 §4.1), so a unit in a
-   * train a flowsheet ran links to the step it performs. Names only, as
-   * BioSTEAM spells its classes; a step BioSTEAM has no class for names none.
+   * The BioSTEAM unit classes this step is, so a unit in a train a flowsheet
+   * ran links to the step it performs. Names only, as BioSTEAM spells its
+   * classes; a step BioSTEAM has no class for names none.
    */
   biosteamClasses?: string[];
 }
 
 /**
- * A carbon source a value can be measured on (OF-BLD-014 §2.1): a name and
- * the spellings a paper uses for it, lower-case. Words alone, with no number
- * and no concentration: what is resolved is the paper's wording.
- * `carbonSourceId` below matches against `spellings`.
+ * A carbon source a value can be measured on: a name and the spellings a paper
+ * uses for it, lower-case. Words only, with no number and no concentration:
+ * what is resolved is the paper's wording. `carbonSourceId` below matches
+ * against `spellings`.
  */
 interface CarbonSource {
   id: string;
@@ -63,15 +63,14 @@ interface CarbonSource {
 }
 
 /**
- * The id a paper's wording names, by the whole-word rule (OF-BLD-014 §2.1).
+ * The id a paper's wording names, by the whole-word rule.
  *
- * The wording is trimmed, its runs of whitespace collapsed and lower-cased.
- * An exact alias wins. Otherwise every alias that stands inside the wording as
- * a whole word — no letter or digit touching either end — is a hit, and when
- * all the hits name ONE id that id is the answer. No hit is null, and so is
- * hits naming two different ids: "a host expressing a protein of another
- * organism" names two organisms, and choosing one would merge measurements this table exists
- * to keep apart.
+ * The wording is trimmed, its runs of whitespace collapsed and lower-cased. An exact alias
+ * wins. Otherwise every alias that is inside the wording as a whole word — no letter or
+ * digit touching either end — is a hit, and when all the hits name ONE id that id is the
+ * answer. No hit is null, and so is hits naming two different ids: "a host expressing a
+ * protein of another organism" names two organisms, and choosing one would merge
+ * measurements this table exists to keep apart.
  *
  * `carbonSourceId` in vocabulary.ts applies the same rule, and
  * `core/openferment_core/validate.py` mirrors it line for line, held to it by
@@ -248,8 +247,8 @@ export const UNIT_OPERATIONS: UnitOperation[] = [
     biosteamClasses: ['Distillation', 'BinaryDistillation', 'MESHDistillation', 'AdiabaticMultiStageVLEColumn'],
   },
   {
-    // OF-BLD-019 §4.1 — the step after the rectifier in every fuel-ethanol
-    // train BioSTEAM ships; vocabulary, so it carries no number.
+    // The step after the rectifier in every fuel-ethanol train BioSTEAM ships;
+    // vocabulary, so it has no number.
     id: 'molecular-sieve',
     label: 'Molecular sieve dehydration',
     stage: 'polish',
@@ -292,11 +291,11 @@ export const UNIT_OPERATIONS: UnitOperation[] = [
     stage: 'polish',
     note: 'nucleic acid digested or bound and removed from the product stream',
   },
-  // OF-BLD-020 §5.1 — the steps pureOS's unit catalogue builds a train from
+  // The steps pureOS's unit catalogue builds a train from
   // (core/openferment_core/pureos/catalogue.py), each a catalogue id. The
-  // vocabulary carries no number; a class is one step, so the
-  // shortcut column and the counter-current extractor left `distillation` and
-  // `lle` for entries of their own.
+  // vocabulary has no number; a class is one step, so the shortcut column and
+  // the counter-current extractor left `distillation` and `lle` for their own
+  // entries.
   {
     id: 'pressure-filtration',
     label: 'Pressure filtration',
@@ -417,10 +416,10 @@ export const UNIT_OPERATIONS: UnitOperation[] = [
 ];
 
 /**
- * What the cells were fed (OF-BLD-014 §2.1). A record's `carbonSource` keeps
- * the paper's own words; this list is the names those words resolve to, with
- * the spellings papers use for each. Names and spellings only — a
- * concentration or a feed rate is a measurement, and belongs on a record.
+ * What the cells were fed. A record's `carbonSource` keeps the paper's own
+ * words; this list is the names those words resolve to, with the spellings
+ * papers use for each. Names and spellings only — a concentration or a feed
+ * rate is a measurement, and belongs on a record.
  *
  * `spellings` are lower-case and include the name itself. `carbonSourceId`
  * reads them by the whole-word rule `normalizeStrain` uses. The service reads
@@ -461,9 +460,8 @@ const byId = <T extends { id: string }>(xs: T[]): Record<string, T> =>
 export const UNIT_OPERATIONS_BY_ID = byId(UNIT_OPERATIONS);
 
 /**
- * The vocabulary's step for a BioSTEAM unit class, or null (OF-BLD-019 §4.1).
- * A class names at most one step, so a unit in a
- * train links to one entry or to none.
+ * The vocabulary's step for a BioSTEAM unit class, or null. A class names at
+ * most one step, so a unit in a train links to one entry or to none.
  */
 export function operationForClass(unitClass: string): UnitOperation | null {
   return UNIT_OPERATIONS.find((op) => op.biosteamClasses?.includes(unitClass)) ?? null;

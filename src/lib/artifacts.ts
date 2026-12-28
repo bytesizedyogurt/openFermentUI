@@ -1,16 +1,16 @@
-// The browser's side of BioRepo's artifact store (OF-BLD-014 §3.2, E.5).
+// The browser's side of BioRepo's artifact store.
 //
 // Three calls: list what the service computed, read one, replay one. Same
-// discipline as lib/intake.ts: when the service is unreachable this says so
-// and names the command that starts it, and it never shows stand-in data in
-// the service's place (E.2).
+// discipline as lib/intake.ts: when the service is unreachable this says so and
+// names the command that starts it, and it never shows stand-in data in the
+// service's place.
 import type { components } from '@/api/types.gen';
 import { START_COMMAND, postdocHealth } from './postdoc';
 import { apiFetch } from './project';
 import type { Artifact } from './studies';
 import { detailWords } from './http';
 
-/** A replay of an artifact: the output computed again from its kept inputs, set beside the one kept. */
+/** A replay of an artifact: the output computed again from its saved inputs, set alongside the one kept. */
 export type ReplayResult = components['schemas']['ReplayResult'];
 
 export class ArtifactsDown extends Error {
@@ -75,15 +75,14 @@ export const replayArtifact = (id: string) =>
 /**
  * An SFF flowsheet record's id, as engine/sff.py makes it: `sff-<hash>` for a
  * file imported or fetched from the toolkit's library, and `run-<artifact id>`
- * for the file a run wrote. A kept artifact's id is sixteen hex digits alone.
+ * for the file a run wrote. A saved artifact's id is sixteen hex digits only.
  */
 const FLOWSHEET_RECORD = /^(sff|run)-/;
 
 /**
- * Where the id a basis, a source or an origin names opens: a flowsheet
- * record on its flowsheet's page (`/flowsheets/<id>`, served by
- * GET /api/flowsheets/{id}), and a kept artifact on BioRepo's artifact page
- * (`/biorepo/artifacts/<id>`).
+ * Where the id a basis, a source or an origin names opens: a flowsheet record on
+ * its flowsheet's page (`/flowsheets/<id>`, served by GET /api/flowsheets/{id}),
+ * and a saved artifact on BioRepo's artifact page (`/biorepo/artifacts/<id>`).
  */
 export function artifactPath(id: string): string {
   const at = encodeURIComponent(id);

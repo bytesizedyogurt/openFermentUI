@@ -9,7 +9,7 @@ import type { Marks } from './marks';
 import { handScale, namesShow, overUnit, setOver, unitWords } from './place';
 import { nodeFor, pipeFor, type Plan } from './plan';
 
-/** The room a reading takes over a unit, kept whether or not one stands there now: a trace puts one over it. */
+/** The room a reading takes over a unit, kept whether or not one is there now: a trace puts one over it. */
 const OVER = 31;
 
 const around = (boxes: Box[]): Box => {
@@ -17,7 +17,7 @@ const around = (boxes: Box[]): Box => {
   return { x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) - x, h: Math.max(...boxes.map((b) => b.y + b.h)) - y };
 };
 
-/** What each of the refs takes up at camera scale k: a unit with its tag, its name and what stands over it, a loop's own
+/** What each of the refs takes up at camera scale k: a unit with its tag, its name and what is over it, a loop's own
  *  value with the end of the line it is led from, the middle of a stream's pipe, or a closed area. One that is not drawn
  *  has no box. */
 export function extentsOf(plan: Plan, view: LensView, marks: Marks, areas: Map<string, string>, units: Units, refs: (string | null)[], k: number): Box[] {

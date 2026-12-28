@@ -1,4 +1,4 @@
-// The drawers beside and below the drawing: streams, runs, sources and pins. The drawing stays in view with each.
+// The drawers alongside and below the drawing: streams, runs, sources and pins. The drawing stays in view with each.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowLeftRight, Download, Loader2, Search, X } from 'lucide-react';
 import { useStore } from '@/store';
@@ -50,7 +50,7 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
   const twin = set ? holding(givenTo(run), s.runs, { but: run.id }) : null;
   const plant = plantOf(run, s);
   const more = [plant, set && set.replace(/\u00a0/g, ' ') !== title.replace(/\u00a0/g, ' ') && `Set: ${set}`, twin && twin.at < run.at && `The same values as run ${twin.id.slice(0, 6)}`].filter(Boolean);
-  // The pair this run was last set beside, when that baseline is still here to go back to.
+  // The pair this run was last set alongside, when that baseline is still here to go back to.
   const against = id ? s.compared[id] : undefined;
   const base = against && s.runs?.find((r) => r.sff?.recordId === against);
   const again = !s.choosing && !s.compare && base;
@@ -106,7 +106,7 @@ export function RunsDrawer() {
   const runs = (s.runs ?? []).filter((r) => !q || `${titleOfRun(r, s)} ${r.plant} ${r.configuration ?? ''} ${r.by} ${r.id}`.toLowerCase().includes(q));
   const others = (s.records ?? []).filter((r) => r.origin !== 'run' && (!q || `${r.title} ${r.source}`.toLowerCase().includes(q)));
   const here = s.compare ? [s.compare.base.recordId, s.compare.other.recordId] : [s.recordId];
-  // A comparison reads best inside one plant, so its runs come first; a run with no drawing has nothing to lay beside.
+  // A comparison reads best inside one plant, so its runs come first; a run with no drawing has nothing to lay alongside.
   const drawn = runs.filter((r) => r.sff?.recordId && !here.includes(r.sff.recordId));
   const groups: { title: string | null; list: EngineRun[] }[] = s.choosing
     ? [
@@ -505,7 +505,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
 
 // ── Pins ─────────────────────────────────────────────────────────────
 
-/** The result pinned in sight and still to be kept: it stands at the head of the pins, where a person looks for it. */
+/** The result pinned in sight and still to be kept: it is at the head of the pins, where a person looks for it. */
 function InSight({ sheet }: { sheet: FlowsheetSheet | null }) {
   const held = useHeld((h) => h.held);
   const kept = useStore((x) => !!held?.pinId && x.pins.some((p) => p.id === held.pinId));

@@ -101,7 +101,7 @@ const OUTPUT_WORDS: Record<string, string> = {
 };
 const outputWords = (key: string) => OUTPUT_WORDS[key] ?? key;
 
-/** One Tornado row per output whose every later change is a number, in percent; the rest are said in the table alone. */
+/** One Tornado row per output whose every later change is a number, in percent; the rest are said in the table only. */
 function changeRows(rows: ComparedRow[]): TornadoRow[] {
   return rows.flatMap((r) => {
     const later = r.change.slice(1);

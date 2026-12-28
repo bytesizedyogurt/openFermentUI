@@ -1,8 +1,7 @@
 /**
- * The three prediction kinds, held and missed (OF-BLD-014 §9.1). One
- * scenario per kind through `computeDeltas` and `suggestOutcome`, the code
- * the deposition page draws from. Run by `pnpm test:reconcile`, verify's last
- * stage.
+ * The three prediction kinds, held and missed. One scenario per kind through
+ * `computeDeltas` and `suggestOutcome`, the code the deposition page draws
+ * from. Run by `pnpm test:reconcile`, verify's last stage.
  */
 import { computeDeltas, suggestOutcome } from '../src/engine/reconcile';
 import { HIT_RATE_MIN_TESTED, ledgerCounts } from '../src/engine/ledger';
@@ -40,15 +39,15 @@ for (const [label, p, obs, held, delta] of cases) {
   check(label, d.held === held && Math.abs(d.pctDelta - delta) < 1e-9 && outcome === (held ? 'confirmed' : 'refuted'), `held ${d.held}, delta ${d.pctDelta.toFixed(2)}, ${outcome}`);
 }
 
-// §9.R — a value below a zero reference reads as below it, never as +100 %.
+// A value below a zero reference reads as below it, never as +100 %.
 {
   const zero = { ...base, value: 0 };
   const { d } = scenario(zero, -2);
   check('a negative reading against a zero prediction has a negative delta', d.pctDelta < 0 && !d.held, `delta ${d.pctDelta}`);
 }
 
-// §9.3 — the ledger's counts: a locked runbook's predictions, tested by the
-// latest conclusive run; an inconclusive run counts as a run and tests nothing.
+// The ledger's counts: a locked runbook's predictions, tested by the latest
+// conclusive run; an inconclusive run counts as a run and tests nothing.
 {
   const rb = { id: 'rb', title: 'r', lockedAt: '2026-10-01T00:00:00Z', predictions: [point, { ...interval, id: 'pi' }, { ...bound, id: 'pb' }] } as unknown as Runbook;
   const open = { id: 'rb-open', title: 'o', lockedAt: null, predictions: [point] } as unknown as Runbook;

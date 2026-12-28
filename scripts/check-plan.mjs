@@ -1,5 +1,5 @@
 /**
- * The provenance ranking (OF-BLD-014 §3.1; ADR-011, and ADR-007's note of alpha 2.2 E.15).
+ * The provenance ranking (ADR-011, and ADR-007's note of).
  *
  * One ranking orders the provenance classes on both sides: `PROVENANCE_ORDER` in
  * `core/openferment_core/models.py`, which `weakest_provenance` walks, and
@@ -10,8 +10,8 @@
  *   - models.py's `Provenance` union and `PROVENANCE_ORDER` name the same classes;
  *   - the order starts at `measured`, ranks `measured` above `gold`, and ranks an
  *     unverified extraction at least as high as an industry estimate;
- *   - `PROVENANCE_RANK` gives each class a rank of its own, in the order's order,
- *     member for member.
+ *   - `PROVENANCE_RANK` gives each class its own rank, in the order's order, member for
+ *     member.
  *
  * The browser's union is generated from models.py into `src/api/types.gen.ts`
  * (`pnpm gen:api`, held by `gen:api --check`), and `PROVENANCE_RANK` is declared
@@ -58,10 +58,10 @@ if (order.indexOf('industry-estimate') < order.indexOf('unverified')) {
   fail('PROVENANCE_ORDER: an industry estimate must not outrank an unverified extraction');
 }
 
-// OF-BLD-014 §3.1, E.4 — one ranking. PROVENANCE_RANK in src/store.ts is the
-// browser's copy; it must hold the same members in the same order, so a value
-// the service calls weaker never draws as stronger. Membership alone let the
-// two disagree about `user` and `unverified` until §3.1.
+// One ranking. PROVENANCE_RANK in src/store.ts is the browser's copy; it must
+// hold the same members in the same order, so a value the service calls weaker
+// never draws as stronger. Membership alone let the two disagree about `user`
+// and `unverified` until §3.1.
 const store = readFileSync('src/store.ts', 'utf8');
 const rankBody = store.split('export const PROVENANCE_RANK: Record<Provenance, number> = {')[1]?.split('};')[0];
 if (rankBody === undefined) {

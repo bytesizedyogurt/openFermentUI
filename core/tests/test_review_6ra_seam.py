@@ -1,21 +1,19 @@
-"""OF-BLD-020 §6.R (part a): the harvest read and the vessel, as the reviews
-found them (the second review, over §6.2: seam-0, seam-1, seam-2).
+"""OF-BLD-020 §6.R (part a): the harvest read and the vessel, as the reviews found them (the
+second review, over seam-0, seam-1, seam-2).
 
 Offline (scipy, no BioSTEAM; stand-in workers answer the train's stream
 defaults and the vessel's specs and design):
 
-- seam-0: a batch run with a run length keeps its own harvest hour (the hour
-  its sugar runs out) as a kept point, so `fermos.harvest` at that hour, the
-  pureOS inlet and the vessel all read the broth the artifact's own titre and
-  residual sugar describe, never a grid neighbour; a simulation kept before,
-  whose harvest hour is not a kept point, is refused at its own hour in
-  words (a person's hour still reads the nearest kept point, said so), and
-  a simulation's version follows the change.
-- seam-1: within one vessel design the broth read at harvest and the titre
-  it is sized by come from the same hour; a design computed through the new
-  read is kept under a version of its own.
-- seam-2: a kept simulation whose series cannot be read is a 422 in words on
-  the vessel's endpoints and its parameter scope, never a bare 500.
+- seam-0: a batch run with a run length keeps its own harvest hour (the hour its sugar runs
+  out) as a saved point, so `fermos.harvest` at that hour, the pureOS inlet and the vessel all
+  read the broth the artifact's own titre and residual sugar describe, never a grid neighbour;
+  a simulation kept before, whose harvest hour is not a saved point, is refused at its own hour
+  in words (a person's hour still reads the nearest kept point, said so), and a simulation's
+  version follows the change.
+- seam-1: within one vessel design the broth read at harvest and the titre it is sized by come
+  from the same hour; a design computed through the new read is saved under its own version.
+- seam-2: a saved simulation whose series cannot be read is a 422 in words on the vessel's
+  endpoints and its parameter scope, never a bare 500.
 
 Every STAND-IN here is an `assumption` of this test, typed under the
 fixture's name and noted STAND-IN; none is a measurement, a published value
@@ -42,8 +40,8 @@ from test_train import (  # noqa: F401 (the fixtures, by name)
     worker,
 )
 
-# Within rounding: the solver's dense output read at one hour in one call
-# and in another (the kept series and the titre at harvest).
+# Within rounding: the solver's dense output read at one hour in one call and
+# in another (the saved series and the titre at harvest).
 ROUNDING = 1e-9
 # The run lengths the review measured past the sugar's run-out (STAND-INs
 # of this test, as the review's own were): neither falls on a grid hour.
@@ -75,14 +73,14 @@ def states_of(h) -> dict[str, float]:
 
 
 def keep_copy(art: Artifact, aid: str, **output) -> Artifact:
-    """A copy of a kept simulation written by hand under another id, its
-    output changed as given (a STAND-IN artifact)."""
+    """A copy of a saved simulation written by hand under another id, its output changed as given
+    (a STAND-IN artifact)."""
     return plant_artifact(art.model_copy(update={"id": aid, "output": {**art.output, **output}}))
 
 
 def without_harvest_point(art: Artifact, aid: str) -> Artifact:
-    """The simulation as a version-1 run kept it: its series on the display
-    grid and its segment ends alone, with no point at its harvest hour."""
+    """The simulation as a version-1 run kept it: its series on the display grid and its segment
+    ends only, with no point at its harvest hour."""
     series = art.output["series"]
     k = series["t"].index(art.output["harvestH"])
     return keep_copy(art, aid, series={key: [v for i, v in enumerate(col) if i != k] for key, col in series.items()})
@@ -92,7 +90,7 @@ def scale(aid: str) -> Override:
     return Override(scope=f"fermos:vessel:{aid}", key="plant_scale", value=2000.0, by=BY, at=AT, note=STANDIN)
 
 
-# ── seam-0: the harvest hour is a kept point ───────────────────────────
+# ── seam-0: the harvest hour is a saved point ───────────────────────────
 
 
 @pytest.mark.parametrize("t_end", LENGTHS)
@@ -119,7 +117,7 @@ def test_a_simulations_version_follows_the_kept_hours(store):
     sim = real_simulation()
     art = artifacts.get(sim.artifactId)
     assert art.toolVersion == f"kinetics batch_v1 2 · scipy {kinetics.versions()['scipy']}"
-    # A run until its sugar runs out ends at its harvest hour: it was a kept point already.
+    # A run until its sugar runs out ends at its harvest hour: it was a saved point already.
     assert sim.harvestH == sim.end["t"] == sim.series["t"][-1]
 
 

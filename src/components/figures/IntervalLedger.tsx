@@ -1,10 +1,10 @@
-// What was predicted beside what was measured (OF-BLD-014 §9.3). One row per
-// prediction, each on its own axis, because a ledger mixes units. The
-// prediction is outlined: an interval as an outlined bar, a point as an
-// outlined point with its ten percent band, a bound as a rule with its
-// allowed side shaded. The observed value, once reconciled, is a filled
-// diamond: a run's reading is a measurement. Held and missed differ by a mark
-// beside the row (a tick, a cross) and by the word.
+// What was predicted alongside what was measured. One row per prediction, each
+// on its own axis, because a ledger mixes units. The prediction is outlined:
+// an interval as an outlined bar, a point as an outlined point with its ten
+// percent band, a bound as a rule with its allowed side shaded. The observed
+// value, once reconciled, is a filled diamond: a run's reading is a
+// measurement. Held and missed differ by a mark alongside the row (a tick, a
+// cross) and by the word.
 import type { Prediction } from '@/lib/studies';
 import { fmt } from '@/engine/units';
 import { CONFIRM_BAND_PCT, kindOf } from '@/engine/reconcile';

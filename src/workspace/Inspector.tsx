@@ -134,7 +134,7 @@ function shared(sheet: FlowsheetSheet, ref: string): { first: Act[]; more: Act[]
 
 const isShown = (v: SheetValue | null | undefined): v is SheetValue => !!v && v.value !== null;
 
-/** A name by its letters alone, so "SeedHoldTank" and "Seed hold tank" are one. */
+/** A name by its letters only, so "SeedHoldTank" and "Seed hold tank" are one. */
 const letters = (name: string) => name.replace(/[^a-z]/gi, '').toLowerCase();
 
 function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
@@ -313,7 +313,7 @@ function Connections({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
   );
 }
 
-/** `write`: how the flows of the list it stands in are written. */
+/** `write`: how the flows of the list it is in are written. */
 function StreamRow({ st, way, write }: { st: SheetStream; way?: 'in' | 'out'; write?: ReturnType<typeof flowColumn> }) {
   const select = useSheet((s) => s.select);
   const set = useSheet((s) => s.set);
@@ -350,7 +350,8 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
   const from = st.from ?? st.suppliedBy;
   const plain = st.values.filter((v) => !v.ref.includes(':component.'));
   const basis = st.compositionBasis === 'mol' || !st.composition.some((c) => c.massFraction !== null) ? 'molFraction' : 'massFraction';
-  // The file may give each phase's shares by themselves and no phase's flow; then each phase adds up to one, and is listed alone.
+  // The file may give each phase's shares by themselves and no phase's flow; then each phase adds up to one, and is
+  // listed only.
   const sum = (phase: string) => st.composition.reduce((n, c) => n + (c.phase === phase ? (c[basis] ?? 0) : 0), 0);
   const apart = st.compositionBasis === null && st.phases.length > 1 && st.phases.every((p) => Math.abs(sum(p) - 1) < 0.02);
   const turn = (c: (typeof st.composition)[number]) => (apart ? st.phases.indexOf(c.phase ?? '') : 0);
@@ -425,7 +426,7 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
   );
 }
 
-/** The inputs a record holds at a value no unit can have, said before any result that came of them. */
+/** The inputs a record has at a value no unit can have, said before any result that came of them. */
 function Impossible({ sheet, unitId }: { sheet: FlowsheetSheet; unitId?: string }) {
   const list = sheet.findings.filter((f) => isImpossible(f) && (!unitId || f.unitIds.includes(unitId)));
   if (!list.length) return null;

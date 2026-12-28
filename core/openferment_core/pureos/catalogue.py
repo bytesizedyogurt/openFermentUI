@@ -10,30 +10,27 @@ id is the vocabulary's (schema/vocabulary.yaml `unitOperations`, read by
 is one of `STAGES`; `insOuts` says what each inlet and outlet is, in words,
 and which outlet goes on with the product by default.
 
-THIS MODULE IS DATA, AND IMPORTS NO BIOSTEAM AT ITS TOP (E.3‴). The service
-lists the catalogue from it (`listing`, GET /api/pureos/catalogue) and reads
-every declaration statically (`static_specs`, which `params.check()` holds to
-a written bounds reason). What only BioSTEAM knows — each class's defaults,
-the choices its cost tables list, what its setters refuse — is read by the
-functions under "the worker side", which import BioSTEAM inside themselves
-and run in the Proforma worker alone (`catalogue_specs` and
-`catalogue_unit_check` in workers/proforma_worker.py, which hands them the
-class and the chemicals). The service asks the worker through the JSON
-contract (`worker_specs`, cached for the process's life, as
-`vessel.worker_specs` is) and serves the answer as `UnitSpecs`.
+THIS MODULE IS DATA, AND IMPORTS NO BIOSTEAM AT ITS TOP (E.3‴). The service lists the
+catalogue from it (`listing`, GET /api/pureos/catalogue) and reads every declaration
+statically (`static_specs`, which `params.check()` holds to a written bounds reason).
+What only BioSTEAM knows — each class's defaults, the choices its cost tables list, what
+its setters refuse — is read by the functions under "the worker side", which import
+BioSTEAM inside themselves and run in only the Proforma worker (`catalogue_specs` and
+`catalogue_unit_check` in workers/proforma_worker.py, which hands them the class and the
+chemicals). The service asks the worker through the JSON contract (`worker_specs`,
+cached for the process's life, as `vessel.worker_specs` is) and serves the answer as
+`UnitSpecs`.
 
-THE CATALOGUE COPIES BIOSTEAM (D8). A parameter's key is BioSTEAM's own name
-for it, and where it is not (`light_key` and `heavy_key` are BioSTEAM's
-`LHK`; `effects` is how many pressures BioSTEAM's `P` holds;
-`partition_coefficient` reaches a mixer-settler through its `settler_data`),
-its note and its `UnitParamMap` say which. Its default is read from the
-class's code at import: the signature, then a `_default_<name>` or
-`<name>_default` the class reads where the signature leaves the name empty
-or falsy, then a literal its `_init` puts in place of None. None is never
-retyped as a number. A parameter the class takes per component (a split, a
-sieving coefficient, a partition coefficient) is declared once as a template
-whose key a train expands per chemical as `<key>.<chemical>` (`expand`); the
-multi-effect evaporator's pressures are expanded per effect as `P.<n>`.
+THE CATALOGUE COPIES BIOSTEAM. A parameter's key is BioSTEAM's own name for it, and
+where it is not (`light_key` and `heavy_key` are BioSTEAM's `LHK`; `effects` is how many
+pressures BioSTEAM's `P` holds; `partition_coefficient` reaches a mixer-settler through
+its `settler_data`), its note and its `UnitParamMap` say which. Its default is read from
+the class's code at import: the signature, then a `_default_<name>` or `<name>_default`
+the class reads where the signature leaves the name empty or falsy, then a literal its
+`_init` puts in place of None. None is never retyped as a number. A parameter the class
+takes per component (a split, a sieving coefficient, a partition coefficient) is
+declared once as a template whose key a train expands per chemical as `<key>.<chemical>`
+(`expand`); the multi-effect evaporator's pressures are expanded per effect as `P.<n>`.
 
 WHERE A VALUE COMES FROM. A parameter with a BioSTEAM default takes it
 (`library-default`) unless a person types another (`assumption`, under their
@@ -108,8 +105,7 @@ class CatalogueUnknown(LookupError):
 
 # ── the declarations ───────────────────────────────────────────────────
 
-# The words of a bound (D4). Every one is a physical limit or says there is
-# none.
+# The words of a bound. Every one is a physical limit or says there is none.
 _SPLIT = "a physical limit: a share of a component's flow, between none and the whole"
 _SHARE = "a physical limit: a share lies between none and the whole"
 _WORDS = "a choice of words: it has no bounds"
@@ -194,7 +190,7 @@ class Entry:
     # The chemical whose split the class never reads while a moisture content
     # is set: it moves that chemical between its outlets to meet the moisture
     # (SolidsSeparator._run zeroes its split; DrumDryer._run adjusts it after
-    # the split), so a split of it is not read (finding 6).
+    # the split), so a split of it is not read.
     moisture_sets: str | None = None
 
     @property
@@ -246,8 +242,8 @@ def _moisture(rule: tuple[str, ...] = ("record:cake_moisture", "assumption", "li
 
 
 def _column(name: str, line: str, *, cls: str, title: str, notes: tuple[str, ...]) -> Entry:
-    """BinaryDistillation and ShortcutColumn: one constructor (Distillation's),
-    each entry named in a person's words (`title`) beside its class."""
+    """BinaryDistillation and ShortcutColumn: one constructor (Distillation's), each entry
+    named in a person's words (`title`) alongside its class."""
     frac = (0, 1, _SHARE)
     return Entry(
         id=name, name=title, line=line, stage="concentration", biosteam=cls, cost_model=True,
@@ -970,8 +966,8 @@ def unit_type(e: Entry) -> UnitType:
 
 
 def listing() -> list[UnitType]:
-    """GET /api/pureos/catalogue: every entry, in stage order, from the data
-    alone (no worker, no BioSTEAM)."""
+    """GET /api/pureos/catalogue: every entry, in stage order, from only the data (no
+    worker, no BioSTEAM)."""
     order = {s: n for n, s in enumerate(STAGES)}
     return [unit_type(e) for e in sorted(UNIT_TYPES, key=lambda x: order[x.stage])]
 
@@ -979,7 +975,7 @@ def listing() -> list[UnitType]:
 def _static() -> Iterable[tuple[str, list[ParameterSpec]]]:
     for e in UNIT_TYPES:
         yield f"pureos unit {e.id}", static_specs(e)
-    # OF-BLD-020 §5.2: what a train adds, its inlet and its side inlets.
+    # What a train adds, its inlet and its side inlets.
     from . import train_spec
 
     yield from train_spec.static_specs()
@@ -993,10 +989,9 @@ def template_keys(e: Entry) -> dict[str, str]:
 def expand(type_id: str, specs: list[ParameterSpec], chemicals: Iterable[str], effects: int | None = None
            ) -> list[ParameterSpec]:
     """An entry's specs with each template replaced by one spec a chemical
-    (`<key>.<chemical>`) or an effect (`P.<n>`, for `effects` effects): what
-    a train's unit is resolved over (§5.2). The ultrafiltration's sieving
-    coefficient leaves out the solvent, whose retentate share its
-    concentration factor sets."""
+    (`<key>.<chemical>`) or an effect (`P.<n>`, for `effects` effects): what a train's
+    unit is resolved over. The ultrafiltration's sieving coefficient leaves out the
+    solvent, whose retentate share its concentration factor sets."""
     e = entry(type_id)
     per = template_keys(e)
     chems = list(chemicals)
@@ -1053,11 +1048,10 @@ def _word(v: Any) -> Any:
 
 
 def kwargs_of(type_id: str, values: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
-    """The class's constructor arguments and the attributes to set after it,
-    from a unit's values by catalogue key (templates expanded, words for
-    booleans): what a train's builder passes (§5.2). A value left None is
-    left to the class. Plain JSON: the worker turns a partition table into
-    the arrays BioSTEAM takes."""
+    """The class's constructor arguments and the attributes to set after it, from a unit's
+    values by catalogue key (templates expanded, words for booleans): what a train's
+    builder passes. A value left None is left to the class. Plain JSON: the worker turns
+    a partition table into the arrays BioSTEAM takes."""
     e = entry(type_id)
     kwargs: dict[str, Any] = {}
     attrs: dict[str, Any] = {}
@@ -1217,8 +1211,8 @@ def provided(type_id: str) -> params.Provided:
 def _provider(ids: tuple[str, ...], req: ParamResolveRequest) -> params.Provided:
     train, unit = ids
     if req.train is not None:
-        # OF-BLD-020 §5.2: the train sent with the request decides the unit's
-        # type, its chemicals and its records (pureos/train_spec.py).
+        # The train sent with the request decides the unit's type, its
+        # chemicals and its records (pureos/train_spec.py).
         from . import train_spec as _train
 
         return _train.provided(ids, req)
@@ -1246,7 +1240,7 @@ def _provider(ids: tuple[str, ...], req: ParamResolveRequest) -> params.Provided
 params.register("pureos-unit", _provider, _static)
 
 
-# ── the worker side (BioSTEAM imported inside, in the worker alone) ────
+# ── the worker side (BioSTEAM imported inside, in the worker only) ────
 
 
 def _plain(v: Any) -> Any:
@@ -1362,9 +1356,8 @@ def _refuses(cls: Any, name: str) -> dict[str, Any] | None:
 
 
 def _own_split(cls: Any, name: str, chemicals: list[str]) -> dict[str, float]:
-    """In the worker: the split a class fills itself when built with it
-    unset, by chemical, read from a unit built so on a flowsheet of its own
-    (the thermo set is the worker's)."""
+    """In the worker: the split a class fills itself when built with it unset, by chemical,
+    read from a unit built so on its own flowsheet (the thermo set is the worker's)."""
     import biosteam as bst
 
     with bst.Flowsheet("pureos_catalogue_own_split"):
@@ -1374,12 +1367,12 @@ def _own_split(cls: Any, name: str, chemicals: list[str]) -> dict[str, float]:
 
 
 def read_class(type_id: str, cls: Any, chemicals: list[str]) -> dict[str, Any]:
-    """In the worker: what the class takes and gives, read from its code at
-    import — its constructor's parameters and their defaults, the class
-    attributes the entry names, the choices its tables and setters list, what
-    its setters refuse — beside the entry's keys. `cls` and `chemicals` are
-    the worker's to hand in (the in-house class, or BioSTEAM's; the yeast
-    program's chemical IDs). Never retyped: every value is the class's."""
+    """In the worker: what the class takes and gives, read from its code at import — its
+    constructor's parameters and their defaults, the class attributes the entry names,
+    the choices its tables and setters list, what its setters refuse — alongside the
+    entry's keys. `cls` and `chemicals` are the worker's to hand in (the in-house class,
+    or BioSTEAM's; the yeast program's chemical IDs). Never retyped: every value is the
+    class's."""
     from importlib.metadata import version
 
     import biosteam  # noqa: F401  (the worker's; read for its version and its classes' modules)

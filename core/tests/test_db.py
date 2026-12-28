@@ -1,5 +1,5 @@
-"""The one store (ADR-001; execution prompt §8.1): the engine and its loop,
-the sessions, the advisory lock, the migrations and the database commands."""
+"""The one store (ADR-001): the engine and its loop, the sessions, the advisory lock, the
+migrations and the database commands."""
 from __future__ import annotations
 
 import asyncio

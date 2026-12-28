@@ -1,6 +1,6 @@
-// The changes an answer proposes to the run it was asked about, as cards: the input, what the run holds and what is
+// The changes an answer proposes to the run it was asked about, as cards: the input, what the run has and what is
 // proposed, and why. Opening one puts it in the draft of that very run as Postdoc's estimate; it stays an estimate until
-// the person types a value of their own, and nothing runs until the person runs the draft.
+// the person types their own value, and nothing runs until the person runs the draft.
 import { useState } from 'react';
 import { ArrowRight, FlaskConical } from 'lucide-react';
 import type { ProposedChange } from '@/lib/postdoc';

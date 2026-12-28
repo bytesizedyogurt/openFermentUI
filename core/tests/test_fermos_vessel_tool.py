@@ -1,5 +1,4 @@
-"""`fermos_vessel`, `fermos_write`'s `design_vessel` and `fermos_read`'s
-kind `vessel` (OF-BLD-020 §4.2, D13, E.4‴; alpha 2.2 D3).
+"""`fermos_vessel`, `fermos_write`'s `design_vessel` and `fermos_read`'s kind `vessel` (D13, E.4‴).
 
 Every simulation here is test_vessel's STAND-IN (an artifact in §3.1's shape,
 invented numbers), and the worker is its stand-in too; nothing starts
@@ -36,9 +35,9 @@ def marked(store, worker, monkeypatch):  # noqa: F811
 
 @pytest.fixture()
 def a_person_typed_a_scale(monkeypatch):
-    """STAND-IN for a service that holds a named person's plant scale. This
-    service holds none (it is typed in fermOS → Vessel and kept in a
-    browser), so a real call is refused until a person designs on screen."""
+    """STAND-IN for a service that holds a named person's plant scale. This service has none (it is typed
+    in fermOS → Vessel and kept in a browser), so a real call is refused until a person designs on
+    screen."""
     real = vessel.design
 
     def with_a_person(req: VesselRequest):
@@ -79,7 +78,7 @@ def test_a_number_or_a_field_it_does_not_take_is_refused_before_anything_runs(ma
     assert audit.read() == []
 
 
-# ── refused in words ───────────────────────────────────────────────────
+# ── refused with a message ───────────────────────────────────────────────────
 
 
 def test_without_a_persons_scale_the_tool_returns_the_refusals_words_and_keeps_nothing(marked):
@@ -125,7 +124,7 @@ def test_a_design_is_kept_cited_by_its_artifact_id_and_marked_as_the_models(mark
     assert ev.unit == "vessels" and ev.figure == "oxygen-balance" and ev.basis.artifactId == art.id
     assert s["state"] == "open" and s["vesselType"] == "bubble-column" and s["assumedBy"] == [STANDIN_PERSON]
     assert s["design"] and s["cost"]["costIndex"] and len(json.dumps(s, ensure_ascii=False)) <= tools.MAX_SUMMARY_CHARS
-    # How BioSTEAM found its duty, and what the cross-check rests on, in the service's words (§4.R).
+    # How BioSTEAM found its duty, and what the cross-check depends on, in the service's words.
     assert s["heat"]["dutyNote"] and "heats of formation" in s["heat"]["dutyNote"] and s["heat"]["conventionNote"]
     # The kLa correlation and the vessel type the call named are its conventions, in the basis.
     named = {i.name: i for i in art.inputs}
@@ -180,11 +179,10 @@ def test_a_claim_cites_a_design_its_run_returned_and_no_other(marked, a_person_t
 
 def test_a_design_read_as_a_row_is_cited_by_its_ref_and_one_cited_by_evidence_id_is_told_so(
         marked, a_person_typed_a_scale, pool):  # noqa: F811
-    """A vessel design is a kept run, as a simulation is (validate.KEPT_RUNS
-    maps `fermos.vessel` to the `vessel` row, OF-BLD-020 §3.4 and §4.2):
-    SeenSet learns it from the Evidence fermos_vessel returns and from
-    fermos_read's row, and a design a read returned only as a row is cited by
-    its ref, never by an evidence id no tool returned."""
+    """A vessel design is a saved run, as a simulation is (validate.KEPT_RUNS maps `fermos.vessel` to the
+    `vessel` row, OF-BLD-020 §3.4 and): SeenSet learns it from the Evidence fermos_vessel returns and
+    from fermos_read's row, and a design a read returned only as a row is cited by its ref, never by
+    an evidence id no tool returned."""
     made = tools.run("fermos_vessel", ask(simulationArtifact=ANAEROBIC_ID), ctx())
     assert made.error is None, made.error
     aid = made.evidence[0].id
@@ -216,7 +214,7 @@ def test_fermos_read_lists_kept_designs_by_their_id_or_their_simulations(marked,
     assert "vessel" in module_stores.KINDS["fermos"]
     by_id, by_sim = read("fermos", c, ids=[aid]), read("fermos", c, ids=[ANAEROBIC_ID])
     assert [r.id for r in by_id.rows] == [aid]
-    # By the simulation's id: the simulation itself (kind simulation, §3.4) and the design made for it.
+    # By the simulation's id: the simulation itself (kind simulation) and the design made for it.
     assert [(r.kind, r.id) for r in by_sim.rows] == [("simulation", ANAEROBIC_ID), ("vessel", aid)]
     assert [r.id for r in read("fermos", c, ids=[ANAEROBIC_ID], kind="vessel").rows] == [aid]
     row = by_id.rows[0]

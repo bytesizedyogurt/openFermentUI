@@ -1,5 +1,4 @@
-"""The geneOS worker: flux balance analysis, in a process of its own
-(Appendix 2).
+"""The geneOS worker: flux balance analysis, in its own process.
 
 The only module in openferment_core that imports `cobra` (test_workers holds
 it to that). It loads the shelf's models on first use and keeps them warm,
@@ -13,12 +12,11 @@ applies the add-on route where a model lacks one, and answers five ops:
     frontier   the production envelope over twelve growth rates
     mix        the ceiling across eleven mixtures of two sugars at equal carbon
 
-The product is the flux through a demand on its metabolite (added here
-where the file lacks one) or out through the exchange it is secreted by
-(ethanol). A substrate the model has no uptake reaction for, or a product it
-has no route to, is a finding, said in words, with no number. Every number
-returned is cobra's, on the model as its file publishes it, with the
-substrate's uptake opened at the convention rate.
+The product is the flux through a demand on its metabolite (added here where the file
+lacks one) or out through the exchange it is secreted by (ethanol). A substrate the
+model has no uptake reaction for, or a product it has no route to, is a finding, said,
+with no number. Every number returned is cobra's, on the model as its file publishes it,
+with the substrate's uptake opened at the convention rate.
 """
 from __future__ import annotations
 
@@ -40,7 +38,7 @@ _ADDED: dict[str, list[str]] = {}
 
 
 class Refused(ValueError):
-    """The request cannot be computed, in words."""
+    """The request cannot be computed, with the reason."""
 
 
 # ── models ─────────────────────────────────────────────────────────────
@@ -145,9 +143,9 @@ def load(model_id: str, path: str | None = None) -> Model:
 
 
 def check_exchange_names(model: Model, entry: shelf.ShelfModel) -> None:
-    """Refuse a file whose mapped exchanges no longer carry the names the
-    shelf maps them by: a numbered id means nothing on its own, and one
-    renumbered between releases would feed or drain the wrong metabolite."""
+    """Refuse a file whose mapped exchanges no longer have the names the shelf maps them
+    by: a numbered id means nothing on its own, and one renumbered between releases
+    would feed or drain the wrong metabolite."""
     for key, name in entry.exchange_names.items():
         rid = entry.exchanges[key]
         if rid not in model.reactions:
@@ -170,7 +168,7 @@ def growth_reaction(model: Model) -> str:
     return ids[0]
 
 
-# ── the procedure (Appendix 2) ─────────────────────────────────────────
+# ── the procedure ─────────────────────────────────────────
 
 
 def close_carbon(model: Model) -> None:
@@ -198,7 +196,7 @@ def _product(product: str) -> dict[str, Any]:
 
 
 def has_route(model: Model, model_id: str, product: str) -> bool:
-    """Whether the model can carry the product out, without adding anything."""
+    """Whether the model can have the product out, without adding anything."""
     prod = _product(product)
     if "exchange" in prod:
         return shelf.exchange_id(model_id, product) in model.reactions
@@ -327,11 +325,10 @@ def describe(model: Model, model_id: str) -> dict[str, Any]:
 
 
 def _model(args: dict[str, Any]) -> tuple[Model, str]:
-    """A fresh copy of the loaded model for each request. The solver keeps
-    its basis from the last solve, so a warm model's answer differed in the
-    last digits with what it solved before, and a kept ceiling did not replay
-    identically (found by the nightly replay). The file is
-    still read once; the copy starts the solver cold every time."""
+    """A fresh copy of the loaded model for each request. The solver keeps its basis from
+    the last solve, so a warm model's answer differed in the last digits with what it
+    solved before, and a saved ceiling did not replay identically (found by the nightly
+    replay). The file is still read once; the copy starts the solver cold every time."""
     model_id = str(args.get("modelId", ""))
     return load(model_id, args.get("path")).copy(), model_id
 

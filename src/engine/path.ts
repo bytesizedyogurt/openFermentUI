@@ -1,13 +1,12 @@
-// A person's path (OF-BLD-013 §3.3): for every skill, the one step that moves
-// it next, and which part of My path it belongs in. Pure, like
-// `competenceOf`: it reads statuses and lessons and holds nothing. The words
-// on the screen are PrimerPath's; the rules are here, where check:guild can
-// hold them still.
+// A person's path: for every skill, the one step that moves it next, and which
+// part of My path it belongs in. Pure, like `competenceOf`: it reads statuses
+// and lessons and holds nothing. The words on the screen are PrimerPath's; the
+// rules are here, where check:guild can hold them still.
 //
 //   refresh   Qualified, and suspended, lapsed, or lapsing within the window
 //   held      Qualified or Assessor, and current
 //   waiting   a prerequisite is below Supervised, or the skill's catalogue
-//             entry holds no policy, so nothing here moves it yet
+//             entry has no policy, so nothing here moves it yet
 //   bench     the screen has done its part: every lesson passed and a training
 //             sign-off is next, or the supervised runs are done and a
 //             witnessed check is next
@@ -18,9 +17,8 @@ import type { GuildEvidence } from '@/lib/guild';
 import { addDays, rated, readyForCheck, statusOf, type CompetenceStatus, type StatusMap } from './competence';
 
 /**
- * Whether the ledger holds `personId`'s passing of lesson `lessonId` toward `skillId`: a knowledge entry Primer wrote
- * as the checkpoint was passed, standing. This is how a lesson shows passed (alpha 2.2 E.12): the browser keeps no
- * lesson of its own.
+ * Whether the ledger has `personId`'s passing of lesson `lessonId` toward `skillId`: a knowledge entry Primer wrote
+ * as the checkpoint was passed, standing. This is how a lesson shows passed: the browser stores no lesson of its own.
  */
 export function passedLesson(evidence: readonly GuildEvidence[], personId: string, skillId: string, lessonId: string): boolean {
   return evidence.some(
@@ -39,7 +37,7 @@ export function lessonOnLedger(evidence: readonly GuildEvidence[], personId: str
   return (lesson.skills ?? []).filter((sk) => passedLesson(evidence, personId, sk, lesson.id));
 }
 
-/** A lesson shows passed for `personId` when the ledger holds its passing on every skill it counts toward. */
+/** A lesson shows passed for `personId` when the ledger has its passing on every skill it counts toward. */
 export function lessonPassed(evidence: readonly GuildEvidence[], personId: string, lesson: Pick<Lesson, 'id' | 'skills'>): boolean {
   const counts = lesson.skills ?? [];
   return counts.length > 0 && lessonOnLedger(evidence, personId, lesson).length === counts.length;
@@ -53,7 +51,7 @@ type PathStep =
   | { kind: 'lapsing' }
   | { kind: 'held' }
   | { kind: 'waiting'; on: string[] }
-  /** The skill's catalogue entry holds no policy, so Guild rates nobody on it. */
+  /** The skill's catalogue entry has no policy, so Guild rates nobody on it. */
   | { kind: 'unrated' }
   | { kind: 'witnessed-check' }
   | { kind: 'cosigned-runs'; done: number; needed: number }

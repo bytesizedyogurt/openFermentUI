@@ -9,7 +9,7 @@ export const LAG = 1.3;
 /** How far a schematic is magnified before the next view takes over, and how small it gets before the wider one does. */
 export const SCHEMATIC_IN = 2.6;
 export const SCHEMATIC_OUT = 0.45;
-/** What a metric view is shrunk or grown by, from its own size, before a schematic beside it takes over. */
+/** What a metric view is shrunk or grown by, from its own size, before a schematic alongside it takes over. */
 export const TO_SCHEMATIC = 6;
 /** The smallest and the widest glass a held view goes to, in metres. */
 export const LEAST = 1e-11;
@@ -19,13 +19,13 @@ const INWARD: ScalePathKey[] = ['construction', 'contents', 'calculation'];
 
 export const metresOf = (s: ScaleStop): number | null => (s.span && s.span.metres > 0 ? s.span.metres : null);
 
-/** The inward path a person goes down when the open path looks outward: the first the record holds. */
+/** The inward path a person goes down when the open path looks outward: the first the record has. */
 export function inwardPath(ladder: ScaleLadder, path: ScalePathKey): ScalePathKey | null {
   if (path !== 'site') return path;
   return INWARD.find((k) => ladder.stops.some((s) => s.path === k && s.direction === 'in')) ?? null;
 }
 
-/** Every stop a person can reach on `path`, the widest first. The sheet stands between the outward and the inward ones. */
+/** Every stop a person can reach on `path`, the widest first. The sheet is between the outward and the inward ones. */
 export function routeOf(ladder: ScaleLadder, path: ScalePathKey): ScaleStop[] {
   const inward = inwardPath(ladder, path);
   return [
@@ -49,7 +49,7 @@ export function beside(route: ScaleStop[], id: string, way: -1 | 1): ScaleStop |
   return i < 0 ? null : (route[i + way] ?? null);
 }
 
-/** The map lies past the plant's fence. It is a screen of its own (src/atlas), so the service names it on no ladder. */
+/** The map lies past the plant's fence. It is its own screen (src/atlas), so the service names it on no ladder. */
 export const MAP: ScaleStop = {
   id: 'the-map', path: 'site', direction: 'out', view: 'map', label: 'The map', standing: 'context', ref: null, parent: null, span: null, features: [], resolution: null,
   facts: [], source: '', sourceUrl: null, date: null, scope: null, words: '', data: {} as ScaleStop['data'],
@@ -80,7 +80,7 @@ export function edgeSpan(route: ScaleStop[], id: string, way: -1 | 1): number | 
   const i = route.findIndex((s) => s.id === id);
   const here = route[i] && metresOf(route[i]);
   if (!here || !route[i + way]) return null;
-  // A view without a size stands between two that have one, so the next size on that side sets where this one gives way.
+  // A view without a size is between two that have one, so the next size on that side sets where this one gives way.
   const beyond = (way < 0 ? route.slice(0, i).reverse() : route.slice(i + 1)).filter((s) => s.direction === route[i].direction);
   const other = beyond.map(metresOf).find((m) => m !== null) ?? null;
   if (other === null) {
@@ -132,7 +132,7 @@ export function boundsFor(route: ScaleStop[], id: string, auto: boolean): { leas
 }
 
 /** Where a change of path lands: the stop of the new path within a power of ten of the glass, which then stays as it is
- *  (`near`), else the path's own first view, the one beside the sheet. */
+ *  (`near`), else the path's own first view, the one alongside the sheet. */
 export function landing(ladder: ScaleLadder, path: ScalePathKey, span: number | null): { stop: ScaleStop; near: boolean } | null {
   const own = ladder.stops.filter((s) => s.path === path && s.direction !== 'here');
   if (!own.length) return null;

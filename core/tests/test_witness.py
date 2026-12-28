@@ -1,4 +1,4 @@
-"""match_run on a fixture (OF-BLD-012 §6.2, §6.3).
+"""match_run on a fixture.
 
 Hand-written references (the values reviewers typed) and hand-written
 candidates, so every outcome in the browser's vocabulary is produced by a case
@@ -345,11 +345,10 @@ def test_a_decision_stays_with_its_content_across_a_re_extraction(client, monkey
 
 
 def test_a_candidate_written_by_hand_is_shown_and_never_scored(client, monkeypatch):
-    """OF-BLD-016 §1.R finding 3. A model's hand-written candidate is in the
-    overlay for Guild, and Witness scores the extractor alone: the paper is
-    not extracted until the extractor runs over it, the candidate is never
-    the extractor's match, and a rejection of it is not the extractor's
-    false positive."""
+    """A model's hand-written candidate is in the overlay for Guild, and Witness scores the
+    extractor only: the paper is not extracted until the extractor runs over it, the
+    candidate is never the extractor's match, and a rejection of it is not the
+    extractor's false positive."""
     HELD["T5"] = structural_passages()
     monkeypatch.setattr(witness, "reviewed_records", lambda repo=None: [
         {"id": "cl1-T5-00000009", "paperId": "T5", "field": "titer_secreted", "value": 9, "unit": "mg L-1"},
@@ -426,10 +425,10 @@ def test_the_pairing_does_not_depend_on_the_order_the_candidates_arrive():
 
 
 def test_a_dropped_candidate_whose_value_is_a_numeric_string_is_still_a_span_error():
-    # The tool asks for "the number as the paper wrote it", and a model
-    # that writes "4,200" has agreed with 4.2 g/L. Compared as a category,
-    # the string could never score a span_error, so exactly the emissions
-    # the prompt invites were scored as misses (OF-BLD-012.1 §6.9).
+    # The tool asks for "the number as the paper wrote it", and a model that writes
+    # "4,200" has agreed with 4.2 g/L. Compared as a category, the string could never
+    # score a span_error, so exactly the emissions the prompt invites were scored as
+    # misses.
     run = witness.match_run([], REFERENCES, papers={"P1"}, dropped=[dropped("P1", "titer_secreted", "4,200", "mg/L")])
     assert outcomes(run)["r-P1-1"] == "span_error"
     extracted = next(r.extracted for r in run.results if r.goldRecordId == "r-P1-1")

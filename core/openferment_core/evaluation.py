@@ -1,5 +1,4 @@
-"""`pnpm eval`: Postdoc's evaluation set, asked through the service's answer path
-(postdoc/evaluate.py; execution prompt §10 stage 6.4; alpha 2.1 stage C).
+"""`pnpm eval`: Postdoc's evaluation set, asked through the service's answer path (postdoc/evaluate.py).
 
     python -m openferment_core.evaluation seed [--suite S]             a suite's questions into the project
     python -m openferment_core.evaluation run [--live] [--suite S] [--tag T] [--judge] [--only Q,Q]
@@ -8,18 +7,14 @@
                                                                        judge the newest kept runs again
     python -m openferment_core.evaluation summary [--suite S] [--rows] each tag's runs side by side
 
-A suite is `default` (the proof's two questions) or `ethanol` (the owner's
-twelve and the base's two, fourteen in all). A tag names the route table a run
-was asked on, so runs on different models sit side by side; `--judge` has the
-`judge` route read each answer as it is kept, and `judge` has the judge route
-as it now stands read the kept ones again (a second judge). `--only` names
-question ids, comma-separated: `run` asks those alone under its tag, a
-follow-up among them in the conversation of the newest run there of the
-question it follows, and `judge` reads their newest runs alone. That
-conversation holds what a full asking of the suite has the follow-up read
-before it; a run whose follow-up would find more there (its own earlier
-asking among them) or less is refused in words that name the questions to
-ask with it. `--rows` adds
+A suite is `default` (the proof's two questions) or `ethanol` (the owner's twelve and the base's two,
+fourteen in all). A tag names the route table a run was asked on, so runs on different models sit side by
+side; `--judge` has the `judge` route read each answer as it is kept, and `judge` has the judge route as it
+now stands read the saved ones again (a second judge). `--only` names question ids, comma-separated: `run`
+asks those alone under its tag, a follow-up among them in the conversation of the newest run there of the
+question it follows, and `judge` reads their newest runs alone. That conversation holds what a full asking
+of the suite has the follow-up read before it; a run whose follow-up would find more there (its own earlier
+asking among them) or less is refused with a message that name the questions to ask with it. `--rows` adds
 one row for each tag's newest run of each question to the summary.
 
 It acts in the project OPENFERMENT_PROJECT names, on the database
@@ -50,8 +45,8 @@ from .postdoc import evaluate
 
 
 def _settings() -> None:
-    """The database address and the project, from core/.env when the
-    environment does not set them: these two names alone."""
+    """The database address and the project, from core/.env when the environment does not set them: these two
+    names only."""
     from dotenv import dotenv_values
 
     held = dotenv_values(Path(__file__).resolve().parent.parent / ".env")
@@ -81,8 +76,8 @@ def _only(args: list[str]) -> list[str] | None:
 
 
 def _judge_with():
-    """The judge, reading cited records and documents from the project's
-    pool as it stands (the postdoc package does not import the pool)."""
+    """The judge, reading cited records and documents from the project's pool as it is (the postdoc package
+    does not import the pool)."""
     from . import evidence_pool
 
     pool = evidence_pool.load()

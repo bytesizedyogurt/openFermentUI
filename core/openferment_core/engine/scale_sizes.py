@@ -1,9 +1,8 @@
 """The sizes a record gives a piece of equipment, in metres (docs/api/sff.md,
 Scales).
 
-A file writes a column's height in feet and its wall in inches, a tray spacing
-as a bare number, and some lengths with no unit at all. A length is read here
-in one of three ways, and carries the words for which:
+A file writes a column's height in feet and its wall in inches, a tray spacing as a bare number, and some lengths with
+no unit at all. A length is read here in one of three ways, and has the words for which:
 
     stated    the file writes its unit
     proved    the file writes no unit, and the record's own numbers close in

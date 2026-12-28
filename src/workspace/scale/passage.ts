@@ -78,7 +78,7 @@ export function leaves(glass: Element | null, to: () => Box | null | undefined) 
 
 // ── between the plant and its point on the map ───────────────────────
 const MAP = '[data-testid=atlas-map]';
-/** The mark of the place in hand, once the map stands with its land drawn and has set it. */
+/** The mark of the place in hand, once the map is with its land drawn and has set it. */
 const pointInHand = (): Box | undefined => {
   if (!document.querySelector(`${MAP}[data-ground]`)) return undefined;
   const mark = document.querySelector<HTMLElement>(`${MAP} [data-testid=map-point][data-held=selected] svg`);
@@ -91,7 +91,7 @@ export function leavesForMap() {
   const placed = !!placeOf(useStore.getState().contexts);
   leaves(document.querySelector('[data-testid=scale-glass]'), () => (placed ? pointInHand() : document.querySelector(`${MAP}[data-ground]`) ? null : undefined));
 }
-/** The map opens at the point in hand and gives the glass to the plant that stands there, drawn under it already. */
+/** The map opens at the point in hand and gives the glass to the plant that is there, drawn under it already. */
 export function leavesMap() {
   const map = document.querySelector<HTMLElement>(MAP);
   const ground = map?.querySelector('canvas');

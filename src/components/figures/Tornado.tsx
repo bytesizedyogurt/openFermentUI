@@ -1,9 +1,9 @@
-// What moves a price (OF-BLD-014 §8.4). One row per input, sorted by how far
-// it moves the price, each bar drawn from zero. A row names where its input
-// came from (records, a person's assumption, a reference model), so a long
-// bar resting on an assumption reads as the question to ask next. The bars
-// take the stroke of the result's provenance: assumed for an authored surface
-// or a run that rests on an assumption.
+// What moves a price. One row per input, sorted by how far it moves the price,
+// each bar drawn from zero. A row names where its input came from (records, a
+// person's assumption, a reference model), so a long bar depending on an
+// assumption reads as the question to ask next. The bars take the stroke of
+// the result's provenance: assumed for an authored surface or a run that
+// depends on an assumption.
 import type { Provenance } from '@/lib/studies';
 import { fmt } from '@/engine/units';
 import { DASH_ARRAY, ENCODING, markColor } from './encoding';
@@ -13,7 +13,7 @@ export interface TornadoRow {
   label: string;
   /** One value per series, signed, drawn from zero. */
   values: number[];
-  /** Where the input came from, printed beside its bar. */
+  /** Where the input came from, printed alongside its bar. */
   tag?: string;
 }
 

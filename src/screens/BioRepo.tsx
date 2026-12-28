@@ -1,5 +1,5 @@
-// Library — the faceted corpus table (OF-DES-001 §8.3). Every row is a paper
-// that arrived through Intake; the ingest queue lives on the Ingest screen.
+// Library — the faceted corpus table. Every row is a paper that arrived
+// through Intake; the ingest queue lives on the Ingest screen.
 import { useMemo } from 'react';
 import {
   AlertTriangle,

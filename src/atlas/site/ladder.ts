@@ -85,7 +85,7 @@ export function back(otherwise: string) {
   else across(otherwise);
 }
 
-// ── what stands at a place on the ladder ─────────────────────────────
+// ── what is at a place on the ladder ─────────────────────────────
 export interface Place {
   /** The address of a view, or `map`. */
   key: string;

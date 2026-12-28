@@ -1,6 +1,6 @@
 """`pnpm gen:tools`: write docs/TOOLS.md from the tool registry
-(core/openferment_core/tools/reference.py; execution prompt §7.3 item 7).
-`--check` writes nothing and fails when the file differs from the registry."""
+(core/openferment_core/tools/reference.py). `--check` writes nothing and fails when the
+file differs from the registry."""
 from __future__ import annotations
 
 import os

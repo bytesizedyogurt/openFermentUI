@@ -4,12 +4,11 @@ Revision ID: 0002
 Revises: 0001
 Create Date: 2026-10-30
 
-The `flowsheets` table gains what an SFF record is kept and listed by: the
-file whole (`document`), its sha256 and its origin (run, library or
-imported). Nothing wrote the table before stage 4, so the columns are added
-without defaults; a table holding rows refuses the migration rather than
-take values nobody computed. `test_db.py` holds a database at head equal to
-`db/models.py`.
+The `flowsheets` table gains what an SFF record is saved and listed by: the file whole
+(`document`), its sha256 and its origin (run, library or imported). Nothing wrote the
+table before stage 4, so the columns are added without defaults; a table holding rows
+refuses the migration rather than take values nobody computed. `test_db.py` holds a
+database at head equal to `db/models.py`.
 """
 from __future__ import annotations
 

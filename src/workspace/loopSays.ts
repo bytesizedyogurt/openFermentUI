@@ -25,7 +25,7 @@ export interface UnitSaid {
   set: Placed | null;
   name: { x: number; y: number; lines: string[]; quiet: string[]; box: Box } | null;
 }
-/** Words beside the units: the load, what the headers carry, and what the drawing rests on. */
+/** Words alongside the units: the load, what the headers carry, and what the drawing depends on. */
 export interface LoopWord {
   key: string;
   /** What clicking it opens: the value it writes, or the unit it tells of. Null for a note. */
@@ -76,7 +76,7 @@ const askedOf = (plan: Plan, trace: ValueTrace | null): PlanNode | undefined => 
   return plan.nodes.find((n) => n.ref === (own ? unitRef(own) : trace.target));
 };
 
-/** The ways to write what stands over a unit, the fullest first. */
+/** The ways to write what is over a unit, the fullest first. */
 function cardsOf(n: PlanNode, view: LensView, marks: Marks, now: Now): Card[] {
   const u = n.unit!;
   const user = view.loop?.users.find((x) => x.unitId === u.id);
@@ -131,7 +131,7 @@ function take(plan: Plan, view: LensView, marks: Marks, s: number, now: Now, ove
   for (const { tag } of out.values()) taken.push(tag);
   const asked = askedOf(plan, now.trace);
   const moved = [...marks.diff.keys()];
-  /** What is asked about, what is selected, what moved furthest, then the rest as they stand. */
+  /** What is asked about, what is selected, what moved furthest, then the rest as they are. */
   const rank = (n: PlanNode) => (n === asked ? -2 : n.ref === now.sel ? -1 : marks.diff.has(n.ref) ? moved.indexOf(n.ref) : 1e6);
   const order = [...nodes].sort((a, b) => rank(a) - rank(b));
   const cardFor = (n: PlanNode, first = false) => {
@@ -139,7 +139,7 @@ function take(plan: Plan, view: LensView, marks: Marks, s: number, now: Now, ove
     const drop = scene.load.x - 14;
     const ways = cardsOf(n, view, marks, now).flatMap((card) => {
       if (n.user?.role !== 'supplier') return [cardAt(card, n.body.x + n.body.w / 2, foot, s)];
-      // The return comes down on the middle of the supplier, so its own reading stands beside that line.
+      // The return comes down on the middle of the supplier, so its own reading is alongside that line.
       const { w } = cardSize(card, s);
       return [cardAt(card, drop - 9 - w / 2, foot, s), cardAt(card, drop + 9 + w / 2, foot, s)];
     });
@@ -178,7 +178,7 @@ function take(plan: Plan, view: LensView, marks: Marks, s: number, now: Now, ove
   // The load stands on the agent's way back, with what moved in it under its value.
   const { load } = scene;
   const heatOf = (q: number) => showLike(q, change ? Math.max(change.a ?? 0, change.b ?? 0) : q, loop.load?.unit ?? change?.unit ?? '', units);
-  // Beside a change the load is told as both runs have it, so the two figures and the change say one thing.
+  // Alongside a change the load is told as both runs have it, so the two figures and the change say one thing.
   const both = change?.moved && change.a !== null && change.b !== null ? [showLike(change.a, Math.max(change.a, change.b), loop.load?.unit ?? change.unit, units), heatOf(change.b)] : null;
   const total = both && both[0].unit === both[1].unit ? `${both[0].text} → ${words(both[1])}` : loop.load ? words(heatOf(loop.load.value as number)) : scene.gone ? 'None' : 'not stated';
   const grown = Math.min(20, Math.max(12, (12 * load.w) / (s * sansWidth(total))));
@@ -203,7 +203,7 @@ function take(plan: Plan, view: LensView, marks: Marks, s: number, now: Now, ove
     };
     for (const b of some) {
       y += 15 * s;
-      // One branch that moved alone moved by what stands over it.
+      // One branch only that moved moved by what is over it.
       const spans: Span[] = all.length === 1 ? [{ text: 'All at ', as: 'quiet' }, { text: b.unitId }] : say(b.change, b.unitId);
       if (!add({ ...base, key: `moved:${b.unitId}`, ref: unitRef(b.unitId), kind: 'moved', lines: [{ y, size: 12, spans }] })) break;
     }
@@ -262,7 +262,7 @@ function take(plan: Plan, view: LensView, marks: Marks, s: number, now: Now, ove
   return { units: out, words: said, unsaid };
 }
 
-/** A trace's numbered inputs. The traced unit's own stand under its tag, where its name was: the panel beside them says
+/** A trace's numbered inputs. The traced unit's own are under its tag, where its name was: the panel alongside them says
  *  what it is. A unit whose reading is an input wears the number on that reading. */
 function calloutsOn(plan: Plan, view: LensView, marks: Marks, s: number, now: Now, first: Omit<LoopSaid, 'callouts'>): Callout[] {
   const held: Held[] = solidOf(plan, view, s).map((box) => ({ box, w: 6 }));

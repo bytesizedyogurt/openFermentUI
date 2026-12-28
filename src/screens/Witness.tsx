@@ -1,7 +1,6 @@
-// Validation (OF-DES-001 §8.8). The screen a sceptical PI judges the platform
-// by, so every number here is either measured or explicitly marked as
-// undefined. Metrics recompute from the live gold set: promote a record in the
-// review queue and these numbers move.
+// Validation. The screen a sceptical PI judges the platform by, so every number here is
+// either measured or explicitly marked as undefined. Metrics recompute from the live gold
+// set: promote a record in the review queue and these numbers move.
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowDown,
@@ -42,7 +41,7 @@ import { BIOREPO_TABS } from '@/data/tabs';
 
 // ── run identity ───────────────────────────────────────────────────────
 
-// claude-1, the run that runs (OF-BLD-012 §6), arriving through the service's overlay.
+// claude-1, the run that runs, arriving through the service's overlay.
 const RUN_ORDER: ExtractorRun[] = ['claude-1'];
 const RUN_LABEL: Record<ExtractorRun, string> = {
   'claude-1': 'claude-1',
@@ -216,16 +215,15 @@ function relativeGap(
 type SortKey = 'field' | 'nGold' | 'precision' | 'recall' | 'f1' | 'topFailure';
 
 export default function Witness() {
-  // Witness scores every record, paper and run the store holds.
+  // Witness scores every record, paper and run the store has.
   const runOutputs = useStore((s) => s.runOutputs);
   const records = useStore((s) => s.records);
   const papers = useStore((s) => s.papers);
-  // §6.2 — the project's candidates nobody has decided: unscored until a
-  // reviewer does.
+  // The project's candidates nobody has decided: unscored until a reviewer does.
   const overlayCandidates = useStore((s) => s.overlay?.candidates ?? NO_CANDIDATES);
   const overlayRecords = useStore((s) => s.overlay?.records ?? NO_DECISIONS);
-  // A candidate a reviewer has decided is a record or a false positive now,
-  // not an unscored one (§7.3).
+  // A candidate a reviewer has decided is a record or a false positive now, not an unscored
+  // one.
   const unscored = useMemo(() => {
     const local = new Map(records.map((r) => [r.id, r]));
     return overlayCandidates.filter((c) => {
@@ -438,9 +436,9 @@ export default function Witness() {
     </>
   );
 
-  // With no extractor run, the screen says so and shows no number
-  // (OF-COR-001 §22, actions 6–7): a score needs parsed source spans, a gold
-  // set annotated against them, and a run to compare with it.
+  // With no extractor run, the screen says so and shows no number (actions 6–7): a score
+  // needs parsed source spans, a gold set annotated against them, and a run to compare with
+  // it.
   if (!run || !metrics) {
     return (
       <>
@@ -486,7 +484,7 @@ export default function Witness() {
   const partial = run.results.length < metrics.goldSize;
   const isBaseline = activeIdx === 0;
 
-  // claude-1's numbers rest on the values reviewers typed; another run is marked assumed.
+  // claude-1's numbers depend on the values reviewers typed; another run is marked assumed.
   const headlineTick: 'assumed' | 'gold' = run.run === 'claude-1' ? 'gold' : 'assumed';
   const headlineTitle = "Micro-averaged over this run against the values reviewers typed";
 
@@ -1042,7 +1040,7 @@ function ComparisonBody({
   onFile: () => void;
 }) {
   const goldSI = row.gold && typeof row.gold.value === 'number' ? toSI(row.gold.value, row.gold.unit) : null;
-  // A categorical value carries a string, which converts to nothing and compares to nothing.
+  // A categorical value has a string, which converts to nothing and compares to nothing.
   const extracted = row.extracted && typeof row.extracted.value === 'number' ? { value: row.extracted.value, unit: row.extracted.unit } : null;
   const extractedSI = extracted ? toSI(extracted.value, extracted.unit) : null;
   const gap =

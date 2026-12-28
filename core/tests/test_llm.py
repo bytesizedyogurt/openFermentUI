@@ -70,8 +70,8 @@ def answer(model, text='{"candidates": []}', stop="end_turn", tin=1000, tout=500
 
 
 class FakeClient:
-    """`script` maps a model id to the message it answers, or to the error
-    opening its stream raises. Every request is kept for inspection."""
+    """`script` maps a model id to the message it answers, or to the error opening its stream raises. Every
+    request is saved for inspection."""
 
     def __init__(self, script):
         self.script = script
@@ -503,7 +503,7 @@ def test_an_extraction_kept_by_an_earlier_run_is_extracted_again():
     assert extract.cached("B5") == current and extract.all_cached() == [current]
 
 
-# ── OF-BLD-014 §3.3: cached tokens, roles, tool turns, the daily cap ────
+# ── Cached tokens, roles, tool turns, the daily cap ────
 
 HAIKU = "claude-haiku-5-5"
 
@@ -675,14 +675,14 @@ def test_every_response_is_charged_to_its_role():
     assert spend.state()["byRole"]["answer"] == 0.0
 
 
-# ── the routing table (execution prompt §4.8; ADR-008; alpha 2.0 stage 6.3) ──
+# ── the routing table (ADR-008; alpha 2.0 stage 6.3) ──
 
 
 def test_the_routing_table_names_each_familys_models_and_effort(monkeypatch):
     table = llm.routes()
     assert set(table) == set(llm.FAMILIES) == {"plan", "explain", "extract", "index", "judge"}
     assert table == llm.ROUTES, "with core/.env silent, the table is ROUTES"
-    # The defaults the model comparison and its neighbours set (ADR-008, Implementation 17).
+    # The defaults the model comparison and its neighbours set (ADR-008).
     assert table == {"plan": llm.Route((OPUS, SONNET), "high"), "explain": llm.Route((OPUS, SONNET), "high"),
                      "extract": llm.Route((OPUS, SONNET), "high"), "index": llm.Route((HAIKU,), "low"),
                      "judge": llm.Route((OPUS, SONNET), "max")}
@@ -697,11 +697,9 @@ def test_the_routing_table_names_each_familys_models_and_effort(monkeypatch):
 
 
 def test_a_plain_setting_lays_over_the_families_it_covers_when_it_is_set(monkeypatch):
-    """alpha 2.2 F.2f: each family keeps its own default until the
-    environment names a plain setting; the answering chain and the effort
-    cover plan, explain and extract, the index model index's first place;
-    judge and index's effort move with OPENFERMENT_ROUTES alone, laid over
-    them after."""
+    """Each family keeps its own default until the environment names a plain setting; the answering chain and the
+    effort cover plan, explain and extract, the index model index's first place; judge and index's effort move
+    with OPENFERMENT_ROUTES only, laid over them after."""
     assert llm.ANSWERING == ("plan", "explain", "extract")
     for name in ("OPENFERMENT_MODEL", "OPENFERMENT_FALLBACK_MODEL", "OPENFERMENT_INDEX_MODEL", "OPENFERMENT_EFFORT"):
         monkeypatch.setenv(name, "  ")
@@ -730,9 +728,8 @@ def test_a_plain_setting_lays_over_the_families_it_covers_when_it_is_set(monkeyp
 
 
 def test_the_runbooks_four_settings_leave_every_family_at_its_default(monkeypatch):
-    """alpha 2.2 F.2f: a host whose core/.env carries the live-host runbook's
-    model, fallback, index model and effort runs on `ROUTES` as it stands,
-    judge at max and index at low among it."""
+    """A host whose core/.env has the live-host runbook's model, fallback, index model and effort runs on
+    `ROUTES` as it is, judge at max and index at low among it."""
     monkeypatch.setenv("OPENFERMENT_MODEL", OPUS)
     monkeypatch.setenv("OPENFERMENT_FALLBACK_MODEL", SONNET)
     monkeypatch.setenv("OPENFERMENT_INDEX_MODEL", HAIKU)
@@ -782,10 +779,9 @@ def test_a_turn_on_a_provider_that_waits_is_unavailable_in_words():
 
 
 def test_a_grammar_too_large_sends_the_tools_loose_and_is_remembered(monkeypatch):
-    """The API compiles one grammar for the answer schema and every strict
-    tool and refuses one too large (measured 2026-10-30 on Postdoc's plan
-    schema beside seven strict tools): the request goes again with its tools
-    loose and its answer schema strict, and the next turn goes loose at once."""
+    """The API compiles one grammar for the answer schema and every strict tool and refuses one too large
+    (measured 2026-10-30 on Postdoc's plan schema alongside seven strict tools): the request goes again with
+    its tools loose and its answer schema strict, and the next turn goes loose at once."""
     import anthropic
     import httpx
 
@@ -830,9 +826,8 @@ def test_an_account_past_its_usage_limit_is_said_so_and_never_called_malformed()
 
 
 def test_the_usage_limit_is_said_from_its_date_and_the_api_body_goes_to_the_log(caplog):
-    """Seen on the sweep: the refusal carried the SDK's whole message, its
-    Python dict and request id with it, onto the screen twice. The words name
-    the date alone; the raw message is kept in the log."""
+    """Seen on the sweep: the refusal carried the SDK's whole message, its Python dict and request id with it,
+    onto the screen twice. The words name the date only; the raw message is saved in the log."""
     import anthropic
     import httpx
 
@@ -895,7 +890,7 @@ def test_a_local_model_answers_a_single_call_through_the_kits_adapter_at_no_char
 
     monkeypatch.setattr(llm, "_local_generate", generate)
     # The route's Anthropic model, behind the local one, is never asked: its client is a stand-in, so the test
-    # holds alone, with no key in the environment, as CI runs it.
+    # holds only, with no key in the environment, as CI runs it.
     unasked = FakeClient({OPUS: answer(OPUS)})
     got = llm.call(system="s", user="u", schema=SCHEMA, max_tokens=100, client_factory=lambda: unasked, family="explain")
     assert (got.model, got.data, got.usage.costUsd, got.tried) == (LOCAL_MODEL, {"candidates": []}, 0.0, [LOCAL_MODEL])
@@ -937,7 +932,7 @@ def test_postdocs_loop_passes_a_local_model_over_in_words(monkeypatch):
                      model=LOCAL_MODEL, tool_choice="auto")
 
 
-# ── a run's own count, and the kit's calls (alpha 2.2 F.5) ──────────────
+# ── a run's own count, and the kit's calls ──────────────
 
 
 def test_a_tally_counts_each_call_with_the_model_that_answered():
@@ -1025,11 +1020,10 @@ def test_a_tally_inside_another_counts_its_calls_in_both():
 
 
 def test_a_tally_counts_the_calls_made_in_a_copy_of_its_context():
-    """The kit's calls arrive on a thread `asyncio.to_thread` starts, from
-    coroutines `db.run` hands to the database loop: each runs in a copy of
-    its caller's context, which carries the tally. A thread
-    `threading.Thread` starts begins with an empty context (Python 3.12 and
-    3.13), and no tally counts its call."""
+    """The kit's calls arrive on a thread `asyncio.to_thread` starts, from coroutines `db.run` hands to the
+    database loop: each runs in a copy of its caller's context, which has the tally. A thread
+    `threading.Thread` starts begins with an empty context (Python 3.12 and 3.13), and no tally counts its
+    call."""
     import threading
 
     from openferment_core import db
@@ -1049,12 +1043,10 @@ def test_a_tally_counts_the_calls_made_in_a_copy_of_its_context():
 
 
 def test_a_kit_call_has_room_for_its_thinking(monkeypatch):
-    """The kit sizes its calls for a model that writes its answer at once (a
-    judgement in 1,024 tokens, a graph batch in 8,192, HyDE's passage in 512),
-    and output tokens include thinking: a kit call asks the larger of the
-    kit's ceiling and the room its route's effort sets (`KIT_ROOM`). At max
-    the room is openFerment's own judge's (ADR-008, Implementations 15 and
-    18)."""
+    """The kit sizes its calls for a model that writes its answer at once (a judgement in 1,024 tokens, a graph
+    batch in 8,192, HyDE's passage in 512), and output tokens include thinking: a kit call asks the larger of
+    the kit's ceiling and the room its route's effort sets (`KIT_ROOM`). At max the room is openFerment's own
+    judge's (ADR-008)."""
     from openferment_core.postdoc import evaluate
 
     assert llm.KIT_ROOM == {"low": 0, "medium": 4096, "high": 8192, "xhigh": 12000, "max": 32000}

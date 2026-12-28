@@ -1,6 +1,5 @@
-// Settings (OF-DES-001 §8.15) — appearance, units, the reviewer and the
-// record fields, the export center, and the colophon that tells the truth
-// about this build.
+// Settings — appearance, units, the reviewer and the record fields, the export center, and the colophon that tells
+// the truth about this build.
 import { keepCalm } from '@/lib/durable';
 import { useMemo, useState, type ReactNode } from 'react';
 import {
@@ -158,16 +157,15 @@ function RadioCards<T extends string | number>({
   );
 }
 
-// ── Guild policy (OF-BLD-013 §5.1) ──────────────────────────────────────
+// ── Guild policy ──────────────────────────────────────
 
 function GuildPolicySection() {
   const ledger = useStore((s) => guildView(s));
   const actingId = useStore((s) => actingIdOf(s));
   const save = useStore((s) => s.guildSetPolicy);
   const current = policyOf(ledger);
-  // Only what the lead has changed is held here; every other field reads the
-  // stored policy, so a ledger that arrives after this mounts is shown as it
-  // is, and a save never sends back a default nobody chose (§5.5).
+  // Only what the lead has changed is held here; every other field reads the stored policy, so a ledger that arrives
+  // after this mounts is shown as it is, and a save never sends back a default nobody chose.
   const [edits, setEdits] = useState<Partial<Pick<GuildPolicy, 'routineGate' | 'criticalGate' | 'checksPerQuarter'>>>({});
   const routineGate = edits.routineGate ?? current.routineGate;
   const criticalGate = edits.criticalGate ?? current.criticalGate;
@@ -528,7 +526,7 @@ function UnitsSection() {
                 className="input"
                 value={field}
                 onChange={(e) => {
-                  // Each option is a field the ontology names; a value naming no field leaves the field as it stands.
+                  // Each option is a field the ontology names; a value naming no field leaves the field as it is.
                   const next = e.target.value;
                   if (!isFieldId(next)) return;
                   setField(next);
@@ -601,8 +599,8 @@ function UnitsSection() {
         <SectionTitle>The {ONTOLOGY.length} fields</SectionTitle>
         {/*
           'curated': these definitions and canonical units are written by hand in
-          core/openferment_core/schema/fields.yaml, the one source of the fields, and nothing in
-          this table is modeled.
+          core/openferment_core/schema/fields.yaml, the only source of the fields, and nothing in this table is
+          modeled.
         */}
         <DataTable<ParameterDef>
           rows={ONTOLOGY}
@@ -932,7 +930,7 @@ function ExportSection() {
 
 type Fidelity = 'Full' | 'Authored' | 'Visual';
 
-/** `fidelity` carries the full honest phrase; `fidelityKind` reduces it to a badge colour. */
+/** `fidelity` has the full honest phrase; `fidelityKind` reduces it to a badge colour. */
 const FIDELITY_ROWS: { feature: string; fidelity: string; notes: string }[] = [
   {
     feature: 'Navigation, routing, deep links, command palette',

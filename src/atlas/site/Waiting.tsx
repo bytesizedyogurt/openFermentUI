@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Held } from './previews';
 
-/** What stands in the model's place until it is here: how long it has taken, or why it cannot come. */
+/** What is in the model's place until it is here: how long it has taken, or why it cannot come. */
 export function Waiting({ held }: { held: Held | null }) {
   const [, tick] = useState(0);
   const going = held?.status === 'building';

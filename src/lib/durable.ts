@@ -1,4 +1,4 @@
-// Durable state (OF-BLD-006 §4.6).
+// Durable state.
 //
 // A DELIBERATE REVERSAL. OF-BLD-005 §10 forbade browser storage outright, and
 // that was the right call for what it was solving: the app ships as a
@@ -12,12 +12,10 @@
 //   Reference  papers, vocabulary — never mutated, so there is nothing to
 //              persist. Reloading gets them from source.
 //   Service    since alpha 2.0 (stage 2) every scientific record lives on the
-//              service, in the open project: review decisions, Guild's
-//              ledger, depositions, measured evidence, runbooks and their
-//              locks, overrides, fits, scenarios, trains and Live
-//              conversations (lib/projectState.ts), and since alpha 2.2 its
-//              catalogues and protocols, a lesson's passing among the
-//              ledger's entries (E.12).
+//              service, in the open project: review decisions, Guild's ledger, depositions, measured evidence,
+//              runbooks and their locks, overrides, fits, scenarios, trains and Live conversations
+//              (lib/projectState.ts), and its catalogues and protocols, a lesson's passing among the ledger's
+//              entries.
 //   Durable    who is deciding and who is acting, and the writes the service
 //              has not yet acknowledged: review decisions, Guild changes and
 //              project rows made while it was away — must survive until they
@@ -53,11 +51,9 @@ const KEY = 'snapshot';
 /**
  * A review decision, reduced to the fields review actually changes.
  *
- * Named DurableReviewDecision (OF-BLD-012 §2.1) because the service's
- * ReviewDecision (`src/lib/review.ts`, generated) is this plus recordId, at,
- * and an optional replacement span. Each field reads its type from it, and
- * `DecisionMirror` below has the compiler hold the two together: every field
- * here must exist there with the same type.
+ * Named DurableReviewDecision because the service's ReviewDecision (`src/lib/review.ts`, generated) is this plus
+ * recordId, at, and an optional replacement span. Each field reads its type from it, and `DecisionMirror` below
+ * has the compiler hold the two together: every field here must exist there with the same type.
  */
 export interface DurableReviewDecision {
   status: RecordStatus;
@@ -67,18 +63,15 @@ export interface DurableReviewDecision {
   rejectReason?: ReviewDecision['rejectReason'];
   reviewer?: ReviewDecision['reviewer'];
   /**
-   * When THIS decision was made, ISO. Compared against the service's
-   * decision for the same record — the later wins (OF-BLD-012 §7.3). The
-   * snapshot's savedAt moves on every deposition and lock save, so it is only
-   * the fallback for snapshots written before this field existed.
+   * When THIS decision was made, ISO. Compared against the service's decision for the same record — the later
+   * wins. The snapshot's savedAt moves on every deposition and lock save, so it is only the fallback for
+   * snapshots written before this field existed.
    */
   at?: string;
   /**
-   * The sentence and section a promotion re-anchored the record to
-   * (OF-BLD-012 §7.3), when it carried the extractor's span. Absent for a
-   * record decided on its own quote. Kept so a carry-over made offline is
-   * still standing on the paper's words after a reload, and is posted with
-   * them when the service is back.
+   * The sentence and section a promotion re-anchored the record to, when it carried the extractor's span. Absent
+   * for a record decided on its own quote. Kept so a carry-over made offline is still standing on the paper's
+   * words after a reload, and is posted with them when the service is back.
    */
   quote?: ReviewDecision['quote'];
   sectionId?: ReviewDecision['sectionId'];
@@ -89,9 +82,8 @@ export interface DurableReviewDecision {
    */
   project?: string;
   /**
-   * The record decided. The snapshot keys a decision by its project and its
-   * record (`decisionKey`), so two projects' decisions on one record id are
-   * two; a decision saved before then is keyed by its record alone.
+   * The record decided. The snapshot keys a decision by its project and its record (`decisionKey`), so two
+   * projects' decisions on one record id are two; a decision saved before then is keyed by its record only.
    */
   recordId?: ReviewDecision['recordId'];
 }
@@ -134,23 +126,20 @@ export interface DurableSnapshot {
   /** LEGACY, read once: locks by runbook id. */
   runbookLocks?: Record<string, { lockedAt: string; lockHash: string }>;
   /**
-   * The person deciding, as they typed it in Settings (OF-BLD-012.1 F2).
-   * Durable because a reviewer should not have to re-introduce themselves
-   * after a refresh. Empty until set; `biorepo.write` refuses a decision
-   * that carries no name, so nothing reaches the committed file unsigned.
+   * The person deciding, as they typed it in Settings. Durable because a reviewer should not have to re-introduce
+   * themselves after a refresh. Empty until set; `biorepo.write` refuses a decision that has no name, so nothing
+   * reaches the committed file unsigned.
    */
   reviewerName: string;
   /**
-   * What Guild's ledger still owes the service, and who was signing
-   * (OF-BLD-013 §1.3), by project: each project's ledger is its own, so a page
-   * takes the block of the project it has open, and every other project's
-   * block stays where it lies. Optional, so older snapshots still load.
+   * What Guild's ledger still owes the service, and who was signing, by project: each project's ledger is its
+   * own, so a page takes the block of the project it has open, and every other project's block stays where it
+   * lies. Optional, so older snapshots still load.
    */
   guildOwed?: Record<string, GuildOwed>;
   /**
-   * LEGACY, read once: the one block a snapshot kept before Guild's owed
-   * writes were kept by project, read as the open project's by the page that
-   * loads it (the reading it had when it was written), and left out of that
+   * LEGACY, read once: the one block a snapshot kept before Guild's unsent writes were saved by project, read as
+   * the open project's by the page that loads it (the reading it had when it was written), and left out of that
    * page's next save.
    */
   guild?: GuildOwed;
@@ -162,52 +151,49 @@ export interface DurableSnapshot {
    */
   learnProgress?: Record<string, true>;
   /**
-   * LEGACY, read once. Proforma's typed assumptions, by scenario id
-   * (OF-BLD-014 §8.4); a snapshot that holds them with no
-   * `parameterOverrides` entry for a scenario is read into that scope (D3).
+   * LEGACY, read once. Proforma's typed assumptions, by scenario id; a snapshot that holds them with no
+   * `parameterOverrides` entry for a scenario is read into that scope.
    */
   proformaAssumptions?: Record<string, ScenarioAssumption[]>;
-  /** LEGACY, read once: the parameter panel's overrides, by scope (OF-BLD-020 D3). */
+  /** LEGACY, read once: the parameter panel's overrides, by scope. */
   parameterOverrides?: Record<string, Override[]>;
-  /** LEGACY, read once: the fermOS fits chosen for a scenario's inputs (OF-BLD-019 §5.1). */
+  /** LEGACY, read once: the fermOS fits chosen for a scenario's inputs. */
   proformaFits?: Record<string, Record<string, string>>;
-  /** LEGACY, read once: runbooks adopted from a Postdoc draft (OF-BLD-014 §9.2). */
+  /** LEGACY, read once: runbooks adopted from a Postdoc draft. */
   adoptedRunbooks?: Runbook[];
   /** LEGACY, read once: Postdoc's Live conversations, newest first. */
   liveConversations?: LiveConversation[];
-  /** LEGACY, read once: Proforma scenarios made here (OF-BLD-019 D6), keyed by id. */
+  /** LEGACY, read once: Proforma scenarios made here, keyed by id. */
   createdScenarios?: Record<string, Scenario>;
-  /** LEGACY, read once: pureOS's trains built here (OF-BLD-020 §5.3), by train id. */
+  /** LEGACY, read once: pureOS's trains built here, by train id. */
   trainsMade?: Record<string, TrainMade>;
 }
 
 /**
- * What Guild's ledger owes the service in one project: `ledger` holds the
- * people and entries made while the service was away (since alpha 2.0, those
- * alone; the ledger itself loads from the service), `pending` their ids,
- * `withdrawals` the withdrawals not yet sent, and `actingId` the person the
- * page acts as there.
+ * What Guild's ledger owes the service in one project: `ledger` holds the people and entries made while the
+ * service was away (since alpha 2.0, those only; the ledger itself loads from the service), `pending` their ids,
+ * `withdrawals` the withdrawals not yet sent, and `actingId` the person the page acts as there.
  */
 export interface GuildOwed {
   ledger: Guild;
   pending: string[];
   withdrawals: GuildWithdrawal[];
   actingId: string | null;
-  /** When the block was written, ISO; absent from a block saved before this was kept. */
+  /** When the block was written, ISO; absent from a block saved before this was saved. */
   at?: string;
 }
 
 /**
- * A train built in pureOS's Builder and saved (OF-BLD-020 §5.3): one of the project's rows, the service's `TrainMade`
- * generated from its model (ADR-007). It holds the train as data, every value typed into its panels laid in as each
- * place's params; when it was saved, ISO, UTC; and the reviewer name it was saved under.
+ * A train built in pureOS's Builder and saved: one of the project's rows, the service's `TrainMade` generated from
+ * its model (ADR-007). It holds the train as data, every value typed into its panels laid in as each place's params;
+ * when it was saved, ISO, UTC; and the reviewer name it was saved under.
  */
 export type TrainMade = components['schemas']['TrainMade'];
 
 /**
- * A value a named person typed for one input of a Proforma scenario, with its range (OF-BLD-014 §8.4): the browser's
- * own shape, as a snapshot written before the parameter panel keeps it (`proformaAssumptions`, read once into the
- * scenario's overrides, each a person's assumption), and as the store reads a `proforma:` scope's numeric overrides
+ * A value a named person typed for one input of a Proforma scenario, with its range: the browser's own shape, as a
+ * snapshot written before the parameter panel keeps it (`proformaAssumptions`, read once into the scenario's
+ * overrides, each a person's assumption), and as the store reads a `proforma:` scope's numeric overrides
  * (`assumptionsFromOverrides`).
  */
 export interface ScenarioAssumption {
@@ -276,25 +262,20 @@ function openDb(): Promise<IDBDatabase | null> {
 
 // ── Every tab of this browser writes the one snapshot ─────────────────
 //
-// Each tab keeps its own copy of the writes it owes the service, and every tab
-// of this browser saves under the one key. So a save merges (H7-01, the bug
-// hunt of November 2026): it keeps what this tab owes now, and from the
-// snapshot already stored it keeps every owed write this tab has never held,
-// which is another tab's. A tab that saves last leaves the others' writes in
-// place. A write this tab held and no longer holds was answered by the service
-// or replaced by this tab's later write of the same row, so the merge leaves it
-// out. Two writes of one row from tabs that never saw each other's both stay,
-// oldest first, so a page that sends from the merged snapshot puts them to the
-// service in order; tabs still open send their own queues each on its own
-// retry, in the order they come. A page that loads takes the whole outbox and
-// the open project's Guild block at once (the store's `applyDurable`), beside
-// the tab that queued them, and both may send a write: a row the service keeps
-// whole takes it twice to the same end, and a second lock, a second withdrawal
-// or a second Guild entry is refused, which the page that sent it second shows.
-// The read and the write run in one IndexedDB transaction, and the browser runs
-// two tabs' transactions on one store one after the other.
+// Each tab keeps its own copy of the writes it owes the service, and every tab of this browser saves under the
+// one key. So a save merges (the bug hunt of November 2026): it keeps what this tab owes now, and from the
+// snapshot already stored it keeps every unsent write this tab has never held, which is another tab's. A tab
+// that saves last leaves the others' writes in place. A write this tab had and no longer holds was answered by
+// the service or replaced by this tab's later write of the same row, so the merge leaves it out. Two writes of
+// one row from tabs that never saw each other's both stay, oldest first, so a page that sends from the merged
+// snapshot puts them to the service in order; tabs still open send their own queues each on its own retry, in
+// the order they come. A page that loads takes the whole outbox and the open project's Guild block at once
+// (the store's `applyDurable`), alongside the tab that queued them, and both may send a write: a row the
+// service keeps whole takes it twice to the same end, and a second lock, a second withdrawal or a second Guild
+// entry is refused, which the page that sent it second shows. The read and the write run in one IndexedDB
+// transaction, and the browser runs two tabs' transactions on one store one after the other.
 
-/** The owed writes a tab has held, each by what names it. */
+/** The unsent writes a tab has held, each by what names it. */
 export interface Held {
   outbox: Set<string>;
   decisions: Set<string>;
@@ -312,10 +293,9 @@ const entryOf = (e: OutboxEntry) => `${e.project}\u0000${e.kind}\u0000${e.id}\u0
 const decisionOf = (key: string, at: string | undefined) => `${key}\u0000${at ?? ''}`;
 
 /**
- * A review decision's key in the snapshot: its project and its record, so one
- * project's decision on a record never stands in for another project's on a
- * record of the same id (record ids are made from a paper and its words, and
- * one paper may be held by two projects). Without a project, the record alone.
+ * A review decision's key in the snapshot: its project and its record, so one project's decision on a record
+ * never stands in for another project's on a record of the same id (record ids are made from a paper and its
+ * words, and one paper may be held by two projects). Without a project, the record only.
  */
 export function decisionKey(project: string | null | undefined, recordId: string): string {
   return project ? `${project}\u0000${recordId}` : recordId;
@@ -356,9 +336,8 @@ function holdGuild(held: Held, project: string, owed: GuildOwed): void {
 }
 
 /**
- * The Guild writes a snapshot owes in `project`: its block for the project,
- * with a legacy block (written before the blocks were kept by project) laid
- * beside it, as the open project's.
+ * The Guild writes a snapshot owes in `project`: its block for the project, with a legacy block (written before
+ * the blocks were saved by project) laid alongside it, as the open project's.
  */
 export function owedGuild(snapshot: DurableSnapshot, project: string | null): GuildOwed | undefined {
   if (!project) return undefined;
@@ -381,23 +360,22 @@ export function owedGuild(snapshot: DurableSnapshot, project: string | null): Gu
   };
 }
 
-/** Add every owed write of a snapshot this tab saves to `held`. */
+/** Add every unsent write of a snapshot this tab saves to `held`. */
 export function hold(held: Held, snapshot: DurableSnapshot): void {
   for (const e of snapshot.outbox ?? []) held.outbox.add(entryOf(e));
   for (const [key, d] of Object.entries(snapshot.reviewDecisions)) {
     held.decisions.add(decisionOf(key, d.at));
-    // The same decision as a snapshot from before decisions were keyed by project kept it, by its record alone.
+    // The same decision as a snapshot from before decisions were keyed by project kept it, by its record only.
     if (d.recordId) held.decisions.add(decisionOf(d.recordId, d.at));
   }
   for (const [project, owed] of Object.entries(snapshot.guildOwed ?? {})) holdGuild(held, project, owed);
 }
 
 /**
- * Add what a page takes as its own from a loaded snapshot to `held`: the whole
- * outbox, and Guild's owed writes in the project it has open (`owedGuild`). Its
- * review decisions count as held once a snapshot the page saves carries them
- * (a page re-applies a decision only to the records it has loaded), or once
- * the service is found to hold them (`holdDecision`).
+ * Add what a page takes as its own from a loaded snapshot to `held`: the whole outbox, and Guild's unsent writes
+ * in the project it has open (`owedGuild`). Its review decisions count as held once a snapshot the page saves
+ * carries them (a page re-applies a decision only to the records it has loaded), or once the service is found to
+ * hold them (`holdDecision`).
  */
 export function holdLoaded(held: Held, snapshot: DurableSnapshot, project: string | null): void {
   for (const e of snapshot.outbox ?? []) held.outbox.add(entryOf(e));
@@ -407,8 +385,7 @@ export function holdLoaded(held: Held, snapshot: DurableSnapshot, project: strin
 }
 
 /**
- * Merge one project's Guild block: this tab's, with every owed write of the
- * stored block it has never held.
+ * Merge one project's Guild block: this tab's, with every unsent write of the stored block it has never held.
  */
 function mergeGuild(project: string, own: GuildOwed, stored: GuildOwed | undefined, held: Held): GuildOwed {
   if (!stored) return own;
@@ -445,11 +422,10 @@ function mergeGuild(project: string, own: GuildOwed, stored: GuildOwed | undefin
 }
 
 /**
- * The snapshot a tab writes: `mine`, what it owes now, with every owed write of
- * `stored` that it has never `held` laid beside it. The outbox runs oldest
- * first. Of two decisions under one key (`decisionKey`: a project and a
- * record) the later stands. A project's Guild block that `mine` does not carry,
- * another project's, stays as stored.
+ * The snapshot a tab writes: `mine`, what it owes now, with every unsent write of `stored` that it has never
+ * `held` laid alongside it. The outbox runs oldest first. Of two decisions under one key (`decisionKey`: a
+ * project and a record) the later stands. A project's Guild block that `mine` does not carry, another project's,
+ * stays as stored.
  */
 export function mergeSnapshot(mine: DurableSnapshot, stored: DurableSnapshot | null, held: Held): DurableSnapshot {
   if (!stored) return mine;
@@ -488,15 +464,12 @@ let opened: IDBDatabase | null = null;
 
 // ── A tab going away ──────────────────────────────────────────────────
 //
-// A page that is closing or reloading runs no event after its own, so a save
-// made then cannot read the snapshot before it writes. It writes what the tab
-// owes, and what it has held, under a key of its own (`parting:` and the tab's
-// id), which no other tab writes, so the write erases nothing of theirs; a tab
-// whose last save has landed writes nothing. The next page to load folds every
-// such record into the snapshot and deletes it (`foldParting`): the owed writes
-// as the tab's own save would have merged them, the rest from whichever was
-// saved later. A tab that lives on (the back-forward cache) deletes its own on
-// its next save.
+// A page that is closing or reloading runs no event after its own, so a save made then cannot read the
+// snapshot before it writes. It writes what the tab owes, and what it has held, under its own key (`parting:`
+// and the tab's id), which no other tab writes, so the write erases nothing of theirs; a tab whose last save
+// has landed writes nothing. The next page to load folds every such record into the snapshot and deletes it
+// (`foldParting`): the unsent writes as the tab's own save would have merged them, the rest from whichever was
+// saved later. A tab that lives on (the back-forward cache) deletes its own on its next save.
 
 const PARTING = 'parting:';
 
@@ -512,7 +485,7 @@ function tabId(): string {
 /** This tab's key for what it leaves as it goes. */
 const TAB = `${PARTING}${tabId()}`;
 
-/** What a tab leaves as it goes: its last snapshot and the owed writes it had held. */
+/** What a tab leaves as it goes: its last snapshot and the unsent writes it had held. */
 export interface Parting {
   version: 1;
   snapshot: DurableSnapshot;
@@ -539,12 +512,10 @@ function asParting(v: unknown): Parting | null {
 }
 
 /**
- * The snapshot with each parting tab's last save laid in, oldest first: the
- * writes the tab owed, with every owed write of the snapshot it had never held,
- * as the tab's own save would have merged them. What a save takes whole (who
- * is reviewing, the person acted as in each project, the rows kept before
- * alpha 2.0) comes from whichever of the two was saved later, so a closed
- * tab's older choice never stands over a later one saved since.
+ * The snapshot with each parting tab's last save laid in, oldest first: the writes the tab owed, with every
+ * unsent write of the snapshot it had never held, as the tab's own save would have merged them. What a save takes
+ * whole (who is reviewing, the person acted as in each project, the rows kept before alpha 2.0) comes from
+ * whichever of the two was saved later, so a closed tab's older choice never is over a later one saved since.
  */
 export function foldParting(main: DurableSnapshot | null, parting: Parting[]): DurableSnapshot | null {
   let folded = main;
@@ -564,8 +535,8 @@ export function foldParting(main: DurableSnapshot | null, parting: Parting[]): D
 }
 
 /**
- * `later` whole, with the owed writes of `merged` laid in; each project's acting person is that of whichever of
- * `later` and `earlier` wrote the project's block later (a save writes the open project's block alone).
+ * `later` whole, with the unsent writes of `merged` laid in; each project's acting person is that of whichever of
+ * `later` and `earlier` wrote the project's block later (a save writes the open project's block only).
  */
 function owedOver(later: DurableSnapshot, merged: DurableSnapshot, earlier: DurableSnapshot): DurableSnapshot {
   const guildOwed: Record<string, GuildOwed> = {};
@@ -605,9 +576,9 @@ function asSnapshot(v: unknown): DurableSnapshot | null {
 }
 
 /**
- * The stored snapshot, or null when there is none or it cannot be read. The
- * page takes its outbox and Guild's owed writes in `project` as its own (the
- * store's `applyDurable`), so they count as held from here (`holdLoaded`).
+ * The stored snapshot, or null when there is none or it cannot be read. The page takes its outbox and Guild's
+ * unsent writes in `project` as its own (the store's `applyDurable`), so they count as held from here
+ * (`holdLoaded`).
  */
 export async function loadDurable(project: string | null): Promise<DurableSnapshot | null> {
   const db = await openDb();
@@ -656,7 +627,7 @@ export async function loadDurable(project: string | null): Promise<DurableSnapsh
       left.onsuccess = settle;
       keys.onsuccess = settle;
       main.onerror = () => take(null);
-      // What parting tabs left cannot be read: the snapshot alone is read, and their records stay.
+      // What parting tabs left cannot be read: only the snapshot is read, and their records stay.
       const unread = (ev: Event) => {
         ev.preventDefault();
         partingRead = false;
@@ -722,10 +693,9 @@ async function flush(): Promise<void> {
 }
 
 /**
- * Queue a write. Coalesced on a short timer because a running deposition
- * mutates on every keystroke and every timer tick, and writing each one
- * through would put IndexedDB traffic in the way of the bench. Every owed write
- * the snapshot carries counts as held by this tab from here.
+ * Queue a write. Coalesced on a short timer because a running deposition mutates on every keystroke and every
+ * timer tick, and writing each one through would put IndexedDB traffic in the way of the bench. Every unsent
+ * write the snapshot carries counts as held by this tab from here.
  */
 export function saveDurable(snapshot: DurableSnapshot): void {
   if (!durableAvailable()) return;
@@ -819,10 +789,9 @@ export function keepCalm(on: boolean): void {
 
 // ── The last-open project (alpha 2.0, ADR-005) ─────────────────────────
 //
-// One id, the project this browser last opened. It is read synchronously at
-// load, so the first call to the service already names it, which is why it
-// lives in localStorage beside the IndexedDB snapshot. Like everything here,
-// a failure reads as none.
+// One id, the project this browser last opened. It is read synchronously at load, so the first call to the
+// service already names it, which is why it lives in localStorage alongside the IndexedDB snapshot. Like
+// everything here, a failure reads as none.
 const PROJECT_KEY = 'openferment.project';
 
 export function lastProject(): string | null {
@@ -839,6 +808,6 @@ export function rememberProject(id: string | null): void {
     if (id) localStorage.setItem(PROJECT_KEY, id);
     else localStorage.removeItem(PROJECT_KEY);
   } catch {
-    /* the open project is then this page's alone */
+    /* the open project is then this page's only */
   }
 }

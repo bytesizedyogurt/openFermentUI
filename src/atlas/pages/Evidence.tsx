@@ -1,4 +1,4 @@
-// What a statement rests on: the source's own words, where they stand in it, and the way out to it.
+// What a statement depends on: the source's own words, where they are in it, and the way out to it.
 import { ChevronDown, ExternalLink, X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react';
 import { cx } from '@/components/ui';
@@ -108,7 +108,7 @@ export function Evidence({ site, fact, says = true }: { site: ReferenceSite; fac
   );
 }
 
-/** A row that says something and opens what it rests on, in place. */
+/** A row that says something and opens what it depends on, in place. */
 export function Sourced({ site, fact, open, onToggle, label, children, says = false }: { site: ReferenceSite; fact: string | string[]; open: boolean; onToggle: () => void; label?: string; children: ReactNode; says?: boolean }) {
   const id = useId();
   const facts = [fact].flat();
@@ -138,7 +138,7 @@ export function Sourced({ site, fact, open, onToggle, label, children, says = fa
   );
 }
 
-/** The facts behind something pressed, beside it: a column on a wide window, a sheet from the foot on a narrow one. */
+/** The facts behind something pressed, alongside it: a column on a wide window, a sheet from the foot on a narrow one. */
 export function EvidencePanel({ site, title, facts, onClose, box }: { site: ReferenceSite; title: string; facts: Asked[]; onClose: () => void; box?: Ref<HTMLElement> }) {
   return (
     <section ref={box} tabIndex={-1} className="at-panel of-float outline-none" aria-label={`What this rests on: ${title}`} data-testid="evidence-panel">

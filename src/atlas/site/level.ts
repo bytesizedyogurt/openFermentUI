@@ -28,7 +28,7 @@ export const levelOf = (p: Place, km: number): number => (p.depth === 0 ? levelO
 export const useInside = create<{ n: number; i: number; open: ((i: number) => void) | null }>(() => ({ n: 0, i: 0, open: null }));
 
 // ── what lies one stop on ────────────────────────────────────────────
-/** The step to open where none was named: the one that rests on the most sources. */
+/** The step to open where none was named: the one that depends on the most sources. */
 export const chiefStep = (site: ReferenceSite) => site.pathway.filter((s) => s.role === 'step').reduce((a, b) => (sourcesOf(site, b) > sourcesOf(site, a) ? b : a));
 /** The unit to open where none was named: the first column drawn to its recorded height and width, else the first with any size. */
 export function chiefUnit(preview: Preview): string | null {

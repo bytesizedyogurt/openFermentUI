@@ -1,6 +1,6 @@
-// Minimal markdown renderer with first-class citation chips.
-// Chips are written [[record-id]] in a text and become the
-// real CitationChip component — never post-hoc decoration (§4).
+// Minimal markdown renderer with first-class citation chips. Chips are written
+// [[record-id]] in a text and become the real CitationChip component — never
+// post-hoc decoration.
 import React, { type ReactNode } from 'react';
 import { CitationChip } from './Chip';
 import { cx } from './ui';

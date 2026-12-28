@@ -1,14 +1,11 @@
 """No seeded science ships (alpha 2.0, acceptance A4; ADR-010).
 
-The TypeScript seed, its projections and the program machinery were deleted
-in stage 1. This holds the deletion: the modules are absent, no file under
-src/data/ exports records, papers, products, strains, scenarios, protocols,
-runbooks or lessons, no projection of the seed waits on disk for the service
-to read, the shipped corpus is empty, and no seed record id is written into
-the app or the service. One directory of five reference sites ships by the
-owner's word (ADR-021), and the last tests hold it apart from all of this.
-Public map data on land and trade stands beside it (ADR-023), and so do the
-public tables and quoted statements of each plant's industry (ADR-024).
+The TypeScript seed, its projections and the program machinery were deleted in stage 1. This holds the deletion: the
+modules are absent, no file under src/data/ exports records, papers, products, strains, scenarios, protocols, runbooks
+or lessons, no projection of the seed waits on disk for the service to read, the shipped corpus is empty, and no seed
+record id is written into the app or the service. One directory of five reference sites ships by the owner's word
+(ADR-021), and the last tests hold it apart from all of this. Public map data on land and trade is alongside it
+(ADR-023), and so do the public tables and quoted statements of each plant's industry (ADR-024).
 """
 from __future__ import annotations
 
@@ -200,7 +197,7 @@ def test_no_other_file_names_a_site():
 
 def test_no_other_file_writes_a_site_s_coordinate():
     points = [p for s in _directory()["sites"] for p in (s["position"], *s["position"].get("others", []))]
-    # The two stand near each other, in either order: a coastline's long lists hold any two numbers somewhere.
+    # The two stand near each other, in either order: a coastline's long lists have any two numbers somewhere.
     pairs = [(_spelled(p["latitude"]), _spelled(p["longitude"])) for p in points]
     naming = re.compile("|".join(rf"{a}[\s\S]{{0,60}}{b}|{b}[\s\S]{{0,60}}{a}" for a, b in pairs))
     found = [str(p.relative_to(ROOT)) for p in _code(*CODE) if naming.search(p.read_text(encoding="utf-8"))]
@@ -304,8 +301,8 @@ def _keys(value) -> set[str]:
 
 
 def test_no_figure_of_the_directory_has_the_shape_of_an_input_or_a_result():
-    """An engine's input, a scenario's value and a result each carry a typed quantity with its origin (ADR-006). The
-    directory's figures carry none, and each door refuses one as it stands."""
+    """An engine's input, a scenario's value and a result each have a typed quantity with its origin (ADR-006). The
+    directory's figures carry none, and each interface refuses one as it is."""
     assert not _keys(_directory()) & {"origin", "provenance", "ref", "low", "high", "basis"}
     quantities = [q for s in _directory()["sites"] for f in s["facts"] if (q := f.get("quantity"))]
     assert quantities
@@ -316,7 +313,7 @@ def test_no_figure_of_the_directory_has_the_shape_of_an_input_or_a_result():
 
 
 def test_a_side_of_a_difference_is_named_or_said_in_words_and_carries_no_quantity():
-    """A figure that stands in a difference alone enters no comparison, so it has no field of its own there."""
+    """A figure that is in a difference alone enters no comparison, so it has no field of its own there."""
     sides = [(s, side) for s in _directory()["sites"] for d in s["differ"] for side in d["sides"]]
     assert sides
     for site, side in sides:
@@ -330,7 +327,7 @@ def test_a_side_of_a_difference_is_named_or_said_in_words_and_carries_no_quantit
 
 
 def test_only_the_study_s_own_making_reads_a_site_outside_the_map():
-    """Beside the map, the client's readers of the directory are the ones that make and name a study's place."""
+    """Alongside the map, the client's readers of the directory are the ones that make and name a study's place."""
     door = re.compile(r"""from\s+['"](?:@/|\.\./|\./)+atlas/sites(?:/\w+)?['"]""")
     outside = sorted(str(p.relative_to(SRC)) for p in _code(".ts", ".tsx")
                      if ATLAS not in p.parents and SRC in p.parents and door.search(p.read_text(encoding="utf-8")))

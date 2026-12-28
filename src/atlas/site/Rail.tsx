@@ -94,7 +94,7 @@ export function Rail({ map, site, hears, onBoard, onWorld, onView, style }: Rail
     show();
   }, [n, at.key, site.id, show]);
 
-  // ── a way of its own ───────────────────────────────────────────────
+  // ── its own way ───────────────────────────────────────────────
   const go = useCallback(
     async (to: number) => {
       const mine = ++trip.current;

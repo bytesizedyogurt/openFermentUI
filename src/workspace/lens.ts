@@ -1,6 +1,6 @@
-// What each lens says about the same drawing: a pipe's colour, weight and reading, a unit's reading, and the legend
-// that explains them. A lens changes how a thing is drawn, and its place stays. A value the record leaves out has a look
-// of its own, missing.
+// What each lens says about the same drawing: a pipe's colour, weight and reading, a unit's reading, and the legend that
+// explains them. A lens changes how a thing is drawn, and its place stays. A value the record leaves out has its own
+// look, missing.
 import { streamValue, type FlowsheetSheet, type SheetArea, type SheetStream, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
 import { brief, num, show, showLike, words, type Units } from './format';
@@ -20,7 +20,7 @@ export interface PipeLook {
 export interface Badge {
   text: string;
   tone: 'in' | 'out' | 'plain' | 'quiet' | 'person' | 'measured' | 'estimate' | 'package' | 'missing';
-  /** A symbol said beside the words, so the meaning stands without colour. */
+  /** A symbol said alongside the words, so the meaning stands without colour. */
   mark?: string;
   /** The same for a person who hears the drawing, where signs stand for words. */
   say?: string;
@@ -209,7 +209,7 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
   if (lens === 'duty') {
     const whole = (h: Heat | null | undefined) => (h ? h.taken + h.given + h.passed : 0);
     const most = Math.max(...sheet.units.map((u) => whole(u.heat)), 1e-9);
-    // Every figure stands in the unit that suits the largest, so two units' heat can be set beside each other.
+    // Every figure is in the unit that suits the largest, so two units' heat can be set alongside each other.
     const read = (h: Partial<Heat> | null | undefined, one: Badge['tone'] | null): Badge | null => {
       const ways = waysOf(h, most * 1e-6).map((x) => ({ ...x, at: showLike(x.size, most, 'kJ/hr', units) }));
       if (!ways.length) return null;

@@ -29,7 +29,7 @@ Point = tuple[float, float]
 
 
 class SmilesRefused(ValueError):
-    """The string is no SMILES this reads, in words."""
+    """The string is no SMILES this reads, with the reason."""
 
 
 @dataclass
@@ -54,8 +54,8 @@ class Molecule:
 
     def hydrogens(self, i: int) -> int:
         """The hydrogens an atom carries: those its brackets state, else what its lowest fitting valence leaves open. An
-        atom of an aromatic ring gives one electron to the ring beside its bonds, and takes its lowest valence alone: the
-        sulfur of a thiophene and the nitrogen a chain hangs on carry none."""
+        atom of an aromatic ring gives one electron to the ring alongside its bonds, and takes its lowest valence only:
+        the sulfur of a thiophene and the nitrogen a chain hangs on carry none."""
         atom = self.atoms[i]
         if atom.stated is not None:
             return atom.stated
@@ -198,7 +198,7 @@ def lattice(mol: Molecule) -> str | None:
     if len(_pieces(mol)) > 1 and any(a.charge for a in mol.atoms):
         return "ions"
     for atom, by in zip(mol.atoms, near):
-        # A metal held by carbon alone, as in a metal alkyl, is part of a molecule.
+        # A metal held by carbon only, as in a metal alkyl, is part of a molecule.
         if atom.element not in _NONMETALS and any(mol.atoms[y].element != "C" for y in by):
             return "ions"
         if atom.element == "Si" and any(order == 2 and mol.atoms[y].element == "O" for y, order in by.items()):
@@ -207,7 +207,7 @@ def lattice(mol: Molecule) -> str | None:
 
 
 def open_sugar(mol: Molecule) -> bool:
-    """Whether a structure shows a sugar's open chain: an aldehyde or a ketone on a chain whose carbons each carry an
+    """Whether a structure shows a sugar's open chain: an aldehyde or a ketone on a chain whose carbons each have an
     oxygen, three of them a hydroxyl. Such a chain closes into a ring."""
     near = mol.near()
     ringed = {x for r in rings_of(mol) for x in r}

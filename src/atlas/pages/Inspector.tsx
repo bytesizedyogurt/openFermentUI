@@ -1,4 +1,4 @@
-// What stands beside the map: the place chosen, a person's own place, or the choice of a second plant to compare.
+// What is alongside the map: the place chosen, a person's own place, or the choice of a second plant to compare.
 import { Play, X } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
 import { hasChain, type Book } from '../chain';

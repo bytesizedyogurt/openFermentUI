@@ -2,24 +2,21 @@
 
     uv run --project core --all-extras python -m openferment_core.literature_mcp [--project <id>]
 
-`.mcp.json` at the repository root starts it beside openFerment's own. Six
-of its tools are the kit's own (search the corpus, answer with citations,
-read a document and its citations, the corpus's sources and size), served by
-`kit.ProjectService`, so every read stays inside the project `--project`
-names, else OPENFERMENT_PROJECT; two of them, `answer_question` and
-`list_sources`, carry descriptions of openFerment's (`DESCRIBED`). The kit's
-two tools that read its concept graph (`SCOPED`) query the store whole, every
-project's entities and edges, so the server removes them and adds
-openFerment's own under the same names and arguments, each reading the
-project's graph alone through the service (`literature/graph.py`) and
-refusing in words a project that holds no passage, with the way its documents
-enter, and a project whose passages no build has read, with the command that
-builds its graph.
-Like openFerment's own server it reads the database address and the project
-from core/.env when the environment lacks them, and nothing else: an answer
-needs the model, which llm.py reaches only with a key in the environment. It
-lives outside `literature/` because it installs llm.py's client, which
-`literature/` does not import (§7.2).
+`.mcp.json` at the repository root starts it alongside openFerment's own. Six of its
+tools are the kit's own (search the corpus, answer with citations, read a document and
+its citations, the corpus's sources and size), served by `kit.ProjectService`, so every
+read stays inside the project `--project` names, else OPENFERMENT_PROJECT; two of them,
+`answer_question` and `list_sources`, carry descriptions of openFerment's (`DESCRIBED`).
+The kit's two tools that read its concept graph (`SCOPED`) query the store whole, every
+project's entities and edges, so the server removes them and adds openFerment's own
+under the same names and arguments, each reading only the project's graph through the
+service (`literature/graph.py`) and refusing with a message a project that holds no
+passage, with the way its documents enter, and a project whose passages no build has
+read, with the command that builds its graph. Like openFerment's own server it reads the
+database address and the project from core/.env when the environment lacks them, and
+nothing else: an answer needs the model, which llm.py reaches only with a key in the
+environment. It lives outside `literature/` because it installs llm.py's client, which
+`literature/` does not import.
 
 Every failure reaches the client in words, as openFerment's own server says
 its own: the MCP SDK hands a client only "Error executing tool <name>" for an
@@ -135,8 +132,8 @@ def act_in(argv: list[str] | None = None) -> str | None:
 
 
 def _built(answer: dict[str, Any], key: str) -> dict[str, Any]:
-    """`answer`, unless it says that the project holds no passage or that no
-    build has read its passages: then those words, as a refusal."""
+    """`answer`, unless it says that the project has no passage or that no build has read
+    its passages: then those words, as a refusal."""
     project = projects.current_or_none()
     if project is not None and answer.get(key) in (graph.no_passages(project), graph.no_graph(project)):
         raise ToolError(answer[key])
@@ -148,11 +145,10 @@ def _kinds(specs: Any) -> str:
 
 
 def graph_tools(service: InWords) -> dict[str, tuple[Any, str]]:
-    """The two graph tools as this server serves them, by name, each with its
-    description: the kit's arguments, the reads `service` makes of the
-    project's graph alone (`ProjectService.search_entities` and
-    `entity_relationships`), a project with no passage or no graph refused in
-    words."""
+    """The two graph tools as this server serves them, by name, each with its description:
+    the kit's arguments, the reads `service` makes of only the project's graph
+    (`ProjectService.search_entities` and `entity_relationships`), a project with no
+    passage or no graph refused with a message."""
     domain = service.domain.config
 
     async def search_entities(name_contains: str, entity_type: str | None = None, limit: int = 20) -> dict[str, Any]:
@@ -184,9 +180,9 @@ def graph_tools(service: InWords) -> dict[str, tuple[Any, str]]:
 
 
 def build(service: Any) -> Any:
-    """The kit's MCP server over `service`, its refusals in words, two of its
-    tools described in openFerment's words (`DESCRIBED`), and its two graph
-    tools served for the project alone (`graph_tools`)."""
+    """The kit's MCP server over `service`, its refusals with a message, two of its tools
+    described in openFerment's words (`DESCRIBED`), and its two graph tools served for
+    only the project (`graph_tools`)."""
     from sci_rag.server.mcp_server import build_mcp_server
 
     scoped = InWords(service)

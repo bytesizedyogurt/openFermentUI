@@ -13,7 +13,7 @@ import { Mark } from './Mark';
 /** Over the Atlantic, between the Americas, Europe and Africa: the globe's view when nothing says where to look. */
 const OPEN: LatLon = { latitude: 18, longitude: -35 };
 
-/** The site the globe may stand over: one a person has verified. A site assumed for a study leaves it general. */
+/** The site the globe may be over: one a person has verified. A site assumed for a study leaves it general. */
 export const globeSite = (stop: ScaleStop) => {
   const p = (stop.data as ReferenceData).place;
   return p?.standing === 'verified' ? p : null;

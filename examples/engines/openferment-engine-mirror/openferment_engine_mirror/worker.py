@@ -4,10 +4,10 @@ Its one thing, `reflect`, takes two placeholder parameters, each with a placehol
 placeholder unit. A run answers each parameter's value as the run stands, the value it sets or else
 the default that stands for a value left alone, under the parameter's key, in its unit and in key
 order, then `values set`, how many values the run set. Every output is a function of the request
-alone, so the thing states its precision as rtol 0, atol 0, and a replay is identical. The time the
-run took is a diagnostic beside the outputs, since a replay compares the outputs alone and a clock
-reading moves on every run (docs/api/engines.md, The worker). It has no plant, so it writes no SFF
-file. One JSON request a line on stdin, one answer a line on stdout (docs/api/workers.md).
+only, so the thing states its precision as rtol 0, atol 0, and a replay is identical. The time the
+run took is a diagnostic alongside the outputs, since a replay compares only the outputs and a
+clock reading moves on every run (docs/api/engines.md, The worker). It has no plant, so it writes
+no SFF file. One JSON request a line on stdin, one answer a line on stdout (docs/api/workers.md).
 """
 import math
 import time
@@ -22,7 +22,7 @@ THINGS = [{"id": THING, "title": "The typed quantities a run gives it, returned 
            "kind": "placeholder", "configurations": [], "defaultConfiguration": None,
            "precision": {"rtol": 0, "atol": 0}}]
 
-# Each parameter's key, label, unit and default, in key order: placeholders alone.
+# Each parameter's key, label, unit and default, in key order: placeholders only.
 PARAMETERS = [("placeholder-a", "A placeholder the mirror returns", "placeholder-unit", 1.0),
               ("placeholder-b", "Another placeholder the mirror returns", "another-placeholder-unit", 2.0)]
 UNITS = {key: unit for key, _, unit, _ in PARAMETERS}

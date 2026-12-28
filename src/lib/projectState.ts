@@ -1,26 +1,21 @@
 // What a project keeps of the work done in its pages (alpha 2.0, stage 2;
 // the service's project_state.py).
 //
-// The service is the store. Depositions, measured evidence, the runbooks a
-// page adopts from a draft, promotes or opens to revise, and every runbook's
-// lock, the parameter panel's overrides, the fits chosen for a scenario's
-// inputs, the scenarios made in Proforma, the trains built in pureOS's
-// Builder, Postdoc's Live conversations, what people pinned on a
-// flowsheet's sheet, and the records of what stands round a plant load from `GET /api/state` when a project opens, and
-// every change is sent one row at a time. The browser keeps only
-// the rows the service has not yet acknowledged: an outbox, saved with the
-// preferences (durable.ts), so a deposition at the bench survives a reload
-// while the service is away and is sent when it answers again. The service
-// reads each row as its kind's model (alpha 2.2 E.0b): a write that does not
-// read is refused in words, and a row kept before, that does not read, is
-// named in `refused` while the rest load. What it answers is the generated
-// `ProjectState` (alpha 2.2 E.11), each row served as kept.
+// The service is the store. Depositions, measured evidence, the runbooks a page adopts from a draft, promotes or opens
+// to revise, and every runbook's lock, the parameter panel's overrides, the fits chosen for a scenario's inputs, the
+// scenarios made in Proforma, the trains built in pureOS's Builder, Postdoc's Live conversations, what people pinned
+// on a flowsheet's sheet, and the records of what stands round a plant load from `GET /api/state` when a project
+// opens, and every change is sent one row at a time. The browser stores only the rows the service has not yet
+// acknowledged: an outbox, saved with the preferences (durable.ts), so a deposition at the bench survives a reload
+// while the service is away and is sent when it answers again. The service reads each row as its kind's model: a write
+// that does not read is refused with a message, and a row kept before, that does not read, is named in `refused` while
+// the rest load. What it answers is the generated `ProjectState`, each row served as kept.
 import type { components } from '@/api/types.gen';
 import type { LiveConversation } from './postdoc';
 import { ServiceDown, ServiceRefused, call } from './http';
 
 /** Each kind of row a project keeps of its pages: every field of `ProjectState` that holds rows a page sends. A question
- *  beside a figure is the map's to send (lib/questions.ts). */
+ *  alongside a figure is the map's to send (lib/questions.ts). */
 type StateKind = Exclude<keyof ProjectState, 'depositedBy' | 'refused' | 'questions'>;
 
 /** A row the service keeps that does not read as its kind, and why; the store says each in words. */
@@ -29,18 +24,16 @@ export type RefusedRow = components['schemas']['RefusedRow'];
 /** What a page sends to keep one row (`PUT /api/state/{kind}/{id}`): the row, who, and for a scope's overrides the rows it read. */
 type StateWrite = components['schemas']['StateWrite'];
 
-/** What the service answers a kept row with: the row as the project keeps it now. */
+/** What the service returns a saved row with: the row as the project stores it now. */
 type StateKept = components['schemas']['StateKept'];
 
 /**
- * Everything a project keeps of its pages (`GET /api/state`), keyed as the page keeps it, each row read as its kind's
- * model and served as kept: the depositions and measured evidence, the runbooks a page adopted or made and those
- * studies made (a lock rides in `runbookLocks`), the parameter panel's overrides by scope, the fermOS fits chosen for
- * a scenario's inputs (scenario id, input key, the fit's artifact id), the scenarios made in Proforma, pureOS's trains
- * built in the Builder by train id, the Live conversations, the pins and views kept from a sheet, and what stands round a plant, each from a source a
- * person named (lib/contexts.ts); who deposited each deposition, by id, which the service writes from its rows' makers
- * and no page sends (project_state.py `MAKERS`); and the rows the service keeps that do not read as their kind, each
- * with why.
+ * Everything a project keeps of its pages (`GET /api/state`), keyed as the page stores it, each row read as its kind's model and served as kept: the
+ * depositions and measured evidence, the runbooks a page adopted or made and those studies made (a lock rides in `runbookLocks`), the parameter
+ * panel's overrides by scope, the fermOS fits chosen for a scenario's inputs (scenario id, input key, the fit's artifact id), the scenarios made in
+ * Proforma, pureOS's trains built in the Builder by train id, the Live conversations, the pins and views kept from a sheet, and what stands round a
+ * plant, each from a source a person named (lib/contexts.ts); who deposited each deposition, by id, which the service writes from its rows' makers
+ * and no page sends (project_state.py `MAKERS`); and the rows the service keeps that do not read as their kind, each with why.
  */
 export type ProjectState = components['schemas']['ProjectState'];
 
@@ -80,8 +73,8 @@ export interface OutboxEntry {
   at: string;
   /**
    * For a scope's overrides, the rows of the scope the page's view stood on when it made this write: the service lays
-   * the write on what it keeps key by key against them, so another page's key stays, and refuses it in words when
-   * another page changed a key this write changes too (bug hunt H7-04). Left out, the write replaces the scope
+   * the write on what it keeps key by key against them, so another page's key stays, and refuses it with a message
+   * when another page changed a key this write changes too (bug hunt H7-04). Left out, the write replaces the scope
    * whole, as a write an older page queued does.
    */
   base?: unknown;
@@ -119,9 +112,8 @@ function rowsOf(state: ProjectRows): Record<StateKind, Map<string, unknown>> {
 const KEPT_WHEN_GONE: ReadonlySet<StateKind> = new Set(['conversations', 'depositions', 'measuredEvidence']);
 
 /**
- * The writes that take `before` to `after`: every row whose object changed,
- * and every row a person took back. The store replaces what it changes, so a
- * row whose object is the same is the same row. A scope's overrides carry the
+ * The writes that take `before` to `after`: every row whose object changed, and every row a person took back. The
+ * store replaces what it changes, so a row whose object is the same is the same row. A scope's overrides have the
  * rows the scope held in `before` (`base`), none where it held none.
  */
 export function changes(before: ProjectRows, after: ProjectRows, project: string, by: string): OutboxEntry[] {
@@ -165,12 +157,10 @@ export function applyEntries(state: ProjectState, entries: OutboxEntry[]): Proje
 }
 
 /**
- * The Live conversations a page holds once a project's rows load: those the
- * page started first, then every one the service keeps, newest first. The
- * service keeps every conversation, so the page holds every one too, and a
- * link to the oldest opens it. Each turn's status is the service's: a turn
- * it is answering reads `running`, and one nobody is answering any longer
- * reads `interrupted` (postdoc/conversations.py).
+ * The Live conversations a page has once a project's rows load: those the page started first, then every one the
+ * service keeps, newest first. The service stores every conversation, so the page holds every one too, and a link to
+ * the oldest opens it. Each turn's status is the service's: a turn it is answering reads `running`, and one nobody is
+ * answering any longer reads `interrupted` (postdoc/conversations.py).
  */
 export function conversationsHeld(saved: LiveConversation[], current: LiveConversation[]): LiveConversation[] {
   const ids = new Set(current.map((c) => c.id));
@@ -246,12 +236,10 @@ interface Flushed {
 }
 
 /**
- * Send the outbox in order, each row naming its own project. A refusal is the
- * service's answer and the row is dropped with its reason; a service that does
- * not answer stops the flush, and everything from there on is kept. `still`,
- * asked before each row, stops the flush the same way when it answers false
- * (the browser's data was cleared while the flush ran). `sending` is told of each row just before its request goes
- * out, the moment it may reach the service.
+ * Send the outbox in order, each row naming its own project. A refusal is the service's answer and the row is dropped
+ * with its reason; a service that does not answer stops the flush, and everything from there on is saved. `still`,
+ * asked before each row, stops the flush the same way when it answers false (the browser's data was cleared while the
+ * flush ran). `sending` is told of each row just before its request goes out, the moment it may reach the service.
  */
 export async function flush(
   outbox: OutboxEntry[],

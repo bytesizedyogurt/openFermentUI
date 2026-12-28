@@ -1,4 +1,4 @@
-"""Engine runs (execution prompt §7.4; ADR-004, ADR-003, ADR-006, ADR-015).
+"""Engine runs (ADR-004, ADR-003, ADR-006, ADR-015).
 
 An engine run is one computation of one engine in a project, kept as a row
 of the `runs` table in the shape every engine's run has (docs/api/runs.md):
@@ -16,13 +16,13 @@ of the `runs` table in the shape every engine's run has (docs/api/runs.md):
                 its hash, replayable within the precision the basis states)
                 and the provenance computed on it
     its outputs `values`, each output a typed quantity in the unit its
-                artifact states, its origin the run's artifact (`values_of`);
-                a library run keeps its price, a flowsheet's own outputs and
-                how the package's test held it beside them
+                artifact states, its origin the run's artifact (`values_of`); a library
+                run stores its price, a flowsheet's own outputs and how the package's test
+                held it alongside them
     its diagnostics  what a contract engine's computation reported about
-                itself (the time it took, the iterations it made), kept on
-                the row beside the outputs and outside the artifact, so a
-                replay compares the outputs alone (`run_engine`)
+                itself (the time it took, the iterations it made), kept on the row
+                alongside the outputs and outside the artifact, so a replay compares only
+                the outputs (`run_engine`)
     its versions  the simulator, its property engine and the package, as
                 its basis names them, or the engine's own `version()`
     its SFF file  (engine/sff.py: a `run` record, validated, scored and
@@ -88,7 +88,7 @@ from . import Engine, EngineBroken, EngineRefused, contract, library, sff
 # "thermosteam 0.54.2" as values, "<module>@2.35.1" as the plant's source.
 _NAMED = re.compile(r"^(\S+) (\S+)$")
 PACKAGE = "biorefineries"
-# The engine a library run is kept under, as BioSTEAM registers (engine/biosteam.py).
+# The engine a library run is saved under, as BioSTEAM registers (engine/biosteam.py).
 LIBRARY_ENGINE = "biosteam"
 # The stem of a contract engine's artifact tool (`engine_tool`): `engine.<name>`.
 CONTRACT_TOOL = "engine."
@@ -101,14 +101,14 @@ VESSEL_TOOL = "fermos.vessel"
 # the engine package imports no pureOS module either. Its outputs are read by
 # pureOS, registered with the tool (`values_of`).
 TRAIN_TOOL = "pureos.train_run"
-# A Proforma scenario's run (proforma.py), a run of this engine's BioSTEAM
-# (alpha 2.2 D6), read here by its tool's name as fermOS's are.
+# A Proforma scenario's run (proforma.py), a run of this engine's BioSTEAM, read here
+# by its tool's name as fermOS's are.
 PROFORMA_TOOL = "proforma.run"
 
 
 class ValuesWait(EngineRefused):
-    """A run that leaves unset a parameter with no default, in words naming
-    each one that waits: a run sets it, and nothing runs until one does."""
+    """A run that leaves unset a parameter with no default, with a message naming each one
+    that waits: a run sets it, and nothing runs until one does."""
 
 
 class RunNotFound(KeyError):
@@ -161,11 +161,11 @@ def _engine_versions(engine: Any) -> dict[str, str]:
 
 
 def _engine_name(engine: Any) -> str:
-    """The name a run is kept under: the engine's own for an engine given
-    whole; a name given is BioSTEAM's (`LIBRARY_ENGINE`, whose library run
-    `run` computes here) or one the registry holds (engine/registry.py),
-    usable or set aside. Any other name is refused in words (ValueError), so
-    every row is filed under an engine `GET /api/engines` lists."""
+    """The name a run is saved under: the engine's own for an engine given whole; a name
+    given is BioSTEAM's (`LIBRARY_ENGINE`, whose library run `run` computes here) or one
+    the registry has (engine/registry.py), usable or set aside. Any other name is refused
+    with a message (ValueError), so every row is filed under an engine `GET /api/engines`
+    lists."""
     if not isinstance(engine, str):
         return engine.name
     name = engine.strip()
@@ -184,32 +184,28 @@ def _number(x: Any) -> bool:
 
 
 def values_of(art: Artifact) -> list[dict[str, Any]]:
-    """A run's outputs as typed quantities, read from its artifact alone:
-    each `{name, quantity}`, the quantity in the unit the artifact states
-    for it and its origin the artifact (`{"kind": "artifact", "ref": <its
-    id>}`). A library run's are each number of its price block in the unit
-    `price.units` names (`price.<key>`) and each of its flowsheet's own
-    outputs that `outputUnits` names a unit for (`outputs.<key>`), in the
-    artifact's order; a contract engine's run's are its worker's outputs,
-    each by its own name, in the worker's order. The kinetics engine's are
-    a simulation's end state in the units it states for each state
-    (`end.<state>`, `end.t` in hours) and its harvest hour and the hour its
-    sugar runs out, where it runs out (`harvestH`, `sugarRunsOutH`); a
-    forecast's finals, each its median with its 5th and 95th percentiles as
-    the quantity's low and high (`finals.<role>`); and a vessel design's
-    rows in BioSTEAM's units (`design.<label>`, the unit beside a label two
-    rows share). A Proforma scenario's run's are its price block: the base
-    case's price, solved at its TEA's IRR as a library run's is and named as
-    a library run names its own (`price.solvedPrice`), and each quantile of
-    the price over its samples (`quantiles.p<n>`), each in the unit the
-    artifact states for a price (`tableUnits.price`), reckoned on the basis
-    its TEA states (`tea.basis`, what one unit of the price is of); a run
-    whose base case or samples held no price has none of those. A tool whose module registers
-    how its outputs read (artifacts.register's `values_of`) is read by that
-    module: a pureOS train run's each unit's recovery, the overall recovery
-    and the product delivered, and each stream's mass flow and product share
-    (the train engine, pureos/engine.py). Any other tool's artifact answers
-    an empty list."""
+    """A run's outputs as typed quantities, read from its artifact only: each `{name,
+    quantity}`, the quantity in the unit the artifact states for it and its origin the
+    artifact (`{"kind": "artifact", "ref": <its id>}`). A library run's are each number of
+    its price block in the unit `price.units` names (`price.<key>`) and each of its
+    flowsheet's own outputs that `outputUnits` names a unit for (`outputs.<key>`), in the
+    artifact's order; a contract engine's run's are its worker's outputs, each by its own
+    name, in the worker's order. The kinetics engine's are a simulation's end state in the
+    units it states for each state (`end.<state>`, `end.t` in hours) and its harvest hour and
+    the hour its sugar runs out, where it runs out (`harvestH`, `sugarRunsOutH`); a
+    forecast's finals, each its median with its 5th and 95th percentiles as the quantity's
+    low and high (`finals.<role>`); and a vessel design's rows in BioSTEAM's units
+    (`design.<label>`, the unit alongside a label two rows share). A Proforma scenario's
+    run's are its price block: the base case's price, solved at its TEA's IRR as a library
+    run's is and named as a library run names its own (`price.solvedPrice`), and each
+    quantile of the price over its samples (`quantiles.p<n>`), each in the unit the artifact
+    states for a price (`tableUnits.price`), reckoned on the basis its TEA states
+    (`tea.basis`, what one unit of the price is of); a run whose base case or samples held no
+    price has none of those. A tool whose module registers how its outputs read
+    (artifacts.register's `values_of`) is read by that module: a pureOS train run's each
+    unit's recovery, the overall recovery and the product delivered, and each stream's mass
+    flow and product share (the train engine, pureos/engine.py). Any other tool's artifact
+    answers an empty list."""
     origin = Origin(kind="artifact", ref=art.id)
 
     def typed(name: str, value: Any, unit: str, low: Any = None, high: Any = None,
@@ -269,11 +265,10 @@ def values_of(art: Artifact) -> list[dict[str, Any]]:
 
 
 def _outputs(art: Artifact) -> dict[str, Any]:
-    """What a run answers, small enough for a listing: `values`, its outputs
-    as typed quantities (`values_of`), and for a library run its price, a
-    flowsheet's own outputs and how the package's test held it as well. A
-    Proforma run's grid and samples stay in its artifact: the row holds its
-    price block alone."""
+    """What a run answers, small enough for a listing: `values`, its outputs as typed
+    quantities (`values_of`), and for a library run its price, a flowsheet's own outputs
+    and how the package's test held it as well. A Proforma run's grid and samples stay in
+    its artifact: the row has its price block only."""
     values = values_of(art)
     if art.tool != library.LIBRARY_RUN:
         return {"values": values}
@@ -361,12 +356,11 @@ def made_by() -> dict[str, list[str]]:
 
 
 def parameters_of(run: EngineRun, art: Artifact) -> ParamScope | None:
-    """The run's parameters as the parameter panel reads them: each as its
-    plant declares it (library._spec), its value the run's, a person's
-    assumption, a model's estimate or a deposition's reading where the run
-    set one and the library's own default elsewhere, read from the run's
-    artifact alone. A library run's alone: a run of any other tool answers
-    None."""
+    """The run's parameters as the parameter panel reads them: each as its plant declares it
+    (library._spec), its value the run's, a person's assumption, a model's estimate or a
+    deposition's reading where the run set one and the library's own default elsewhere,
+    read from the run's artifact only. A library run's only: a run of any other tool
+    answers None."""
     if art.tool != library.LIBRARY_RUN:
         return None
     read = art.output.get("parameters")
@@ -385,7 +379,7 @@ def parameters_of(run: EngineRun, art: Artifact) -> ParamScope | None:
             values.append(ParameterValue(key=p["key"], value=p["value"], source=own, origin="library-default",
                                          libraryDefault=defaults.get(p["key"], p["value"]), detail=p["note"]))
             continue
-        # A value the run set outside the plant's bounds is kept as set, and flagged (D4).
+        # A value the run set outside the plant's bounds is kept as set, and flagged.
         origin = ("model-estimate" if i.source.kind == "model-estimate"
                   else "measurement" if is_measurement(i.source) else "assumption")
         values.append(ParameterValue(key=p["key"], value=i.value, source=i.source, origin=origin,
@@ -424,7 +418,7 @@ def _job(run_id: str, engine: str, thing: str, configuration: str | None, scenar
 
 
 def _failed(job: dict[str, Any], e: BaseException, project_id: str) -> None:
-    """The job said failed on the event stream, in the error's type and words; no row is kept."""
+    """The job said failed on the event stream, in the error's type and words; no row is saved."""
     events.publish("job.failed", {**job, "status": "failed", "words": f"{type(e).__name__}: {e}"}, project=project_id)
 
 
@@ -487,20 +481,18 @@ def keep_run(engine: Any, thing: str, configuration: str | None, *, tool: str, v
     given, and an `art` is the computation of this basis; a call outside
     these rules is refused (ValueError) and keeps nothing.
 
-    The same run kept twice is one row, answered as it was first kept: a
-    held row that is done with its file or its words, or a held receipt, is
-    answered from the store, and nothing is written or said. A held row
-    with neither is written whole again with its first asker's `by`, `at`
-    and scenario. The row's versions are `versions` when the keeper gives
-    them (the distributions that thing's computation ran on), else the
-    distributions its basis names, or the engine's own `version()` for a
-    basis that names no simulator. `by` is who asked, `this browser` when
-    the request names no one; `scenario_id` the study scenario that asked
-    for it. `diagnostics` are what the computation reported about itself
-    beside its outputs (a contract engine's worker's, `run_engine`), each a
-    name, a value and a unit, kept on a row that is done: a held row's own
-    stand when it has some, so the same request again is the run with its
-    first computation's diagnostics. A receipt keeps none."""
+    The same run kept twice is one row, answered as it was first kept: a held row that is
+    done with its file or its words, or a held receipt, is answered from the store, and
+    nothing is written or said. A held row with neither is written whole again with its
+    first asker's `by`, `at` and scenario. The row's versions are `versions` when the
+    keeper gives them (the distributions that thing's computation ran on), else the
+    distributions its basis names, or the engine's own `version()` for a basis that names
+    no simulator. `by` is who asked, `this browser` when the request names no one;
+    `scenario_id` the study scenario that asked for it. `diagnostics` are what the
+    computation reported about itself alongside its outputs (a contract engine's worker's,
+    `run_engine`), each a name, a value and a unit, kept on a row that is done: a held
+    row's own stand when it has some, so the same request again is the run with its first
+    computation's diagnostics. A receipt keeps none."""
     if (art is None) == (refused is None):
         raise ValueError("a run is kept with the artifact its computation kept, or with the words its engine "
                          "refused it in: one of the two")
@@ -574,26 +566,23 @@ def compute_kept(engine: Any, thing: str, configuration: str | None, *, tool: st
     `artifacts.compute` and kept as its run (`keep_run`), the artifact
     answered; a library run's path (`run`) for an engine that computes here.
 
-    The run's id is the artifact id of `tool`, its version for `basis`, the
-    basis and `seed`. A receipt the project holds for that id is answered
-    without computing: `refusal` raised in the receipt's words. A row held
-    done answers the stored artifact, its provenance brought up to date by
-    `artifacts.compute` (a record it rests on reviewed or demoted since), and
-    the row's provenance follows the artifact's; nothing else is written,
-    and nothing is said. Otherwise the job is said queued and running and the
-    computation runs: a `refusal` it raises is the engine's refusal of these
-    values, kept as a receipt and raised again; any other error says the job
-    failed and is raised, with no row kept. A refusal raised here carries the
-    receipt's id as `run_id`. The run's SFF file is one of two: a thing that
-    is a plant gives `write_sff(art, project_id, by)`, which writes and keeps
-    the file as the record `run-<id>` (`_sff_file`: the toolkit's or the
-    worker's refusal kept as `sffRefused`, any other failure raised with no
-    row kept); a thing that is no plant gives `sff_refused`, the engine's
-    words for why it writes none. The row keeps `versions` (the
-    distributions this thing ran on; `keep_run`). `by` is who asked;
-    `records_by_id` the provenance of the basis's record inputs, as
-    `artifacts.compute` takes it. An ask that comes while the same run
-    computes is given its outcome (`_once`)."""
+    The run's id is the artifact id of `tool`, its version for `basis`, the basis and
+    `seed`. A receipt the project holds for that id is answered without computing:
+    `refusal` raised in the receipt's words. A row held done answers the stored artifact,
+    its provenance brought up to date by `artifacts.compute` (a record it depends on
+    reviewed or demoted since), and the row's provenance follows the artifact's; nothing
+    else is written, and nothing is said. Otherwise the job is said queued and running and
+    the computation runs: a `refusal` it raises is the engine's refusal of these values,
+    kept as a receipt and raised again; any other error says the job failed and is raised,
+    with no row kept. A refusal raised here has the receipt's id as `run_id`. The run's
+    SFF file is one of two: a thing that is a plant gives `write_sff(art, project_id,
+    by)`, which writes and keeps the file as the record `run-<id>` (`_sff_file`: the
+    toolkit's or the worker's refusal kept as `sffRefused`, any other failure raised with
+    no row kept); a thing that is no plant gives `sff_refused`, the engine's words for why
+    it writes none. The row keeps `versions` (the distributions this thing ran on;
+    `keep_run`). `by` is who asked; `records_by_id` the provenance of the basis's record
+    inputs, as `artifacts.compute` takes it. An ask that comes while the same run computes
+    is given its outcome (`_once`)."""
     if (sff_refused is None) == (write_sff is None):
         raise ValueError("a computation is kept with the function that writes its SFF file, or with the words for "
                          "why its engine writes none: one of the two")
@@ -637,13 +626,12 @@ def compute_kept(engine: Any, thing: str, configuration: str | None, *, tool: st
 
 def run(plant_id: str, configuration: str | None = None, overrides: list[Override] | None = None, *,
         by: str = "", scenario_id: str | None = None, as_kept: Mapping[str, str] | None = None) -> RunReport:
-    """Run a library plant or an openFerment flowsheet, write its SFF file
-    and keep the run (`keep_run`); a run of the same basis kept already is
-    answered from its row. A plant that refuses the values is kept as a
-    receipt and refused (`RunRefused`, the plant's words and the receipt's
-    id). An ask that comes while the same run computes is given its outcome
-    (`_once`). A run a study's scenario asks for names it (`scenario_id`), and the
-    units it was kept in where its plant's list named them otherwise
+    """Run a library plant or an openFerment flowsheet, write its SFF file and keep the run
+    (`keep_run`); a run of the same basis kept already is answered from its row. A plant
+    that refuses the values is kept as a receipt and refused (`RunRefused`, the plant's
+    words and the receipt's id). An ask that comes while the same run computes is given
+    its outcome (`_once`). A run a study's scenario asks for names it (`scenario_id`), and
+    the units it was saved in where its plant's list named them otherwise
     (`library.run_inputs`, `as_kept`)."""
     who = (by or "").strip() or "this browser"
     inputs = library.run_inputs(plant_id, configuration, list(overrides or []), as_kept)
@@ -671,7 +659,7 @@ def run(plant_id: str, configuration: str | None = None, overrides: list[Overrid
         except Exception as e:
             _failed(job, e, project_id)
             raise
-        # The worker's words for the file are kept with the run; any other
+        # The worker's words for the file are saved with the run; any other
         # failure is said on the event stream and raised, with no row kept.
         flowsheet, refused = _sff_file(job, art, lambda a, project, by_: sff.export(
             library.plant_of(a), project_id=project, run_artifact_id=a.id, by=by_), project_id, who)
@@ -705,8 +693,8 @@ def _engine_values(inputs: Sequence[BasisInput]) -> list[dict[str, Any]]:
 
 
 def register_engine_tool(engine: Any) -> None:
-    """Make an engine's runs computable and replayable as artifacts of the
-    tool `engine.<name>`, from the basis alone."""
+    """Make an engine's runs computable and replayable as artifacts of the tool
+    `engine.<name>`, from the basis only."""
 
     def compute(inputs: list[BasisInput], seed: int | None) -> dict[str, Any]:
         thing = str(_named(inputs, "thing"))
@@ -765,25 +753,21 @@ def takes_number(p: EngineParameter) -> bool:
 
 def check_inputs(thing: str, parameters: Sequence[EngineParameter], inputs: Sequence[EngineInput], *,
                  bounds: bool) -> None:
-    """The values a run sets, each checked against the thing's parameters
-    before anything runs: a key the thing declares, set once, in the
-    parameter's unit, a number for a number and one of its choices for words
-    (`takes_number`), inside its limits (`params.limits_check`: a value outside
-    them is none of the input's at all) and, with `bounds`, inside its bounds. A deposition's
-    reading is in its reading's own unit until the lookup sets it in the
-    parameter's (basis.resolved, which every door calls before anything runs
-    and which refuses a unit that does not convert), so its unit is the
-    lookup's to check, and its limits the run's (`library.run_inputs`).
-    `run_engine` checks a contract engine's values with
-    their bounds, after the lookup; BioSTEAM's engine and the kinetics engine
-    check theirs with `bounds` False: the library flags a value outside a
-    plant's bounds on the run's parameters, kept as set (`parameters_of`),
-    and fermOS flags one on its artifact. A value refused raises
-    EngineRefused in words, and nothing is kept. A key the thing lacks is
-    named with the few keys nearest to it, the same for every engine. A
-    number that is NaN or infinite is refused first, whatever its key (a
-    request's own fields refuse one as they are read, `EngineInput`; this
-    holds a caller that builds its values in code)."""
+    """The values a run sets, each checked against the thing's parameters before anything runs:
+    a key the thing declares, set once, in the parameter's unit, a number for a number and
+    one of its choices for words (`takes_number`), inside its limits (`params.limits_check`:
+    a value outside them is none of the input's at all) and, with `bounds`, inside its
+    bounds. A deposition's reading is in its reading's own unit until the lookup sets it in
+    the parameter's (basis.resolved, which every interface calls before anything runs and
+    which refuses a unit that does not convert), so its unit is the lookup's to check, and
+    its limits the run's (`library.run_inputs`). `run_engine` checks a contract engine's
+    values with their bounds, after the lookup; BioSTEAM's engine and the kinetics engine
+    check theirs with `bounds` False: the library flags a value outside a plant's bounds on
+    the run's parameters, kept as set (`parameters_of`), and fermOS flags one on its
+    artifact. A value refused raises EngineRefused in words, and nothing is saved. A key the
+    thing lacks is named with the few keys nearest to it, the same for every engine. A number
+    that is NaN or infinite is refused first, whatever its key (a request's own fields refuse
+    one as they are read, `EngineInput`; this holds a caller that builds its values in code)."""
     params = {p.key: p for p in parameters}
     seen: set[str] = set()
     for i in inputs:
@@ -817,13 +801,12 @@ def check_inputs(thing: str, parameters: Sequence[EngineParameter], inputs: Sequ
 
 def _checked_values(engine: Any, thing: str, configuration: str | None,
                     inputs: Sequence[EngineInput]) -> list[BasisInput]:
-    """The values a run sets, checked against the thing's parameters with
-    their bounds (`check_inputs`), each as its basis input with its source.
-    A contract engine's run sets one value per parameter, its value and unit
-    with its origin: a quantity that also carries `low`, `high` or `basis` is
-    refused in words, since its worker receives the value and unit alone. A
-    deposition's reading is looked up first and set in its parameter's unit
-    (basis.resolved), so its bounds are checked in that unit."""
+    """The values a run sets, checked against the thing's parameters with their bounds
+    (`check_inputs`), each as its basis input with its source. A contract engine's run
+    sets one value per parameter, its value and unit with its origin: a quantity that also
+    carries `low`, `high` or `basis` is refused with a message, since its worker receives
+    the value and unit only. A deposition's reading is looked up first and set in its
+    parameter's unit (basis.resolved), so its bounds are checked in that unit."""
     for i in inputs:
         carried = [k for k in ("low", "high", "basis") if getattr(i.quantity, k) is not None]
         if carried:
@@ -856,12 +839,11 @@ def is_contract(engine: Any) -> bool:
 
 
 def thing_of(engine: Any, thing: str, configuration: str | None) -> tuple[EngineThing, str | None]:
-    """The thing a request names and the configuration it runs in, one rule
-    at every door of a contract engine (its run, its parameters, its tools):
-    a request naming no configuration runs in the thing's default; a thing
-    with configurations and no default is run with one named; a configuration
-    the thing does not name, or any configuration for a thing that takes
-    none, is refused in words."""
+    """The thing a request names and the configuration it runs in, one rule at every
+    interface of a contract engine (its run, its parameters, its tools): a request naming
+    no configuration runs in the thing's default; a thing with configurations and no
+    default is run with one named; a configuration the thing does not name, or any
+    configuration for a thing that takes none, is refused with a message."""
     thing_id = (thing or "").strip()
     things = {x.id: x for x in engine.things()}
     if thing_id not in things:
@@ -894,25 +876,22 @@ def parameters_with(engine: Any, thing: str, configuration: str | None) -> tuple
 
 def run_engine(engine: Any, thing: str, configuration: str | None, inputs: Sequence[EngineInput] = (), *,
                by: str = "", scenario_id: str | None = None) -> RunReport:
-    """One run of a contract engine (docs/api/engines.md), kept as one
-    `runs` row of the shape every run has (`keep_run`). Its id is the
-    artifact id of its basis: the engine, the thing, the configuration, the
-    precision the thing states and every value set, with its source. The
-    same request twice is that one row, answered as it was first kept (its
-    `by` the first asker's); a run the engine refuses is kept as a receipt
-    and answered from it. Every ask, a repeat included, first checks its
-    values against the worker's `parameters` op, so a row or a receipt is
-    answered while the worker answers. After the run the engine is asked
-    once for its SFF file, kept as `run-<id>`, or its words kept as
-    `sffRefused`. A worker that fails, or answers outside the protocol
-    (EngineBroken), keeps no row: its job is said failed on the event stream
-    and the error raised. A failure of the SFF step leaves the run's
-    artifact kept, and the next ask answers the computation from it and asks
-    for the file again. The diagnostics the worker's `run` op answers beside
-    its outputs (contract.diagnosed) are kept on the row and nowhere in the
-    artifact; a row kept from an artifact an earlier ask computed (its SFF
-    step failed then) holds none, since nothing computed for it. An ask that
-    comes while the same run computes is given its outcome (`_once`)."""
+    """One run of a contract engine (docs/api/engines.md), kept as one `runs` row of the
+    shape every run has (`keep_run`). Its id is the artifact id of its basis: the engine,
+    the thing, the configuration, the precision the thing states and every value set, with
+    its source. The same request twice is that one row, answered as it was first kept (its
+    `by` the first asker's); a run the engine refuses is kept as a receipt and answered
+    from it. Every ask, a repeat included, first checks its values against the worker's
+    `parameters` op, so a row or a receipt is answered while the worker answers. After the
+    run the engine is asked once for its SFF file, kept as `run-<id>`, or its words kept
+    as `sffRefused`. A worker that fails, or answers outside the protocol (EngineBroken),
+    keeps no row: its job is said failed on the event stream and the error raised. A
+    failure of the SFF step leaves the run's artifact kept, and the next ask answers the
+    computation from it and asks for the file again. The diagnostics the worker's `run` op
+    answers alongside its outputs (contract.diagnosed) are saved on the row and nowhere in
+    the artifact; a row kept from an artifact an earlier ask computed (its SFF step failed
+    then) holds none, since nothing computed for it. An ask that comes while the same run
+    computes is given its outcome (`_once`)."""
     who = (by or "").strip() or "this browser"
     found, cfg = thing_of(engine, thing, configuration)
     thing_id = found.id
@@ -951,7 +930,7 @@ def run_engine(engine: Any, thing: str, configuration: str | None, inputs: Seque
         events.publish("job.running", job, project=project_id)
         reported: list[dict[str, Any]] = []
         try:
-            # What the worker's run op reports about its computation beside its
+            # What the worker's run op reports about its computation alongside its
             # outputs: kept on the row, outside the artifact (contract.diagnosed).
             with contract.diagnosed() as reported:
                 art = artifacts.compute(tool, basis)

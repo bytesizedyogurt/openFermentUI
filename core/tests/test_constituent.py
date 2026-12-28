@@ -274,7 +274,7 @@ def test_the_answer_says_how_the_run_used_it(toolkit):  # noqa: F811
 def test_a_class_of_the_simulators_is_said_in_words():
     assert sheet_trace.model_words("IdealMixture(include_excess_energies=False)") == "ideal mixing with no excess energies"
     assert sheet_trace.model_words("DortmundActivityCoefficients") == "activity coefficients by the Dortmund method"
-    # one with no words of its own is spelled out, its settings with it
+    # one with no its own words is spelled out, its settings with it
     assert sheet_trace.model_words("PlaceholderMixture(keep_all_terms=False)") == "Placeholder mixture (keep all terms: no)"
     for kept in ("a placeholder model", "NRTL", "Mixture(", ""):
         assert sheet_trace.model_words(kept) == kept, "another shape stays as the file writes it"
@@ -291,7 +291,8 @@ def test_without_the_packages_the_file_still_answers(toolkit, monkeypatch):  # n
 
 
 def test_the_packages_are_read_without_coolprop_and_without_the_simulator():
-    """Their tables hold the fits, so the slow library stays out, and BioSTEAM and thermosteam with it."""
+    """Their tables have the fits, so the slow library stays out, and BioSTEAM and
+    thermosteam with it."""
     code = ("import sys\nfrom openferment_core.engine import constituent as c\nc._load()\n"
             "print([m for m in ('CoolProp', 'biosteam', 'thermosteam', 'biorefineries') if m in sys.modules], c.pure('64-17-5', 46.0, 300.0).volume is not None)")
     said = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120, check=True).stdout

@@ -5,10 +5,10 @@ becomes a proposal (`proposals.propose`) with `state: proposed`, and Home
 shows it with the one button a person presses. Adding a gate is a row here
 and a row in `docs/TOOLS.md`, never a special case in a tool.
 
-`server` says whether the service can carry the action out itself in the
-person's name when they press the button (a check asked for; an extraction
-once the budget allows). Otherwise the button takes the person to `route`,
-and the proposal records that it was handed to them.
+`server` says whether the service can have the action out itself in the person's name
+when they press the button (a check asked for; an extraction once the budget allows).
+Otherwise the button takes the person to `route`, and the proposal records that it was
+handed to them.
 
 The spend gate is the one a tool reaches at run time: an extraction is free
 until the budget refuses it, and then it is proposed for when the budget
@@ -29,7 +29,7 @@ class Gate:
     covers: str
     # The (module, action) pairs that stop here.
     actions: tuple[tuple[str, str], ...]
-    # What the button on Home does, in words.
+    # What the button on Home does, with the reason.
     how: str
     # Where the button takes the person when the server cannot act; None when it can.
     route: str | None
@@ -49,8 +49,8 @@ GATES: tuple[Gate, ...] = (
     Gate("sign", "sign a Guild entry",
          (("guild", "evidence"), ("guild", "person"), ("guild", "policy")),
          "record it on Guild in your name", "/guild", False),
-    # A check's outcome is never proposed: an assessor runs it at the bench,
-    # and guild record_check is refused in words (OF-BLD-016 §1.R finding 12).
+    # A check's outcome is never proposed: an assessor runs it at the bench, and
+    # guild record_check is refused with a message.
     Gate("personnel", "mark a personnel check",
          (("guild", "propose_check"),),
          "ask for the check in your name", None, True),

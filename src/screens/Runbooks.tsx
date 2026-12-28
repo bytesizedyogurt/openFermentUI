@@ -1,4 +1,4 @@
-// Runbook board (OF-BLD-005 §6) — every runbook grouped by status.
+// Runbook board — every runbook grouped by status.
 //
 // The board is ordered by what needs a person, not by what is newest. Running
 // work first, then the three states waiting on a decision — a halted input, a
@@ -27,7 +27,7 @@ function RunbookCard({ r, status }: { r: Runbook; status: RunbookStatus }) {
   const stages = stagesOf(r);
   const done = stages.filter((s) => s.status === 'done').length;
   const halted = stages.find((s) => s.status === 'blocked' || s.status === 'review');
-  // A row served as kept may leave out its progress, which then stands at none.
+  // A row served as kept may leave out its progress, which then is at none.
   const progress = r.progressPct ?? 0;
 
   return (

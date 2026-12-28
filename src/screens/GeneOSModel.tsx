@@ -1,33 +1,27 @@
-// geneOS → Model (OF-BLD-014 §6.4): the ceiling beside what was reported.
+// geneOS → Model: the ceiling alongside what was reported.
 //
-// Pick a product, a sugar and a model. The service computes, for every model
-// on the shelf that names a route to the product, the most of it the network
-// can make from the sugar (flux balance analysis, kept as an artifact), and
-// the view draws each as a dotted rule beside every reported yield of that
-// product in the store: gold, verified, and the extractor's undecided
-// candidates as hollow marks. A point above a rule is ringed and listed for a
-// reviewer to check its basis. Below sit the chosen model's production
-// envelope and its sugar-mix line. A model the service cannot compute is
-// named in words and the others still draw; with the service down this says
-// so; nothing stands in for a result (E.2).
+// Pick a product, a sugar and a model. The service computes, for every model on the shelf that names a route to
+// the product, the most of it the network can make from the sugar (flux balance analysis, kept as an artifact),
+// and the view draws each as a dotted rule alongside every reported yield of that product in the store: gold,
+// verified, and the extractor's undecided candidates as hollow marks. A point above a rule is ringed and listed
+// for a reviewer to check its basis. Below sit the chosen model's production envelope and its sugar-mix line. A
+// model the service cannot compute is named in words and the others still draw; with the service down this says
+// so; nothing stands in for a result.
 //
 // THE PRODUCT. A URL naming a product, or a model whose product it is (a
 // strain page's card links so), opens that product; with none named, the
 // view opens on the first product the shelf computes for. When the shelf
 // names no product, the view says so.
 //
-// OPENING THE TAB KEEPS. Each computation the tab asks for (POST
-// /api/geneos/ceiling per model, /frontier and /mix) is kept as an artifact
-// (lib/geneos.ts), so a first open with a new product, sugar or model writes
-// artifacts to the project; an artifact is kept once per tool, version and
-// inputs, so a later open reads the same ones back. The tab says so.
+// OPENING THE TAB KEEPS. Each computation the tab asks for (POST /api/geneos/ceiling per model, /frontier and
+// /mix) is kept as an artifact (lib/geneos.ts), so a first open with a new product, sugar or model writes
+// artifacts to the project; an artifact is saved once per tool, version and inputs, so a later open reads the same
+// ones back. The tab says so.
 //
-// SCENARIOS ABOVE A CEILING (OF-BLD-019 §5.2, D11). Under the chosen model
-// and sugar, each Proforma scenario in view whose yield, as it binds it, is
-// above that model's newest stored ceiling is listed with a link to it. The
-// service reads it (GET /api/proforma/ceiling-check, after the ceilings here
-// are computed and kept); the view keeps the rings for records as before,
-// and clamps nothing.
+// SCENARIOS ABOVE A CEILING. Under the chosen model and sugar, each Proforma scenario in view whose yield, as it
+// binds it, is above that model's newest stored ceiling is listed with a link to it. The service reads it (GET
+// /api/proforma/ceiling-check, after the ceilings here are computed and kept); the view keeps the rings for
+// records as before, and clamps nothing.
 import { useEffect, useMemo, useState } from 'react';
 import { Calculator } from 'lucide-react';
 import type { CeilingCheck, FlowsheetInfo, Scenario } from '@/lib/proforma';
@@ -60,13 +54,13 @@ const NOT_A_VESSEL = 'Nothing on this screen predicts what a vessel will produce
 
 interface Loaded {
   ceilings: GeneosResult[];
-  /** The models whose ceiling the service refused or could not compute, in words. */
+  /** The models whose ceiling the service refused or could not compute, with the reason. */
   failed: string[];
   frontier: GeneosResult | null;
   mix: GeneosResult | null;
 }
 
-/** A refusal's words (GeneosRefused carries the service's), or the error's. */
+/** A refusal's words (GeneosRefused has the service's), or the error's. */
 const said = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Every product the shelf names a route to, in the shelf's order. */
@@ -81,11 +75,11 @@ export default function GeneOSModel() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [busy, setBusy] = useState(false);
   const scenarios = useStore((s) => s.scenarios);
-  // OF-BLD-020 §2.2: a person's changes to a scenario's inputs are its scope's overrides.
+  // A person's changes to a scenario's inputs are its scope's overrides.
   const parameterOverrides = useStore((s) => s.parameterOverrides);
   const proformaFits = useStore((s) => s.proformaFits);
   const [aboveCeiling, setAboveCeiling] = useState<{ scenario: Scenario; check: CeilingCheck }[]>([]);
-  // Proforma's shelf, which names the unit a scenario's typed yield is sent in (alpha 2.2 D2).
+  // Proforma's shelf, which names the unit a scenario's typed yield is sent in.
   const [flowsheets, setFlowsheets] = useState<FlowsheetInfo[] | null>(null);
 
   const substrate = route.query.get('substrate') ?? 'glucose';
@@ -106,7 +100,7 @@ export default function GeneOSModel() {
     geneosModels(ctrl.signal).then(setShelf, (e: unknown) => {
       if (!ctrl.signal.aborted) setDown(e instanceof GeneosDown ? `${e.message} ${e.remedy}` : String(e));
     });
-    // A shelf that cannot be read leaves a typed yield with no unit, which the service refuses in words.
+    // A shelf that cannot be read leaves a typed yield with no unit, which the service refuses with a message.
     proformaShelf(ctrl.signal).then(setFlowsheets, () => !ctrl.signal.aborted && setFlowsheets([]));
     return () => ctrl.abort();
   }, []);
@@ -118,8 +112,8 @@ export default function GeneOSModel() {
 
   useEffect(() => {
     if (!shelf) return;
-    // The last sugar's or product's answers never stand under these titles
-    // (§6.R), even when no model of this product can be loaded here.
+    // The last sugar's or product's answers never be under these titles, even when no model of this product can be
+    // loaded here.
     setRefused(null);
     setLoaded(null);
     if (!chosen) {
@@ -158,11 +152,9 @@ export default function GeneOSModel() {
     return () => ctrl.abort();
   }, [shelf, chosen?.id, substrate, product, usable]);
 
-  // OF-BLD-019 §5.2 — the Proforma scenarios, each asked of the
-  // service once the ceilings above are computed and kept: the yield as the
-  // scenario binds it (its flowsheet named, so one this browser has not yet
-  // saved binds as a kept one does, ADR-014; its fermOS fits; the yield's
-  // override when typed), against the newest stored ceilings.
+  // The Proforma scenarios, each asked of the service once the ceilings above are computed and kept: the yield as
+  // the scenario binds it (its flowsheet named, so one this browser has not yet saved binds as a saved one does,
+  // ADR-014; its fermOS fits; the yield's override when typed), against the newest stored ceilings.
   const scenarioAsks = useMemo(
     () =>
       scenarios
@@ -176,7 +168,8 @@ export default function GeneOSModel() {
             fits: proformaFits[s.id] ?? {},
             overrides: (parameterOverrides[proformaScope(s.id)] ?? []).filter((o) => o.key === 'yield'),
             // A person's yield is sent in its input's unit, as the shelf states it for the scenario's flowsheet; a
-            // reading set as the yield goes in its own value and unit, which the ceiling door sets in the input's.
+            // reading set as the yield goes in its own value and unit, which the ceiling interface sets in the
+            // input's.
             specs: (flowsheets ?? []).find((f) => f.id === (s.flowsheetId ?? s.modelId))?.inputs ?? [],
           },
         })),
@@ -418,9 +411,8 @@ export default function GeneOSModel() {
 }
 
 /**
- * On a strain page: for each model of this host on geneOS's shelf, its
- * ceiling for the model's own product on the sugar it takes up, and a link to
- * the Model view. A model the service cannot compute says so beside the
+ * On a strain page: for each model of this host on geneOS's shelf, its ceiling for the model's own product on the
+ * sugar it takes up, and a link to the Model view. A model the service cannot compute says so alongside the
  * others. With the service down, or no model of this host, it draws nothing.
  */
 export function HostCeilingCard({ strainId }: { strainId: string }) {

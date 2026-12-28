@@ -26,7 +26,7 @@ let asking = false;
 export const mayAsk = (): boolean => useAsking.getState().mounted;
 
 /**
- * The name what follows is kept in: the one this browser holds, or the one the person gives now. Null when they cancel, and
+ * The name what follows is saved in: the one this browser has, or the one the person gives now. Null when they cancel, and
  * for a second press while the first is being asked, so one press keeps one thing.
  */
 export async function askName(): Promise<string | null> {

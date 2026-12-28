@@ -15,39 +15,34 @@ The first engine, registered through the entry-point group like any other
                         significant digits within the package test's
                         absolute tolerance
     provided things     things of BioSTEAM's a module above the engine
-                        package provides (`Provider`), registering its
-                        provider here as it is imported (`provide`), so the
-                        engine package imports none of those modules
-                        (core/tests/test_boundaries.py): each thing listed,
-                        its parameters read and its run made and kept by its
-                        provider. Proforma provides the shelf's scenario
-                        flowsheets (proforma.py, kind `scenario`): a
-                        flowsheet's parameters the inputs a scenario of it
-                        binds, as GET /api/proforma/bind binds one with no
-                        scenario, and a run the run of an unsaved scenario
-                        of it named by the flowsheet's own id, one
-                        `proforma.run` row of this engine with its SFF file.
-                        Every process that serves the engine imports
-                        Proforma: the service's app through its tools, and
-                        conformance, which reads an engine as the app holds
-                        it (engine/conform.py)
+                        package provides (`Provider`), registering its provider here as
+                        it is imported (`provide`), so the engine package imports none
+                        of those modules (core/tests/test_boundaries.py): each thing
+                        listed, its parameters read and its run made and kept by its
+                        provider. Proforma provides the shelf's scenario flowsheets
+                        (proforma.py, kind `scenario`): a flowsheet's parameters the
+                        inputs a scenario of it binds, as GET /api/proforma/bind binds
+                        one with no scenario, and a run the run of an unsaved scenario
+                        of it named by the flowsheet's own id, one `proforma.run` row of
+                        this engine with its SFF file. Every process that serves the
+                        engine imports Proforma: the service's app through its tools,
+                        and conformance, which reads an engine as the app has it
+                        (engine/conform.py)
 
-`run_plant` is the one path a library plant's run takes from every door:
-this engine's run, POST /api/library/{plant}/run, a study's scenario and the
-engine tools. A plant that takes a configuration, asked with none, runs in
-the default its thing names (the shelf's own, else the first configuration
-it built in here), and its parameters are read in that default at every
-door (`default_configuration`). A value a run sets is checked against the
-plant's parameters (its key, set once, in the parameter's unit, a number
-for a number, `runs.check_inputs`) before the plant is built, and converted
-by the one converter, basis.override_of, into the `Override` of the plant's
-scope the library takes, its origin the person or the model that set it and
-the day its origin names, or the deposition's reading it is, looked up in
-the project's depositions and set in the parameter's unit (basis.resolved).
-A value outside a plant's bounds is kept as set
-and flagged on the run's parameters (`runs.parameters_of`). A thing neither
-on the library's shelf nor provided is refused in words naming the things
-the engine runs, and keeps nothing.
+`run_plant` is the one path a library plant's run takes from every interface: this
+engine's run, POST /api/library/{plant}/run, a study's scenario and the engine tools. A
+plant that takes a configuration, asked with none, runs in the default its thing names
+(the shelf's own, else the first configuration it built in here), and its parameters are
+read in that default at every interface (`default_configuration`). A value a run sets is
+checked against the plant's parameters (its key, set once, in the parameter's unit, a
+number for a number, `runs.check_inputs`) before the plant is built, and converted by
+the one converter, basis.override_of, into the `Override` of the plant's scope the
+library takes, its origin the person or the model that set it and the day its origin
+names, or the deposition's reading it is, looked up in the project's depositions and set
+in the parameter's unit (basis.resolved). A value outside a plant's bounds is kept as
+set and flagged on the run's parameters (`runs.parameters_of`). A thing neither on the
+library's shelf nor provided is refused with a message naming the things the engine
+runs, and keeps nothing.
 """
 from __future__ import annotations
 
@@ -69,13 +64,12 @@ DISTRIBUTIONS = ("biosteam", "thermosteam", "biorefineries")
 
 @dataclass(frozen=True)
 class Provider:
-    """What a module above the engine package gives the engine (`provide`):
-    its things as the engine lists them (`things`), whether a thing is one of
-    them (`holds`), a thing's parameters with each default's origin
-    (`parameters`), and a run of one (`run`), which the module keeps as one
-    runs row of this engine and answers with the row's id. `refusal` is the
-    exception the module refuses in words with: one that carries `run_id`
-    names the receipt the module kept."""
+    """What a module above the engine package gives the engine (`provide`): its things as
+    the engine lists them (`things`), whether a thing is one of them (`holds`), a
+    thing's parameters with each default's origin (`parameters`), and a run of one
+    (`run`), which the module keeps as one runs row of this engine and answers with the
+    row's id. `refusal` is the exception the module refuses with a message with: one
+    that carries `run_id` names the receipt the module kept."""
 
     name: str
     things: Callable[[], list[EngineThing]]
@@ -90,9 +84,8 @@ _PROVIDERS: dict[str, Provider] = {}
 
 
 def provide(provider: Provider) -> None:
-    """Register a module's provider of things (the module's docstring); a
-    provider registered again under its name stands in place of the one
-    before."""
+    """Register a module's provider of things (the module's docstring); a provider
+    registered again under its name replaces the one before."""
     _PROVIDERS[provider.name] = provider
 
 
@@ -171,22 +164,20 @@ def default_configuration(thing: str, configuration: str | None) -> str | None:
 
 def run_plant(thing: str, configuration: str | None, inputs: Sequence[EngineInput] = (), *, by: str = "",
               scenario_id: str | None = None, kept: bool = False) -> RunReport:
-    """One run of a library plant or a composed flowsheet, kept as its runs
-    row by `runs.run` and answered as its report: the one path every door
-    takes (the module's docstring). The configuration is `default_configuration`'s.
-    Each value is checked before the plant is built: a quantity carrying a
-    basis is refused before the plant's parameters are read; then its key,
-    set once, in the parameter's unit, a number for a number
-    (`runs.check_inputs`, bounds False: a value outside them is kept and
-    flagged); then basis.override_of converts it into the Override of the
-    plant's scope (library.scope), a deposition's reading looked up first
-    in the project's depositions (basis.resolved), the low and high of a
-    quantity reaching the plant as the Override's, which the library takes
-    only equal to the value (a range is a study's to sample). A value
-    refused keeps nothing (EngineRefused). A run a study's scenario asks for
-    names it (`scenario_id`). The inputs of one the project keeps (`kept`) may
-    hold a unit their plant's list has since named better: the number stands,
-    and the run is the one the scenario had (`library.kept_in`)."""
+    """One run of a library plant or a composed flowsheet, kept as its runs row by
+    `runs.run` and answered as its report: the one path every interface takes (the
+    module's docstring). The configuration is `default_configuration`'s. Each value is
+    checked before the plant is built: a quantity carrying a basis is refused before the
+    plant's parameters are read; then its key, set once, in the parameter's unit, a
+    number for a number (`runs.check_inputs`, bounds False: a value outside them is
+    saved and flagged); then basis.override_of converts it into the Override of the
+    plant's scope (library.scope), a deposition's reading looked up first in the
+    project's depositions (basis.resolved), the low and high of a quantity reaching the
+    plant as the Override's, which the library takes only equal to the value (a range is
+    a study's to sample). A value refused keeps nothing (EngineRefused). A run a study's
+    scenario asks for names it (`scenario_id`). The inputs of one the project keeps
+    (`kept`) may hold a unit their plant's list has since named better: the number
+    stands, and the run is the one the scenario had (`library.kept_in`)."""
     cfg = default_configuration(thing, configuration)
     inputs = list(inputs)
     for i in inputs:
@@ -215,10 +206,9 @@ def run_plant(thing: str, configuration: str | None, inputs: Sequence[EngineInpu
 
 
 def _refused(e: BaseException) -> Exception:
-    """A provider's refusal in the contract's terms: kept as a receipt
-    (runs.RunRefused, naming it), else said in words with nothing kept. A
-    KeyError's words are its key's repr, read without its quotes; any
-    other's are its own, whole."""
+    """A provider's refusal in the contract's terms: kept as a receipt (runs.RunRefused,
+    naming it), else said with nothing kept. A KeyError's words are its key's repr, read
+    without its quotes; any other's are its own, whole."""
     words = str(e).strip()
     if isinstance(e, KeyError):
         words = words.strip("'\"")
@@ -292,12 +282,11 @@ class BiosteamEngine:
         return runs.get(run_id)
 
     def unready(self, thing: str, inputs: list[EngineInput]) -> str | None:
-        """Why a thing cannot run with `inputs` as it stands, in words, or
-        None: a provided thing whose parameters give no default to one the
-        inputs leave unset waits for it, read in the first configuration it
-        runs in (conformance refuses to check it so, engine/conform.py); a
-        library plant runs on its package's own defaults. Runs nothing and
-        keeps nothing."""
+        """Why a thing cannot run with `inputs` as it is, in words, or None: a provided
+        thing whose parameters give no default to one the inputs leave unset waits for
+        it, read in the first configuration it runs in (conformance refuses to check it
+        so, engine/conform.py); a library plant runs on its package's own defaults. Runs
+        nothing and keeps nothing."""
         if provided(thing) is None:
             return None
         thing_id = thing.strip()

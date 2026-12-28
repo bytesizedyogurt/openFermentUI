@@ -1,12 +1,10 @@
-"""A project's protocols (alpha 2.2 E.12a; ADR-017; protocols.py).
+"""A project's protocols (ADR-017; protocols.py).
 
-A protocol is a row of the project's `protocols` table, served whole: made
-once under its id, a version added under a version of its own and made the
-current one, every version kept as it was kept, each keep audited in the
-keeper's name. A step names the skills a person needs, held at the keep to
-the project's skill catalogue, and Guild's step skills, Practice's sources and
-the runbooks module read the steps from the store. Every protocol, number and
-unit here is a placeholder.
+A protocol is a row of the project's `protocols` table, served whole: made once under its id, a
+version added under its own version and made the current one, every version kept as it was kept,
+each keep audited in the keeper's name. A step names the skills a person needs, held at the keep
+to the project's skill catalogue, and Guild's step skills, Practice's sources and the runbooks
+module read the steps from the store. Every protocol, number and unit here is a placeholder.
 """
 from __future__ import annotations
 

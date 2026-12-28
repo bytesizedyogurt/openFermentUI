@@ -1,11 +1,10 @@
-// Does the vessel transfer the oxygen the culture takes up? (OF-BLD-020
-// §4.2, D7, D14.) The simulated uptake over the batch (OUR) is a computed
-// curve, drawn as a line; what the vessel BioSTEAM designed transfers while it
-// reacts (OTR = kLa · ΔC) is a computed limit, drawn as a rule; the hours the
-// uptake rises above the rule are shaded. Both are read from one
-// `fermos.vessel` artifact, so both take its provenance, and the figure
-// computes nothing: the hours that fall short are the service's (`short`),
-// never found here.
+// Does the vessel transfer the oxygen the culture takes up? (D7, D14.) The
+// simulated uptake over the batch (OUR) is a computed curve, drawn as a line;
+// what the vessel BioSTEAM designed transfers while it reacts (OTR = kLa · ΔC)
+// is a computed limit, drawn as a rule; the hours the uptake rises above the
+// rule are shaded. Both are read from one `fermos.vessel` artifact, so both
+// take its provenance, and the figure computes nothing: the hours that fall
+// short are the service's (`short`), never found here.
 import type { ComputedBasis, Provenance } from '@/lib/studies';
 import { fmt } from '@/engine/units';
 import { ENCODING } from './encoding';

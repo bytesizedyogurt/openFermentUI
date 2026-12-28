@@ -1,10 +1,9 @@
-"""What the nightly job checks after intake: every
-fetched model file against its pinned hash, and the ten newest artifacts of
-each project replayed against what was kept. A replay holds when it is
-identical, or when every number lies within the precision its basis states
-(a BioSTEAM run's last kept digit); the log says which. It reports and
-rewrites nothing; the exit code is non-zero when a file does not match or a
-replay lies outside its precision, so the night's log says so.
+"""What the nightly job checks after intake: every fetched model file against its pinned
+hash, and the ten newest artifacts of each project replayed against what was saved. A
+replay holds when it is identical, or when every number lies within the precision its
+basis states (a BioSTEAM run's last kept digit); the log says which. It reports and
+rewrites nothing; the exit code is non-zero when a file does not match or a replay lies
+outside its precision, so the night's log says so.
 
     python -m openferment_core.nightly_checks
 
@@ -13,9 +12,8 @@ library runs and every engine's among them, so replaying a BioSTEAM run
 starts the Proforma worker, where BioSTEAM runs (a cold import of about
 thirty seconds), and builds that run's plant afresh.
 
-A nightly command acts in the project OPENFERMENT_PROJECT names, or in every
-project the database holds (`each_project`); the checks queue's commands
-share it.
+A nightly command acts in the project OPENFERMENT_PROJECT names, or in every project the
+database has (`each_project`); the checks queue's commands share it.
 """
 from __future__ import annotations
 
@@ -26,8 +24,8 @@ REPLAY_NEWEST = 10
 
 
 def each_project() -> list[str]:
-    """The projects a nightly command acts in: the one OPENFERMENT_PROJECT
-    names, or every project the database holds, oldest first."""
+    """The projects a nightly command acts in: the one OPENFERMENT_PROJECT names, or every
+    project the database has, oldest first."""
     from . import projects
 
     named = os.environ.get(projects.ENV, "").strip()

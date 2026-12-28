@@ -1,5 +1,4 @@
-"""Postdoc's conversations on the service (postdoc/conversations.py; execution prompt
-§4.8; ADR-008), offline.
+"""Postdoc's conversations on the service (postdoc/conversations.py; ADR-008), offline.
 
 The model is test_postdoc_agent's scripted stand-in and the pool is test_tools'
 stand-in fixture. A question asked in a conversation is kept as a turn: its

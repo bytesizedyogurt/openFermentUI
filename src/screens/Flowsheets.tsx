@@ -1,4 +1,4 @@
-// The project's SFF flowsheets (alpha 2.1 stage B; ADR-003): /flowsheets.
+// The project's SFF flowsheets (ADR-003): /flowsheets.
 //
 // Every SFF record the project keeps, newest first (GET /api/flowsheets): the
 // file each engine run wrote, a reference file of the toolkit kept here, or a
@@ -8,20 +8,21 @@
 //   a file        an SFF file chosen from this computer
 //                 (POST /api/flowsheets/import): read, checked by the toolkit
 //                 in the worker, drawn and kept; a file that fails validation
-//                 is kept with its findings, and one that is not an SFF
+//                 is saved with its findings, and one that is not an SFF
 //                 flowsheet is refused in the service's words;
 //   an address    the SFF file a public https address serves, beside the
-//                 file picker (POST /api/flowsheets/import-url, the one door
-//                 that fetches by address): fetched by the service as Intake
-//                 fetches a document, its host checked as a public address
-//                 before each request, then kept as a file is, the address
-//                 its source; a refusal is shown in the service's words;
+//                 file picker (POST /api/flowsheets/import-url, the only
+//                 interface that fetches by address): fetched by the service
+//                 as Intake fetches a document, its host checked as a public
+//                 address before each request, then kept as a file is, the
+//                 address its source; a refusal is shown in the service's
+//                 words;
 //   a reference   one of the toolkit's reference files at the pinned commit
 //                 (GET /api/flowsheets/library, POST …/library/{id}): fetched,
 //                 its hash checked, checked and kept with origin `library`.
 //
-// No importer rebuilds a plant from a file (§3.4): a record is what the file
-// says, and a run is made on Studies.
+// No importer rebuilds a plant from a file: a record is what the file says,
+// and a run is made on Studies.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { BookOpen, Link2, Upload } from 'lucide-react';
 import { href, navigate } from '@/router';
@@ -41,7 +42,7 @@ import { Button, Callout, Card, EmptyState, LinkButton, PageHeader } from '@/com
 
 const problemOf = (e: unknown) => (e instanceof StudiesDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof Error ? e.message : String(e));
 
-/** Where a record came from, in words. */
+/** Where a record came from, with the reason. */
 const ORIGIN_SAYS: Record<SFFFlowsheet['origin'], string> = {
   run: 'an engine run wrote it',
   library: 'a reference file of the toolkit',

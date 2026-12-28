@@ -2,10 +2,10 @@
 
     from_run(artifact_id, train_id=None) -> TrainFromRun
 
-A kept run (a `proforma.run`, a `pureos.train_run`, a library plant's
-`library.run`, or a `proforma.reference` kept from a retired reference entry)
-holds its stream and unit tables (`proforma.tables_of`). This reads them into
-a `TrainSpec` the Builder opens, as data, and never computes a quantity:
+A saved run (a `proforma.run`, a `pureos.train_run`, a library plant's `library.run`, or
+a `proforma.reference` kept from a retired reference entry) holds its stream and unit
+tables (`proforma.tables_of`). This reads them into a `TrainSpec` the Builder opens, as
+data, and never computes a quantity:
 
     which units   every unit the product passes through: on the product's path
                   (pureOS's own reading of the path, by pass: `pureos._leads_on`)
@@ -18,50 +18,45 @@ a `TrainSpec` the Builder opens, as data, and never computes a quantity:
                   outlets the type's ports do not match one for one, is named in
                   `unmapped` with why, in words
     the inlet     the run's own stream carrying the most product into the
-                  train from outside it, a `run-stream` inlet on that run: a
-                  stream entering a unit taken comes from outside the train
-                  when it is a feed, or its source is no unit taken and no
-                  unit the train's own outlets reach going forward in run
-                  order (through units it leaves out, a recycle back to an
-                  earlier unit read as no part of the train); of those, the
-                  one whose product kg/hr the run's stream table holds
-                  highest (the earlier unit's, then the earlier inlet's, on a
-                  tie). The train starts at the unit it enters, a unit taken
-                  before that one is named in `unmapped`, and the notes name
-                  every other stream entering the train from outside it with
-                  its product kg/hr. A run whose streams from outside carry
-                  no product starts at the first unit taken, on its first
+                  train from outside it, a `run-stream` inlet on that run: a stream
+                  entering a unit taken comes from outside the train when it is a feed,
+                  or its source is no unit taken and no unit the train's own outlets
+                  reach going forward in run order (through units it leaves out, a
+                  recycle back to an earlier unit read as no part of the train); of
+                  those, the one whose product kg/hr the run's stream table has highest
+                  (the earlier unit's, then the earlier inlet's, on a tie). The train
+                  starts at the unit it enters, a unit taken before that one is named in
+                  `unmapped`, and the notes name every other stream entering the train
+                  from outside it with its product kg/hr. A run whose streams from
+                  outside have no product starts at the first unit taken, on its first
                   inlet
     the outlets   each outlet routed as the run routed it, followed through the
-                  units the train leaves out: on to the next unit taken (or, for
-                  the last, to the product stream), back to an earlier one (a
-                  recycle, when that unit's inlet takes several streams), else to
-                  waste; when two outlets lead on, the one carrying the more
-                  product goes on and the run's numbers say so (the product's
-                  kg/hr as its stream table holds them, compared, never made)
+                  units the train leaves out: on to the next unit taken (or, for the
+                  last, to the product stream), back to an earlier one (a recycle, when
+                  that unit's inlet takes several streams), else to waste; when two
+                  outlets lead on, the one carrying the more product goes on and the
+                  run's numbers say so (the product's kg/hr as its stream table has
+                  them, compared, never made)
     the values    a run of a shelf flowsheet the worker builds case by case
-                  (`proforma.run`) gives each unit taken `readFrom` that
-                  flowsheet's own unit of the same id: its values
-                  are the package's, read in the worker as `model` inputs naming
-                  its version when the train runs (§5.2); a run of a flowsheet
-                  built from parts (`custom_train_v1`, its shelf entry's
-                  `builtFrom`) is not read so, since the worker reads no unit of
-                  it: each unit of the train run its basis names takes that
-                  train's own flowsheet unit and named records, and the notes
-                  name what a person typed there (§5.R part a, findings 3, 14
-                  and 24); any other run's units stay at their classes'
-                  defaults, and what waits, waits
+                  (`proforma.run`) gives each unit taken `readFrom` that flowsheet's own
+                  unit of the same id: its values are the package's, read in the worker
+                  as `model` inputs naming its version when the train runs; a run of a
+                  flowsheet built from parts (`custom_train_v1`, its shelf entry's
+                  `builtFrom`) is not read so, since the worker reads no unit of it:
+                  each unit of the train run its basis names takes that train's own
+                  flowsheet unit and named records, and the notes name what a person
+                  typed there (§5.R part a, findings 3, 14 and 24); any other run's
+                  units stay at their classes' defaults, and what waits, waits
     the product   the chemical the run traced (pureOS's reading of the run) and
-                  the product id `thermo.CHEMICALS` names for it; a run whose
-                  product no id names here, or that names no product, is refused
-                  in words, as is one naming no chemical set, or with no unit
-                  to take; a library plant's run names its plant and no
-                  program of pureOS's, so its train names none and builds on
-                  the one chemical set pureOS holds
+                  the product id `thermo.CHEMICALS` names for it; a run whose product no
+                  id names here, or that names no product, is refused with a message, as
+                  is one naming no chemical set, or with no unit to take; a library
+                  plant's run names its plant and no program of pureOS's, so its train
+                  names none and builds on the one chemical set pureOS holds
 
-The train's structure is held to `validate` and its refusals are returned
-beside it, for a person to settle in the Builder. Nothing is kept: the
-Builder keeps the train when a person saves it.
+The train's structure is held to `validate` and its refusals are returned alongside it,
+for a person to settle in the Builder. Nothing is kept: the Builder keeps the train when
+a person saves it.
 
 Rule 1: no number in this file. Every value a unit takes is the package's,
 read in the worker, a class's default, a record's or a person's.
@@ -82,8 +77,8 @@ from ..models import (
 from . import catalogue
 from .train_spec import ONWARD, RECYCLE, UNIT_ID, WASTE, TrainRefused, validate
 
-# The runs whose tables a train is read from: a library plant's run among
-# them (alpha 2.2 D8), so a train can stand on one.
+# The runs whose tables a train is read from: a library plant's run among them,
+# so a train can stand on one.
 RUN = "proforma.run"
 REFERENCE = "proforma.reference"
 TRAIN_RUN = "pureos.train_run"
@@ -120,8 +115,8 @@ def _product_id(chemical: str) -> str | None:
 
 
 def _read(art: Artifact) -> tuple[Any, str | None, str | None, str | None, str | None, str]:
-    """(the tables, the product stream, the chemical traced, the product id,
-    the program, what the run is called) for a kept run."""
+    """(the tables, the product stream, the chemical traced, the product id, the program,
+    what the run is called) for a saved run."""
     from .. import proforma
     from . import _train_product, product_of, program_of, program_of_run, scenario_of, held_scenarios
 
@@ -145,9 +140,9 @@ def _read(art: Artifact) -> tuple[Any, str | None, str | None, str | None, str |
     if art.tool == LIBRARY_RUN:
         # A library plant's run names its plant and builds on the plant's own
         # chemicals, which no program of pureOS's names: its train names no
-        # program, as a train made in the Builder names none, and builds on
-        # the one set pureOS holds (train_spec.chemical_set); a run of it
-        # refuses in words a chemical of the inlet that set does not hold.
+        # program, as a train made in the Builder names none, and builds on the
+        # one set pureOS holds (train_spec.chemical_set); a run of it refuses
+        # with a message a chemical of the inlet that set does not hold.
         plant = next((str(i.value) for i in art.inputs if i.name == "plant"), None)
         configuration = next((str(i.value) for i in art.inputs if i.name == "configuration"), None)
         program = ""
@@ -206,8 +201,8 @@ def _parts_train(art: Artifact, flowsheet: str | None) -> tuple[str | None, Trai
 
 
 def from_run(artifact_id: str, train_id: str | None = None) -> TrainFromRun:
-    """POST /api/pureos/train/from-run: the run's units, each by its class,
-    into a train (module docstring); nothing is kept."""
+    """POST /api/pureos/train/from-run: the run's units, each by its class, into a train
+    (module docstring); nothing is saved."""
     from .. import artifacts
     from . import EPS, _leads_on, passes
 
@@ -238,7 +233,7 @@ def from_run(artifact_id: str, train_id: str | None = None) -> TrainFromRun:
             continue
         # A train is what the product passes through: a unit the run's stream
         # table shows no product entering is upstream of the broth, or forms
-        # the product (a fermenter), or carries a side line (a blend's other
+        # the product (a fermenter), or has a side line (a blend's other
         # component) into the path, and the train starts where the product
         # enters (pureOS's own reading, as train_of says "formed here").
         if not any(carries(s) > EPS for s in u.ins):

@@ -1,12 +1,11 @@
-"""Sci RAG Kit as openFerment runs it (ADR-002; execution prompt §8.2): one
-document stored once and held by each project that collects it, every read
-inside the project, the kit's settings and factories openFerment's own, and
-its REST app at /rag behind its key.
+"""Sci RAG Kit as openFerment runs it (ADR-002): one document stored once and held by each
+project that collects it, every read inside the project, the kit's settings and
+factories openFerment's own, and its REST app at /rag behind its key.
 
-Offline: the kit embeds with its deterministic local embedder here
-(conftest), and a model, where one is needed, is the kit's MockLLM. Each test
-stores texts of its own (`_text`): the kit's rows are committed in the
-session's database, and a text another test stored would come back linked.
+Offline: the kit embeds with its deterministic local embedder here (conftest), and a
+model, where one is needed, is the kit's MockLLM. Each test stores its own texts
+(`_text`): the kit's rows are committed in the session's database, and a text another
+test stored would come back linked.
 """
 from __future__ import annotations
 
@@ -351,7 +350,7 @@ def test_rag_with_no_key_set_accepts_none(monkeypatch):
     assert client.post("/rag/v1/query", json={"query": "anything"}, headers={"Authorization": "Bearer guess"}).status_code == 401
 
 
-# ── extraction over the kit's passages (stage 3, step 2) ────────────────
+# ── extraction over the kit's passages (step 2) ────────────────
 
 
 def test_a_document_reads_as_its_passages_in_order(tmp_path):
@@ -399,7 +398,7 @@ def test_extraction_anchors_in_the_kits_passages_and_witness_scores_the_reviewer
     assert [(r.goldRecordId, r.outcome) for r in run.results] == [(candidate.id, "match")]
 
 
-# ── search and answers over the kit (stage 3, step 3) ───────────────────
+# ── search and answers over the kit (step 3) ───────────────────
 
 
 def test_search_finds_the_projects_passages_with_their_passage_ids(tmp_path, two_projects):

@@ -14,7 +14,7 @@ export const FILL = 'var(--eq-fill,#e4eaeb)';
 export const INK = 'rgb(var(--ink))';
 export const SOFT = 'rgb(var(--ink-soft))';
 export const PAPER = 'rgb(var(--sheet))';
-/** What stands under words: the theme's own card, light by day and dark by night. */
+/** What is under words: the theme's own card, light by day and dark by night. */
 export const GROUND = 'rgb(var(--surface-1))';
 export const VIOLET = 'rgb(var(--violet))';
 export const ON_VIOLET = 'rgb(var(--surface-1))';
@@ -215,7 +215,7 @@ interface DimProps {
   aside?: -1 | 1;
   /** Drawn by custom, or worked out by a rule: a lighter line. */
   quiet?: boolean;
-  /** The label stands in a column beside an upright line, its left edge at x and its middle at y. */
+  /** The label is in a column alongside an upright line, its left edge at x and its middle at y. */
   column?: { x: number; y: number };
   /** Where the label stands along the line, as a share of it from its lower or left end; the middle when left out. */
   along?: number;
@@ -286,7 +286,7 @@ export function Words({ x, y, children, size = 12.5, strong, soft, anchor = 'sta
   );
 }
 
-/** How a drawing is made, in the strip under it beside the stage's scale bar: as many whole sentences as two lines hold.
+/** How a drawing is made, in the strip under it alongside the stage's scale bar: as many whole sentences as two lines hold.
  *  The rest is in the panel, and in the note's own title. */
 export function FootNote({ g, lines: said, dash }: { g: Glass; lines: string[]; dash?: boolean }) {
   const size = 12.5;
@@ -311,7 +311,7 @@ export function FootNote({ g, lines: said, dash }: { g: Glass; lines: string[]; 
 /** Where a thing stands once the glass is too wide to draw it. */
 export function Tiny({ g, x, y, words }: { g: Glass; x: number; y: number; words: string }) {
   if (x < 0 || x > g.w || y < 0 || y > g.h) return null;
-  // Beside the mark where there is room for the words, else in lines beneath it.
+  // Alongside the mark where there is room for the words, else in lines beneath it.
   const beside = x + 17 + wide(words, 13) <= g.r;
   return (
     <g data-testid="too-small">

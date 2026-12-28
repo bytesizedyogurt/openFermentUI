@@ -1,8 +1,7 @@
-// Level glyph (OF-BLD-013 §1.4). Shape carries the level and colour backs it
-// up, so the Matrix reads in print, in Night Shift and for a reader who does
-// not see the colours: an empty square, a quarter filled, half filled, full,
-// full with a ring. Lapsed lays a hatch over the square; suspended draws a
-// heavy outline around it.
+// Level glyph. Shape has the level and colour backs it up, so the Matrix reads
+// in print, in Night Shift and for a reader who does not see the colours: an
+// empty square, a quarter filled, half filled, full, full with a ring. Lapsed
+// lays a hatch over the square; suspended draws a heavy outline around it.
 import { useId } from 'react';
 import type { CompetenceStatus, Level } from '@/engine/competence';
 import { LEVEL_NAME } from '@/engine/competence';

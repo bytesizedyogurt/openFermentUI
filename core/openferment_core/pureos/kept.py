@@ -1,29 +1,26 @@
 """The trains a model built, kept on the service.
 
-A person's trains are the project's rows, saved from pureOS's Builder
-(project_state.py), and travel whole with a run. A model builds a train across tool calls
-(`pureos_build`: new, add a unit, bind a parameter to records, run), and an
-outside assistant over MCP has no ask to hold its draft between calls, so the
-service holds a model's train here: rows of the `trains` table of kind
-`kept`, under the current project (ADR-001), one `KeptTrain` a row (the train
-as data, `madeBy` the model id, `agent` the word `model`, `at` and
+A person's trains are the project's rows, saved from pureOS's Builder (project_state.py),
+and travel whole with a run. A model builds a train across tool calls (`pureos_build`:
+new, add a unit, bind a parameter to records, run), and an outside assistant over MCP has
+no ask to hold its draft between calls, so the service has a model's train here: rows of
+the `trains` table of kind `kept`, under the current project (ADR-001), one `KeptTrain` a
+row (the train as data, `madeBy` the model id, `agent` the word `model`, `at` and
 `updatedAt`, the effort and the ask).
 
-ONE WRITE FUNCTION. `keep_train` is the only function that writes the store:
-every change is a read-modify-write in one transaction under the store's
-advisory lock (`db.lock`), which holds across the service's requests and
-every other process on the database. The change itself is the caller's
-function of the train as it stands under the lock (None for a new one), so
-two changes made at once never lose one another. `tools/writes.py` is the
-only tool file that calls it (`ALLOWED_WRITES`); `check:tools` rule 2b finds
-it from the table it writes (`TABLE` below) and holds every other tool file
-away from it.
+ONE WRITE FUNCTION. `keep_train` is the only function that writes the store: every
+change is a read-modify-write in one transaction under the store's advisory lock
+(`db.lock`), which holds across the service's requests and every other process on the
+database. The change itself is the caller's function of the train as it is under the
+lock (None for a new one), so two changes made at once never lose one another.
+`tools/writes.py` is the only tool file that calls it (`ALLOWED_WRITES`); `check:tools`
+rule 2b finds it from the table it writes (`TABLE` below) and holds every other tool
+file away from it.
 
-Nothing here builds, checks or runs a train: `pureos.build` shapes the train
-as data, `pureos.train_spec.run_train` runs it, and a run is a
-`pureos.train_run` artifact found by the train's id. The service keeps no
-person's value: a model's train carries none (its inputs are ids and words),
-so a value nothing binds waits at the run.
+Nothing here builds, checks or runs a train: `pureos.build` shapes the train as data,
+`pureos.train_spec.run_train` runs it, and a run is a `pureos.train_run` artifact found
+by the train's id. The service stores no person's value: a model's train carries none
+(its inputs are ids and words), so a value nothing binds waits at the run.
 """
 from __future__ import annotations
 
@@ -43,7 +40,7 @@ KIND = "kept"
 
 
 class KeptTrainRefused(ValueError):
-    """A change to a kept train that cannot be made, in words."""
+    """A change to a saved train that cannot be made, with the reason."""
 
 
 def _now() -> str:
@@ -57,23 +54,22 @@ async def _read(project_id: str) -> KeptTrains:
 
 
 def read() -> KeptTrains:
-    """Every kept train of the current project, in the order they were made;
-    none when a model has built none."""
+    """Every saved train of the current project, in the order they were made; none when a
+    model has built none."""
     return db.run(_read(projects.current()))
 
 
 def keep_train(train_id: str | None, change: Callable[[TrainSpec | None], TrainSpec], by: str, agent: str = "model",
                *, ask_id: str | None = None, effort: str | None = None) -> KeptTrain:
-    """Make or change one kept train, the one write to the store.
+    """Make or change one saved train, the one write to the store.
 
-    `train_id` None makes a new train: `change(None)` returns it, and its id
-    must be new. Otherwise `change(spec)` gets the train as it stands under
-    the lock and returns it changed, its id unchanged. `change` is a function
-    of the train alone: it runs inside the store's transaction, on the
-    database's own thread, where a call to another store is refused. `by` is
-    the model's id; `agent` is `model`, always (a person's trains are the
-    project's rows from the Builder). A refusal from `change` (any ValueError) leaves the store
-    as it was. Returns the train as kept."""
+    `train_id` None makes a new train: `change(None)` returns it, and its id must be new.
+    Otherwise `change(spec)` gets the train as it is under the lock and returns it changed, its
+    id unchanged. `change` is a function of the train only: it runs inside the store's
+    transaction, on the database's own thread, where a call to another store is refused. `by`
+    is the model's id; `agent` is `model`, always (a person's trains are the project's rows
+    from the Builder). A refusal from `change` (any ValueError) leaves the store as it was.
+    Returns the train as kept."""
     if agent != "model":
         raise KeptTrainRefused("a kept train is a model's: a person's trains are the project's rows, saved from "
                                "pureOS's Builder, and travel with a run")
@@ -116,6 +112,6 @@ def kept_train(train_id: str) -> KeptTrain | None:
 
 
 def listed() -> list[KeptTrain]:
-    """`GET /api/pureos/trains-kept`: every kept train, the most recently
-    changed first. A read."""
+    """`GET /api/pureos/trains-kept`: every saved train, the most recently changed first. A
+    read."""
     return sorted(read().trains, key=lambda k: (k.updatedAt, k.spec.id), reverse=True)

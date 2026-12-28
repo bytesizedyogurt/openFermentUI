@@ -1,4 +1,4 @@
-// The map as the app shows it: what a person has of their own to put on it, and the way back to where they were (ADR-021).
+// The map as the app shows it: what their own person has to put on it, and the way back to where they were (ADR-021).
 import { Noted } from '@/components/Noted';
 import { useMemo, useState } from 'react';
 import { MapPin } from 'lucide-react';
@@ -59,7 +59,7 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
   const resume = open && last && (from || open === REMEMBERED) ? { id: open, name: last } : null;
   const studies: LinkedStudy[] = places.flatMap((p) => (p.site ? [{ id: p.projectId, name: p.projectName, site: p.site.id, href: `#/p/${encodeURIComponent(p.projectId)}` }] : []));
 
-  // A study of a reference site is listed with its site. One placed elsewhere has a point of its own.
+  // A study of a reference site is listed with its site. One placed elsewhere has its own point.
   const mine = useMemo(() => places.flatMap((p, i) => (p.site ? [] : [{ ...pointOf(`study-${p.projectId}-${i}`, p), name: p.projectName, href: `#/p/${encodeURIComponent(p.projectId)}` }])), [places]);
 
   // The open project's own rows say more than the list, and hold what was kept a moment ago.

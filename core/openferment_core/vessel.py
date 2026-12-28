@@ -1,9 +1,9 @@
 """fermOS sizes the vessel a simulation needs, on BioSTEAM (E.2‴, E.3‴, Appendix 2 §C).
 
-From a kept `fermos.simulation` (or, anaerobic only, a `kinetic_fit` or
-`growth_forecast`, read through `proforma.fit_info` for titre, yield and
-batch time), the Proforma worker designs one vessel with BioSTEAM's own
-classes (`flowsheets/vessel.py`, ops `vessel_specs` and `vessel_design`):
+From a saved `fermos.simulation` (or, anaerobic only, a `kinetic_fit` or
+`growth_forecast`, read through `proforma.fit_info` for titre, yield and batch time),
+the Proforma worker designs one vessel with BioSTEAM's own classes
+(`flowsheets/vessel.py`, ops `vessel_specs` and `vessel_design`):
 
     aerobic     AeratedBioreactor, a stirred tank ('Riet') or a bubble column
                 ('Dewes'): vessels, volumes, schedule, agitator and compressor
@@ -14,21 +14,19 @@ classes (`flowsheets/vessel.py`, ops `vessel_specs` and `vessel_design`):
 This module never imports BioSTEAM; it talks to it through the worker's JSON
 contract (`proforma.call`, E.3‴).
 
-EVERY PARAMETER IN HAND (Appendix 2 §C, D2). The scope
-`fermos:vessel:<simulation or fit id>` serves each design parameter as a
-`ParameterSpec` in groups Scale, Vessel, Schedule, Aeration, Agitation, Heat.
-The declarations — label, symbol, gloss, unit, bounds and their reason,
-source rule — are in this file (`DECLARED`); the values are the vessel
-class's own defaults, read from BioSTEAM in the worker at import
-(`vessel_specs`), with the class named, and the choices a choice offers are
-the ones the class runs (a kLa correlation the class does not implement is
-named in the note, never offered). `tau`, the reacting time, is the
-simulation's harvest hour (or the fit's batch time) and the peak and
-batch-average oxygen uptake are the simulation's, each source `simulation`
-and overridable. `plant_scale` and `batch_volume` wait for a named person;
-one of the two is needed. `params.check()`, run by test_params.py, holds
-every declaration to a bounds reason, reading them here with no worker; a sim
-test holds the declarations to the class (every key one the class takes).
+EVERY PARAMETER IN HAND. The scope `fermos:vessel:<simulation or fit id>` serves each
+design parameter as a `ParameterSpec` in groups Scale, Vessel, Schedule, Aeration,
+Agitation, Heat. The declarations — label, symbol, gloss, unit, bounds and their reason,
+source rule — are in this file (`DECLARED`); the values are the vessel class's own
+defaults, read from BioSTEAM in the worker at import (`vessel_specs`), with the class
+named, and the choices a choice offers are the ones the class runs (a kLa correlation
+the class does not implement is named in the note, never offered). `tau`, the reacting
+time, is the simulation's harvest hour (or the fit's batch time) and the peak and
+batch-average oxygen uptake are the simulation's, each source `simulation` and
+overridable. `plant_scale` and `batch_volume` wait for a named person; one of the two is
+needed. `params.check()`, run by test_params.py, holds every declaration to a bounds
+reason, reading them here with no worker; a sim test holds the declarations to the class
+(every key one the class takes).
 
 THE DEMAND. BioSTEAM's aerated class takes no oxygen demand: it sizes the
 air for its reaction's uptake averaged over the cycle. The worker builds the
@@ -37,49 +35,44 @@ sizes for the simulation's peak uptake (`oxygen_basis` `peak`, D7's
 convention) or its batch average; the oxygen balance is then computed
 against the simulated uptake over time, and names the hours it is short.
 
-THE ARTIFACT (E.2‴). `design(req)` keeps one `fermos.vessel` artifact
-through `artifacts.compute`, and one runs row of the kinetics engine beside
-it (alpha 2.2 D3, fermos_engine.keep_design). Its basis: the simulation or fit (an `artifact`
-input, so its provenance flows in), the vessel class and the chemicals and
-the utility prices and cost index (`model`), the vessel type and the unit id
-(`convention`), every design parameter with its source (`params.basis_inputs`:
-an override an `assumption` by the person; a class default `model`; the
-simulation's values `artifact`), and what a plant scale reads (the corn
-TEA's operating hours). Its provenance is `basis_provenance`'s: `assumed` with
-any assumption, which a plant scale or batch volume always is.
+THE ARTIFACT (E.2‴). `design(req)` keeps one `fermos.vessel` artifact through
+`artifacts.compute`, and one runs row of the kinetics engine alongside it
+(fermos_engine.keep_design). Its basis: the simulation or fit (an `artifact` input, so its
+provenance flows in), the vessel class and the chemicals and the utility prices and cost
+index (`model`), the vessel type and the unit id (`convention`), every design parameter with
+its source (`params.basis_inputs`: an override an `assumption` by the person; a class default
+`model`; the simulation's values `artifact`), and what a plant scale reads (the corn TEA's
+operating hours). Its provenance is `basis_provenance`'s: `assumed` with any assumption,
+which a plant scale or batch volume always is.
 
     GET  /api/fermos/vessel/specs?simulation=&vesselType=   the ParamScope
     POST /api/fermos/vessel                                 VesselDesign
     GET  /api/fermos/vessels                                kept designs, newest first
 
-OF-BLD-020 §4.2 ADDED. The vessel type is the panel's choice parameter
-`design` (BioSTEAM's own name; Stirred tank or Bubble column): a person's
-override of it is an assumption by them and chooses the vessel type as the
-request's `vesselType` does, and the two must agree (`_chosen_type`). A
-request may name a kLa correlation (`klaMethod`, fermos_vessel's), held to the
-ones the class runs for the design and kept as a convention of that request
-(`_kla_method`). A design carries its `Evidence` (id the artifact's), which
-fermos_vessel returns and the screen reads the basis from. And the real
-simulation is read as §3.1 keeps it: `end` is the run's last hour, so a run
-that goes on past the hour its sugar runs out is read at `harvestH`
-(`fermos.harvest`, from the series the artifact keeps: OF-BLD-020 §6.2), its
-oxygen uptake up to that hour (`_past_harvest`).
+OF-BLD-020 §4.2 ADDED. The vessel type is the panel's choice parameter `design` (BioSTEAM's own
+name; Stirred tank or Bubble column): a person's override of it is an assumption by them and
+chooses the vessel type as the request's `vesselType` does, and the two must agree
+(`_chosen_type`). A request may name a kLa correlation (`klaMethod`, fermos_vessel's), held to
+the ones the class runs for the design and kept as a convention of that request (`_kla_method`).
+A design has its `Evidence` (id the artifact's), which fermos_vessel returns and the screen
+reads the basis from. And the real simulation is read as §3.1 keeps it: `end` is the run's last
+hour, so a run that goes on past the hour its sugar runs out is read at `harvestH`
+(`fermos.harvest`, from the series the artifact keeps), its oxygen uptake up to that hour
+(`_past_harvest`).
 
-OF-BLD-020 §4.R (the Phase 4 review). The peak uptake is the one the
-simulation states (`our.peak`, on its solver's steps), not its display
-grid's maximum. The reaction is scaled to the sized uptake at every scale,
-and "no aeration" is said only of a scaled reaction still under BioSTEAM's
-floor, in terms of the target uptake. The heat cross-check rests on the
-oxygen the simulation took up, beside BioSTEAM's duty in the words of how it
-was found (the heats of formation, or a person's heat per oxygen times the
-oxygen the vessel consumed); a gap between the reaction's balanced oxygen
-and the simulation's beyond `OXYGEN_AGREE_RTOL` is flagged with both
-numbers. `N` is a whole number at or above the class's own minimum (the NREL
-vessel refuses one, read from its code), and a V_max the class cannot use is
-refused in words before the worker is asked (`_held`), as is a person's
-V_max beside a batch volume, whose one vessel V_max does not bound: its
-basis names no V_max. A kept design's parameters carry the library defaults
-of the class and design built.
+OF-BLD-020 §4.R (the Phase 4 review). The peak uptake is the one the simulation states
+(`our.peak`, on its solver's steps), not its display grid's maximum. The reaction is
+scaled to the sized uptake at every scale, and "no aeration" is said only of a scaled
+reaction still under BioSTEAM's floor, in terms of the target uptake. The heat
+cross-check depends on the oxygen the simulation took up, alongside BioSTEAM's duty in
+the words of how it was found (the heats of formation, or a person's heat per oxygen
+times the oxygen the vessel consumed); a gap between the reaction's balanced oxygen and
+the simulation's beyond `OXYGEN_AGREE_RTOL` is flagged with both numbers. `N` is a whole
+number at or above the class's own minimum (the NREL vessel refuses one, read from its
+code), and a V_max the class cannot use is refused with a message before the worker is
+asked (`_held`), as is a person's V_max alongside a batch volume, whose one vessel V_max
+does not bound: its basis names no V_max. A saved design's parameters have the library
+defaults of the class and design built.
 """
 from __future__ import annotations
 
@@ -106,15 +99,13 @@ from .models import (
 
 TOOL = "fermos.vessel"
 # The chemical set the vessel is built on (its cells Yeast, its product
-# ethanol), by its key in pureos/train_spec.PROGRAM_CHEMICALS (§8.R, finding 6).
+# ethanol), by its key in pureos/train_spec.PROGRAM_CHEMICALS.
 YEAST_PROGRAM = "yeast"
-# 2 since §4.R: the cross-check's oxygen, the scale at every size, the
-# duty's words and the stated peak changed what a design computes. 3 since
-# OF-BLD-020 §6.R (seam-1): a run past its harvest is read at the
-# simulation's own harvest hour, a kept point (§6.2 read the nearest kept
-# point under 2, before that the integration did), so a design keeps an id
-# of its own, and a design kept under 2 that replays otherwise names
-# toolVersion among its differences.
+# 2: the cross-check's oxygen, the scale at every size, the duty's words and the stated peak
+# changed what a design computes. 3 (seam-1): a run past its harvest is read at the simulation's
+# own harvest hour, a saved point (§6.2 read the nearest kept point under 2, before that the
+# integration did), so a design keeps its own id, and a design kept under 2 that replays
+# otherwise names toolVersion among its differences.
 VERSION_WORDS = "vessel 3"
 SIMULATION = "fermos.simulation"
 FIT_TOOLS = ("kinetic_fit", "growth_forecast")
@@ -135,15 +126,15 @@ OUR_UNIT = "g O₂ L⁻¹ h⁻¹"
 # The reaction's oxygen counts as unscaled within the float's own rounding.
 UNSCALED = 1e-12
 # A simulation's last hour counts as its harvest hour within the float's own
-# rounding; past it, the run went on after the sugar ran out (§4.2).
+# rounding; past it, the run went on after the sugar ran out.
 HARVEST_EPS = 1e-9
 # BioSTEAM's word for each vessel type, and the request's word for each.
 TYPE_OF_DESIGN = {v: k for k, v in VESSEL_TYPES.items()}
-# The heat cross-check's tolerance (§4.R, D7): the reaction's balanced
-# oxygen and the oxygen the simulation took up agree within this share of
-# the reaction's; beyond it a flag names both. A convention of this
-# cross-check, named in every aerobic design's basis: a heat-per-oxygen rule
-# is a rule of thumb, and a gap it could hide is not flagged.
+# The heat cross-check's tolerance: the reaction's balanced oxygen and the
+# oxygen the simulation took up agree within this share of the reaction's;
+# beyond it a flag names both. A convention of this cross-check, named in every
+# aerobic design's basis: a heat-per-oxygen rule is a rule of thumb, and a gap
+# it could hide is not flagged.
 OXYGEN_AGREE_RTOL = 0.1
 TOLERANCE_INPUT = "oxygen agreement tolerance"
 
@@ -187,11 +178,11 @@ def _number(x: Any, what: str) -> float:
 
 
 def simulation_inputs(art: Artifact) -> dict[str, Any]:
-    """What a vessel design reads from one kept `fermos.simulation` artifact,
-    in one place (§3.1's output shape: `family`, `start`, `series`, `our`,
-    `end`, `harvestH`, `finalTitre`, `aerobic`): the start and end of the
-    batch in g L⁻¹, the glucose used and the cells and ethanol made, the
-    simulated oxygen uptake over time, the hour of harvest."""
+    """What a vessel design reads from one saved `fermos.simulation` artifact, in one place
+    (§3.1's output shape: `family`, `start`, `series`, `our`, `end`, `harvestH`,
+    `finalTitre`, `aerobic`): the start and end of the batch in g L⁻¹, the glucose used
+    and the cells and ethanol made, the simulated oxygen uptake over time, the hour of
+    harvest."""
     if art.tool != SIMULATION:
         raise VesselRefused(f"artifact {art.id} is a {art.tool} artifact, not a fermOS simulation ({SIMULATION})")
     o = art.output or {}
@@ -204,9 +195,9 @@ def simulation_inputs(art: Artifact) -> dict[str, Any]:
     if product not in (None, "", "ethanol"):
         raise VesselRefused(f"simulation {art.id} makes {product}; the vessel is built on the yeast program's "
                             "chemicals, whose product is ethanol")
-    # §8.R (findings 6, 13): the vessel is built on the yeast program's
-    # chemicals, so it says what it took the simulation's cells and product
-    # to be, and refuses a strain of another organism.
+    # The vessel is built on the yeast program's chemicals, so it says what it
+    # took the simulation's cells and product to be, and refuses a strain of
+    # another organism.
     assumed: list[dict[str, str]] = []
     strain = (o.get("strain") or next((i.value for i in art.inputs if i.name == "strain"), None))
     organism = _organism_read(art.id, str(strain) if strain else None)
@@ -239,18 +230,17 @@ def simulation_inputs(art: Artifact) -> dict[str, Any]:
     end_t = end.get("t")
     notes: list[str] = []
     if _past_harvest(end_t, harvest):
-        # §3.1's `end` is the run's last hour; a run set to go on past the
-        # hour its sugar runs out is harvested at that hour (`harvestH`), so
-        # the broth is read there, from the series the artifact keeps
-        # (fermos.harvest, the read pureOS's inlet makes too: OF-BLD-020
-        # §6.2, never integrated again), and the uptake is the batch's up to
-        # it (OF-BLD-020 §4.2, reconciled with the real simulation).
+        # §3.1's `end` is the run's last hour; a run set to go on past the hour its sugar runs
+        # out is harvested at that hour (`harvestH`), so the broth is read there, from the
+        # series the artifact keeps (fermos.harvest, the read pureOS's inlet makes too: never
+        # integrated again), and the uptake is the batch's up to it (reconciled with the real
+        # simulation).
         from . import fermos
 
-        # OF-BLD-020 §6.R: the read is at the simulation's own harvest hour,
-        # a kept point since seam-0 (the broth the titre below describes); a
-        # simulation kept before, or whose series cannot be read, is refused
-        # in the read's words, a 422 like any refusal here (seam-2).
+        # The read is at the simulation's own harvest hour, a saved point since
+        # seam-0 (the broth the titre below describes); a simulation kept
+        # before, or whose series cannot be read, is refused in the read's
+        # words, a 422 like any refusal here (seam-2).
         try:
             read = fermos.harvest(art)
         except fermos.SimulationRefused as e:
@@ -263,8 +253,8 @@ def simulation_inputs(art: Artifact) -> dict[str, Any]:
                      f"{harvest:.4g} h, the hour its sugar runs out, and its oxygen uptake up to that hour")
     else:
         X, S, P = (_number(end.get(k), f"{k} at harvest") for k in ("X", "S", "P"))
-    # The peak the simulation states, read on its solver's own steps (§3.1),
-    # kept when it falls at or before harvest (§4.R, finding 11).
+    # The peak the simulation states, read on its solver's own steps, kept when
+    # it falls at or before harvest.
     stated, stated_h = our.get("peak"), our.get("peakH")
     our_peak = None
     if isinstance(stated, (int, float)) and not isinstance(stated, bool) and math.isfinite(float(stated)) and stated > 0:
@@ -283,10 +273,10 @@ def simulation_inputs(art: Artifact) -> dict[str, Any]:
 
 
 def _organism_read(aid: str, strain: str | None) -> str | None:
-    """Words saying the simulation's cells are read as the yeast program's
-    Yeast when that is an assumption (no strain named, or one whose species
-    cannot be read here), None when its strain is of the program's species;
-    a strain of another species is refused in words (§8.R, finding 6)."""
+    """Words saying the simulation's cells are read as the yeast program's Yeast when that
+    is an assumption (no strain named, or one whose species cannot be read here), None
+    when its strain is of the program's species; a strain of another species is refused
+    with a message."""
     from . import module_stores, proforma
 
     labels, species_of_program = proforma._strain_labels()
@@ -315,11 +305,11 @@ def _past_harvest(end_t: Any, harvest: float) -> bool:
 
 
 def fit_inputs(art: Artifact) -> dict[str, Any]:
-    """What a vessel design reads from a kept kinetic fit or forecast, through
-    `proforma.fit_info`: the titre, the yield and the batch
-    time, as the ethanol flowsheet takes them. A fit gives no cells and no
-    oxygen uptake, so its vessel is the anaerobic one; the glucose fed is
-    what the titre over the yield used (all of it), and none is carried in."""
+    """What a vessel design reads from a saved kinetic fit or forecast, through
+    `proforma.fit_info`: the titre, the yield and the batch time, as the ethanol
+    flowsheet takes them. A fit gives no cells and no oxygen uptake, so its vessel is
+    the anaerobic one; the glucose fed is what the titre over the yield used (all of
+    it), and none is carried in."""
     from . import proforma
 
     if art.tool not in FIT_TOOLS:
@@ -367,12 +357,11 @@ def _source_of(aid: str) -> tuple[Artifact, dict[str, Any]]:
 
 
 def oxygen_uptake(src: dict[str, Any]) -> tuple[float | None, float | None]:
-    """The simulation's peak uptake and its average over the batch (the
-    trapezoid integral over the hours it was kept, over their span), in
-    the simulation's unit; None without a series. The peak is the one the
-    simulation states on its solver's steps (`our.peak`) when it states one
-    at or before harvest, else, or when its display grid holds a higher
-    one, the grid's (§4.R, finding 11)."""
+    """The simulation's peak uptake and its average over the batch (the trapezoid integral
+    over the hours it was kept, over their span), in the simulation's unit; None without
+    a series. The peak is the one the simulation states on its solver's steps
+    (`our.peak`) when it states one at or before harvest, else, or when its display grid
+    holds a higher one, the grid's."""
     t, y = src["our"]["t"], src["our"]["value"]
     if len(t) < 2:
         return None, None
@@ -401,7 +390,7 @@ def worker_specs(kind: str) -> dict[str, Any]:
         return _SPECS[kind]
 
 
-# ── the declarations (Appendix 2 §C) ───────────────────────────────────
+# ── the declarations ───────────────────────────────────
 
 _POSITIVE = "a physical limit: {what} is above none"
 _SHARE = "a physical limit: a share lies between none and the whole"
@@ -544,10 +533,10 @@ UNITS = {d.key: d.unit for d in DECLARED}
 
 
 def _kind_of(aid: str) -> str | None:
-    """The kind of vessel the artifact `aid` designs, read from it alone: an
-    aerobic simulation's is aerobic, and every other one's anaerobic (a fit
-    gives no oxygen uptake). None for an artifact not on file, which the
-    design's own read refuses in words (`_source_of`)."""
+    """The kind of vessel the artifact `aid` designs, read from it only: an aerobic
+    simulation's is aerobic, and every other one's anaerobic (a fit gives no oxygen
+    uptake). None for an artifact not on file, which the design's own read refuses with
+    a message (`_source_of`)."""
     from . import artifacts
 
     try:
@@ -558,17 +547,15 @@ def _kind_of(aid: str) -> str | None:
 
 
 def overrides_of(aid: str, inputs: Iterable[EngineInput]) -> list[Override]:
-    """The values a design request sets, each a typed quantity with its
-    origin, as the Overrides of the scope `fermos:vessel:<aid>` the design
-    resolves (params.overrides_of, basis.override_of), each in its
-    parameter's declared unit: the vessel's door, where every value set is
-    converted once. A key no design declares is refused naming the keys of
-    the design's own kind (`_decls`, the keys its scope lists); a key another
-    kind declares reaches the design's own checks, which say in its words
-    why this kind takes none (an anaerobic vessel's type) or name the
-    scope's keys (`params.checked`). A unit its parameter is not in and a
-    value no person or model is named for are refused in words
-    (params.ParamRefused)."""
+    """The values a design request sets, each a typed quantity with its origin, as the
+    Overrides of the scope `fermos:vessel:<aid>` the design resolves
+    (params.overrides_of, basis.override_of), each in its parameter's declared unit: the
+    vessel's interface, where every value set is converted once. A key no design
+    declares is refused naming the keys of the design's own kind (`_decls`, the keys its
+    scope lists); a key another kind declares reaches the design's own checks, which say
+    in its words why this kind takes none (an anaerobic vessel's type) or name the
+    scope's keys (`params.checked`). A unit its parameter is not in and a value no
+    person or model is named for are refused with a message (params.ParamRefused)."""
     inputs = list(inputs)
     if not inputs:
         return []
@@ -591,11 +578,10 @@ def _spec(d: Decl, choices: list[str] | None = None, *, rule: list[str] | None =
 
 
 def _class_bounds(d: Decl, ws: dict[str, Any]) -> tuple[float | None, str] | None:
-    """A lower bound the vessel class sets itself, read from its code by the
-    worker (`refuses`: the value its setter raises at or below), with its
-    reason (§4.R): N's least whole number above it, V_max's value itself
-    (which the class refuses, said in the reason). None keeps the
-    declaration's."""
+    """A lower bound the vessel class sets itself, read from its code by the worker
+    (`refuses`: the value its setter raises at or below), with its reason: N's least
+    whole number above it, V_max's value itself (which the class refuses, said in the
+    reason). None keeps the declaration's."""
     got = (ws.get("refuses") or {}).get(d.key)
     if got is None:
         return None
@@ -608,18 +594,17 @@ def _class_bounds(d: Decl, ws: dict[str, Any]) -> tuple[float | None, str] | Non
 
 
 def _held(kind: str, ws: dict[str, Any], overrides: Iterable[Override]) -> None:
-    """What a person typed that the class cannot design, refused in words
-    before the worker is asked (§4.R, findings 3, 4, 5, 8, 9): an N that is
-    not a whole number or lies under the class's own minimum, a V_max at or
-    under what the class refuses, one aerated vessel at a plant scale with
-    no loading time, and a V_max beside a batch volume, which designs one
+    """What a person typed that the class cannot design, refused with a message before the
+    worker is asked: an N that is not a whole number or lies under the class's own
+    minimum, a V_max at or under what the class refuses, one aerated vessel at a plant
+    scale with no loading time, and a V_max alongside a batch volume, which designs one
     vessel V_max does not bound."""
     typed = {o.key: o.value for o in overrides}
     num = {k: float(v) for k, v in typed.items()
            if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v))}
     refuses = ws.get("refuses") or {}
-    # §8.R (finding 14): the pairs a design refuses are refused here, where
-    # the panel's resolve and the design both ask, never in the design alone.
+    # The pairs a design refuses are refused here, where the panel's resolve
+    # and the design both ask, never in the design only.
     if "plant_scale" in num and "batch_volume" in num:
         raise VesselRefused("give plant_scale or batch_volume, not both: one sets how much broth the vessels take")
     if "N" in num and "V_max" in num:
@@ -725,8 +710,8 @@ def _chosen_type(vessel_type: str | None, overrides: Iterable[Override]) -> tupl
 
 def _kla_method(kind: str, design: str | None, ws: dict[str, Any], kla_method: str | None,
                 overrides: Iterable[Override]) -> str | None:
-    """The kLa correlation a request names (fermos_vessel's klaMethod), held
-    to the ones BioSTEAM's class runs for the design; refused in words."""
+    """The kLa correlation a request names (fermos_vessel's klaMethod), held to the ones
+    BioSTEAM's class runs for the design; refused with a message."""
     if not kla_method:
         return None
     if kind != AEROBIC or design is None:
@@ -898,14 +883,14 @@ def basis_inputs(req: VesselRequest) -> tuple[list[BasisInput], list[ParameterSp
     by = {v.key: v for v in values}
     has = {k for k, v in by.items() if v.value is not None}
     if not ({"plant_scale", "batch_volume"} & has):
-        # The scales the design's own scope offers: an anaerobic design takes a plant scale alone.
+        # The scales the design's own scope offers: an anaerobic design takes a plant scale only.
         if any(s.key == "batch_volume" for s in got.specs):
             raise VesselRefused("a vessel design needs plant_scale (tonnes of product a year) or batch_volume (one "
                                 "vessel's working volume, m³), a named person's assumption; neither was given")
         raise VesselRefused("a vessel design needs plant_scale (tonnes of product a year), a named person's "
                             "assumption; none was given")
-    # Both scales, and N beside V_max, are refused by `_held`, which
-    # `provided` ran above for the design and runs for the panel alike.
+    # Both scales, and N alongside V_max, are refused by `_held`, which `provided` ran above for
+    # the design and runs for the panel alike.
     waiting = [v.key for v in values if v.origin == "waiting" and v.key not in ("plant_scale", "batch_volume")]
     if waiting:
         raise VesselRefused("these design parameters wait for a source: " + ", ".join(waiting))
@@ -919,7 +904,7 @@ def basis_inputs(req: VesselRequest) -> tuple[list[BasisInput], list[ParameterSp
         BasisInput(name="chemicals", value=ws["chemicals"], unit="", source=BasisSource(
             kind="model", id=f"biorefineries@{ws['biorefineries']}",
             note="the yeast program's chemicals, as the ethanol flowsheet makes them")),
-        # What the vessel took the simulation's cells or product to be (§8.R).
+        # What the vessel took the simulation's cells or product to be.
         *(BasisInput(name=a["name"], value=a["value"], unit="", source=BasisSource(kind="convention", note=a["note"]))
           for a in read["source"].get("assumed", [])),
         proforma.utility_input(),
@@ -945,8 +930,8 @@ def basis_inputs(req: VesselRequest) -> tuple[list[BasisInput], list[ParameterSp
                                      "tolerance, a convention: a heat-per-oxygen rule is a rule of thumb)"))))
     drop = set()
     if "batch_volume" in has:
-        # One vessel of the batch volume: V_max does not bound it, so the
-        # basis names none (§4.R, finding 5); the design's flags say so.
+        # One vessel of the batch volume: V_max does not bound it, so the basis names none; the
+        # design's flags say so.
         drop = {"V_max", "V_max low", "V_max high"}
     inputs += [i for i in params.basis_inputs(got.specs, values) if i.name not in drop]
     return inputs, got.specs, values, read
@@ -957,8 +942,8 @@ def _named(inputs: list[BasisInput], name: str) -> BasisInput | None:
 
 
 def worker_request(inputs: list[BasisInput]) -> tuple[dict[str, Any], Artifact, dict[str, Any], str]:
-    """The worker's `vessel_design` request from a design's basis alone, with
-    the artifact it names, what was read from it, and the kind of vessel."""
+    """The worker's `vessel_design` request from a design's basis only, with the artifact
+    it names, what was read from it, and the kind of vessel."""
     from . import artifacts
 
     which = _named(inputs, "simulation") or _named(inputs, "fit")
@@ -990,10 +975,10 @@ def worker_request(inputs: list[BasisInput]) -> tuple[dict[str, Any], Artifact, 
 
 
 def _compute(inputs: list[BasisInput], seed: int | None) -> dict[str, Any]:
-    """The design, from its basis alone: the simulation or fit it names, read
-    from the store, and every parameter as the basis holds it. A value whose
-    source is the class's own default is left to the class; every other one
-    is passed. Pure, so a replay designs it again."""
+    """The design, from its basis only: the simulation or fit it names, read from the
+    store, and every parameter as the basis has it. A value whose source is the class's
+    own default is left to the class; every other one is passed. Pure, so a replay
+    designs it again."""
     from . import proforma
     from .workers import WorkerError
 
@@ -1057,9 +1042,8 @@ def _no_air_words(ox: dict[str, Any], oxygen_basis: str | None) -> str:
 
 
 def _oxygen_gap(ox: dict[str, Any], tol: float | None) -> str | None:
-    """The flag when the reaction's balanced oxygen and the oxygen the
-    simulation took up differ by more than the stated tolerance (§4.R, D7),
-    naming both."""
+    """The flag when the reaction's balanced oxygen and the oxygen the simulation took up
+    differ by more than the stated tolerance, naming both."""
     rxn, sim = ox.get("reactionO2KmolPerH"), ox.get("simulatedO2KmolPerH")
     if tol is None or rxn is None or sim is None or not rxn > 0 or abs(sim - rxn) <= tol * rxn:
         return None
@@ -1071,7 +1055,7 @@ def _oxygen_gap(ox: dict[str, Any], tol: float | None) -> str | None:
 
 def _duty_words(heat: dict[str, Any], ox: dict[str, Any] | None, oxygen_basis: str | None,
                 inputs: list[BasisInput], kind: str) -> str:
-    """BioSTEAM's duty in words: how it was found (findings 2, 7, 13)."""
+    """BioSTEAM's duty in words: how it was found."""
     if heat.get("method") == "forced-per-oxygen":
         q = _named(inputs, "Q_O2_consumption")
         who = (f"typed by {q.source.by}" if q is not None and q.source.by else "set") if q is not None else "set"
@@ -1107,12 +1091,11 @@ _register_lazy()
 
 
 def _parameters(inputs: list[BasisInput], kind: str, source_id: str, source_tool: str) -> list[ParameterValue]:
-    """Every design parameter of this kind as the basis holds it, each with
-    its source (an override an assumption by the person, a class default the
-    library's, the simulation's values the artifact's), BioSTEAM's own
-    default beside it, and a value outside its bounds flagged. A default
-    BioSTEAM leaves as None (the class decides at run time) is in no basis,
-    and reads here as that default."""
+    """Every design parameter of this kind as the basis has it, each with its source (an
+    override an assumption by the person, a class default the library's, the
+    simulation's values the artifact's), BioSTEAM's own default alongside it, and a
+    value outside its bounds flagged. A default BioSTEAM leaves as None (the class
+    decides at run time) is in no basis, and reads here as that default."""
     origin = {"assumption": "assumption", "model-estimate": "model-estimate", "model": "library-default",
               "convention": "convention"}
     ws = worker_specs(kind)
@@ -1150,10 +1133,9 @@ def _parameters(inputs: list[BasisInput], kind: str, source_id: str, source_tool
 
 
 def _library_default(ws: dict[str, Any], key: str, design: str | None) -> Any:
-    """BioSTEAM's own default for a parameter of the class and design built,
-    as the scope serves it (§4.R, finding 10): the design's for the kLa
-    method, optimize_power and kW_per_m3, the class's default design for
-    `design`, else the class's."""
+    """BioSTEAM's own default for a parameter of the class and design built, as the scope
+    serves it: the design's for the kLa method, optimize_power and kW_per_m3, the
+    class's default design for `design`, else the class's."""
     each = (ws.get("designs") or {}).get(design) if design else None
     if each is not None and key in ("method", "kW_per_m3"):
         return each[key]
@@ -1200,19 +1182,19 @@ def summary(a: Artifact) -> VesselSummary:
 
 
 def designs() -> list[VesselSummary]:
-    """GET /api/fermos/vessels: every kept vessel design, newest first; a
-    read, which starts no simulator."""
+    """GET /api/fermos/vessels: every saved vessel design, newest first; a read, which
+    starts no simulator."""
     from . import artifacts
 
     return [summary(a) for a in artifacts.all_artifacts() if a.tool == TOOL]
 
 
-# ── what a design cites (OF-BLD-020 §4.2, D13) ─────────────────────────
+# ── what a design cites ─────────────────────────
 
 
 def evidence(art: Artifact) -> Evidence:
-    """A kept design as one citable value: its id is the artifact's, its
-    value the number of vessels BioSTEAM sized, its basis the design's."""
+    """A saved design as one citable value: its id is the artifact's, its value the number
+    of vessels BioSTEAM sized, its basis the design's."""
     from . import artifacts
 
     o = art.output or {}

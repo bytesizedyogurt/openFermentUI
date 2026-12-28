@@ -48,7 +48,7 @@ export const contextAgain = (context: TurnContext | null | undefined): AskContex
 
 /**
  * Ask one question, in the conversation named or in a new one titled by it.
- * `context` is what the person points at on a sheet, refs alone: the service
+ * `context` is what the person points at on a sheet, refs only: the service
  * reads it from its own record and the turn keeps what it read. `shown` is the
  * same as the person saw it on their labels, which the turn wears until the
  * service says what it read. `onReached` is called as the service is heard from.

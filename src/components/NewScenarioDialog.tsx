@@ -1,44 +1,34 @@
-// New scenario (OF-BLD-019 §3.1, D2, D5, D6): pick a flowsheet from the
-// service's shelf, name the scenario, and it opens.
+// New scenario: pick a flowsheet from the service's shelf, name the scenario, and it opens.
 //
-// The shelf is the service's (`GET /api/proforma/shelf`): every flowsheet a
-// scenario can name, each one whose inputs bind to records or to a named
-// person's assumption, and the toy never. The reference plants are the
-// library shelf's, run whole from their reference page or from Studies.
-// What is made is a `biosteam` scenario and nothing else (D5), kept in the
-// open project's rows under a time-based id (D6; lib/projectState.ts); it
-// carries no input value of its own.
+// The shelf is the service's (`GET /api/proforma/shelf`): every flowsheet a scenario can name, each one
+// whose inputs bind to records or to a named person's assumption, and the toy never. The reference plants
+// are the library shelf's, run whole from their reference page or from Studies. What is made is a
+// `biosteam` scenario and nothing else, kept in the open project's rows under a time-based id (D6;
+// lib/projectState.ts); it has no input value of its own.
 //
-// Proforma's index opens this, and so does the palette's "New Proforma
-// scenario" (through `ui.newScenarioOpen`); fermOS → Forecast's "Send to
-// Proforma" opens it with the fit to attach (OF-BLD-019 §5.1), and the new
-// scenario's page attaches it.
+// Proforma's index opens this, and so does the palette's "New Proforma scenario" (through
+// `ui.newScenarioOpen`); fermOS → Forecast's "Send to Proforma" opens it with the fit to attach, and the
+// new scenario's page attaches it.
 //
-// NEW SCENARIO FROM A VESSEL AND A TRAIN (OF-BLD-020 §6.1, D11). A flowsheet
-// built from kept artifacts (`builtFrom`: `custom_train_v1`, a fermOS vessel
-// design and a pureOS train run) asks for both: a chooser over the vessel
-// designs the service keeps (`GET /api/fermos/vessels`) and one over its
-// train runs (`GET /api/pureos/train-runs`). An empty list says why in words
-// and where one is made, and Make the scenario waits, saying what for;
-// nothing is silent. The scenario keeps both ids in its row (`vessel`,
-// `trainRun`). fermOS → Vessel's **Price this in Proforma** opens
-// this with its design chosen (`initialVessel`).
+// NEW SCENARIO FROM A VESSEL AND A TRAIN. A flowsheet built from kept artifacts (`builtFrom`:
+// `custom_train_v1`, a fermOS vessel design and a pureOS train run) asks for both: a chooser over the
+// vessel designs the service keeps (`GET /api/fermos/vessels`) and one over its train runs (`GET
+// /api/pureos/train-runs`). An empty list says why in words and where one is made, and Make the scenario
+// waits, saying what for; nothing is silent. The scenario keeps both ids in its row (`vessel`,
+// `trainRun`). fermOS → Vessel's **Price this in Proforma** opens this with its design chosen
+// (`initialVessel`).
 //
-// NEW SCENARIO FROM A RUN (alpha 2.1 stage B; alpha 2.2 C.5). Opened with
-// `fromRun`, an engine run's report, the dialog makes a study scenario on the
-// run's plant and configuration (POST /api/studies/scenarios) and runs it in
-// the person's name (…/{id}/run); the new run's page opens. The person finds
-// parameters of the run by words and sets each one, and every parameter left
-// alone stays the package's own. A value is either the person's own, typed
-// as their assumption with what it rests on, or a reading a person deposited
-// at the bench: beside the typed value, the dialog lists the project's
-// confirmed readings whose unit is the parameter's or converts into it, as
-// the service's lookup answers them (GET /api/depositions/readings?unit=),
-// each with its runbook, measure, value, unit, time and person. Choosing one
-// sends `{value, unit, origin: {kind: 'measurement', ref}}`, the reading's
-// own value and unit; the service fills the depositor and the time, converts
-// the unit, and looks the reading up again when the scenario runs, so a run
-// resting on readings and the package's defaults alone is `measured`.
+// NEW SCENARIO FROM A RUN. Opened with `fromRun`, an engine run's report, the dialog makes a study
+// scenario on the run's plant and configuration (POST /api/studies/scenarios) and runs it in the person's
+// name (…/{id}/run); the new run's page opens. The person finds parameters of the run by words and sets
+// each one, and every parameter left alone stays the package's own. A value is either the person's own,
+// typed as their assumption with what it depends on, or a reading a person deposited at the bench:
+// alongside the typed value, the dialog lists the project's confirmed readings whose unit is the
+// parameter's or converts into it, as the service's lookup answers them (GET
+// /api/depositions/readings?unit=), each with its runbook, measure, value, unit, time and person.
+// Choosing one sends `{value, unit, origin: {kind: 'measurement', ref}}`, the reading's own value and
+// unit; the service fills the depositor and the time, converts the unit, and looks the reading up again
+// when the scenario runs, so a run depending on readings and only the package's defaults is `measured`.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Play } from 'lucide-react';
 import { useStore } from '@/store';
@@ -79,13 +69,13 @@ export function NoFlowsheetLine() {
   );
 }
 
-/** What a flowsheet built from kept artifacts is built from, in words. */
+/** What a flowsheet built from kept artifacts is built from, with the reason. */
 const BUILT_FROM_WORDS: Record<string, string> = {
   'fermos.vessel': 'a vessel design kept in fermOS',
   'pureos.train_run': 'a train run kept in pureOS',
 };
 
-/** How one input of a flowsheet gets its value, in words. */
+/** How one input of a flowsheet gets its value, with the reason. */
 export function inputSourceWords(i: FlowsheetInfo['inputs'][number]): string {
   if (i.fields.length > 0) return `binds to records of ${i.fields.join(' or ')}`;
   if (i.kind === 'convention') return 'a convention the run states';
@@ -99,7 +89,7 @@ interface ShelfProps {
   initialFlowsheet?: string | null;
   /** A fermOS fit's artifact id the new scenario's page attaches when it opens (fermOS → Forecast, "Send to Proforma"). */
   attachFit?: string | null;
-  /** OF-BLD-020 §6.1: the vessel design chosen when it opens (fermOS → Vessel, "Price this in Proforma"). */
+  /** The vessel design chosen when it opens (fermOS → Vessel, "Price this in Proforma"). */
   initialVessel?: string | null;
   /** The train run chosen when it opens. */
   initialTrainRun?: string | null;
@@ -121,7 +111,7 @@ function ShelfScenario({ open, onClose, initialFlowsheet = null, attachFit = nul
   const [chosen, setChosen] = useState<string | null>(initialFlowsheet);
   const [name, setName] = useState('');
   const [named, setNamed] = useState(false);
-  // OF-BLD-020 §6.1: the kept vessel designs and train runs a composite is made from, and the two chosen.
+  // The saved vessel designs and train runs a composite is made from, and the two chosen.
   const [vessels, setVessels] = useState<VesselSummary[] | null>(null);
   const [trainRuns, setTrainRuns] = useState<TrainSummary[] | null>(null);
   const [partsProblem, setPartsProblem] = useState<string | null>(null);
@@ -150,11 +140,11 @@ function ShelfScenario({ open, onClose, initialFlowsheet = null, attachFit = nul
     setTrainRun(initialTrainRun);
   }, [open, initialFlowsheet, initialVessel, initialTrainRun]);
 
-  // Every flowsheet on the shelf is one a scenario runs (alpha 2.2 D8).
+  // Every flowsheet on the shelf is one a scenario runs.
   const choices = useMemo(() => shelf ?? [], [shelf]);
   const composite = useMemo(() => choices.some((f) => builtFromParts(f)), [choices]);
 
-  // The kept parts, asked for when the shelf holds a flowsheet built from them.
+  // The saved parts, asked for when the shelf holds a flowsheet built from them.
   useEffect(() => {
     if (!open || !composite) return;
     const ctrl = new AbortController();
@@ -361,7 +351,7 @@ function ShelfScenario({ open, onClose, initialFlowsheet = null, attachFit = nul
   );
 }
 
-// ── a scenario from a run (alpha 2.1 stage B; alpha 2.2 C.5) ───────────
+// ── a scenario from a run ───────────
 
 /** How many matching parameters the finder lists at once. */
 const FOUND_ROWS = 12;
@@ -378,7 +368,7 @@ interface Setting {
   source: 'typed' | 'reading';
   /** As the person typed it; read as a number when the scenario is made. */
   value: string;
-  /** What the typed value rests on, in the person's words. */
+  /** What the typed value depends on, in the person's words. */
   note: string;
   /** The reading chosen, by its ref (`<deposition id>/<entry id>`). */
   reading: string | null;
@@ -407,7 +397,7 @@ function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: ()
   const [listed, setListed] = useState<Record<string, Listed>>({});
   const asked = useRef(new Set<string>());
 
-  // A fresh dialog each time it opens, its readings asked again: a reading deposited since stands among them.
+  // A fresh dialog each time it opens, its readings asked again: a reading deposited since is among them.
   useEffect(() => {
     if (!open) return;
     setWords('');
@@ -447,7 +437,7 @@ function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: ()
     ]);
   };
   const change = (key: string, patch: Partial<Setting>) => setSettings((list) => list.map((s) => (s.key === key ? { ...s, ...patch } : s)));
-  // The reading a setting rests on, while its source is a reading.
+  // The reading a setting depends on, while its source is a reading.
   const chosenOf = (s: Setting) =>
     s.source === 'reading' && s.reading ? (listed[s.unit]?.readings?.find((r) => r.ref === s.reading) ?? null) : null;
 

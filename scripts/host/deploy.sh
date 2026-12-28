@@ -1,6 +1,6 @@
 #!/bin/bash
-# Bring the Mini up to main and restart the service (OF-BLD-012 §B.7).
-# Run as yourself, from anywhere; it asks for your password once, to restart.
+# Bring the Mini up to main and restart the service. Run as yourself, from anywhere; it asks for your password once,
+# to restart.
 #
 #   scripts/host/deploy.sh                    pull, install (with each engine core/engines.local names), build, migrate, restart, check health, pnpm ready
 #   scripts/host/deploy.sh --verify           the same, with pnpm verify (which builds) before the migration and the restart
@@ -49,10 +49,9 @@ pnpm install --frozen-lockfile
 # and Proforma, lit for the literature layer, agent for the MCP servers), and
 # a sync is exact, so naming one extra would remove the others.
 (cd core && uv sync --frozen --all-extras)
-# A sync keeps only what core/uv.lock names: each engine this machine keeps
-# beside it, named in core/engines.local, is installed again, every package
-# the lock pins held at its locked version, so an engine moves no pin under
-# the live service.
+# A sync keeps only what core/uv.lock names: each engine this machine keeps alongside it, named in core/engines.local,
+# is installed again, every package the lock pins held at its locked version, so an engine moves no pin under the live
+# service.
 "$REPO/scripts/engines-local.sh" ||
   die "an engine core/engines.local names did not install again; the lines above say which. Mend its line, or take the engine out with its line and cd core && uv pip uninstall <distribution>"
 # Each genome-scale model the shelf names, fetched once into core/data/models/
@@ -63,11 +62,10 @@ pnpm install --frozen-lockfile
 
 if [ "$VERIFY" = 1 ]; then
   say "Running the offline gate (includes the build)"
-  # The tests, the tools check and the smoke each make a database of their own
-  # on the server OPENFERMENT_TEST_DATABASE_URL names, which each reads from the
-  # environment. A deploy names it from the environment or core/.env, else the
-  # server of the live database's address, else this Mac's PostgreSQL, each
-  # reached as the address says (as yourself by default).
+  # The tests, the tools check and the smoke each make their own database on the server OPENFERMENT_TEST_DATABASE_URL
+  # names, which each reads from the environment. A deploy names it from the environment or core/.env, else the server
+  # of the live database's address, else this Mac's PostgreSQL, each reached as the address says (as yourself by
+  # default).
   OPENFERMENT_TEST_DATABASE_URL="$(env_setting OPENFERMENT_TEST_DATABASE_URL)"
   if [ -z "$OPENFERMENT_TEST_DATABASE_URL" ]; then
     named="$(env_setting OPENFERMENT_DATABASE_URL)"
@@ -77,8 +75,8 @@ if [ "$VERIFY" = 1 ]; then
   export OPENFERMENT_TEST_DATABASE_URL
   # The browser checks drive a Chromium; this fetches it the first time only.
   pnpm exec playwright install chromium
-  # The gate's own `uv run` calls read core/uv.lock as committed, as the sync
-  # above does, so a newer uv leaves the tracked lock as it stands.
+  # The gate's own `uv run` calls read core/uv.lock as committed, as the sync above does, so a newer uv leaves the
+  # tracked lock as it is.
   UV_FROZEN=1 pnpm verify
 else
   say "Building the app"

@@ -1,10 +1,10 @@
-"""practice.py — scenarios drafted from the bench (OF-BLD-013 §4).
+"""practice.py — scenarios drafted from the bench.
 
-The model is replaced by a stand-in that returns a fixed draft, so every rule
-is exercised offline: a good draft is kept with every value copied from the
-source it cites, and a draft that states a number, cites a source it was not
-given, or names no step needing the skill is refused whole. The real model is
-asked in test_practice_live.py, which `pnpm test:live` runs.
+The model is replaced by a stand-in that returns a fixed draft, so every rule is
+exercised offline: a good draft is saved with every value copied from the source it
+cites, and a draft that states a number, cites a source it was not given, or names no
+step needing the skill is refused whole. The real model is asked in
+test_practice_live.py, which `pnpm test:live` runs.
 """
 from __future__ import annotations
 
@@ -239,7 +239,7 @@ def test_the_endpoints(monkeypatch):
     assert r.status_code == 503 and "ANTHROPIC_API_KEY" in r.json()["detail"]
 
 
-# ── the tutor (§4.2) ───────────────────────────────────────────────────
+# ── the tutor ───────────────────────────────────────────────────
 
 from datetime import date  # noqa: E402
 
@@ -426,7 +426,7 @@ def test_the_ledger_takes_practice_only_from_a_closed_session_of_that_person(tea
         with pytest.raises(guild.GuildRefused) as caught:
             guild.write_evidence(e)
         assert caught.value.rule == "source"
-    # One session stands behind one entry, however it is asked.
+    # One session is behind one entry, however it is asked.
     with pytest.raises(guild.GuildRefused) as caught:
         guild.write_evidence(entry("e-prac-again", held.id))
     assert caught.value.rule == "duplicate"

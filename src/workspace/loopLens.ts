@@ -1,5 +1,5 @@
 // The lenses over one utility loop. The file writes a duty on each unit that draws on it and holds no pipe, so what is
-// read here is the loop's own: each unit's duty and flow, and the two temperatures the headers stand at.
+// read here is the loop's own: each unit's duty and flow, and the two temperatures the headers are at.
 import type { LoopUser, SheetValue, UtilityLoop } from '@/lib/sheet';
 import { column, showValue, words, type Units } from './format';
 import type { Badge, Key, LensView, PipeLook } from './lens';
@@ -71,7 +71,7 @@ export function onALoop(view: LensView, loop: UtilityLoop, units: Units): LensVi
       const user = of.get(u.id);
       return own ? (user ? (view.lens === 'flow' ? flow(user) : duty(user)) : null) : view.unit(u);
     },
-    // A loop's drawing holds units alone, so a bar is read against the costliest of them.
+    // A loop's drawing holds units only, so a bar is read against the costliest of them.
     keys: [...sides, ...(own ? [] : view.keys.map((k) => (view.lens === 'cost' ? { ...k, text: 'Bar: share of the costliest unit' } : k)))],
     note: `${drawn}${more}`,
   };

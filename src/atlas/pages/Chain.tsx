@@ -1,5 +1,5 @@
-// The panel of one view of a plant's chain: where its feedstock comes from, the industry it stands in, where its products go.
-// It says in words and lists what the map draws, so a person who never looks at the map loses nothing.
+// The panel of one view of a plant's chain: where its feedstock comes from, the industry it is in, where its products go. It
+// says and lists what the map draws, so a person who never looks at the map loses nothing.
 import { ArrowLeft, ChevronDown, ChevronRight, Map as MapIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useQuestions } from '@/lib/questions';
@@ -293,7 +293,7 @@ function Unknowns({ book, view }: { book: Book; view: ViewId }) {
   );
 }
 
-/** What the shapes on the map stand for, those in sight alone. */
+/** What the shapes on the map stand for, those in sight only. */
 export function ChainLegend({ keys, layers }: { keys: Key[]; layers: string[] }) {
   return (
     <>

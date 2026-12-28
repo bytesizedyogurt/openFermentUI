@@ -1,4 +1,4 @@
-"""The evidence pool (OF-BLD-014 §3.4; OF-BLD-007 §10.3): what Postdoc may cite.
+"""The evidence pool: what Postdoc may cite.
 
 Retrieval decides answer quality, and a bad retrieval is invisible downstream:
 the model gets the wrong records, writes a confident answer citing them, every

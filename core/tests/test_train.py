@@ -1,22 +1,17 @@
-"""pureOS's train: data, checked, resolved, run in the worker, kept as one
-artifact, and read by every reader (OF-BLD-020 §5.2; D9, D10, E.2‴, E.3‴).
+"""pureOS's train: data, checked, resolved, run in the worker, kept as one artifact, and read by every reader
+(D9, D10, E.2‴, E.3‴).
 
-Offline: `validate` names every refusal at once, in words; the inlet from a
-kept simulation is its broth at harvest, read as the train's chemical set; a
-broth flow nobody gave holds the run back, naming what would bind it; a
-train's unit scope expands per component over the train's chemicals and binds
-records by the train's product and step; `run_train` keeps one
-`pureos.train_run` artifact on a stand-in worker, its basis naming every unit's
-type, class and id and every value's source; `train_of` reads a train run by
-pass, as it reads a Proforma run; the endpoints answer 422, 409 and 503 in
-words. Alpha 2.2 C.3 (D2, D3, D5): a request's values are typed inputs named
-`<unit id>.<key>` or `inlet.<key>`, converted at pureOS's door into each
-place's Override and refused together by place; each run is one `runs` row of
-the engine `train`, created by its `by`, its outputs the values pureOS reads
-and its SFF file the record `run-<id>` or the toolkit's words; the worker's
-refusal is a receipt, a value that waits keeps nothing, and a worker that
-fails while writing the file keeps no row; a train run replays to BioSTEAM's
-precision; and a train stands on a library run's stream.
+Offline: `validate` names every refusal at once, in words; the inlet from a saved simulation is its broth at
+harvest, read as the train's chemical set; a broth flow nobody gave holds the run back, naming what would
+bind it; a train's unit scope expands per component over the train's chemicals and binds records by the
+train's product and step; `run_train` keeps one `pureos.train_run` artifact on a stand-in worker, its basis
+naming every unit's type, class and id and every value's source; `train_of` reads a train run by pass, as it
+reads a Proforma run; the endpoints answer 422, 409 and 503 in words. Alpha 2.2 C.3: a request's values are
+typed inputs named `<unit id>.<key>` or `inlet.<key>`, converted at pureOS's interface into each place's
+Override and refused together by place; each run is one `runs` row of the engine `train`, created by its
+`by`, its outputs the values pureOS reads and its SFF file the record `run-<id>` or the toolkit's words; the
+worker's refusal is a receipt, a value that waits keeps nothing, and a worker that fails while writing the
+file keeps no row; a train run replays to BioSTEAM's precision; and a train stands on a library run's stream.
 
 Marked `sim` (the real Proforma worker): a three-unit train (solids
 centrifuge, flash, drum dryer) on a stand-in yeast broth converges with each
@@ -134,8 +129,8 @@ class TrainWorker(StandInWorker):
             needed = {k for alts, _ in e.needs for alt in alts for k in alt}
             for k in needed & set(got["defaults"]):
                 got["defaults"][k] = {"value": None, "from": STANDIN}
-            # §5.R: a class that fills its own split table when none is given
-            # (PressureFilter) has it read by component, as the worker reads it.
+            # A class that fills its own split table when none is given (PressureFilter) has it read by component,
+            # as the worker reads it.
             for p in e.params:
                 if p.per == "component" and p.bst == "split" and "library-default" in p.rule:
                     got["defaults"][p.key] = {"value": None, "from": STANDIN, "byComponent": dict(TABLE)}
@@ -290,7 +285,7 @@ def test_the_inlet_is_held_to_its_kind():
     said = " | ".join(pureos.validate(spec_of(inlet={"kind": "run-stream", "ref": "a" * 16, "vessel": "b" * 16})))
     assert "a run's stream as the inlet names the stream (streamId)" in said
     assert "a vessel gives the broth flow of a simulation's harvest alone" in said
-    # OF-BLD-020 §6.2: a run-stream's ref is a run's artifact id or a scenario's id, whose broth it may take.
+    # A run-stream's ref is a run's artifact id or a scenario's id, whose broth it may take.
     said = " | ".join(pureos.validate(spec_of(inlet={"kind": "run-stream", "ref": "not an id!"})))
     assert "a run-stream inlet's ref is a run's artifact id (16 hex) or a scenario's id" in said
     assert "names the stream (streamId)" not in said
@@ -316,7 +311,7 @@ def test_the_validate_endpoint_returns_the_refusals_and_runs_nothing(client, mon
     bad = spec_of(units=[{"id": "C1", "type": "centrifugation", "outlets": {"cake": "recycle:C1"}}])
     r = client.post("/api/pureos/train/validate", json=bad.model_dump(mode="json")).json()
     assert r["ok"] is False and any("recycles to C1, itself" in w for w in r["refusals"])
-    # OF-BLD-020 §5.3: each refusal by its place, so the Builder says a unit's on its card.
+    # Each refusal by its place, so the Builder says a unit's on its card.
     assert r["places"]["C1"] == [w for w in r["refusals"] if w.startswith("unit C1")]
 
 
@@ -412,8 +407,8 @@ def test_a_units_scope_expands_over_the_trains_chemicals_and_binds_the_products_
     assert (eth.value, eth.low, eth.high) == pytest.approx((0.15, 0.1, 0.2))
     assert "one less it: the split is to outlet cake, and the product goes on by liquid" in eth.detail
     assert "1 naming another step or none" in eth.detail and "in the evidence pool" in eth.detail
-    # Another component's split nobody set is left to the class, which reads it as none to outlet 0; the
-    # water's is the cake moisture's (§5.R part a, finding 6).
+    # Another component's split nobody set is left to the class, which reads it as none to outlet 0; the water's
+    # is the cake moisture's (§5.R part a).
     assert v["split.Glucose"].origin == "not-read" and "as none of it to outlet cake" in v["split.Glucose"].detail
     assert v["split.Water"].origin == "not-read" and "moisture content sets the water" in v["split.Water"].detail
     bare = {x.key: x for x in params.scope("pureos:unit:t1:C1", ParamResolveRequest(train=spec_of(units=[
@@ -424,7 +419,7 @@ def test_a_units_scope_expands_over_the_trains_chemicals_and_binds_the_products_
     cake_on = spec_of(units=[{"id": "C1", "type": "centrifugation", "outlets": {"cake": "onward", "liquid": "waste"}}])
     on = {x.key: x for x in params.scope("pureos:unit:t1:C1", ParamResolveRequest(train=cake_on)).values}
     assert on["split.Ethanol"].value == pytest.approx(0.85)
-    # Records named for a key bind it alone; one that cannot is refused in words.
+    # Records named for a key bind it only; one that cannot is refused with a message.
     named = spec_of(units=[{"id": "C1", "type": "centrifugation", "records": {"split.Ethanol": ["r-st-1"]}}])
     got = {x.key: x for x in params.scope("pureos:unit:t1:C1", ParamResolveRequest(train=named)).values}
     assert got["split.Ethanol"].recordIds == ["r-st-1"] and got["split.Ethanol"].value == pytest.approx(0.1)
@@ -485,7 +480,7 @@ def test_the_scope_names_its_train_its_unit_and_its_inlet(store, worker, no_pool
     with pytest.raises(params.ParamRefused, match="Flash drum waits for"):
         params.resolve_scope(flash, resolve_request(flash, train=spec, overrides=[
             Override(scope=flash, key="P", value=101325.0, by=BY, at=AT)]))
-    # A key the unit lacks is refused naming the unit's parameters as its scope expands them, beside a key it has.
+    # A key the unit lacks is refused naming the unit's parameters as its scope expands them, alongside a key it has.
     centrifuge = "pureos:unit:t1:C1"
     keys = ", ".join(s.key for s in params.scope(centrifuge, ParamResolveRequest(train=spec)).specs)
     stray = as_input(Override(scope=centrifuge, key="no_such_key", value=1.0, by=BY, at=AT), "placeholder-unit")
@@ -527,7 +522,7 @@ def test_a_run_keeps_one_artifact_whose_basis_names_every_unit_and_source(store,
     assert json.loads(by["train"].value)["units"][0]["id"] == "C1"
     # A class's own default is left to the class; every other value is passed.
     [(_, sent)] = [c for c in worker.calls if c[0] == "train_run"]
-    # D11: the request holds what the handler reads; the chemical the train traces stays in the basis.
+    # D11: the request has what the handler reads; the chemical the train traces stays in the basis.
     assert set(sent) == {"system", "inlet", "units", "diagram"} and by["product chemical"].value == "Ethanol"
     assert sent["units"][1]["values"] == {"P": 101325.0, "V": 0.2}
     assert sent["units"][0]["outlets"] == {"cake": "waste", "liquid": "onward"}
@@ -613,7 +608,7 @@ def test_the_run_endpoint_answers_422_409_and_503_in_words(client, store, worker
     assert [x.status for x in engine_runs.listed("train")] == ["refused"], "the receipt alone is kept"
 
 
-# ── a request's inputs and the run's row (alpha 2.2 D2, D3, D5) ─────────
+# ── a request's inputs and the run's row ─────────
 
 
 def _given(name, value, unit):
@@ -653,16 +648,15 @@ def test_an_input_that_cannot_stand_is_refused_in_words_by_its_place_and_nothing
     r = client.post("/api/pureos/train/run", json={"train": spec.model_dump(mode="json"), "by": "Ada Moreno",
                                                    "inputs": [_given("F1.P", 1.0, "bar").model_dump(mode="json")]})
     assert r.status_code == 422 and r.json()["detail"] == "unit F1: P is set in 'bar', and the parameter's unit is 'Pa'"
-    # A request holds its own fields alone: an override is no field of it.
+    # A request has its own fields only: an override is no field of it.
     r = client.post("/api/pureos/train/run", json={"train": spec.model_dump(mode="json"), "overrides": []})
     assert r.status_code == 422
     assert not [c for c in worker.calls if c[0] == "train_run"] and engine_runs.listed("train") == []
 
 
 def test_an_input_that_cannot_stand_is_said_beside_every_other_refusal_of_the_train(client, store, worker, no_pool):
-    """A bad input hides none of the train's own refusals: the check and the
-    run say both at once, the inputs' first, each by its place (OF-BLD-020
-    §5.3: the Builder holds Run on the whole list)."""
+    """A bad input hides none of the train's own refusals: the check and the run say both at once, the inputs' first,
+    each by its place (the Builder holds Run on the whole list)."""
     spec = spec_of(units=[{"id": "C1", "type": "centrifugation", "params": {"split.Yeast": typed(0.9)}},
                           {"id": "D1", "type": "distillation"}])
     alone = pureos.check_train(spec)
@@ -797,10 +791,9 @@ def test_the_export_route_answers_a_train_runs_refused_file_in_the_workers_own_w
 
 
 def test_a_train_run_replays_identically_and_registers_no_tolerance(store, worker, no_pool):
-    """A train run keeps every digit BioSTEAM gives and states no precision,
-    so the library run's last-kept-digit rule holds it exactly: its replay is
-    identical, no tolerance is registered for the tool, and the train
-    engine's things state rtol 0, atol 0 (docs/api/runs.md, Replay)."""
+    """A train run stores every digit BioSTEAM gives and states no precision, so the library run's
+    last-kept-digit rule holds it exactly: its replay is identical, no tolerance is registered for the tool,
+    and the train engine's things state rtol 0, atol 0 (docs/api/runs.md, Replay)."""
     from openferment_core.pureos import engine as train_engine
 
     run = pureos.run_train(spec_of(), by="Ada Moreno")
@@ -825,12 +818,10 @@ def test_a_streams_product_share_is_an_output_where_the_stream_carries_product(s
 
 
 def test_a_train_stands_on_a_library_plants_run(client, store, worker, no_pool):
-    """D8's part a train needs (alpha 2.2 C.3): a library plant's run, its
-    tables as the worker reads any run's, is a run the Builder reads a train
-    from, a stream a train's inlet takes and a table stream_table reads. Its
-    train names no program and builds on the one chemical set pureOS holds.
-    The library run here is a STAND-IN: test_train's own stand-in run's
-    tables, kept as a `library.run` artifact with a STAND-IN TEA naming its
+    """D8's part a train needs: a library plant's run, its tables as the worker reads any run's, is a run the
+    Builder reads a train from, a stream a train's inlet takes and a table stream_table reads. Its train
+    names no program and builds on the one chemical set pureOS holds. The library run here is a STAND-IN:
+    test_train's own stand-in run's tables, kept as a `library.run` artifact with a STAND-IN TEA naming its
     product stream."""
     from openferment_core import tools
     from test_vessel import keep
@@ -858,13 +849,11 @@ def test_a_train_stands_on_a_library_plants_run(client, store, worker, no_pool):
 
 def test_a_train_is_read_from_a_run_kept_from_a_retired_reference_entry_on_the_set_its_entry_named(client, store, worker,
                                                                                                     no_pool):
-    """A dry-grind corn reference run a person kept before the shelf's
-    hand-written entries retired (alpha 2.2 D8) reads into a train through
-    the route, as it did when the entry stood: its train builds on the
-    chemical set the entry named (`proforma.RETIRED`). A kept corn stover
-    reference run names no set, as its entry named none, and is refused in
-    words. Each kept run is a STAND-IN: test_train's own stand-in run's
-    tables, kept as a `proforma.reference` artifact naming its entry."""
+    """A dry-grind corn reference run a person kept before the shelf's hand-written entries retired reads into a
+    train through the route, as it did when the entry stood: its train builds on the chemical set the entry
+    named (`proforma.RETIRED`). A saved corn stover reference run names no set, as its entry named none, and
+    is refused with a message. Each saved run is a STAND-IN: test_train's own stand-in run's tables, kept as
+    a `proforma.reference` artifact naming its entry."""
     from test_vessel import keep
 
     made = artifacts.get(pureos.run_train(spec_of()).artifactId).output
@@ -995,7 +984,7 @@ def test_a_pressure_filters_split_is_its_own_table_until_a_share_is_set_and_then
     one share set passes every share, the others the class's own."""
     bare = spec_of(units=[{"id": "P1", "type": "pressure-filtration"}])
     v = _values_of(bare, "P1")
-    # Water's share is the moisture content's (finding 6), so the table's water is not read.
+    # Water's share is the moisture content's, so the table's water is not read.
     assert v["split.Water"].origin == "not-read"
     for c in ("Ethanol", "Glucose", "Yeast"):
         x = v[f"split.{c}"]
@@ -1031,11 +1020,9 @@ def test_a_run_reads_back_every_record_that_bound_a_value(store, worker, monkeyp
 
 
 def test_the_moisture_content_sets_the_water_and_a_split_of_water_beside_it_is_refused(store, worker, no_pool):
-    """Finding 6: BioSTEAM's solids separators and drum dryer move water to
-    meet the moisture content and never read a split of water: unset, the
-    water's split is served not read and saying why; typed beside a moisture,
-    it is refused in words by the panel's resolve and the run, and never
-    enters a basis."""
+    """Finding 6: BioSTEAM's solids separators and drum dryer move water to meet the moisture content and never
+    read a split of water: unset, the water's split is served not read and saying why; typed alongside a
+    moisture, it is refused with a message by the panel's resolve and the run, and never enters a basis."""
     spec = spec_of(units=[{"id": "C1", "type": "centrifugation", "params": {"split.Yeast": typed(0.9)}}])
     v = _values_of(spec, "C1")
     assert v["moisture_content"].value is not None
@@ -1090,9 +1077,8 @@ def test_no_process_number_in_the_trains_code(rel):
 
 
 def test_the_service_runs_nothing_of_biosteam_to_validate_or_read_a_train():
-    """Importing the service and validating a train loads neither BioSTEAM
-    nor the worker's train module (E.3‴), and the train run's tool is
-    registered, so a kept run replays on a service just started."""
+    """Importing the service and validating a train loads neither BioSTEAM nor the worker's train module (E.3‴),
+    and the train run's tool is registered, so a saved run replays on a service just started."""
     import subprocess
     import sys
 
@@ -1105,7 +1091,7 @@ def test_the_service_runs_nothing_of_biosteam_to_validate_or_read_a_train():
             "steam = sorted(m for m in sys.modules if m.split('.')[0] in ('biosteam', 'thermosteam', 'biorefineries'))\n"
             "assert not steam, steam\n"
             "assert 'openferment_core.flowsheets.train' not in sys.modules\n"
-            # A kept train run replays on a service just started (as §8.R holds the vessel's).
+            # A saved train run replays on a service just started (as §8.R holds the vessel's).
             "from openferment_core import artifacts\n"
             "artifacts.registered('pureos.train_run')\n")
     r = subprocess.run([sys.executable, "-c", code], cwd=CORE, capture_output=True, text=True, timeout=180)
@@ -1130,10 +1116,9 @@ def real(monkeypatch, tmp_path, warm):
 
 
 def three_units(**inlet) -> TrainSpec:
-    """Solids centrifuge, flash, drum dryer on a STAND-IN yeast broth: the
-    liquid on, its liquid on, the dryer's hot gas on (the ethanol leaves with
-    it). No split of water is typed: the centrifuge's cake moisture and the
-    dryer's product moisture set the water (§5.R part a, finding 6)."""
+    """Solids centrifuge, flash, drum dryer on a STAND-IN yeast broth: the liquid on, its liquid on, the dryer's
+    hot gas on (the ethanol leaves with it). No split of water is typed: the centrifuge's cake moisture and
+    the dryer's product moisture set the water (§5.R part a)."""
     return spec_of(inlet=inlet or {"kind": "typed", "params": {
         "broth_flow": typed(1.0), "conc.Yeast": typed(10.0), "conc.Ethanol": typed(50.0), "conc.Glucose": typed(5.0),
         "T": typed(305.0)}}, units=[
@@ -1145,8 +1130,8 @@ def three_units(**inlet) -> TrainSpec:
 
 
 def with_water(spec: TrainSpec) -> TrainSpec:
-    """The same train with a split of water typed on the centrifuge and the
-    drum dryer, beside the moisture each class meets (STAND-INs)."""
+    """The same train with a split of water typed on the centrifuge and the drum dryer, alongside the moisture
+    each class meets (STAND-INs)."""
     water = {"C1": 0.05, "D1": 0.5}
     return spec.model_copy(update={"units": [
         u.model_copy(update={"params": {**u.params, "split.Water": TrainParam(**typed(water[u.id]))}}) if u.id in water
@@ -1164,7 +1149,7 @@ def test_a_three_unit_train_converges_and_its_recovery_is_the_product_of_its_onw
     assert tr.overallRecovery == pytest.approx(math.prod(x.recovery for x in tr.units), rel=1e-9)
     assert tr.productStream == "D1_hot_gas" == run.purity.productStream and tr.product == "Ethanol"
     # The centrifuge and the flash keep their mass; the drum dryer's outlets
-    # carry the oxygen its fuel burns beyond its inlets (§5.1), said so.
+    # have the oxygen its fuel burns beyond its inlets, said so.
     for x in (u["C1"], u["F1"]):
         assert x.massOut == pytest.approx(x.massIn, rel=1e-9)
     assert u["D1"].massOut > u["D1"].massIn and any("DrumDryer" in n for n in run.notes)
@@ -1177,12 +1162,10 @@ def test_a_three_unit_train_converges_and_its_recovery_is_the_product_of_its_onw
 
 @pytest.mark.sim
 def test_the_moisture_sets_the_water_and_the_drum_dryers_split_goes_to_its_hot_gas_on_the_real_worker(real):
-    """§5.R (part a), findings 6 and 7, on the real worker: a split of water
-    typed beside a cake's or a dried product's moisture is refused naming
-    both units, before the worker runs a train; without it the train runs,
-    its basis holds no split of water, the cake's water is the moisture's,
-    and the drum dryer's note says an unnamed component stays in the dried
-    solids, as its stream table shows."""
+    """§5.R (part a), findings 6 and 7, on the real worker: a split of water typed alongside a cake's or a dried
+    product's moisture is refused naming both units, before the worker runs a train; without it the train
+    runs, its basis has no split of water, the cake's water is the moisture's, and the drum dryer's note says
+    an unnamed component stays in the dried solids, as its stream table shows."""
     with pytest.raises(pureos.TrainRefused) as e:
         pureos.run_train(with_water(three_units()))
     said = str(e.value)
@@ -1323,13 +1306,11 @@ def test_the_ethanol_train_from_the_catalogue_gives_the_packages_own_purity_on_t
 
 @pytest.mark.sim
 def test_a_real_trains_run_is_a_row_of_the_train_engine_and_its_sff_file_is_asked_of_the_toolkit(real):
-    """D5 on the real worker: the run is one row of the train engine, its
-    outputs pureOS's reading of its tables and its versions the worker's;
-    its SFF file is asked of the toolkit in the worker. A train carries no
-    TEA, and the schema the toolkit ships at e236e32 requires every file's
-    TEA year, which its exporter reads from the system's TEA, so the run
-    keeps those words as its sffRefused, the reason first (docs/api/sff.md);
-    the row stands, and its replay is identical."""
+    """D5 on the real worker: the run is one row of the train engine, its outputs pureOS's reading of its tables
+    and its versions the worker's; its SFF file is asked of the toolkit in the worker. A train has no TEA,
+    and the schema the toolkit ships at e236e32 requires every file's TEA year, which its exporter reads from
+    the system's TEA, so the run keeps those words as its sffRefused, the reason first (docs/api/sff.md); the
+    row stands, and its replay is identical."""
     from openferment_core.engine import library
 
     run = pureos.run_train(three_units(), by="Ada Moreno")
@@ -1349,14 +1330,12 @@ def test_a_real_trains_run_is_a_row_of_the_train_engine_and_its_sff_file_is_aske
 
 @pytest.mark.sim
 def test_the_workers_train_file_builds_nothing_while_the_toolkits_schema_requires_a_tea_year(real):
-    """The Proforma worker's sff_export of a train, in a process of its own:
-    while the schema the toolkit ships requires every file's TEA year, the
-    train is refused in words before anything is built (no second build for
-    a file the toolkit cannot write). With that requirement taken out of what
-    the worker reads (as a later schema might leave the year to the file),
-    the train is rebuilt from its run's own request and simulated, and the
-    toolkit's exporter at e236e32 then fails on the system's missing TEA,
-    its own words quoted after the worker's."""
+    """The Proforma worker's sff_export of a train, in its own process: while the schema the toolkit ships
+    requires every file's TEA year, the train is refused with a message before anything is built (no second
+    build for a file the toolkit cannot write). With that requirement taken out of what the worker reads (as
+    a later schema might leave the year to the file), the train is rebuilt from its run's own request and
+    simulated, and the toolkit's exporter at e236e32 then fails on the system's missing TEA, its own words
+    quoted after the worker's."""
     import os
     import subprocess
     import sys

@@ -1,4 +1,4 @@
-// A site's page: one question, what its documents answer, and everything the answer rests on.
+// A site's page: one question, what its documents answer, and everything the answer depends on.
 import { ArrowLeft, GitCompareArrows, MapPin, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
@@ -18,7 +18,7 @@ interface Open {
   facts: Asked[];
 }
 
-/** When what a statement rests on came out: the last of its documents, and whether one of them carries no date. */
+/** When what a statement depends on came out: the last of its documents, and whether one of them has no date. */
 function datedBy(site: ReferenceSite, asked: Asked[]): Dated {
   const of = (a: Asked): string | null => {
     if (typeof a === 'string') return a === OPERATOR ? site.operator.asOf : a === POSITION ? (sourceOf(site, site.position.source)?.date ?? null) : (site.facts.find((f) => f.key === a)?.date ?? null);

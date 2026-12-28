@@ -49,7 +49,7 @@ export function useFlow(): [State, () => void] {
   }, []);
   return [state, stop];
 }
-/** The streams that carry marks: all with a mass in the record, or the main route alone. */
+/** The streams that carry marks: all with a mass in the record, or the main route only. */
 export const carries = (pipes: PlanPipe[], all: boolean) =>
   pipes.flatMap((p) => ((m) => (p.points.length > 1 && !p.line && (all || p.main) && m ? [{ p, m }] : []))(massOf(p)));
 

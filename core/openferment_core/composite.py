@@ -1,32 +1,30 @@
 """The seam on the service's side: a vessel and a train become a flowsheet
 Proforma prices (E.2‴, E.3‴; Appendix 2 §D).
 
-`custom_train_v1` (flowsheets/shelf.py, flowsheets/custom_train_v1.py) is
-built from two kept artifacts a scenario names, as the project's scenario
-row keeps them and every request carries them (`vessel`, `trainRun`):
+`custom_train_v1` (flowsheets/shelf.py, flowsheets/custom_train_v1.py) is built from two
+kept artifacts a scenario names, as the project's scenario row stores them and every
+request carries them (`vessel`, `trainRun`):
 
     the vessel design   a `fermos.vessel` artifact: its fermenter is rebuilt
                         in the Proforma worker as the same BioSTEAM class,
                         every design parameter as the design passed it
                         BioSTEAM, running the reaction it was built on
     the train run       a `pureos.train_run` artifact: its units follow the
-                        fermenter on its beer, each the same catalogue type
-                        with the values the run held; the train's own inlet
-                        is not an input (the beer is its inlet)
+                        fermenter on its beer, each the same catalogue type with the
+                        values the run had; the train's own inlet is not an input (the
+                        beer is its inlet)
 
-This module never imports BioSTEAM (E.3‴): it reads the two artifacts, says
-in words why a pair cannot stand, writes what the worker builds
-(`structure`) and what the run's basis names, and declares the TEA's
-financial parameters for the parameter panel.
+This module never imports BioSTEAM (E.3‴): it reads the two artifacts, says why a pair
+cannot stand, writes what the worker builds (`structure`) and what the run's basis
+names, and declares the TEA's financial parameters for the parameter panel.
 
     parts_of(vessel, train_run)   the two artifacts,
-        read and held to the rules: both named, both on file, each of its
-        own tool, neither damaged, the train built on the chemical set pureOS
-        holds (`program`, the set's key), a vessel designed at a plant scale
-        (one vessel's batch volume sizes no plant: §6.R, main-4/22), no unit
-        id of the train that the fermenter or its feed mixer takes, and no
-        unit of the train fed a side inlet (its flow is the run's own, not
-        scaled to the plant: §6.R, main-25); refused in words
+        read and held to the rules: both named, both on file, each of its own tool,
+        neither damaged, the train built on the chemical set pureOS holds (`program`,
+        the set's key), a vessel designed at a plant scale (one vessel's batch volume
+        sizes no plant: main-4/22), no unit id of the train that the fermenter or its
+        feed mixer takes, and no unit of the train fed a side inlet (its flow is the
+        run's own, not scaled to the plant: main-25); refused with a message
         (proforma.ScenarioRefused) otherwise
     fermenter_of(vessel_art)      what the worker rebuilds the fermenter from
     train_of(train_art)           the train's units, as the worker builds them
@@ -40,19 +38,17 @@ financial parameters for the parameter panel.
         (shelf.package_tea_defaults)
     finance_refusal(values)       a schedule that does not sum to the whole,
         a life that ends before it starts, a year that is no whole number, a
-        depreciation schedule longer than the life (BioSTEAM's own table:
-        §6.R, main-29)
+        depreciation schedule longer than the life (BioSTEAM's own table: main-29)
     basis_inputs(parts, finance)  what the run's basis names beyond a
-        scenario run's: both artifacts (`artifact` sources, so their
-        provenance follows into the run's), the fermenter's class, unit id,
-        reaction and every design parameter (`fermenter.<key>`, source the
-        vessel design), each train unit's type, class, outlets and values
-        (`train.<unit>.<key>`, sources as the train run's basis holds them),
-        and every finance parameter (`finance.<key>`, the library's default
-        or a person's assumption)
+        scenario run's: both artifacts (`artifact` sources, so their provenance follows
+        into the run's), the fermenter's class, unit id, reaction and every design
+        parameter (`fermenter.<key>`, source the vessel design), each train unit's type,
+        class, outlets and values (`train.<unit>.<key>`, sources as the train run's
+        basis has them), and every finance parameter (`finance.<key>`, the library's
+        default or a person's assumption)
     structure_of(inputs)          the worker's structure, from a run's basis
-        alone (so a kept run replays): the fermenter, the train and the
-        finance a person set
+        alone (so a saved run replays): the fermenter, the train and the finance a
+        person set
 
 Rule 1: no process number here. The constants are words, prefixes and one
 structural tolerance (`SCHEDULE_RTOL`), each with its reason.
@@ -203,14 +199,13 @@ def _side_inlets(t: Artifact, units: list[dict[str, Any]]) -> str | None:
 
 
 def fermenter_of(art: Artifact) -> dict[str, Any]:
-    """What the worker rebuilds a kept vessel design's fermenter from, as
-    plain JSON: its class and unit id, whether it is aerated, every design
-    parameter the design passed BioSTEAM (a value whose source was the
-    class's own default is left to the class, as vessel.worker_request left
-    it), its vessel type, one vessel (a batch volume) or many, its reacting
-    time, and the reaction it was built on (an aerated design's
-    stoichiometry per glucose used and the scale its oxygen took; the NREL
-    design's share of the glucose its cells took)."""
+    """What the worker rebuilds a saved vessel design's fermenter from, as plain JSON: its
+    class and unit id, whether it is aerated, every design parameter the design passed
+    BioSTEAM (a value whose source was the class's own default is left to the class, as
+    vessel.worker_request left it), its vessel type, one vessel (a batch volume) or
+    many, its reacting time, and the reaction it was built on (an aerated design's
+    stoichiometry per glucose used and the scale its oxygen took; the NREL design's
+    share of the glucose its cells took)."""
     from . import vessel
 
     o = art.output or {}
@@ -241,8 +236,8 @@ def fermenter_of(art: Artifact) -> dict[str, Any]:
 
 
 def train_of(art: Artifact) -> dict[str, Any]:
-    """A kept train run's units as the worker builds them, the chemical it
-    traces and the train's product (pureos.train_spec.worker_units)."""
+    """A saved train run's units as the worker builds them, the chemical it traces and the
+    train's product (pureos.train_spec.worker_units)."""
     from .pureos import train_spec
 
     try:
@@ -280,7 +275,7 @@ def vessel_scale(inputs: list, parts: Parts) -> None:
             f"the plant scale vessel design {parts.vessel.id} was designed at{who}"))
 
 
-# ── the finance group (Appendix 2 §D) ──────────────────────────────────
+# ── the finance group ──────────────────────────────────
 
 
 class _Fin(NamedTuple):
@@ -415,9 +410,9 @@ def split_overrides(overrides: Iterable[Override]) -> tuple[list[Override], list
 
 
 def finance_refusal(values: Iterable[ParameterValue]) -> str | None:
-    """Why the finance as it stands cannot price a plant, in words, or None:
-    construction shares that do not sum to the whole, a life that ends before
-    it starts, a year that is no whole number."""
+    """Why the finance as it is cannot price a plant, in words, or None: construction
+    shares that do not sum to the whole, a life that ends before it starts, a year that
+    is no whole number."""
     by = {v.key: v.value for v in values}
     said = []
     shares = [by[k] for k in sorted((k for k in by if k.startswith(f"{SCHEDULE}{SEP}")),
@@ -447,9 +442,9 @@ def finance_refusal(values: Iterable[ParameterValue]) -> str | None:
 
 
 def finance_values(overrides: Iterable[Override] | None, by: str | None = None) -> list[ParameterValue]:
-    """The finance group's values with a person's overrides laid on, each
-    checked as the panel checks it; refused in words (ParamRefused) as the
-    resolve refuses it, and for `finance_refusal`'s reasons."""
+    """The finance group's values with a person's overrides laid on, each checked as the
+    panel checks it; refused with a message (ParamRefused) as the resolve refuses it,
+    and for `finance_refusal`'s reasons."""
     values = params.resolve(finance_specs(), finance_sources(), overrides, by)
     why = finance_refusal(values)
     if why:
@@ -468,12 +463,12 @@ def finance_basis(values: Iterable[ParameterValue]) -> list[BasisInput]:
 
 
 def basis_inputs(parts: Parts, finance: list[ParameterValue]) -> list[BasisInput]:
-    """What a composite run's basis names beyond a scenario run's (E.2‴):
-    the two artifacts, the fermenter (its class, unit id, reaction, batch-time
-    rule and every design parameter, as the vessel design holds it), the
-    train (each unit's type, class, outlets, the flowsheet unit it reads and
-    every value, with the sources the train run's basis holds), where the
-    train's inlet went, the TEA and every finance parameter."""
+    """What a composite run's basis names beyond a scenario run's (E.2‴): the two
+    artifacts, the fermenter (its class, unit id, reaction, batch-time rule and every
+    design parameter, as the vessel design holds it), the train (each unit's type,
+    class, outlets, the flowsheet unit it reads and every value, with the sources the
+    train run's basis has), where the train's inlet went, the TEA and every finance
+    parameter."""
     from . import vessel
     from .proforma import _installed
 
@@ -524,10 +519,10 @@ def basis_inputs(parts: Parts, finance: list[ParameterValue]) -> list[BasisInput
                 continue
             words = (f"{i.source.kind}{f' by {i.source.by}' if i.source.by else ''}"
                      f"{f' {i.source.id}' if i.source.id else ''}{f': {i.source.note}' if i.source.note else ''}")
-            # `by` names the person a value the design took as their
-            # assumption (OF-BLD-020 §6.R, main-11/23): the run's read-back
-            # credits it to them, never to the package. The source stays the
-            # design, so the run's provenance follows the artifact.
+            # `by` names the person a value the design took as their assumption
+            # (main-11/23): the run's read-back credits it to them, never to
+            # the package. The source stays the design, so the run's provenance
+            # follows the artifact.
             out.append(BasisInput(name=f"{FERMENTER}{key}{part}", value=i.value, unit=i.unit, source=BasisSource(
                 kind="artifact", id=v.id, note=f"as vessel design {v.id} holds it ({words})",
                 by=i.source.by if is_set(i.source) else None)))
@@ -550,11 +545,10 @@ def _named(inputs: Iterable[BasisInput], name: str) -> BasisInput | None:
 
 
 def structure_of(inputs: list[BasisInput]) -> dict[str, Any]:
-    """The worker's structure, from a composite run's basis alone: the
-    fermenter of the vessel design it names, the units of the train run it
-    names, and the finance a person set (a package default is left to the
-    package, as the worker reads it there); every finance key the basis
-    names, for the read-back."""
+    """The worker's structure, from a composite run's basis only: the fermenter of the
+    vessel design it names, the units of the train run it names, and the finance a
+    person set (a package default is left to the package, as the worker reads it there);
+    every finance key the basis names, for the read-back."""
     from . import artifacts
 
     vessel_id, train_id = _named(inputs, "vessel"), _named(inputs, "train run")

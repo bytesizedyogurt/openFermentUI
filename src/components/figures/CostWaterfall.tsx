@@ -1,16 +1,11 @@
-// What the price is made of (OF-BLD-019 §3.2). One row per line of a run's
-// TEA breakdown, as the service read it from BioSTEAM's TEA object
-// (`TeaBreakdown.lines`: main feedstock, other materials, utilities, other
-// variable cost, fixed operating with labour, capital recovery, co-product
-// credits), each per unit of the price's basis. The rows stack from zero: a
-// bar starts where the line before it ended, and a credit runs back. The last
-// row is the product price the breakdown was read at (`TeaBreakdown.productPrice`),
-// read from the run, never a sum the browser made; the lines sum to it by
-// construction in the service. A run whose TEA solved another price says so
-// beside the figure (`priceNote`). A line with no
-// per-unit value draws no bar and says so. Bars take the stroke the run's
-// provenance gives them, so a run that rests on an assumption reads as
-// modeled.
+// What the price is made of. One row per line of a run's TEA breakdown, as the service read it from BioSTEAM's TEA
+// object (`TeaBreakdown.lines`: main feedstock, other materials, utilities, other variable cost, fixed operating
+// with labour, capital recovery, co-product credits), each per unit of the price's basis. The rows stack from zero:
+// a bar starts where the line before it ended, and a credit runs back. The last row is the product price the
+// breakdown was read at (`TeaBreakdown.productPrice`), read from the run, never a sum the browser made; the lines
+// sum to it by construction in the service. A run whose TEA solved another price says so alongside the figure
+// (`priceNote`). A line with no per-unit value draws no bar and says so. Bars take the stroke the run's provenance
+// gives them, so a run that depends on an assumption reads as modeled.
 import type { ComputedBasis, Provenance } from '@/lib/studies';
 import { fmt } from '@/engine/units';
 import { DASH_ARRAY, ENCODING, markColor } from './encoding';
@@ -19,10 +14,10 @@ import { FigureFrame, type FigureTable } from './FigureFrame';
 export interface WaterfallLine {
   key: string;
   label: string;
-  /** Per unit of the price's basis, as the run holds it; null when the run has no basis flow to divide by. */
+  /** Per unit of the price's basis, as the run has it; null when the run has no basis flow to divide by. */
   perUnit: number | null;
   usdPerYear: number;
-  /** Which attribute or method of the TEA object it was read from, in words. */
+  /** Which attribute or method of the TEA object it was read from, with the reason. */
   reads: string;
 }
 
@@ -38,7 +33,7 @@ export interface CostWaterfallProps {
   provenance: Provenance;
   basis?: ComputedBasis[];
   notes?: string[];
-  /** Why there is nothing to draw, when the caller knows better than the default (OF-BLD-019 §3.R, finding 11). */
+  /** Why there is nothing to draw, when the caller knows better than the default. */
   empty?: { what: string; where: string };
   csvName?: string;
 }

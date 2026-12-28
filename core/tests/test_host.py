@@ -170,7 +170,7 @@ def test_a_reinstall_never_keeps_a_wide_host_unasked(tmp_path, asked, expected):
     assert ("will now listen on 127.0.0.1" in out) is (asked is None)
 
 
-# ── core/.env's settings and the database, against stand-ins (alpha 2.2 G) ──
+# ── core/.env's settings and the database, against stand-ins ──
 
 
 def _lib(tmp_path: Path, body: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
@@ -289,7 +289,7 @@ def test_a_missing_pgvector_and_a_login_started_postgresql_are_said(tmp_path):
     assert "createdb" not in (tmp_path / "calls").read_text()
 
 
-# ── the night's dump, against stand-ins (the alpha 2.2 prompt §3) ──────────
+# ── the night's dump, against stand-ins ──────────
 
 # Eight dumps of days long past, and a file of the owner's own in the folder.
 PAST_DAYS = [f"2000-01-0{d}" for d in range(1, 9)]
@@ -350,7 +350,7 @@ def test_the_nightly_dumps_before_the_nights_work_and_counts_a_failed_dump():
     assert text.index("backup_database ||") < text.index("openferment_core.extract")
 
 
-# ── the engines a machine keeps beside core/uv.lock (alpha 2.2 D0.11) ────
+# ── the engines a machine keeps alongside core/uv.lock ────
 
 SCRIPTS = HOST_DIR.parent
 CORE = SCRIPTS.parent / "core"
@@ -361,10 +361,10 @@ PINS = "placeholder-pin==1.0"
 
 
 def _uv_stand_in(tmp_path: Path, *, export_fails: bool = False) -> tuple[Path, Path]:
-    """A stand-in for uv that writes where it was run and what it was asked,
-    answers `export` with PINS (or fails it), writes the constraints file an
-    install names beside the install, and fails for a directory named
-    `fails`; the file it writes to."""
+    """A stand-in for uv that writes where it was run and what it was asked, answers
+    `export` with PINS (or fails it), writes the constraints file an install names
+    alongside the install, and fails for a directory named `fails`; the file it writes
+    to."""
     asked = tmp_path / "asked"
     stub = tmp_path / "uv"
     export = "exit 1" if export_fails else f'echo "{PINS}"; exit 0'

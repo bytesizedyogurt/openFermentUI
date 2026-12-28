@@ -5,8 +5,8 @@ import type { ProductCategory, ProductLocation, SkillCriticality } from '@/lib/c
 import type { RunbookStatus } from '@/lib/studies';
 
 /**
- * A product's class as the products catalogue keeps it: the classes pureOS's proposer reads (the generated
- * `CatalogueEntry.category`, alpha 2.2 E.8), each a protein, a small molecule or a polymer.
+ * A product's class as the products catalogue stores it: the classes pureOS's proposer reads (the
+ * generated `CatalogueEntry.category`), each a protein, a small molecule or a polymer.
  */
 export const PRODUCT_CATEGORY_LABEL: Record<ProductCategory, string> = {
   molecular_biology_enzyme: 'Molecular biology enzyme',

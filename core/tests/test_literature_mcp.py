@@ -1,8 +1,7 @@
-"""The kit's MCP server (literature_mcp.py): it acts in the project --project
-names, a refusal of the kit's service reaches the client in its words, and the
-kit's two concept graph tools are served under their names and arguments,
-each reading through the service, which reads the project's graph alone
-(test_literature_graph.py holds two projects' graphs apart through them).
+"""The kit's MCP server (literature_mcp.py): it acts in the project --project names, a refusal of
+the kit's service reaches the client in its words, and the kit's two concept graph tools are
+served under their names and arguments, each reading through the service, which reads only the
+project's graph (test_literature_graph.py holds two projects' graphs apart through them).
 
 The MCP SDK hands a client only "Error executing tool <name>" for an exception
 other than its ToolError (seen 2026-10-30: corpus_stats asked of a server

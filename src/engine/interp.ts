@@ -1,5 +1,5 @@
-// Multilinear interpolation over precomputed sweep grids (OF-DES-001 §17).
-// Grids are flattened row-major over dims in declaration order.
+// Multilinear interpolation over precomputed sweep grids. Grids are flattened row-major
+// over dims in declaration order.
 
 export interface Grid {
   dims: { key: string; values: number[] }[];

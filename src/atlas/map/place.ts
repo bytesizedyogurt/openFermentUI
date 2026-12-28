@@ -63,7 +63,7 @@ const SIDES: Side[] = ['right', 'left', 'below', 'above'];
 export const sideBox = ({ at, r, w, h }: Pick<Tag, 'at' | 'r' | 'w' | 'h'>, side: Side): Box =>
   side === 'right' ? { x: at.x + r + 5, y: at.y - h / 2, w, h } : side === 'left' ? { x: at.x - r - 5 - w, y: at.y - h / 2, w, h } : { x: at.x - w / 2, y: side === 'below' ? at.y + r + 4 : at.y - r - 4 - h, w, h };
 /** The side of its mark each point's words stand on, clear of every other mark, of words already placed and of the edge of
- *  the free map; null where no side is clear. A side that still holds is kept. */
+ *  the free map; null where no side is clear. A side that still holds is saved. */
 export function placeTags(tags: Tag[], free: Box, taken: Box[] = []): Map<string, Side | null> {
   const out = new Map<string, Side | null>();
   const placed: Box[] = [...taken];
@@ -94,7 +94,7 @@ export interface GroundWord {
   at: Pt;
   w: number;
   h: number;
-  /** A town's name stands beside its dot; every other word stands on its place. */
+  /** A town's name is alongside its dot; every other word stands on its place. */
   beside: boolean;
   /** How far up or down it may stand from its place to keep clear, and how far it does. */
   give?: number;

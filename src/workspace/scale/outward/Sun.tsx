@@ -16,7 +16,7 @@ export function Sun(p: Metric) {
   const [sx, sy] = at(-far, 0);
   const g = glassOf(p);
   const orbit = pathOf(cutTo(circle(sx, sy, px(far), w, h), -40, -40, w + 40, h + 40));
-  // The words stand over the two places, lower where the glass is low.
+  // The words are over the two places, lower where the glass is low.
   const up = Math.min(104, p.clear.h / 2 - 20);
   const on = (x: number, y: number, r = 0) => x + r > -20 && x - r < w + 20 && y + r > -20 && y - r < h + 20;
   const disc = (x: number, y: number, r: number, fill: string) => {

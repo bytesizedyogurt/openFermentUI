@@ -18,10 +18,10 @@ CLOSES = 1e-3
 
 
 def plant() -> dict:
-    """small_doc with an exchanger beside it (X1, its duty in both streams'
-    enthalpies), a heater and a cooler on utilities (E1, E2), a package that
-    uses cooling water and touches no stream (K1), the tower that supplies it
-    (W1), and two branches from one splitter that meet again (V1 to J1)."""
+    """small_doc with an exchanger alongside it (X1, its duty in both streams' enthalpies),
+    a heater and a cooler on utilities (E1, E2), a package that uses cooling water and
+    touches no stream (K1), the tower that supplies it (W1), and two branches from one
+    splitter that meet again (V1 to J1)."""
     doc = small_doc()
     doc["quantity_units_global"] |= {
         "temperature": {"aliases": ["temperature"], "quantity_units": "K"},

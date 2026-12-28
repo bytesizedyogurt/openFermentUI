@@ -118,7 +118,7 @@ function lay(preview: Preview, room: { w: number; h: number }, k: number, tall: 
     const in_ = rows(tokens, Math.max(title, Math.sqrt(ground * (tall ? 2.6 : 1.7)), ...tokens.map((t) => t.w)));
     return { id: a.id, label: name, x: 0, y: 0, w: Math.max(in_.w, title) + 2 * PAD, h: in_.h + 2 * PAD + strip, tokens };
   });
-  // Tall things stand behind low ones, so nothing hides behind a tank.
+  // Tall things are behind low ones, so nothing hides behind a tank.
   const high = (p: Plot) => Math.max(...p.tokens.map((t) => t.z));
   const order = tall ? [...all].sort((p, q) => high(q) - high(p)) : all;
   const between = tall ? 40 / k + 1 : 3;
@@ -181,7 +181,7 @@ export function Layout({ site, preview, give, sel, onSel, onUnit }: { site: stri
     return () => eyes.disconnect();
   }, []);
   const room = useMemo(() => {
-    // Standing things carry their tags over their heads.
+    // Standing things have their tags over their heads.
     const [top, foot] = [(size.w < 640 ? 74 : 56) + (tall ? 20 : 0), size.w < 640 ? 104 : 64];
     return { x: 14, y: top, w: Math.max(80, size.w - 28), h: Math.max(80, size.h - top - foot) };
   }, [size, tall]);
@@ -248,7 +248,7 @@ export function Layout({ site, preview, give, sel, onSel, onUnit }: { site: stri
   };
   const hands = useFingers(box, pan, (el) => onSel(el.closest('[data-unit]')?.getAttribute('data-unit') ?? null));
   const bar = niceLength(140 / c.k);
-  /** The five tallest carry their names. Where two would meet, the later one stands higher. */
+  /** The five tallest have their names. Where two would meet, the later one stands higher. */
   const tags = useMemo(() => {
     if (!laid || !tall) return [];
     const five = laid.items.filter((t) => t.as !== 'unsized').sort((a, b) => b.z - a.z).slice(0, 5);
@@ -442,7 +442,7 @@ export function Layout({ site, preview, give, sel, onSel, onUnit }: { site: stri
   );
 }
 const NONE: Item[] = [];
-/** Where a person stands clear beside the tallest unit. */
+/** Where a person stands clear alongside the tallest unit. */
 function standsBy(by: Item, items: Item[]): { x: number; y: number } {
   const foot = by.y + by.h - 0.1;
   const spots = [by.x + by.w + 0.9, by.x - 0.9, by.x + by.w + 2.4, by.x - 2.4, by.x + by.w + 5, by.x - 5].flatMap((x) => [foot, foot - 1.5, foot + 1.5].map((y) => ({ x, y })));

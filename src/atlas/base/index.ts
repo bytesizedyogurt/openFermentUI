@@ -1,4 +1,5 @@
-// Written by scripts/atlas-base.mjs with the files beside it. Each file is a chunk of its own, loaded when the map comes near.
+// Written by scripts/atlas-base.mjs with the files alongside it. Each file is its own chunk, loaded when the map
+// comes near.
 import type { Ground } from '../map/ground';
 
 export type Box = [west: number, south: number, east: number, north: number];
@@ -6,7 +7,7 @@ export interface Held {
   box: Box;
   /** 'region' is drawn at 1:10 million, 'county' from a survey of streets. */
   kind: 'region' | 'county';
-  /** The file it stands in, and its relief beside it. */
+  /** The file it is in, and its relief alongside it. */
   name: string;
   load: () => Promise<{ default: unknown }>;
 }

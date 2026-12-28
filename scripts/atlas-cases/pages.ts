@@ -85,7 +85,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       for (const s of SITES) need((await faint(page, s.id)) !== names.includes(s.name), `${words}: ${s.name} is ${names.includes(s.name) ? 'faint' : 'lit'} on the map`);
       said.push(words);
     }
-    // By the keyboard alone: down, Enter, and the search is spent.
+    // By the keyboard only: down, Enter, and the search is spent.
     await field.fill('sugarcane');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');

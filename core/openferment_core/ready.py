@@ -19,14 +19,12 @@ still answers the Models API, so only a real call sees that limit: the probe
 row makes one, on the index route, and says what it cost. The key itself is
 never printed, in whole or in part.
 
-The last line is the lane (OF-BLD-014 A.4), what this machine can run:
-`full` with a key the Models API accepted and Europe PMC answering,
-`model-only` with that key alone, `none` otherwise, and `none` when the probe
-ran and no model answered it. The `huggingface` row is a
-warning at most, and it never changes the exit code: FastEmbed's model file
-comes from there once (the `embedder` row). Nor does the
-`graphviz` row: without `dot`, Proforma lists a flowsheet's
-units where its diagram would be.
+The last line is the lane, what this machine can run: `full` with a key the Models API
+accepted and Europe PMC answering, `model-only` with that key only, `none` otherwise,
+and `none` when the probe ran and no model answered it. The `huggingface` row is a
+warning at most, and it never changes the exit code: FastEmbed's model file comes from
+there once (the `embedder` row). Nor does the `graphviz` row: without `dot`, Proforma
+lists a flowsheet's units where its diagram would be.
 """
 from __future__ import annotations
 
@@ -58,7 +56,7 @@ PROBE_PMCID = "PMC8471596"
 # Where FastEmbed fetches its model file from, once (ADR-002).
 HUGGINGFACE = "https://huggingface.co"
 LANES = ("full", "model-only", "none")
-# The probe's one call (--probe): the fewest tokens a model answers in words.
+# The probe's one call (--probe): the fewest tokens a model answers with a message.
 MODEL_PROBE_ASK = "Answer with the one word: ok"
 MODEL_PROBE_TOKENS = 16
 # Where api.py mounts the build from, worked out the same way and kept equal to
@@ -106,13 +104,13 @@ def _count(table, *where) -> int:
 
 
 def _held() -> tuple[int, int]:
-    """How many projects the database holds, and how many review decisions."""
+    """How many projects the database has, and how many review decisions."""
     return _count(t.projects), _count(t.decisions)
 
 
 def check_data() -> Check:
-    """The database every record is kept in (ADR-001): set, answering, at the
-    newest schema, and what it holds."""
+    """The database every record is saved in (ADR-001): set, answering, at the newest
+    schema, and what it holds."""
     try:
         url = db.database_url()
     except db.DatabaseUnavailable as e:
@@ -131,8 +129,8 @@ def check_data() -> Check:
 
 
 def check_intake() -> Check:
-    """What the projects hold in their literature (ADR-002), and how much of
-    it has been extracted, across every project on this machine."""
+    """What the projects have in their literature (ADR-002), and how much of it has been
+    extracted, across every project on this machine."""
     try:
         links = _count(t.documents_link)
         documents = db.run(_distinct_documents())
@@ -224,9 +222,9 @@ def check_literature() -> Check:
 
 
 def check_embedder() -> Check:
-    """FastEmbed's model file: every document collected is embedded with it,
-    on this machine. Loaded from the cache alone, so this row needs no
-    network; a model not cached yet is fetched by the first collection."""
+    """FastEmbed's model file: every document collected is embedded with it, on this
+    machine. Loaded from the cache only, so this row needs no network; a model not
+    cached yet is fetched by the first collection."""
     from .literature import EMBEDDING_CACHE, EMBEDDING_MODEL
 
     try:
@@ -249,7 +247,7 @@ def check_rag() -> Check:
                  "the literature from another program; the app itself does not need it")
 
 
-# ── what this document added (OF-BLD-014 §10.2) ───────────────────────
+# ── what this document added ───────────────────────
 
 
 def check_workers(ping: bool = True) -> Check:
@@ -312,13 +310,13 @@ def things_are(name: str) -> str | None:
 
 
 def conform_command(name: str) -> str:
-    """The command that checks an engine here, in words: with `--inputs
-    <file>` and the builder that writes the file, for an engine whose things
-    wait for values (CONFORM_INPUTS); with `--project <id>` for an engine
-    whose things are a project's own (`things_are`), naming a project of this
-    database that holds one of them. The checks read that project and run on
-    a copy of it in a database of their own (engine/conform.py `in_project`),
-    so the command runs on any database, the production one among them."""
+    """The command that checks an engine here, in words: with `--inputs <file>` and the
+    builder that writes the file, for an engine whose things wait for values
+    (CONFORM_INPUTS); with `--project <id>` for an engine whose things are a project's
+    own (`things_are`), naming a project of this database that holds one of them. The
+    checks read that project and run on a copy of it in their own database
+    (engine/conform.py `in_project`), so the command runs on any database, the
+    production one among them."""
     command = f"python -m openferment_core.engine.conform {name}"
     if name in CONFORM_INPUTS:
         return f"{command} --inputs <file>, the file {CONFORM_INPUTS[name]} writes"
@@ -330,12 +328,12 @@ def conform_command(name: str) -> str:
 
 
 def check_engines() -> list[Check]:
-    """One row per engine registered here (docs/api/engines.md): its version,
-    its worker, and its last conformance verdict at that version, with the
-    command that checks it again (`conform_command`), or, for an engine whose
-    things are a project's own and that names nothing they rest on, the words
-    saying why no command checks it (`conform.unrested`). An engine that
-    fails to load is a warning: the service runs on without it."""
+    """One row per engine registered here (docs/api/engines.md): its version, its worker,
+    and its last conformance verdict at that version, with the command that checks it
+    again (`conform_command`), or, for an engine whose things are a project's own and
+    that names nothing they depend on, the words saying why no command checks it
+    (`conform.unrested`). An engine that fails to load is a warning: the service runs on
+    without it."""
     from .engine import conform, contract, registry
 
     rows: list[Check] = []
@@ -533,10 +531,10 @@ def _regains(said: str) -> str:
 
 
 def check_probe(have_key: bool, client_factory: Callable[[], object] | None = None) -> Check:
-    """One minimal call on the index route (`pnpm ready --probe`): the one row
-    that sees the Anthropic account's own usage limit, which the free Models
-    API the model row asks does not show. The call is charged to today's spend
-    like any other, and the row says what it cost."""
+    """One minimal call on the index route (`pnpm ready --probe`): the only row that sees
+    the Anthropic account's own usage limit, which the free Models API the model row
+    asks does not show. The call is charged to today's spend like any other, and the row
+    says what it cost."""
     if not have_key:
         return Check("probe", "skip", "needs the key")
     if intake.fixtures_only():
@@ -642,8 +640,8 @@ def run(no_network: bool = False, port: int | None = None, workers: bool = True,
     key = Check("key", "skip", "--offline: this run makes no model call, so it asks for no key") if offline else check_key()
     have_key = key.mark in ("ok", "warn")
     checks = [key, check_build(), check_data(), check_intake()]
-    # §10.R: one damaged file must not stop the report; a row that cannot be
-    # checked says why and the rest still run.
+    # One damaged file must not stop the report; a row that cannot be checked
+    # says why and the rest still run.
     for name, row in (("literature", check_literature), ("embedder", check_embedder), ("rag", check_rag),
                       ("models", check_models), ("artifacts", check_artifacts),
                       ("spend", check_spend), ("workers", lambda: check_workers(workers)), ("graphviz", check_graphviz)):
@@ -672,11 +670,10 @@ def run(no_network: bool = False, port: int | None = None, workers: bool = True,
 
 
 def lane(checks: list[Check]) -> str:
-    """What this machine can run (OF-BLD-014 A.4). The key counts when its
-    check passed or warned and the Models API accepted it: a key Anthropic
-    rejects, a model this machine cannot reach, or a model check that never
-    ran (--no-network, fixture mode) confirms nothing. Europe PMC answers when
-    its check passed."""
+    """What this machine can run. The key counts when its check passed or warned and the
+    Models API accepted it: a key Anthropic rejects, a model this machine cannot reach,
+    or a model check that never ran (--no-network, fixture mode) confirms nothing.
+    Europe PMC answers when its check passed."""
     marks = {c.name: c.mark for c in checks}
     if marks.get("key") not in ("ok", "warn") or marks.get("model") not in ("ok", "warn"):
         return "none"

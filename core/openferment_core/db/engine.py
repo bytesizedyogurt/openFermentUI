@@ -1,18 +1,17 @@
-"""The one PostgreSQL engine (ADR-001; execution prompt §4.1, §8.1).
+"""The one PostgreSQL engine (ADR-001).
 
 SQLAlchemy 2 async over asyncpg, the driver Sci RAG Kit uses, so the service
 and the kit share one driver and one instance. The address is
 OPENFERMENT_DATABASE_URL (core/.env); a plain `postgresql://` address is given
 the asyncpg dialect here.
 
-The store functions keep their synchronous names and signatures (§8.1), and
-everything that calls them is synchronous: the routes FastAPI runs in its
-threadpool, the tool registry, Postdoc's loop, the MCP server, the commands and
-the tests. They reach the async engine through `run`, which hands a coroutine
-to one event loop this module owns, on a thread of its own, and waits for the
-answer. Every pooled connection is made and used on that loop, which is what
-asyncpg requires of a connection. An async caller awaits `arun` instead and
-leaves its own loop free while the database works.
+The store functions keep their synchronous names and signatures, and everything that
+calls them is synchronous: the routes FastAPI runs in its threadpool, the tool registry,
+Postdoc's loop, the MCP server, the commands and the tests. They reach the async engine
+through `run`, which hands a coroutine to one event loop this module owns, on its own
+thread, and waits for the answer. Every pooled connection is made and used on that loop,
+which is what asyncpg requires of a connection. An async caller awaits `arun` instead
+and leaves its own loop free while the database works.
 """
 from __future__ import annotations
 

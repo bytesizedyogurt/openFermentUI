@@ -1,4 +1,4 @@
-"""The library plant runner (ADR-004; execution prompt §8.4), offline.
+"""The library plant runner (ADR-004), offline.
 
 The shelf is the committed discovery (engine/library_shelf.json); the
 package's own test is read from the installed file by `ast` (nothing is
@@ -19,8 +19,8 @@ from openferment_core.models import Artifact, LibraryShelf, Override
 from openferment_core.workers import WorkerError
 from standins import inputs_json
 
-# The plants the execution prompt (§4.4) names, and the two it names that
-# the installed package offers as subsystem factories alone.
+# The plants the execution prompt names, and the two it names that the
+# installed package offers as subsystem factories only.
 NAMED_PLANTS = {"cornstover", "corn", "sugarcane", "lipidcane", "oilcane", "cane", "cellulosic", "lactic", "LAOs",
                 "fattyalcohols", "gas_fermentation", "milk"}
 NAMED_SUBSYSTEMS = {"ethanol", "biodiesel"}

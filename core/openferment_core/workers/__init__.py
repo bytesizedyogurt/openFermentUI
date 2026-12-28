@@ -15,9 +15,9 @@ the module is imported, so a library that prints as it is imported writes to
 stderr too. `serve` is the worker's side: a loop over stdin that answers
 `ping` itself and dispatches every other op to the module's handlers.
 
-`cobra` is imported in the geneOS worker module alone, and `biosteam` in the
-Proforma worker and `flowsheets/` alone (Part G, rule 8); `test_workers`
-greps the package for both.
+`cobra` is imported in the geneOS worker module only, and `biosteam` in the Proforma
+worker and `flowsheets/` alone (Part G, rule 8); `test_workers` greps the package for
+both.
 """
 from __future__ import annotations
 
@@ -127,9 +127,9 @@ class SimWorker:
         env = {k: v for k, v in os.environ.items() if not (self.withhold_secrets and withheld(k))}
         env["PYTHONPATH"] = os.pathsep.join(p for p in (str(_CORE), env.get("PYTHONPATH", "")) if p)
         env["PYTHONUNBUFFERED"] = "1"
-        # No worker stops in a debugger on its JSON channel (OF-BLD-020 §4.1):
-        # BioSTEAM 2.54.0 answers one failure with a bare `breakpoint()`, and
-        # with this set it returns at once and the request fails in words.
+        # No worker stops in a debugger on its JSON channel: BioSTEAM 2.54.0
+        # answers one failure with a bare `breakpoint()`, and with this set it
+        # returns at once and the request fails in words.
         env["PYTHONBREAKPOINT"] = "0"
         self._out = queue.Queue()
         self._err = collections.deque(maxlen=STDERR_LINES)
@@ -237,12 +237,12 @@ def serve(handlers: dict[str, Handler], *, name: str = "worker", stdin=None, std
     unknown op, a handler that raises, or a result JSON cannot hold is an
     error response, and the loop goes on.
 
-    Only responses reach the stream. Run as a process (`stdout` not given),
-    the responses go out on a duplicate of file descriptor 1, and descriptor
-    1 itself is pointed at stderr, so a library that prints, from Python or
-    from C (a solver's banner), writes to stderr (§3.R). A process LAUNCH
-    started made the duplicate before the worker module was imported
-    (`RESPONSES_FD`); a module started by hand with `python -m` makes it here."""
+    Only responses reach the stream. Run as a process (`stdout` not given), the
+    responses go out on a duplicate of file descriptor 1, and descriptor 1 itself is
+    pointed at stderr, so a library that prints, from Python or from C (a solver's
+    banner), writes to stderr. A process LAUNCH started made the duplicate before the
+    worker module was imported (`RESPONSES_FD`); a module started by hand with `python
+    -m` makes it here."""
     stdin = stdin or sys.stdin
     if stdout is None:
         sys.stdout.flush()

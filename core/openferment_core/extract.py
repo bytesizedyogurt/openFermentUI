@@ -18,11 +18,10 @@ value is in range survives. The rest are dropped and counted per rule. The
 model's `status` and `provenance`, if it offered any, are ignored: both are
 'unverified' by construction.
 
-What this module does NOT do. It does not score the run against the values
-reviewers typed — `witness.match_run` (§6.2) does that. It does not decide which candidates are new
-records — that is the same function's job. It does not loop: one call per
-document, no retries on content, no follow-ups. And it does not fetch: a
-document the project does not hold is refused, because there is nothing to
+What this module does NOT do. It does not score the run against the values reviewers typed —
+`witness.match_run` does that. It does not decide which candidates are new records — that is the
+same function's job. It does not loop: one call per document, no retries on content, no follow-ups.
+And it does not fetch: a document the project does not hold is refused, because there is nothing to
 anchor to; Intake collects it first.
 
 Fixture mode (`OPENFERMENT_FIXTURES=1`) reads a saved response from
@@ -54,35 +53,35 @@ from .validate import ANCHOR_RULES, anchor_all, anchor_candidate, strain_aliases
 
 log = logging.getLogger("openferment.extract")
 
-# A candidate a model wrote by hand (§7.3) is named apart from the extractor's,
-# and kept apart from it, in its own row of the candidates table (source
-# `hand`; the extractor's is `model`; OF-BLD-016 §1.R finding 3).
+# A candidate a model wrote by hand is named apart from the extractor's, and
+# kept apart from it, in its own row of the candidates table (source `hand`;
+# the extractor's is `model`).
 MODEL_PREFIX = "mw1"
 MODEL, HAND = "model", "hand"
 FIXTURE_DIR = collectors.FIXTURE_ROOT / "extract"
 # The first extraction run that runs for real. Named for the pipeline and not
 # for one model: Opus answers most papers and Sonnet the ones Opus declines,
-# and each response's `usage.models` says which (OF-BLD-012 §6).
+# and each response's `usage.models` says which.
 RUN = "claude-1"
 
 # The response has to hold EVERY candidate for a paper, at roughly eighty
 # tokens each, and a review with many tables carries more than a hundred; a
 # response cut off mid-list is malformed, not shorter. Not derived from
-# Postdoc's (OF-BLD-012.1 F8): one call writes a handful of claims, this one
-# lists every measurement in a paper. The model thinks before it answers and
-# the thinking counts against this limit too, hence 32 000 (the call streams,
-# so its length is no problem). The split below covers what still does not fit.
+# Postdoc's: one call writes a handful of claims, this one lists every
+# measurement in a paper. The model thinks before it answers and the thinking
+# counts against this limit too, hence 32 000 (the call streams, so its length
+# is no problem). The split below covers what still does not fit.
 MAX_TOKENS = 32_000
 
 # How many times a paper may be halved before the remainder is REPORTED as
-# truncated rather than split again (F8). Two is a quarter of a paper per
-# call; below that the ontology re-sent with every call costs more than the
+# truncated rather than split again. Two is a quarter of a paper per call;
+# below that the ontology re-sent with every call costs more than the
 # candidates left in the remainder are worth.
 MAX_SPLIT_DEPTH = 2
 
-# §6.1: any single section over this is cut at a sentence boundary and the
-# response says so in `notes`. Methods sections in long papers exceed it;
-# tables rarely do, and tables are where the numbers are.
+# Any single section over this is cut at a sentence boundary and the response
+# says so in `notes`. Methods sections in long papers exceed it; tables rarely
+# do, and tables are where the numbers are.
 SECTION_CHAR_LIMIT = 12_000
 
 SYSTEM = """You are Intake, the extraction stage of openFerment. You read one \
@@ -123,11 +122,10 @@ field the paper simply never mentions is not, and gets no candidate at all."""
 
 
 class ExtractTruncated(RuntimeError):
-    """The model's response was cut off at the token limit, or held no
-    candidates in the expected form. Nothing is kept and NOTHING IS CACHED: an empty extraction
-    written to disk would be scored as every record missed and could never
-    be re-run without --force. Raised as its own type so the batch can say
-    which papers need a second look."""
+    """The model's response was cut off at the token limit, or held no candidates in the expected
+    form. Nothing is saved and NOTHING IS CACHED: an empty extraction written to disk would be
+    scored as every record missed and could never be re-run without --force. Raised as its own
+    type so the batch can say which papers need a second look."""
 
 
 class ExtractUnavailable(RuntimeError):
@@ -135,8 +133,8 @@ class ExtractUnavailable(RuntimeError):
 
 
 class NothingToAnchor(ExtractUnavailable):
-    """The project holds no such document, or the document holds no text:
-    nothing for a quote to anchor to."""
+    """The project has no such document, or the document has no text: nothing for a quote
+    to anchor to."""
 
 
 # ── the tool ───────────────────────────────────────────────────────────
@@ -203,8 +201,8 @@ def build_tool(section_ids: list[str], field_ids: list[str]) -> dict[str, Any]:
                                 "type": "string",
                                 "description": "The strain or organism the measurement is of, if named.",
                             },
-                            # OF-BLD-014 §2.1. Anchoring keeps it only when
-                            # the words stand in the cited section.
+                            # Anchoring keeps it only when the words are in the
+                            # cited section.
                             "carbonSource": {
                                 "type": "string",
                                 "description": (
@@ -222,9 +220,9 @@ def build_tool(section_ids: list[str], field_ids: list[str]) -> dict[str, Any]:
                                 "maximum": 1,
                             },
                             # A range or a negative a paper states, the model
-                            # can say too (OF-BLD-012.1 F1.4). Without these it
-                            # has to invent a point for "7-10 days" and
-                            # something arbitrary for "not phosphorylated".
+                            # can say too. Without these it has to invent a
+                            # point for "7-10 days" and something arbitrary for
+                            # "not phosphorylated".
                             "range": {
                                 "type": "object",
                                 "description": (
@@ -270,10 +268,9 @@ def _truncate(text: str, limit: int) -> tuple[str, bool]:
 
 
 def ontology_for_prompt() -> list[dict[str, Any]]:
-    """The ontology as the model sees it (§6.1): id, name, definition,
-    canonicalUnit, categorical, requiresMethod. Not the range — a range in
-    front of an extractor is an invitation to find a number that fits it —
-    and not the fields' notes, which carry example values."""
+    """The ontology as the model sees it: id, name, definition, canonicalUnit, categorical,
+    requiresMethod. Not the range — a range in front of an extractor is an invitation to
+    find a number that fits it — and not the fields' notes, which carry example values."""
     return [
         {
             "id": f["id"],
@@ -437,14 +434,13 @@ def all_extracted() -> list[ExtractResponse]:
     return out
 
 
-# ── candidates a model wrote by hand (OF-BLD-015 §7.3) ─────────────────
+# ── candidates a model wrote by hand ─────────────────
 #
-# Kept in a row of their own and never in the extractor's (OF-BLD-016 §1.R
-# finding 3). A hand-written candidate is not an extraction: in the
-# extractor's row it made `cached` answer for a paper the extractor never ran
-# over, so the batch skipped the paper for good and Witness scored a run that
-# never happened. The row has the extractor's shape and is read by `hand`
-# alone, never by `cached`.
+# Kept in their own row and never in the extractor's. A hand-written candidate
+# is not an extraction: in the extractor's row it made `cached` answer for a
+# paper the extractor never ran over, so the batch skipped the paper for good
+# and Witness scored a run that never happened. The row has the extractor's
+# shape and is read by `hand` alone, never by `cached`.
 
 
 def by_hand(candidate_id: str) -> bool:
@@ -561,8 +557,8 @@ def _extract_sections(paper_id: str, sections: list[dict[str, Any]], *, depth: i
 
 
 def passages(document_id: str) -> list[dict[str, Any]]:
-    """The document's passages in the kit, which every quote anchors to.
-    Refused when the project holds no such document, or it holds no text."""
+    """The document's passages in the kit, which every quote anchors to. Refused when the
+    project has no such document, or it holds no text."""
     from sci_rag.server.errors import ApiError
 
     try:
@@ -606,9 +602,9 @@ def extract_paper(paper_id: str, *, force: bool = False) -> ExtractResponse:
     usage = got.usage
     anchored = anchor_all(got.raws, sections, paper_id=paper_id)
 
-    # §6.2 — the audit trail starts here. The Candidate model carries no audit
-    # (§2.5); the persisted file does, and `ExtractResponse` keeps it beside
-    # each candidate so promotion in §7 can carry it onto the record.
+    # The audit trail starts here. The Candidate model has no audit; the
+    # persisted file does, and `ExtractResponse` keeps it alongside each
+    # candidate so promotion in §7 can carry it onto the record.
     now = datetime.now(timezone.utc).isoformat()
     result = ExtractResponse(
         paperId=paper_id,
@@ -627,8 +623,8 @@ def extract_paper(paper_id: str, *, force: bool = False) -> ExtractResponse:
         fieldDrops=dict(anchored.field_drops),
     )
     if any(anchored.field_drops.values()):
-        # §2.1 — a field dropped from a kept candidate is counted, never
-        # repaired, and said here the way a rejection is.
+        # A field dropped from a saved candidate is counted, never repaired,
+        # and said here the way a rejection is.
         log.warning(
             "%s: anchoring dropped a field from %d kept candidates — %s",
             paper_id,
@@ -636,8 +632,8 @@ def extract_paper(paper_id: str, *, force: bool = False) -> ExtractResponse:
             "; ".join(anchored.field_drop_details),
         )
     if anchored.rejected:
-        # §2.4 — a rising rejection rate is the signal that the prompt has
-        # drifted, and it is the only signal there is.
+        # A rising rejection rate is the signal that the prompt has drifted,
+        # and it is the only signal there is.
         log.warning(
             "%s: anchoring dropped %d/%d candidates — %s",
             paper_id,
@@ -649,12 +645,11 @@ def extract_paper(paper_id: str, *, force: bool = False) -> ExtractResponse:
 
 
 def add_candidate(paper_id: str, raw: dict[str, Any], *, who: str) -> tuple[Candidate | None, str | None, str | None]:
-    """One candidate a model wrote by hand, held to §2.4
-    like one the extractor emitted: anchored to a sentence of the fetched
-    paper, refused with the rule it broke, and appended to the paper's
-    hand-written candidates under the lock, with an audit line naming `who`.
-    The extractor's file is never created, read or replaced here (§1.R
-    finding 3): the paper stays as extracted, or as unextracted, as it was."""
+    """One candidate a model wrote by hand, held to §2.4 like one the extractor emitted:
+    anchored to a sentence of the fetched paper, refused with the rule it broke, and
+    appended to the paper's hand-written candidates under the lock, with an audit line
+    naming `who`. The extractor's file is never created, read or replaced here: the
+    paper stays as extracted, or as unextracted, as it was."""
     sections = passages(paper_id)
     # Anchoring resolves the organism through the project's strain aliases,
     # and below it runs on the database loop, where the strain catalogue
@@ -689,10 +684,9 @@ async def _add_candidate(
 
 
 def extract_all(*, force: bool = False, failed: list[str] | None = None) -> list[ExtractResponse]:
-    """Every document the project holds, newest first. A document whose call
-    fails is reported and skipped; the batch does not stop for it, and its id
-    goes into `failed` when one is given, so the caller can say the batch did
-    not finish clean."""
+    """Every document the project has, newest first. A document whose call fails is
+    reported and skipped; the batch does not stop for it, and its id goes into `failed`
+    when one is given, so the caller can say the batch did not finish clean."""
     out: list[ExtractResponse] = []
     for document, _ in kit.documents(projects.current()):
         try:
@@ -738,7 +732,7 @@ def main(argv: list[str]) -> int:
     if "--all" in argv:
         # Exit 1 when any paper could not be extracted (no key, an outage, a
         # paper too long even split), so the nightly log shows a failed night
-        # as one (OF-BLD-012 §B.8). A clean night with nothing new exits 0.
+        # as one. A clean night with nothing new exits 0.
         failed: list[str] = []
         _print_table(extract_all(force=force, failed=failed))
         if failed:

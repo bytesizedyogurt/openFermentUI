@@ -1,12 +1,12 @@
-// Primer · Practice (OF-BLD-013 §4.3). Situations drafted from the protocols
-// and from runs at this bench; the trainee answers in their own words and a
-// tutor questions their reasoning in short turns, then says what it observed.
-// Designed at phone width first, because trainees open it on their phones.
+// Primer · Practice. Situations drafted from the protocols and from runs at this
+// bench; the trainee answers in their own words and a tutor questions their
+// reasoning in short turns, then says what it observed. Designed at phone width
+// first, because trainees open it on their phones.
 //
 //   /primer/practice          the scenarios for whoever is learning, by skill
 //   /primer/practice/ps-…     one scenario, answered with the tutor
 //   /primer/practice/pt-…     one session's transcript, for the trainee and
-//                             for assessors reading what a ledger entry rests on
+//                             for assessors reading what a ledger entry depends on
 //
 // The model's words reach the screen with [v1] marks in them, and every value
 // is the evidence pane's, copied by the service from the source it cites

@@ -1,12 +1,10 @@
 """`yield_ceiling`: the most product a published reaction network can make
 from a feed.
 
-Ids and words in: a model on geneOS's shelf, the product (ethanol from the
-two yeast models), the sugar. One `Evidence` out, figure hint `ceiling`, whose basis names the model
-file, the add-on route and the uptake convention; the model reads a short
-description of the model beside it. A sugar the model cannot take up, or a
-product it has no route to, is a finding, said in words, and carries no
-number.
+Ids and words in: a model on geneOS's shelf, the product (ethanol from the two yeast models), the
+sugar. One `Evidence` out, figure hint `ceiling`, whose basis names the model file, the add-on route
+and the uptake convention; the model reads a short description of the model alongside it. A sugar
+the model cannot take up, or a product it has no route to, is a finding, said, and has no number.
 """
 from __future__ import annotations
 

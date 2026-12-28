@@ -1,26 +1,25 @@
-// pureOS → Propose a train (OF-BLD-020 §7.2, D12): a small chooser on pureOS's
-// index — a product, the host it is made in, and optionally the train's inlet
+// pureOS → Propose a train: a small chooser on pureOS's index — a product, the host
+// it is made in, and optionally the train's inlet
 // — whose answer is the service's, never the browser's.
 //
-// THE RULES ARE THE SERVICE'S. `POST /api/pureos/propose` reads the product's
-// class and the properties its class's rule splits on (thermosteam's
-// volatility, Biopython's ProtParam on the sequence a product's entry
-// carries, whether the entry says the product is secreted) and proposes a
-// train of catalogue unit types in order, each with one reason naming the
-// rule, the property and the artifact that holds it; or nothing, naming each
-// missing property. This file sends ids and words and shows what comes back
-// (`ProposedTrainView`): no number on it comes from the browser, and no
-// parameter is typed here. A proposal that proposed a train is kept in this
-// session's store under a new train id (`keepProposedTrain`), where pureOS's
-// Builder (/pureos/build/:trainId, OF-BLD-020 §5.3) opens it with the reasons
-// beside each unit, every parameter at its library default or waiting.
+// THE RULES ARE THE SERVICE'S. `POST /api/pureos/propose` reads the product's class
+// and the properties its class's rule splits on (thermosteam's volatility,
+// Biopython's ProtParam on the sequence a product's entry carries, whether the entry
+// says the product is secreted) and proposes a train of catalogue unit types in
+// order, each with one reason naming the rule, the property and the artifact that
+// holds it; or nothing, naming each missing property. This file sends ids and words
+// and shows what comes back (`ProposedTrainView`): no number on it comes from the
+// browser, and no parameter is typed here. A proposal that proposed a train is saved
+// in this session's store under a new train id (`keepProposedTrain`), where pureOS's
+// Builder (/pureos/build/:trainId) opens it with the reasons alongside each unit,
+// every parameter at its library default or waiting.
 //
 // The products offered are the ones fermOS and geneOS have words for
-// (lib/geneos.ts's PRODUCT_WORDS) and then the products on file; the hosts are
-// the strains on file; the inlet is none (typed in the Builder) or a kept
-// simulation's harvest. The products and the strains on file are the project's
-// catalogue entries (lib/catalogues.ts, alpha 2.2 E.9), kept on the Catalogues
-// screen. The service refuses what does not fit, in words.
+// (lib/geneos.ts's PRODUCT_WORDS) and then the products on file; the hosts are the
+// strains on file; the inlet is none (typed in the Builder) or a saved simulation's
+// harvest. The products and the strains on file are the project's catalogue entries
+// (lib/catalogues.ts), kept on the Catalogues screen. The service refuses what does
+// not fit, with the reason.
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@/store';
 import { PureosDown, PureosRefused, proposeTrain, type TrainProposal } from '@/lib/pureos';
@@ -55,7 +54,7 @@ export function ProposeTrain() {
   const [problem, setProblem] = useState<string | null>(null);
   const [result, setResult] = useState<{ proposal: TrainProposal; trainId: string | null } | null>(null);
 
-  // The kept simulations a harvest can be the inlet of, read when the chooser opens.
+  // The saved simulations a harvest can be the inlet of, read when the chooser opens.
   useEffect(() => {
     if (!open) return;
     const ctrl = new AbortController();

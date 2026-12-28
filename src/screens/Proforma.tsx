@@ -1,19 +1,14 @@
-// Proforma's index (OF-DES-001 §8.13), rebuilt around the shelf of
-// flowsheets (OF-BLD-019 §3.1, D2, D5, D6).
+// Proforma's index, rebuilt around the shelf of flowsheets.
 //
 // Three rows, each read from the service or the store, none written here:
 //
-//   Reference runs  the library shelf's reference plants (alpha 2.2 D8), the
-//                   corn stover plant (the NREL 2011 design, OF-BLD-014
-//                   §8.2's benchmark) and the dry-grind corn plant, each run
-//                   whole on its package's own values: the price of its
-//                   newest run the project keeps, when it ran, its provenance
-//                   and how many of its package test's values it holds, a Run
-//                   or Rerun in the person's name with the simulator's status
-//                   line, and a link to its page (/proforma/reference/:plant,
-//                   OF-BLD-019 §3.3), read at GET /api/library and
-//                   GET /api/runs. Before Proforma prices anything new, they
-//                   reproduce published biorefineries.
+//   Reference runs  the library shelf's reference plants, the
+//                   corn stover plant (the NREL 2011 design, OF-BLD-014 §8.2's benchmark) and the dry-grind corn
+//                   plant, each run whole on its package's own values: the price of its newest run the project
+//                   keeps, when it ran, its provenance and how many of its package test's values it holds, a Run or
+//                   Rerun in the person's name with the simulator's status line, and a link to its page
+//                   (/proforma/reference/:plant), read at GET /api/library and GET /api/runs. Before Proforma prices
+//                   anything new, they reproduce published biorefineries.
 //   Flowsheets      every flowsheet on the shelf, with the inputs it takes
 //                   and New scenario from this.
 //   Scenarios       every BioSTEAM scenario of the project (alpha 2.2 D9):
@@ -64,7 +59,7 @@ import { StudiesRefused, libraryShelf, listRuns, listScenarios, runPlant } from 
 
 const problemOf = (e: unknown) => (e instanceof ProformaDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof Error ? e.message : String(e));
 
-/** When an artifact was computed, as a date and a minute, in UTC as the service writes it (§3.R, finding 4). */
+/** When an artifact was computed, as a date and a minute, in UTC as the service writes it. */
 const when = stamp;
 
 function Price({ price, provenance, testid }: { price: PriceRead; provenance: Artifact['provenance']; testid?: string }) {
@@ -103,7 +98,7 @@ function ReferenceCard({
    * answer, 'unread' when they could not be read.
    */
   run: EngineRun | null | undefined | 'unread';
-  /** The runs the project kept from the retired reference entry for this plant (alpha 2.2 D8), newest first. */
+  /** The runs the project kept from the retired reference entry for this plant, newest first. */
   kept: Artifact[];
   status: SimulatorStatus | null;
   onRan: () => void;
@@ -138,7 +133,7 @@ function ReferenceCard({
   };
 
   const price = art ? libraryPrice(art) : null;
-  // How many of the package test's values this run holds (§3.R, finding 30).
+  // How many of the package test's values this run has.
   const checks = packageChecks(art);
   const within = checks.filter((c) => c.within).length;
   const test = plant.tests?.find((t) => t === `test_${plant.id}`) ?? plant.tests?.[0] ?? null;
@@ -281,14 +276,13 @@ function BiosteamCard({
   /** The service's binding of this scenario: null when it lists none for it, undefined until it answers. */
   info: ProformaScenarioInfo | null | undefined;
 }) {
-  // OF-BLD-020 §2.2: a person's changes to the scenario's inputs, its scope's overrides.
+  // A person's changes to the scenario's inputs, its scope's overrides.
   const overrides = useStore(overridesFor(proformaScope(scenario.id)));
   const fits = useStore((s) => s.proformaFits[scenario.id]);
   const [art, setArt] = useState<Artifact | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  // The service's newest run of this scenario, made in any browser, by the
-  // API or by Postdoc (§3.R, findings 8 and 21), else the one this browser
-  // kept; undefined until the service answers.
+  // The service's newest run of this scenario, made in any browser, by the API or by Postdoc, else the one this
+  // browser kept; undefined until the service answers.
   const [served, setServed] = useState<Artifact | null | undefined>(undefined);
   useEffect(() => {
     const ctrl = new AbortController();
@@ -317,9 +311,9 @@ function BiosteamCard({
   }, [runId, served]);
 
   const flowsheet = shelf.find((f) => f.id === flowsheetId) ?? null;
-  // The service's binding of the scenario (GET /api/proforma/scenarios, every scenario the project's, alpha 2.2 D9):
-  // until it answers, the card counts nothing; a scenario it does not list yet (this browser's, not yet saved,
-  // ADR-014) or one it could not be asked about counts from the shelf, which says what can bind.
+  // The service's binding of the scenario (GET /api/proforma/scenarios, every scenario the project's): until it
+  // answers, the card counts nothing; a scenario it does not list yet (this browser's, not yet saved, ADR-014) or
+  // one it could not be asked about counts from the shelf, which says what can bind.
   const refused = info?.refused ?? null;
   const counts = info === undefined || refused ? null : inputCounts(scenario, info, shelf, overrides, fits ?? {});
   const price = art ? runPrice(art, shelf) : null;
@@ -403,11 +397,11 @@ export default function Proforma() {
   const [libraryProblem, setLibraryProblem] = useState<string | null>(null);
   // The project's runs of the biosteam engine, newest first; undefined until they answer, null when they cannot be read.
   const [runs, setRuns] = useState<EngineRun[] | null | undefined>(undefined);
-  // The runs kept from the shelf's retired reference entries (alpha 2.2 D8); [] until they answer or when unread.
+  // The runs kept from the shelf's retired reference entries; [] until they answer or when unread.
   const [kept, setKept] = useState<Artifact[]>([]);
   const [status, setStatus] = useState<SimulatorStatus | null>(null);
   const [ranAt, setRanAt] = useState(0);
-  // The studies' scenarios, counted: the empty state names them when the project holds no Proforma scenario.
+  // The studies' scenarios, counted: the empty state names them when the project has no Proforma scenario.
   const [studyScenarios, setStudyScenarios] = useState<number | null>(null);
   useEffect(() => {
     const ctrl = new AbortController();

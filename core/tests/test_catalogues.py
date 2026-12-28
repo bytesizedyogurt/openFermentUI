@@ -1,13 +1,11 @@
-"""A project's catalogues (alpha 2.1 stage D, debt 1; catalogues.py).
+"""A project's catalogues (catalogues.py).
 
-The strains and their aliases, the products, Guild's skills and Primer's
-lessons are rows of the project's `catalogue` table: kept by the route, by
-Postdoc's `catalogue_write` (marked as the model's, audited) or by Intake from
-a file, and read by every reader that had read an empty list: geneOS's hosts
-and the strain aliases, ProtParam's products, the proposer's catalogue and
-Guild's skills. A lesson keeps its body: its minutes, its blocks and its
-checkpoint (alpha 2.2 E.12a, ADR-018). Entries here are test material, words
-and placeholder numbers with no measured value.
+The strains and their aliases, the products, Guild's skills and Primer's lessons are rows of the project's
+`catalogue` table: kept by the route, by Postdoc's `catalogue_write` (marked as the model's, audited) or
+by Intake from a file, and read by every reader that had read an empty list: geneOS's hosts and the strain
+aliases, ProtParam's products, the proposer's catalogue and Guild's skills. A lesson keeps its body: its
+minutes, its blocks and its checkpoint (ADR-018). Entries here are test material, words and placeholder
+numbers with no measured value.
 """
 from __future__ import annotations
 
@@ -110,10 +108,9 @@ def test_the_routes_keep_list_and_take_a_file():
 
 
 def test_a_persons_keep_writes_its_audit_row_as_a_persons_other_writes_do():
-    """A person's keep, by the route or from a file, is audited in its own
-    transaction (alpha 2.2 E.20), as `project_state` and `protocols` audit a
-    person's writes; a write through `catalogue_write` is audited by its tool
-    alone, and a keep refused is audited as nothing."""
+    """A person's keep, by the route or from a file, is audited in its own transaction, as `project_state`
+    and `protocols` audit a person's writes; a write through `catalogue_write` is audited by its tool
+    only, and a keep refused is audited as nothing."""
     client = TestClient(api.app, base_url="http://127.0.0.1")
     kept = lambda: [(a.agent, a.who, a.module, a.action, a.state, a.target, a.detail)  # noqa: E731
                     for a in audit.read(action="keep_catalogue")]
@@ -153,7 +150,7 @@ def test_postdoc_reads_a_catalogue_and_keeps_an_entry_as_its_own():
     assert tools.run("catalogue_read", {"kind": "enzyme"}, ctx).error.startswith("catalogue_read refused")
 
 
-# ── alpha 2.2 D.0: a model's write never replaces a person's entry ──────────
+# ── A model's write never replaces a person's entry ──────────
 
 SKILL = {"kind": "skill", "id": "test-skill-lane", "name": "A test skill", "family": "testing", "note": "a placeholder"}
 
@@ -220,13 +217,13 @@ def test_an_entry_kept_before_the_lane_was_written_reads_it_from_its_source():
                      tools.ToolContext(model="example-test/0.1", via="http")).error is None
 
 
-# ── alpha 2.2 D.0 review: the door a model's write came in by ──────────────
+# ── alpha 2.2 D.0 review: the interface a model's write came in by ──────────────
 
 
 def test_an_assistants_entry_is_its_own_through_either_door_and_postdocs_is_postdocs():
-    """An outside assistant replaces its own entry through MCP or the HTTP
-    endpoint alike; Postdoc's loop, under the same name, is refused, and so
-    is an assistant under Postdoc's. Each keep names its door."""
+    """An outside assistant replaces its own entry through MCP or the HTTP endpoint alike; Postdoc's loop,
+    under the same name, is refused, and so is an assistant under Postdoc's. Each keep names its
+    interface."""
     over_mcp = tools.ToolContext(model="example-test/0.1", via="mcp")
     assert tools.run("catalogue_write", SKILL, over_mcp).error is None
     kept = catalogues.get("skill", "test-skill-lane")
@@ -256,7 +253,7 @@ def test_catalogue_write_answers_the_entry_as_kept():
     assert entry["at"] == s["at"] and entry["via"] == "postdoc" and set(read) == {"kind", "matched", "entries", "note"}
 
 
-# ── alpha 2.2 E.8: a skill's policy, a product's class and where the cells leave it ──
+# ── A skill's policy, a product's class and where the cells leave it ──
 
 POLICY = {"criticality": "routine", "recencyDays": 30, "supervisedRuns": 1}
 
@@ -353,10 +350,9 @@ def _ledger_with_a_member():
 
 
 def test_guild_rates_a_catalogue_skill_by_its_policy_and_leaves_one_with_none_out_in_words(monkeypatch):
-    """The defect E.8 repairs: as_skills handed Guild no prerequisites, and
-    Competence.level read them (KeyError: 'prerequisites'). A skill with a
-    policy is rated; one kept with none is left out of every level, of the
-    checks' ranking and of a check asked for by name, each in words."""
+    """The defect E.8 repairs: as_skills handed Guild no prerequisites, and Competence.level read them
+    (KeyError: 'prerequisites'). A skill with a policy is rated; one saved with none is left out of every
+    level, of the checks' ranking and of a check asked for by name, each in words."""
     from openferment_core import checks
     from openferment_core.competence import Competence, unrated
     from openferment_core.models import CheckRequest, EvidenceSource, GuildEvidence
@@ -407,7 +403,7 @@ def test_a_run_of_a_skill_with_no_policy_is_refused_in_words(monkeypatch):
         guild.write_evidence(cosigned)
 
 
-# ── alpha 2.2 E.12a: a lesson keeps its body (ADR-018) ──
+# ── A lesson keeps its body (ADR-018) ──
 
 
 def _a_unit_the_converter_reads() -> str:
@@ -506,8 +502,8 @@ def test_a_file_of_lessons_takes_their_bodies_and_postdoc_reads_a_lesson_with_it
 
 def test_a_lesson_edited_on_the_catalogues_screen_keeps_its_body():
     """The screen's form edits a lesson's name, words and skills, and sends the entry as it opened it with those laid
-    over it (src/lib/catalogues.ts `edited`): its body as the lesson holds it, its keeper, lane, door and time blank.
-    The keep replaces the entry whole, so the body the edit sends back is the body kept."""
+    over it (src/lib/catalogues.ts `edited`): its body as the lesson has it, its keeper, lane, interface and time
+    blank. The keep replaces the entry whole, so the body the edit sends back is the body kept."""
     client = TestClient(api.app, base_url="http://127.0.0.1")
     assert client.post("/api/catalogues/lesson", json={"entry": lesson_with_a_body(), "by": "Ada"}).status_code == 200
     held = client.get("/api/catalogues/lesson/l-body").json()
@@ -569,7 +565,7 @@ def test_one_row_the_model_no_longer_reads_leaves_its_catalogue_and_every_reader
     assert any("row s-old does not read as an entry and is left out" in r.getMessage() for r in caplog.records)
     assert [h["id"] for h in catalogues.as_hosts()] == ["test-strain-1"]
     assert guild.projection()["skills"] == []
-    # A model's write under the id is refused in words; a person's keep writes the entry afresh.
+    # A model's write under the id is refused with a message; a person's keep writes the entry afresh.
     ctx = tools.ToolContext(model="test-model-a")
     wrote = tools.run("catalogue_write", {"kind": "strain", "id": "s-old", "name": "A model's placeholder"}, ctx)
     assert wrote.error and "no longer reads as an entry" in wrote.error

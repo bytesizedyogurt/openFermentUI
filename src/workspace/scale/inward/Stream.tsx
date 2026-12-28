@@ -25,7 +25,7 @@ const FLOOR = 0.01;
 
 export const percent = (s: number) => `${s >= 0.1 ? (s * 100).toFixed(1) : +(s * 100).toPrecision(2)} %`;
 
-/** A liquid stands in water's own blue, a solid in steel, a gas in light; the name of the phase stands in the key. */
+/** A liquid is in water's own blue, a solid in steel, a gas in light; the name of the phase is in the key. */
 const LIQUID = `color-mix(in srgb, ${WATER} 26%, ${GROUND})`;
 const SOLID = `color-mix(in srgb, ${MID} 72%, ${GROUND})`;
 const TONE: Record<string, string> = { l: LIQUID, L: LIQUID, s: SOLID, S: SOLID, g: GROUND };
@@ -46,7 +46,7 @@ function gatheredIn(sheet: FlowsheetSheet | null, ref: string, moles: boolean, s
   return [...all.values()].sort(byShare);
 }
 
-/** The gathered ones in cuts of their own: each shows what makes a hundredth of it or more, and gathers the rest again. */
+/** The gathered ones in their own cuts: each shows what makes a hundredth of it or more, and gathers the rest again. */
 function cutsOf(rest: Part[]): Part[][] {
   const cuts: Part[][] = [];
   for (let left = rest; left.length; ) {
@@ -70,7 +70,7 @@ export function StreamCut(p: Schematic) {
   const id = useId();
 
   const rest = nr(d.rest) ?? 0;
-  // A constituent chosen from among the gathered ones comes beside the large ones too. It is drawn once, among its own.
+  // A constituent chosen from among the gathered ones comes alongside the large ones too. It is drawn once, among its own.
   const least = rest > 0 ? (nr(d.floor) ?? FLOOR) : 0;
   const main: Part[] = list(d.parts)
     .map((r) => ({
@@ -219,7 +219,7 @@ function Round({ id, at }: { id: string; at: [number, string][] }) {
   );
 }
 
-/** How a name and a share stand in an area `w` by `h` at one magnification: one over the other, in a row, the name alone, or neither. */
+/** How a name and a share are in an area `w` by `h` at one magnification: one over the other, in a row, the name only, or neither. */
 function fitOf(part: Part, w: number, h: number, z: number) {
   const [name, share] = [part.component, percent(part.share)];
   const pad = (Math.min(w, h) * z < 74 ? 6 : 10) / z;
@@ -263,11 +263,11 @@ function nameLines(left: Part[], w: number): NameUnder[][] {
 function Cell({ part, box, zoom, seen, basis, many, letter, lit, light, enter }: { part: Part; box: { x: number; y: number; w: number; h: number }; zoom: number; seen: Schematic['seen']; basis: string; many: string; /** What names it under the pipe. */ letter: string | null; lit: boolean; light: (on: boolean) => void; enter: (() => void) | null }) {
   const z = Math.max(1, zoom);
   const { x, y, w, h } = box;
-  // Its words stand in the part of the area on the glass, so an area that fills the glass still says what it is.
+  // Its words are in the part of the area on the glass, so an area that fills the glass still says what it is.
   const [vx, vy] = z > 1 ? [Math.max(x, seen.x), Math.max(y, seen.y)] : [x, y];
   const [vw, vh] = z > 1 ? [Math.min(x + w, seen.x + seen.w) - vx, Math.min(y + h, seen.y + seen.h) - vy] : [w, h];
   const { name, share, pad, small, size, nameW, shareW, room, both, row, alone } = fitOf(part, vw, vh, z);
-  // In a low area the line stands in the middle of its height.
+  // In a low area the line is in the middle of its height.
   const top = Math.min(pad, Math.max(0, (vh - size * 1.15) / 2));
   const said = part.gathered ? `${part.gathered} constituents, ${share} ${basis} together` : `${name}, ${share} ${basis}`;
   return (
