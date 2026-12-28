@@ -15,7 +15,7 @@ from openferment_core.workers import geneos_worker as gw
 PACKAGE = Path(__file__).resolve().parents[1] / "openferment_core"
 
 
-# A product saved in the cell, defined by its metabolite: a STAND-IN on the toy's
+# A product kept in the cell, defined by its metabolite: a STAND-IN on the toy's
 # intermediate, with a placeholder molar mass. The shelf has no such product since alpha 2.0
 # removed PHB (ADR-010); the demand rule stands.
 STORED = {"name": "the stored intermediate (STAND-IN)", "label": "stored intermediate", "metabolite": "a_c",

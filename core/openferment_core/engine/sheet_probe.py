@@ -205,7 +205,7 @@ def _shared_inputs(read: Read, a: Resolved, b: Resolved) -> list[ProbeShared]:
 
 
 def _entering(read: Read, value: Resolved, other: Resolved) -> str:
-    """Whether what is based on `other` enters `value`'s trace."""
+    """Whether what is on `other` enters `value`'s trace."""
     if not _is_value(value):
         return ""
     behind = _behind(read, value.ref)

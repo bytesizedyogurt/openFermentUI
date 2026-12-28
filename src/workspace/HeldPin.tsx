@@ -19,7 +19,7 @@ import { tell } from './tell';
 
 /** The card's width. */
 export const WIDTH = 344;
-/** Where the card is based on the scale stage: right of the ruler, under the view's title. */
+/** Where the card is on the scale stage: right of the ruler, under the view's title. */
 const ON_STAGE = { left: RULER + 14, top: 104 };
 
 /** The foot of the stage's own title, which takes one line or three. */

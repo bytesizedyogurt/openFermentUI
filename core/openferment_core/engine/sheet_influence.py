@@ -1374,7 +1374,7 @@ def _water_of(read: Read, role: str) -> list[tuple[str, str]]:
 def _fixed(read: Read, about: str, at: Resolved) -> list[tuple[str, str]]:
     """The fixed values that stand where a reading of this kind would enter: the supply temperature of each cooling agent
     for weather and for a place, the prices a place would set, the water that arrives from no unit of the file for a
-    watershed. The agents the value's own unit is based on come first."""
+    watershed. The agents the value's own unit is on come first."""
     if about == "water":
         return _water_of(read, "feed")
     out = [(ref, f"{x.name} at {degrees(float(read.values[ref].value), read.values[ref].unit)}")  # type: ignore[arg-type]

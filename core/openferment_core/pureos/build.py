@@ -224,7 +224,7 @@ def without_unit(spec: TrainSpec, unit_id: str) -> TrainSpec:
 def with_records(spec: TrainSpec, unit_id: str, records_by_param: dict[str, list[str]], pool: Any) -> tuple[TrainSpec, dict[str, dict[str, Any]]]:
     """The train with a unit's parameters bound to exactly the records named for each: each
     must be in the evidence pool, a record of the field the parameter's source rule
-    names, saved by the aggregate gate, naming the unit's step where its field says
+    names, passed by the aggregate gate, naming the unit's step where its field says
     nothing about one, and in a unit the parameter reads; else the call is refused
     naming the record and why. The check is the run's own: the unit's scope
     (`train_spec.unit_scope`), which reads the class's parameters in the Proforma

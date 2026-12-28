@@ -1817,7 +1817,7 @@ export interface paths {
         };
         /**
          * Places List
-         * @description Where every project's study is based on the map: each site record a person saved with its coordinates,
+         * @description Where every project's study is on the map: each site record a person saved with its coordinates,
          *     and the reference site it was started from (ADR-021). Needs no project of its own.
          */
         get: operations["places_list_api_places_get"];
@@ -10458,7 +10458,7 @@ export interface components {
          * TraceSettable
          * @description A run parameter a scenario may set. `relation` is `input` when the traced value
          *     depends on it by a verified step or it is the parameter itself, `same-unit` when it
-         *     only is based on the same unit or stream.
+         *     only is on the same unit or stream.
          */
         TraceSettable: {
             /** Key */

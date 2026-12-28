@@ -101,7 +101,7 @@ function say(at: Pointed, sheet: FlowsheetSheet, plan: Plan, view: LensView, bas
 
 const GAP = 18;
 
-/** Of the places round the point, the one that is based on the glass and covers neither end of the pipe, nor what is there. */
+/** Of the places round the point, the one that is on the glass and covers neither end of the pipe, nor what is there. */
 function placeFor(at: Pt, w: number, h: number, size: { w: number; h: number }, keep: Box[]): Pt {
   let best = { x: at.x + GAP, y: at.y + GAP };
   let least = Infinity;

@@ -20,7 +20,7 @@ _VALENCES = {"B": (3,), "C": (4,), "N": (3, 5), "O": (2,), "P": (3, 5), "S": (2,
 _ORDERS = {"-": 1.0, "=": 2.0, "#": 3.0, ":": 1.5, "/": 1.0, "\\": 1.0}
 # Between two double bonds these hold a pair of electrons as well, which bends the angle: sulfur dioxide.
 _BENT = ("O", "S", "Se", "Te")
-# Two atoms with no bond between them, drawn nearer than this, are based on each other.
+# Two atoms with no bond between them, drawn nearer than this, are on each other.
 CLEAR = 0.75
 # Two atoms as near as this read as one. A flat drawing that has such a pair is drawn as a cage is, its angles given up.
 AS_ONE = 0.35
@@ -398,7 +398,7 @@ class _Page:
         """Whether a bond came out longer than one length: the side of a ring that its neighbours' polygons left open."""
         return any(math.dist(self.at[a], self.at[b]) > 1.01 for a in self.at for b in self.near[a])
 
-    # ── putting right what is based on something else ─────────────────────
+    # ── putting right what is on something else ─────────────────────
 
     def crowding(self) -> float:
         """How much of the drawing is based on itself: nothing when every pair with no bond is clear."""
@@ -468,7 +468,7 @@ class _Page:
 
     def relax(self) -> None:
         """For a cage no polygons lie flat in: pull every pair towards the distance of its shortest way, from a circle,
-        then push apart what still is based on something else."""
+        then push apart what still is on something else."""
         ids = self.piece
         steps = {a: self._steps(a) for a in ids}
         self.at = {x: (len(ids) / 5 * math.cos(math.tau * i / len(ids)), len(ids) / 5 * math.sin(math.tau * i / len(ids))) for i, x in enumerate(ids)}

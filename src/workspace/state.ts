@@ -65,7 +65,7 @@ export interface View {
   probe: { a: string; b: string } | null;
   /** Whether the panel stood alongside it. */
   panel: boolean;
-  /** How to get back to it when it is based on another record or in a comparison (held.ts). */
+  /** How to get back to it when it is on another record or in a comparison (held.ts). */
   go?: () => void;
 }
 
@@ -211,7 +211,7 @@ export interface SheetState extends Kept {
   /** Refs traced on the way to the open value, the first one first. */
   trail: string[];
   probing: Probing | null;
-  /** Which of a probe's paths is based on the sheet. */
+  /** Which of a probe's paths is on the sheet. */
   pathShown: number;
   walk: Walk | null;
   compare: Comparison | null;
@@ -468,7 +468,7 @@ export const useSheet = create<SheetState>((set, get) => {
     if (!sheet) return;
     const mine = (traceCall = new AbortController());
     set((s) => ({ value: ref, trail, tracing: ref, traceProblem: null, trace: s.trace?.ref === ref ? s.trace : null, probing: null, walk: null, sideOpen: s.sideOpen || !putBack, ...(putBack ? {} : { reviewing: false }), sel: targetOf(ref) }));
-    // An answer is taken while its own question still is based on its own record.
+    // An answer is taken while its own question still is on its own record.
     const put = (patch: Partial<SheetState>) => {
       const s = get();
       if (!mine.signal.aborted && s.value === ref && s.sheet?.recordId === sheet.recordId) set({ tracing: null, ...patch });
@@ -1227,7 +1227,7 @@ async function scenarioOf(project: string, d: Draft, { by, sheet, ...held }: Pre
   return { title: d.title.trim() || draftTitle(d.changes), plant: sheet.plant!, configuration: sheet.configuration, values, note, by };
 }
 
-/** Where the run on the sheet is based on the way to an alternative. `fixed`: a record with no model to run. */
+/** Where the run on the sheet is on the way to an alternative. `fixed`: a record with no model to run. */
 export type Stage = 'none' | 'fixed' | 'draft' | 'running' | 'refused' | 'done' | 'compare';
 export function stageOf(s: SheetState): Stage {
   if (s.compare) return 'compare';

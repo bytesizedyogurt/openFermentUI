@@ -64,7 +64,7 @@ export function sayLoop(plan: Plan, view: LensView, marks: Marks, s: number, now
   if (!now.trace) return { ...first, callouts: [] };
   const callouts = calloutsOn(plan, view, marks, s, now, first);
   if (!callouts.length) return { ...first, callouts };
-  // A callout is based on what matters less than it; the rest then finds its places round it.
+  // A callout is on what matters less than it; the rest then finds its places round it.
   const over = callouts.flatMap((c) => [c.box, ...(c.leader ? alongLeader(c.leader, s) : [])].map((box) => ({ box, on: c.on })));
   return { ...take(plan, view, marks, s, now, over), callouts };
 }
@@ -175,7 +175,7 @@ function take(plan: Plan, view: LensView, marks: Marks, s: number, now: Now, ove
     return it;
   };
 
-  // The load is based on the agent's way back, with what moved in it under its value.
+  // The load is on the agent's way back, with what moved in it under its value.
   const { load } = scene;
   const heatOf = (q: number) => showLike(q, change ? Math.max(change.a ?? 0, change.b ?? 0) : q, loop.load?.unit ?? change?.unit ?? '', units);
   // Alongside a change the load is told as both runs have it, so the two figures and the change say one thing.

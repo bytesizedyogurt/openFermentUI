@@ -1,6 +1,6 @@
-// The rules that decide which view is based on the glass at which size. Pure functions, held by scripts/check-state.ts.
+// The rules that decide which view is on the glass at which size. Pure functions, held by scripts/check-state.ts.
 //
-// A ladder's stops are based on one line, the widest first: the outward stops, the sheet, then the stops of one inward
+// A ladder's stops are on one line, the widest first: the outward stops, the sheet, then the stops of one inward
 // path. Sizes are metres. A stop with no span is a schematic, which has a magnification and no length.
 import type { ScaleLadder, ScalePathKey, ScaleStop } from '@/lib/scales';
 
@@ -118,7 +118,7 @@ export function nearness(route: ScaleStop[], id: string, at: { span: number } | 
   return here && edge ? share(at.span, here, edge) : 0;
 }
 
-/** The limits a view's glass keeps to. At the end of a path the smallest thing the view draws still is based on the glass,
+/** The limits a view's glass keeps to. At the end of a path the smallest thing the view draws still is on the glass,
  *  since nothing smaller is held; at the widest view there is a little room round it. */
 export function boundsFor(route: ScaleStop[], id: string, auto: boolean): { least: number; most: number } {
   if (!auto) return { least: LEAST, most: MOST };

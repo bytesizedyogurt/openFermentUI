@@ -2322,7 +2322,7 @@ def test_the_copy_holds_every_row_a_trains_resolution_reads_and_resolves_each_tr
     measurement, looked up in the project's depositions). Every table the resolution reads in the project is one the
     copy takes, and the copy resolves each train as the project does: its parameters, and the artifact a run of it
     computes (its id, its output and its provenance). A copy that leaves out a table, or the rows of one that a
-    train reads, fails here. Every check then holds on each train, the train a second one is based on among them."""
+    train reads, fails here. Every check then holds on each train, the train a second one is on among them."""
     from sqlalchemy import event
 
     from openferment_core import biorepo, catalogues, extract, project_state, projects

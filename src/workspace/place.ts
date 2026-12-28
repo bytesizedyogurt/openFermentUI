@@ -1,4 +1,4 @@
-// Where words are based on the drawing. Every tag, name, reading and callout takes a place that covers no other word,
+// Where words are on the drawing. Every tag, name, reading and callout takes a place that covers no other word,
 // no equipment and no pipe's end; what cannot find one is left to the pointer and the panel.
 import type { SheetStream, ValueTrace } from '@/lib/sheet';
 import { cardAt, cardSize, differences, givenHere, inWords, reading, type Card, type Placed } from './cards';
@@ -364,7 +364,7 @@ export function placeCallouts(plan: Plan, view: LensView, trace: ValueTrace, are
     const g = groups.get(key) ?? { node, pipe, own: true, said: true, rows: [] };
     g.own = g.own && !!node && node === traced;
     // A unit on a loop that shows its duty already needs its number only, and so does the supplier while what it gives
-    // is based on the drawing as the loop's load.
+    // is on the drawing as the loop's load.
     const load = view.loop?.load?.value;
     const duty = ['process', 'duty', 'temperature'].includes(view.lens) && !!view.loop?.users.some((u) => u.duty.ref === c.ref);
     const whole = node?.user?.role === 'supplier' && typeof load === 'number' && typeof c.value === 'number' && Math.abs(Math.abs(c.value) - Math.abs(load)) <= 1e-9 * Math.abs(load);

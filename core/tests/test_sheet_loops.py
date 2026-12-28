@@ -243,7 +243,7 @@ def test_a_units_heat_reaches_a_second_loop_where_a_supplier_gives_its_own_on(to
     assert pair.relation == "shared" and pair.loop.id == "cooling_water" and "meets in the cooling water loop" in pair.title
     met = sheet.influence(rid, "unit:K3", f"{LOOP}:load", project_id=PROJECT)
     assert [s.standing for s in met.steps[:2]] == ["yes", "yes"] and "by way of" in met.steps[0].words
-    # K1 is based on the cooling water only, and gives the chilled water nothing
+    # K1 is on the cooling water only, and gives the chilled water nothing
     assert sheet.probe(rid, "unit:K1", "loop:chilled_water", project_id=PROJECT).relation != "shared"
 
 
@@ -398,7 +398,7 @@ def test_two_units_with_one_id_both_stand_on_the_sheet_and_on_their_loop(toolkit
     loop = loops(rid)["cooling_water"]
     assert loop.closes and loop.load.value == TOWER + 25.0
     assert {u.unitId: u.duty.value for u in loop.users if u.counted} == {"K1": -70.0, "E2": -50.0, "E2#2": -25.0}
-    # the streams say the id only, so they are based on the first and confirm the heat of neither
+    # the streams say the id only, so they are on the first and confirm the heat of neither
     assert (first.connected, second.connected) == (True, False) and "E2#2" in first.note and "unknown here" in second.note
     assert (first.duty.value, second.duty.value) == (-50.0, -25.0)
     assert all("gives the id E2 to 2 units" in u.duty.note for u in (first, second))

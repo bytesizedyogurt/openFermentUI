@@ -533,7 +533,7 @@ export class MapView {
     this.ask(to);
     this.fly(to, 'around', undefined, glide ? undefined : 0);
   }
-  /** A point at a width of ground, in km: over some ms in the middle of the free map, or at once where it is based on the glass. */
+  /** A point at a width of ground, in km: over some ms in the middle of the free map, or at once where it is on the glass. */
   near(id: string, km: number, ms: number) {
     const p = this.point(id);
     if (!p) return;
@@ -811,7 +811,7 @@ export class MapView {
       el.style.transform = `translate(${at.x}px, ${at.y}px)`;
       let w = this.farWide.get(r.id);
       if (!w) this.farWide.set(r.id, (w = el.firstElementChild!.getBoundingClientRect().width));
-      // Its words are based on the far side of the arc where they fit and meet nothing, else under the dot or over it.
+      // Its words are on the far side of the arc where they fit and meet nothing, else under the dot or over it.
       type Stands = 'beside' | 'under' | 'over';
       const box = (side: 'left' | 'right', stands: Stands): Box => ({ x: side === 'left' ? at.x - w! : at.x - 12, y: at.y + { beside: -18, under: 6, over: -42 }[stands], w: w! + 12, h: 36 });
       const far: ('left' | 'right')[] = at.x < own[i].x ? ['left', 'right'] : ['right', 'left'];

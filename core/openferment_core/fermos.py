@@ -1087,7 +1087,7 @@ def forecast_for(art: Any) -> tuple[dict[str, Any], str]:
 SIMULATION = "fermos.simulation"
 # 2 (seam-0): a simulation keeps its own harvest hour among the hours of its
 # series, so a batch run past the hour its sugar runs out reads its broth
-# there; a run saved under 1 names its own output still.
+# there; a run saved under version 1 names its own output still.
 SIMULATION_RUN = 2
 SIMULATION_STEM = f"kinetics {SIMULATION_RUN} · scipy {kinetics.versions()['scipy']}"
 OUR_UNIT = "g O2 L⁻¹ h⁻¹"

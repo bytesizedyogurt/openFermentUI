@@ -27,7 +27,7 @@ export const worldOf = (stop: ScaleStop): string | null => {
 };
 export const sameWorld = (a: ScaleStop, b: ScaleStop): boolean => worldOf(a) !== null && worldOf(a) === worldOf(b);
 
-/** Where the glass is based on arriving at `next` with `span` metres across. Two views of one world keep the camera where it
+/** Where the glass is on arriving at `next` with `span` metres across. Two views of one world keep the camera where it
  *  is. Going wider, the new view opens round the point the closer one grew from; going closer, on the thing itself. */
 export function arrive(from: ScaleStop, next: ScaleStop, cam: ScaleCam, way: -1 | 1, glass: { w: number; h: number } | null = null): ScaleCam {
   const home = homeOf(next, glass);

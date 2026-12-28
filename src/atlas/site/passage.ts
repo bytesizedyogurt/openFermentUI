@@ -16,7 +16,7 @@ export interface Pair {
   /** 1 going closer, -1 going wider. */
   way: 1 | -1;
 }
-/** Who is based on the stage alongside the view of the address. The page reads it to draw them. */
+/** Who is on the stage alongside the view of the address. The page reads it to draw them. */
 export const usePair = create<{ pair: Pair | null }>(() => ({ pair: null }));
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -28,7 +28,7 @@ interface Twin {
 }
 interface Stage {
   host: () => HTMLElement | null;
-  /** Where a plant's mark is based on the map. */
+  /** Where a plant's mark is on the map. */
   mark: (site: string) => HTMLElement | null;
 }
 

@@ -97,7 +97,7 @@ const SUM_KJ_HR = 0.001;
 /** How long a draft may take to find its own run, and how long a first solve may take on a cold worker. */
 const FINDS_ITSELF_MS = 20_000;
 const SOLVE_MS = 240_000;
-/** How long [lost-reply] has a slow answer back. */
+/** How long [lost-reply] holds a slow answer back. */
 const HELD_MS = 5000;
 
 // ── what the service answers, as far as it is read here ──────────────
@@ -557,7 +557,7 @@ function readSpots(): Spots {
   return { at, branches, marked: marks.length > 0, camera: document.querySelector('[data-testid=sheet-canvas] svg > g')?.getAttribute('transform') ?? '' };
 }
 
-/** One line of words on the drawing: how tall its type is based on the glass, where, and what it belongs to. */
+/** One line of words on the drawing: how tall its type is on the glass, where, and what it belongs to. */
 interface Word {
   text: string;
   px: number;
@@ -4002,12 +4002,12 @@ async function evidenceSaid(c: Case, g: Ground): Promise<void> {
 
 // ── the service of the check's own, and the run ──────────────────────
 
-/** How many failures a case's own line carries; each is based on its own line above it. */
+/** How many failures a case's own line carries; each is on its own line above it. */
 const SHOWN = 4;
 
 // ── the answer first ───────────────────────────────────────────────────
 
-/** Where the parts of the open panel are based on the glass, and the pane they are in, above the composer. */
+/** Where the parts of the open panel are on the glass, and the pane they are in, above the composer. */
 function readPanel(): { pane: Rect; at: Record<string, Rect | null>; says: string; rows: string[] } {
   const pane = document.querySelector<HTMLElement>('#sheet-panel')!;
   const box = (e: Element | null) => {
@@ -4134,7 +4134,7 @@ async function traceFirst(c: Case, g: Ground): Promise<void> {
     const key = v.t('sheet-legend').getByRole('button').first();
     if ((await key.getAttribute('aria-expanded')) === 'false') await key.click();
     const [panel, legend] = [await says(v.t('plant-inputs')), await says(v.t('sheet-legend'))];
-    const counted = Number(panel.match(/The (\d+) inputs? that stands? on no unit/)?.[1] ?? 0);
+    const counted = Number(panel.match(/The (\d+) inputs? that belongs? to no unit/)?.[1] ?? 0);
     c.hold(counted > 0 && new RegExp(`The whole plant’s own ${counted},`).test(legend), 'finance and utility inputs under Evidence', `the plant’s panel and the legend both count ${counted}`);
   });
 

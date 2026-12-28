@@ -1234,7 +1234,7 @@ def _op_sff_export(args):
     """A run's base case written as an SFF file at the path the service names, with
     openFerment's block in its metadata, then checked (ADR-003). A shelf flowsheet's
     warm plant is set to the run's base values and simulated, as `run` sets its base
-    case, and its solved price is based on the product while the file is written; a
+    case, and its solved price is on the product while the file is written; a
     library plant is built afresh and set as its run set it; a pureOS train is rebuilt
     from its run's train_run request and simulated (`_train_export`)."""
     path = str(args["path"])

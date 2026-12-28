@@ -1,4 +1,4 @@
-// Keeping a comparison, in one press: a pin, which opens it again on the loop, the lens and the selection it is based
+// Keeping a comparison, in one press: a pin, which opens it again on the loop, the lens and the selection it is
 // on now, and its page, where the service works the differences out again and holds them.
 import { useEffect, useState } from 'react';
 import { BookmarkCheck, BookmarkPlus, FileText, Loader2 } from 'lucide-react';

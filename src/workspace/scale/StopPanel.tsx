@@ -24,7 +24,7 @@ export function StopPanel({ sheet }: { sheet: FlowsheetSheet }) {
   const stop = stopOf(s);
   if (!s.ladder || !stop) return null;
   const record = contextOf(stop);
-  // What is based on this project's own record is read here in the units of the sheet; a cited reference stands as
+  // What is on this project's own record is read here in the units of the sheet; a cited reference stands as
   // its source writes it.
   const ours = stop.standing === 'record' || !!stop.ref?.startsWith('component:');
   const read = (text: string) => (ours ? inUnits(text, units) : text);

@@ -346,7 +346,7 @@ async def _kept(project_id: str) -> list[dict[str, Any]]:
 
 def contexts_of(project_id: str) -> list[ContextRecord]:
     """The project's context records, as people kept them. One that does not read is named where the project's rows are
-    loaded (`GET /api/state`, `refused`), and is based on no ladder."""
+    loaded (`GET /api/state`, `refused`), and is on no ladder."""
     out = []
     for body in db.run(_kept(project_id)):
         try:

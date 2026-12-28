@@ -111,7 +111,7 @@ function lead(a: SheetArea, units: SheetUnit[]): SheetUnit {
   const count = (u: SheetUnit) => units.filter((x) => x.symbol === u.symbol).length;
   return units.find((u) => u.type === a.leading[0]) ?? units.reduce((x, y) => (count(y) > count(x) ? y : x));
 }
-/** It is based on the floor of its card, as large as the card lets it. */
+/** It is on the floor of its card, as large as the card lets it. */
 function artOf(symbol: EquipmentSymbol, room: Box): Omit<Art, 'foot'> {
   const e = EQUIPMENT[symbol];
   const k = Math.min(1.75, room.w / e.w, room.h / e.h);
@@ -267,7 +267,7 @@ export function overview(sheet: FlowsheetSheet, ties: Tie[], wide: number, aspec
     const c = Number(key.slice(key.indexOf(':') + 1));
     const sorted = [...list].sort((p, q) => p.toward - q.toward || Number(q.straight) - Number(p.straight) || p.tie.id.localeCompare(q.tie.id));
     const step = Math.min(46, (cardW * 0.8) / Math.max(1, sorted.length));
-    // What runs straight keeps to the middle of both cards; the others are based on the side they go to.
+    // What runs straight keeps to the middle of both cards; the others are on the side they go to.
     const mids = sorted.flatMap((p, i) => (p.straight ? [i] : []));
     const middle = mids.length ? (mids[0] + mids[mids.length - 1]) / 2 : (sorted.length - 1) / 2;
     // Many on one side would pass the card's corner, so all of them move over by what that takes.

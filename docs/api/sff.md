@@ -133,7 +133,7 @@ input the file writes as a bare number takes the unit BioSTEAM's source counts i
   duty of an exchanger with a stream on either side). A column takes and gives at once, so its `duty` is what is left of the
   two. What the units take adds up to the loads of the heating loops, and what they give to those of the cooling loops with
   the users the loads leave out; `passed` is in neither. Where the file gives one id to two units, the second is `<id>#2`,
-  both have a `note`, and the streams, which say the id only, are based on the first: each unit's utilities, costs and
+  both have a `note`, and the streams, which say the id only, are on the first: each unit's utilities, costs and
   values are its own, no parameter sets either, and no stream confirms them.
 - **Areas** come from the hundreds of the unit ids (`Area 400`), a unit with no such number joins the area all its connections lead to, and
   the rest are in `Site and shared`. The labels are openFerment's; the file states no areas.
@@ -206,7 +206,7 @@ carries, in its loop's counted load (where the agent gives more heat than reache
 heat it gives, and the words name both), and a unit's installed or purchase cost in the sum over the units the file
 prices; `gap` names what the record lacks with words to search for it; `usedBy` the values whose own trace names this
 one; and `settable` the run parameters, `input` when the value depends on one by steps that close and `same-unit` when
-it only is based on the same unit or stream.
+it only is on the same unit or stream.
 
 The relations are an exchanger's duty by its streams' enthalpies and by U·A·LMTD, a heater's or
 condenser's against its utility with the utility's stated efficiency, a column's duties, a pump's
@@ -216,7 +216,7 @@ against its users, the cost correlations and totals, and the run's economic outp
 ## The probe
 
 `GET /api/flowsheets/{id}/probe?a=&b=` answers `ProbeResult` (`engine/sheet_probe.py`): how two refs relate. A value
-is based on its unit or stream.
+is on its unit or stream.
 
 | `relation` | When |
 |---|---|
@@ -225,10 +225,10 @@ is based on its unit or stream.
 | `parallel` | neither feeds the other, and their branches part at `split`, meet at `join`, or both; `branches` set side by side what both state in one unit, and `branchWords` says so when nothing is |
 | `shared` | no stream joins them, and both use one heating or cooling utility, or the traces of both values depend on one input |
 | `none` | the record shows nothing; `noPath` is `disconnected` when every stream near them is resolved, `missing-data` when a stream names a unit the file does not list, a unit touches no stream, or a utility's pipes would be the tie |
-| `same` | both are based on one thing |
+| `same` | both are on one thing |
 
 `loop` names the heating or cooling loop two units both are based on, `{id, label, words}`, whatever else relates
-them; where they are based on none together, the one their heat meets in because a supplier hands its own loop's heat
+them; where they are on none together, the one their heat meets in because a supplier hands its own loop's heat
 on. A loop is an end too: alongside a unit on it, or one whose heat reaches it that way, the answer is `shared`,
 alongside another loop the units that are based on both, and alongside anything else the streams to the nearest unit
 on it.

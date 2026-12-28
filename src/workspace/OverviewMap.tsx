@@ -1,4 +1,4 @@
-// Where the window is based on a drawing larger than it; dragging moves it.
+// Where the window is on a drawing larger than it; dragging moves it.
 import type { PointerEvent as RPointerEvent } from 'react';
 import type { Insets } from './camera';
 import { pathOf, type Box } from './layout';
@@ -11,7 +11,7 @@ const ROOM = 400;
 const RIM = 16;
 const scaleOf = (plan: Plan) => Math.min(168 / plan.w, 96 / plan.h);
 
-/** Where the map is based on the glass under a camera; null while the drawing is wholly in sight or leaves no room for one. */
+/** Where the map is on the glass under a camera; null while the drawing is wholly in sight or leaves no room for one. */
 export function mapBox(plan: Plan, cam: Camera, size: { w: number; h: number }, free: Insets): Box | null {
   const off = cam.x < -8 || cam.y < -8 || plan.w * cam.k + cam.x > size.w - free.right + 8 || plan.h * cam.k + cam.y > size.h + 8;
   if (!off || size.h - free.top - free.bottom <= ROOM) return null;

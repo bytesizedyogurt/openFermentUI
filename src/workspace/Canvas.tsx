@@ -110,7 +110,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     if (gesture.current.kind !== kind || now - gesture.current.t > 500) useSheet.getState().remember();
     gesture.current = { kind, t: now };
   }, []);
-  /** Where a thing is based on the glass, or the whole drawing. */
+  /** Where a thing is on the glass, or the whole drawing. */
   const boxOn = useCallback(
     (ref: string | null) => {
       const b = ref ? boundsOf(plan, [ref], areas) : { x: 0, y: 0, w: plan.w, h: plan.h };

@@ -21,7 +21,7 @@ export interface Marks {
   /** Units that hold an input at a value no unit can have. */
   never: Set<string>;
   pinned: Set<string>;
-  /** Which of a probe's paths is based on the sheet. */
+  /** Which of a probe's paths is on the sheet. */
   pathShown: number;
 }
 
@@ -90,7 +90,7 @@ function loopDiffs(c: Comparison, id: string, lens: Lens, units: Units): Map<str
   return out;
 }
 
-/** The value a person had open when they compared, as both runs have it: the thing it is based on and its two readings. Null where it is the same in both. */
+/** The value a person had open when they compared, as both runs have it: the thing it is on and its two readings. Null where it is the same in both. */
 export function askedOf(c: Comparison, units: Units): { ref: string; badge: Badge; heat: boolean } | null {
   const ref = targetOf(c.before.view.value);
   if (!ref || !samePlant(c)) return null;

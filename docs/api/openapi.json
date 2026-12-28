@@ -20528,7 +20528,7 @@
         "type": "object"
       },
       "TraceSettable": {
-        "description": "A run parameter a scenario may set. `relation` is `input` when the traced value\ndepends on it by a verified step or it is the parameter itself, `same-unit` when it\nonly is based on the same unit or stream.",
+        "description": "A run parameter a scenario may set. `relation` is `input` when the traced value\ndepends on it by a verified step or it is the parameter itself, `same-unit` when it\nonly is on the same unit or stream.",
         "properties": {
           "key": {
             "title": "Key",
@@ -30603,7 +30603,7 @@
     },
     "/api/places": {
       "get": {
-        "description": "Where every project's study is based on the map: each site record a person saved with its coordinates,\nand the reference site it was started from (ADR-021). Needs no project of its own.",
+        "description": "Where every project's study is on the map: each site record a person saved with its coordinates,\nand the reference site it was started from (ADR-021). Needs no project of its own.",
         "operationId": "places_list_api_places_get",
         "responses": {
           "200": {

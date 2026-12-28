@@ -25,21 +25,21 @@
  *    point, each ceiling rule, each yield point); a simulation's curves keep its
  *    provenance, a reading is measured, a ceiling's rule keeps its own, and a yield is
  *    flagged above a ceiling only where the service said so, never by a comparison the
- *    figure makes. It is based on the grammar, and fermOS → Simulate and Forecast draw
+ *    figure makes. It is on the grammar, and fermOS → Simulate and Forecast draw
  *    with it.
  * 9. OxygenBalance draws one row per hour of the simulated uptake, the vessel's transfer
  *    the one value the design gives on every row, the short hours exactly the service's
  *    intervals, every row the design's provenance; it finds no short hour of its own
  *    (rendered, it shades exactly the intervals the service named, none when it named none
  *    though the uptake rises above the transfer); it says what would fill it when there is
- *    no uptake to draw; it is based on the grammar, is exported from the index, and fermOS
+ *    no uptake to draw; it is on the grammar, is exported from the index, and fermOS
  *    → Vessel draws with it.
  * 10. PurityByStream draws one row per stream of a
  *    train run, each the run's provenance; a stream that carries nothing has no share,
  *    draws no bar and says why, and no cell holds NaN or Infinity; rendered, it draws one
  *    bar per stream with a share and outlines exactly the product stream the service named
  *    (none when it named none, never one it picks); it says what would fill it when the
- *    run saved no stream; it is based on the grammar, is exported from the index, and
+ *    run saved no stream; it is on the grammar, is exported from the index, and
  *    pureOS → Builder draws with it.
  * 11. A basis's link opens where its id is kept (bug hunt 2026-11, links):
  *    an SFF flowsheet record (`sff-<hash>`, `run-<artifact id>`) on its

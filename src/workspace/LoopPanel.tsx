@@ -10,7 +10,7 @@ import { heat } from './loopLens';
 import { piped } from './loopPlan';
 import { useSheet } from './state';
 
-/** Opens a loop's own drawing. A unit selected stays selected when it is based on the loop. */
+/** Opens a loop's own drawing. A unit selected stays selected when it is on the loop. */
 export const openLoop = (loop: UtilityLoop, sel?: string | null) => {
   const s = useSheet.getState();
   const on = [loop.supplier, ...loop.users.map((u) => u.unitId)].some((id) => id && s.sel === unitRef(id));

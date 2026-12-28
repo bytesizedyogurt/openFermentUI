@@ -1398,7 +1398,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   // The header's status chip, the page's first chip that has an icon alongside its words.
   const heading = (html: string) =>
     (html.match(/class="chip inline-flex items-center gap-1\.5"[^>]*>([\s\S]*?)<\/span>/)?.[1] ?? '').replace(/<[^>]+>/g, '');
-  // The board's tabs read the address, so its render is based on an address of the board's own.
+  // The board's tabs read the address, so its render is on an address of the board's own.
   const columns = () => {
     const g = globalThis as { window?: unknown };
     g.window = { location: { hash: '#/runbooks' } };
@@ -2761,7 +2761,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 
 // ── the scale stage ────────────────────────────────────────────────────
 //
-// The views are based on one line of metres. A hand that magnifies goes through each of them in turn, comes back through
+// The views are on one line of metres. A hand that magnifies goes through each of them in turn, comes back through
 // the same ones, and never flickers between two where they meet; the way home is the sheet exactly as it was left.
 {
   const scale = await import('../src/workspace/scale/ladder');
@@ -3953,7 +3953,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('two runs solved with one input apart are read as that input’s effect', twice.list.length === 0 && /One input differs/.test(twice.clear ?? ''), JSON.stringify(twice));
 
   // On the plant, heat is told by the way it goes: a column takes steam and gives to water at once, an exchanger between
-  // two streams reaches no utility, and what moved between two runs is based on its unit first.
+  // two streams reaches no utility, and what moved between two runs is on its unit first.
   const { heatIn, waysOf } = await import('../src/workspace/heat');
   const { crowded, endDiffers, overUnit } = await import('../src/workspace/place');
   const { differences } = await import('../src/workspace/cards');

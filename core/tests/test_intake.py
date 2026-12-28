@@ -57,7 +57,7 @@ def test_sections_are_numbered_in_document_order_with_nested_headings_prefixed()
     assert by_id["s1"].heading == "Introduction"
     assert by_id["s2"].heading == "Results"
     assert by_id["s3"].heading == "Results › Growth"
-    # A section with no its own paragraphs emits nothing, but its title still prefixes what
+    # A section with no paragraphs of its own emits nothing, but its title still prefixes what
     # sits beneath it.
     assert by_id["s4"].heading == "Results › Empty › Deeper"
     assert "Empty" not in {s.heading for s in r.sections}

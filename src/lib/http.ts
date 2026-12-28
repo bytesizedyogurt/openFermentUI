@@ -21,7 +21,7 @@ export class ServiceDown extends Error {
   constructor(
     message: string,
     readonly remedy: string = `Start it with ${START_COMMAND} from the repository root.`,
-    /** `silent`: the call and the service's health both went unanswered. `lost`: the call did, and health answers. `error`: the service answered an error with no its own words. */
+    /** `silent`: the call and the service's health both went unanswered. `lost`: the call did, and health answers. `error`: the service answered an error with no words of its own. */
     readonly kind: 'silent' | 'lost' | 'error' = 'silent',
   ) {
     super(message);

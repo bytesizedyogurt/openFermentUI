@@ -274,7 +274,7 @@ def test_the_answer_says_how_the_run_used_it(toolkit):  # noqa: F811
 def test_a_class_of_the_simulators_is_said_in_words():
     assert sheet_trace.model_words("IdealMixture(include_excess_energies=False)") == "ideal mixing with no excess energies"
     assert sheet_trace.model_words("DortmundActivityCoefficients") == "activity coefficients by the Dortmund method"
-    # one with no its own words is spelled out, its settings with it
+    # one with no words of its own is spelled out, its settings with it
     assert sheet_trace.model_words("PlaceholderMixture(keep_all_terms=False)") == "Placeholder mixture (keep all terms: no)"
     for kept in ("a placeholder model", "NRTL", "Mixture(", ""):
         assert sheet_trace.model_words(kept) == kept, "another shape stays as the file writes it"

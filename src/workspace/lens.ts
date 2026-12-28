@@ -107,7 +107,7 @@ export function parameterTarget(key: string, sheet: FlowsheetSheet): string | nu
   return null;
 }
 
-/** Where the inputs are counted that are based on no unit and no stream, such as a rate of return: on the plant itself. */
+/** Where the inputs are counted that are on no unit and no stream, such as a rate of return: on the plant itself. */
 export const WHOLE = 'plant';
 interface Origins {
   total: number;

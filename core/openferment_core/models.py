@@ -4642,7 +4642,7 @@ class TraceUse(BaseModel):
 class TraceSettable(BaseModel):
     """A run parameter a scenario may set. `relation` is `input` when the traced value
     depends on it by a verified step or it is the parameter itself, `same-unit` when it
-    only is based on the same unit or stream."""
+    only is on the same unit or stream."""
 
     key: str
     label: str
@@ -5607,7 +5607,7 @@ class EngineRun(BaseModel):
     durationMs: int | None = None
     # What its computation reported about itself (the time it took, the iterations it
     # made), as its engine's worker answered it alongside the outputs, saved from the
-    # computation that made the row. They are based on the run alongside its outputs, and a
+    # computation that made the row. They are on the run alongside its outputs, and a
     # replay compares the outputs only. Empty for a run whose engine reports none, the
     # core's three among them.
     diagnostics: list[RunDiagnostic] = Field(default_factory=list)

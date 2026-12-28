@@ -99,7 +99,7 @@ export interface LoopScene {
   /** Where the name of each header begins: over the return, under the supply. */
   supply: Pt;
   back: Pt;
-  /** The corner of the loop's load, which is based on the return's way to the supplier, and the width it has there. */
+  /** The corner of the loop's load, which is on the return's way to the supplier, and the width it has there. */
   load: Pt & { w: number };
   /** Where the line that says what the lines depend on ends, along the foot. */
   note: Pt;

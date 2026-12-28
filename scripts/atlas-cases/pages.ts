@@ -440,7 +440,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     return 'the map and a study say that the service is out of reach as it goes, keep what they show, and stop saying it as it returns';
   },
 
-  /** The ways back that are based on a page, and the two zoom buttons, each pressed. */
+  /** The ways back that are on a page, and the two zoom buttons, each pressed. */
   async 'ways-back'(page) {
     await onMap(page);
     const k = () => t(page, 'atlas-map').evaluate((e) => Number((e as HTMLElement).dataset.cam!.split(',')[2]));

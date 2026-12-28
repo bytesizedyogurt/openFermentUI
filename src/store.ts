@@ -661,7 +661,7 @@ interface OFState {
   togglePin: (id: string) => void;
   duplicateScenario: (id: string) => string;
   /**
-   * A `biosteam` scenario on a shelf flowsheet: its name, no its own inputs, not run. Durable, under a time-based
+   * A `biosteam` scenario on a shelf flowsheet: its name, no inputs of its own, not run. Durable, under a time-based
    * id; returns the id.
    */
   /**

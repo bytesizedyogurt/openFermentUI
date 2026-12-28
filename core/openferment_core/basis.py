@@ -139,7 +139,7 @@ def override_of(scope: str, value: EngineInput, unit: str) -> Override:
     origin is the person's assumption, the model's estimate or the deposition's reading
     the quantity names, a reading with its ref.
 
-    An Override has its value in the parameter's own unit and names no its own basis, so
+    An Override has its value in the parameter's own unit and names no basis of its own, so
     the quantity is set in `unit`, the parameter's, and has no basis. A reading is
     looked up first (`resolved`), which sets it in `unit` where its own unit converts
     into it: a page stores a reading in its own value and unit (`Override.unit`) and

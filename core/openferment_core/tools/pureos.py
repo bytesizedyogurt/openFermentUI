@@ -16,7 +16,7 @@ action a call:
     set_from_record  a parameter of the unit `unitId` bound to exactly the
                      records named for it (`recordsByParam`: {key: [record ids]}), each
                      existing in the evidence pool, of a field the parameter's source
-                     rule names, saved by the aggregate gate and in a unit the parameter
+                     rule names, passed by the aggregate gate and in a unit the parameter
                      reads; else refused with a message naming the record and why
     run              the train run in the Proforma worker as the service binds
                      it: one `pureos.train_run` artifact, returned as one

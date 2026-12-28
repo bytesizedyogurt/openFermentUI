@@ -1,4 +1,4 @@
-// The tallest standing vessel the open record gives a height for, to are based on the ground of a wider view.
+// The tallest standing vessel the open record gives a height for, to be on the ground of a wider view.
 import type { FlowsheetSheet } from '@/lib/sheet';
 
 /** Metres in the record's own unit of length; a height whose file names no unit is left out. */

@@ -1077,7 +1077,7 @@ def find(held: Read, ref: str) -> Resolved:
 
 
 def _find_loop(held: Read, ref: str, rest: str) -> Resolved:
-    """A loop, or one of its values. The flow through one unit is based on that unit."""
+    """A loop, or one of its values. The flow through one unit is on that unit."""
     got = _split(rest, held.loops)
     if got is None:
         raise RefRefused(f"the sheet has no heating or cooling loop {rest.partition(':')[0]!r}")

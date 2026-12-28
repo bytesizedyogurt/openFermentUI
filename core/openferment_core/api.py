@@ -220,7 +220,7 @@ DESCRIPTION = (
 app = FastAPI(title="openferment-core", version="0.1.0", description=DESCRIPTION)
 
 
-# What acts in no project: health, the projects themselves, and where they are based on the map. A page
+# What acts in no project: health, the projects themselves, and where they are on the map. A page
 # that remembers a project the database no longer holds can still ask these.
 UNSCOPED = ("/api/health", "/api/projects", "/api/places")
 # So does a library plant drawn before any project (ADR-022), whose siblings under /api/library act in one.
@@ -2889,7 +2889,7 @@ def projects_get(project_id: str) -> Project:
 
 @app.get("/api/places", response_model=list[StudyPlace])
 def places_list() -> list[StudyPlace]:
-    """Where every project's study is based on the map: each site record a person saved with its coordinates,
+    """Where every project's study is on the map: each site record a person saved with its coordinates,
     and the reference site it was started from (ADR-021). Needs no project of its own."""
     from . import project_state
 

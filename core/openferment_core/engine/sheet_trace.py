@@ -564,7 +564,7 @@ MODELS = {"IdealMixture(include_excess_energies=False)": "ideal mixing with no e
 
 def model_words(name: str) -> str:
     """A class of the simulator's as a reader says it: DortmundActivityCoefficients is "activity coefficients by the Dortmund
-    method", and one with no its own words is spelled out. A name of another shape stays as the file writes it."""
+    method", and one with no words of its own is spelled out. A name of another shape stays as the file writes it."""
     m = _CLASS.fullmatch(name.strip())
     if name.strip() in MODELS or m is None:
         return MODELS.get(name.strip(), name)

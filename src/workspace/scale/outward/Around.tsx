@@ -21,7 +21,7 @@ const ownPlace = (r: ContextRecord): LatLon | null => (r.latitude != null && r.l
 /** The place every map is drawn round: the plant's site, else the record's own. */
 const originOf = (stop: ScaleStop): LatLon | null => dataOf(stop).site ?? ownPlace(dataOf(stop).record);
 
-/** Where a record's middle is based on this stop's map; null when it has no position. */
+/** Where a record's middle is on this stop's map; null when it has no position. */
 function middleOf(record: ContextRecord, origin: LatLon | null): { x: number; y: number } | null {
   const at = ownPlace(record);
   return at && origin ? groundFrom(origin, at, EARTH) : null;
@@ -40,7 +40,7 @@ interface Round {
   record: ContextRecord;
 }
 
-/** Whether a plate is based on the outline of a shape. */
+/** Whether a plate is on the outline of a shape. */
 function cuts(a: Round, b: Box): boolean {
   const [dx, dy] = [Math.max(b.x - a.x, 0, a.x - b.x - b.w), Math.max(b.y - a.y, 0, a.y - b.y - b.h)];
   const [fx, fy] = [Math.max(Math.abs(b.x - a.x), Math.abs(b.x + b.w - a.x)), Math.max(Math.abs(b.y - a.y), Math.abs(b.y + b.h - a.y))];
@@ -50,7 +50,7 @@ function cuts(a: Round, b: Box): boolean {
 const meet = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /** The place for the name of an edge that crosses the clear glass: as far from what the view is of as the names already
- *  there and the outline of the view's own shape allow. The name is based on the edge, or alongside it. */
+ *  there and the outline of the view's own shape allow. The name is on the edge, or alongside it. */
 function edgeSpot(a: Round, ring: Pt[], c: Metric['clear'], from: Round | null, long: number, taken: Box[]): Pt | null {
   const [x0, y0, x1, y1] = [c.x, c.y + 24, c.x + c.w, c.y + c.h - 44];
   const mid = from ?? { x: c.x + c.w / 2, y: c.y + c.h / 2 };

@@ -47,7 +47,7 @@ function partsOf(u: SheetUnit): string[] {
 }
 
 /** Whether a unit takes the agent from the supplier's headers. One the total leaves out, and one whose heat integration
- *  lowers the load, are based on the drawing in their own frame with no line to them. */
+ *  lowers the load, are on the drawing in their own frame with no line to them. */
 export const piped = (u: LoopUser) => u.counted && !u.saves;
 
 /** The loop a sheet draws, or, where its run has none and the run alongside it does, that loop with nothing on it. */

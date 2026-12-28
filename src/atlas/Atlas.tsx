@@ -100,7 +100,7 @@ function studyOf(book: Book, ask: { country: string; make?: string }): StudyPlac
 }
 /** A plant whose chain is written opens on the ground its feedstock comes from. */
 const near300 = (id: string) => (hasChain(id) ? { km: KM[AT.supply] } : undefined);
-/** Where a point is based on the glass, from the centre the map gives. */
+/** Where a point is on the glass, from the centre the map gives. */
 function onGlass(p: { latitude: number; longitude: number }, cam: MapCam, box: DOMRect, room: Room): boolean {
   const s = Math.sin((p.latitude * Math.PI) / 180);
   const y = 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);

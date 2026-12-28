@@ -18,7 +18,7 @@ export function groundFrom(from: LatLon, to: LatLon, radius: number): { x: numbe
 }
 
 /** The globe seen from far above `centre`: each place as metres right and down of the middle, `depth` above 0 on the near
- *  side. A place behind the edge keeps its bearing and is based on the edge. */
+ *  side. A place behind the edge keeps its bearing and is on the edge. */
 export function lookingDown(centre: LatLon, radius: number) {
   const [s0, c0] = [Math.sin(centre.latitude * RAD), Math.cos(centre.latitude * RAD)];
   return (lon: number, lat: number): { x: number; y: number; depth: number } => {

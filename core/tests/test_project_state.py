@@ -248,7 +248,7 @@ def test_a_projects_rows_are_its_own():
         ("runbookLocks", "rb-1", {"lockedAt": "yesterday", "lockHash": "abc"}, "is not a time"),
         ("runbookLocks", "rb-1", {"lockHash": "abc"}, "needs the time it was made"),
         ("overrides", "proforma:sc-1", [{"scope": "proforma:sc-2", "key": "price"}], "naming this scope"),
-        # A reading in its own unit is based on a Proforma scenario's scope only: a saved train keeps each value in
+        # A reading in its own unit is on a Proforma scenario's scope only: a saved train keeps each value in
         # its parameter's unit (src/lib/pureos.ts `trainSpecOf`), and fermOS's panels offer no reading.
         *[("overrides", scope, [{"scope": scope, "key": "a_placeholder_key", "value": 2.0, "by": "Ada Moreno",
                                  "at": AT, "origin": "measurement", "ref": "dep-1/de-1", "unit": "placeholder-unit"}],

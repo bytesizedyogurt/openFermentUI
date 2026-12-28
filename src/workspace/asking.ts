@@ -65,7 +65,7 @@ function viewOnStage(): Attached[] {
   if (!stop) return [];
   const f = stop.features.find((x) => x.key === picked);
   const thing = crossingOf(stop, picked) ?? (f?.ref ? { ref: f.ref, words: f.label } : null);
-  // A calculation's view is based on a value, which goes by the name it has everywhere else on the sheet.
+  // A calculation's view is on a value, which goes by the name it has everywhere else on the sheet.
   const { sheet } = useSheet.getState();
   const words = stop.ref && sheet && valueAt(sheet, stop.ref) ? named(sheet, stop.ref) : stop.label;
   return [

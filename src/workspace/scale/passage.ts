@@ -13,7 +13,7 @@ export interface Box {
   h: number;
 }
 
-/** Where a thing is based on the sheet now, in the window's own pixels; null asks for the whole drawing. */
+/** Where a thing is on the sheet now, in the window's own pixels; null asks for the whole drawing. */
 type Seats = (ref: string | null) => Box | null;
 let seats: Seats | null = null;
 export const seatsAre = (f: Seats | null) => {

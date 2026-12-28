@@ -1,4 +1,4 @@
-// What a unit does in this run, in a sentence or two read from its own streams, its duties and the loops it is based
+// What a unit does in this run, in a sentence or two read from its own streams, its duties and the loops it is
 // on: what it takes in and gives out, what it does to its heat, and which utility it supplies.
 import { streamName, type FlowsheetSheet, type SheetStream, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
 import { column, plural, show, words, type Units } from './format';

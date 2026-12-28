@@ -142,7 +142,7 @@ interface UnitProps {
   dim: boolean;
   violet: boolean;
   mark: Marks;
-  /** Too far off for words, or its own would are based on another's. */
+  /** Too far off for words, or its own would be on another's. */
   far: boolean;
   /** Its reading alone would. */
   mute: boolean;

@@ -406,7 +406,7 @@ interface Print {
 /** Lays on a sheet's land what lies on it, one thing at a call: 0 its relief, 1 what grows there. */
 export type Cloth = (pen: CanvasRenderingContext2D, sheet: Sheet, cam: MapCam, size: Size, thing: 0 | 1) => void;
 /** Sea, shelf, land, relief and growing land as one picture. It is printed over several frames, a little larger than the
- *  glass and ahead of the hand, and is based on its own layer under the lines, which a frame moves and stretches
+ *  glass and ahead of the hand, and is on its own layer under the lines, which a frame moves and stretches
  *  without drawing it again. */
 export class Plate {
   private front: Print | null = null;

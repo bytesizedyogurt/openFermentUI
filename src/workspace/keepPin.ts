@@ -30,7 +30,7 @@ export function scopeOf(p: Told): Scope {
   return { area: loop ? null : (p.area ?? null), grouped: p.grouped ?? true, loop };
 }
 
-/** What a pin names on the drawing. The bare ref of the loop it was based on is its place, except where a loop is all it holds. */
+/** What a pin names on the drawing. The bare ref of the loop it was on is its place, except where a loop is all it holds. */
 export function thingsOf(p: Told): string[] {
   const things = p.refs.filter((r) => !BARE_LOOP.test(r));
   return things.length || !holds(p) || p.compareTo ? things : p.refs;

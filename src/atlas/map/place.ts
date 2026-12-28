@@ -10,7 +10,7 @@ export interface Box {
 export const meets = (a: Box, b: Box, gap = 0): boolean => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
 const inside = (a: Box, b: Box): boolean => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
 
-/** Marks that would are based on each other move apart until each can be pressed. One in hand (`stays`) keeps its place, and
+/** Marks that would be on each other move apart until each can be pressed. One in hand (`stays`) keeps its place, and
  *  one that `yields` gives way to one that does not. A mark with room stands exactly on its point. */
 export function apart(at: Pt[], gap: number, stays = -1, yields: (i: number) => boolean = () => false): Pt[] {
   const out = at.map((p) => ({ ...p }));
@@ -94,7 +94,7 @@ export interface GroundWord {
   at: Pt;
   w: number;
   h: number;
-  /** A town's name is alongside its dot; every other word is based on its place. */
+  /** A town's name is alongside its dot; every other word is on its place. */
   beside: boolean;
   /** How far up or down it may stand from its place to keep clear, and how far it does. */
   give?: number;

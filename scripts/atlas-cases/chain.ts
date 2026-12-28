@@ -28,7 +28,7 @@ async function view(page: Page, at: string) {
   await page.waitForTimeout(350);
 }
 const panel = (page: Page) => page.getByTestId('chain-panel');
-/** Where a word the map writes for a shape is based on the glass. */
+/** Where a word the map writes for a shape is on the glass. */
 const wordAt = async (page: Page, name: string) => {
   const found = await page.locator('.of-shape-word').evaluateAll((all, n) => {
     const e = all.find((x) => x.textContent!.startsWith(n) && getComputedStyle(x).opacity !== '0');

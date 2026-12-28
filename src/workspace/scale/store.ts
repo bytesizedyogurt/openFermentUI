@@ -1,4 +1,4 @@
-// Where a person is based on the scales: which thing they look from, the ladder of views the service holds for it, the
+// Where a person is on the scales: which thing they look from, the ladder of views the service holds for it, the
 // stop on the glass and the glass itself.
 //
 // The sheet's own state is read here and left alone. `open` remembers it whole and `close` puts back whatever has moved,
@@ -72,7 +72,7 @@ export interface ScaleState {
   flat: Flat;
   /** The clear glass in pixels, once the stage has measured it: a view's opening frame leaves its sizes room on it. */
   glass: { w: number; h: number } | null;
-  /** The feature a person picked: its size is based on the ruler. */
+  /** The feature a person picked: its size is on the ruler. */
   picked: string | null;
   /** The part of a schematic the hand is over that has its own view, and the way into it. */
   facing: { name: string; enter: () => void } | null;
@@ -178,7 +178,7 @@ const leaveSheet = (s: SheetState): Left => {
 /** The stage's own writes to the sheet, which are no person going there. */
 let returning = false;
 
-/** The air over a plant takes the tallest vessel the open record gives a height for, so the two are based on one ground. */
+/** The air over a plant takes the tallest vessel the open record gives a height for, so the two are on one ground. */
 function withTallest(ladder: ScaleLadder, sheet: FlowsheetSheet): ScaleLadder {
   const tall = tallestOf(sheet);
   if (!tall) return ladder;

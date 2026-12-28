@@ -75,7 +75,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       if (missing === recordId) set({ missing: null, astray: `This project has no record ${recordId}. The link may be from another project.` });
       else if (now && opened === recordId && at) {
         if (exists(now, target)) goTo(target!);
-        // A run's own result is based on no one thing, so it opens where the sheet stands.
+        // A run's own result is on no one thing, so it opens where the sheet stands.
         else if (!exists(now, at)) set({ astray: `${sayRef(at)} is not on this record. The record itself is open.` });
       }
       // A person who has gone on to the map meanwhile keeps the address they went to.
@@ -119,7 +119,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   // clear of it, and the controls it covers go.
   const whole = size.w + size.beside;
   const over = s.sideOpen && whole < NARROW;
-  // The stage is measured a moment after the panel opens, so what is based on it is set out for the width it comes to.
+  // The stage is measured a moment after the panel opens, so what is on it is set out for the width it comes to.
   const stageW = s.sideOpen && !over ? whole - SIDE : size.w;
   const leftOpen = s.drawer !== null && s.drawer !== 'streams';
   const left = leftOpen && stageW > 800 ? 340 : 0;

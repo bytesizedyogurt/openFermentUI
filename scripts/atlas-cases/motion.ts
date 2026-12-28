@@ -375,7 +375,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
 
   'no-blank': async (page) => {
     await built(page, 'corn');
-    // On the way down some view with words or a drawing in it is based on the glass in every frame.
+    // On the way down some view with words or a drawing in it is on the glass in every frame.
     await open(page, '/site/jewell/board');
     await page.locator(FERMENT).waitFor();
     await watch(page, `() => Math.max(0, ...[...document.querySelectorAll('.st-view')].map((v) => (v.innerText.trim().length > 20 || v.querySelector('svg, canvas') ? Number(getComputedStyle(v).opacity) : 0)))`);

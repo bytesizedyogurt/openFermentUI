@@ -138,7 +138,7 @@ export function Calculation(p: Schematic) {
     return wrap(reading ? 'Reading the record.' : (c.behind?.ends ?? ENDS[v.standing]), 12, CARD - 22, 6);
   };
 
-  // As many levels as stay legible are based on the glass, the deepest among them; the values before them make a trail.
+  // As many levels as stay legible are on the glass, the deepest among them; the values before them make a trail.
   const { w, h } = p.size;
   const widthFrom = (b: number) => CARD + (columns.length - 1 - b) * LEVEL;
   let base = 0;

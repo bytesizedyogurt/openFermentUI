@@ -76,7 +76,7 @@ class Ultrafiltration(bst.Unit):
     flux                 J, permeate litres per square metre per hour, which
                          sizes the membrane; None sizes none
 
-    A component's share saved in the retentate is CF^(−S)·e^(−N·S): batch concentration
+    A component's share kept in the retentate is CF^(−S)·e^(−N·S): batch concentration
     by CF (the retentate keeps CF^(−S) of it), then N diavolumes (e^(−N·S)). The
     retentate keeps the feed's water over CF; the buffer, N times that water, leaves in
     the permeate with everything else.

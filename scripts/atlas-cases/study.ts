@@ -69,7 +69,7 @@ async function drawn(page: Page): Promise<string> {
   need(kept.ok(), `the drawing was refused: ${await kept.text()}`);
   return id;
 }
-/** Where every unit's tag is based on the glass, what is chosen, and what holds the keyboard. */
+/** Where every unit's tag is on the glass, what is chosen, and what holds the keyboard. */
 const stands = (page: Page) =>
   page.evaluate(() => ({
     at: Object.fromEntries(
