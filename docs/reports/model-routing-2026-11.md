@@ -11,7 +11,7 @@ measured before it is below; the defaults wait for the rest.
 
 ## Method
 
-- **The suite.** The twelve questions of `docs/reports/live-questions-2026-11.md`, kept as the
+- **The suite.** The twelve questions of the November live test (commit `67035be`), kept as the
   evaluation suite `ethanol` (`pnpm eval seed --suite ethanol`), each with what a good answer does
   in words. Asked in the project "Ethanol" (22 ethanol sources, 814 passages, 272 candidates) on
   this container's `openferment_dev`, through the service's answer path, one table at a time.
@@ -50,7 +50,7 @@ measured before it is below; the defaults wait for the rest.
 Every other answer of the three tables was refused by the account's limit before any model read it;
 those rows are saved with the refusal and left out of everything here. Stage B's three askings of
 all twelve on the Opus table, judged by hand against what each question expects, are in
-`docs/reports/live-questions-2026-11.md` (eleven of twelve as expected, the twelfth short in
+the November live test (commit `67035be`) (eleven of twelve as expected, the twelfth short in
 coverage; 0.21 to 0.82 USD and 27 to 107 seconds an answer).
 
 The judge's words, cut short, and haiku's Q3 put in words of what the judge found:
@@ -125,7 +125,7 @@ Asked on 5 and 8 November 2026 for alpha 2.2's stage F: the fourteen questions o
 only, each answer judged as it was saved. Three tables were asked whole. The fourth, `opus-max`,
 asked four questions, each answer out of room at the plan's ceiling, before the Anthropic account's
 own usage limit refused every call from 04:28 UTC on 8 November ("You will regain access on
-2026-12-01 at 00:00 UTC"; `docs/PROGRESS.md`, Blockers). The second judge was never asked, for the
+2026-12-01 at 00:00 UTC"; the account limit). The second judge was never asked, for the
 same limit. The defaults below depend on one judge.
 
 ## Method
@@ -135,7 +135,7 @@ same limit. The defaults below depend on one judge.
   extracted on the `extract` route and left for the owner's review, 0 records, 0 decisions and 0
   depositions, and three warm-up runs from Studies' run card on the package's own values
   (`cornstover`, and `cellulosic_ethanol_v0` in dilute acid and in hot water).
-  `docs/reports/live-questions-2026-11.md` holds the rebuild in its section of 5 November. Alpha
+  the November live test (commit `67035be`) holds the rebuild in its section of 5 November. Alpha
   2.1's project is kept apart in `openferment_dev_alpha21`, so the tags here are this project's own.
 - **The fourteen**, seeded on 5 November (`pnpm eval seed --suite ethanol`), each saved with what a
   good answer does in words (`postdoc/evaluate.py`, `ETHANOL_QUESTIONS`). Questions 4, 7, 8 and 14

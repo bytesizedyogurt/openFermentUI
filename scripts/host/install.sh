@@ -1,6 +1,6 @@
 #!/bin/bash
-# Make this Mac openFerment's always-on host (OF-BLD-012 Appendix B, §B.3–B.6
-# and §B.8). Run as yourself, from the checkout, after `git clone`:
+# Make this Mac openFerment's always-on host (§B.3–B.6 and §B.8). Run as yourself, from the checkout, after
+# `git clone`:
 #
 #   scripts/host/install.sh              install, or reinstall after a change here
 #   scripts/host/install.sh --uninstall  stop both jobs, remove them, and turn off tailscale serve's HTTPS port

@@ -1,5 +1,5 @@
-// The named subsystems with no implementation yet (rebuilt on OF-BLD-011 §2–§4),
-// which each owner's reference shelf lists.
+// The named subsystems with no implementation yet (rebuilt on), which each
+// owner's reference shelf lists.
 //
 // The three OS components are the three stages of making something:
 //

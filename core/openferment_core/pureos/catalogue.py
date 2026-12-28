@@ -182,10 +182,10 @@ class Entry:
     needs: tuple[tuple[tuple[tuple[str, ...], ...], str], ...] = ()
     notes: tuple[str, ...] = ()
     maps: tuple[str, ...] = ()
-    # OF-BLD-020 §5.R (part a): the outlet a per-component split sends its
-    # share to, as the class's own `_run` sends it (None: the first outlet,
-    # BioSTEAM's reading for its splitters and solids separators; the drum
-    # dryer's `split_to(hot_air, dry_solids, split)` sends it to its hot gas).
+    # The outlet a per-component split sends its share to, as the class's own
+    # `_run` sends it (None: the first outlet, BioSTEAM's reading for its
+    # splitters and solids separators; the drum dryer's `split_to(hot_air,
+    # dry_solids, split)` sends it to its hot gas).
     split_to: str | None = None
     # The chemical whose split the class never reads while a moisture content
     # is set: it moves that chemical between its outlets to meet the moisture

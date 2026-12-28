@@ -43,12 +43,10 @@ export interface paths {
         put?: never;
         /**
          * Ask Stream
-         * @description The loop's steps as they complete, as server-sent
-         *     events: `turn` (the conversation and the turn the service keeps the
+         * @description The loop's steps as they complete, as server-sent events: `turn` (the conversation and the turn the service stores the
          *     question as, and what it points at on a sheet as the service read it), each `step` (a TraceStep), then `plan` (the validated
-         *     AnswerPlan), or `error` when the service itself failed. A declined plan
-         *     is a `plan`. The same turn is said on the project's event stream
-         *     (`GET /api/events`).
+         *     AnswerPlan), or `error` when the service itself failed. A declined plan is a `plan`. The same turn is said on the project's
+         *     event stream (`GET /api/events`).
          */
         post: operations["ask_stream_api_ask_stream_post"];
         delete?: never;
@@ -66,24 +64,20 @@ export interface paths {
         };
         /**
          * Audit Read
-         * @description The project's newest `limit` rows of its audit log, newest last:
-         *     `limit` is held to 1 to 500 (200 by default), a larger one read as 500.
-         *     `action`, `target` and `who` narrow the rows to those that name each one
-         *     given exactly as the row names it, the newest `limit` of them served, so
-         *     a write of any age is found by what it was:
-         *     `?action=catalogue_write&target=skill/<id>&who=<name>/<version>` reads
-         *     the rows of one catalogue entry an assistant kept. Each row carries its `id`, the
-         *     id the answer of the write that made it names in `auditIds`, and leaves
-         *     its null fields out, as an answer over MCP leaves them out: a row with no
-         *     target, ask or effort holds no such key. `at` is ISO 8601 in UTC
-         *     (`2026-11-04T09:00:00.123456+00:00`), as a catalogue entry's `at` is;
-         *     `agent` is `model` for a model's or an assistant's write and `person` for
-         *     a named person's, and `who` names it (an MCP client by its
-         *     `<name>/<version>`). A row of the model's lane names the door its write
-         *     came in by in `detail.via`: `postdoc` for Postdoc's loop, with the
-         *     `effort` its model ran at and, from an ask, its `askId`; `mcp` for the
-         *     MCP server in its own process and `http` for the tool door's assistant
-         *     header, with no effort and no ask.
+         * @description The project's newest `limit` rows of its audit log, newest last: `limit` is held to 1 to 500
+         *     (200 by default), a larger one read as 500. `action`, `target` and `who` narrow the rows to
+         *     those that name each one given exactly as the row names it, the newest `limit` of them served,
+         *     so a write of any age is found by what it was:
+         *     `?action=catalogue_write&target=skill/<id>&who=<name>/<version>` reads the rows of one
+         *     catalogue entry an assistant kept. Each row has its `id`, the id the answer of the write that
+         *     made it names in `auditIds`, and leaves its null fields out, as an answer over MCP leaves them
+         *     out: a row with no target, ask or effort holds no such key. `at` is ISO 8601 in UTC
+         *     (`2026-11-04T09:00:00.123456+00:00`), as a catalogue entry's `at` is; `agent` is `model` for a
+         *     model's or an assistant's write and `person` for a named person's, and `who` names it (an MCP
+         *     client by its `<name>/<version>`). A row of the model's lane names the interface its write
+         *     came in by in `detail.via`: `postdoc` for Postdoc's loop, with the `effort` its model ran at
+         *     and, from an ask, its `askId`; `mcp` for the MCP server in its own process and `http` for the
+         *     tool interface's assistant header, with no effort and no ask.
          */
         get: operations["audit_read_api_audit_get"];
         put?: never;
@@ -103,10 +97,9 @@ export interface paths {
         };
         /**
          * Artifacts List
-         * @description Every value this service computed and kept, newest first; with
-         *     `?tool=` (repeated for several), those of the tools named alone, read by
-         *     the table's tool column (the reference page lists the runs a person kept
-         *     from the shelf's retired reference entries so, alpha 2.2 D8).
+         * @description Every value this service computed and kept, newest first; with `?tool=` (repeated for
+         *     several), those of the tools named only, read by the table's tool column (the reference page
+         *     lists the runs a person kept from the shelf's retired reference entries so).
          */
         get: operations["artifacts_list_api_biorepo_artifacts_get"];
         put?: never;
@@ -143,11 +136,10 @@ export interface paths {
         };
         /**
          * Artifacts Checks
-         * @description A run's checks against its package's own test (`proforma.checks_of`,
-         *     ADR-013): each of the test's values beside what the run computed, with
-         *     whether it holds within the test's tolerance. A library plant's run and a
-         *     run kept from a retired reference entry hold them; a Proforma scenario's
-         *     run, and a run of a plant whose package test asserts no values, answer an
+         * @description A run's checks against its package's own test (`proforma.checks_of`, ADR-013): each of the
+         *     test's values alongside what the run computed, with whether it holds within the test's
+         *     tolerance. A library plant's run and a run kept from a retired reference entry have them; a
+         *     Proforma scenario's run, and a run of a plant whose package test asserts no values, answer an
          *     empty list. A read: it computes nothing and starts no simulator.
          */
         get: operations["artifacts_checks_api_biorepo_artifacts__artifact_id__checks_get"];
@@ -242,9 +234,9 @@ export interface paths {
         put?: never;
         /**
          * Biorepo Decisions
-         * @description The one way a decision reaches the project's decisions (§2.3, §7.2): through
-         *     `biorepo.write`, which stores it or refuses it with the rule that failed.
-         *     422 carries the rule and the reason; nothing is repaired on the way.
+         * @description The one way a decision reaches the project's decisions: through `biorepo.write`, which stores
+         *     it or refuses it with the rule that failed. 422 has the rule and the reason; nothing is
+         *     repaired on the way.
          */
         post: operations["biorepo_decisions_api_biorepo_decisions_post"];
         delete?: never;
@@ -264,13 +256,11 @@ export interface paths {
          * Biorepo Overlay
          * @description What the service knows of the project's literature.
          *
-         *     Papers are the documents the project holds in the kit, with their
-         *     passages (ADR-002); the run and the new candidates are recomputed from
-         *     the project's candidates against the values its reviewers typed (§6.2,
-         *     `witness.reviewed_records`); the decisions come from the project's
-         *     decision rows (§7.2). The store applies whatever is here in one action at
-         *     load, and nothing here changes a record's status — that path goes
-         *     through `biorepo.write` alone.
+         *     Papers are the documents the project has in the kit, with their passages (ADR-002); the run
+         *     and the new candidates are recomputed from the project's candidates against the values its
+         *     reviewers typed (`witness.reviewed_records`); the decisions come from the project's decision
+         *     rows. The store applies whatever is here in one action at load, and nothing here changes a
+         *     record's status — that path goes through `biorepo.write` alone.
          */
         get: operations["biorepo_overlay_api_biorepo_overlay_get"];
         put?: never;
@@ -291,8 +281,8 @@ export interface paths {
         /**
          * Catalogue Listed
          * @description The open project's entries of one catalogue (strain, product, skill, lesson), by id. Each names who kept
-         *     it (`by`), in which lane (`agent`: a person's keep or a model's write), through which door a model's write
-         *     came (`via`: postdoc, mcp or http) and where it came from (`source`).
+         *     it (`by`), in which lane (`agent`: a person's keep or a model's write), through which interface a model's
+         *     write came (`via`: postdoc, mcp or http) and where it came from (`source`).
          */
         get: operations["catalogue_listed_api_catalogues__kind__get"];
         put?: never;
@@ -323,8 +313,8 @@ export interface paths {
         /**
          * Catalogue Entry
          * @description One entry of the open project's catalogue of `kind`, with who kept it (`by`, `agent`, and for a model's
-         *     entry the door it came in by, `via`), when (`at`, ISO 8601 in UTC, as the audit writes its rows' times) and
-         *     where it came from (`source`).
+         *     entry the interface it came in by, `via`), when (`at`, ISO 8601 in UTC, as the audit writes its rows'
+         *     times) and where it came from (`source`).
          */
         get: operations["catalogue_entry_api_catalogues__kind___entry_id__get"];
         put?: never;
@@ -519,18 +509,13 @@ export interface paths {
         };
         /**
          * Fermos Bind
-         * @description A family's parameters bound for a strain, product and sugar
-         *     (`FermosBinding`): each from the fit a person chose
-         *     (`?fit=`), the records of the evidence pool through the aggregate gate, a kept simulation (`?startFrom=simulation:<id>`), or the
-         *     spec's convention, with its source; what waits, each named with the field
-         *     that would bind it; and notes saying what bound from where. `?inputs=`
-         *     (a JSON list of the values a person sets on `fermos:family:<family>`,
-         *     each a typed quantity with its origin, as the simulation would carry
-         *     them; alpha 2.2 D2) lays them on, so `waiting` is what
-         *     Simulate would refuse for. Starts no integration and keeps nothing. 404
-         *     for a family no one declared; 422 in words for a fit or simulation not
-         *     on file, a fit of another family, a sugar or id that is not one, or a
-         *     value set that cannot stand.
+         * @description A family's parameters bound for a strain, product and sugar (`FermosBinding`): each from the fit a person chose (`?fit=`), the
+         *     records of the evidence pool through the aggregate gate, a saved simulation (`?startFrom=simulation:<id>`), or the spec's
+         *     convention, with its source; what waits, each named with the field that would bind it; and notes saying what bound from where.
+         *     `?inputs=` (a JSON list of the values a person sets on `fermos:family:<family>`, each a typed quantity with its origin, as the
+         *     simulation would carry them) lays them on, so `waiting` is what Simulate would refuse for. Starts no integration and keeps
+         *     nothing. 404 for a family no one declared; 422 in words for a fit or simulation not on file, a fit of another family, a sugar or
+         *     id that is not one, or a value set that cannot stand.
          */
         get: operations["fermos_bind_api_fermos_bind_get"];
         put?: never;
@@ -593,8 +578,8 @@ export interface paths {
         put?: never;
         /**
          * Fermos Fit
-         * @description Fit a run's series. The browser sends them; the service keeps the
-         *     fits as artifacts (a sample run's are kept nowhere) and nothing else.
+         * @description Fit a run's series. The browser sends them; the service stores the fits as artifacts (a sample
+         *     run's are kept nowhere) and nothing else.
          */
         post: operations["fermos_fit_api_fermos_fit_post"];
         delete?: never;
@@ -637,13 +622,11 @@ export interface paths {
         put?: never;
         /**
          * Fermos Forecast
-         * @description A band for the next run from a fit (§7.3), from the fitted run's own
-         *     start values and length or the ones the request sets, each a typed
-         *     quantity with its origin keyed as the scope `fermos:forecast:<fit id>`
-         *     names it. A forecast of a kept fit is kept as a run of the kinetics
-         *     engine, in the name of the request's `by`. A refusal says which
-         *     parameter the run did not identify, and what run would, or why a value
-         *     set cannot stand.
+         * @description A band for the next run from a fit, from the fitted run's own start values and length or the
+         *     ones the request sets, each a typed quantity with its origin keyed as the scope
+         *     `fermos:forecast:<fit id>` names it. A forecast of a saved fit is kept as a run of the
+         *     kinetics engine, in the name of the request's `by`. A refusal says which parameter the run did
+         *     not identify, and what run would, or why a value set cannot stand.
          */
         post: operations["fermos_forecast_api_fermos_forecast_post"];
         delete?: never;
@@ -661,13 +644,11 @@ export interface paths {
         };
         /**
          * Fermos Harvest
-         * @description A kept simulation's broth at an hour (`FermosHarvest`): its own harvest hour, or `?hour=`, a person's (the hour the
-         *     Builder's inlet scope holds under their name; a model never sends one),
-         *     read from the series the artifact keeps, each state with its unit, the
-         *     hour's source and how it was read. A read: nothing is integrated again
-         *     and nothing is kept. 404 for a simulation not on file, 409 for one
-         *     damaged in its row, 422 in words for an hour outside the simulated span, a
-         *     simulation that keeps no product in the broth, and another artifact.
+         * @description A saved simulation's broth at an hour (`FermosHarvest`): its own harvest hour, or `?hour=`, a person's (the hour
+         *     the Builder's inlet scope holds under their name; a model never sends one), read from the series the artifact
+         *     keeps, each state with its unit, the hour's source and how it was read. A read: nothing is integrated again and
+         *     nothing is saved. 404 for a simulation not on file, 409 for one damaged in its row, 422 in words for an hour
+         *     outside the simulated span, a simulation that keeps no product in the broth, and another artifact.
          */
         get: operations["fermos_harvest_api_fermos_harvest_get"];
         put?: never;
@@ -714,8 +695,7 @@ export interface paths {
         };
         /**
          * Fermos Simulations
-         * @description The kept simulations, newest first (`SimulationSummary`). A read: it
-         *     runs nothing.
+         * @description The saved simulations, newest first (`SimulationSummary`). A read: it runs nothing.
          */
         get: operations["fermos_simulations_api_fermos_simulations_get"];
         put?: never;
@@ -789,8 +769,7 @@ export interface paths {
         };
         /**
          * Fermos Vessels
-         * @description Every kept vessel design, newest first (`VesselSummary`): a read,
-         *     which starts no simulator.
+         * @description Every saved vessel design, newest first (`VesselSummary`): a read, which starts no simulator.
          */
         get: operations["fermos_vessels_api_fermos_vessels_get"];
         put?: never;
@@ -832,14 +811,12 @@ export interface paths {
         put?: never;
         /**
          * Flowsheets Export
-         * @description A kept run's base case written as an SFF file by the toolkit in the
-         *     worker, checked, drawn and kept with origin `run`: a shelf run, a
-         *     library run or a pureOS train run. 404 for a run the project does not
-         *     hold; 422 for an artifact that is not a run, and for a run kept from a
-         *     retired reference entry, whose file the library plant's run writes; 409
-         *     in the worker's words for a base case that cannot be built or a file the
-         *     toolkit cannot write (a train run's, while its schema requires a TEA
-         *     year: docs/api/sff.md).
+         * @description A saved run's base case written as an SFF file by the toolkit in the worker, checked, drawn
+         *     and kept with origin `run`: a shelf run, a library run or a pureOS train run. 404 for a run
+         *     the project does not hold; 422 for an artifact that is not a run, and for a run kept from a
+         *     retired reference entry, whose file the library plant's run writes; 409 in the worker's words
+         *     for a base case that cannot be built or a file the toolkit cannot write (a train run's, while
+         *     its schema requires a TEA year: docs/api/sff.md).
          */
         post: operations["flowsheets_export_api_flowsheets_export_post"];
         delete?: never;
@@ -859,10 +836,9 @@ export interface paths {
         put?: never;
         /**
          * Flowsheets Import
-         * @description An SFF file a person uploads: read, checked by the toolkit in the
-         *     worker (a file that fails validation is kept with its findings), drawn
-         *     and kept. 413 past the size an import takes; 422 for a file that is not
-         *     an SFF flowsheet.
+         * @description An SFF file a person uploads: read, checked by the toolkit in the worker (a file that fails
+         *     validation is saved with its findings), drawn and kept. 413 past the size an import takes; 422
+         *     for a file that is not an SFF flowsheet.
          */
         post: operations["flowsheets_import_api_flowsheets_import_post"];
         delete?: never;
@@ -882,22 +858,18 @@ export interface paths {
         put?: never;
         /**
          * Flowsheets Import Url
-         * @description An SFF file fetched from the public https address a person names, the
-         *     one door that fetches a flowsheet by its address (alpha 2.2 D10 and its
-         *     amendment at C.6), the way Intake fetches a document
-         *     (literature/collectors.py `fetch_file`: its User-Agent, its throttle, a
-         *     timeout, the network refused in fixture mode). Before each request, the
-         *     first and each redirect's, the host is resolved and every address it
-         *     names must be public; the request goes to a checked address, and the
-         *     whole exchange is held to a deadline. The body is streamed under the
-         *     size an import takes; then read, checked by the toolkit in the worker,
-         *     drawn and kept as an uploaded file is, its hash kept and the address its
-         *     source (engine/sff.py `import_url`). 413 past the size; 422 for an
-         *     address that is not https, one outside the public internet (a redirect
-         *     to either included) and a file that is not an SFF flowsheet; 502 when
-         *     the host name could not be found, the host could not be reached or read
-         *     in time, or it answered an error; 503 when the worker could not check
-         *     the file.
+         * @description An SFF file fetched from the public https address a person names, the only interface that
+         *     fetches a flowsheet by its address, the way Intake fetches a document
+         *     (literature/collectors.py `fetch_file`: its User-Agent, its throttle, a timeout, the network
+         *     refused in fixture mode). Before each request, the first and each redirect's, the host is
+         *     resolved and every address it names must be public; the request goes to a checked address, and
+         *     the whole exchange is held to a deadline. The body is streamed under the size an import takes;
+         *     then read, checked by the toolkit in the worker, drawn and kept as an uploaded file is, its
+         *     hash kept and the address its source (engine/sff.py `import_url`). 413 past the size; 422 for
+         *     an address that is not https, one outside the public internet (a redirect to either included)
+         *     and a file that is not an SFF flowsheet; 502 when the host name could not be found, the host
+         *     could not be reached or read in time, or it answered an error; 503 when the worker could not
+         *     check the file.
          */
         post: operations["flowsheets_import_url_api_flowsheets_import_url_post"];
         delete?: never;
@@ -1023,13 +995,11 @@ export interface paths {
         };
         /**
          * Flowsheets Influence
-         * @description Whether one thing affected one value of a record (engine/sheet_influence.py):
-         *     connected to it, used by the model for it, or shown by two runs of this
-         *     project that differ in it alone, with the last step the record holds and
-         *     what is missing for the next. `of` is a ref of the sheet, or
-         *     `context:<id>`, `reference:<key>`, `component:<id>` or
-         *     `run-input:<parameter key>`; `on` names one value. 404 and 422 as the
-         *     trace's.
+         * @description Whether one thing affected one value of a record (engine/sheet_influence.py): connected to it,
+         *     used by the model for it, or shown by two runs of this project that differ in it only, with
+         *     the last step the record has and what is missing for the next. `of` is a ref of the sheet, or
+         *     `context:<id>`, `reference:<key>`, `component:<id>` or `run-input:<parameter key>`; `on` names
+         *     one value. 404 and 422 as the trace's.
          */
         get: operations["flowsheets_influence_api_flowsheets__record_id__influence_get"];
         put?: never;
@@ -1049,9 +1019,8 @@ export interface paths {
         };
         /**
          * Flowsheets Probe
-         * @description How two things on a record's sheet relate: along the streams, on
-         *     parallel branches, through something both rest on, or by nothing the
-         *     record shows. 404 and 422 as the trace's.
+         * @description How two things on a record's sheet relate: along the streams, on parallel branches, through
+         *     something both depend on, or by nothing the record shows. 404 and 422 as the trace's.
          */
         get: operations["flowsheets_probe_api_flowsheets__record_id__probe_get"];
         put?: never;
@@ -1555,12 +1524,11 @@ export interface paths {
         put?: never;
         /**
          * Intake Extract
-         * @description One structured model response over a document's passages in the kit
-         *     (§6.1, §6.3; ADR-002). `paper_id` is the kit's document id.
+         * @description One structured model response over a document's passages in the kit (ADR-002). `paper_id` is the kit's
+         *     document id.
          *
-         *     422 when the project holds no such document — there is nothing to anchor
-         *     to. 503 when there is no key or the API cannot be reached; the detail says
-         *     which.
+         *     422 when the project has no such document — there is nothing to anchor to. 503 when there is
+         *     no key or the API cannot be reached; the detail says which.
          */
         post: operations["intake_extract_api_intake__paper_id__extract_post"];
         delete?: never;
@@ -1649,9 +1617,9 @@ export interface paths {
         };
         /**
          * Library Preview Scales
-         * @description The views that hold something for one thing on a plant's preview, as
-         *     `GET /api/flowsheets/{id}/scales` gives them for a kept record, with no
-         *     context record beside them. 404 until the preview is built.
+         * @description The views that hold something for one thing on a plant's preview, as `GET
+         *     /api/flowsheets/{id}/scales` gives them for a saved record, with no context record alongside
+         *     them. 404 until the preview is built.
          */
         get: operations["library_preview_scales_api_library__plant__preview_scales_get"];
         put?: never;
@@ -1744,8 +1712,7 @@ export interface paths {
         };
         /**
          * Literature Documents
-         * @description Every document the project holds, newest first, with the selection
-         *     that brought each in.
+         * @description Every document the project has, newest first, with the selection that brought each in.
          */
         get: operations["literature_documents_api_literature_documents_get"];
         put?: never;
@@ -1787,10 +1754,9 @@ export interface paths {
         };
         /**
          * Literature Stats
-         * @description The project's documents and chunks in the kit, by source, licence class
-         *     and embedding version, and its concept graph's entities and relationships,
-         *     the ones its own passages name and hold, and 0 communities, the community
-         *     layer staying off (ADR-002, Implementation F).
+         * @description The project's documents and chunks in the kit, by source, licence class and embedding version,
+         *     and its concept graph's entities and relationships, the ones its own passages name and hold,
+         *     and 0 communities, the community layer staying off (ADR-002).
          */
         get: operations["literature_stats_api_literature_stats_get"];
         put?: never;
@@ -1810,28 +1776,23 @@ export interface paths {
         };
         /**
          * Params Scope
-         * @description A scope's parameters (`ParamScope`): every spec with its bounds and
-         *     their reason, and its value as the service binds it now, with its
-         *     source. `proforma:<scenario id>` is a scenario the project keeps, or
-         *     with `?flowsheet=` one not yet saved; `?host=` and `?fits=` (JSON)
-         *     bind as `/api/proforma/bind` does. Binding only: it starts no worker,
-         *     integrates nothing and keeps nothing. `fermos:vessel:<id>` (with
-         *     `?vesselType=`) reads its class's defaults through the Proforma worker,
-         *     which a read starts when it is cold. `fermos:family:<id>`
-         *     binds as GET /api/fermos/bind does, from `?strain=`, `?product=`,
-         *     `?sugar=`, `?fit=`, `?startFrom=` and `?durationPreset=`. `pureos:unit:<train>:<unit>` takes
-         *     the unit's catalogue type as `?unitType=` and reads its class's defaults
-         *     through the Proforma worker as the vessel's do (§5.1); with no type it is
-         *     a 404 in words. With `?train=` (the whole TrainSpec, JSON, §5.2) the unit is
-         *     the train's own, its per-component keys expanded over the train's
-         *     chemicals and its records bound from the evidence pool by each parameter's field, and
-         *     `pureos:unit:<train>:inlet` is the train's inlet. A `proforma:` scope on
-         *     `custom_train_v1` names its vessel design and train run (`?vessel=`,
-         *     `?trainRun=`) and serves the group Finance, read from
-         *     the installed package with no worker. 404 for a scope no provider here
-         *     knows; 422 in words for a malformed one or a refused binding; 409 for an
-         *     artifact the scope names that is damaged in its row, as the vessel's own route
-         *     answers it (§2.R, finding 17); 503 when the worker cannot answer.
+         * @description A scope's parameters (`ParamScope`): every spec with its bounds and their reason, and its
+         *     value as the service binds it now, with its source. `proforma:<scenario id>` is a scenario the
+         *     project keeps, or with `?flowsheet=` one not yet saved; `?host=` and `?fits=` (JSON) bind as
+         *     `/api/proforma/bind` does. Binding only: it starts no worker, integrates nothing and keeps
+         *     nothing. `fermos:vessel:<id>` (with `?vesselType=`) reads its class's defaults through the
+         *     Proforma worker, which a read starts when it is cold. `fermos:family:<id>` binds as GET
+         *     /api/fermos/bind does, from `?strain=`, `?product=`, `?sugar=`, `?fit=`, `?startFrom=` and
+         *     `?durationPreset=`. `pureos:unit:<train>:<unit>` takes the unit's catalogue type as
+         *     `?unitType=` and reads its class's defaults through the Proforma worker as the vessel's do;
+         *     with no type it is a 404 in words. With `?train=` (the whole TrainSpec, JSON) the unit is the
+         *     train's own, its per-component keys expanded over the train's chemicals and its records bound
+         *     from the evidence pool by each parameter's field, and `pureos:unit:<train>:inlet` is the
+         *     train's inlet. A `proforma:` scope on `custom_train_v1` names its vessel design and train run
+         *     (`?vessel=`, `?trainRun=`) and serves the group Finance, read from the installed package with
+         *     no worker. 404 for a scope no provider here knows; 422 in words for a malformed one or a
+         *     refused binding; 409 for an artifact the scope names that is damaged in its row, as the
+         *     vessel's own route returns it; 503 when the worker cannot answer.
          */
         get: operations["params_scope_api_params__scope__get"];
         put?: never;
@@ -1853,16 +1814,13 @@ export interface paths {
         put?: never;
         /**
          * Params Resolve
-         * @description The values a person or a model sets laid on a scope's values
-         *     (`ParamResolveResult`): each a typed quantity with its origin, converted
-         *     into an override of the scope the route names (in its parameter's unit)
-         *     and laid on as an `assumption` by the person or an estimate by the model
-         *     it names, the basis inputs those would add to a run, and every value
-         *     outside its bounds in words (kept, never clamped). The basis inputs are
-         *     the ones a run of the scope writes for them (§2.R). Runs nothing and
-         *     keeps nothing: the service keeps no override (D3). 404, 422, 409 and 503
-         *     as the GET answers them; a `fermos:vessel:` scope may start the worker as
-         *     the GET may.
+         * @description The values a person or a model sets laid on a scope's values (`ParamResolveResult`): each a
+         *     typed quantity with its origin, converted into an override of the scope the route names (in
+         *     its parameter's unit) and laid on as an `assumption` by the person or an estimate by the model
+         *     it names, the basis inputs those would add to a run, and every value outside its bounds in
+         *     words (kept, never clamped). The basis inputs are the ones a run of the scope writes for them.
+         *     Runs nothing and keeps nothing: the service stores no override. 404, 422, 409 and 503 as the
+         *     GET answers them; a `fermos:vessel:` scope may start the worker as the GET may.
          */
         post: operations["params_resolve_api_params__scope__resolve_post"];
         delete?: never;
@@ -1980,19 +1938,16 @@ export interface paths {
         };
         /**
          * Proforma Bind
-         * @description A shelf flowsheet's inputs bound, as a scenario not yet saved to the
-         *     project shows them, id and name empty; `?fits=`
-         *     lays on the fermOS fits a person chose (§5.1), a JSON object of input
-         *     key to artifact id, and `?inputs=` the values a person sets over both
-         *     (alpha 2.2 D2), a JSON list of typed quantities, each
-         *     converted at Proforma's door into the Override of the flowsheet's own
-         *     scope, `proforma:<flowsheet id>`, as a run converts its values. A
-         *     flowsheet built from kept artifacts (`custom_train_v1`)
-         *     names its vessel design and its train run (`?vessel=`, `?trainRun=`).
-         *     The toy, an unknown id, a fit that cannot feed its input, a value that
-         *     cannot stand, or a composite's part that cannot (missing, another tool's,
-         *     damaged, of another chemical set) is a 422 in words, and so is the
-         *     retired `?overrides=`. A read: it starts no simulator.
+         * @description A shelf flowsheet's inputs bound, as a scenario not yet saved to the project shows them, id
+         *     and name empty; `?fits=` lays on the fermOS fits a person chose, a JSON object of input key to
+         *     artifact id, and `?inputs=` the values a person sets over both, a JSON list of typed
+         *     quantities, each converted at Proforma's interface into the Override of the flowsheet's own
+         *     scope, `proforma:<flowsheet id>`, as a run converts its values. A flowsheet built from kept
+         *     artifacts (`custom_train_v1`) names its vessel design and its train run (`?vessel=`,
+         *     `?trainRun=`). The toy, an unknown id, a fit that cannot feed its input, a value that cannot
+         *     stand, or a composite's part that cannot (missing, another tool's, damaged, of another
+         *     chemical set) is a 422 in words, and so is the retired `?overrides=`. A read: it starts no
+         *     simulator.
          */
         get: operations["proforma_bind_api_proforma_bind_get"];
         put?: never;
@@ -2012,15 +1967,12 @@ export interface paths {
         };
         /**
          * Proforma Ceiling Check
-         * @description A scenario's fermenter yield read against the newest stored geneOS
-         *     ceiling of each shelf model of its organism, on its flowsheet's sugar: `CeilingCheck`. A scenario the project keeps by
-         *     its id, one not yet saved by the flowsheet it names; `?fits=` and
-         *     `?inputs=` (JSON; alpha 2.2 D2: the values a person sets,
-         *     each a typed quantity converted at Proforma's door into the Override of
-         *     the scenario's scope) bind its yield as its page binds it. A yield above
-         *     a ceiling is flagged and kept as bound. A read: it keeps nothing, starts
-         *     no worker and changes no binding or run. Refused in words (422) as the
-         *     binding is, and so are the retired `?overrides=` and `?assumptions=`.
+         * @description A scenario's fermenter yield read against the newest stored geneOS ceiling of each shelf model of its organism, on its
+         *     flowsheet's sugar: `CeilingCheck`. A scenario the project keeps by its id, one not yet saved by the flowsheet it
+         *     names; `?fits=` and `?inputs=` (JSON; the values a person sets, each a typed quantity converted at Proforma's
+         *     interface into the Override of the scenario's scope) bind its yield as its page binds it. A yield above a ceiling is
+         *     flagged and kept as bound. A read: it keeps nothing, starts no worker and changes no binding or run. Refused in words
+         *     (422) as the binding is, and so are the retired `?overrides=` and `?assumptions=`.
          */
         get: operations["proforma_ceiling_check_api_proforma_ceiling_check_get"];
         put?: never;
@@ -2091,11 +2043,9 @@ export interface paths {
         };
         /**
          * Proforma Scenarios
-         * @description Every BioSTEAM scenario the project keeps, with its inputs bound to
-         *     records (§8.3; alpha 2.2 D9): a scenario on
-         *     custom_train_v1 binds with the vessel design and the train run it names,
-         *     and one whose binding is refused is listed with the words (`refused`).
-         *     A read: it starts no simulator.
+         * @description Every BioSTEAM scenario the project keeps, with its inputs bound to records: a scenario on
+         *     custom_train_v1 binds with the vessel design and the train run it names, and one whose binding
+         *     is refused is listed with the words (`refused`). A read: it starts no simulator.
          */
         get: operations["proforma_scenarios_api_proforma_scenarios_get"];
         put?: never;
@@ -2136,7 +2086,7 @@ export interface paths {
         };
         /**
          * Proforma Status
-         * @description Where the BioSTEAM worker is (§8.1): cold, starting, ready or failed.
+         * @description Where the BioSTEAM worker is: cold, starting, ready or failed.
          */
         get: operations["proforma_status_api_proforma_status_get"];
         put?: never;
@@ -2266,7 +2216,7 @@ export interface paths {
          * @description A protocol made in the open project in the name of `by`, with every version it holds, the protocol whole as
          *     kept: the service writes each version's keeper and time (`by`, `at`) over what it sends, and audits the keep.
          *     A protocol is made once under its id; a new version of it is kept at `/api/protocols/{id}/versions`. Every
-         *     skill a step names is one the project's skill catalogue holds (`/api/catalogues/skill`).
+         *     skill a step names is one the project's skill catalogue has (`/api/catalogues/skill`).
          */
         post: operations["protocol_make_api_protocols_post"];
         delete?: never;
@@ -2284,7 +2234,8 @@ export interface paths {
         };
         /**
          * Protocol Read
-         * @description One of the open project's protocols, whole; 404 in words when the project keeps none of that id.
+         * @description One of the open project's protocols, whole; 404 with a message when the project keeps none
+         *     of that id.
          */
         get: operations["protocol_read_api_protocols__protocol_id__get"];
         put?: never;
@@ -2308,7 +2259,7 @@ export interface paths {
          * Protocol Version
          * @description A new version of one of the open project's protocols, kept in the name of `by` and made its current version:
          *     the protocol whole, as it now stands. Every version kept before stays as it was kept, and the keep is audited.
-         *     404 in words when the project keeps no protocol of that id.
+         *     404 with a message when the project stores no protocol of that id.
          */
         post: operations["protocol_version_api_protocols__protocol_id__versions_post"];
         delete?: never;
@@ -2334,12 +2285,11 @@ export interface paths {
         put?: never;
         /**
          * Protparam Compute
-         * @description Biopython's ProtParam on a product entry's own sequence: its molecular
-         *     weight, isoelectric point, extinction coefficients and GRAVY, one
-         *     `protparam` artifact computed here or returned as stored. 404 for a
-         *     product with no sequence (the words say the entry carries none) or no
-         *     such product; 422 for a sequence ProtParam cannot read, in words naming
-         *     each letter and its positions; 409 for an answer damaged in its row.
+         * @description Biopython's ProtParam on a product entry's own sequence: its molecular weight, isoelectric
+         *     point, extinction coefficients and GRAVY, one `protparam` artifact computed here or returned
+         *     as stored. 404 for a product with no sequence (the words say the entry carries none) or no
+         *     such product; 422 for a sequence ProtParam cannot read, with a message naming each letter and
+         *     its positions; 409 for an answer damaged in its row.
          */
         post: operations["protparam_compute_api_protparam_post"];
         delete?: never;
@@ -2357,10 +2307,9 @@ export interface paths {
         };
         /**
          * Pureos Catalogue
-         * @description Every unit type a train can hold (`UnitType`), in stage order: its
-         *     BioSTEAM or in-house class, what each inlet and outlet is, whether
-         *     BioSTEAM costs it, what it needs set, what it does not offer and why.
-         *     From the catalogue's data alone: it starts no simulator.
+         * @description Every unit type a train can hold (`UnitType`), in stage order: its BioSTEAM or in-house class,
+         *     what each inlet and outlet is, whether BioSTEAM costs it, what it needs set, what it does not
+         *     offer and why. From the catalogue's data only: it starts no simulator.
          */
         get: operations["pureos_catalogue_api_pureos_catalogue_get"];
         put?: never;
@@ -2380,11 +2329,10 @@ export interface paths {
         };
         /**
          * Pureos Catalogue Specs
-         * @description One unit type's parameters (`UnitSpecs`): every ParameterSpec with the
-         *     choices and bounds its class gives, each default as the class gives it,
-         *     read from its code in the Proforma worker (which this starts when it is
-         *     cold, once per process and type), how each reaches the class, and what it
-         *     does not offer. 404 for an id not in the catalogue; 503 in words when the
+         * @description One unit type's parameters (`UnitSpecs`): every ParameterSpec with the choices and bounds its
+         *     class gives, each default as the class gives it, read from its code in the Proforma worker
+         *     (which this starts when it is cold, once per process and type), how each reaches the class,
+         *     and what it does not offer. 404 for an id not in the catalogue; 503 with a message when the
          *     worker cannot answer.
          */
         get: operations["pureos_catalogue_specs_api_pureos_catalogue__type_id__specs_get"];
@@ -2435,7 +2383,7 @@ export interface paths {
         };
         /**
          * Pureos Train Runs
-         * @description Every kept pureOS train run (`TrainSummary`), newest first. A read: it starts no simulator.
+         * @description Every saved pureOS train run (`TrainSummary`), newest first. A read: it starts no simulator.
          */
         get: operations["pureos_train_runs_api_pureos_train_runs_get"];
         put?: never;
@@ -2485,13 +2433,11 @@ export interface paths {
         put?: never;
         /**
          * Pureos Train From Run
-         * @description A kept run's units read into a train (`TrainFromRun`): every unit on the product's path whose class is a catalogue
-         *     type, in run order, its outlets routed as the run routed them, its values
-         *     read from the package's own unit when the run is of a shelf flowsheet;
-         *     the units it does not take and why; the train's structural refusals.
-         *     Keeps nothing and starts no simulator. 404 for an artifact not on file;
-         *     422 in words for one that is no run or that no train is read from; 409
-         *     for one damaged in its row.
+         * @description A saved run's units read into a train (`TrainFromRun`): every unit on the product's path whose class is a
+         *     catalogue type, in run order, its outlets routed as the run routed them, its values read from the package's own
+         *     unit when the run is of a shelf flowsheet; the units it does not take and why; the train's structural refusals.
+         *     Keeps nothing and starts no simulator. 404 for an artifact not on file; 422 in words for one that is no run or
+         *     that no train is read from; 409 for one damaged in its row.
          */
         post: operations["pureos_train_from_run_api_pureos_train_from_run_post"];
         delete?: never;
@@ -2511,20 +2457,16 @@ export interface paths {
         put?: never;
         /**
          * Pureos Train Run
-         * @description Run a train (`TrainRun`): every value resolved with its source, each
-         *     value the request sets (`inputs`, each named `<unit id>.<key>` or
-         *     `inlet.<key>`) laid on, the train built and run in the Proforma worker,
-         *     one `pureos.train_run` artifact kept with its run of the engine `train`
-         *     (one `runs` row created by `by`, keeping its SFF file or the toolkit's
-         *     words for why it has none; `GET /api/runs/{id}` serves it), or the one
-         *     kept for the same basis returned.
-         *     422 in words for every refusal, all of them at once (an input that names
-         *     no place or no parameter, a key set twice, a value its parameter cannot
-         *     take, the validation's, a value that waits naming what would bind it, a
-         *     unit's needs, and, kept as a receipt the same request is answered from, a
-         *     unit that does not converge, with BioSTEAM's words); 409 for an artifact
-         *     the train names that is damaged in its row; 503 when the worker cannot
-         *     answer.
+         * @description Run a train (`TrainRun`): every value resolved with its source, each value the request sets
+         *     (`inputs`, each named `<unit id>.<key>` or `inlet.<key>`) laid on, the train built and run in
+         *     the Proforma worker, one `pureos.train_run` artifact kept with its run of the engine `train`
+         *     (one `runs` row created by `by`, keeping its SFF file or the toolkit's words for why it has
+         *     none; `GET /api/runs/{id}` serves it), or the one saved for the same basis returned. 422 in
+         *     words for every refusal, all of them at once (an input that names no place or no parameter, a
+         *     key set twice, a value its parameter cannot take, the validation's, a value that waits naming
+         *     what would bind it, a unit's needs, and, kept as a receipt the same request is answered from,
+         *     a unit that does not converge, with BioSTEAM's words); 409 for an artifact the train names
+         *     that is damaged in its row; 503 when the worker cannot answer.
          */
         post: operations["pureos_train_run_api_pureos_train_run_post"];
         delete?: never;
@@ -2674,11 +2616,10 @@ export interface paths {
         };
         /**
          * State Load
-         * @description Everything the project keeps of its pages, keyed as the page keeps it
-         *     (project_state.state): each row read as its kind's model and served as
-         *     kept, a field the page left out staying out of the answer, and each row
-         *     that does not read named in `refused` with why. A Live conversation is
-         *     served whole.
+         * @description Everything the project keeps of its pages, keyed as the page stores it (project_state.state):
+         *     each row read as its kind's model and served as kept, a field the page left out staying out of
+         *     the answer, and each row that does not read named in `refused` with why. A Live conversation
+         *     is served whole.
          */
         get: operations["state_load_api_state_get"];
         put?: never;
@@ -2860,15 +2801,13 @@ export interface paths {
         put?: never;
         /**
          * Study Scenario Make
-         * @description A scenario on a library plant or an openFerment flowsheet, checked
-         *     against the plant's parameters and kept; each value a person's
-         *     assumption, a model's estimate (ADR-006) or a deposition's reading
-         *     (`{"kind": "measurement", "ref": "<deposition id>/<entry id>"}`), which
-         *     the service looks up in the project's depositions and keeps with its
-         *     depositor and time. A reading the project does not hold, one no person
-         *     confirmed, one corrected since, a value or unit other than the
-         *     reading's own, or a unit the parameter cannot be denominated in is a 422
-         *     in words, and nothing is kept.
+         * @description A scenario on a library plant or an openFerment flowsheet, checked against the plant's
+         *     parameters and kept; each value a person's assumption, a model's estimate (ADR-006) or a
+         *     deposition's reading (`{"kind": "measurement", "ref": "<deposition id>/<entry id>"}`), which
+         *     the service looks up in the project's depositions and keeps with its depositor and time. A
+         *     reading the project does not hold, one no person confirmed, one corrected since, a value or
+         *     unit other than the reading's own, or a unit the parameter cannot be denominated in is a 422
+         *     in words, and nothing is saved.
          */
         post: operations["study_scenario_make_api_studies_scenarios_post"];
         delete?: never;
@@ -2905,11 +2844,10 @@ export interface paths {
         put?: never;
         /**
          * Study Scenario Run
-         * @description The scenario run as an engine run (its report); values the plant
-         *     refuses are kept as a receipt with the scenario and answered 422. A kept
-         *     value its plant's parameters refuse before anything runs (a key the
-         *     plant no longer reads, a unit it no longer uses) is a 422 in words, and
-         *     keeps nothing.
+         * @description The scenario run as an engine run (its report); values the plant refuses are kept as a receipt
+         *     with the scenario and answered 422. A saved value its plant's parameters refuse before
+         *     anything runs (a key the plant no longer reads, a unit it no longer uses) is a 422 in words,
+         *     and keeps nothing.
          */
         post: operations["study_scenario_run_api_studies_scenarios__scenario_id__run_post"];
         delete?: never;
@@ -2950,22 +2888,20 @@ export interface paths {
         };
         /**
          * Thermo Props Stored
-         * @description The answer stored for the same question (`ThermoPropsStored`): its
-         *     artifact beside what the artifact holds, read as `ThermoProps`, or both
-         *     null when it has not been asked here: a read, which starts no simulator.
-         *     The same 404, 409 and 422 as the POST.
+         * @description The answer stored for the same question (`ThermoPropsStored`): its artifact alongside what the
+         *     artifact has, read as `ThermoProps`, or both null when it has not been asked here: a read,
+         *     which starts no simulator. The same 404, 409 and 422 as the POST.
          */
         get: operations["thermo_props_stored_api_thermo_props_get"];
         put?: never;
         /**
          * Thermo Props
-         * @description thermosteam's density, heat capacity, viscosity and bubble and dew
-         *     points for a run's stream, or a preset (`ThermoPropsAnswer`): one
-         *     `thermo_props` artifact, computed in the Proforma worker or returned as
-         *     stored, beside what it holds, read as `ThermoProps`. 404 for a run,
-         *     stream or record not on file; 409 for a run or an answer whose file is
-         *     damaged in its row; 422 for a question that cannot be asked, a chemical the
-         *     library lacks among them, in words; 503 when the worker cannot answer.
+         * @description thermosteam's density, heat capacity, viscosity and bubble and dew points for a run's stream,
+         *     or a preset (`ThermoPropsAnswer`): one `thermo_props` artifact, computed in the Proforma
+         *     worker or returned as stored, alongside what it holds, read as `ThermoProps`. 404 for a run,
+         *     stream or record not on file; 409 for a run or an answer whose file is damaged in its row; 422
+         *     for a question that cannot be asked, a chemical the library lacks among them, in words; 503
+         *     when the worker cannot answer.
          */
         post: operations["thermo_props_api_thermo_props_post"];
         delete?: never;
@@ -2991,13 +2927,12 @@ export interface paths {
         put?: never;
         /**
          * Thermo Volatility
-         * @description A product's volatility by thermosteam: its chemical's and water's
-         *     normal boiling points, and whether the library's own vapour-liquid
-         *     equilibrium gives the pair a minimum-boiling azeotrope, one `volatility`
-         *     artifact computed in the Proforma worker or returned as stored. 404 for a
-         *     product that names no chemical of the library here; 422 for a chemical
-         *     the library lacks, in words naming it; 409 for an answer damaged in its row;
-         *     503 when the worker cannot answer.
+         * @description A product's volatility by thermosteam: its chemical's and water's normal boiling points, and
+         *     whether the library's own vapour-liquid equilibrium gives the pair a minimum-boiling
+         *     azeotrope, one `volatility` artifact computed in the Proforma worker or returned as stored.
+         *     404 for a product that names no chemical of the library here; 422 for a chemical the library
+         *     lacks, with a message naming it; 409 for an answer damaged in its row; 503 when the worker
+         *     cannot answer.
          */
         post: operations["thermo_volatility_api_thermo_volatility_post"];
         delete?: never;
@@ -3037,25 +2972,20 @@ export interface paths {
         put?: never;
         /**
          * Tools Run
-         * @description Run one tool through the registry, the same path Postdoc's loop and
-         *     the MCP server take, in the request's project. A refusal is a result
-         *     with `error` set; an unknown tool is a 404. The body is the tool's
-         *     input. The caller is named one of two ways, each name read as the tool
-         *     door reads one (its control, format and surrogate characters dropped,
-         *     its whitespace collapsed, at most 200 characters), and a call naming
-         *     both is a 422 in words. `?by=` names a person, who is the author of any
-         *     quantity the input types (ADR-006) and of any write it makes: the audit
-         *     row, a proposal and what the write keeps are marked as that person's,
-         *     and a store that holds a model's work alone (pureOS's kept trains)
-         *     refuses the write in its words. `X-OpenFerment-Assistant` names an
-         *     outside assistant, and the call runs in the model's lane under that
-         *     name, through this door (`via: http`): a number it types is that name's
-         *     estimate, a write is marked with that name (`by`), its audit row names
-         *     it as `who` with agent `model`, `via` http in its detail and no effort,
-         *     and a catalogue entry's source reads "<name>/<version>, at the HTTP
-         *     endpoint". A tool that writes (`writes` in docs/TOOLS.md) is run only for
-         *     a caller named so: a call that names nobody is a 422 in words, and
-         *     nothing runs.
+         * @description Run one tool through the registry, the same path Postdoc's loop and the MCP server take, in
+         *     the request's project. A refusal is a result with `error` set; an unknown tool is a 404. The
+         *     body is the tool's input. The caller is named one of two ways, each name read as the tool
+         *     interface reads one (its control, format and surrogate characters dropped, its whitespace
+         *     collapsed, at most 200 characters), and a call naming both is a 422 in words. `?by=` names a
+         *     person, who is the author of any quantity the input types (ADR-006) and of any write it makes:
+         *     the audit row, a proposal and what the write keeps are marked as that person's, and a store
+         *     that holds a model's work alone (pureOS's kept trains) refuses the write in its words.
+         *     `X-OpenFerment-Assistant` names an outside assistant, and the call runs in the model's lane
+         *     under that name, through this interface (`via: http`): a number it types is that name's
+         *     estimate, a write is marked with that name (`by`), its audit row names it as `who` with agent
+         *     `model`, `via` http in its detail and no effort, and a catalogue entry's source reads
+         *     "<name>/<version>, at the HTTP endpoint". A tool that writes (`writes` in docs/TOOLS.md) is
+         *     run only for a caller named so: a call that names nobody is a 422 in words, and nothing runs.
          */
         post: operations["tools_run_api_tools__name__post"];
         delete?: never;
@@ -3168,10 +3098,9 @@ export interface components {
         };
         /**
          * AskContext
-         * @description What the person is pointing at as they ask: the flowsheet record, the
-         *     refs selected on its sheet, the value whose trace is open and the probe
-         *     whose answer is. Refs alone: the service reads every label and value from
-         *     its own record.
+         * @description What the person is pointing at as they ask: the flowsheet record, the refs selected
+         *     on its sheet, the value whose trace is open and the probe whose answer is. Refs
+         *     only: the service reads every label and value from its own record.
          */
         AskContext: {
             /** Flowsheetid */
@@ -3398,8 +3327,8 @@ export interface components {
         };
         /**
          * CalculationData
-         * @description A value's trace followed inward, each value once. `cut` is true when
-         *     more stands behind the last values than is drawn.
+         * @description A value's trace followed inward, each value once. `cut` is true when more is behind
+         *     the last values than is drawn.
          */
         CalculationData: {
             /**
@@ -3462,10 +3391,10 @@ export interface components {
         };
         /**
          * Candidate
-         * @description An extraction the anchoring rules accepted (§2.4), before any human has
-         *     looked at it. Mirrors the browser's ExtractionRecord minus the four fields
-         *     review owns — audit, gold, corrected, reviewer — because a candidate has
-         *     no review history yet and must not be able to claim one.
+         * @description An extraction the anchoring rules accepted, before any human has looked at it.
+         *     Mirrors the browser's ExtractionRecord minus the four fields review owns — audit,
+         *     gold, corrected, reviewer — because a candidate has no review history yet and must
+         *     not be able to claim one.
          *
          *     Provenance and status are fixed at 'unverified' by construction. The model
          *     does not get a slot to set either.
@@ -3628,10 +3557,9 @@ export interface components {
         };
         /**
          * CatalogueKeep
-         * @description POST /api/catalogues/{kind}: one entry of the catalogue's kind, written
-         *     as the catalogue answers one, and who keeps it. The service writes the
-         *     entry's keeper, lane, door and time (`by`, `agent`, `via`, `at`) over
-         *     whatever the entry sends.
+         * @description POST /api/catalogues/{kind}: one entry of the catalogue's kind, written as the catalogue
+         *     answers one, and who keeps it. The service writes the entry's keeper, lane, interface and time
+         *     (`by`, `agent`, `via`, `at`) over whatever the entry sends.
          */
         CatalogueKeep: {
             /**
@@ -3643,8 +3571,8 @@ export interface components {
         };
         /**
          * CeilingCheck
-         * @description GET /api/proforma/ceiling-check: one scenario's fermenter yield beside
-         *     every stored ceiling of its organism's shelf models on its sugar.
+         * @description GET /api/proforma/ceiling-check: one scenario's fermenter yield alongside every
+         *     stored ceiling of its organism's shelf models on its sugar.
          */
         CeilingCheck: {
             /** Computeat */
@@ -3720,8 +3648,8 @@ export interface components {
         };
         /**
          * CeilingRow
-         * @description One stored ceiling beside the scenario's yield, both on the ceiling's
-         *     own footing, grams of product per gram of sugar and mol per mol.
+         * @description One stored ceiling alongside the scenario's yield, both on the ceiling's own
+         *     footing, grams of product per gram of sugar and mol per mol.
          */
         CeilingRow: {
             /** Artifactid */
@@ -3992,7 +3920,7 @@ export interface components {
         };
         /**
          * Claim
-         * @description One assertion, and everything it rests on.
+         * @description One assertion, and everything it depends on.
          */
         Claim: {
             /** Evidenceids */
@@ -4045,11 +3973,11 @@ export interface components {
         };
         /**
          * CollectOutcome
-         * @description What Intake did with one document (ADR-002): `ingested`, stored in the
-         *     kit for the first time; `linked`, the kit held the same text already and
-         *     the project now holds it too; `held`, the project held it before;
-         *     `failed`, nothing stored, and `reason` says why. `transient` marks a
-         *     failure that was the network's condition, worth asking again.
+         * @description What Intake did with one document (ADR-002): `ingested`, stored in the kit for the
+         *     first time; `linked`, the kit had the same text already and the project now holds it
+         *     too; `held`, the project had it before; `failed`, nothing stored, and `reason` says
+         *     why. `transient` marks a failure that was the network's condition, worth asking
+         *     again.
          */
         CollectOutcome: {
             /**
@@ -4151,12 +4079,11 @@ export interface components {
         };
         /**
          * Constituent
-         * @description GET /api/flowsheets/{id}/constituent: one component of a record's file.
-         *     `formula` and `molarMass` (g/mol) are the file's, and `registryId` is a CAS
-         *     number, the file's or the one it was found by. The structure and the
-         *     properties come from the `chemicals` and `thermo` data packages, for a
-         *     name or a registry number whose formula and molar mass are the file's
-         *     own; `missing` says in words what could not be given.
+         * @description GET /api/flowsheets/{id}/constituent: one component of a record's file. `formula`
+         *     and `molarMass` (g/mol) are the file's, and `registryId` is a CAS number, the file's
+         *     or the one it was found by. The structure and the properties come from the
+         *     `chemicals` and `thermo` data packages, for a name or a registry number whose
+         *     formula and molar mass are the file's own; `missing` says what could not be given.
          */
         Constituent: {
             /** Atoms */
@@ -4477,13 +4404,12 @@ export interface components {
         };
         /**
          * DepositionReading
-         * @description GET /api/depositions/readings: one reading a run may take as a
-         *     measurement (measurements.py): an entry of one of the project's
-         *     depositions that a person confirmed and that stands for its measure,
-         *     with the runbook and the measure it was recorded against, the person
-         *     who deposited it and the time it was taken. Asked with a unit, a reading
-         *     whose unit is that unit or converts into it, its value in that unit
-         *     beside its own. A scenario's value names it as `{"value": value, "unit":
+         * @description GET /api/depositions/readings: one reading a run may take as a measurement
+         *     (measurements.py): an entry of one of the project's depositions that a person
+         *     confirmed and that stands for its measure, with the runbook and the measure it was
+         *     recorded against, the person who deposited it and the time it was taken. Asked with
+         *     a unit, a reading whose unit is that unit or converts into it, its value in that
+         *     unit alongside its own. A scenario's value names it as `{"value": value, "unit":
          *     unit, "origin": {"kind": "measurement", "ref": ref}}`.
          */
         DepositionReading: {
@@ -4518,12 +4444,10 @@ export interface components {
         };
         /**
          * DroppedCandidate
-         * @description A candidate anchoring refused (§2.4), kept beside the survivors so the
-         *     run can be scored honestly (§6.2): a candidate whose value agreed with a
-         *     value a reviewer typed and whose quote failed is a `span_error` in
-         *     Witness — the extractor
-         *     produced it, and dropping it from BioRepo does not undo that. Never enters
-         *     BioRepo; never repaired.
+         * @description A candidate anchoring refused, kept alongside the survivors so the run can be scored
+         *     honestly: a candidate whose value agreed with a value a reviewer typed and whose
+         *     quote failed is a `span_error` in Witness — the extractor produced it, and dropping
+         *     it from BioRepo does not undo that. Never enters BioRepo; never repaired.
          */
         DroppedCandidate: {
             /**
@@ -4611,17 +4535,15 @@ export interface components {
         };
         /**
          * EngineInput
-         * @description A value a run sets: a parameter's key and a typed quantity in that
-         *     parameter's unit (the shape a run's inputs have), carrying the person or
-         *     the model that set it and the day it was set (`origin.at`), as an
-         *     Override and a scenario's value carry theirs; or a reading a person
-         *     deposited at the bench (a `measurement`, its `ref` the reading's
-         *     `<deposition id>/<entry id>`), its value and unit the reading's own,
-         *     which the service looks up in the project's depositions before anything
-         *     runs, filling the reading's time and its depositor where the request
-         *     leaves them out (measurements.py). It holds those fields alone, and a
-         *     value, low or high that is true or false is refused, as an Override
-         *     refuses one.
+         * @description A value a run sets: a parameter's key and a typed quantity in that parameter's unit
+         *     (the shape a run's inputs have), carrying the person or the model that set it and
+         *     the day it was set (`origin.at`), as an Override and a scenario's value carry
+         *     theirs; or a reading a person deposited at the bench (a `measurement`, its `ref` the
+         *     reading's `<deposition id>/<entry id>`), its value and unit the reading's own, which
+         *     the service looks up in the project's depositions before anything runs, filling the
+         *     reading's time and its depositor where the request leaves them out
+         *     (measurements.py). It holds those fields only, and a value, low or high that is true
+         *     or false is refused, as an Override refuses one.
          */
         EngineInput: {
             /** Name */
@@ -4630,26 +4552,23 @@ export interface components {
         };
         /**
          * EngineParameter
-         * @description One parameter a thing takes: a `ParameterSpec` (the panel's shape,
-         *     its bounds with their written reason) with its default value and where
-         *     the default comes from, `library-default` naming the package it was read
-         *     from or a `convention` saying what the setting is. A thing the project
-         *     holds (the train engine's trains) has defaults the project holds too: a
-         *     `record` naming the records that bound it, an `artifact` naming the
-         *     run, simulation or design it was read from, or a `person-assumption`
-         *     naming the person who typed it into the thing. A parameter with no
-         *     default has `value` and `origin` null: a run sets it, the engine binds it
-         *     from what the project holds (the kinetics engine binds a family's
-         *     parameter from the project's records), or the thing fills it itself when
-         *     a run leaves it unset, which its `note` then says with the reason (the
-         *     train engine's: a value the unit's class decides at run time, a component
-         *     the inlet does not carry, a split left to the class). A run that leaves
-         *     unset a parameter none of these gives is refused in words, keeping
-         *     nothing. The panel's fields an
-         *     engine may leave unset default here; `sourceRule` is the rule entry the
-         *     origin's kind stands for (`assumption` for a person's), and `assumption`
-         *     (a run's value) for a parameter with no default; a record's default
-         *     names its field in the rule (`record:<field id>`).
+         * @description One parameter a thing takes: a `ParameterSpec` (the panel's shape, its bounds with
+         *     their written reason) with its default value and where the default comes from,
+         *     `library-default` naming the package it was read from or a `convention` saying what
+         *     the setting is. A thing the project has (the train engine's trains) has defaults the
+         *     project has too: a `record` naming the records that bound it, an `artifact` naming
+         *     the run, simulation or design it was read from, or a `person-assumption` naming the
+         *     person who typed it into the thing. A parameter with no default has `value` and
+         *     `origin` null: a run sets it, the engine binds it from what the project has (the
+         *     kinetics engine binds a family's parameter from the project's records), or the thing
+         *     fills it itself when a run leaves it unset, which its `note` then says with the
+         *     reason (the train engine's: a value the unit's class decides at run time, a
+         *     component the inlet does not carry, a split left to the class). A run that leaves
+         *     unset a parameter none of these gives is refused with a message, keeping nothing.
+         *     The panel's fields an engine may leave unset default here; `sourceRule` is the rule
+         *     entry the origin's kind stands for (`assumption` for a person's), and `assumption`
+         *     (a run's value) for a parameter with no default; a record's default names its field
+         *     in the rule (`record:<field id>`).
          */
         EngineParameter: {
             /** Boundsreason */
@@ -4774,9 +4693,9 @@ export interface components {
         };
         /**
          * EngineRunRequest
-         * @description POST /api/engines/{name}/run: one thing, in one configuration, with
-         *     the values a person or a model sets, and nothing beside: a field it does
-         *     not name, a stray number among them, is refused.
+         * @description POST /api/engines/{name}/run: one thing, in one configuration, with the values a
+         *     person or a model sets, and nothing alongside: a field it does not name, a stray
+         *     number among them, is refused.
          */
         EngineRunRequest: {
             /**
@@ -4883,14 +4802,12 @@ export interface components {
         };
         /**
          * ExtractResponse
-         * @description What one extraction produced (§6.1, §6.3), and what
-         *     `candidates/{paperId}.json` holds.
+         * @description What one extraction produced, and what `candidates/{paperId}.json` holds.
          *
-         *     `candidates` are the survivors of anchoring. `audit` is the event every
-         *     one of them shares — the Candidate model carries none (§2.5), so it lives
-         *     beside them here and is copied onto a record at promotion (§7).
-         *     `rejectionReasons` is keyed by anchoring rule; a rising count is the
-         *     signal that the prompt has drifted.
+         *     `candidates` are the survivors of anchoring. `audit` is the event every one of them
+         *     shares — the Candidate model carries none, so it lives alongside them here and is
+         *     copied onto a record at promotion. `rejectionReasons` is keyed by anchoring rule; a
+         *     rising count is the signal that the prompt has drifted.
          */
         ExtractResponse: {
             /** Audit */
@@ -4954,7 +4871,7 @@ export interface components {
         };
         /**
          * ExtractRunFalsePositive
-         * @description A candidate a reviewer rejected — the only way one gets here (§6.2).
+         * @description A candidate a reviewer rejected — the only way one gets here.
          */
         ExtractRunFalsePositive: {
             extracted: components["schemas"]["Quantity"];
@@ -4969,7 +4886,7 @@ export interface components {
         };
         /**
          * ExtractRunResult
-         * @description One reference, a value a reviewer typed, scored against a run (§6.2).
+         * @description One reference, a value a reviewer typed, scored against a run.
          */
         ExtractRunResult: {
             extracted: components["schemas"]["Quantity"] | null;
@@ -5025,9 +4942,9 @@ export interface components {
         };
         /**
          * FenceClosure
-         * @description The mass entering the plant against the mass leaving it, added up here
-         *     from the file's streams. `off` is their distance over the mass in, and
-         *     `unitId` the unit most of it stands at, where one accounts for it.
+         * @description The mass entering the plant against the mass leaving it, added up here from the
+         *     file's streams. `off` is their distance over the mass in, and `unitId` the unit most
+         *     of it is at, where one accounts for it.
          */
         FenceClosure: {
             /** Closes */
@@ -5047,8 +4964,8 @@ export interface components {
         };
         /**
          * FenceData
-         * @description What crosses the plant boundary on this record, largest first on each
-         *     side. The record holds no plot plan, so the fence has no length.
+         * @description What crosses the plant boundary on this record, largest first on each side. The
+         *     record has no plot plan, so the fence has no length.
          */
         FenceData: {
             closure: components["schemas"]["FenceClosure"] | null;
@@ -5119,9 +5036,9 @@ export interface components {
         };
         /**
          * FermosBinding
-         * @description GET /api/fermos/bind: a family's parameters bound
-         *     for a strain, product and sugar from a fit, the records, a kept
-         *     simulation and the conventions, starting no integration.
+         * @description GET /api/fermos/bind: a family's parameters bound for a strain, product and sugar
+         *     from a fit, the records, a saved simulation and the conventions, starting no
+         *     integration.
          */
         FermosBinding: {
             /** Notes */
@@ -5211,7 +5128,7 @@ export interface components {
         };
         /**
          * FermosHarvest
-         * @description GET /api/fermos/harvest: a kept simulation's broth at an hour.
+         * @description GET /api/fermos/harvest: a saved simulation's broth at an hour.
          */
         FermosHarvest: {
             /** Absent */
@@ -5285,10 +5202,10 @@ export interface components {
         };
         /**
          * FetchLicense
-         * @description What the JATS <license> element said, or what an OSTI report or an SGD
-         *     strain entry states of itself. Stored beside every fetched text, because
-         *     Europe PMC's open-access subset spans several licences and the text is
-         *     kept local partly on that account (§2.2).
+         * @description What the JATS <license> element said, or what an OSTI report or an SGD strain entry
+         *     states of itself. Stored alongside every fetched text, because Europe PMC's
+         *     open-access subset spans several licences and the text is kept local partly on that
+         *     account.
          */
         FetchLicense: {
             /** Href */
@@ -5310,10 +5227,9 @@ export interface components {
         };
         /**
          * FigureQuestion
-         * @description A question a person raised beside a figure on the map (ADR-024): the
-         *     page it was raised on, the figure by its key there, how the figure read
-         *     at that moment, and the question in their words. It is a person's note,
-         *     and no run reads one.
+         * @description A question a person raised alongside a figure on the map (ADR-024): the page it was
+         *     raised on, the figure by its key there, how the figure read at that moment, and the
+         *     question in their words. It is a person's note, and no run reads one.
          */
         FigureQuestion: {
             /** About */
@@ -5335,9 +5251,9 @@ export interface components {
         };
         /**
          * FitFeed
-         * @description What one fermOS artifact gives one input of a flowsheet: the value in
-         *     the input's unit, with the 5th and 95th percentile of the forecast's band
-         *     for readings, or why it gives nothing, in words naming the parameter.
+         * @description What one fermOS artifact gives one input of a flowsheet: the value in the input's
+         *     unit, with the 5th and 95th percentile of the forecast's band for readings, or why
+         *     it gives nothing, with a message naming the parameter.
          */
         FitFeed: {
             /** Derivation */
@@ -5433,9 +5349,9 @@ export interface components {
         };
         /**
          * FlowsheetSheet
-         * @description GET /api/flowsheets/{id}/sheet: a kept record as the workspace draws
-         *     and reads it. `runId`, `plant`, `scenarioId`, `provenance` and `results`
-         *     are the run's, null and empty for a file no run wrote.
+         * @description GET /api/flowsheets/{id}/sheet: a saved record as the workspace draws and reads it.
+         *     `runId`, `plant`, `scenarioId`, `provenance` and `results` are the run's, null and
+         *     empty for a file no run wrote.
          */
         FlowsheetSheet: {
             /** Areas */
@@ -5857,7 +5773,7 @@ export interface components {
         };
         /**
          * InfluenceQuantity
-         * @description A value with its unit, as one run holds it.
+         * @description A value with its unit, as one run has it.
          */
         InfluenceQuantity: {
             /**
@@ -5870,10 +5786,9 @@ export interface components {
         };
         /**
          * InfluenceRun
-         * @description One run of a demonstration: what it set the input to and what it gave
-         *     for the value asked of. `against` names the run it is set beside and
-         *     `change` is what it gave minus what that run gave; both are null for the
-         *     run the others are set beside.
+         * @description One run of a demonstration: what it set the input to and what it gave for the value
+         *     asked of. `against` names the run it is set alongside and `change` is what it gave
+         *     minus what that run gave; both are null for the run the others are set alongside.
          */
         InfluenceRun: {
             /** Against */
@@ -5890,11 +5805,10 @@ export interface components {
         };
         /**
          * InfluenceStep
-         * @description One rung of the answer. `connected`: the streams, a loop or a trace
-         *     lead from one to the other. `used`: the model read it for this value.
-         *     `demonstrated`: two comparable runs differ in it alone. `standing` is
-         *     `yes` or `no` when the record settles the rung and `unknown` when it
-         *     does not.
+         * @description One rung of the answer. `connected`: the streams, a loop or a trace lead from one to
+         *     the other. `used`: the model read it for this value. `demonstrated`: two comparable
+         *     runs differ in it only. `standing` is `yes` or `no` when the record settles the rung
+         *     and `unknown` when it does not.
          */
         InfluenceStep: {
             /**
@@ -5982,9 +5896,9 @@ export interface components {
         };
         /**
          * KeptTrain
-         * @description A train a model built with `pureos_build` or `pureos_write`, kept by
-         *     the service with who made it and when: the train as data (D9). Its runs
-         *     are `pureos.train_run` artifacts, found by the train's id.
+         * @description A train a model built with `pureos_build` or `pureos_write`, kept by the service
+         *     with who made it and when: the train as data. Its runs are `pureos.train_run`
+         *     artifacts, found by the train's id.
          */
         KeptTrain: {
             /**
@@ -6134,11 +6048,10 @@ export interface components {
         };
         /**
          * LibraryPlant
-         * @description One subpackage of the installed `biorefineries` (GET /api/library):
-         *     a plant with an entry point, a package of subsystem factories alone, or
-         *     one that offers neither; or one of openFerment's own flowsheets
-         *     (`flowsheet`), composed from a package's factories by its recipe and run
-         *     through the same adapter.
+         * @description One subpackage of the installed `biorefineries` (GET /api/library): a plant with an
+         *     entry point, a package of subsystem factories only, or one that offers neither; or
+         *     one of openFerment's own flowsheets (`flowsheet`), composed from a package's
+         *     factories by its recipe and run through the same adapter.
          */
         LibraryPlant: {
             /** Builds */
@@ -6243,10 +6156,9 @@ export interface components {
         };
         /**
          * LibraryRunRequest
-         * @description POST /api/library/{plant}/run: the configuration (None: the plant's
-         *     default, as the biosteam engine names it), the values set for the run,
-         *     and who asks for the run. It holds these fields alone: a field it does
-         *     not name is refused.
+         * @description POST /api/library/{plant}/run: the configuration (None: the plant's default, as the
+         *     biosteam engine names it), the values set for the run, and who asks for the run. It
+         *     holds these fields only: a field it does not name is refused.
          */
         LibraryRunRequest: {
             /**
@@ -6293,7 +6205,7 @@ export interface components {
         };
         /**
          * LiteratureDocument
-         * @description One document a project holds (GET /api/literature/documents).
+         * @description One document a project has (GET /api/literature/documents).
          */
         LiteratureDocument: {
             /** Authors */
@@ -6394,12 +6306,11 @@ export interface components {
         };
         /**
          * LiveTurn
-         * @description One turn of a Postdoc conversation (the browser's `LiveTurn`,
-         *     src/lib/postdoc.ts): the question, its loop's steps, the validated plan or
-         *     the failure in words, and its status. The service keeps it
-         *     (postdoc/conversations.py) with who asked and the artifacts its tool calls
-         *     produced; a turn the service was answering when it stopped reads
-         *     `interrupted`.
+         * @description One turn of a Postdoc conversation (the browser's `LiveTurn`, src/lib/postdoc.ts):
+         *     the question, its loop's steps, the validated plan or the failure in words, and its
+         *     status. The service stores it (postdoc/conversations.py) with who asked and the
+         *     artifacts its tool calls produced; a turn the service was answering when it stopped
+         *     reads `interrupted`.
          */
         LiveTurn: {
             /** Artifactids */
@@ -6730,8 +6641,8 @@ export interface components {
         };
         /**
          * NotOffered
-         * @description A parameter the class's constructor takes that the panel does not
-         *     offer, and why, in words.
+         * @description A parameter the class's constructor takes that the panel does not offer, and why,
+         *     with the reason.
          */
         NotOffered: {
             /** Name */
@@ -6760,19 +6671,18 @@ export interface components {
         };
         /**
          * Overlay
-         * @description GET /api/biorepo/overlay (§2.1). The browser's store applies it in one
-         *     action when it arrives; a project's records reach the page through it.
+         * @description GET /api/biorepo/overlay. The browser's store applies it in one action when it
+         *     arrives; a project's records reach the page through it.
          *
-         *     `papers`, the documents the project holds in the kit (ADR-002); `runs`
-         *     and `candidates` recomputed from the project's candidates against the
-         *     values reviewers typed by `witness.py` (§6.2); `records` from the
-         *     project's decisions (§7).
+         *     `papers`, the documents the project has in the kit (ADR-002); `runs` and
+         *     `candidates` recomputed from the project's candidates against the values reviewers
+         *     typed by `witness.py`; `records` from the project's decisions.
          *
-         *     `candidates` and `runs` are a LIST OR NULL. The service
-         *     always sends the full list, so an empty list means the extractor produced
-         *     nothing and the store drops what it had. `None` means "not supplied" and
-         *     the store keeps what it had — nothing here sends it, and it exists so that
-         *     "empty" and "unknown" can never be the same value again.
+         *     `candidates` and `runs` are a LIST OR NULL. The service always sends the full list,
+         *     so an empty list means the extractor produced nothing and the store drops what it
+         *     had. `None` means "not supplied" and the store stores what it had — nothing here
+         *     sends it, and it exists so that "empty" and "unknown" can never be the same value
+         *     again.
          */
         Overlay: {
             /** Candidates */
@@ -6790,11 +6700,10 @@ export interface components {
         };
         /**
          * OverlayPaper
-         * @description One document the project holds, as the overlay carries it (§2.1;
-         *     ADR-002): its passages in the kit as its sections, its citation, its
-         *     licence and who served it, and what its kept extraction found. The
-         *     browser makes a paper of it, which BioRepo, the review card, the reader
-         *     and Witness read.
+         * @description One document the project has, as the overlay carries it (ADR-002): its passages in
+         *     the kit as its sections, its citation, its licence and who served it, and what its
+         *     saved extraction found. The browser makes a paper of it, which BioRepo, the review
+         *     card, the reader and Witness read.
          */
         OverlayPaper: {
             /** Authors */
@@ -6838,19 +6747,17 @@ export interface components {
         };
         /**
          * Override
-         * @description A change to one parameter of one scope for a run (D3): a named
-         *     person's assumption, a model's estimate (ADR-006), `by` naming the
-         *     person or the model, or a deposition's reading (a measurement), `by` the
-         *     person who deposited it, `at` the time it was taken and `ref` the
-         *     reading, `<deposition id>/<entry id>`.
+         * @description A change to one parameter of one scope for a run: a named person's assumption, a
+         *     model's estimate (ADR-006), `by` naming the person or the model, or a deposition's
+         *     reading (a measurement), `by` the person who deposited it, `at` the time it was
+         *     taken and `ref` the reading, `<deposition id>/<entry id>`.
          *
-         *     Its value is in its parameter's own unit, as a person's assumption, a
-         *     model's estimate and every Override a resolver takes are, and `unit`
-         *     stays empty. A reading a page keeps (a Proforma scenario's parameter
-         *     panel) names its own unit: its value and `unit` are the reading's as
-         *     deposited, which the door it is sent to sets in the parameter's unit
-         *     (measurements.py), the conversion stated in the value's note. It names
-         *     the person who chose it for the parameter in `chosenBy`, the row's maker
+         *     Its value is in its parameter's own unit, as a person's assumption, a model's
+         *     estimate and every Override a resolver takes are, and `unit` stays empty. A reading
+         *     a page keeps (a Proforma scenario's parameter panel) names its own unit: its value
+         *     and `unit` are the reading's as deposited, which the interface it is sent to sets in
+         *     the parameter's unit (measurements.py), the conversion stated in the value's note.
+         *     It names the person who chose it for the parameter in `chosenBy`, the row's maker
          *     (project_state.py), `by` staying its depositor.
          */
         Override: {
@@ -6919,8 +6826,8 @@ export interface components {
         };
         /**
          * ParamResolveRequest
-         * @description POST /api/params/{scope}/resolve. Runs nothing. It holds these
-         *     fields alone: a field it does not name is refused.
+         * @description POST /api/params/{scope}/resolve. Runs nothing. It holds these fields only: a field
+         *     it does not name is refused.
          */
         ParamResolveRequest: {
             /** Durationpreset */
@@ -7102,7 +7009,7 @@ export interface components {
         };
         /**
          * PassageRef
-         * @description A sentence a claim quotes, and the passage it stands in.
+         * @description A sentence a claim quotes, and the passage it is in.
          */
         PassageRef: {
             /** Passageid */
@@ -7254,9 +7161,8 @@ export interface components {
         };
         /**
          * PracticeDeposition
-         * @description A Deposition as the page sends it for drafting: the project keeps its
-         *     depositions as rows (project_state.py), and a draft reads the ones the
-         *     page sends.
+         * @description A Deposition as the page sends it for drafting: the project stores its depositions
+         *     as rows (project_state.py), and a draft reads the ones the page sends.
          */
         PracticeDeposition: {
             /** Entries */
@@ -7470,9 +7376,8 @@ export interface components {
         };
         /**
          * Prediction
-         * @description What a runbook predicts before the run: a labelled value in its unit,
-         *     with its confidence and its basis (§9.1; the browser's `Prediction`,
-         *     src/lib/studies.ts).
+         * @description What a runbook predicts before the run: a labelled value in its unit, with its
+         *     confidence and its basis (the browser's `Prediction`, src/lib/studies.ts).
          */
         Prediction: {
             /** Artifactid */
@@ -7710,8 +7615,8 @@ export interface components {
         };
         /**
          * ProbeShared
-         * @description Something both ends rest on: a utility agent, a value the run set, or
-         *     a feed. Two equal numbers are never one.
+         * @description Something both ends depend on: a utility agent, a value the run set, or a feed. Two
+         *     equal numbers are never one.
          */
         ProbeShared: {
             /**
@@ -7757,8 +7662,8 @@ export interface components {
         };
         /**
          * ProformaRunRequest
-         * @description POST /api/proforma/run. It holds these fields alone: a field it does
-         *     not name is refused.
+         * @description POST /api/proforma/run. It holds these fields only: a field it does not name is
+         *     refused.
          */
         ProformaRunRequest: {
             /**
@@ -7864,11 +7769,10 @@ export interface components {
         /**
          * ProformaScenario
          * @description A scenario a person made in Proforma (the browser's `Scenario`,
-         *     src/lib/proforma.ts): the shelf flowsheet it runs (`modelId`), its name,
-         *     whether it is pinned, and, on `custom_train_v1`, the kept vessel design
-         *     and train run it is built from. A row an earlier page wrote keeps the
-         *     fields it carried beside these, alpha 1.0's `dims`, `point` and
-         *     `assumptions` among them.
+         *     src/lib/proforma.ts): the shelf flowsheet it runs (`modelId`), its name, whether it
+         *     is pinned, and, on `custom_train_v1`, the saved vessel design and train run it is
+         *     built from. A row an earlier page wrote keeps the fields it carried alongside these,
+         *     alpha 1.0's `dims`, `point` and `assumptions` among them.
          */
         ProformaScenario: {
             /** Createdat */
@@ -7993,10 +7897,10 @@ export interface components {
         };
         /**
          * ProjectState
-         * @description GET /api/state: everything the project keeps of the work done in its
-         *     pages, keyed as the page keeps it (src/lib/projectState.ts), each row read
-         *     as its kind's model. A row that does not read is named in `refused` with
-         *     why, and every other row is served beside it.
+         * @description GET /api/state: everything the project keeps of the work done in its pages, keyed as
+         *     the page stores it (src/lib/projectState.ts), each row read as its kind's model. A
+         *     row that does not read is named in `refused` with why, and every other row is served
+         *     alongside it.
          */
         ProjectState: {
             /** Contexts */
@@ -8127,9 +8031,9 @@ export interface components {
         };
         /**
          * ProposalReason
-         * @description Why one unit of a proposal is there: the rule, the property it read,
-         *     the artifact that holds that property (None when the products
-         *     catalogue states it), and the words, which carry no number.
+         * @description Why one unit of a proposal is there: the rule, the property it read, the artifact
+         *     that holds that property (None when the products catalogue states it), and the
+         *     words, which have no number.
          */
         ProposalReason: {
             /** Artifactid */
@@ -8208,7 +8112,7 @@ export interface components {
         };
         /**
          * ProtocolReference
-         * @description A paper or a record the version rests on, by id, with what it gives.
+         * @description A paper or a record the version depends on, by id, with what it gives.
          */
         ProtocolReference: {
             /** Note */
@@ -8220,10 +8124,10 @@ export interface components {
         };
         /**
          * ProtocolVersion
-         * @description One version of a protocol, kept as it was kept: its base batch, its
-         *     materials, equipment and safety notes, its steps, the minutes a run takes
-         *     and what it rests on. The service writes who kept it (`by`) and when
-         *     (`at`, ISO 8601 in UTC) over what a version sends.
+         * @description One version of a protocol, kept as it was kept: its base batch, its materials,
+         *     equipment and safety notes, its steps, the minutes a run takes and what it depends
+         *     on. The service writes who kept it (`by`) and when (`at`, ISO 8601 in UTC) over what
+         *     a version sends.
          */
         ProtocolVersion: {
             /**
@@ -8255,9 +8159,9 @@ export interface components {
         };
         /**
          * ProtocolVersionKeep
-         * @description POST /api/protocols/{id}/versions: a new version of a protocol the
-         *     project keeps, under a version of its own, and the name of the person who
-         *     keeps it; it becomes the protocol's current version.
+         * @description POST /api/protocols/{id}/versions: a new version of a protocol the project keeps,
+         *     under its own version, and the name of the person who keeps it; it becomes the
+         *     protocol's current version.
          */
         ProtocolVersionKeep: {
             /**
@@ -8269,10 +8173,10 @@ export interface components {
         };
         /**
          * Quantity
-         * @description A value and its unit; a categorical field carries a string value. A
-         *     number a model, a person or a library supplies carries its origin
-         *     (ADR-006); a value code derives from another (the SI form of a record's
-         *     value) carries none, the thing it was derived from being its source.
+         * @description A value and its unit; a categorical field has a string value. A number a model, a
+         *     person or a library supplies has its origin (ADR-006); a value code derives from
+         *     another (the SI form of a record's value) carries none, the thing it was derived
+         *     from being its source.
          */
         Quantity: {
             /** Basis */
@@ -8296,8 +8200,8 @@ export interface components {
         };
         /**
          * Reconciliation
-         * @description A deposition's readings set beside the runbook's predictions (a
-         *     deposition's `reconciliation`), made once and kept as it was made.
+         * @description A deposition's readings set alongside the runbook's predictions (a deposition's
+         *     `reconciliation`), made once and kept as it was made.
          */
         Reconciliation: {
             /** At */
@@ -8316,8 +8220,8 @@ export interface components {
         };
         /**
          * ReconciliationDelta
-         * @description One prediction of a runbook beside the reading that tests it, in the
-         *     measure's unit, and the change in percent.
+         * @description One prediction of a runbook alongside the reading that tests it, in the measure's
+         *     unit, and the change in percent.
          */
         ReconciliationDelta: {
             /** Observed */
@@ -8351,9 +8255,9 @@ export interface components {
         };
         /**
          * Refusal
-         * @description The body of a refusal the service answers in words: a 404 for what is
-         *     not here, a 422 for what cannot be run, a 503 for an engine or a worker
-         *     that cannot answer (the engine routes declare each).
+         * @description The body of a refusal the service responds with a message: a 404 for what is not
+         *     here, a 422 for what cannot be run, a 503 for an engine or a worker that cannot
+         *     answer (the engine routes declare each).
          */
         Refusal: {
             /** Detail */
@@ -8361,8 +8265,8 @@ export interface components {
         };
         /**
          * RefusedRow
-         * @description A row the project keeps that does not read as its kind: the kind, the
-         *     id the page wrote it under, and why, in words.
+         * @description A row the project keeps that does not read as its kind: the kind, the id the page
+         *     wrote it under, and why, with the reason.
          */
         RefusedRow: {
             /** Id */
@@ -8374,7 +8278,7 @@ export interface components {
         };
         /**
          * RegressionCheck
-         * @description One of the package test's values beside what this installation computed.
+         * @description One of the package test's values alongside what this installation computed.
          */
         RegressionCheck: {
             /** Expression */
@@ -8459,7 +8363,7 @@ export interface components {
         };
         /**
          * ReviewDecision
-         * @description What a reviewer decided about one record (§7.1).
+         * @description What a reviewer decided about one record.
          *
          *     The first six fields are exactly the browser's DurableReviewDecision — the
          *     shape the Durable tier already persists — so a decision made offline and a
@@ -8495,12 +8399,11 @@ export interface components {
         };
         /**
          * RunDiagnostic
-         * @description A value a run's computation reports about itself, the time it took or
-         *     the iterations it made, as a contract engine's worker answers it beside
-         *     its outputs (docs/api/workers.md, `run`): a name, a finite number or
-         *     words, and a unit. The run keeps it beside its outputs; its artifact,
-         *     its replay and every reader of `outputs.values` leave it out, so a
-         *     replay compares the outputs alone.
+         * @description A value a run's computation reports about itself, the time it took or the iterations
+         *     it made, as a contract engine's worker returns it alongside its outputs
+         *     (docs/api/workers.md, `run`): a name, a finite number or words, and a unit. The run
+         *     stores it alongside its outputs; its artifact, its replay and every reader of
+         *     `outputs.values` leave it out, so a replay compares the outputs only.
          */
         RunDiagnostic: {
             /** Name */
@@ -8640,8 +8543,8 @@ export interface components {
         };
         /**
          * RunbookLock
-         * @description A runbook's lock as the project keeps it: when its predictions and
-         *     measures were frozen, and their digest (runbook_lock.py).
+         * @description A runbook's lock as the project stores it: when its predictions and measures were
+         *     frozen, and their digest (runbook_lock.py).
          */
         RunbookLock: {
             /** Lockhash */
@@ -8790,13 +8693,12 @@ export interface components {
          * SFFFlowsheet
          * @description An SFF flowsheet record (GET /api/flowsheets/{id}).
          *
-         *     `origin` is computed: `run` for a run of this project exported by
-         *     openFerment; `library` for a file whose sha256 is one of the toolkit's
-         *     reference flowsheets at the pinned commit, whichever door it came
-         *     through; `imported` for any other file. `sffVersion` is what the file
-         *     declares; `validation.schemaVersion` is the schema it was checked
-         *     against. `url` is the https address a file fetched by its address came
-         *     from (POST /api/flowsheets/import-url), None for every other door.
+         *     `origin` is computed: `run` for a run of this project exported by openFerment;
+         *     `library` for a file whose sha256 is one of the toolkit's reference flowsheets at
+         *     the pinned commit, whichever interface it came through; `imported` for any other
+         *     file. `sffVersion` is what the file declares; `validation.schemaVersion` is the
+         *     schema it was checked against. `url` is the https address a file fetched by its
+         *     address came from (POST /api/flowsheets/import-url), None for every other interface.
          *     `graph` is left out of a listing.
          */
         SFFFlowsheet: {
@@ -9020,7 +8922,7 @@ export interface components {
         };
         /**
          * ScaleFeature
-         * @description A size inside a stop, with its ref where the sheet holds the value.
+         * @description A size inside a stop, with its ref where the sheet has the value.
          */
         ScaleFeature: {
             /** Key */
@@ -9070,8 +8972,8 @@ export interface components {
         };
         /**
          * ScaleLength
-         * @description A length in metres beside the figure and the unit it is read from.
-         *     `words` say how a length the file leaves without a unit got one.
+         * @description A length in metres alongside the figure and the unit it is read from. `words` say
+         *     how a length the file leaves without a unit got one.
          */
         ScaleLength: {
             /** Metres */
@@ -9172,7 +9074,7 @@ export interface components {
         };
         /**
          * ScaleSaid
-         * @description A word or a count the record states, and the value it stands in.
+         * @description A word or a count the record states, and the value it is in.
          */
         ScaleSaid: {
             /** Ref */
@@ -9216,12 +9118,11 @@ export interface components {
         };
         /**
          * ScaleStop
-         * @description One view of a ladder. `standing` says whose picture it is: this
-         *     project's own `record`, a `context` record a person kept, a general
-         *     `reference` independent of the project, or a `representative` structure
-         *     typical of a material the record names. `ref` names it for a question of influence
-         *     where the thing has a name; `parent` is the stop beside it on the way back
-         *     to the sheet.
+         * @description One view of a ladder. `standing` says whose picture it is: this project's own
+         *     `record`, a `context` record a person kept, a general `reference` independent of the
+         *     project, or a `representative` structure typical of a material the record names.
+         *     `ref` names it for a question of influence where the thing has a name; `parent` is
+         *     the stop alongside it on the way back to the sheet.
          */
         ScaleStop: {
             /** Data */
@@ -9347,10 +9248,9 @@ export interface components {
         };
         /**
          * ScenarioRunRead
-         * @description GET /api/studies/scenarios/{id}/run-state: what became of the
-         *     scenario's run, as the service can say it now, for a page that asked for
-         *     the run and lost the answer. It is this scenario's alone: a run of any
-         *     other scenario stays out.
+         * @description GET /api/studies/scenarios/{id}/run-state: what became of the scenario's run, as the
+         *     service can say it now, for a page that asked for the run and lost the answer. It is
+         *     this scenario's only: a run of any other scenario stays out.
          */
         ScenarioRunRead: {
             /** Runid */
@@ -9546,9 +9446,9 @@ export interface components {
         };
         /**
          * SheetFinding
-         * @description A validator's finding, placed on the units and streams its words name,
-         *     or the sheet's own (`INPUT-LIMITS`): an input the record holds at a value
-         *     no unit of its class can have.
+         * @description A validator's finding, placed on the units and streams its words name, or the
+         *     sheet's own (`INPUT-LIMITS`): an input the record has at a value no unit of its
+         *     class can have.
          */
         SheetFinding: {
             /** Checkid */
@@ -9758,8 +9658,8 @@ export interface components {
         };
         /**
          * SimulationCeilingRow
-         * @description Yp/s beside the newest stored geneOS ceiling of one host model on
-         *     the sugar, read and never clamped.
+         * @description Yp/s alongside the newest stored geneOS ceiling of one host model on the sugar, read
+         *     and never clamped.
          */
         SimulationCeilingRow: {
             /** Above */
@@ -9793,8 +9693,8 @@ export interface components {
         };
         /**
          * SimulationRequest
-         * @description POST /api/fermos/simulate. It holds these fields alone: a field it
-         *     does not name is refused.
+         * @description POST /api/fermos/simulate. It holds these fields only: a field it does not name is
+         *     refused.
          */
         SimulationRequest: {
             /**
@@ -9892,7 +9792,7 @@ export interface components {
         };
         /**
          * SimulationSummary
-         * @description GET /api/fermos/simulations: one kept simulation, newest first.
+         * @description GET /api/fermos/simulations: one saved simulation, newest first.
          */
         SimulationSummary: {
             /** Artifactid */
@@ -9935,9 +9835,9 @@ export interface components {
         };
         /**
          * SiteReference
-         * @description The reference site a study was started from, and the edition of the
-         *     application's directory it was read in (ADR-021). The directory belongs to
-         *     the page: the service keeps the two words and looks neither up.
+         * @description The reference site a study was started from, and the edition of the application's
+         *     directory it was read in (ADR-021). The directory belongs to the page: the service
+         *     stores the two words and looks neither up.
          */
         SiteReference: {
             /** Edition */
@@ -9962,8 +9862,8 @@ export interface components {
         };
         /**
          * StateTakenBack
-         * @description DELETE /api/state/{kind}/{id}: the row a person took back, by its kind
-         *     and id; `removed` says the project holds no such row now.
+         * @description DELETE /api/state/{kind}/{id}: the row a person took back, by its kind and id;
+         *     `removed` says the project has no such row now.
          */
         StateTakenBack: {
             /** Id */
@@ -9975,11 +9875,10 @@ export interface components {
         };
         /**
          * StateWrite
-         * @description PUT /api/state/{kind}/{id}: the row as the page keeps it, and who. A
-         *     scope's overrides may name the rows the page read of the scope (`base`):
-         *     the service then lays the write on what it keeps key by key, and refuses
-         *     it in words when another page changed a key this page changed too (bug
-         *     hunt H7-04).
+         * @description PUT /api/state/{kind}/{id}: the row as the page stores it, and who. A scope's overrides may
+         *     name the rows the page read of the scope (`base`): the service then lays the write on what it
+         *     keeps key by key, and refuses it with a message when another page changed a key this page
+         *     changed too (bug hunt H7-04).
          */
         StateWrite: {
             /** Base */
@@ -10350,8 +10249,8 @@ export interface components {
         };
         /**
          * ThermoProps
-         * @description What a `thermo_props` artifact holds (its `output`): thermosteam's
-         *     answer for one mixture, every number the library's, in its units.
+         * @description What a `thermo_props` artifact has (its `output`): thermosteam's answer for one
+         *     mixture, every number the library's, in its units.
          */
         ThermoProps: {
             /** Cp */
@@ -10409,9 +10308,9 @@ export interface components {
         };
         /**
          * ThermoPropsAnswer
-         * @description POST /api/thermo/props: thermosteam's answer to the question, its
-         *     artifact beside what the artifact holds, read as `ThermoProps`, the same
-         *     pair a later GET reads back as `ThermoPropsStored`.
+         * @description POST /api/thermo/props: thermosteam's answer to the question, its artifact alongside
+         *     what the artifact has, read as `ThermoProps`, the same pair a later GET reads back
+         *     as `ThermoPropsStored`.
          */
         ThermoPropsAnswer: {
             artifact: components["schemas"]["Artifact"];
@@ -10434,9 +10333,8 @@ export interface components {
         };
         /**
          * ThermoPropsStored
-         * @description GET /api/thermo/props: the answer stored for the same question, its
-         *     artifact with what the artifact holds, or both None when nobody has
-         *     asked it here.
+         * @description GET /api/thermo/props: the answer stored for the same question, its artifact with
+         *     what the artifact has, or both None when nobody has asked it here.
          */
         ThermoPropsStored: {
             artifact: components["schemas"]["Artifact"] | null;
@@ -10494,8 +10392,8 @@ export interface components {
         };
         /**
          * ToolResult
-         * @description What a tool returns to whoever called it: Postdoc's loop, the HTTP
-         *     endpoint or the MCP server (E.6).
+         * @description What a tool returns to whoever called it: Postdoc's loop, the HTTP endpoint or the
+         *     MCP server.
          */
         ToolResult: {
             /**
@@ -10601,9 +10499,9 @@ export interface components {
         };
         /**
          * TraceSettable
-         * @description A run parameter a scenario may set. `relation` is `input` when the
-         *     traced value rests on it by a verified step or it is the parameter
-         *     itself, `same-unit` when it only stands on the same unit or stream.
+         * @description A run parameter a scenario may set. `relation` is `input` when the traced value
+         *     depends on it by a verified step or it is the parameter itself, `same-unit` when it
+         *     only stands on the same unit or stream.
          */
         TraceSettable: {
             /** Key */
@@ -10764,9 +10662,8 @@ export interface components {
         };
         /**
          * TrainInlet
-         * @description Where the broth a train takes comes from (D10): a kept fermOS
-         *     simulation's harvest, a stream of a kept run, or a composition typed
-         *     under a person's name.
+         * @description Where the broth a train takes comes from: a saved fermOS simulation's harvest, a
+         *     stream of a saved run, or a composition typed under a person's name.
          */
         TrainInlet: {
             /**
@@ -10787,7 +10684,7 @@ export interface components {
         };
         /**
          * TrainInletRead
-         * @description What a train run's inlet was and where it came from (D10).
+         * @description What a train run's inlet was and where it came from.
          */
         TrainInletRead: {
             /** P */
@@ -10849,9 +10746,8 @@ export interface components {
         };
         /**
          * TrainParam
-         * @description A value a person typed for one parameter of a train's unit or inlet:
-         *     an Override without its scope and key, which its place in the train
-         *     names (D3, D9).
+         * @description A value a person typed for one parameter of a train's unit or inlet: an Override
+         *     without its scope and key, which its place in the train names.
          */
         TrainParam: {
             /** At */
@@ -10946,8 +10842,8 @@ export interface components {
         };
         /**
          * TrainRunRequest
-         * @description POST /api/pureos/train/run and POST /api/pureos/train/check. It holds
-         *     these fields alone: a field it does not name is refused.
+         * @description POST /api/pureos/train/run and POST /api/pureos/train/check. It holds these fields
+         *     only: a field it does not name is refused.
          */
         TrainRunRequest: {
             /**
@@ -10961,9 +10857,8 @@ export interface components {
         };
         /**
          * TrainSpec
-         * @description A train as data (D9): the project keeps a person's train as a row
-         *     (pureOS's Builder), and the page sends it whole with a run; the service
-         *     keeps the runs.
+         * @description A train as data: the project stores a person's train as a row (pureOS's Builder),
+         *     and the page sends it whole with a run; the service stores the runs.
          */
         TrainSpec: {
             /** Id */
@@ -11090,8 +10985,7 @@ export interface components {
         };
         /**
          * TrainUnitParameters
-         * @description One unit's parameters as its run's basis holds them, each with its
-         *     source.
+         * @description One unit's parameters as its run's basis has them, each with its source.
          */
         TrainUnitParameters: {
             /** Type */
@@ -11117,7 +11011,7 @@ export interface components {
         };
         /**
          * TrainUnitSpec
-         * @description One unit of a train, in order (D9).
+         * @description One unit of a train, in order.
          */
         TrainUnitSpec: {
             /** Id */
@@ -11140,7 +11034,7 @@ export interface components {
         };
         /**
          * TrainUnmapped
-         * @description A unit of the run the train does not take, and why, in words.
+         * @description A unit of the run the train does not take, and why, with the reason.
          */
         TrainUnmapped: {
             /** Unitclass */
@@ -11168,9 +11062,9 @@ export interface components {
         };
         /**
          * TurnContext
-         * @description What a question was pointing at, resolved from the service's own
-         *     record and kept with its turn. `trace` and `probe` are the ones that
-         *     resolved; `unresolved` says in words what did not.
+         * @description What a question was pointing at, resolved from the service's own record and kept
+         *     with its turn. `trace` and `probe` are the ones that resolved; `unresolved` says
+         *     what did not.
          */
         TurnContext: {
             /** Flowsheetid */
@@ -11196,13 +11090,12 @@ export interface components {
         };
         /**
          * UnitBasis
-         * @description What the unit beside an input rests on. `file`: the record's file writes
-         *     it beside the value. `engine`: the engine's own source states what it
-         *     counts the input in, and `evidence` is the phrase that says so with the
-         *     file it stands in, while a record the engine wrote holds a bare number.
-         *     `open`: the engine's own words leave the unit unsettled, so none is given
-         *     and `words` say why. `noun` stands where a unit would for a number that
-         *     has none: `of the tray spacing`, `shells`.
+         * @description What the unit alongside an input depends on. `file`: the record's file writes it
+         *     alongside the value. `engine`: the engine's own source states what it counts the
+         *     input in, and `evidence` is the phrase that says so with the file it is in, while a
+         *     record the engine wrote holds a bare number. `open`: the engine's own words leave
+         *     the unit unsettled, so none is given and `words` say why. `noun` stands where a unit
+         *     would for a number that has none: `of the tray spacing`, `shells`.
          */
         UnitBasis: {
             /** Evidence */
@@ -11291,7 +11184,7 @@ export interface components {
         };
         /**
          * UnitPort
-         * @description One inlet or outlet of a catalogue unit, in words.
+         * @description One inlet or outlet of a catalogue unit, with the reason.
          */
         UnitPort: {
             /** Index */
@@ -11519,13 +11412,13 @@ export interface components {
         };
         /**
          * ValueLimits
-         * @description What a value has to be to be one of the input's at all, in the
-         *     parameter's own unit: what its engine refuses, and what the quantity's
-         *     meaning rules out. A value outside is refused before anything runs, and one
-         *     a record kept is named where it is read. A spec's `min` and `max` are its
-         *     customary bounds, and a value past those is flagged and runs. `words`
-         *     finish “it has to be …”, and `why` says what makes it so. `customary` is a
-         *     range the engine's own source gives and holds no value to, in words.
+         * @description What a value has to be to be one of the input's at all, in the parameter's own unit:
+         *     what its engine refuses, and what the quantity's meaning rules out. A value outside
+         *     is refused before anything runs, and one a record kept is named where it is read. A
+         *     spec's `min` and `max` are its customary bounds, and a value past those is flagged
+         *     and runs. `words` finish “it has to be …”, and `why` says what makes it so.
+         *     `customary` is a range the engine's own source gives and holds no value to, with the
+         *     reason.
          */
         ValueLimits: {
             /** Above */
@@ -11720,8 +11613,8 @@ export interface components {
         };
         /**
          * VesselHeat
-         * @description The vessel's duty as BioSTEAM found it, beside a cross-check from the
-         *     oxygen the simulation took up at a stated convention (D7, §4.R).
+         * @description The vessel's duty as BioSTEAM found it, alongside a cross-check from the oxygen the
+         *     simulation took up at a stated convention.
          */
         VesselHeat: {
             /** Bst */
@@ -11746,8 +11639,8 @@ export interface components {
         };
         /**
          * VesselOxygen
-         * @description The oxygen balance over the batch: the simulated uptake against the
-         *     transfer the vessel BioSTEAM sized gives (D7).
+         * @description The oxygen balance over the batch: the simulated uptake against the transfer the
+         *     vessel BioSTEAM sized gives.
          */
         VesselOxygen: {
             /** Aerated */
@@ -11797,8 +11690,8 @@ export interface components {
         };
         /**
          * VesselRequest
-         * @description POST /api/fermos/vessel. Exactly one of `simulation` and `fit`. It
-         *     holds these fields alone: a field it does not name is refused.
+         * @description POST /api/fermos/vessel. Exactly one of `simulation` and `fit`. It holds these
+         *     fields only: a field it does not name is refused.
          */
         VesselRequest: {
             /**
@@ -11819,7 +11712,7 @@ export interface components {
         };
         /**
          * VesselSummary
-         * @description GET /api/fermos/vessels: one kept `fermos.vessel` artifact.
+         * @description GET /api/fermos/vessels: one saved `fermos.vessel` artifact.
          */
         VesselSummary: {
             /** Artifactid */

@@ -28,7 +28,7 @@ from .db import models as t
 
 DAILY_SETTING = "OPENFERMENT_DAILY_BUDGET_USD"
 ASK_SETTING = "OPENFERMENT_ASK_BUDGET_USD"
-# D8's figures, accepted by Sean (OF-BLD-014 Part D).
+# Figures accepted by Sean.
 DEFAULT_DAILY_USD = 25.0
 DEFAULT_ASK_USD = 0.75
 ROLES = ("answer", "index")

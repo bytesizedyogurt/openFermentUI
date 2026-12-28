@@ -1,4 +1,4 @@
-"""The Mac Mini's launchd jobs and host scripts (OF-BLD-012 §B.5–B.8).
+"""The Mac Mini's launchd jobs and host scripts.
 
 The plists are rendered by scripts/host/launchd.py and parsed back here with
 plistlib, so their shape is checked on any operating system; the shell

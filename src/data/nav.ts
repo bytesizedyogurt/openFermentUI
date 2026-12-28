@@ -1,4 +1,4 @@
-// The navigation vocabulary (OF-BLD-006 §2.2 as reversed).
+// The navigation vocabulary.
 //
 // ═══════════════════════════════════════════════════════════════════════
 // THE RAIL. The projects plus eleven destinations:

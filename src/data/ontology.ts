@@ -73,7 +73,7 @@ export interface ParameterDef {
   canonicalUnit: string;
   /** A categorical field holds a string value. */
   categorical?: boolean;
-  /** OF-COR-001 §17 Rule 1: a value without its method is not interpretable. */
+  /** A value without its method is not interpretable. */
   requiresMethod?: boolean;
   /**
    * Unit families this field must NOT be auto-converted into, with the reason.

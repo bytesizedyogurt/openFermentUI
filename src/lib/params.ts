@@ -1,4 +1,4 @@
-// The browser's side of the parameter panel (OF-BLD-020 §2.1–§2.2, D2–D4).
+// The browser's side of the parameter panel.
 //
 // Two calls, neither of which keeps anything:
 //

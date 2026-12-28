@@ -41,9 +41,8 @@ FIELDS = SCHEMA / "fields.yaml"
 class UnitError(ValueError):
     """A conversion the engine will not do.
 
-    `reason` is the recorded explanation when the pair is one of the refusals
-    the browser also explains (OF-COR-001 §17 Rule 2), and None when the
-    refusal is plain dimensional analysis.
+    `reason` is the recorded explanation when the pair is one of the refusals the
+    browser also explains, and None when the refusal is plain dimensional analysis.
     """
 
     def __init__(self, message: str, reason: str | None = None) -> None:

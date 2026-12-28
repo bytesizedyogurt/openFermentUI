@@ -503,9 +503,9 @@ def basis_inputs(inputs: list, flowsheet: str, samples: int = SAMPLES, scenario_
     note = f"{info.title}: {info.description}"
     out = [BasisInput(name="flowsheet", value=flowsheet, unit="", source=BasisSource(kind="convention", note=note))]
     if scenario_id:
-        # OF-BLD-019 §2.3 (e): the scenario a run belongs to, as words; pureOS
-        # reads it ("a basis input named scenario wins"). A convention, so it
-        # leaves the provenance as the records and assumptions make it.
+        # The scenario a run belongs to, as words; pureOS reads it ("a basis input
+        # named scenario wins"). A convention, so it leaves the provenance as the
+        # records and assumptions make it.
         out.append(BasisInput(name="scenario", value=scenario_id, unit="", source=BasisSource(
             kind="convention", note="the scenario this run belongs to")))
     if flowsheet == ETHANOL:
@@ -873,9 +873,8 @@ def computed(req, pool=None):
     hold no price is kept like any other: the price is `run`'s to refuse."""
     from . import evidence_pool
 
-    # OF-BLD-019 §2.3 (d): a scenario the project keeps by its id, or one a
-    # page has not yet saved by the shelf flowsheet it names; anything else is
-    # refused.
+    # A scenario the project keeps by its id, or one a page has not yet saved by the
+    # shelf flowsheet it names; anything else is refused.
     flowsheet = flowsheet_of(req.scenarioId, req.flowsheet)
     info = _shelf.info(flowsheet)
     _check_samples(req.samples)

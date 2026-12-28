@@ -1,5 +1,5 @@
-"""OF-BLD-020 §6.R (part a): the harvest read and the vessel, as the reviews found them (the
-second review, over seam-0, seam-1, seam-2).
+"""The harvest read and the vessel, as the reviews found them (the second review, over seam-0,
+seam-1, seam-2).
 
 Offline (scipy, no BioSTEAM; stand-in workers answer the train's stream
 defaults and the vessel's specs and design):

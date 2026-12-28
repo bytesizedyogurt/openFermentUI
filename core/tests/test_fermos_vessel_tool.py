@@ -180,7 +180,7 @@ def test_a_claim_cites_a_design_its_run_returned_and_no_other(marked, a_person_t
 def test_a_design_read_as_a_row_is_cited_by_its_ref_and_one_cited_by_evidence_id_is_told_so(
         marked, a_person_typed_a_scale, pool):  # noqa: F811
     """A vessel design is a saved run, as a simulation is (validate.KEPT_RUNS maps `fermos.vessel` to the
-    `vessel` row, OF-BLD-020 §3.4 and): SeenSet learns it from the Evidence fermos_vessel returns and
+    `vessel` row): SeenSet learns it from the Evidence fermos_vessel returns and
     from fermos_read's row, and a design a read returned only as a row is cited by its ref, never by
     an evidence id no tool returned."""
     made = tools.run("fermos_vessel", ask(simulationArtifact=ANAEROBIC_ID), ctx())

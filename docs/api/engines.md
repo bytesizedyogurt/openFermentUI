@@ -53,13 +53,8 @@ A request for an engine may name the contract in its own words, which read here 
   replay to the outputs it was saved with, and every output is a function of the request only, so
   the same request answers the same outputs in the same order (The worker, below); the package's
   own tests hold that at the worker, and conformance check 4 at the service.
-- "The project's `CLAUDE.md` ... as house rules": its working rules (`docs/PROGRESS.md` read
-  first, `pnpm test:core` green before every commit, a push after every step) hold for the
-  repository's own work. A builder working from a request in its own worktree follows the request:
-  it reads the files the request names, keeps its package under `examples/`, commits and pushes
-  nothing, and holds the package with the package's own tests, which need no database and no
-  `node_modules` (An engine's own tests, below). Every other rule of `CLAUDE.md`, its constraints
-  and stop conditions among them, holds for the builder's work too.
+- "The project's `CLAUDE.md` ... as house rules": follow it, with one difference. A builder working from a
+  request keeps the package under `examples/`, commits nothing, and runs only the package's own tests.
 
 ## What an engine is
 

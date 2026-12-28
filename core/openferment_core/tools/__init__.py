@@ -72,7 +72,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, ValidationIn
 
 from ..models import READING_TO_FILL, Origin, Quantity, ToolInfo, ToolResult
 
-# The names E.6, OF-BLD-015, OF-BLD-019 §6.1 and OF-BLD-020 allow, whichever have been built.
+# The tools that may exist.
 WHITELIST = (
     "search_records",
     "convert_units",

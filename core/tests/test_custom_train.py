@@ -246,9 +246,8 @@ def test_a_batch_volume_design_is_refused_as_the_composites_fermenter(store, wor
                                             for i in art.inputs]})
     monkeypatch.setattr(artifacts, "get", lambda aid, real=artifacts.get: art if aid == d.artifactId else real(aid))
     run = pureos.run_train(spec_of())
-    # OF-BLD-020 §6.R (main-4/22): one vessel's batch volume sizes no plant, so the composite refuses it with
-    # a message, where it once waited for a plant scale and then priced one vessel of whatever size the
-    # plant's flow asked.
+    # One vessel's batch volume sizes no plant, so the composite refuses it with a message, where it once
+    # waited for a plant scale and then priced one vessel of whatever size the plant's flow asked.
     with pytest.raises(proforma.ScenarioRefused, match=rf"vessel design {d.artifactId} was designed for one vessel's "
                                                        r"batch volume \(batch_volume\)"):
         proforma.bind_flowsheet(FLOWSHEET, pool=POOL, vessel=d.artifactId, train_run=run.artifactId)

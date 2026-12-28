@@ -26,13 +26,13 @@
 // keeps and, when it keeps none, says how one is made (pureOS → New train). Nothing is made
 // until a person chooses a train run and makes the scenario.
 //
-// OF-BLD-020 §4.R (the Phase 4 review). The chooser opens on a choice that is no source
-// when none is chosen, so a saved fit can be chosen when no simulation is saved; the line
-// above Design names only the scales the panel offers (an anaerobic vessel takes a plant
-// scale only); a design in flight is dropped, and a shown one cleared, when the source or
-// the vessel type changes; and the heat line says how BioSTEAM found its duty (the heats of
-// formation, or a person's heat per oxygen times the oxygen the vessel consumed) and what
-// the cross-check depends on, in the service's words.
+// The chooser opens on a choice that is no source when none is chosen, so a saved fit can
+// be chosen when no simulation is saved; the line above Design names only the scales the
+// panel offers (an anaerobic vessel takes a plant scale only); a design in flight is
+// dropped, and a shown one cleared, when the source or the vessel type changes; and the
+// heat line says how BioSTEAM found its duty (the heats of formation, or a person's heat
+// per oxygen times the oxygen the vessel consumed) and what the cross-check depends on, in
+// the service's words.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Gauge } from 'lucide-react';
 import type { FermosFitInfo } from '@/lib/proforma';

@@ -118,7 +118,7 @@ _ETHANOL = FlowsheetInfo(
 # the entry has the yeast set's key and a train on another set is refused with a
 # message (test_custom_train holds the two equal). The description and the price
 # basis below keep the word "program": a composite run's basis hashes both
-# (docs/PROGRESS.md, Known debts, the `program` key).
+# (docs/KNOWN-ISSUES.md, the `program` key).
 COMPOSITE = "custom_train_v1"
 COMPOSITE_BUILT_FROM = ["fermos.vessel", "pureos.train_run"]
 COMPOSITE_PRICE_BASIS = ("USD per kg of the product the train traces (ethanol, for the yeast program), contained in "

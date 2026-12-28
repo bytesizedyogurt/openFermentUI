@@ -49,30 +49,27 @@ which a plant scale or batch volume always is.
     POST /api/fermos/vessel                                 VesselDesign
     GET  /api/fermos/vessels                                kept designs, newest first
 
-OF-BLD-020 §4.2 ADDED. The vessel type is the panel's choice parameter `design` (BioSTEAM's own
-name; Stirred tank or Bubble column): a person's override of it is an assumption by them and
-chooses the vessel type as the request's `vesselType` does, and the two must agree
-(`_chosen_type`). A request may name a kLa correlation (`klaMethod`, fermos_vessel's), held to
-the ones the class runs for the design and kept as a convention of that request (`_kla_method`).
-A design has its `Evidence` (id the artifact's), which fermos_vessel returns and the screen
-reads the basis from. And the real simulation is read as §3.1 keeps it: `end` is the run's last
-hour, so a run that goes on past the hour its sugar runs out is read at `harvestH`
-(`fermos.harvest`, from the series the artifact keeps), its oxygen uptake up to that hour
-(`_past_harvest`).
+The vessel type is the panel's choice parameter `design` (BioSTEAM's own name; Stirred tank or
+Bubble column): a person's override of it is an assumption by them and chooses the vessel type
+as the request's `vesselType` does, and the two must agree (`_chosen_type`). A request may name
+a kLa correlation (`klaMethod`, fermos_vessel's), held to the ones the class runs for the design
+and kept as a convention of that request (`_kla_method`). A design has its `Evidence` (id the
+artifact's), which fermos_vessel returns and the screen reads the basis from. And the real
+simulation is read as §3.1 keeps it: `end` is the run's last hour, so a run that goes on past
+the hour its sugar runs out is read at `harvestH` (`fermos.harvest`, from the series the
+artifact keeps), its oxygen uptake up to that hour (`_past_harvest`).
 
-OF-BLD-020 §4.R (the Phase 4 review). The peak uptake is the one the simulation states
-(`our.peak`, on its solver's steps), not its display grid's maximum. The reaction is
-scaled to the sized uptake at every scale, and "no aeration" is said only of a scaled
-reaction still under BioSTEAM's floor, in terms of the target uptake. The heat
-cross-check depends on the oxygen the simulation took up, alongside BioSTEAM's duty in
-the words of how it was found (the heats of formation, or a person's heat per oxygen
-times the oxygen the vessel consumed); a gap between the reaction's balanced oxygen and
-the simulation's beyond `OXYGEN_AGREE_RTOL` is flagged with both numbers. `N` is a whole
-number at or above the class's own minimum (the NREL vessel refuses one, read from its
-code), and a V_max the class cannot use is refused with a message before the worker is
-asked (`_held`), as is a person's V_max alongside a batch volume, whose one vessel V_max
-does not bound: its basis names no V_max. A saved design's parameters have the library
-defaults of the class and design built.
+The peak uptake is the one the simulation states (`our.peak`, on its solver's steps), not its
+display grid's maximum. The reaction is scaled to the sized uptake at every scale, and "no
+aeration" is said only of a scaled reaction still under BioSTEAM's floor, in terms of the target
+uptake. The heat cross-check depends on the oxygen the simulation took up, alongside BioSTEAM's
+duty in the words of how it was found (the heats of formation, or a person's heat per oxygen
+times the oxygen the vessel consumed); a gap between the reaction's balanced oxygen and the
+simulation's beyond `OXYGEN_AGREE_RTOL` is flagged with both numbers. `N` is a whole number at
+or above the class's own minimum (the NREL vessel refuses one, read from its code), and a V_max
+the class cannot use is refused with a message before the worker is asked (`_held`), as is a
+person's V_max alongside a batch volume, whose one vessel V_max does not bound: its basis names
+no V_max. A saved design's parameters have the library defaults of the class and design built.
 """
 from __future__ import annotations
 

@@ -285,8 +285,7 @@ def _yeast_assumed():
 
 
 def test_selling_price_cites_the_newest_run_of_a_seed_scenario(proforma_store, monkeypatch, test_seed):
-    """OF-BLD-019 §6.R (review findings 2 and 15): selling_price reads the
-    newest kept run of the scenario it is asked about."""
+    """Selling_price reads the newest kept run of the scenario it is asked about."""
     from openferment_core import proforma
     from openferment_core.flowsheets import shelf
     from openferment_core.models import ProformaRunRequest

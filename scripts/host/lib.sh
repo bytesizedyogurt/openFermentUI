@@ -1,5 +1,5 @@
-# Shared by install.sh, deploy.sh and nightly.sh (OF-BLD-012 Appendix B). Sourced, never run,
-# so its names are used by the scripts that source it.
+# Shared by install.sh, deploy.sh and nightly.sh. Sourced, never run, so its names are used by
+# the scripts that source it.
 # shellcheck disable=SC2034
 # shellcheck shell=bash
 

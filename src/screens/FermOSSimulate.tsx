@@ -20,13 +20,13 @@
 // THE RESULT. The time course (every state; the volume where it varies; the oxygen uptake rate on the second
 // axis), the end state (final titre, yield achieved, productivity, the hour the sugar runs out; for a
 // chemostat its steady state too: X, S, P and D·P, or washout, whether washout is a second stable state, and
-// which one the run reached, each the service's number, OF-BLD-020 §3.R findings 1 and 17), the ceiling card
-// (Yp/s alongside each geneOS ceiling the service read for the strain's host models: flagged when above,
-// never clamped, D11), the parameters with their sources and intervals, and the basis. From there: Fit this
-// family to a deposition (Fits, with the family chosen), Design the vessel (fermOS → Vessel), Use as a
-// train's inlet (pureOS → Builder opens a new train whose inlet is this simulation's broth at harvest, which
-// the service reads from the saved series), and Send to Proforma (the OF-BLD-019 §5.1 bridge, which reads a
-// simulation's end state as it reads a fit's forecast).
+// which one the run reached, each the service's number), the ceiling card (Yp/s alongside each geneOS
+// ceiling the service read for the strain's host models: flagged when above, never clamped, D11), the
+// parameters with their sources and intervals, and the basis. From there: Fit this family to a deposition
+// (Fits, with the family chosen), Design the vessel (fermOS → Vessel), Use as a train's inlet (pureOS →
+// Builder opens a new train whose inlet is this simulation's broth at harvest, which the service reads from
+// the saved series), and Send to Proforma (the OF-BLD-019 §5.1 bridge, which reads a simulation's end state
+// as it reads a fit's forecast).
 //
 // THE SCREEN COMPUTES NOTHING. Every number here is the service's answer or
 // the person's override; the CSVs export the artifact's own numbers. No

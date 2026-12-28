@@ -4203,7 +4203,7 @@ export function provenanceOf(r: ExtractionRecord): Provenance {
 }
 
 /**
- * Why a record is held out of aggregate statistics, or null when nothing holds it out (OF-COR-001 §16 O8 and).
+ * Why a record is held out of aggregate statistics, or null when nothing holds it out.
  * Industry estimates are not evidence, and a paper reciting someone else's number is not an independent measurement
  * — counting either one overstates consensus.
  *

@@ -1,4 +1,4 @@
-// Keyboard shortcut map (OF-DES-001 Appendix A).
+// Keyboard shortcut map.
 //
 // The rail chord keys are initials of the names a user reads, so the chord is
 // learnable from the rail itself rather than from this sheet: i for Intake,

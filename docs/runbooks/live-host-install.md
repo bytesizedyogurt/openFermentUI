@@ -1,26 +1,17 @@
 # Installing openFerment on the live host
 
-Alpha 2.1, stage E, held to the tree again at alpha 2.2, stage G (8 November 2026): the live instance is one Mac
-mini serving its owner on loopback (CLAUDE.md, working assumptions). Both sessions ran in a Linux container, so
-nothing here has run on the Mini; the scripts it calls have run as `bash -n`, under ShellCheck 0.11.0 and
-against stand-ins for Homebrew and the PostgreSQL tools on Linux's bash 5. Follow it in order the first time;
-afterwards `scripts/host/deploy.sh` alone brings the Mini to `main`.
+This installs openFerment on one always-on Mac mini, for one owner. Follow it in order the first time.
+Afterwards, `scripts/host/deploy.sh` updates the Mini to the newest `main`.
 
-Every step runs as yourself in Terminal; a command that needs root has its own `sudo`, and `install.sh`
-stops when started with `sudo`. Nothing here prints the key.
+These scripts were tested on Linux with stand-ins for Homebrew and PostgreSQL. They have never run on macOS.
 
-**The install waits for alpha 2.2's merge into `main`**: the branch `claude/alpha-2-2-fixes`, which holds
-`claude/alpha-2-2-base`, the bug hunt of November 2026 and its fixes. Until then `main` holds alpha 2.1,
-whose `install.sh` looks for `pg_isready` on the PATH, where Homebrew's keg-only `postgresql@18` puts
-none, and stops at step 3 with "PostgreSQL is not installed". Every `main` in this runbook is `main` after
-that merge.
+Run every step as yourself in Terminal. A command that needs root includes its own `sudo`. Do not start
+`install.sh` with `sudo`. Nothing here prints your API key.
 
 ## The quick path
 
-The whole install in the order the steps below give it, for a Mini with Homebrew. Each line's step says
-what it does and what to do when it stops. Until the merge into `main`, install from the branch the pull
-request has: a checkout on that branch takes every later fix with `scripts/host/deploy.sh`, and once the
-merge lands, `git checkout main && git pull --ff-only` moves it to `main`.
+The whole install, for a Mini with Homebrew. The numbered steps below explain each part and what to do if it
+stops.
 
 ```
 setopt interactivecomments 2>/dev/null || true
@@ -36,8 +27,7 @@ if [ -d ~/openferment ]; then
 else
   git clone https://github.com/bytesizedyogurt/openFermentUI ~/openferment && cd ~/openferment
 fi
-# the branch of the pull request; after the merge, main
-git fetch origin && git checkout claude/alpha-2-2-fixes && git pull --ff-only
+git fetch origin && git checkout main && git pull --ff-only
 
 # step 1: the key and the budgets
 cd core && [ -e .env ] || (umask 077 && sed '/^OPENFERMENT_DATABASE_URL=/d' .env.example > .env); chmod 600 .env; cd ..
@@ -329,7 +319,6 @@ holds the whole database. On the project's Intake page collect the documents by 
 each from the documents list, and review the candidates in BioRepo. Studies runs the things of every engine registered here (the library's plants and the composed
 flowsheet on `biosteam`, and each other engine's) and lists every engine run; a run's page makes a scenario of your own values and a runbook; Flowsheets imports
 SFF files; the catalogues screen (`#/p/<its id>/catalogues`) keeps the project's strains, products, Guild's skills and Primer's lessons.
-`docs/reports/live-questions-2026-11.md` is a worked example, done in a container.
 
 ## 7. Afterwards
 
@@ -342,7 +331,7 @@ SFF files; the catalogues screen (`#/p/<its id>/catalogues`) keeps the project's
 | Restart the service by hand, after a change to `core/.env` among other times | `sudo launchctl kickstart -k system/com.umutuzo.openferment`; the nightly job is `com.umutuzo.openferment.nightly`, and `scripts/host/nightly.sh` runs its work by hand |
 | Make `core/.venv` again, after it was removed | `cd ~/openferment/core && uv sync --frozen --all-extras --python 3.13 && bash ../scripts/engines-local.sh`, which installs each engine `core/engines.local` names alongside the lock; a deploy's sync keeps the environment's Python, and one made with no `--python` takes the newest Python uv finds |
 | The service's log, and the nightly job's | `~/Library/Logs/openferment/server.log`, `~/Library/Logs/openferment/nightly.log` |
-| A backup | the nightly job's first step, in the place the alpha 2.2 prompt's §3 names: the keg's `pg_dump` (`backup_database` in `scripts/host/lib.sh`; Homebrew keeps `pg_dump` off the jobs' PATH) dumps the database `openferment` at 03:00 into `~/openferment-backups/openferment-<date>.dump`, in PostgreSQL's custom format, the folder and its files yours only, and the newest seven are saved; `scripts/host/nightly.sh` makes one by hand. To read one back, into its own database: `bin="$(brew --prefix postgresql@18)/bin"; "$bin/createdb" -h 127.0.0.1 openferment_restored && "$bin/pg_restore" -h 127.0.0.1 -d openferment_restored ~/openferment-backups/openferment-<date>.dump`. The first night after the owner's first install runs the step on macOS for the first time |
+| A backup | the nightly job's first step: the keg's `pg_dump` (`backup_database` in `scripts/host/lib.sh`; Homebrew keeps `pg_dump` off the jobs' PATH) dumps the database `openferment` at 03:00 into `~/openferment-backups/openferment-<date>.dump`, in PostgreSQL's custom format, the folder and its files yours only, and the newest seven are saved; `scripts/host/nightly.sh` makes one by hand. To read one back, into its own database: `bin="$(brew --prefix postgresql@18)/bin"; "$bin/createdb" -h 127.0.0.1 openferment_restored && "$bin/pg_restore" -h 127.0.0.1 -d openferment_restored ~/openferment-backups/openferment-<date>.dump`. The first night after the owner's first install runs the step on macOS for the first time |
 | The tags alpha 1.0 and alpha 2.1 | once, from any clone: `git fetch origin && git push origin d19224ff0b6eb809b21492d1b7a2e8fd895a0f44:refs/tags/alpha-1.0 fa1b7448a5b5e5a2b943b3fc9546f8a420a8ef10:refs/tags/alpha-2.1`, which runs the same in a clone that holds the tags already |
 
 ## What is not covered
@@ -351,4 +340,4 @@ SFF files; the catalogues screen (`#/p/<its id>/catalogues`) keeps the project's
   runs the same image as a service container. On the Mini, Homebrew's PostgreSQL is the database.
 - No step here has run on macOS in this build. The first install is the test of `install.sh`'s
   PostgreSQL steps (the keg's path, the service started at power-on, pgvector); a failure there
-  says what it needs in words, and its fix belongs in `scripts/host/` with a line in PROGRESS.md.
+  says what it needs. Fix it in `scripts/host/`.

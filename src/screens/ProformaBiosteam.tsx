@@ -582,7 +582,7 @@ const READ_BACK_GROUPS: { origin: ReadBackRow['origin']; title: string; reads: s
       'The settings the inputs leave to the package\u2019s finance model, to BioSTEAM\u2019s units or to a convention the basis names, read back after the base case ran; nobody typed these.',
   },
   {
-    // OF-BLD-020 §6.R (main-11/23): a value a named person set, as the run's basis names them.
+    // A value a named person set, as the run's basis names them.
     origin: 'person',
     title: 'What a named person set',
     reads:

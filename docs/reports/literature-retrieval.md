@@ -116,7 +116,7 @@ same under both rules; `interactive` and `vector_only` returned ten for every qu
 
 ### What waits on the account
 
-The Anthropic account refuses every model call until 2026-12-01 00:00 UTC (`docs/PROGRESS.md`, Blockers). Each lane
+The Anthropic account refuses every model call until 2026-12-01 00:00 UTC. Each lane
 below asks a model and runs once the account answers, in this order, `<name>` the person each run is audited under.
 
 1. The concept graph, on the `index` route: `pnpm lit:graph --project ethanol --by <name>`. Its dry run (`pnpm lit:graph

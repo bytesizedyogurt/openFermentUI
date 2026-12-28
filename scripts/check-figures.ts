@@ -264,9 +264,8 @@ ok.push('an assumed mark is held out of the median, a ceiling keeps its provenan
   ok.push('the dossier draws ceiling, forecast, price in that order, names an artifact that is missing, and says when the service is down');
 }
 
-// 6 — OF-BLD-019 §4.1: a train's recovery, one row per unit. A unit no
-// product enters, or one off the path, has no recovery: it says why in words
-// and draws no bar, and no cell holds NaN or Infinity.
+// A train's recovery, one row per unit. A unit no product enters, or one off the path, has
+// no recovery: it says why in words and draws no bar, and no cell holds NaN or Infinity.
 {
   const unit = (id: string, over: Partial<TrainUnit>): TrainUnit => ({
     id, unitClass: 'Unit', line: null, order: 0, ins: [], outs: [], onPath: true, massIn: 1, massOut: 1,
@@ -295,7 +294,7 @@ ok.push('an assumed mark is held out of the median, a ceiling keeps its provenan
   ok.push(`tables: recovery by unit ${rows.length}, one row per unit; a unit with no product in says why and draws no bar; a run with no unit table says so before naming no product`);
 }
 
-// 7 — OF-BLD-019 §3.2: the cost breakdown and the tornado, on the grammar.
+// The cost breakdown and the tornado, on the grammar.
 {
   const line = (key: string, perUnit: number | null) => ({ key, label: key, perUnit, usdPerYear: 1000, reads: `TEA ${key}` });
   // The lines sum to 1.3; the run's price is 1.5, so a total the figure made itself shows.
@@ -336,7 +335,7 @@ ok.push('an assumed mark is held out of the median, a ceiling keeps its provenan
   ok.push(`tables: cost breakdown ${rows.length}, one row per line and the run's price; CostWaterfall and Tornado stand on toTable, ENCODING and FigureFrame`);
 }
 
-// 8 — OF-BLD-020 §3.3, D14: the time course of a simulation.
+// The time course of a simulation.
 {
   const props: TimeCourseProps = {
     title: 't',
@@ -381,7 +380,7 @@ ok.push('an assumed mark is held out of the median, a ceiling keeps its provenan
   ok.push(`tables: time course ${rows.length}, one row per mark; curves keep the simulation's provenance, a ceiling's rule its own, and only the service's flag rings a yield`);
 }
 
-// 9 — OF-BLD-020 §4.2: the oxygen balance, on the grammar.
+// The oxygen balance, on the grammar.
 {
   const t = [0, 1, 2, 3, 4];
   const our = [0.5, 1.5, 2.5, 1.5, 0.5];
@@ -415,7 +414,7 @@ ok.push('an assumed mark is held out of the median, a ceiling keeps its provenan
   ok.push(`tables: oxygen balance ${rows.length}, one row per hour of uptake, the transfer the design's value, the short hours the service's; OxygenBalance stands on toTable, ENCODING and FigureFrame`);
 }
 
-// 10 — OF-BLD-020 §5.3: purity by stream, on the grammar.
+// Purity by stream, on the grammar.
 {
   const stream = (id: string, massFlow: number, productFraction: number | null, other: [string, number][] = []) => ({
     stream: id, massFlow, productFraction, impurities: other.map(([chemical, massFraction]) => ({ chemical, massFraction })),

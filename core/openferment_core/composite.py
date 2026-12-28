@@ -428,9 +428,9 @@ def finance_refusal(values: Iterable[ParameterValue]) -> str | None:
             said.append(f"the plant's {what} year, {y:g}, is no whole year")
     if isinstance(start, (int, float)) and isinstance(end, (int, float)) and not end > start:
         said.append(f"the plant's life ends ({end:g}) before it starts ({start:g})")
-    # OF-BLD-020 §6.R (main-29): BioSTEAM refuses a depreciation schedule
-    # longer than the plant's life in every case of a run; its table's
-    # length is read from its file (shelf.depreciation_lengths), never typed.
+    # BioSTEAM refuses a depreciation schedule longer than the plant's life in
+    # every case of a run; its table's length is read from its file
+    # (shelf.depreciation_lengths), never typed.
     schedule = by.get(DEPRECIATION)
     years = _shelf.depreciation_lengths().get(schedule) if isinstance(schedule, str) else None
     if years and isinstance(start, (int, float)) and isinstance(end, (int, float)) and end > start \

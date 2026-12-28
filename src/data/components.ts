@@ -103,8 +103,8 @@ export const COMPONENTS: ComponentDef[] = [
       'core/openferment_core/postdoc/',
       'core/openferment_core/llm.py',
       'core/openferment_core/validate.py',
-      // OF-BLD-015 §7.1–§7.4 — the module stores it sweeps and reads, the
-      // audit log its writes land in, and the proposals its gates make.
+      // The module stores it sweeps and reads, the audit log its writes land in,
+      // and the proposals its gates make.
       'core/openferment_core/module_stores.py',
       'core/openferment_core/tools/',
       'core/openferment_core/audit.py',
@@ -168,7 +168,7 @@ export const COMPONENTS: ComponentDef[] = [
       'src/screens/GeneOS.tsx',
       'src/screens/Organisms.tsx',
       'src/screens/StrainPage.tsx',
-      // OF-BLD-014 §6.2–§6.4 — flux balance analysis on a shelf of published models.
+      // Flux balance analysis on a shelf of published models.
       'src/screens/GeneOSModel.tsx',
       'core/openferment_core/geneos.py',
       'core/openferment_core/workers/geneos_worker.py',

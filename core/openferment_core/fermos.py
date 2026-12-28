@@ -2251,12 +2251,12 @@ def _run_simulation(inputs, seed):
     fam, specs, values, p, traj = _trajectory(inputs)
     group = {s.key: s.group for s in specs}
     harvest_h = _harvest_hour(fam, traj)
-    # OF-BLD-020 §6.R (seam-0): the harvest hour is a saved point. A batch run
-    # past the hour its sugar runs out (a run length a person or a fit set)
-    # does not end there, and the display grid and the segment ends need not
-    # hold it, so it joins them: every reader of the broth at harvest (pureOS's
-    # inlet, the vessel, GET /api/fermos/harvest) then reads the state the
-    # titre and the residual sugar below describe, never a grid neighbour.
+    # The harvest hour is a saved point. A batch run past the hour its sugar
+    # runs out (a run length a person or a fit set) does not end there, and the
+    # display grid and the segment ends need not hold it, so it joins them:
+    # every reader of the broth at harvest (pureOS's inlet, the vessel, GET
+    # /api/fermos/harvest) then reads the state the titre and the residual
+    # sugar below describe, never a grid neighbour.
     times = np.array(sorted(set(traj.times().tolist()) | {float(harvest_h)}))
     Y = traj.sample(times)
     series = {"t": [float(t) for t in times], **{s: [float(x) for x in Y[kinetics.IX[s]]] for s in fam.states}}

@@ -184,7 +184,6 @@ const CONVERT_INPUTS: [number, string, string][] = [
   [3.6, 'MJ kg⁻¹', 'kWh kg⁻¹'],
   [1, 'g/L', 'h⁻¹'], // incompatible — must throw
   [1, 'g/L', 'furlongs'], // unknown — must throw
-  // OF-BLD-014 §2.1
   [62, 'wt%', '% CDW'],
   [450, 'kDa', 'g mol⁻¹'],
   [1.5, 'kg/mol', 'Da'],

@@ -138,9 +138,9 @@ export const U: Record<string, UnitDef> = {
 
 /**
  * Conversions the engine refuses *with an explanation* rather than a bare
- * dimension error (OF-COR-001 §17 Rule 2). Dimensional analysis already blocks
- * these; the point of this table is that the UI can say why, turning the unit
- * engine from a convenience into an epistemic guardrail.
+ * dimension error. Dimensional analysis already blocks these; the point of this
+ * table is that the UI can say why, turning the unit engine from a convenience
+ * into an epistemic guardrail.
  */
 export const REFUSALS: { a: string; b: string; because: string }[] = [
   {

@@ -351,7 +351,7 @@ Keep a study scenario on a plant from the library shelf: a title, the plant and 
 | `values` | list of `ScenarioValueIn` | yes | The parameters it sets, each a quantity in the parameter's own unit with a note saying what the value rests on, or a deposition's reading in its own unit (runbooks_read, kind reading); every other parameter keeps the library's default. |
 | `note` | string | no | Why the scenario, in words. |
 
-`QuantityIn`: A number you type: a value in a unit, and in words what it rests on. The service marks it with who typed it. A value that is a reading a person deposited names the reading in `origin`, its value and unit the reading's own: the service looks the reading up and marks the value with the reading's depositor and time.
+`QuantityIn`: A number you type: a value in a unit, and in words what it depends on. The service marks it with who typed it. A value that is a reading a person deposited names the reading in `origin`, its value and unit the reading's own: the service looks the reading up and marks the value with the reading's depositor and time.
 
 | Field | Type | Required | What it is |
 |---|---|---|---|

@@ -12,7 +12,7 @@
 #   - FastEmbed's model file (ADR-002), fetched from Hugging Face by the first
 #     run and restored from the cache after, for test:lit.
 #   - a Chromium for Playwright. The browser scripts try the pre-installed
-#     one first (smoke.mjs also honours CHROMIUM_PATH) and fall back to Playwright's
+#     one first (scripts/smoke.ts also honours CHROMIUM_PATH) and fall back to Playwright's
 #     own cache, which is empty on a fresh runner.
 #   - the Python dev extra. `uv run` without `--extra dev` falls through to
 #     whatever `pytest` happens to be on PATH, outside the project venv;

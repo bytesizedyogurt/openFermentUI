@@ -1,6 +1,5 @@
-"""OF-BLD-020 §6.R (part a): the composite, as the night-two review found it
-(main-4/22, main-25, main-28, main-29, main-30; the browser's main-11/23 and
-main-15/26 are held by check:store).
+"""The composite, as the night-two review found it (main-4/22, main-25, main-28, main-29, main-30; the
+browser's main-11/23 and main-15/26 are held by check:store).
 
 Offline (stand-in workers, as test_custom_train's):
 

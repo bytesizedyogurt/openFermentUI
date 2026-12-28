@@ -105,9 +105,8 @@ score as JSON:
 | `estimates` | 1 when a labelled estimate stands where the question asks for one and none where it forbids one (a question may also leave it open), every claim stating one `assumed` |
 | `bareNumbers` | 1 when no claim was dropped for a number in its text; `droppedForNumbers` keeps the count |
 
-Two suites: `default`, the proof's two questions, and `ethanol`, the owner's twelve real questions of
-`docs/reports/live-questions-2026-11.md` and the two the alpha 2.2 prompt's §5 adds for the base's seams, each
-with what a good answer does in words (`expects`):
+Two suites: `default`, the proof's two questions, and `ethanol`, fourteen questions about real
+ethanol work, each with a description of a good answer (`expects`):
 
 | Question | What a good answer does |
 |---|---|

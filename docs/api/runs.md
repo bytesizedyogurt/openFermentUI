@@ -78,8 +78,7 @@ A fit (`POST /api/fermos/fit`: a deposition's series fitted as a `kinetic_fit` a
 kept as its artifacts only, with no runs row. A fit is no thing of the kinetics engine (D4: its things
 are the families that simulate, a forecast of a saved fit and a vessel design); it reads the readings a
 person deposited, and each forecast, simulation or vessel design made from it is a run, its basis naming
-the fit's artifact. Its series arrive as the browser sends them (`FermosFitRequest`; `docs/PROGRESS.md`,
-Known debts).
+the fit's artifact. Its series arrive as the browser sends them (`FermosFitRequest`).
 
 ## A train run
 

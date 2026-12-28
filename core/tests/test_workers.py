@@ -130,9 +130,9 @@ def test_no_worker_starts_able_to_stop_in_a_debugger(monkeypatch):
 PKG = Path(__file__).resolve().parent.parent / "openferment_core"
 ALLOWED = {
     "cobra": {"workers/geneos_worker.py"},
-    # OF-BLD-020 E.3‴, §5.1: pureOS's unit catalogue reads a class's defaults in functions that import BioSTEAM
-    # inside themselves and run in the worker (its module imports none at the top: held below), and the in-house
-    # units subclass `bst.Unit`, so only the worker imports them (held below).
+    # PureOS's unit catalogue reads a class's defaults in functions that import BioSTEAM inside themselves and run
+    # in the worker (its module imports none at the top: held below), and the in-house units subclass `bst.Unit`,
+    # so only the worker imports them (held below).
     "biosteam": {"workers/proforma_worker.py", "pureos/catalogue.py", "pureos/inhouse.py",
                  # alpha 2.0 (ADR-004): the library plant runner, in the Proforma worker.
                  "workers/library_plants.py",
@@ -144,9 +144,8 @@ ALLOWED = {
     "thermosteam": {"workers/proforma_worker.py", "pureos/inhouse.py",
                     # alpha 2.0 (ADR-003): the SFF toolkit's writer is taught thermosteam's reactions and streams.
                     "workers/sff_toolkit.py"},
-    # OF-BLD-020 E.3‴: scipy in fermOS's kinetics and fits alone among the
-    # service's modules. The workers and the flowsheets they run may use it
-    # (worker side).
+    # Scipy in fermOS's kinetics and fits alone among the service's modules. The workers and the flowsheets they
+    # run may use it (worker side).
     "scipy": {"kinetics.py", "fermos.py"},
     # alpha 2.0 (ADR-003): the vendored SFF toolkit imports BioSTEAM when it is imported, so it is imported in its
     # worker module only.

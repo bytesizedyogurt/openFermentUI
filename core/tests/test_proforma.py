@@ -1,4 +1,4 @@
-"""Proforma on the service's side (OF-BLD-014 §8.2–§8.3), with no simulator."""
+"""Proforma on the service's side, with no simulator."""
 from __future__ import annotations
 
 import pytest

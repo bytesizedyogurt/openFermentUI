@@ -207,7 +207,7 @@ export const stampsIn = (words: string) =>
 
 /**
  * A note as a page shows it, the build's own decision tags dropped: a leading `D8: `, and a parenthesis anywhere naming
- * a decision (``, `(D5 as built, 4)`), a build document (`(OF-BLD-020 §3.2 added the field)`, ``) or a rule's constant
+ * a decision (`(D5 as built, 4)`), a build document (`(OF-BLD-020 §3.2 added the field)`) or a rule's constant
  * (`(CARBON_RULE)`, `(kinetics.RUN_OUT_SHARE)`). A basis keeps the words whole, its id hashing them, and so does a CSV;
  * the full words stay in a title.
  */
@@ -1094,7 +1094,7 @@ export function readBackRows(readBack: Record<string, unknown>, flowsheet: Flows
       const unit = d?.unit ?? '';
       // A composite's finance as its TEA held it: the package's, or a person's, named in the basis.
       const finance = composite && key.startsWith('finance.');
-      // OF-BLD-020 §6.R (main-11/23): a value a named person set is theirs, read from the run's own basis.
+      // A value a named person set is theirs, read from the run's own basis.
       const credit = composite ? named.get(finance ? key : COMPOSITE_CREDIT[key] ?? '') : undefined;
       const by = credit?.source.by ?? null;
       if (by) return { key, label, unit, value, origin: 'person' as const, by, ...(credit?.source.kind === 'deposition' ? { reading: true } : {}) };
