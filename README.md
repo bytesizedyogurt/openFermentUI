@@ -1,109 +1,95 @@
 # openFerment
 
+An open platform for bioprocess engineering. You direct **Postdoc**, an AI assistant, to collect papers,
+extract values from them, and simulate plants. Every number links back to its source.
+
+The first use case is ethanol from cellulosic biomass, simulated with BioSTEAM.
+
 ## Start it on a Mac
 
-For a Mac with Apple Silicon (M1 or later) and macOS 14 or later, with about 5 GB free. No developer tools, Git or
-model key are needed.
+You need Apple Silicon (M1 or later), macOS 14 or later, and about 5 GB of free space. You do not need
+developer tools, Git or an API key.
 
-1. **Once:** install [Docker Desktop for Apple Silicon](https://desktop.docker.com/mac/main/arm64/Docker.dmg)
-   ([Docker's own instructions](https://docs.docker.com/desktop/setup/install/mac-install/)), open it, and finish its first
-   screens. It runs the database that keeps your projects.
-2. Download openFerment's ZIP from GitHub (**Code**, then **Download ZIP**) and open it in Finder, which extracts a folder.
-3. Open **Terminal**, type `bash` and a space, drag **Start openFerment.command** from that folder into the window, and press
-   Return. The line reads like this one:
+1. Install [Docker Desktop for Apple Silicon](https://desktop.docker.com/mac/main/arm64/Docker.dmg)
+   ([instructions](https://docs.docker.com/desktop/setup/install/mac-install/)). Open it and finish the setup
+   screens. It runs the database that stores your projects.
+2. Download the openFerment ZIP from GitHub (**Code**, then **Download ZIP**) and open it.
+3. Open **Terminal**. Type `bash` and a space, drag **Start openFerment.command** into the window, and press
+   Return. The line looks like this:
 
    ```
    bash "$HOME/Downloads/openFermentUI-main/Start openFerment.command"
    ```
 
-The first start asks before it downloads anything, takes five to fifteen minutes, and opens the app in your browser. Terminal
-may ask to use your Downloads folder; allow it. Later starts take well under a minute.
+The first start takes five to fifteen minutes. It asks before downloading anything, then opens the app in your
+browser. If Terminal asks to use your Downloads folder, allow it. Later starts take under a minute.
 
-| | |
+| To | Do this |
 |---|---|
-| **First plant** | the app opens on a map. Press **Projects**, create a project, and run `cellulosic_ethanol_v0`. Your name is asked as you first keep something. The first run takes a minute or two |
-| **Stop** | press Control-C in the Terminal window, or run the same line with ` --stop` after it |
-| **Open it again** | run the same line. Adding ` --shortcut` once puts an openFerment icon on the Desktop to open each day |
-| **Where projects are kept** | in Docker, in the volume `openferment-preview-db`. They outlive a stop, a restart and the folder: a newer version in another folder opens the same projects |
-| **Something went wrong** | the message says what to do and names the log. `--help` lists the options |
+| Run your first plant | Press **Projects** on the map, create a project, and run `cellulosic_ethanol_v0`. It takes a minute or two. The app asks for your name the first time you save something. |
+| Stop | Press Control-C in Terminal, or run the same line with ` --stop` at the end. |
+| Open it again | Run the same line. Add ` --shortcut` once to put an icon on your Desktop. |
+| Find your projects | Docker stores them in the volume `openferment-preview-db`. They survive restarts and new versions. |
+| Fix a problem | The error message says what to do and where the log is. `--help` lists the options. |
 
-The app answers at the address the start prints, usually <http://127.0.0.1:8000/>, on this Mac alone.
-[More on what it installs, and what to do when it stops](docs/runbooks/mac-preview.md).
+The app runs only on your Mac, usually at <http://127.0.0.1:8000/>.
+[More about the Mac launcher](docs/runbooks/mac-preview.md).
 
-## What it is
+## What you can do
 
-openFerment is an open platform in which a person directs **Postdoc**, an AI research
-coordinator, through bioprocess engineering work, and every claim, number and result stays
-inspectable back to its source, its calculation and its assumptions. The first domain is
-cellulosic ethanol from characterized biomass, served by BioSTEAM's `biorefineries` library
-plants.
+- **Explore the map.** See five real plants, where their feedstock comes from and where their products go.
+- **Collect papers.** Import them through Intake, search them, and review the values extracted from them.
+- **Run plants.** Run library plants, your own flowsheets, fermentations and separation trains.
+- **Work on a flowsheet.** Trace a value to its inputs, change one, and compare the two runs.
+  ([five-minute walkthrough](docs/runbooks/flowsheet-workspace.md))
+- **Plan experiments.** Write a runbook with predictions, record measurements at the bench, and compare them.
+- **Ask Postdoc.** It answers with citations. This needs an Anthropic API key. Everything else works without one.
 
-The repository holds software alone. The science arrives at run time through the platform's
-own doors: documents through Intake, plants and their numbers through the library, values
-through people and models, each value carrying where it came from.
-
-**Alpha 2.2** seals the base. Engines register behind one written contract and its eight checks,
-and every run of every engine is one row of one shape. A reading deposited at the bench enters a
-scenario as a `measurement`, and a run resting on readings and the package's defaults reads `measured`.
-The screens read the types the service generates, and a project's catalogues have a screen of their own.
-A project opens on its flowsheet: trace a value, probe two things, try a change and compare the runs on one drawing
-([walkthrough](docs/runbooks/flowsheet-workspace.md)).
-Two builders who read the contract pages alone added an engine and an agent with no edit to the base: [`docs/BASE.md`](docs/BASE.md).
-
-The app opens on a **map** with five documented plants. For each one it shows where the feedstock comes from, who else buys
-it, where the products go and what water the region draws. The figures come from public tables and quoted statements, each open
-to its source, and they stay on the map: no run or record reads them. Zoom in on a plant to reach its published process, then,
-where the library has one of that kind, a general model down to the trays of a column ([the plan and how it came out](docs/INDUSTRY-MAP-PLAN.md)).
-
-## What it is made of
-
-| Part | What it does |
-|---|---|
-| **PostgreSQL** with pgvector | the one store: projects, records, decisions, runs, artifacts, studies, conversations, the audit and the spend |
-| **Sci RAG Kit** | the literature layer: documents chunked, embedded locally, searched, cited and answered |
-| **The engines** | one contract, each engine a registered Python entry point checked by eight conformance checks (`docs/api/engines.md`): `biosteam` runs any library plant, openFerment's flowsheet or a Proforma scenario in its worker, every parameter read back with its origin; `kinetics` runs fermOS's fermentation families, forecasts and vessel designs; `train` runs pureOS's separation trains. Every run is one row with its basis, its outputs and its provenance |
-| **SFF** | the flowsheet record: every run exports a validated, scored file, and files import as records |
-| **Postdoc** | one loop over one typed tool registry, by REST, server-sent events and MCP, with its conversations kept on the server |
-| **The app** | React, wired to the service for every record; each project at its own address |
-
-A project's path: Intake collects papers, reports, uploads and pasted text into the kit;
-extraction anchors candidate values to the stored words and a reviewer decides on them in
-BioRepo; the engines run plants, flowsheets, fermentations and trains; studies keep scenarios, comparisons, runbooks
-and an export package; Postdoc reads all of it through its tools and states each number with
-its origin, an estimate marked as one.
+The repository contains only software. Scientific values arrive from papers, plant libraries and people. The
+map's public figures are the exception, and no simulation uses them.
 
 ## Run it as a developer
 
 ```
 pnpm install --frozen-lockfile
 cd core && uv sync --frozen --all-extras && cd ..
-pnpm db:up && pnpm db:migrate     # PostgreSQL 16 or later with pgvector; or name a server in core/.env
-pnpm prototype:up                 # the service on 127.0.0.1:8000, the app on 127.0.0.1:4173
+pnpm db:up && pnpm db:migrate     # PostgreSQL 16+ with pgvector, or name a server in core/.env
+pnpm prototype:up                 # service on 127.0.0.1:8000, app on 127.0.0.1:4173
 ```
 
-The model key goes in `core/.env` (gitignored; `core/.env.example` shows the key's line and the
-settings an install sets most). The service binds `127.0.0.1` alone. Without a key the app runs
-whole, and the steps that need a model say so.
+Copy `core/.env.example` to `core/.env` and add your API key there. Git ignores that file.
 
 ## Test it
 
 ```
-pnpm verify      # the gate: secrets first, types, generated files, the suites, licences, build, smoke
-pnpm build && pnpm prove      # the end-to-end proof, offline, on a database of its own
+pnpm test:core                    # offline tests
+pnpm verify                       # everything CI runs
+pnpm build && pnpm prove          # end-to-end proof, offline, on its own database
 ```
 
-`pnpm test:core` runs offline in about five minutes; `pnpm test:sim` starts the BioSTEAM worker
-(a cold import takes about 31 s); `pnpm test:lit` embeds the kit's demo corpus.
+## Extend it
 
-## Read further
+- **Add an engine.** Write a Python package that follows [the engine contract](docs/api/engines.md).
+  `examples/engines/openferment-engine-mirror/` is a small working example. Install it and check it:
 
-- [`docs/BASE.md`](docs/BASE.md): the base, what a module is, the two handoff tests and the pinned versions.
-- [`docs/PROGRESS.md`](docs/PROGRESS.md): where things stand, how to resume, the debts and the blockers.
-- [`CLAUDE.md`](CLAUDE.md): the working guidance, every line labelled.
-- [`docs/decisions/`](docs/decisions/): the decision records, ADR-000 to ADR-020.
-- [`docs/api/`](docs/api/): the contracts (OpenAPI, events, engines, workers, runs, SFF, studies, Intake);
-  [`docs/TOOLS.md`](docs/TOOLS.md): the tool registry; [`COMPONENTS.md`](COMPONENTS.md): the package map.
-- [`docs/history/`](docs/history/): the guidance written before alpha 2.0, kept as evidence.
+  ```
+  cd core
+  uv pip install --python .venv/bin/python \
+      -c <(uv export --frozen --all-extras --no-hashes --no-emit-project --quiet) \
+      -e ../examples/engines/openferment-engine-mirror
+  uv run python -m openferment_core.engine.conform mirror
+  ```
 
-The repository declares no licence yet: the choice is the owner's (ADR-012). The licences of
-its dependencies are recorded in `core/licences.toml`.
+- **Connect an AI agent.** Use the REST API or the MCP server. [The tool list](docs/TOOLS.md) says how to
+  connect. `examples/agents/record-reader/` is a working client.
+
+## Read more
+
+- [`docs/PROGRESS.md`](docs/PROGRESS.md): current status and next steps
+- [`docs/KNOWN-ISSUES.md`](docs/KNOWN-ISSUES.md): open defects
+- [`docs/DECISIONS.md`](docs/DECISIONS.md): design decisions and why
+- [`docs/api/`](docs/api/): the API and file formats
+- [`COMPONENTS.md`](COMPONENTS.md): the code map
+- [`docs/papers/`](docs/papers/): the white papers and development plan
+
+There is no licence yet. `core/licences.toml` and `THIRD_PARTY.md` list the licences of the dependencies.
