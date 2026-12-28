@@ -85,7 +85,7 @@ function SkillPage({ skillId }: { skillId: string }) {
       <>
         <GuildHeader title="Skills" subtitle="The trunk skills that protocol steps need." />
         <Card className="max-w-2xl">
-          <EmptyState title="No such skill" body={`The project's skill catalogue holds no skill ${skillId}.`} action={<LinkButton to="/guild/skills">All skills</LinkButton>} />
+          <EmptyState title="No such skill" body={`The project's skill catalogue has no skill ${skillId}.`} action={<LinkButton to="/guild/skills">All skills</LinkButton>} />
         </Card>
       </>
     );
@@ -193,7 +193,7 @@ function SkillPage({ skillId }: { skillId: string }) {
             </Card>
           </div>
           <div>
-            <SectionTitle>How it is held</SectionTitle>
+            <SectionTitle>How to qualify</SectionTitle>
             <Card className="p-4 space-y-2 text-body">
               {rated(skill) ? (
                 <>

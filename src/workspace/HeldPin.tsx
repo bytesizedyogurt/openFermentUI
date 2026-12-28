@@ -124,7 +124,7 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
             Ask
           </Do>
           {kept ? (
-            <Do icon={<BookmarkCheck size={13} aria-hidden />} run={() => openPin(held.pinId!)} says="Kept with the project. Open it under Pins, where it takes your question." id="held-kept" lit>
+            <Do icon={<BookmarkCheck size={13} aria-hidden />} run={() => openPin(held.pinId!)} says="Saved in the project. Open it under Pins to ask a question about it." id="held-kept" lit>
               Kept
             </Do>
           ) : (
@@ -174,7 +174,7 @@ function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: 
             {quiet('Ask')}
           </Do>
           {kept ? (
-            <Do icon={<BookmarkCheck size={14} aria-hidden />} run={() => openPin(held.pinId!)} says="Kept with the project. Open it under Pins, where it takes your question." id="held-kept" lit>
+            <Do icon={<BookmarkCheck size={14} aria-hidden />} run={() => openPin(held.pinId!)} says="Saved in the project. Open it under Pins to ask a question about it." id="held-kept" lit>
               {quiet('Kept')}
             </Do>
           ) : (
@@ -382,7 +382,7 @@ function relationWords(r: ProbeResult, held: Held, sheet: FlowsheetSheet): strin
   const thing = held.target ? named(sheet, held.target) : held.label;
   const a = held.target && !held.target.startsWith('loop:') ? thing : `the ${inSentence(thing)}`;
   const runs = r.paths[0]?.direction;
-  const way = r.relation === 'series' ? (runs === 'b-to-a' ? `upstream of ${a}` : `downstream of ${a}`) : r.relation === 'recycle' ? `in a recycle with ${a}` : r.relation === 'parallel' ? `on a branch beside ${a}` : null;
+  const way = r.relation === 'series' ? (runs === 'b-to-a' ? `upstream of ${a}` : `downstream of ${a}`) : r.relation === 'recycle' ? `in a recycle with ${a}` : r.relation === 'parallel' ? `on a branch next to ${a}` : null;
   if (r.loop) return `on the same ${r.loop.label.toLowerCase()}${way ? `, and ${way}` : ''}`;
   if (way) return way;
   if (r.relation === 'same') return `also on ${a}`;
@@ -402,7 +402,7 @@ function Elsewhere({ held, sheet, s, other, newer }: { held: Held; sheet: Flowsh
           This sheet shows {runWords(sheet.runId)}
           {newer && ', a newer run of the same scenario'}. The held result belongs to {runWords(held.runId)}
           {paired ? `, the ${c.base.recordId === held.recordId ? 'baseline' : 'alternative'} here` : ''}.
-          {other && ` How ${named(sheet, other)} is tied to it can be read inside one record: return to ${held.runId ? runWords(held.runId) : 'the imported one'} to ask.`}
+          {other && ` To see how ${named(sheet, other)} is related to it, go back to ${held.runId ? runWords(held.runId) : 'the imported one'}.`}
         </span>
       </p>
       {canCompare && (

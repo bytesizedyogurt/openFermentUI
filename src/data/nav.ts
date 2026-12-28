@@ -89,7 +89,7 @@ export const RAIL: (NavSurface & { key: string })[] = [
   {
     label: 'Projects',
     to: PROJECTS,
-    descriptor: 'open or start a project, and where things stand',
+    descriptor: 'open or start a project, and see its status',
     aliases: ['home', 'dashboard', 'start', 'all projects'],
     icon: Boxes,
     key: 'h',
@@ -283,7 +283,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Model',
     to: '/geneos/model',
-    descriptor: 'the most product a published reaction network allows, beside what was reported',
+    descriptor: 'the most product a published reaction network allows, next to what was reported',
     aliases: ['ceiling', 'yield ceiling', 'flux balance', 'fba', 'genome-scale model', 'cobra', 'frontier', 'sugar mix'],
     icon: Dna,
     owner: 'geneOS',
@@ -337,7 +337,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
     // /proforma/reference/:plant, one a plant of the library shelf.
     label: 'Corn ethanol reference',
     to: '/proforma/reference/corn',
-    descriptor: 'the dry-grind corn plant of the library shelf run whole, beside its package\u2019s own test',
+    descriptor: 'the dry-grind corn plant from the library, next to its package\u2019s own test',
     aliases: ['reference', 'reference plant', 'dry grind', 'corn ethanol', 'package test', 'regression values'],
     icon: LineChart,
     owner: 'Proforma',
@@ -345,7 +345,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Corn stover benchmark',
     to: '/proforma/reference/cornstover',
-    descriptor: 'the NREL 2011 corn stover design of the library shelf run whole, beside its package\u2019s own test',
+    descriptor: 'the NREL 2011 corn stover design from the library, next to its package\u2019s own test',
     aliases: ['benchmark', 'corn stover', 'nrel 2011', 'reference run'],
     icon: LineChart,
     owner: 'Proforma',
@@ -428,7 +428,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Matrix',
     to: '/guild/matrix',
-    descriptor: 'who holds which skill, and who can run a protocol',
+    descriptor: 'who has which skill, and who can run a protocol',
     aliases: ['matrix', 'training matrix', 'who can run'],
     icon: Users,
     owner: 'Guild',
@@ -477,7 +477,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Skill policies',
     to: '/catalogues/skills',
-    descriptor: 'each skill’s policy: how critical it is, how long a qualification stands, what it needs first',
+    descriptor: 'each skill’s policy: how critical it is, how long a qualification lasts, what it needs first',
     aliases: ['skill policy', 'skills catalogue', 'criticality', 'recency', 'supervised runs', 'prerequisites'],
     icon: BookMarked,
     owner: 'Catalogues',

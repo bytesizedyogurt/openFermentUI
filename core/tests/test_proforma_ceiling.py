@@ -256,7 +256,7 @@ def test_a_fermos_fit_feeds_the_yield_the_check_reads(pool):
 def test_it_is_refused_in_words_as_the_binding_is(pool, held):
     with pytest.raises(proforma.ScenarioRefused, match="there is no flowsheet corn_drygrind on the shelf"):
         check(pool, scenario=MADE_HERE, flowsheet="corn_drygrind")
-    with pytest.raises(proforma.ScenarioRefused, match="no kept scenario"):
+    with pytest.raises(proforma.ScenarioRefused, match="no saved scenario"):
         check(pool, scenario=MADE_HERE, flowsheet=None)
     with pytest.raises(proforma.ScenarioRefused, match="runs ethanol_glucose_v0, not custom_train_v1"):
         check(pool, scenario=HELD, flowsheet="custom_train_v1")

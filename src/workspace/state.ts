@@ -377,9 +377,9 @@ const NO_PROBLEM = { problem: null, kind: null };
 const SAME = 'The service gives the same run for the same values, so';
 const LEFT = `The page was left as this run was being asked for. ${SAME} running it now is safe.`;
 const STOPPED = `This page stopped waiting for the run. ${SAME} running the draft again is safe.`;
-const LOST = 'The answer to this run was lost on the way, and the service is being asked what became of it.';
+const LOST = 'The connection was lost while this run was finishing. Checking its status now.';
 const SILENT = 'The service does not answer.';
-const NONE = 'The service keeps no run of this draft and has none under way, so running it again is safe.';
+const NONE = 'The service has no run of this draft, so it is safe to run it again.';
 /** A run that ends while the person is on another screen, or on another record's sheet, says so there; its own sheet shows it. */
 function tell(project: string, baseRecordId: string, t: { kind: 'success' | 'warn'; text: string }) {
   if (typeof window === 'undefined' || useStore.getState().projectId !== project) return;
@@ -568,7 +568,7 @@ export const useSheet = create<SheetState>((set, get) => {
       const ran = state === 'refused' || state === 'failed';
       const said = words || (ran ? 'The service gave no reason.' : NONE);
       const d = put(ran ? { status: 'refused', problem: said, kind: state } : { status: 'editing', problem: said, kind: state === 'none' ? 'unknown' : 'note' }, ran);
-      if (d) tell(project, d.baseRecordId, { kind: 'warn', text: state === 'refused' ? 'The draft’s values were refused. They are kept, with the reason.' : state === 'failed' ? 'The draft’s run failed. Your proposed values are kept, with the reason.' : said });
+      if (d) tell(project, d.baseRecordId, { kind: 'warn', text: state === 'refused' ? 'The draft’s values were rejected. They are saved, with the reason.' : state === 'failed' ? 'The draft’s run failed. Your proposed values are saved, with the reason.' : said });
       if (ran && open()) void get().refreshLists();
     };
 

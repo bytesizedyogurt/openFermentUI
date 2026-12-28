@@ -153,7 +153,7 @@ export function EvidenceStrip(props: EvidenceStripProps) {
       sources={sources}
       basis={props.basis}
       notes={props.notes}
-      empty={points.length === 0 && rules.length === 0 ? props.empty ?? { what: 'no record of this field.', where: 'Records arrive through Intake and are kept in BioRepo.' } : null}
+      empty={points.length === 0 && rules.length === 0 ? props.empty ?? { what: 'no record of this field.', where: 'Records arrive through Intake and are saved in BioRepo.' } : null}
     >
       <svg viewBox={`0 0 ${W} ${H2}`} className="w-full h-auto" role="img" aria-label={props.title} data-testid="evidence-strip">
         {groups.map((g, i) => (

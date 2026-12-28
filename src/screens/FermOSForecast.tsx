@@ -256,7 +256,7 @@ export default function FermOSForecast() {
     }
     if (keptProblem) {
       return (
-        <Callout kind="warn" title="The fits this project keeps could not be read">
+        <Callout kind="warn" title="This project’s fits could not be loaded">
           {keptProblem}
         </Callout>
       );
@@ -297,7 +297,7 @@ export default function FermOSForecast() {
         </Button>
         {conditionsWait && (
           <span className="text-caption text-ink-soft" data-testid="forecast-conditions-wait">
-            {scopeProblem ? 'It waits for its conditions, which the service could not give: see below.' : 'It waits for its conditions to load.'}
+            {scopeProblem ? 'Its conditions could not be loaded: see below.' : 'Loading its conditions.'}
           </span>
         )}
       </div>
@@ -335,7 +335,7 @@ export default function FermOSForecast() {
           />
         </section>
       )}
-      {!fitId && <p className="text-caption text-ink-soft">This fit is not kept as an artifact, so its conditions cannot be changed here.</p>}
+      {!fitId && <p className="text-caption text-ink-soft">This fit is not saved as an artifact, so its conditions cannot be changed here.</p>}
       {held && fitId && (
         <p className="text-caption text-signal-warn" data-testid="forecast-waiting">
           Simulate from this fit waits for {[...waitingShown, ...elsewhere].join(', ')}:{' '}

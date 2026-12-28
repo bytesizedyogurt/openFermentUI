@@ -75,7 +75,7 @@ export function lensesOf(sheet: FlowsheetSheet, report: RunReport | null): Recor
     flow: has('massFlow') || has('molarFlow') || has('volumetricFlow') ? null : 'The record states no stream flow.',
     duty: sheet.units.some((u) => waysOf(u.heat).length) ? null : 'The record states no heat duty for its units.',
     cost: sheet.units.some((u) => typeof u.costs.installed?.value === 'number') ? null : 'The record ties no cost to its equipment.',
-    evidence: report?.parameters ? null : sheet.runId ? 'This run lists no inputs with their origins.' : 'No run stands behind this record, so it lists no inputs with their origins.',
+    evidence: report?.parameters ? null : sheet.runId ? 'This run lists no inputs with their origins.' : 'This record has no run, so it lists no inputs with their sources.',
   };
 }
 
@@ -137,7 +137,7 @@ export function originsOn(sheet: FlowsheetSheet, report: RunReport | null) {
 function wholeWords(e: Origins | undefined): string {
   if (!e) return '';
   const set = e.set.length ? `${[...new Set(e.tones)].map((t) => MARKS[t].mark).join('')} ${e.set.length} set` : 'all the package’s own';
-  return ` The whole plant’s own ${e.total}, finance and utilities, ${e.total === 1 ? 'stands' : 'stand'} on no unit: ${set}.`;
+  return ` The whole plant’s own ${e.total}, finance and utilities, ${e.total === 1 ? 'belongs' : 'belong'} to no unit: ${set}.`;
 }
 
 /** The legend's line for the pipes that close a recycle, which the drawing gives two arrowheads. */
@@ -254,7 +254,7 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
         return c ? { text: brief(c), tone: 'plain', share: c / total } : null;
       },
       keys: [{ look: 'band', colour: 'rgb(var(--ink) / 0.7)', text: 'Bar: share of the costliest unit, or of the plant for an area' }],
-      note: `Capital alone, ${words(show(total, 'USD', units))} in all, bare installed. Site and shared equipment keeps its own figure. k: thousand, M: million. No figure: no cost recorded.`,
+      note: `Capital only, ${words(show(total, 'USD', units))} in all, bare installed. Site and shared equipment has its own figure. k: thousand, M: million. No figure: no cost recorded.`,
     };
   }
   if (lens === 'evidence') {
@@ -299,6 +299,6 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
       { look: 'line', colour: QUIET, width: 3.2, text: 'Other streams' },
       ...returning(sheet),
     ],
-    note: 'Symbols are generic for each unit type. Position and size carry no physical meaning.',
+    note: 'Symbols are generic for each unit type. Position and size have no physical meaning.',
   };
 }

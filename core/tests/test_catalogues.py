@@ -377,7 +377,7 @@ def test_guild_rates_a_catalogue_skill_by_its_policy_and_leaves_one_with_none_ou
     with pytest.raises(checks.CheckRefused) as caught:
         checks.request(CheckRequest(personId="p-member", skillIds=["SK-OPEN"], by="p-member"))
     assert caught.value.rule == "skill" and "has no policy" in caught.value.why
-    assert caught.value.why.endswith("a check of it waits until its catalogue entry holds its policy")
+    assert caught.value.why.endswith("it can't be checked until its catalogue entry has a policy")
 
 
 def test_a_run_of_a_skill_with_no_policy_is_refused_in_words(monkeypatch):
@@ -519,7 +519,7 @@ def test_a_lesson_edited_on_the_catalogues_screen_keeps_its_body():
 
 
 def test_an_entrys_id_outside_the_rule_is_refused_in_the_words_the_form_uses():
-    with pytest.raises(ValueError, match="an entry's id starts with a letter or a digit, then holds letters, digits"):
+    with pytest.raises(ValueError, match="an entry's id starts with a letter or a digit, then has letters, digits"):
         catalogues.CatalogueEntry(kind="strain", id="-placeholder", name="A placeholder strain")
     client = TestClient(api.app, base_url="http://127.0.0.1")
     refused = client.post("/api/catalogues/strain", json={"entry": {"kind": "strain", "id": "-bad", "name": "S"},

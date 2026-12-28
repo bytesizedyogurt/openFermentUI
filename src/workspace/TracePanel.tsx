@@ -469,7 +469,7 @@ function Gap({ trace, words, query }: { trace: ValueTrace; words: string; query:
       <p className="text-[13px] leading-[19px] mt-0.5">{words}</p>
       {beside.length > 0 && (
         <div className="mt-2.5 space-y-2" data-testid="gap-kept">
-          <div className="text-[12px] text-ink-soft">Kept beside it later. The run and its value stay as recorded.</div>
+          <div className="text-[12px] text-ink-soft">Added later. The run and its value stay as recorded.</div>
           {beside.map((p) => (
             <blockquote key={p.id} className="text-[12.5px] leading-[18px] border-l-2 border-violet pl-2.5">
               {p.excerpt}

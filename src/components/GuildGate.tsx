@@ -64,9 +64,9 @@ export function useGateHold(runId: string, step: Step | undefined): Hold | null 
 /** The hold in words, for the button and for a screen reader. */
 export function holdText(hold: Hold, byId?: Record<string, Skill>): string {
   const which = names(hold.skills, byId);
-  if (hold.kind === 'operator') return `Held: name who is performing this step first (${which} is enforced).`;
-  if (hold.kind === 'qualified') return `Held: ${which} needs someone qualified. Hand over to complete it.`;
-  return `Held: ${which} needs a cosigner beside the operator. Record one to complete it.`;
+  if (hold.kind === 'operator') return `Blocked: say who is performing this step first (${which} is enforced).`;
+  if (hold.kind === 'qualified') return `Blocked: ${which} needs someone qualified. Hand over to complete it.`;
+  return `Blocked: ${which} needs a cosigner next to the operator. Record one to complete it.`;
 }
 
 export function GuildGate({ runId, step }: { runId: string; step: Step | undefined }) {
@@ -165,7 +165,7 @@ export function GuildGate({ runId, step }: { runId: string; step: Step | undefin
             </div>
           ) : pickingCosigner ? (
             <div className="grid sm:grid-cols-2 gap-2">
-              {candidates.length === 0 && <p className="text-body text-ink">Nobody else holds these skills today.</p>}
+              {candidates.length === 0 && <p className="text-body text-ink">Nobody else has these skills today.</p>}
               {candidates.map((p) => (
                 <button
                   key={p.id}
@@ -190,7 +190,7 @@ export function GuildGate({ runId, step }: { runId: string; step: Step | undefin
           {!cosigner && (
             <p className="text-body text-ink">
               {hold?.kind === 'cosigner'
-                ? `The lead set ${names(hold.skills, SKILL_BY_ID)} to enforce, so this step waits for a cosigner.`
+                ? `The lead requires ${names(hold.skills, SKILL_BY_ID)}, so this step needs a cosigner.`
                 : `Completing it without one records a deviation on ${operator.name}\u2019s ledger.`}
             </p>
           )}
@@ -225,7 +225,7 @@ export function GuildGate({ runId, step }: { runId: string; step: Step | undefin
           )}
           <p className="text-body text-ink">
             {hold?.kind === 'qualified'
-              ? `The lead set ${names(hold.skills, SKILL_BY_ID)} to enforce, so this step waits for someone qualified to take over.`
+              ? `The lead requires ${names(hold.skills, SKILL_BY_ID)}, so someone qualified must take over this step.`
               : `Completing it anyway records a deviation on ${operator.name}\u2019s ledger.`}
           </p>
         </div>

@@ -198,7 +198,7 @@ function ClaimValues({ values, carded }: { values: ClaimValue[]; /** The compute
 const SUPPORT_NOTE: Record<Claim['support'], string | null> = {
   direct: null,
   inferred: 'Inferred: it follows from the cited records together.',
-  unsupported: 'Stated as an absence: the claim names what the project holds none of.',
+  unsupported: 'This claim says the project has none of what it names.',
 };
 
 /** Where a module row lives in the app, when it has a page. */

@@ -48,7 +48,7 @@ export default function GuildMatrix() {
   const header = (
     <GuildHeader
       title="Matrix"
-      subtitle="Who holds which skill, computed from what assessors have signed. Pick a protocol to see who can run it."
+      subtitle="Who has which skill, computed from what assessors have signed. Pick a protocol to see who can run it."
     />
   );
 
@@ -207,7 +207,7 @@ export default function GuildMatrix() {
               </tbody>
               <tfoot>
                 <tr className="border-t border-line">
-                  <td className="sticky left-0 z-10 bg-surface-1 px-4 py-2 text-caption text-ink-soft">Run it alone today</td>
+                  <td className="sticky left-0 z-10 bg-surface-1 px-4 py-2 text-caption text-ink-soft">Can run it alone today</td>
                   {flat.map((s) => {
                     const n = ctx.members.filter((m) => statusOf(ctx.status, m.id, s.id).effective >= 3).length;
                     return (

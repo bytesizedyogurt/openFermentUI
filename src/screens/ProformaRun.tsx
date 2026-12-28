@@ -100,7 +100,7 @@ function Parameters({ runId, data }: { runId: string; data: ParamScope }) {
       <p className="text-caption text-ink-soft mb-2">
         {data.title}.{' '}
         {set.size === 0
-          ? `It set no value of its own: each of its ${data.specs.length} parameters is the library’s default.`
+          ? `All ${data.specs.length} of its parameters use the library’s defaults.`
           : `It set ${set.size} of its ${data.specs.length} parameters; the rest are the library’s defaults.`}
       </p>
       {shown.specs.length > 0 && <ParameterPanel scope={`run:${runId}`} data={shown} readOnly />}
@@ -700,12 +700,12 @@ export default function ProformaRun({ runId }: { runId: string }) {
       {report && run && (
         <div className="space-y-4">
           {run.status === 'refused' && (
-            <Callout kind="warn" title={run.engine === 'biosteam' ? 'The plant refused these values' : `The ${run.engine} engine refused these values`}>
+            <Callout kind="warn" title={run.engine === 'biosteam' ? 'The plant rejected these values' : `The ${run.engine} engine rejected these values`}>
               <span data-testid="run-refused">{ended(run.refused ?? '')}</span> The receipt is kept with the run, and no artifact or SFF file was written.
             </Callout>
           )}
           {scenarioRun && run.status === 'done' && !(Array.isArray(run.outputs.values) && run.outputs.values.length > 0) && (
-            <Callout kind="warn" title="This run holds no price">
+            <Callout kind="warn" title="This run has no price">
               <span data-testid="run-holds-no-price">
                 No sample the flowsheet could hold priced it
                 {typeof art?.output?.baseInfeasible === 'string' && art.output.baseInfeasible

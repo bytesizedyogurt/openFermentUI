@@ -96,7 +96,7 @@ function One({ of, q }: { of: About; q: Raised }) {
       <p className="whitespace-pre-wrap break-words">{q.words}</p>
       <p className="ch-soft">
         {q.by === 'unnamed' ? '' : `${q.by}, `}
-        {dateWord(q.at.slice(0, 10))}. {q.study ? <>Kept in the study {q.study.name}.</> : 'Kept in this browser until you move it to a study.'}
+        {dateWord(q.at.slice(0, 10))}. {q.study ? <>Kept in the study {q.study.name}.</> : 'Saved in this browser until you move it to a study.'}
         {q.about !== of.about && <> It was asked of an earlier reading: {q.about}.</>}
       </p>
       <p className="ch-question-ways">

@@ -136,7 +136,7 @@ export function suggestOutcome(deltas: Delta[], deviationCount: number): Outcome
   if (deltas.length === 0)
     return {
       outcome: 'inconclusive',
-      why: 'Nothing that was predicted was measured, so there is nothing to compare.',
+      why: 'None of the predictions were measured, so there is nothing to compare.',
     };
 
   const unread = deltas.filter((d) => !d.confirmed).length;
@@ -157,7 +157,7 @@ export function suggestOutcome(deltas: Delta[], deviationCount: number): Outcome
   if (missed.length === 0)
     return {
       outcome: 'confirmed',
-      why: `Every measured prediction held: a point within ${CONFIRM_BAND_PCT}%, an interval inside its ends, a bound at or below it.`,
+      why: `Every measured prediction was met: a point within ${CONFIRM_BAND_PCT}%, an interval inside its ends, a bound at or below it.`,
     };
 
   return {

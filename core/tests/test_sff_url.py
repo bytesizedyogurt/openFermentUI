@@ -245,8 +245,7 @@ def _bracketed(address: str) -> str:
 
 @pytest.mark.parametrize(("address", "said"), REFUSED)
 def test_an_address_outside_the_public_internet_is_refused_before_connecting(host, address, said):
-    with pytest.raises(collectors.AddressRefused, match=re.escape(f"{address} is {said}; a file is fetched from a "
-                                                                  "public address alone")):
+    with pytest.raises(collectors.AddressRefused, match=re.escape(f"{address} is {said}; only public addresses are allowed")):
         fetch(f"https://{_bracketed(address)}/plants/small.sff.json")
     assert host.asked == [] and host.resolved == [], "an address named by its digits is read, never resolved"
 

@@ -71,8 +71,8 @@ export function NoFlowsheetLine() {
 
 /** What a flowsheet built from kept artifacts is built from, with the reason. */
 const BUILT_FROM_WORDS: Record<string, string> = {
-  'fermos.vessel': 'a vessel design kept in fermOS',
-  'pureos.train_run': 'a train run kept in pureOS',
+  'fermos.vessel': 'a vessel design saved in fermOS',
+  'pureos.train_run': 'a train run saved in pureOS',
 };
 
 /** How one input of a flowsheet gets its value, with the reason. */
@@ -173,7 +173,7 @@ function ShelfScenario({ open, onClose, initialFlowsheet = null, attachFit = nul
   const partsWait = !needsParts
     ? null
     : vessels === null || trainRuns === null
-      ? 'Asking the service for its kept vessel designs and train runs…'
+      ? 'Loading saved vessel designs and train runs…'
       : (vessels.length === 0 && !vessel) || (trainRuns.length === 0 && !trainRun)
         ? null
         : !vessel || !trainRun
@@ -274,7 +274,7 @@ function ShelfScenario({ open, onClose, initialFlowsheet = null, attachFit = nul
                         value={vessel ?? ''}
                         onChange={(e) => setVessel(e.target.value || null)}
                       >
-                        <option value="">Choose a kept vessel design</option>
+                        <option value="">Choose a saved vessel design</option>
                         {vessel && !vessels.some((v) => v.artifactId === vessel) && <option value={vessel}>{`vessel design ${vessel}`}</option>}
                         {vessels.map((v) => (
                           <option key={v.artifactId} value={v.artifactId}>
@@ -294,7 +294,7 @@ function ShelfScenario({ open, onClose, initialFlowsheet = null, attachFit = nul
                         value={trainRun ?? ''}
                         onChange={(e) => setTrainRun(e.target.value || null)}
                       >
-                        <option value="">Choose a kept train run</option>
+                        <option value="">Choose a saved train run</option>
                         {trainRun && !trainRuns.some((t) => t.artifactId === trainRun) && <option value={trainRun}>{`train run ${trainRun}`}</option>}
                         {trainRuns.map((t) => (
                           <option key={t.artifactId} value={t.artifactId}>
@@ -307,7 +307,7 @@ function ShelfScenario({ open, onClose, initialFlowsheet = null, attachFit = nul
                 </div>
                 {(partsWait || (vessels !== null && trainRuns !== null && ((vessels.length === 0 && !vessel) || (trainRuns.length === 0 && !trainRun)))) && (
                   <p className="text-caption text-signal-warn mt-2" data-testid="new-scenario-composite-waits">
-                    {partsWait ?? 'Make the scenario waits until a vessel design and a train run are kept.'}
+                    {partsWait ?? 'You need a saved vessel design and a saved train run to make the scenario.'}
                   </p>
                 )}
               </fieldset>
@@ -450,7 +450,7 @@ function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: ()
     }
     const unread = settings.find((s) => s.source === 'reading' && !chosenOf(s));
     if (unread) {
-      setProblem(`${unread.label}: choose the reading it rests on, or type your own value.`);
+      setProblem(`${unread.label}: choose a reading, or type your own value.`);
       return;
     }
     const by = await askName();
@@ -547,8 +547,8 @@ function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: ()
                       <span className="font-num text-ink-soft">{s.unit}</span>
                       <input
                         className="input text-caption flex-1 min-w-48"
-                        aria-label={`What ${s.label} rests on`}
-                        placeholder="What it rests on (optional)"
+                        aria-label={`Source of ${s.label}`}
+                        placeholder="Source (optional)"
                         value={s.note}
                         onChange={(e) => change(s.key, { note: e.target.value })}
                       />
@@ -580,8 +580,8 @@ function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: ()
                       )}
                       <input
                         className="input text-caption w-full"
-                        aria-label={`What the reading for ${s.label} rests on`}
-                        placeholder="Why this reading stands for it (optional)"
+                        aria-label={`Source of the reading for ${s.label}`}
+                        placeholder="Why this reading fits (optional)"
                         value={s.readingNote}
                         onChange={(e) => change(s.key, { readingNote: e.target.value })}
                       />
@@ -594,7 +594,7 @@ function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: ()
         )}
         <div className="flex flex-wrap items-center gap-2">
           <input className="input text-body" aria-label="The scenario's title" placeholder="What the scenario asks" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <input className="input text-body flex-1 min-w-48" aria-label="What the scenario rests on" placeholder="What it rests on, in words" value={note} onChange={(e) => setNote(e.target.value)} />
+          <input className="input text-body flex-1 min-w-48" aria-label="Source of the scenario" placeholder="Source, in your own words" value={note} onChange={(e) => setNote(e.target.value)} />
           <Button variant="primary" disabled={busy || settings.length === 0 || !title.trim()} onClick={make} data-testid="run-make-scenario-go">
             <Play size={14} /> {busy ? 'Running…' : 'Make the scenario and run it'}
           </Button>

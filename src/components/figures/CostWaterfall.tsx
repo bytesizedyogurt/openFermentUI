@@ -129,7 +129,7 @@ export function CostWaterfall(props: CostWaterfallProps) {
       csvName={props.csvName ?? 'cost-breakdown'}
       basis={props.basis}
       notes={props.notes}
-      empty={props.lines.length ? null : (props.empty ?? { what: 'this run kept no TEA breakdown.', where: 'A flowsheet with a TEA keeps its breakdown with every run; run the scenario again to make one.' })}
+      empty={props.lines.length ? null : (props.empty ?? { what: 'this run has no TEA breakdown.', where: 'A flowsheet with a cost model (TEA) saves its breakdown with every run. Run the scenario again to make one.' })}
     >
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" style={{ maxWidth: W }} role="img" aria-label={props.title} data-testid="waterfall">
         <line x1={x(0)} x2={x(0)} y1={T} y2={H - T} stroke="currentColor" strokeOpacity={0.4} />

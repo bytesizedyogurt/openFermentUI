@@ -87,11 +87,11 @@ const T = 8;
 export function emptyOf(props: RecoveryByUnitProps): { what: string; where: string } | null {
   if (props.units.length === 0)
     return {
-      what: 'this run kept no unit table.',
-      where: props.why || 'Run the scenario again in Proforma: every run keeps its tables.',
+      what: 'this run has no unit table.',
+      where: props.why || 'Run the scenario again in Proforma. Every run saves its tables.',
     };
   if (!props.product)
-    return { what: 'this run names no product, so no recovery is read.', where: 'A run whose flowsheet prices a product stream names one; Proforma runs it.' };
+    return { what: 'this run has no product, so there is no recovery to show.', where: 'A run whose flowsheet prices a product stream names one; Proforma runs it.' };
   return null;
 }
 

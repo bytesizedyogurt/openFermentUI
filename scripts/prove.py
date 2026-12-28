@@ -1066,7 +1066,7 @@ def catalogued_by_the_walk(proof: Proof) -> None:
                 and bool(e.get("aliases")) and str(e.get("source") or "").startswith("the file ") and bool(e.get("at")),
                 f"the walk's strain {e.get('id')}: kept by {e.get('by')} as a {e.get('agent')}'s keep at {e.get('at')}, its "
                 f"other names {', '.join(e.get('aliases') or [])}, from {e.get('source')}, the strain catalogue's one entry"
-                if e else f"the strain catalogue holds {len(held)} entries, and the walk kept one")
+                if e else f"the strain catalogue has {len(held)} entries, and the walk saved one")
 
 
 def measured_by_the_walk(proof: Proof, runbook: str) -> None:

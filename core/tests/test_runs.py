@@ -348,7 +348,7 @@ def test_keep_run_refuses_a_call_outside_its_rules_and_keeps_nothing(kept_tool):
     flowsheet = SimpleNamespace(id="run-placeholder")
     with pytest.raises(ValueError, match="its SFF record, or with the words for why its engine wrote none"):
         runs.keep_run(kept_tool, "a-thing", None, **asked, art=art, flowsheet=flowsheet, sff_refused="words")
-    with pytest.raises(ValueError, match="a receipt keeps no SFF file"):
+    with pytest.raises(ValueError, match="a refused run has no SFF file"):
         runs.keep_run(kept_tool, "a-thing", None, **asked, refused="words", sff_refused="words")
     with pytest.raises(ValueError, match="no engine named 'placeholder-engine' is registered here"):
         runs.keep_run("placeholder-engine", "a-thing", None, **asked, art=art, sff_refused="words")

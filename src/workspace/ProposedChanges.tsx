@@ -35,7 +35,7 @@ export async function openAsDraft(c: ProposedChange, model: string): Promise<str
   const s = useSheet.getState();
   const sheet = s.sheet;
   if (s.project !== project || sheet?.recordId !== c.recordId) return 'The run this change is for did not open, so the draft was left as it was.';
-  if (!sheet.runnable) return 'This record is read-only: the project holds no recipe that runs it, so it takes no draft.';
+  if (!sheet.runnable) return 'This record is read-only. The project has no recipe that runs it, so you can’t draft a change.';
   if (c.value === null) return 'Postdoc named the input and gave no value. Open the input to set one yourself.';
   await reportRead(c.recordId);
   const now = useSheet.getState();

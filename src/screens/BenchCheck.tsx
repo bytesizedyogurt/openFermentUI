@@ -143,7 +143,7 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
       </div>
       {leaving && (
         <div role="alertdialog" aria-label="Leave without signing" className="card p-4 mb-5 border-signal-warn/50">
-          <p className="text-ink text-reading">Leave without signing? The calls made so far are not kept, and the check stays in the queue.</p>
+          <p className="text-ink text-reading">Leave without signing? The calls made so far will not be saved, and the check stays in the queue.</p>
           <div className="flex flex-wrap gap-2 mt-3">
             <Button style={TAP} onClick={() => navigate('/guild/checks')}>
               Leave without signing
@@ -299,7 +299,7 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
               <p className="text-body text-ink mt-1">
                 {met
                   ? 'Writes a witnessed pass to the ledger.'
-                  : 'Writes a witnessed check not met. Someone who holds the skill is suspended on it until a passed re-check.'}
+                  : 'Records a witnessed check as not met. Anyone with the skill is suspended on it until they pass a new check.'}
               </p>
               <p className="text-body text-ink mt-1">&ldquo;{words[k]?.trim()}&rdquo;</p>
             </div>
@@ -399,7 +399,7 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
             </button>
           </div>
           <label className="block mt-5">
-            <span className="text-caption text-ink">What you saw on this criterion, if anything to add (kept as written)</span>
+            <span className="text-caption text-ink">What you saw on this criterion, if anything to add (saved as written)</span>
             <textarea
               id={`bench-note-${at}`}
               className="input font-sans resize-y min-h-[88px] w-full mt-1 text-reading"

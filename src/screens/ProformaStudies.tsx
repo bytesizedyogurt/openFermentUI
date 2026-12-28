@@ -243,7 +243,7 @@ const SETS_VALUES: Record<string, Record<string, { to: (thing: string) => string
     made: {
       to: (id) => builderPath(id),
       words: 'pureOS → Builder',
-      says: 'runs with the values the train holds, its records, its inlet and BioSTEAM’s own defaults: set its values on',
+      says: 'runs with the train’s values, its records, its inlet and BioSTEAM’s own defaults: set its values on',
     },
     kept: {
       to: (id) => builderCopyPath(id),
@@ -294,7 +294,7 @@ function EngineThings({ engine, onRan }: { engine: EngineInfo; onRan: () => void
         setRan(report);
         onRan();
       })
-      .catch((e: unknown) => setProblem(e instanceof StudiesRefused ? `${thing.id} refused: ${e.message}` : problemOf(e)))
+      .catch((e: unknown) => setProblem(e instanceof StudiesRefused ? `${thing.id} was rejected: ${e.message}` : problemOf(e)))
       .finally(() => setBusy(false));
   };
   return (
@@ -562,7 +562,7 @@ function Runs({ runs, scenarios, engines }: { runs: EngineRun[]; scenarios: Stud
                     <td className="py-1 pr-2 font-num">{r.engine}</td>
                     <td className="py-1 pr-2">{ranWhat(r, titlesOf(r))}</td>
                     <td className="py-1 pr-2" data-testid="studies-run-status">
-                      {r.status !== 'done' ? `refused: ${r.refused ?? ''}` : holdsNoPrice(r) ? 'done, and it holds no price: its page says why' : 'done'}
+                      {r.status !== 'done' ? `refused: ${r.refused ?? ''}` : holdsNoPrice(r) ? 'done, but it has no price: see its page for the reason' : 'done'}
                     </td>
                     <td className="py-1 pr-2">{r.provenance ? <ProvenanceBadge p={r.provenance} compact /> : '—'}</td>
                     <td className="py-1 pr-2">{r.scenarioId ? (titles.get(r.scenarioId) ?? r.scenarioId) : '—'}</td>
@@ -715,7 +715,7 @@ export default function ProformaStudies() {
       <PageHeader
         eyebrow="Proforma · studies"
         title="Studies"
-        subtitle="What this project asked of its plants and kept of the answers: engine runs, the scenarios that asked for them, comparisons and runbooks, each as the service holds it."
+        subtitle="This project’s engine runs, scenarios, comparisons and runbooks."
         actions={
           <>
             <Button onClick={exportPackage} disabled={exporting} data-testid="studies-export">

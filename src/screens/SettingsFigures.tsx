@@ -73,7 +73,7 @@ export function FiguresSection() {
         <EncodingLegend />
       </section>
       {artifacts === null ? (
-        <p className="text-caption text-ink-soft">Asking the service for the results it keeps…</p>
+        <p className="text-caption text-ink-soft">Loading saved results…</p>
       ) : drawn === 0 ? (
         <p className="text-body text-ink-soft" data-testid="figures-legend-only">
           No computed ceiling or frontier is kept on this service yet, so the grammar is shown by its legend alone. Compute one

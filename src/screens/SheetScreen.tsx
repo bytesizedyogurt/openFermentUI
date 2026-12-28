@@ -72,7 +72,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       await useSheet.getState().arrive(project, recordId, { sel: target, value: at && at !== target ? at : null }, () => live);
       if (!live) return;
       const { missing, sheet: now, recordId: opened, goTo, set } = useSheet.getState();
-      if (missing === recordId) set({ missing: null, astray: `The link names record ${recordId}. This project holds no such record; it may belong to another project.` });
+      if (missing === recordId) set({ missing: null, astray: `This project has no record ${recordId}. The link may be from another project.` });
       else if (now && opened === recordId && at) {
         if (exists(now, target)) goTo(target!);
         // A run's own result stands on no one thing, so it opens where the sheet stands.
@@ -497,7 +497,7 @@ function Start({ project }: { project: string }) {
     <Middle>
       <h1 className="text-[24px] leading-[30px] font-semibold">{s.missing ? 'The record you had open is gone' : some ? name : `${name} has no flowsheet yet`}</h1>
       <p className="mt-2 text-[14px] leading-[21px] text-ink-soft">
-        {s.astray ?? s.problem ?? (s.missing ? 'It is not in this project any more. Your drafts are still kept.' : some ? 'Its records are listed under Runs. The newest opens from here.' : 'Run the model plant, and its drawing opens here.')}
+        {s.astray ?? s.problem ?? (s.missing ? 'It is no longer in this project. Your drafts are still saved.' : some ? 'Its records are listed under Runs. The newest opens from here.' : 'Run the model plant, and its drawing opens here.')}
       </p>
       {notes && (
         <p className="mt-3 text-[14px] leading-[21px] max-w-[68ch] break-words" data-testid="study-notes-kept">

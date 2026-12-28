@@ -27,7 +27,7 @@ export function headOf(sheet: FlowsheetSheet, ref: string): { tag: string | null
 export function PinMark({ what }: { what: string }) {
   const result = useSheet(openResult);
   const kept = useStore((x) => keptAs(x.pins, result) !== null);
-  const says = kept ? `${what.charAt(0).toUpperCase()}${what.slice(1)} is kept under Pins. Hold it in sight.` : `Pin ${what}`;
+  const says = kept ? `${what.charAt(0).toUpperCase()}${what.slice(1)} is saved under Pins. Keep it in view.` : `Pin ${what}`;
   return (
     <button type="button" className={cx('shrink-0 w-8 h-8 -my-1.5 -mr-1.5 grid place-items-center rounded-md hover:bg-ink/[0.07]', kept ? 'text-violet' : 'text-ink-soft hover:text-ink')} aria-label={says} title={says} onClick={() => void keepNow('pin')} data-testid="pin-this">
       <Pin size={17} className={cx(kept && 'fill-current')} aria-hidden />

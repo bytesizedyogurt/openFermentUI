@@ -516,7 +516,7 @@ def test_the_store_is_written_by_one_function_under_its_locks_and_keeps_every_ch
     # A person's train is never saved here, and a change keeps its train's id.
     with pytest.raises(kept.KeptTrainRefused, match="a person's trains are the project's rows"):
         kept.keep_train(tid, lambda cur: cur, "Stand-In Person", agent="person")
-    with pytest.raises(kept.KeptTrainRefused, match="a change keeps the train's id"):
+    with pytest.raises(kept.KeptTrainRefused, match="a change can't alter the train's id"):
         kept.keep_train(tid, lambda cur: cur.model_copy(update={"id": "tr-other"}), MODEL)
     with pytest.raises(kept.KeptTrainRefused, match="names the model that made it"):
         kept.keep_train(None, lambda _: spec_of(), " ")

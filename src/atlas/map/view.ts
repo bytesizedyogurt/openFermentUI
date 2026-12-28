@@ -129,7 +129,7 @@ export class MapView {
     this.rested = this.cam;
     world()
       .then((m) => this.add('world', m.default as Ground))
-      .catch(() => this.say({ cover: 'The drawing of the land did not load. The points stand where they belong.' }));
+      .catch(() => this.say({ cover: 'The map background did not load. The points are in the right places.' }));
     shape()
       .then((m) => {
         const { relief, ports } = m.default as Shape;
@@ -1016,7 +1016,7 @@ export class MapView {
     const held = !!mine && this.isFree(mine);
     const card = door && across <= door.card.closes && across > 24 ? (carded ?? (across <= door.card.opens && by && this.isFree(by) ? by : null)) : null;
     this.say({
-      cover: base ? `${base}${finest ? '. This map holds no finer detail here.' : ''}` : this.sheets.length ? '' : this.said.cover,
+      cover: base ? `${base}${finest ? '. This map has no more detail here.' : ''}` : this.sheets.length ? '' : this.said.cover,
       credit: ['Made with Natural Earth', ...(county ? [county.credit] : [])].join(' · '),
       closer: door ? (by && across <= door.board.closes ? { id: by.id, label: door.label(by.id) } : null) : this.entrance(),
       card: card && card.id !== this.props.selected && !held ? card.id : null,

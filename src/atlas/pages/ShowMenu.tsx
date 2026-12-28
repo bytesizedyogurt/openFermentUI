@@ -9,7 +9,7 @@ export interface Shows {
 }
 export const useShows = create<Shows>(() => ({ grows: true, goes: true }));
 const ROWS: { key: keyof Shows; label: string; says: string }[] = [
-  { key: 'grows', label: 'Where it grows', says: 'Where each plant’s feedstock comes from, and the land its crop grew on in 2020. The land says nothing of who bought the crop.' },
+  { key: 'grows', label: 'Where it grows', says: 'Where each plant’s feedstock comes from, and the land its crop grew on in 2020. The land does not show who bought the crop.' },
   { key: 'goes', label: 'Where it goes', says: 'Where each plant’s products go, and to whom the United States sold its fuel ethanol.' },
 ];
 

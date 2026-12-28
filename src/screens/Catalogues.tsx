@@ -56,22 +56,22 @@ const KIND_WORDS: Record<CatalogueKind, { one: string; many: string; read: strin
   strain: {
     one: 'strain',
     many: 'strains',
-    read: 'A strain kept here is a host pureOS proposes a train in, and Postdoc reads it among geneOS’s hosts; its other names are the names papers give it.',
+    read: 'pureOS can propose a train in a strain listed here, and Postdoc reads it with geneOS’s hosts. Its other names are the ones papers use.',
   },
   product: {
     one: 'product',
     many: 'products',
-    read: 'A product kept here is one pureOS proposes a train for, by its class and where the cells leave it, and ProtParam computes from its sequence.',
+    read: 'pureOS can propose a train for a product listed here, from its class and where it leaves the cells. ProtParam computes from its sequence.',
   },
   skill: {
     one: 'skill',
     many: 'skills',
-    read: 'A skill kept here is one Guild rates people on, by the policy its entry holds: how critical it is, how many days a qualification stands, how many supervised runs come before a witnessed check, and the skills it needs first.',
+    read: 'Guild rates people on the skills listed here. Each skill’s policy says how critical it is, how long a qualification lasts, how many supervised runs come before a witnessed check, and which skills it needs first.',
   },
   lesson: {
     one: 'lesson',
     many: 'lessons',
-    read: 'A lesson kept here counts toward the skills it names: passing it puts a learner at Learning on each of them that holds a policy.',
+    read: 'A lesson listed here counts toward its skills. Passing it moves a learner to Learning on each skill that has a policy.',
   },
 };
 
@@ -189,7 +189,7 @@ function SkillChoice({
   // kept with no policy is marked: nobody reaches Supervised on it, so a skill that needs it first waits too.
   const offered = [
     ...held.filter((s) => s.id !== leaveOut).map((s) => ({ id: s.id, name: s.name, rated: hasPolicy(s) })),
-    ...chosen.filter((id) => !held.some((s) => s.id === id)).map((id) => ({ id, name: 'an id the skills catalogue keeps no entry under', rated: true })),
+    ...chosen.filter((id) => !held.some((s) => s.id === id)).map((id) => ({ id, name: 'an id with no entry in the skills catalogue', rated: true })),
   ];
   const flip = (id: string) => onChange(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]);
   return (
@@ -273,13 +273,13 @@ function EntryForm({
       <h2 className="font-serif text-section-title font-semibold mb-1">{editing ? `Edit ${start.id}` : `Add a ${kw.one}`}</h2>
       <p className="text-caption text-ink-soft mb-3">
         {editing
-          ? `Keeping it replaces the entry under ${start.id} with what this form holds, in your name${start.agent === 'model' ? '; a model kept it, so keeping it makes it a person’s' : ''}.`
+          ? `Saving replaces the entry ${start.id} with this form, in your name${start.agent === 'model' ? '. A model made the current entry, so saving makes it yours' : ''}.`
           : kind === 'skill'
-            ? 'A skill and its policy, in words.'
-            : `Names and words: a number a paper reports is a record, kept in BioRepo.`}
+            ? 'A skill and its policy.'
+            : `Names and descriptions only. A number from a paper is a record, saved in BioRepo.`}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
-        {box('id', 'Id', editing ? 'An entry keeps its id.' : 'A letter or a digit first, then letters, digits, ".", "_", ":" or "-".')}
+        {box('id', 'Id', editing ? 'An entry’s id can’t change.' : 'A letter or a digit first, then letters, digits, ".", "_", ":" or "-".')}
         {box('name', 'Name')}
         {kind === 'strain' && (
           <>
@@ -337,7 +337,7 @@ function EntryForm({
                 ))}
               </select>
             </Field>
-            <Field label="Days a qualification stands" hint="The days a qualification stands unobserved.">
+            <Field label="Days a qualification stands" hint="Days a qualification lasts without being observed.">
               <input type="number" min={1} step={1} className="input text-body block mt-0.5 w-full" value={d.recencyDays} onChange={(e) => set('recencyDays', e.target.value)} aria-label="Days a qualification stands" data-testid="catalogue-field-recencyDays" />
             </Field>
             <Field label="Supervised runs before a check" hint="Cosigned runs before a witnessed check can qualify.">
@@ -363,7 +363,7 @@ function EntryForm({
         </div>
         {kind === 'lesson'
           ? box('note', 'Opening words', 'The words Primer opens the lesson with, before its blocks; Markdown.')
-          : box('note', 'Note', 'What the entry rests on, in words.')}
+          : box('note', 'Note', 'Source of this entry.')}
         {box('source', 'Where it came from', 'A document, a record, a person.')}
       </div>
       {kind === 'skill' && (
@@ -488,7 +488,7 @@ function Cells({ entry }: { entry: CatalogueEntry }) {
           <td className="py-1 pr-2">{entry.family ? (FAMILIES.find((f) => f.id === entry.family)?.name ?? entry.family) : none}</td>
           <td className="py-1 pr-2" data-testid="catalogue-policy" data-policy={hasPolicy(entry) ? 'held' : 'none'}>
             {hasPolicy(entry) ? (
-              `${entry.criticality === 'critical' ? 'Critical' : 'Routine'}; a qualification stands ${entry.recencyDays} days; ${entry.supervisedRuns} supervised run${entry.supervisedRuns === 1 ? '' : 's'} before a check`
+              `${entry.criticality === 'critical' ? 'Critical' : 'Routine'}; a qualification lasts ${entry.recencyDays} days; ${entry.supervisedRuns} supervised run${entry.supervisedRuns === 1 ? '' : 's'} before a check`
             ) : (
               <span className="text-signal-warn">No policy yet: Guild rates nobody on it</span>
             )}
@@ -559,7 +559,7 @@ export default function Catalogues({ view }: { view?: string }) {
     <PageHeader
       eyebrow="The project's catalogues"
       title="Catalogues"
-      subtitle="The strains and the other names papers give them, the products, Guild's skills and Primer's lessons this project keeps, each entry in its keeper's name. Every entry stays once kept, and keeping a file under an entry's id replaces it."
+      subtitle="This project’s strains and their other names, its products, Guild's skills and Primer's lessons, each with the name of the person who saved it. Entries can’t be deleted. Saving a file with an existing id replaces that entry."
     />
   );
   if (!kind) {

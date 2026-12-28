@@ -1008,16 +1008,16 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     'a refusal of the request’s own fields is said field by field, with what to do when the page is older than the service',
     stale instanceof ServiceRefused &&
       stale.message ===
-        "The service refused the request's fields: overrides: Extra inputs are not permitted. This page was loaded before the service changed what it takes: reload the page." &&
+        "Some fields are not valid: overrides: Extra inputs are not permitted. This page was loaded before the service changed what it takes: reload the page." &&
       !stale.message.includes('[object Object]'),
     String(stale),
   );
   const missing = detailWords([{ type: 'missing', loc: ['body', 'inputs', 0, 'quantity'], msg: 'Field required' }]);
-  check('a field the request lacks is named where it stands, and no reload is asked for', missing === "The service refused the request's fields: inputs.0.quantity: Field required.", missing);
+  check('a field the request lacks is named where it stands, and no reload is asked for', missing === "Some fields are not valid: inputs.0.quantity: Field required.", missing);
   check('the service’s own words stand as they are', detailWords('a placeholder refusal') === 'a placeholder refusal');
   // A catalogue entry's own refusal reaches the page as a field error, which Pydantic writes after "Value error, ".
   const own = detailWords([{ type: 'value_error', loc: ['body', 'entry'], msg: 'Value error, a placeholder refusal of the entry' }]);
-  check('a model’s own refusal of a field is said in its own words', own === "The service refused the request's fields: entry: a placeholder refusal of the entry.", own);
+  check('a model’s own refusal of a field is said in its own words', own === "Some fields are not valid: entry: a placeholder refusal of the entry.", own);
 }
 
 // ── the unit each change is sent in (src/lib/params.ts) ──
@@ -1582,7 +1582,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     /\b(?:kept|keeps|held|holds|stored|stores|saved|saves|lives|waits)\b[^.;]{0,40}\bin (?:this|the) browser\b|\bthis browser (?:keeps|holds|stores|saves|kept|held|stored|saved)\b|\bthe store (?:keeps|holds)\b/i;
   /** What this browser keeps (ADR-014): a write the service has not yet acknowledged, or a preference (the reviewer's name, the person it acts as). */
   const WAITS_OR_PREFERS =
-    /\buntil\b|\bnot yet\b|\bhas not\b|\bhad not\b|\bis away\b|\bwas away\b|\bstopped answering\b|\bsent when\b|\bbeing sent\b|\bsent only with\b|\bwould refuse\b|\bpreferences\b|\b(?:the|your|reviewer['’]s) name\b|\bacts as\b/i;
+    /\buntil\b|\bnot yet\b|\bhas not\b|\bhad not\b|\bis away\b|\bwas away\b|\bstopped answering\b|\bstopped responding\b|\bis down\b|\bsent later\b|\bsending\b|\bare not in the project\b|\bsent when\b|\bbeing sent\b|\bsent only with\b|\bwould refuse\b|\bpreferences\b|\b(?:the|your|reviewer['’]s) name\b|\bacts as\b/i;
   /** A row as one browser's own, or as made in another: a project's rows are the project's on every page. */
   const A_BROWSERS_OWN = /\bof (?:this|that|another|each) browser\b|\b(?:in|from|by) (?:another|other|a different) browser\b|\banother browser['’]s\b/i;
   /** A session holding what the service keeps. */
@@ -1903,9 +1903,9 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       const said = useStore.getState().toasts.map((t) => t.text).join(' | ');
       const owed = snapshotOf(useStore.getState()).reviewDecisions;
       check(
-        `an edit with no reviewer name is refused in words and keeps nothing (service ${serviceUp ? 'answering' : 'away'})`,
+        `an edit with no reviewer name is rejected and saves nothing (service ${serviceUp ? 'up' : 'down'})`,
         kept === false && after?.value === 2.32 && !after.corrected && after.audit.length === 0 &&
-          !(id in useStore.getState().decisionAt) && Object.keys(owed).length === 0 && /person’s name/.test(said) && asked.length === 0,
+          !(id in useStore.getState().decisionAt) && Object.keys(owed).length === 0 && /Enter your name/.test(said) && asked.length === 0,
         JSON.stringify({ kept, value: after?.value, corrected: after?.corrected, audit: after?.audit, owed, said, asked }),
       );
     }
@@ -2123,7 +2123,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       ended.every((j) => j.status !== 'running') &&
         ended.find((j) => j.id === 'run-r-scenario')?.href === '#/proforma/runs/r-scenario' &&
         ended.find((j) => j.id === 'run-r-scenario')?.status === 'done' &&
-        ended.find((j) => j.id === 'run-r-train')?.failReason === 'The engine refused the values: a unit did not converge' &&
+        ended.find((j) => j.id === 'run-r-train')?.failReason === 'The engine rejected the values: a unit did not converge' &&
         ended.find((j) => j.id === 'run-r-plant')?.failReason === 'WorkerCrashed: the worker stopped',
       JSON.stringify(ended.map((j) => [j.id, j.status, j.href, j.failReason])),
     );
@@ -2541,7 +2541,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     useHeld.getState().drop();
     useSheet.setState({ cams: {} });
     const lost = [await opened({ ...onLoop, flowsheetId: 'rec-k3', runId: 'k3' }), W().astray, H()?.reading];
-    check('where the run holds no such loop the sheet opens in the unit’s area, and says so', lost[0] === JSON.stringify(['rec-k3', 'A', 'duty', 'unit:E1', duty]) && lost[1] === '“E1 heat duty” was kept on the water loop. Run k3 holds no such loop, so the sheet opened in Area A, where E1 stands.' && lost[2] === '−4 MW' && Object.keys(W().cams).length === 0, lost.join(' '));
+    check('where the run holds no such loop the sheet opens in the unit’s area, and says so', lost[0] === JSON.stringify(['rec-k3', 'A', 'duty', 'unit:E1', duty]) && lost[1] === '“E1 heat duty” was saved on the water loop. Run k3 has no such loop, so the sheet opened in Area A, near E1.' && lost[2] === '−4 MW' && Object.keys(W().cams).length === 0, lost.join(' '));
     useHeld.getState().drop();
     asked.length = 0;
     const none = [await opened({ ...ofLoop, flowsheetId: 'rec-k3', runId: 'k3' }), W().astray];
@@ -3396,7 +3396,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       became = { state: 'none' };
       await press();
       check('with no run kept and none under way the draft looks on until it has heard so twice, then says it, and that running it again is safe; an older run of another scenario is never taken for it',
-        seen.join(', ') === 'running, running (unknown), editing (unknown)' && D()?.status === 'editing' && D()?.kind === 'unknown' && D()?.resultRunId === null && /keeps no run .* running it again is safe/.test(D()?.problem ?? '') && count('look') === 2 && values() === '301', `${seen.join(', ')} ${D()?.problem}`);
+        seen.join(', ') === 'running, running (unknown), editing (unknown)' && D()?.status === 'editing' && D()?.kind === 'unknown' && D()?.resultRunId === null && /has no run .* safe to run it again/.test(D()?.problem ?? '') && count('look') === 2 && values() === '301', `${seen.join(', ')} ${D()?.problem}`);
       run = async () => reply({ run: { id: 'r3' } });
       await W().runDraft();
       check('and asked for once more it ends in its run, with the last remark gone', D()?.status === 'done' && D()?.resultRunId === 'r3' && D()?.problem === null && count('run') === 2);
@@ -3648,7 +3648,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
         delete (globalThis as { window?: unknown }).window;
         useStore.setState({ toast, projectId });
       }
-      check('a person on another screen is told each ending for what it is, and once', told.length === 6 && /^success: The alternative finished/.test(told[0]) && /^warn: .*refused/.test(told[1]) && /^warn: .*failed/.test(told[2]) && /^warn: .*keeps no run/.test(told[3]), told.join(' | '));
+      check('a person on another screen is told each ending for what it is, and once', told.length === 6 && /^success: The alternative finished/.test(told[0]) && /^warn: .*rejected/.test(told[1]) && /^warn: .*failed/.test(told[2]) && /^warn: .*has no run/.test(told[3]), told.join(' | '));
     } finally {
       stop();
       globalThis.fetch = real;

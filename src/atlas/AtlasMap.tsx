@@ -279,7 +279,7 @@ export function AtlasMap(props: AtlasMapProps) {
             e.currentTarget.querySelector('button')?.focus();
           }}
         >
-          <button type="button" aria-expanded={told?.id === r.id} aria-label={`${r.name}. ${r.says}. What this rests on`} onClick={() => setTold((t) => (t?.id === r.id && t.pressed ? null : { id: r.id, pressed: true }))}>
+          <button type="button" aria-expanded={told?.id === r.id} aria-label={`${r.name}. ${r.says}. Show the source`} onClick={() => setTold((t) => (t?.id === r.id && t.pressed ? null : { id: r.id, pressed: true }))}>
             <b>{r.name}</b>
             <span>{r.says}</span>
           </button>

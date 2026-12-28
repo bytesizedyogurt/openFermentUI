@@ -205,7 +205,7 @@ export default function Runbooks() {
         <Card data-testid="runbooks-empty">
           <EmptyState
             icon={<GitBranch size={22} aria-hidden />}
-            title="The project keeps no runbook yet"
+            title="This project has no runbooks yet"
             body="A runbook starts two ways: as a draft in Postdoc, which you ask to draft one from the evidence and then press Turn into a runbook; or from a run's numbers, on the run's page under A runbook from this run (Studies lists the runs). Either way it lands here."
             action={
               <div className="flex flex-wrap gap-2 justify-center">

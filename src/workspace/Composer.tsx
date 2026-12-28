@@ -194,7 +194,7 @@ export function Composer({ sheet }: { sheet: FlowsheetSheet }) {
         <HeldElsewhere sheet={sheet} />
         {cannot && (s.side === 'postdoc' || !!text.trim()) && (
           <p className="mt-1.5" data-testid="postdoc-unavailable">
-            {cannot} {text.trim() ? 'Your question is kept here until it can.' : 'Everything else on the sheet reads the record itself and works.'}
+            {cannot} {text.trim() ? 'Your question is saved here until then.' : 'Everything else on the sheet reads the record itself and works.'}
           </p>
         )}
       </div>
@@ -253,7 +253,7 @@ function HeldElsewhere({ sheet }: { sheet: FlowsheetSheet }) {
   if (!held || held.recordId === sheet.recordId || side !== 'postdoc') return null;
   return (
     <p className="mt-1.5" data-testid="ask-held-elsewhere">
-      {heldAlone ? `This question is read on ${runWords(held.runId)}, which the held result belongs to.` : `${held.label} is held from ${runWords(held.runId)}, so it stays out of a question about ${runWords(sheet.runId)}.`}{' '}
+      {heldAlone ? `This question is about ${runWords(held.runId)}, which the pinned result belongs to.` : `${held.label} is pinned from ${runWords(held.runId)}, so it is left out of a question about ${runWords(sheet.runId)}.`}{' '}
       <button type="button" className="underline decoration-dotted underline-offset-2 hover:decoration-solid text-ink" onClick={() => set({ heldAlone: !heldAlone, off: [] })}>
         {heldAlone ? `Ask about ${runWords(sheet.runId)}` : 'Ask about it by itself'}
       </button>

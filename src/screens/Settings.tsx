@@ -88,19 +88,19 @@ const SECTIONS: SectionDef[] = [
     id: 'guild',
     label: 'Guild policy',
     blurb:
-      'How the run-mode gate treats routine and critical skills, and how often each holder of a critical skill is checked. Set by the lead, kept by the service for every device.',
+      'How the run-mode gate treats routine and critical skills, and how often people with a critical skill are checked. Set by the lead, for every device.',
     owner: true,
   },
   {
     id: 'figures',
     label: 'Figure grammar',
     blurb:
-      'How every chart draws results and predictions: the mark for each kind of thing, the stroke for each provenance, and a table behind every figure. Drawn over the newest computed results the service keeps, or by its legend alone.',
+      'How every chart draws results and predictions: a mark for each kind of thing, a line style for each provenance, and a table behind every figure. Uses the newest computed results, or shows only the legend if there are none.',
   },
   {
     id: 'export',
     label: 'Export center',
-    blurb: 'Everything you have exported this session, and the header every file carries.',
+    blurb: 'Everything you have exported this session, and the header every file starts with.',
   },
   {
     id: 'about',
@@ -179,7 +179,7 @@ function GuildPolicySection() {
     routineGate !== current.routineGate || criticalGate !== current.criticalGate || checksPerQuarter !== current.checksPerQuarter;
   const MODES: { value: GateMode; label: string; desc: string }[] = [
     { value: 'advise', label: 'Advise', desc: 'The gate says what the step needs and lets it complete; a step done without that level is written as a deviation.' },
-    { value: 'enforce', label: 'Enforce', desc: 'The step waits until a cosigner who holds the skill is recorded, or someone qualified takes over.' },
+    { value: 'enforce', label: 'Enforce', desc: 'The step can’t continue until a cosigner with the skill is recorded, or someone qualified takes over.' },
   ];
   return (
     <div className="space-y-6 max-w-2xl">
@@ -609,7 +609,7 @@ function UnitsSection() {
           tickOf={() => 'curated'}
           searchOf={(d) => `${d.name} ${d.id} ${d.canonicalUnit} ${d.definition}`}
           exportName="openferment-record-fields"
-          exportNote="The record fields as core/openferment_core/schema/fields.yaml defines them: an id, a name, a definition and a canonical unit. A field carries no range and no example value."
+          exportNote="The record fields defined in core/openferment_core/schema/fields.yaml: an id, a name, a definition and a standard unit. Fields have no range and no example value."
           maxHeight="520px"
           emptyTitle="No fields"
           emptyBody="The ontology module is empty, which should never happen in this build."
@@ -953,30 +953,30 @@ const FIDELITY_ROWS: { feature: string; fidelity: string; notes: string }[] = [
     feature: 'Search over the project’s documents',
     fidelity: 'Full, through the service when it is running',
     notes:
-      'Sci RAG Kit searches the passages of the documents the project holds, embedded on the service’s machine, and answers a question with the passages it cites. With the service down, nothing is searched.',
+      'Sci RAG Kit searches the project’s documents and answers a question with the passages it cites. The search index is on the service’s machine. If the service is down, search does not work.',
   },
   {
     feature: 'Citation chips and reader span anchoring',
     fidelity: 'Full',
     notes:
-      'Every chip resolves to a passage of a document the project holds, and the quote is found in that passage and highlighted in place.',
+      'Every chip opens a passage in one of the project’s documents, with the quote highlighted.',
   },
   {
     feature: 'Unit-aware fields and the SI toggle',
     fidelity: 'Full',
-    notes: `Parsing, dimension checking and conversion run for all ${ONTOLOGY.length} record fields, including temperature offsets and the conversions the engine refuses outright.`,
+    notes: `Parsing, dimension checking and conversion work for all ${ONTOLOGY.length} record fields, including temperature offsets and the conversions that are not allowed.`,
   },
   {
     feature: 'Review queue',
     fidelity: 'Full, through the service when it is running',
     notes:
-      'Accept, reject, edit, gold-flag and undo post a decision the service holds to its anchoring rules and keeps under the project; one made while the service is away waits in this browser until it answers.',
+      'Accept, reject, edit, gold-flag and undo are saved in the project after the service checks them. If the service is down, a decision waits in this browser.',
   },
   {
     feature: 'Validation metrics',
     fidelity: 'Real, from the service when it is running',
     notes:
-      'Witness scores the extractor\'s run (claude-1) against the values reviewers typed on the documents the project holds. Before any run or any typed value, it shows what unblocks a figure, and no figure.',
+      'Witness scores the extractor\'s run (claude-1) against the values reviewers typed. Until there is a run and a typed value, it shows what is missing.',
   },
   {
     feature: 'Leave-one-out methodology',
@@ -1014,7 +1014,7 @@ const FIDELITY_ROWS: { feature: string; fidelity: string; notes: string }[] = [
     feature: 'Simulation results',
     fidelity: 'Full, through the service when it is running',
     notes:
-      'A library plant or an openFerment flowsheet runs on BioSTEAM in the service and is kept as a run with its inputs and their origins, its tables, its SFF file and the versions it ran on.',
+      'A library plant or an openFerment flowsheet runs on BioSTEAM. The run is saved with its inputs and their sources, its tables, its SFF file and the software versions.',
   },
   {
     feature: 'Scenario compare',
@@ -1025,19 +1025,19 @@ const FIDELITY_ROWS: { feature: string; fidelity: string; notes: string }[] = [
     feature: 'Agent chat',
     fidelity: 'Real model call, through openferment-core',
     notes:
-      'Postdoc, when the service is running, on the models its routing table names: a bounded loop of tools, then a validated plan in which every number carries its origin and an estimate is marked as one. The service keeps each conversation, and a follow-up reads it there. With the service down Postdoc says so and how to start it; nothing answers in its place.',
+      'Postdoc uses its tools, then answers with a plan in which every number has a source and every estimate is marked. Conversations are saved on the service, so a follow-up remembers them. If the service is down, Postdoc says how to start it.',
   },
   {
     feature: 'Ingest pipeline',
     fidelity: 'Full, through the service when it is running',
     notes:
-      'Intake collects a paper by its PMCID, DOI, PMID, OSTI or SGD id, an uploaded file or pasted text into the project’s documents, cut into passages and embedded on the service’s machine. Extraction is its own step. With the service down nothing is collected.',
+      'Intake collects a paper by its PMCID, DOI, PMID, OSTI or SGD id, an uploaded file or pasted text. It splits the text into passages and indexes them for search. Extraction is a separate step. If the service is down, nothing is collected.',
   },
   {
     feature: 'Learn lessons and checkpoints',
     fidelity: 'Full',
     notes:
-      'No lesson ships with this build. Navigation, live embeds, checkpoint grading and progress tracking work for any lesson the project’s lesson catalogue keeps; passing one writes its entries on the ledger.',
+      'This version comes with no lessons. Navigation, live embeds, quiz grading and progress tracking work for any lesson in the project’s catalogue. Passing a lesson is recorded in the ledger.',
   },
   {
     feature: 'Guided tour',
@@ -1059,7 +1059,7 @@ const FIDELITY_ROWS: { feature: string; fidelity: string; notes: string }[] = [
     feature: 'Real PDF rendering',
     fidelity: 'Visual',
     notes:
-      'The reader shows a document as the passages the service holds for it. No PDF is rendered.',
+      'The reader shows a document as the passages saved for it. PDFs are not displayed.',
   },
 ];
 
@@ -1101,10 +1101,10 @@ function AboutSection() {
     <div className="space-y-6">
       <section>
         <SectionTitle>Colophon</SectionTitle>
-        <Callout kind="warn" title="Read this before you believe a number on this site">
+        <Callout kind="warn" title="Read this before you rely on a number here">
           <ul className="space-y-1.5 mt-1">
             <li>
-              <span className="font-medium">Nothing scientific ships with the app.</span> The open
+              <span className="font-medium">The app comes with no scientific data.</span> The open
               project holds <span className="font-num">{papers.length}</span> documents and{' '}
               <span className="font-num">{records.length}</span> extraction records, all of them
               brought in here: documents through Intake, records through extraction and review. Of
@@ -1121,7 +1121,7 @@ function AboutSection() {
               reviewers typed; before any run or any typed value, it shows no figure.
             </li>
             <li>
-              <span className="font-medium">The service keeps the project.</span> Documents,
+              <span className="font-medium">The service stores the project.</span> Documents,
               records, decisions, runs, studies and Postdoc&rsquo;s conversations are kept by the
               service, in its database, under the project. This browser keeps its preferences and
               the writes the service has not yet acknowledged, and sends them when it answers.

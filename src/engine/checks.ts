@@ -101,7 +101,7 @@ export function rankPairs(
         const failed = mine.filter((e) => e.kind === 'witnessed' && e.outcome === 'fail').map((e) => e.at.slice(0, 10)).sort().pop();
         add('suspended', `Did not meet every criterion at the witnessed check on ${failed}; a passed re-check lifts the suspension.`);
       }
-      if (st.level === 3 && st.lapsed) add('lapsed', `Lapsed on ${st.lapsesAt}: nothing on the ledger shows it performed within ${skill.recencyDays} days.`);
+      if (st.level === 3 && st.lapsed) add('lapsed', `Expired on ${st.lapsesAt}: the ledger shows no use within ${skill.recencyDays} days.`);
       else if (st.level === 3 && st.lapsesAt && daysBetween(today, st.lapsesAt) <= LAPSING_DAYS) add('lapsing', `Lapses on ${st.lapsesAt}.`);
       if (readyForCheck(st, skill))
         add('ready', `Supervised runs done (${st.supervisedCount} of ${skill.supervisedRuns}); a passed check would make it Qualified.`);

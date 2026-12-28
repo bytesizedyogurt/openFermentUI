@@ -83,7 +83,7 @@ function BenchPanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
     const waiting = mine.find((d) => d.state === 'closed' && d.reconciliation == null);
     return (
       <Card className="p-4 border-signal-warn/40" data-testid="runbook-bench-state">
-        <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">Held for a person</div>
+        <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">Needs a person</div>
         <h2 className="font-serif text-section-title font-semibold leading-snug">
           A closed deposition waits for its reconciliation.
         </h2>
@@ -238,7 +238,7 @@ function StatePanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
     return (
       <Card className="p-4 border-signal-warn/40">
         <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">
-          Held for a person
+          Needs a person
         </div>
         <h2 className="font-serif text-section-title font-semibold leading-snug">
           {reviewStage?.detail ?? 'Something here needs a human decision.'}
@@ -385,7 +385,7 @@ function PredictionPanel({ runbook }: { runbook: Runbook }) {
       {predictions.length === 0 ? (
         <EmptyState
           title="Nothing predicted yet"
-          body="This runbook is scoped but has not committed to a number. Until it does there is nothing for a bench result to confirm or refute."
+          body="This runbook has no prediction with a number yet, so a bench result can’t confirm or refute it."
         />
       ) : (
         <ul className="space-y-3">
@@ -594,7 +594,7 @@ function StartDeposition({ runbook }: { runbook: Runbook }) {
             if (started) navigate(`/runbooks/depositions/${encodeURIComponent(started.depositionId)}/bench`);
           }}
         >
-          <div className="font-medium">The readings alone</div>
+          <div className="font-medium">Readings only</div>
           <div className="text-caption text-ink-soft">
             Each of this runbook&rsquo;s {measures.length} measure{measures.length === 1 ? '' : 's'} recorded at the
             bench, with no protocol&rsquo;s steps around them
@@ -690,13 +690,13 @@ export default function RunbookDetail({ runbookId }: { runbookId: string }) {
         <PageHeader
           eyebrow="Runbooks"
           title="Runbook not found"
-          subtitle="This project holds no runbook with this id."
+          subtitle="This project has no runbook with this id."
         />
         <Card>
           <EmptyState
             icon={<GitBranch size={22} aria-hidden />}
             title={`No runbook with the id “${runbookId}”`}
-            body="The project keeps no runbook of that id; the link may be from another project. The board lists every runbook the project keeps, grouped by what it is waiting on."
+            body="This project has no runbook with that id. The link may be from another project. The board lists every runbook in the project, grouped by what it needs next."
             action={<LinkButton to="/runbooks">Back to the board</LinkButton>}
           />
         </Card>
@@ -802,7 +802,7 @@ export default function RunbookDetail({ runbookId }: { runbookId: string }) {
           <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">
             Why this runbook is here
           </div>
-          <p className="font-serif text-reading">{runbook.note || 'This runbook keeps no note of why it is here.'}</p>
+          <p className="font-serif text-reading">{runbook.note || 'This runbook has no note about why it is here.'}</p>
         </Tick>
       </Card>
 
@@ -866,7 +866,7 @@ export default function RunbookDetail({ runbookId }: { runbookId: string }) {
                           // labelled instead.
                           <span
                             className="chip text-ink-soft font-num text-[11px] py-0"
-                            title="This stage recorded a term that is in no vocabulary this build carries. It is shown as written."
+                            title="This stage uses a term this version does not know. It is shown as written."
                           >
                             {s.value} · not in the vocabulary
                           </span>
@@ -933,8 +933,8 @@ export default function RunbookDetail({ runbookId }: { runbookId: string }) {
             strainId={runbook.strainId ?? null}
             emptyBody={
               product
-                ? `${product.name}'s catalogue entry keeps its class, where the cells leave it and its sequence. A train of unit operations is built in pureOS, unit by unit, or proposed there for a product and a host.`
-                : 'This runbook names no product, so it has no process train to draw.'
+                ? `${product.name}'s catalogue entry has its class, where it leaves the cells and its sequence. Build a train for it in pureOS, unit by unit, or ask pureOS to propose one for a product and a host.`
+                : 'This runbook has no product, so it has no process train to draw.'
             }
           />
         </Card>

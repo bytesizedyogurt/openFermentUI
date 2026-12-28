@@ -173,7 +173,7 @@ export function worldBook(ask: Ask, shelf: Shelf, sites: Pick<(typeof SITES)[num
     figures.price = { says: `What a tonne of ${word} was worth at any border`, work: { ratio: [{ table: 'world-paid', column: g, rows: [year] }, { table: 'world-traded', column: g, rows: [year] }] }, show: PRICE };
     lines.push({ says: `Over every border, {${g}-traded} changed country at about {price}.` });
     if (came) {
-      figures.tenth = { says: `${cap(word)} a works would make to stand in for a tenth of what ${name} brings in`, work: { product: ['came', { is: 0.1, says: 'a tenth' }] }, show: { unit: 'tonnes', by: 1, digits: came < 100 ? 1 : 0 }, if: `One works makes a tenth of the ${word} ${name} brought in during ${year}.` };
+      figures.tenth = { says: `${cap(word)} a plant would make to replace a tenth of what ${name} imports`, work: { product: ['came', { is: 0.1, says: 'a tenth' }] }, show: { unit: 'tonnes', by: 1, digits: came < 100 ? 1 : 0 }, if: `One works makes a tenth of the ${word} ${name} brought in during ${year}.` };
       lines.push({ says: `If one works made a tenth of what came in, it would make {tenth} a year.` });
     }
     const starts = sorted(counted.filter((x) => x.kind !== 'made'), 0);
@@ -181,7 +181,7 @@ export function worldBook(ask: Ask, shelf: Shelf, sites: Pick<(typeof SITES)[num
       ['who', `Who makes ${word} in ${name} today, and how much?`, 'A list of works from a ministry, a trade body or a firm’s own page. No open table counts it for every country.'],
       ['from', `Which crop or by-product here would it be made from, and at what yield?`, 'A paper on that feedstock, or a run of a model with that feedstock’s own composition.'],
       ['buys', 'Who would buy it, and in which quality?', 'A buyer’s own specification or a contract.'],
-      ['runs', 'What do power, steam and water cost where the works would stand?', 'A published tariff, or an offer from a supplier.'],
+      ['runs', 'What do power, steam and water cost where the plant would be?', 'A published tariff, or an offer from a supplier.'],
     ];
     settles.forEach(([key, asks, how]) => unknown.push({ id: key, asks, settles: how, views: ['industry'] }));
     return made(`${asked.name} in ${name}`, askKey(ask), point, {
@@ -189,7 +189,7 @@ export function worldBook(ask: Ask, shelf: Shelf, sites: Pick<(typeof SITES)[num
       opens: sellers.length ? { box: around([point, ...sellers.slice(0, 5).map((r) => lands.get(r.id.split('-')[0])!.at!)]) } : { km: 5000 },
       layers: sellers.length ? [{ as: 'ways', table: `ways-${g}`, column: 'tonnes', show: weight(sellers[0].values[0]!), key: `${cap(word)} brought in, ${year}`, rows: sellers.slice(0, 5).map((r) => r.id) }] : [],
       parts: [
-        { as: 'lines', head: 'What it would stand in for', lines },
+        { as: 'lines', head: 'What it would replace', lines },
         ...bars(`Who sells it to ${name}`, `ways-${g}`, 'tonnes', sellers, 5),
         ...bars('Who sends it abroad', 'world-sent', g, largest('world-sent', g, 8), 5),
         { as: 'ledger', head: `What there is to start from in ${name}`, note: `${year}, tonnes`, columns: COLUMNS, row: c, goods: starts.map((x) => x.g.id), fold: 8 },
@@ -237,7 +237,7 @@ function around(at: [number, number][]): [number, number, number, number] {
   return [turn(Math.min(...xs) - 6), Math.max(-60, Math.min(...ys) - 6), turn(Math.max(...xs) + 6), Math.min(75, Math.max(...ys) + 6)];
 }
 const lost = (what: string): never => {
-  throw new Error(`nothing goes by the name ${what}`);
+  throw new Error(`no match for ${what}`);
 };
 
 /** Where a figure leads: its countries and its good, each on its own page. */

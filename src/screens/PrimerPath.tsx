@@ -266,7 +266,7 @@ function Path({
       <div>
         <SectionTitle>Held</SectionTitle>
         {of('held').length === 0 ? (
-          <Card className="p-4 text-body text-ink-soft">No skill is held yet.</Card>
+          <Card className="p-4 text-body text-ink-soft">No skills yet.</Card>
         ) : (
           <Card className="p-3 flex flex-wrap gap-2">
             {of('held').map((i) => (

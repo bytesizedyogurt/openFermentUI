@@ -218,8 +218,8 @@ export function ParameterPanel({ scope, data, request, onChange, onResolved, onR
           {problem.away
             ? `The service could not check these values: ${problem.words} Your changes wait in this browser until the service answers, and go to the project then, with the run.`
             : problem.down
-              ? `The service could not check these values: ${problem.words} Your changes are kept in the project and go with the run.`
-              : `The service refused these values: ${problem.words}`}
+              ? `The service could not check these values: ${problem.words} Your changes are saved in the project and go with the run.`
+              : `The service rejected these values: ${problem.words}`}
         </p>
       )}
       {groupOrder(data.specs, groups).map((g) => (

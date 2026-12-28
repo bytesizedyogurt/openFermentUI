@@ -554,8 +554,8 @@ export default function Intake() {
             body={
               paperParam
                 ? scopedPaper
-                  ? `${scopedPaper.title} is in the corpus, and the project holds no record extracted from it yet. Run the extractor from the paper reader to stage candidate records.`
-                  : `${paperParam} is not a document this project holds.`
+                  ? `${scopedPaper.title} is in the project, with no values extracted from it yet. Run the extractor from the paper reader.`
+                  : `${paperParam} is not a document in this project.`
                 : 'Documents arrive through Intake. Fetch a paper from the ingest queue, then run the extractor to stage candidate records here.'
             }
             action={
@@ -587,7 +587,7 @@ export default function Intake() {
       <PageHeader
         eyebrow="Documents in, anchored to source"
         title="Intake"
-        subtitle="Every quantitative claim the pipeline has pulled out of the corpus, with the span it came from. Nothing here is trusted until a reviewer says so."
+        subtitle="Every number the extractor found in the documents, with the sentence it came from. Each one needs a reviewer before you rely on it."
         actions={headerActions}
       />
       <OwnerTabs tabs={INTAKE_TABS} />

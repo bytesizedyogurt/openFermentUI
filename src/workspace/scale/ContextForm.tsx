@@ -70,7 +70,7 @@ export function ContextForm() {
       ref={root}
       className="p-4 space-y-4"
       noValidate
-      aria-label={d.id ? `Edit ${d.name}` : 'Add what stands round the plant'}
+      aria-label={d.id ? `Edit ${d.name}` : 'Add something near the plant'}
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
@@ -84,8 +84,8 @@ export function ContextForm() {
       data-testid="context-form"
     >
       <div>
-        <h2 className={TITLE}>{d.id ? `Edit ${d.name || 'the record'}` : 'Add what stands round the plant'}</h2>
-        <p className="text-[13px] leading-[19px] text-ink-soft mt-1">Kept with this project, from a source you name. Nothing here is sent to an outside service, and no run reads it.</p>
+        <h2 className={TITLE}>{d.id ? `Edit ${d.name || 'the record'}` : 'Add something near the plant'}</h2>
+        <p className="text-[13px] leading-[19px] text-ink-soft mt-1">Saved in this project, from a source you give. Nothing here is sent to an outside service, and no run reads it.</p>
       </div>
 
       <Field id={at('kind')} label="What it is">
@@ -156,7 +156,7 @@ export function ContextForm() {
 
       <fieldset className="border-t border-line pt-3">
         <legend className="float-left w-full text-[13.5px] leading-[20px] font-semibold mb-2">
-          {d.kind === 'site' ? 'Has someone verified this is the project’s site, or is it assumed for this study?' : 'Has someone verified this holds for the project’s site, or is it assumed for this study?'}
+          {d.kind === 'site' ? 'Has someone verified this is the project’s site, or is it assumed for this study?' : 'Has someone verified this for the project’s site, or is it assumed for this study?'}
         </legend>
         <div className="clear-both space-y-1">
           {(['verified', 'assumed'] as const).map((v, i) => (
@@ -164,7 +164,7 @@ export function ContextForm() {
               <input id={i === 0 ? at('standing') : undefined} type="radio" className="mt-[3px]" name={at('standing')} checked={d.standing === v} onChange={() => put({ standing: v })} data-testid={`context-${v}`} />
               <span>
                 <span className="block font-medium">{v === 'verified' ? 'Verified' : 'Assumed for this study'}</span>
-                <span className="block text-ink-soft">{v === 'verified' ? 'A person has checked it. The globe turns to a verified place.' : 'It stands in until someone checks it, and says so wherever it is shown.'}</span>
+                <span className="block text-ink-soft">{v === 'verified' ? 'A person has checked it. The globe turns to a verified place.' : 'It is used until someone checks it, and is marked as assumed wherever it appears.'}</span>
               </span>
             </label>
           ))}

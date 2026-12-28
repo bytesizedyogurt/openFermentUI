@@ -299,7 +299,7 @@ function Matter({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
   const own = ownUnit(stop.ref, on, sheet);
   return (
     <Section title={own ? `Did an input of ${own} move ${at.words}?` : `Did ${asked(stop, sheet)} matter to ${at.words}?`} folded={owed ? null : <InfluenceTold of={stop.ref} on={on} recordId={sheet.recordId} />}>
-      {owed ? <p className="text-[13px] leading-[19px] text-ink-soft">This is on its way to the service. The answer comes once it is kept.</p> : <Influence key={`${stop.ref}/${on}`} of={stop.ref} on={on} recordId={sheet.recordId} dense />}
+      {owed ? <p className="text-[13px] leading-[19px] text-ink-soft">Saving to the service…</p> : <Influence key={`${stop.ref}/${on}`} of={stop.ref} on={on} recordId={sheet.recordId} dense />}
       {own && <p className="mt-1 text-[12.5px] leading-[18px] text-ink-soft" data-testid="influence-scope">The answer is about the inputs that runs have tried. It leaves the material and the shape drawn here open.</p>}
       {isGeneral(stop.standing) && <p className="mt-1 text-[12.5px] leading-[18px] text-ink-soft">Reference facts describe the world. They cannot establish what caused a result of this run.</p>}
     </Section>
@@ -330,9 +330,9 @@ function Missing({ ladder, stop, write }: { ladder: ScaleLadder; stop: ScaleStop
       {stop.direction === 'out' && (
         <div className="border-t border-line pt-3">
           <button type="button" className="btn btn-sm" onClick={write} data-testid="context-add">
-            <Plus size={13} aria-hidden /> Add what stands round the plant
+            <Plus size={13} aria-hidden /> Add something near the plant
           </button>
-          <p className="text-[12.5px] leading-[18px] text-ink-soft mt-1.5">A site, a city, a watershed, the weather or a region, from a source you name. It is kept with this project, and no run reads it.</p>
+          <p className="text-[12.5px] leading-[18px] text-ink-soft mt-1.5">A site, a city, a watershed, the weather or a region, from a source you give. It is saved in this project, and no run reads it.</p>
         </div>
       )}
     </>

@@ -161,11 +161,11 @@ export function CommandPalette() {
       ...(sheet.runnable ? [command('draft', Plus, 'New scenario from this run', 'propose changes, then run', () => s().set({ reviewing: true, sideOpen: true, side: 'inspector' }), ['change', 'draft', 'what if'])] : []),
       command('ask', Sparkles, 'Ask Postdoc about what is on the sheet', 'A', askAbout, ['question', 'postdoc']),
       command('streams', Table2, 'Stream table', 'S', () => s().set({ drawer: 'streams' })),
-      command('pins', Pin, 'Pins', 'places kept with the project', () => s().set({ drawer: 'pins' })),
-      command('sources', BookOpenText, 'What this record rests on', 'sources', () => s().set({ drawer: 'sources' }), ['evidence', 'assumptions', 'provenance']),
+      command('pins', Pin, 'Pins', 'places saved in the project', () => s().set({ drawer: 'pins' })),
+      command('sources', BookOpenText, 'Sources of this record', 'sources', () => s().set({ drawer: 'sources' }), ['evidence', 'assumptions', 'provenance']),
       command('wider', ChevronsLeftRight, 'Look wider: past the plant’s fence', 'W', () => void useScale.getState().open({ way: 'out' }), ['scale', 'outward', 'site', 'earth', 'zoom out', 'context']),
       command('closer', ChevronsRightLeft, 'Look closer into what is selected', 'D', () => void useScale.getState().open({ way: 'in' }), ['scale', 'inside', 'construction', 'contents', 'zoom in', 'molecule']),
-      command('around', MapPin, 'Add what stands round the plant', 'a site, a city, a watershed or the weather, from a source', () => useScale.getState().write(), ['context', 'site', 'location', 'weather', 'watershed']),
+      command('around', MapPin, 'Add something near the plant', 'a site, a city, a watershed or the weather, from a source', () => useScale.getState().write(), ['context', 'site', 'location', 'weather', 'watershed']),
       command('whole', Maximize, 'Whole plant', 'fit the drawing', () => s().goScope({ area: null, grouped: s().scope.grouped }, { sel: null, frame: 'fit' }), ['overview', 'zoom out']),
       ...LENSES.filter((l) => !away[l.id]).map((l) => command(`lens-${l.id}`, l.icon, `Show ${l.label.toLowerCase()}`, `view, ${LENSES.indexOf(l) + 1}`, () => s().set({ lens: l.id }))),
     ];
@@ -182,7 +182,7 @@ export function CommandPalette() {
           ]
         : []),
       { id: 'n-map', group: 'Navigate', label: 'Map', hint: 'reference sites and studies', aliases: ['world', 'atlas', 'places', 'sites', 'home'], icon: MapIcon, run: () => { window.location.hash = '/'; } },
-      ...(project ? [{ id: 'n-own-map', group: 'Navigate' as const, label: 'This study on the map', hint: 'its place, and what is kept round it', aliases: ['map', 'location', 'place'], icon: MapPin, run: () => navigate(mapAddress(project)) }] : []),
+      ...(project ? [{ id: 'n-own-map', group: 'Navigate' as const, label: 'This study on the map', hint: 'its place, and what is saved around it', aliases: ['map', 'location', 'place'], icon: MapPin, run: () => navigate(mapAddress(project)) }] : []),
       ...RAIL.map((r) => ({
         id: `n-${r.label.toLowerCase()}`,
         group: 'Navigate' as const,

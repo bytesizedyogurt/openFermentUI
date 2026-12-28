@@ -116,7 +116,7 @@ function Queue({ ctx, checks, down }: { ctx: GuildContext; checks: Check[]; down
             setSaid(
               'why' in r
                 ? { text: r.why, bad: true }
-                : { text: r.made === 0 ? 'Nothing new to propose: every pair the rules point at is in the queue already.' : `${r.made} check${r.made === 1 ? '' : 's'} proposed.`, bad: false },
+                : { text: r.made === 0 ? 'Nothing new to propose. Every suggested check is already in the queue.' : `${r.made} check${r.made === 1 ? '' : 's'} proposed.`, bad: false },
             );
           }}
         >
@@ -137,7 +137,7 @@ function Queue({ ctx, checks, down }: { ctx: GuildContext; checks: Check[]; down
           Open <span className="font-num text-ink-soft">({open.length})</span>
         </SectionTitle>
         {open.length === 0 ? (
-          <Card className="p-4 text-body text-ink-soft max-w-3xl">Nothing in the queue. The ranking finds nothing new until the ledger changes.</Card>
+          <Card className="p-4 text-body text-ink-soft max-w-3xl">The queue is empty. New checks appear when the ledger changes.</Card>
         ) : (
           <div className="space-y-3 max-w-5xl">
             {open.map((c) => (
@@ -270,7 +270,7 @@ function CheckCard({ ctx, check: c }: { ctx: GuildContext; check: Check }) {
             <input
               id={`dismiss-${c.id}`}
               className="input flex-1 min-w-[240px]"
-              placeholder="Why it is dismissed: kept for the audit trail"
+              placeholder="Why you are dismissing it (saved in the audit trail)"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
@@ -492,7 +492,7 @@ function OneCheck({ ctx, check: c, id, asked, down }: { ctx: GuildContext; check
             !asked
               ? 'One moment.'
               : down
-                ? 'Checks are kept by the service, which is not answering here.'
+                ? 'The service is not responding, so checks can’t be loaded.'
                 : `${id} is not a check this browser can show to whoever is acting.`
           }
           action={<LinkButton to="/guild/checks">All checks</LinkButton>}

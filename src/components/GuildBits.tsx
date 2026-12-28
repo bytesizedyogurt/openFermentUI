@@ -318,7 +318,7 @@ const SIGN_LABEL: Record<SignKind, string> = {
 
 const SIGN_HINT: Record<SignKind, string> = {
   knowledge: 'You briefed them on the procedure and they talked it back to you.',
-  supervised: 'They performed it with you beside them.',
+  supervised: 'They performed it while you watched.',
   witnessed: 'You watched them perform it against every criterion below.',
 };
 
@@ -441,14 +441,14 @@ function SheetBody({ personId, skillId, onClose }: { personId: string; skillId: 
           </Fact>
           <Fact label="Supervised runs">
             <span className="font-num">
-              {rated(skill) ? `${st.supervisedCount} of ${skill.supervisedRuns}` : `${st.supervisedCount}, and the skill holds no policy yet`}
+              {rated(skill) ? `${st.supervisedCount} of ${skill.supervisedRuns}` : `${st.supervisedCount}, and the skill has no policy yet`}
             </span>
           </Fact>
           <Fact label="Training">{st.knowledgeComplete ? 'Signed off' : 'Not yet'}</Fact>
         </div>
 
         {st.blockedBy.length > 0 && (
-          <Callout kind="info" title="Held at Learning by a prerequisite">
+          <Callout kind="info" title="Stays at Learning until a prerequisite is met">
             {st.blockedBy.map((s) => SKILL_BY_ID[s]?.name ?? s).join(', ')} must reach Supervised first.
           </Callout>
         )}
@@ -693,7 +693,7 @@ export function AddPersonForm({ onDone }: { onDone?: () => void }) {
           >
             <option value="member">Member: learns and runs steps</option>
             <option value="lead">Lead: adds people, designates assessors</option>
-            <option value="auditor">Auditor: reads the ledger, holds no skills</option>
+            <option value="auditor">Auditor: reads the ledger, has no skills</option>
           </select>
         </label>
         <label className="text-caption text-ink-soft flex flex-col gap-1">

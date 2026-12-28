@@ -138,7 +138,7 @@ function Ledger({ ctx, personId }: { ctx: GuildContext; personId: string }) {
         <Card className="max-w-2xl">
           <EmptyState
             title="Nobody by that id"
-            body={`The project’s ledger, as this page last read it, holds nobody by the id ${personId}.`}
+            body={`Nobody in this project’s ledger has the id ${personId}. The ledger may have changed since this page loaded.`}
             action={<LinkButton to="/guild/people">All people</LinkButton>}
           />
         </Card>

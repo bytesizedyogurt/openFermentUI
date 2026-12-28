@@ -136,7 +136,7 @@ export async function keepNow(kind: 'pin' | 'view', over?: Partial<Pin>): Promis
   if (kind === 'pin' && !over && useHeld.getState().hold(null, keptAs(useStore.getState().pins, openResult(useSheet.getState())))) return true;
   const pin = draftPin(kind, over);
   if (!pin || !(await sign(pin))) return false;
-  useStore.getState().toast({ kind: 'success', text: `${kind === 'view' ? 'View saved' : 'Kept'}: ${pin.title}. It is under Pins, with the project.` });
+  useStore.getState().toast({ kind: 'success', text: `${kind === 'view' ? 'View saved' : 'Saved'}: ${pin.title}. Find it under Pins.` });
   return true;
 }
 
@@ -255,7 +255,7 @@ export async function reopen(pin: Pin): Promise<boolean> {
 /** Said where the record a pin was read on holds no such loop: which loop it was saved on, and where the sheet opened. */
 function noLoop(pin: Pin, sheet: FlowsheetSheet, loop: string, target: string | null, area: string | null): string {
   const run = pin.runId ? `${runWords(pin.runId).charAt(0).toUpperCase()}${runWords(pin.runId).slice(1)}` : 'This record';
-  const opened = area === null ? 'on the whole plant' : `in ${areaName(sheet, area)}, where ${refWords(sheet, target!)} stands`;
+  const opened = area === null ? 'on the whole plant' : `in ${areaName(sheet, area)}, near ${refWords(sheet, target!)}`;
   const none = target && !exists(sheet, target) ? 'so there is nothing of it to read here. The sheet' : 'so the sheet';
-  return `“${pin.title}” was kept on the ${inSentence(loopName(sheet, loop))}. ${run} holds no such loop, ${none} opened ${opened}.`;
+  return `“${pin.title}” was saved on the ${inSentence(loopName(sheet, loop))}. ${run} has no such loop, ${none} opened ${opened}.`;
 }

@@ -152,11 +152,11 @@ export function RunResult({ view, priceBasis, scenarioId }: { view: RunView; pri
               </>
             )}
             . Provenance {view.provenance}
-            {view.provenance === 'assumed' ? ': it rests on at least one named person’s assumption or a model’s estimate.' : '.'}
+            {view.provenance === 'assumed' ? ': it depends on at least one person’s assumption or a model’s estimate.' : '.'}
           </div>
         </Tick>
       ) : (
-        <p className="text-body">No sample of this run could be held by the flowsheet, so it has no price.</p>
+        <p className="text-body">No sample in this run solved, so it has no price.</p>
       )}
       <p className="text-body mt-3" data-testid="base-case">
         {view.basePrice != null ? (
@@ -166,7 +166,7 @@ export function RunResult({ view, priceBasis, scenarioId }: { view: RunView; pri
         ) : view.baseInfeasible ? (
           <span className="text-signal-warn">The base case could not run: {baseCaseRefusal(view.baseInfeasible)}. The tables below are empty for it.</span>
         ) : (
-          <span className="text-ink-soft">This run kept no base-case price.</span>
+          <span className="text-ink-soft">This run has no base-case price.</span>
         )}
       </p>
       <p className="text-caption text-ink-soft mt-2">
@@ -254,9 +254,9 @@ function costBreakdownEmpty(view: RunView): { what: string; where: string } {
   if (view.baseInfeasible)
     return {
       what: `the base case could not run: ${baseCaseRefusal(view.baseInfeasible)}.`,
-      where: 'Every input at its value is a case the flowsheet cannot hold, so it has no TEA to break down; change the input the reason names, then run it.',
+      where: 'The flowsheet can’t solve these inputs, so it has no cost breakdown. Change the input given in the reason, then run it again.',
     };
-  return { what: 'this run kept no TEA breakdown.', where: 'A flowsheet with a TEA keeps its breakdown with every run; run the scenario again to make one.' };
+  return { what: 'this run has no TEA breakdown.', where: 'A flowsheet with a cost model (TEA) saves its breakdown with every run. Run the scenario again to make one.' };
 }
 
 // ── Sensitivity, the distribution, the sliders ──────────────────────────
@@ -431,10 +431,10 @@ function StreamsTable({ view, csvName }: { view: RunView; csvName: string }) {
     <Section
       title="Streams"
       testid="streams-table"
-      reads="Every stream of the base case as BioSTEAM holds it after the run: the unit it leaves (feed, for one that enters the plant) and the one it enters (out, for one that leaves it), its phase, temperature, pressure and mass flow, by component."
+      reads="Every stream of the base case after the run: the unit it leaves (feed, if it enters the plant) and the one it enters (out, if it leaves the plant), its phase, temperature, pressure and mass flow, by component."
       csv={{ name: `${csvName}-streams`, ...t }}
     >
-      {t.rows.length ? <Table {...t} rowTestid="stream-row" wide={7} /> : <p className="text-body text-ink-soft">This run kept no stream table.</p>}
+      {t.rows.length ? <Table {...t} rowTestid="stream-row" wide={7} /> : <p className="text-body text-ink-soft">This run has no stream table.</p>}
     </Section>
   );
 }
@@ -468,7 +468,7 @@ function EquipmentTable({ view, csvName }: { view: RunView; csvName: string }) {
       reads="Every unit operation in run order, with BioSTEAM's installed and purchase cost and its heat duties and power; a dash where the unit has none."
       csv={{ name: `${csvName}-equipment`, ...t }}
     >
-      {t.rows.length ? <Table {...t} rowTestid="unit-row" /> : <p className="text-body text-ink-soft">This run kept no unit table.</p>}
+      {t.rows.length ? <Table {...t} rowTestid="unit-row" /> : <p className="text-body text-ink-soft">This run has no unit table.</p>}
     </Section>
   );
 }
@@ -505,7 +505,7 @@ function UtilitiesCard({ view, csvName }: { view: RunView; csvName: string }) {
       reads={`The plant's heating, cooling and electricity, as BioSTEAM's UnitGroup totals them over ${d ? d.group : 'the units'}, each in the unit the UnitGroup states.`}
       csv={{ name: `${csvName}-utilities`, ...t }}
     >
-      {t.rows.length ? <Table {...t} rowTestid="utility-row" /> : <p className="text-body text-ink-soft">This run kept no utility duties.</p>}
+      {t.rows.length ? <Table {...t} rowTestid="utility-row" /> : <p className="text-body text-ink-soft">This run has no utility duties.</p>}
     </Section>
   );
 }
@@ -563,7 +563,7 @@ function DiagramCard({ view, csvName, sffRecord = null }: { view: RunView; csvNa
               ))}
             </ol>
           ) : (
-            <p className="text-body text-ink-soft">This run kept no unit order.</p>
+            <p className="text-body text-ink-soft">This run has no unit order.</p>
           )}
         </>
       )}

@@ -120,7 +120,7 @@ const bring = (id: string) => {
 /** The question a follow-up asks, said of these very two things. */
 function followWords(id: ProbeResult['followUps'][number]['id'], label: string, r: ProbeResult): string {
   if (id === 'rejoin') return 'Where do they rejoin?';
-  if (id === 'shared-assumption' || id === 'first-common-supply') return r.shared.length ? 'What do both rest on?' : label;
+  if (id === 'shared-assumption' || id === 'first-common-supply') return r.shared.length ? 'What do both depend on?' : label;
   return label;
 }
 

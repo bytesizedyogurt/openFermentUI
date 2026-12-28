@@ -67,7 +67,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
   const n = kept ?? entry.from(read);
   const running = draft?.status === 'running';
   const never = impossible(spec, n, units);
-  const wrong = Number.isFinite(read) ? never && `${name} ${never}.` : text.includes(',') ? 'Write the decimal with a point, such as 4.5.' : 'Write a plain number, such as the one the run holds.';
+  const wrong = Number.isFinite(read) ? never && `${name} ${never}.` : text.includes(',') ? 'Write the decimal with a point, such as 4.5.' : 'Write a plain number, such as the one in the run.';
   const outside = wrong ? null : outsideBounds(spec, n, units);
   // A few letters are in the field; more go in the line under it.
   const noun = spec.unitBasis?.noun ?? '';
@@ -237,7 +237,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
         </dd>
       </dl>
       <label className="block mt-2">
-        <span className="text-[12px] text-ink-soft">Why (optional, kept with the run)</span>
+        <span className="text-[12px] text-ink-soft">Why (optional, saved with the run)</span>
         <input className="input mt-0.5 w-full" value={note} maxLength={400} disabled={running} onChange={(e) => setTyped(store, { value: text, note: e.target.value, in: units })} />
       </label>
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -251,12 +251,12 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
           </button>
         )}
         {now && (
-          <button type="button" className="btn btn-sm" disabled={running} onClick={() => put(base)} title={`Back to ${inputWords(base, { ...spec, written }, units)}, the value ${runName(sheet.runId)} holds`} data-testid="change-reset">
+          <button type="button" className="btn btn-sm" disabled={running} onClick={() => put(base)} title={`Back to ${inputWords(base, { ...spec, written }, units)}, the value in ${runName(sheet.runId)}`} data-testid="change-reset">
             <RotateCcw size={12} aria-hidden /> Reset
           </button>
         )}
         <span className="text-[12px] text-ink-soft ml-auto" aria-live="polite">
-          {running ? 'The draft waits for its run.' : now && clean ? 'In the draft.' : clean ? 'Same as the baseline. Type another value.' : 'Nothing runs yet.'}
+          {running ? 'The draft is waiting for its run.' : now && clean ? 'In the draft.' : clean ? 'Same as the baseline. Type another value.' : 'Nothing runs yet.'}
         </span>
       </div>
     </form>

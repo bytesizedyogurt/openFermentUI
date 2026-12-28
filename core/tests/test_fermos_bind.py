@@ -401,12 +401,12 @@ def test_the_bind_endpoint_and_the_family_scope_bind_alike(client):
         ({**q, "startFrom": "fit"}, 422, "names the fit"),
         ({**q, "durationPreset": "fit-length"}, 422, "no fit is named"),
         ({**q, "durationPreset": "forever"}, 422, "run-length preset"),
-        ({**q, "fit": "0123456789abcdef"}, 422, "there is no kept fit"),
+        ({**q, "fit": "0123456789abcdef"}, 422, "there is no saved fit"),
     ):
         r = client.get("/api/fermos/bind", params=params_)
         assert r.status_code == status and words in r.json()["detail"], (params_, r.json())
     bad = client.get(f"/api/params/{SCOPE}", params={"fit": "0123456789abcdef"})
-    assert bad.status_code == 422 and "there is no kept fit" in bad.json()["detail"]
+    assert bad.status_code == 422 and "there is no saved fit" in bad.json()["detail"]
     # A binding keeps nothing.
     assert artifacts.all_artifacts() == []
 

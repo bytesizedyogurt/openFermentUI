@@ -170,7 +170,7 @@ export function Weather({ stop, size }: { stop: ScaleStop; size: { w: number; h:
         </g>
       )}
       <text x={x0 - 16} y={foot + extra + 14} fontSize={12.5} fill={SOFT}>
-        {short('Above, readings a person kept. Below, the temperatures this run took. No run reads a context record.', 12.5, size.w - 24)}
+        {short('Above, readings a person saved. Below, the temperatures this run used. No run reads a context record.', 12.5, size.w - 24)}
       </text>
     </g>
   );

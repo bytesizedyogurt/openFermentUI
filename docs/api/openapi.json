@@ -2277,7 +2277,7 @@
         "type": "object"
       },
       "CheckCriterion": {
-        "description": "One of a skill's mastery criteria, by its place in the skill's list\n(Guild's skills; none ship with alpha 2.0).",
+        "description": "One of a skill's mastery criteria, by its place in the skill's list\n(from the project's skill catalogue).",
         "properties": {
           "index": {
             "title": "Index",

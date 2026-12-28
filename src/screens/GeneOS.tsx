@@ -62,7 +62,7 @@ function PathwayView() {
         <Card className="py-0">
           <EmptyState
             title="The routes geneOS knows are on its shelf"
-            body={`Each model on geneOS's shelf names its route to its products, listed under Model with the model that takes it. The project's product catalogue keeps ${products} product${products === 1 ? '' : 's'}, each with its class, where the cells leave it and, for a protein, its sequence.`}
+            body={`Each model on geneOS's shelf lists its route to its products, under Model. The project's product catalogue has ${products} product${products === 1 ? '' : 's'}, each with its class, where it leaves the cells and, for a protein, its sequence.`}
             action={<LinkButton to="/geneos/model">Open Model</LinkButton>}
           />
         </Card>

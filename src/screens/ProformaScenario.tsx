@@ -212,7 +212,7 @@ function FermosFitSlot({
         ? `${sent} was sent from fermOS, but it is not a kinetic fit or forecast on file here.`
         : Object.keys(feeds).length > 0
           ? `${FIT_TOOL_WORDS[found.tool] ?? found.tool} ${sent}, sent from fermOS, now feeds ${Object.keys(feeds).join(', ')}.`
-          : `${FIT_TOOL_WORDS[found.tool] ?? found.tool} ${sent} was sent from fermOS, but it feeds nothing here: ${found.refused ?? found.feeds.map((f) => `${f.key}: ${f.refused}`).join('; ')}`,
+          : `${FIT_TOOL_WORDS[found.tool] ?? found.tool} ${sent} was sent from fermOS, but nothing here uses it: ${found.refused ?? found.feeds.map((f) => `${f.key}: ${f.refused}`).join('; ')}`,
     );
     navigate(route.path, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -239,7 +239,7 @@ function FermosFitSlot({
         </p>
       )}
       {problem && <p className="text-caption text-signal-warn">The fits fermOS keeps could not be read: {problem}</p>}
-      {!problem && fits === null && <p className="text-caption text-ink-soft">Reading the fits fermOS keeps…</p>}
+      {!problem && fits === null && <p className="text-caption text-ink-soft">Loading fermOS fits…</p>}
       {fits !== null && fits.length === 0 && (
         <p className="text-caption" data-testid="fermos-fit-none">
           No fermOS fit is on file yet. One is made from a run: deposit its readings in{' '}
@@ -709,7 +709,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
     if (served && served.id === runId) {
       const v = runViewOfArtifact(served);
       if (v) setView(v);
-      else setLoadProblem(`${runId} is not a scenario run: it was kept by ${served.tool}.`);
+      else setLoadProblem(`${runId} is not a scenario run. It was made by ${served.tool}.`);
       return;
     }
     const ctrl = new AbortController();
@@ -717,7 +717,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
       .then((art) => {
         const v = runViewOfArtifact(art);
         if (v) setView(v);
-        else setLoadProblem(`${runId} is not a scenario run: it was kept by ${art.tool}.`);
+        else setLoadProblem(`${runId} is not a scenario run. It was made by ${art.tool}.`);
       })
       .catch((e: unknown) => !ctrl.signal.aborted && setLoadProblem(problemOf(e)));
     return () => ctrl.abort();
@@ -1113,7 +1113,7 @@ export default function ProformaScenario({ scenarioId }: { scenarioId: string })
     return (
       <EmptyState
         title="Scenario not found"
-        body={`The project keeps no BioSTEAM scenario ${scenarioId}. The link may be from another project.`}
+        body={`This project has no BioSTEAM scenario ${scenarioId}. The link may be from another project.`}
         action={<Button onClick={() => navigate('/proforma')}>Back to Proforma</Button>}
       />
     );

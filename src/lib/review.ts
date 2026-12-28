@@ -256,7 +256,7 @@ export function unsignedRefusal(reviewer: string | null): Refusal | null {
   return {
     rule: 'reviewer',
     browserOnly: false,
-    why: 'A decision is kept in a person’s name: give yours to decide.',
+    why: 'Enter your name before you decide.',
   };
 }
 
@@ -295,7 +295,7 @@ export function writeRefusal(
     return {
       rule: 'paper',
       browserOnly: true,
-      why: `${record.paperId} is not a document this project holds, so the service keeps no decision about it. It is reviewed in this browser only.`,
+      why: `${record.paperId} is not a document in this project, so your decision stays in this browser only.`,
     };
   }
   if (action === 'reject') return null;
@@ -303,7 +303,7 @@ export function writeRefusal(
     return {
       rule: 'fulltext',
       browserOnly: false,
-      why: `${action === 'gold' ? 'Gold' : 'Accept'} needs the document's text, and the project holds none for ${record.paperId}. Collect it again from Intake first.`,
+      why: `${action === 'gold' ? 'Gold' : 'Accept'} needs the document's text, and the project has none for ${record.paperId}. Collect it again from Intake first.`,
     };
   }
   return null;

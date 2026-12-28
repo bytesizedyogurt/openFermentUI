@@ -139,27 +139,27 @@ export function offlineRefusal(e: GuildEvidence, ledger: Guild): { rule: string;
   const people = new Map(ledger.people.map((p) => [p.id, p]));
   const person = people.get(e.personId);
   if (!person || !person.active) return { rule: 'person', why: 'pick someone who is active on the ledger' };
-  if (person.role === 'auditor') return { rule: 'role', why: `${person.name} is an auditor and holds no skills` };
+  if (person.role === 'auditor') return { rule: 'role', why: `${person.name} is an auditor and has no skills` };
   if (e.source.kind === 'lesson' || e.source.kind === 'scenario') {
     // Primer's own record of a lesson passed or a practice session closed;
     // which lessons count toward which skills, and which sessions closed, are
     // the service's questions.
-    if (e.observerId) return { rule: 'observer', why: 'Primer records this with nobody watching, so it names no observer' };
+    if (e.observerId) return { rule: 'observer', why: 'Nobody watches a Primer lesson, so it can\u2019t have an observer' };
     const again = ledger.evidence.some(
       (x) => x.id !== e.id && x.source.kind === 'scenario' && e.source.kind === 'scenario' && x.source.ref === e.source.ref && !x.withdrawnAt,
     );
-    return again ? { rule: 'duplicate', why: 'this practice session already stands behind an entry' } : null;
+    return again ? { rule: 'duplicate', why: 'this practice session is already used by another entry' } : null;
   }
   if (e.source.kind === 'deposition' && (e.kind === 'independent' || e.kind === 'deviation')) {
     // The operator's own record of a run. Whether they hold the skill is the
     // service's question; the gate only writes `independent` when they do.
-    return e.observerId ? { rule: 'observer', why: 'an operator\u2019s own record of a run names no observer' } : null;
+    return e.observerId ? { rule: 'observer', why: 'an operator\u2019s own record of a run can\u2019t have an observer' } : null;
   }
   const observer = people.get(e.observerId ?? '');
   if (!observer || !observer.active)
     return { rule: 'observer', why: 'choose who you are with Acting as; a sign-off needs a named observer' };
   if (observer.id === person.id) return { rule: 'observer', why: 'nobody signs off their own work' };
-  if (observer.role === 'auditor') return { rule: 'authority', why: `${observer.name} is an auditor and signs nothing` };
+  if (observer.role === 'auditor') return { rule: 'authority', why: `${observer.name} is an auditor and can\u2019t sign` };
   if (e.kind === 'designation') {
     if (observer.role !== 'lead') return { rule: 'authority', why: 'only the lead designates assessors' };
   } else if (e.source.kind === 'deposition') {
@@ -174,7 +174,7 @@ export function offlineRefusal(e: GuildEvidence, ledger: Guild): { rule: string;
         !x.withdrawnAt,
     );
     if (!designated)
-      return { rule: 'authority', why: `${observer.name} holds no assessor designation on this skill` };
+      return { rule: 'authority', why: `${observer.name} is not an assessor for this skill` };
   }
   if (e.raw.trim().length < 2) return { rule: 'note', why: 'write what you saw; an empty note cannot be audited' };
   return null;

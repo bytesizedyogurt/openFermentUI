@@ -80,7 +80,7 @@ function comparedOf(report: ComparisonReport): { runs: ComparedRun[]; rows: Comp
  */
 const OUTPUT_WORDS: Record<string, string> = {
   'price.solvedPrice': 'Solved selling price',
-  'price.packagePrice': 'Product price the package holds',
+  'price.packagePrice': 'Product price in the package',
   'price.IRR': 'Internal rate of return',
   'price.sales': 'Sales in a year',
   'price.material_cost': 'Material cost in a year',
@@ -97,7 +97,7 @@ const OUTPUT_WORDS: Record<string, string> = {
   'outputs.ethanolKgPerH': 'Ethanol product flow',
   'outputs.dryFeedKgPerH': 'Dry feedstock flow',
   'outputs.ethanolKgPerKgDryFeed': 'Ethanol yield on dry feedstock',
-  'outputs.ethanolDensityKgPerGal': 'Ethanol density the package holds',
+  'outputs.ethanolDensityKgPerGal': 'Ethanol density in the package',
 };
 const outputWords = (key: string) => OUTPUT_WORDS[key] ?? key;
 
@@ -187,7 +187,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
     v.key,
     ...v.values.map((x) =>
       x.origin == null
-        ? '— (this run holds no such value)'
+        ? '— (this run has no such value)'
         : `${shown(x.value)} ${x.unit ?? ''} (${ORIGIN_WORDS[x.origin] ?? x.origin}${x.by ? `, ${x.by}` : ''}${x.ref ? `, reading ${x.ref}` : ''})`,
     ),
   ]);
@@ -202,7 +202,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
             <span className="flex flex-wrap items-center gap-2">
               <ProvenanceBadge p={c.provenance} />
               <span>
-                {c.runIds.length} runs set side by side for {c.by || 'nobody named'}, {stamp(c.at)}. Each change is reckoned from {first}.{pin && ` Kept under Pins ${whereWords(scopeOf(pin), both?.base ?? null)}.`}
+                {c.runIds.length} runs set side by side for {c.by || 'nobody named'}, {stamp(c.at)}. Each change is reckoned from {first}.{pin && ` Saved under Pins ${whereWords(scopeOf(pin), both?.base ?? null)}.`}
               </span>
             </span>
           )
@@ -210,7 +210,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
         actions={
           <>
             {one && two && (
-              <button type="button" className="btn btn-primary" onClick={openThere} title={pin ? `Opens as it was kept, ${whereWords(scopeOf(pin), both?.base ?? null)}` : 'Opens the two runs beside each other on the drawing'} data-testid="comparison-open">
+              <button type="button" className="btn btn-primary" onClick={openThere} title={pin ? `Opens as it was saved, ${whereWords(scopeOf(pin), both?.base ?? null)}` : 'Opens the two runs side by side on the drawing'} data-testid="comparison-open">
                 <GitCompareArrows size={14} aria-hidden /> Open on the sheet
               </button>
             )}
@@ -268,11 +268,11 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
             provenance={c.provenance}
             csvName={`comparison-${c.id}-changes`}
             empty={{
-              what: changed.length ? `no later run moved an output from ${first}.` : 'each output here is a number in some of these runs alone.',
-              where: 'A bar is drawn for an output every run answers with a number; the table below holds every number, run by run.',
+              what: changed.length ? `no later run moved an output from ${first}.` : 'only some of these runs have a number for each output here.',
+              where: 'A bar is drawn for an output that is a number in every run. The table below has every number, run by run.',
             }}
             notes={[
-              'Every change is the comparison artifact’s own, relative to the first run’s value; the browser divides nothing.',
+              'Every change is relative to the first run’s value and was computed by the service.',
               ...(still.length ? [`${still.length} of these outputs did not move: ${still.map((r) => r.label).join(', ')}.`] : []),
             ]}
           />

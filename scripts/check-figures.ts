@@ -286,10 +286,10 @@ ok.push('an assumed mark is held out of the median, a ceiling keeps its provenan
   // why, in the train's words, never that the run's flowsheet prices nothing.
   const why = 'this run was kept before runs carried their tables; run the scenario again';
   const old = recoveryEmpty({ title: 't', product: null, units: [], provenance: 'assumed', massUnit: 'kg/hr', why });
-  if (!old || !/kept no unit table/.test(old.what) || /names no product/.test(old.what) || old.where !== why)
+  if (!old || !/has no unit table/.test(old.what) || /has no product/.test(old.what) || old.where !== why)
     problems.push(`a run that kept no unit table is drawn as one naming no product: ${JSON.stringify(old)}`);
   const toy = recoveryEmpty({ title: 't', product: null, units, provenance: 'assumed', massUnit: 'kg/hr' });
-  if (!toy || !/names no product/.test(toy.what)) problems.push('a run with units and no product does not say it names none');
+  if (!toy || !/has no product/.test(toy.what)) problems.push('a run with units and no product does not say it names none');
   if (recoveryEmpty({ title: 't', product: 'E', units, provenance: 'assumed', massUnit: 'kg/hr' }) !== null) problems.push('a train with a product and units is drawn empty');
   ok.push(`tables: recovery by unit ${rows.length}, one row per unit; a unit with no product in says why and draws no bar; a run with no unit table says so before naming no product`);
 }

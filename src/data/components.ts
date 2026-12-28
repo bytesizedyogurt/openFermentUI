@@ -77,7 +77,7 @@ export const LAYERS: { id: ComponentLayer; blurb: string }[] = [
   },
   {
     id: 'Keeping it honest',
-    blurb: 'The components whose job is to refuse. Nothing in this layer produces an answer; everything in it decides whether an answer may be used.',
+    blurb: 'The components that decide whether an answer may be used. They never produce one.',
   },
   {
     id: 'People and permissions',
@@ -156,7 +156,7 @@ export const COMPONENTS: ComponentDef[] = [
     layer: 'Evidence in',
     livesIn: ['src/screens/Catalogues.tsx', 'src/lib/catalogues.ts', 'core/openferment_core/catalogues.py'],
     surfacedAs: 'the rail, /catalogues',
-    role: 'The strains and their other names, the products, the skills and the lessons a project keeps, each entry in its keeper\u2019s name, read by geneOS, pureOS, ProtParam, Guild and Primer',
+    role: 'The strains and their other names, the products, the skills and the lessons in a project, each with the name of the person who saved it. geneOS, pureOS, ProtParam, Guild and Primer read them',
   },
   {
     // The first of the three stages. The strain catalogue and its pages moved
@@ -219,7 +219,7 @@ export const COMPONENTS: ComponentDef[] = [
       'core/openferment_core/flowsheets/',
     ],
     surfacedAs: 'the rail, /proforma',
-    role: 'Scenario economics on BioSTEAM: the library\u2019s plants and openFerment\u2019s flowsheets through one adapter, each run kept with its SFF file, and studies of scenarios, comparisons and runbooks',
+    role: 'Scenario economics on BioSTEAM: library plants and openFerment flowsheets, each run saved with its SFF file, and studies of scenarios, comparisons and runbooks',
   },
   {
     // Trains of BioSTEAM's units (and the in-house ones it lacks), each parameter
@@ -262,7 +262,7 @@ export const COMPONENTS: ComponentDef[] = [
     // A computed value's provenance follows from its basis.
     livesIn: ['src/components/Provenance.tsx', 'aggregateExclusion() in src/store.ts', 'core/openferment_core/basis.py'],
     surfacedAs: 'provenance ticks and their labels',
-    role: 'Provenance, and what is held out of aggregates',
+    role: 'Provenance, and what is left out of averages',
   },
   {
     name: 'Witness',
@@ -341,7 +341,7 @@ export const UNNAMED: {
     what: 'the unit engine',
     layer: 'Keeping it honest',
     livesIn: ['core/openferment_core/units.py', 'src/engine/units.ts', 'src/engine/scale.ts'],
-    role: 'Units, conversion, scaling, and refusals that carry their reason',
+    role: 'Units, conversion and scaling, with a reason for every rejected conversion',
   },
   {
     // ADR-001 — PostgreSQL is the only store.
@@ -355,7 +355,7 @@ export const UNNAMED: {
     what: 'the worker runner',
     layer: 'Computing',
     livesIn: ['core/openferment_core/workers/'],
-    role: 'Runs a simulator in a process of its own, kept warm, restarted on a timeout or a crash',
+    role: 'Runs a simulator in a separate process, kept ready, and restarts it after a timeout or a crash',
   },
 ];
 

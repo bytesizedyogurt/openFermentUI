@@ -64,7 +64,7 @@ export function KeepPair({ c, title }: { c: Comparison; title: string }) {
     <>
       {pin ? (
         <>
-          <button type="button" className="btn btn-sm text-violet" title="Kept with the project. Open it under Pins, where it takes your question." onClick={() => openPin(pin.id)} data-testid="compare-kept">
+          <button type="button" className="btn btn-sm text-violet" title="Saved in the project. Open it under Pins to ask a question about it." onClick={() => openPin(pin.id)} data-testid="compare-kept">
             <BookmarkCheck size={13} aria-hidden /> Kept
           </button>
           {c.kept ? (
@@ -75,14 +75,14 @@ export function KeepPair({ c, title }: { c: Comparison; title: string }) {
             !saving &&
             pageable &&
             (none || doing) && (
-              <button type="button" className="btn btn-sm" title="The service works the differences out again and holds them on a page" onClick={() => void keep()} data-testid="compare-write">
+              <button type="button" className="btn btn-sm" title="The service computes the differences again and saves them on a page" onClick={() => void keep()} data-testid="compare-write">
                 Write its page
               </button>
             )
           )}
         </>
       ) : (
-        <button type="button" className="btn btn-sm" disabled={saving} title="Keep it with the project: under Pins, where it opens again as it stands here, and on a page of its own" onClick={() => void keep()} data-testid="compare-keep">
+        <button type="button" className="btn btn-sm" disabled={saving} title="Save it in the project: under Pins, where it opens as it is now, and on its own page" onClick={() => void keep()} data-testid="compare-keep">
           <BookmarkPlus size={13} aria-hidden /> Keep
         </button>
       )}

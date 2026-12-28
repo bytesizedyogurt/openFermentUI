@@ -238,14 +238,14 @@ def test_a_projects_rows_are_its_own():
 @pytest.mark.parametrize(
     ("kind", "item_id", "value", "words"),
     [
-        ("secrets", "x", {}, "not something a project keeps"),
+        ("secrets", "x", {}, "can't be saved in a project"),
         ("depositions", "has space", {"id": "has space"}, "is not an id"),
         ("depositions", "dep-1", {"id": "dep-2"}, "says it is 'dep-2'"),
         ("depositions", "dep-1", ["not", "an", "object"], "is an object"),
         ("trains", "tr-1", {"train": {"id": "tr-9"}}, "says it is 'tr-9'"),
         ("fits", "sc-1", {"mu_max": 3}, "map each input to an artifact id"),
         ("runbookLocks", "rb-1", {"lockedAt": "yesterday", "lockHash": "abc"}, "is not a time"),
-        ("runbookLocks", "rb-1", {"lockHash": "abc"}, "names when it was made"),
+        ("runbookLocks", "rb-1", {"lockHash": "abc"}, "needs the time it was made"),
         ("overrides", "proforma:sc-1", [{"scope": "proforma:sc-2", "key": "price"}], "naming this scope"),
         # A reading in its own unit stands on a Proforma scenario's scope only: a saved train keeps each value in its
         # parameter's unit (src/lib/pureos.ts `trainSpecOf`), and fermOS's panels offer no reading.

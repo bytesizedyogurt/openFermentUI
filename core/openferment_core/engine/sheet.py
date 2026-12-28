@@ -68,7 +68,7 @@ _INPUT_LABELS = {"T": "Temperature", "P": "Pressure", "V": "Volume", "tau": "Res
                  "x_bot": "Light key in the bottoms", "V_wf": "Working share of the volume",
                  "kW_per_m3": "Agitation power per volume", "N_shells": "Shells", "N": "Number of vessels", "tau_0": "Cleaning and unloading time"}
 _RUN_LABELS = {
-    "price.solvedPrice": "Solved selling price", "price.packagePrice": "Product price the package holds",
+    "price.solvedPrice": "Solved selling price", "price.packagePrice": "Product price in the package",
     "price.IRR": "Internal rate of return", "price.sales": "Sales in a year", "price.material_cost": "Material cost in a year",
     "price.utility_cost": "Utility cost in a year", "price.installed_equipment_cost": "Installed equipment cost",
     "price.TCI": "Total capital investment", "price.FCI": "Fixed capital investment",
@@ -77,7 +77,7 @@ _RUN_LABELS = {
     "outputs.mespUsdPerKg": "Least selling price, per kg", "outputs.mespUsdPerGal": "Least selling price, per gallon",
     "outputs.ethanolKgPerH": "Ethanol product flow", "outputs.dryFeedKgPerH": "Dry feedstock flow",
     "outputs.ethanolKgPerKgDryFeed": "Ethanol yield on dry feedstock",
-    "outputs.ethanolDensityKgPerGal": "Ethanol density the package holds",
+    "outputs.ethanolDensityKgPerGal": "Ethanol density in the package",
 }
 _LEADING = ["price.solvedPrice", "outputs.ethanolKgPerH", "price.installed_equipment_cost", "price.TCI",
             "outputs.ethanolKgPerKgDryFeed", "outputs.dryFeedKgPerH", "price.feedstockKgPerH"]

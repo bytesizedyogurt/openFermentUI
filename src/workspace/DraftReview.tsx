@@ -81,7 +81,7 @@ function InputFinder() {
       <input className="input w-full" placeholder={`Find among ${all.length} you can change`} aria-label="Find an input" value={q} onChange={(e) => setQ(e.target.value)} />
       {lead.length > 0 && (
         <div className="mt-3">
-          <div className="of-label">{s.value && behind.size ? `${trace!.label} rests on` : `Inputs of ${lead[0].at!.split(':')[1]}`}</div>
+          <div className="of-label">{s.value && behind.size ? `Sources of ${trace!.label}` : `Inputs of ${lead[0].at!.split(':')[1]}`}</div>
           <ul className="mt-0.5">{lead.map(row)}</ul>
         </div>
       )}
@@ -324,7 +324,7 @@ function issuesOf(draft: Draft, report: RunReport | null, sheet: FlowsheetSheet,
     out.push({
       key: `typed/${p.spec.key}`,
       stops: true,
-      words: never ? `“${`${typed.value} ${Number.isFinite(n) ? entry.unit : ''}`.trim()}” is typed for ${p.name}, which ${never}.` : `“${typed.value}” is typed for ${p.name} and waits to join the draft.`,
+      words: never ? `“${`${typed.value} ${Number.isFinite(n) ? entry.unit : ''}`.trim()}” is typed for ${p.name}, which ${never}.` : `You typed “${typed.value}” for ${p.name}. Add it to the draft.`,
       fix: s.editing === p.spec.key ? undefined : edit(p.spec.key, 'Finish it'),
     });
   }
@@ -357,7 +357,7 @@ function issuesOf(draft: Draft, report: RunReport | null, sheet: FlowsheetSheet,
   // What the baseline was given goes in too, so an input it holds at a value no unit can have is corrected here.
   for (const [key, why] of Object.entries(report?.parameters?.impossible ?? {}))
     if (!draft.changes.some((c) => c.key === key))
-      out.push({ key: `held/${key}`, stops: true, words: `The run this starts from holds an input at a value no unit can have, and the alternative would take it over. ${why}`, fix: edit(key, 'Change it too') });
+      out.push({ key: `held/${key}`, stops: true, words: `The run this starts from has an input with an impossible value, and the alternative would copy it. ${why}`, fix: edit(key, 'Change it too') });
   const past = draft.changes.filter((c) => {
     const spec = settable(report, c.key)?.spec;
     return spec && !impossible(spec, c.value) && outsideBounds(spec, c.value);
@@ -374,7 +374,7 @@ function issuesOf(draft: Draft, report: RunReport | null, sheet: FlowsheetSheet,
     out.push({
       key: 'same',
       stops: false,
-      words: `${runName(same.id).replace(/^r/, 'R')}, made by ${same.by || 'this project'} on ${day(same.at)}, holds these same values already.`,
+      words: `${runName(same.id).replace(/^r/, 'R')}, made by ${same.by || 'this project'} on ${day(same.at)}, already has these values.`,
       fix: (
         <button type="button" className="btn btn-sm mt-1.5" onClick={() => void s.startCompare(sheet.recordId, same.sff!.recordId)}>
           Compare it with {runName(sheet.runId)}
@@ -572,7 +572,7 @@ export function DraftReview() {
                 <ul className="mt-1 space-y-2.5">
                   {issues.map((i) => (
                     <li key={i.key} className="flex gap-2 text-[13px] leading-[19px]">
-                      {i.stops ? <TriangleAlert size={14} className="shrink-0 mt-[3px] text-signal-warn" aria-label="The run waits for this" /> : <Info size={14} className="shrink-0 mt-[3px] text-ink-soft" aria-hidden />}
+                      {i.stops ? <TriangleAlert size={14} className="shrink-0 mt-[3px] text-signal-warn" aria-label="Fix this before you run" /> : <Info size={14} className="shrink-0 mt-[3px] text-ink-soft" aria-hidden />}
                       <div className="min-w-0 flex-1">
                         {i.words}
                         {i.fix && <div>{i.fix}</div>}
@@ -618,7 +618,7 @@ export function DraftReview() {
                 </div>
               ) : (
                 <p className="mt-1 text-[13px] text-ink-soft">
-                  {result ? 'It wrote no drawing.' : 'The project keeps it, and its list of runs has yet to be read here.'}{' '}
+                  {result ? 'It wrote no drawing.' : 'The project has it, but this page has not loaded its list of runs yet.'}{' '}
                   {!result && (
                     <>
                       <button type="button" className="underline" onClick={() => void s.refreshLists()}>

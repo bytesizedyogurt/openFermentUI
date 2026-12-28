@@ -169,10 +169,10 @@ def held_documents(monkeypatch):
     def passages(document_id: str) -> list[dict]:
         if document_id not in held:
             raise extract.NothingToAnchor(
-                f"this project holds no document {document_id}. Collect it first — there is nothing to anchor to."
+                f"this project has no document {document_id}. Collect it first — there is nothing to anchor to."
             )
         if not held[document_id]:
-            raise extract.NothingToAnchor(f"{document_id} holds no text — there is nothing to anchor to.")
+            raise extract.NothingToAnchor(f"{document_id} has no text, so no value can be linked to it.")
         return held[document_id]
 
     monkeypatch.setattr(extract, "passages", passages)

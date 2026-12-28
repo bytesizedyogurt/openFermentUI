@@ -76,11 +76,11 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
         {on && !s.choosing && <span className="text-ink-soft">On the sheet</span>}
         {!s.choosing && draft && draft.changes.length > 0 && (
           <button type="button" className="min-h-6 text-violet hover:underline" onClick={() => void s.open(id!).then(() => s.set({ reviewing: true, sideOpen: true, side: 'inspector' }))}>
-            {draft.status === 'running' ? 'Its draft waits for its run' : `Draft with ${plural(draft.changes.length, 'change')}`}
+            {draft.status === 'running' ? 'Its draft is waiting for its run' : `Draft with ${plural(draft.changes.length, 'change')}`}
           </button>
         )}
         {again && (
-          <button type="button" className={link} onClick={() => void s.startCompare(against!, id!)} title={`Beside ${titleOfRun(base, s)}`} data-testid="compare-again">
+          <button type="button" className={link} onClick={() => void s.startCompare(against!, id!)} title={`Next to ${titleOfRun(base, s)}`} data-testid="compare-again">
             <ArrowLeftRight size={11} aria-hidden /> Compare with {base.id.slice(0, 6)} again
           </button>
         )}
@@ -468,7 +468,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
               <button type="button" className="text-[12.5px] underline text-ink-soft mb-1" onClick={() => setFound(null)}>
                 All papers
               </button>
-              {!found.hits.length && <p className="text-[12.5px]">No passage holds these words.</p>}
+              {!found.hits.length && <p className="text-[12.5px]">No passage contains these words.</p>}
               {found.hits.map((h) => (
                 <div key={h.passageId} className="py-2 border-b border-line last:border-0 text-[12.5px] leading-[18px]">
                   <p className="line-clamp-4">{h.text}</p>
@@ -477,7 +477,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
                       {h.title || h.documentId}
                     </a>
                     {s.sel && (
-                      <button type="button" className="btn btn-sm ml-auto" onClick={() => void keepNow('pin', { excerpt: h.text.slice(0, 1200), note: h.title || h.documentId, documentId: h.documentId, passageId: h.passageId, title: `A passage beside ${refWords(sheet, s.value ?? s.sel!)}` })}>
+                      <button type="button" className="btn btn-sm ml-auto" onClick={() => void keepNow('pin', { excerpt: h.text.slice(0, 1200), note: h.title || h.documentId, documentId: h.documentId, passageId: h.passageId, title: `A passage for ${refWords(sheet, s.value ?? s.sel!)}` })}>
                         Keep beside {refWords(sheet, s.sel).slice(0, 18)}
                       </button>
                     )}

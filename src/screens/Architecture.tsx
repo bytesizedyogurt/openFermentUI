@@ -114,7 +114,7 @@ export default function Architecture() {
       </div>
 
       {COMPONENTS.length > built && (
-        <Callout kind="info" title="Named, with nothing under them yet">
+        <Callout kind="info" title="Named, but not built yet">
           A component with no code behind it stays on this page, marked, so the map shows what
           the platform is missing as well as what it has.
         </Callout>

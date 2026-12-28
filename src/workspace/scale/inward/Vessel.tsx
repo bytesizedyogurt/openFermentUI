@@ -62,7 +62,7 @@ function footnotes(shells: Shell[], cut: Cut, g: Glass, metal: boolean, feed: st
     const tray = cut.trays && shells.some((x) => x.trays.some((t) => g.Y(x.up + t) > g.t - 60 && g.Y(x.up + t) < g.b + (x.b.weir?.metres ?? 0) * g.k));
     return {
       lines: [
-        metal ? 'The thickness and the metal are the record’s. It states no lining, cladding or insulation.' : 'The thickness is the record’s. It names no metal, lining, cladding or insulation.',
+        metal ? 'The thickness and the metal are the record’s. It states no lining, cladding or insulation.' : 'The thickness is from the record, which does not give a metal, lining, cladding or insulation.',
         ...(tray ? ['The tray’s plate, its ring and its liquid follow a typical pattern.'] : []),
       ],
     };
@@ -80,7 +80,7 @@ function footnotes(shells: Shell[], cut: Cut, g: Glass, metal: boolean, feed: st
   const open = [shells.some((x) => x.openLength) && (s.lying ? 'length' : 'height'), shells.some((x) => x.openDiameter) && 'diameter'].filter(Boolean);
   const lines = [`Dashed: heads, ${s.lying ? 'saddles' : 'skirt'} and nozzles, drawn by custom. The record states no shape or height for them.`];
   if (feed && bore(shells[0]) * g.k >= 3) lines.push(feed);
-  if (wayOpen) lines.push('Nor does it say whether this stands or lies.');
+  if (wayOpen) lines.push('It also does not say whether this is upright or on its side.');
   if (cut.trays && cut.detail.downcomers) lines.push('Downcomers and liquid follow a typical pattern. The record states no downcomer width.');
   if (s.radius * g.k > 6) {
     if (open.length) lines.push(`The record states no ${open.join(' and no ')}, so the outline is one that fits what it does state.`);

@@ -219,9 +219,9 @@ export function noEvidence(c: TwoRuns): string[] {
 export function limitsOf(c: TwoRuns, set: ReturnType<typeof changedInputs>, unmatched: Unmatched[], units: Units = 'plant'): { list: string[]; clear: string | null } {
   const { base, other, baseReport: a, otherReport: b } = c;
   const list: string[] = [];
-  const plant = (s: FlowsheetSheet) => (s.plant ? plantName(s.title) : `${s.title}, which names no plant`);
+  const plant = (s: FlowsheetSheet) => (s.plant ? plantName(s.title) : `${s.title}, which does not say its plant`);
   if (!samePlant(c)) {
-    list.push(`They are different plants: ${plant(base)} and ${plant(other)}. A tag they share is different equipment in each, so only plant results of the same name and unit stand side by side.`);
+    list.push(`They are different plants: ${plant(base)} and ${plant(other)}. A tag they share is different equipment in each, so only plant results with the same name and unit are compared.`);
     if (a && b && a.run.engine !== b.run.engine) list.push(`Different engines worked them out: ${a.run.engine} and ${b.run.engine}.`);
     return { list, clear: null };
   }
@@ -233,7 +233,7 @@ export function limitsOf(c: TwoRuns, set: ReturnType<typeof changedInputs>, unma
   if (a.run.engine !== b.run.engine) list.push(`Different engines worked them out: ${a.run.engine} and ${b.run.engine}.`);
   for (const k of new Set([...Object.keys(a.run.versions), ...Object.keys(b.run.versions)]))
     if (a.run.versions[k] !== b.run.versions[k]) list.push(`${k} is ${a.run.versions[k] ?? 'not recorded'} in the baseline and ${b.run.versions[k] ?? 'not recorded'} in the alternative.`);
-  if (set.length > 1) list.push(`${set.length} inputs differ, and the results moved for all of them together. A run for each alone would tell their effects apart.`);
+  if (set.length > 1) list.push(`${set.length} inputs differ, and the results moved for all of them together. Run each change separately to tell their effects apart.`);
   const own = (r: RunReport) => setValues(r).length === 0;
   if (own(a) !== own(b)) {
     const [asBuilt, solved] = own(a) ? ['baseline', 'alternative'] : ['alternative', 'baseline'];
@@ -241,7 +241,7 @@ export function limitsOf(c: TwoRuns, set: ReturnType<typeof changedInputs>, unma
     const back = one && ` To leave that out, open the ${solved}, set ${inputName(one.key, one.spec.label, base)} back to ${inputWords(own(a) ? one.a : one.b, one.spec, units)}, run it, and compare with that run.`;
     list.push(`The ${asBuilt} is the package’s own run, read as the package built the plant, and the ${solved} was solved again with its inputs. Solving again moves many readings by itself, so part or all of a difference here can come from that.${back ?? ''}`);
   }
-  if (unmatched.length) list.push(`${plural(unmatched.length, 'unit or stream', 'units and streams')} on one drawing alone. They are listed below.`);
+  if (unmatched.length) list.push(`${plural(unmatched.length, 'unit or stream', 'units and streams')} on only one drawing. They are listed below.`);
   const failing = (s: FlowsheetSheet) => new Set(s.findings.filter((f) => f.status === 'fail' && !isImpossible(f)).map((f) => f.checkId));
   const [was, now] = [failing(base), failing(other)];
   const fresh = [...now].filter((m) => !was.has(m)).length;

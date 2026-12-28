@@ -190,8 +190,8 @@ export function jobsAfterEvent(jobs: Job[], e: ServiceEvent, scenarios: readonly
   const words = wordOf(d.words);
   const reason =
     d.status === 'refused'
-      ? `The engine refused the values${words ? `: ${words}` : '.'}`
-      : (words ?? 'The service says the run failed, and names no reason.');
+      ? `The engine rejected the values${words ? `: ${words}` : '.'}`
+      : (words ?? 'The service says the run failed and gives no reason.');
   return jobs.map((j) => (j.id === id ? { ...j, status: 'failed', failReason: reason } : j));
 }
 
@@ -1193,13 +1193,13 @@ export const useStore = create<OFState>()((set, get) => ({
       get().logActivity({
         at: stamp(),
         icon: 'alert',
-        text: `The service keeps ${r.kind} ${r.id}, which does not read as its kind, so this page leaves it out: ${r.why}`,
+        text: `${r.kind} ${r.id} could not be read, so this page leaves it out: ${r.why}`,
         href: '#/projects',
         provenance: 'user',
       });
     if (unread.length)
       get().toast({
-        text: `The service keeps ${unread.length} row${unread.length === 1 ? '' : 's'} this page cannot read; the activity feed names ${unread.length === 1 ? 'it' : 'each'}: ${unread[0].why}`,
+        text: `${unread.length} saved row${unread.length === 1 ? '' : 's'} could not be read. The activity feed lists ${unread.length === 1 ? 'it' : 'each one'}: ${unread[0].why}`,
         kind: 'error',
       });
     // Rows this browser kept before alpha 2.0 go to the open project, once.
@@ -1214,7 +1214,7 @@ export const useStore = create<OFState>()((set, get) => ({
       get().logActivity({
         at: stamp(),
         icon: 'upload',
-        text: 'The depositions, locks, scenarios, trains and conversations this browser kept itself are being sent to the open project',
+        text: 'Sending the depositions, locks, scenarios, trains and conversations saved in this browser to the open project',
         href: '#/projects',
         provenance: 'user',
       });
@@ -1354,12 +1354,12 @@ export const useStore = create<OFState>()((set, get) => ({
           get().logActivity({
             at: stamp(),
             icon: 'alert',
-            text: `The service refused ${entry.kind} ${entry.id} and it was dropped: ${why}`,
+            text: `The service rejected ${entry.kind} ${entry.id}, and it was dropped: ${why}`,
             href: '#/projects',
             provenance: 'user',
           });
         if (refused.length)
-          get().toast({ text: `The service refused ${refused.length} change${refused.length === 1 ? '' : 's'}: ${refused[0].why}`, kind: 'error' });
+          get().toast({ text: `The service rejected ${refused.length} change${refused.length === 1 ? '' : 's'}: ${refused[0].why}`, kind: 'error' });
         if (left.length) {
           // The service did not answer; try again shortly, and on the next change.
           if (stateRetry === null) stateRetry = setTimeout(() => {
@@ -1676,7 +1676,7 @@ export const useStore = create<OFState>()((set, get) => ({
         .map(([rule, n]) => `${rule} ${n}`)
         .join(', ');
       get().toast({
-        text: `${named} extracted — ${result.candidates.length} candidate${result.candidates.length === 1 ? '' : 's'} anchored, ${result.rejected} refused${dropped ? ` (${dropped})` : ''}, $${result.usage.costUsd.toFixed(4)}`,
+        text: `${named} extracted — ${result.candidates.length} candidate${result.candidates.length === 1 ? '' : 's'} found, ${result.rejected} rejected${dropped ? ` (${dropped})` : ''}, $${result.usage.costUsd.toFixed(4)}`,
         kind: 'success',
         href: '#/biorepo/witness',
         hrefLabel: 'Open Witness',
@@ -1873,7 +1873,7 @@ export const useStore = create<OFState>()((set, get) => ({
 
   beginProtocol: async (protocol) => {
     const by = reviewerName();
-    if (!by) return 'A protocol is kept in a person’s name: give yours first.';
+    if (!by) return 'Enter your name before saving a protocol.';
     try {
       const kept = await makeProtocolOnService({ protocol, by });
       set((s) => ({ protocols: [...s.protocols.filter((p) => p.id !== kept.id), kept].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) }));
@@ -1885,7 +1885,7 @@ export const useStore = create<OFState>()((set, get) => ({
 
   keepProtocolVersion: async (protocolId, version) => {
     const by = reviewerName();
-    if (!by) return 'A version of a protocol is kept in a person’s name: give yours first.';
+    if (!by) return 'Enter your name before saving a new version.';
     try {
       const kept = await keepVersion(protocolId, { version, by });
       // The service returns the protocol whole, the new version its current one.
@@ -2019,7 +2019,7 @@ export const useStore = create<OFState>()((set, get) => ({
               status: 'running' as const,
               detail:
                 mode === 'source'
-                  ? 'Source attached — the value now carries a citation and the cascade may consume it'
+                  ? 'Source attached. The value now has a citation and can be used in the cascade'
                   : 'Continuing on an explicit assumption — the value is labelled, and every number downstream of it inherits the label',
             };
           }
@@ -2125,7 +2125,7 @@ export const useStore = create<OFState>()((set, get) => ({
     const predictions = predictionsOf(r);
     if (predictions.length === 0) {
       get().toast({
-        text: 'Nothing to lock. A runbook with no predictions has made no claim.',
+        text: 'Nothing to lock. Add a prediction first.',
         kind: 'warn',
       });
       return;
@@ -2157,7 +2157,7 @@ export const useStore = create<OFState>()((set, get) => ({
       // The refusal names the way forward, in the house style: a dead end that
       // explains itself is a next step.
       get().toast({
-        text: 'Refused — these predictions were frozen before the run. Supersede the runbook to revise them.',
+        text: 'These predictions were frozen before the run. Supersede the runbook to revise them.',
         kind: 'warn',
       });
       return false;
@@ -2992,7 +2992,7 @@ export const useStore = create<OFState>()((set, get) => ({
       get().toast({
         text:
           `${unsigned} review decision${unsigned === 1 ? ' was' : 's were'} made in this browser with no reviewer name, ` +
-          `and ${unsigned === 1 ? 'it is' : 'they are'} kept here unsent: the project records who decided what. ` +
+          `and ${unsigned === 1 ? 'it is' : 'they are'} saved here, not sent yet, because the project records who decided what. ` +
           'Make the decision again under your name to send it.',
         kind: 'warn',
       });
@@ -3008,7 +3008,7 @@ export const useStore = create<OFState>()((set, get) => ({
         icon: 'upload',
         text:
           `${pending.length} review decision${pending.length === 1 ? '' : 's'} made offline sent to the service` +
-          (kept ? `; ${kept} kept in this browser only (the service would refuse them — documents the project does not hold, or holds no text for)` : ''),
+          (kept ? `; ${kept} saved in this browser only (their documents are not in the project, or have no text)` : ''),
         href: '#/guild',
         provenance: 'user',
       });
@@ -3033,11 +3033,11 @@ export const useStore = create<OFState>()((set, get) => ({
         // rule, and nothing is repaired on either side. Remembered, so it is not posted again until the record
         // changes.
         set((s) => ({ refusedDecisions: { ...s.refusedDecisions, [decision.recordId]: e.rule } }));
-        get().toast({ text: `${decision.recordId} — the service refused this decision (${e.rule}): ${e.why}`, kind: 'error' });
+        get().toast({ text: `${decision.recordId} — the service rejected this decision (${e.rule}): ${e.why}`, kind: 'error' });
         get().logActivity({
           at: stamp(),
           icon: 'flag',
-          text: `biorepo.write refused ${decision.recordId} on rule ‘${e.rule}’ — ${e.why}`,
+          text: `biorepo.write rejected ${decision.recordId} on rule ‘${e.rule}’ — ${e.why}`,
           href: '#/guild',
           provenance: 'user',
         });
@@ -3046,7 +3046,7 @@ export const useStore = create<OFState>()((set, get) => ({
       if (e instanceof IntakeDown) {
         set({ serviceUp: false });
         get().toast({
-          text: `${e.message} The decision on ${decision.recordId} waits in this browser and is sent when the project next loads with the service answering.`,
+          text: `${e.message} Your decision on ${decision.recordId} waits in this browser and will be sent when the service responds.`,
           kind: 'error',
         });
         return;
@@ -3104,7 +3104,7 @@ export const useStore = create<OFState>()((set, get) => ({
   guildWithdraw: async (evidenceId, reason) => {
     const s = get();
     if (!s.projectId) {
-      get().toast({ text: 'Open a project first: each project keeps its own Guild ledger.', kind: 'error' });
+      get().toast({ text: 'Open a project first. Each project has its own Guild ledger.', kind: 'error' });
       return false;
     }
     const by = actingIdOf(s);
@@ -3132,12 +3132,12 @@ export const useStore = create<OFState>()((set, get) => ({
     } catch (e) {
       if (e instanceof GuildRefused) {
         set(unmark());
-        get().toast({ text: `The service kept that entry (${e.rule}): ${e.why}`, kind: 'error' });
+        get().toast({ text: `The entry was not removed (${e.rule}): ${e.why}`, kind: 'error' });
         return false;
       }
       if (e instanceof IntakeDown) {
         set((x) => ({ serviceUp: false, guildPendingWithdrawals: [...x.guildPendingWithdrawals, w] }));
-        get().toast({ text: 'The service stopped answering. The withdrawal is kept in this browser and sent when it is back.', kind: 'warn' });
+        get().toast({ text: 'The service stopped responding. The withdrawal is saved in this browser and will be sent later.', kind: 'warn' });
         return true;
       }
       throw e;
@@ -3157,7 +3157,7 @@ export const useStore = create<OFState>()((set, get) => ({
     }
     const policy: GuildPolicy = { ...choice, updatedBy: lead.id, updatedAt: new Date().toISOString() };
     if (!s.serviceUp) {
-      get().toast({ text: 'The gate and the check rate are kept by the service, which is not answering here.', kind: 'error' });
+      get().toast({ text: 'The service is not responding, so the gate and the check rate can’t be changed.', kind: 'error' });
       return false;
     }
     try {
@@ -3165,7 +3165,7 @@ export const useStore = create<OFState>()((set, get) => ({
       set((x) => ({ guild: { ...x.guild, policy: stored } }));
       return true;
     } catch (e) {
-      get().toast({ text: e instanceof GuildRefused ? `The service kept the old policy (${e.rule}): ${e.why}` : String(e), kind: 'error' });
+      get().toast({ text: e instanceof GuildRefused ? `The policy was not changed (${e.rule}): ${e.why}` : String(e), kind: 'error' });
       return false;
     }
   },
@@ -3336,7 +3336,7 @@ export const useStore = create<OFState>()((set, get) => ({
           ...base,
           kind: 'deviation',
           observerId: null,
-          raw: `${where}: performed, and the service refused it as ${as}, so it stands as a deviation`,
+          raw: `${where}: performed, but the service rejected it as ${as}, so it is recorded as a deviation`,
         });
       };
       if (e >= 3) {
@@ -3346,7 +3346,7 @@ export const useStore = create<OFState>()((set, get) => ({
         );
       } else if (e === 2 && cosigner && mayCosign(map, cosigner, [skillId])) {
         await orDeviation(
-          await get().guildRecord({ ...base, kind: 'supervised', observerId: cosigner, raw: `${where}: performed with a cosigner beside them` }),
+          await get().guildRecord({ ...base, kind: 'supervised', observerId: cosigner, raw: `${where}: performed with a cosigner` }),
           'a cosigned run',
         );
       } else {
@@ -3388,7 +3388,7 @@ export const useStore = create<OFState>()((set, get) => ({
         at: localToday(),
         observerId: null,
         source: { kind: 'deposition', ref: protocol.id, stepId },
-        raw: `${where}: skipped while held (${hold}); the reason given was \u201c${reason}\u201d`,
+        raw: `${where}: skipped while blocked (${hold}); the reason given was \u201c${reason}\u201d`,
       });
     return tags.length;
   },
@@ -3489,7 +3489,7 @@ export const useStore = create<OFState>()((set, get) => ({
           id: newEvidenceId(),
           kind: 'deviation',
           observerId: null,
-          raw: `${e.raw}; refused as ${e.kind === 'independent' ? 'a run alone' : 'a cosigned run'} (${r.why}), so it stands as a deviation`,
+          raw: `${e.raw}; rejected as ${e.kind === 'independent' ? 'a run alone' : 'a cosigned run'} (${r.why}), so it is recorded as a deviation`,
           recordedAt: null,
         };
         if (await attempt(`deviation on ${e.skillId}`, () => postEvidence(deviation))) return;
@@ -3562,12 +3562,12 @@ export const useStore = create<OFState>()((set, get) => ({
           icon: 'upload',
           text:
             `${posted} Guild change${posted === 1 ? '' : 's'} made offline sent to the service` +
-            (refused.length ? `; refused and dropped: ${refused.join('; ')}` : ''),
+            (refused.length ? `; rejected and dropped: ${refused.join('; ')}` : ''),
           href: '#/guild/people',
           provenance: 'user',
         });
       if (refused.length)
-        get().toast({ text: `The service refused ${refused.length} Guild change${refused.length === 1 ? '' : 's'} made offline: ${refused[0]}`, kind: 'error' });
+        get().toast({ text: `The service rejected ${refused.length} Guild change${refused.length === 1 ? '' : 's'} made offline: ${refused[0]}`, kind: 'error' });
     } finally {
       guildSyncing = false;
       // Stopped by a clear: the ledger is read again, so the page shows the service's ledger only.
@@ -3718,7 +3718,7 @@ async function guildPost<T>(
   const pend = () => set((x) => ({ guildPending: x.guildPending.includes(id) ? x.guildPending : [...x.guildPending, id] }));
   if (!get().projectId) {
     set(onRefused());
-    get().toast({ text: 'Open a project first: each project keeps its own Guild ledger.', kind: 'error' });
+    get().toast({ text: 'Open a project first. Each project has its own Guild ledger.', kind: 'error' });
     return null;
   }
   if (!get().serviceUp) {
@@ -3732,13 +3732,13 @@ async function guildPost<T>(
   } catch (e) {
     if (e instanceof GuildRefused) {
       set(onRefused());
-      get().toast({ text: `The service refused this (${e.rule}): ${e.why}`, kind: 'error' });
+      get().toast({ text: `The service rejected this (${e.rule}): ${e.why}`, kind: 'error' });
       return null;
     }
     if (e instanceof IntakeDown) {
       set({ serviceUp: false });
       pend();
-      get().toast({ text: 'The service stopped answering. This is kept in this browser and sent when it is back.', kind: 'warn' });
+      get().toast({ text: 'The service stopped responding. This is saved in this browser and will be sent later.', kind: 'warn' });
       return local;
     }
     throw e;
@@ -4033,7 +4033,7 @@ async function rereadOverrides(project: string): Promise<void> {
     useStore.getState().logActivity({
       at: stamp(),
       icon: 'alert',
-      text: `This page could not read the project's overrides again after the service refused a change, so it shows the change until the project loads again: ${e instanceof Error ? e.message : String(e)}`,
+      text: `This page could not reload the project's values after the service rejected a change, so it still shows the change. Reload the project: ${e instanceof Error ? e.message : String(e)}`,
       href: '#/projects',
       provenance: 'user',
     });

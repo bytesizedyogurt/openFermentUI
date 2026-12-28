@@ -358,7 +358,7 @@ export function ComparePanel() {
           <Section title={s.lens === 'evidence' ? 'Where readings moved' : `Where ${lensWords.replace(' or ', ' and ')} moved`} count={s.lens === 'evidence' ? undefined : moved.length}>
             {moved.length === 0 ? (
               <div className="text-[13px] leading-[19px] text-ink-soft">
-                <p>{s.lens === 'evidence' ? (elsewhere.length ? 'This lens shows what each value rests on. The readings that differ are under:' : 'No reading on the drawing differs.') : `No recorded ${lensWords} differs${elsewhere.length ? ', and these readings do:' : ', and no other lens holds a difference.'}`}</p>
+                <p>{s.lens === 'evidence' ? (elsewhere.length ? 'This lens shows where each value comes from. The readings that differ are under:' : 'No reading on the drawing differs.') : `No recorded ${lensWords} differs${elsewhere.length ? ', and these readings do:' : ', and neither does anything in the other lenses.'}`}</p>
                 {elsewhere.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
                     {elsewhere.map((l) => (

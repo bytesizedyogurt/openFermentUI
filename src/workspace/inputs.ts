@@ -112,7 +112,7 @@ export function boundsOf(spec: Spec, entry: Entry, told = false): string {
   const at = (v: number) => `${num(entry.to(v), 6)} ${entry.unit}`.trim();
   const { min, max } = spec;
   if (min === null && max === null && spec.limits) return sentence(told ? (spec.limits.customary ?? '') : spec.boundsReason);
-  if (min === null && max === null) return `None stated. ${/states no bounds/.test(spec.boundsReason) ? 'The model may still refuse a value.' : sentence(spec.boundsReason)}`;
+  if (min === null && max === null) return `None stated. ${/states no bounds/.test(spec.boundsReason) ? 'The model may still reject a value.' : sentence(spec.boundsReason)}`;
   return `${min !== null && max !== null ? `${at(min)} to ${at(max)}` : min !== null ? `At least ${at(min)}` : `At most ${at(max!)}`}. ${sentence(spec.boundsReason)}`.trim();
 }
 

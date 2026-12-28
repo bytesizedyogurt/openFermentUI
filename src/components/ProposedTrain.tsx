@@ -26,7 +26,7 @@ export function ProposalMissingList({ missing }: { missing: ProposalMissing[] })
   if (!missing.length) return null;
   return (
     <div data-testid="proposal-missing-list">
-      <Callout kind="warn" title="What the rules need and nothing holds">
+      <Callout kind="warn" title="What the rules need and nothing provides">
         <ul className="space-y-1">
           {missing.map((m) => (
             <li key={`${m.property}-${m.why}`} data-testid="proposal-missing" data-property={m.property}>

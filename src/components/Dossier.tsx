@@ -27,7 +27,7 @@ const SEAMS = {
   afterCeiling:
     'Upstream, geneOS is stoichiometry: a genome-scale model gives a yield ceiling with no time axis. fermOS is dynamics: the curve in a specific vessel.',
   afterForecast:
-    'The seam to pureOS is the harvest step, and it carries a decision made back in geneOS: secreted or intracellular.',
+    'The link to pureOS is the harvest step. It carries a decision made in geneOS: secreted or intracellular.',
 };
 
 const basisOf = (a: Artifact): ComputedBasis => ({
@@ -69,7 +69,7 @@ export async function gatherLinks(
   settled.forEach((r, i) => {
     if (r.status === 'fulfilled') links.push({ predictionLabel: pointed[i].label, artifact: r.value });
     else if (r.reason instanceof ArtifactsDown)
-      down = `These predictions rest on artifacts the service keeps. ${r.reason.message} ${r.reason.remedy}`;
+      down = `These predictions use artifacts saved on the service. ${r.reason.message} ${r.reason.remedy}`;
     else failed.push({ predictionLabel: pointed[i].label, why: r.reason instanceof Error ? r.reason.message : String(r.reason) });
   });
   links.sort((x, y) => DOSSIER_ORDER.indexOf(x.artifact.tool as never) - DOSSIER_ORDER.indexOf(y.artifact.tool as never));
@@ -126,7 +126,7 @@ function Figure({ link }: { link: Link }) {
         annualUnit={view?.tables.tableUnits.annual ?? 'USD/yr'}
         provenance={a.provenance}
         basis={[basisOf(a)]}
-        empty={{ what: 'this run kept no TEA breakdown.', where: 'Its report, with every table the run kept, is on the run’s page.' }}
+        empty={{ what: 'this run has no TEA breakdown.', where: 'Its report, with all its tables, is on the run’s page.' }}
         csvName={`dossier-price-${a.id}`}
       />
     );

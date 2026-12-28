@@ -158,13 +158,13 @@ function RegressionCard({
   );
 }
 
-// ── Runs kept from the retired reference entry ───────────
+// ── Runs saved from the retired reference entry ───────────
 
 function KeptRunsCard({ kept }: { kept: Artifact[] }) {
   const entries = [...new Set(kept.map((a) => retiredEntryOf(a)).filter((e): e is string => !!e))];
   return (
     <Card className="p-4" data-testid="kept-reference-runs">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Runs kept from the retired reference entry</h2>
+      <h2 className="font-serif text-section-title font-semibold mb-1">Runs saved from the retired reference entry</h2>
       <p className="text-caption text-ink-soft mb-2">
         Proforma&rsquo;s shelf held a hand-written entry for this plant (<span className="font-num">{entries.join(', ')}</span>) until alpha 2.2. The
         runs a person kept from it stay theirs: each replays as kept and is held to this plant&rsquo;s package test, and BioRepo&rsquo;s page for it
@@ -312,7 +312,7 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
       .then((r) => {
         setReport(r);
       })
-      .catch((e: unknown) => setProblem(e instanceof StudiesRefused ? `${plantId} refused: ${e.message}` : problemOf(e)))
+      .catch((e: unknown) => setProblem(e instanceof StudiesRefused ? `${plantId} was rejected: ${e.message}` : problemOf(e)))
       .finally(() => {
         setBusy(false);
         proformaStatus().then(setStatus, () => setStatus(null));
@@ -342,7 +342,7 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
         subtitle={
           missing
             ? undefined
-            : `A published plant from the BioSTEAM project’s own biorefineries package, on the library shelf, run whole on its package’s own values${packageTest ? ' and held to its package’s own test' : ''}.`
+            : `A published plant from BioSTEAM’s biorefineries package, run with the package’s own values${packageTest ? ' and compared with the package’s own test' : ''}.`
         }
         actions={
           <LinkButton to="/proforma">
@@ -354,7 +354,7 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
       {(problem || missing) && (
         <div className="mb-4">
           <Callout kind="warn">
-            <span data-testid="reference-problem">{missing ? `The library shelf holds no plant ${plantId}.` : problem}</span>
+            <span data-testid="reference-problem">{missing ? `The library has no plant ${plantId}.` : problem}</span>
             {missing && (
               <span className="block mt-1">
                 <a className="text-accent hover:underline" href={href('/proforma')}>
@@ -425,7 +425,7 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
               {asked && !art && !busy && (
                 <p className="text-body mt-3" data-testid="reference-not-run">
                   {keptHere.length > 0
-                    ? 'The library plant has not run in this project yet; the runs kept from its retired entry are listed below. '
+                    ? 'The library plant has not run in this project yet. Runs from its retired entry are listed below. '
                     : 'Not run in this project yet. '}
                   A run is BioSTEAM building the package&rsquo;s plant on its own values and solving it once; the service keeps it as one run with
                   its artifact and its SFF file, and the same run asked again answers from it.
@@ -450,7 +450,7 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
                       </div>
                     </Tick>
                   ) : (
-                    <p className="text-body text-ink-soft">The run holds no price: the plant carries no TEA here, or its TEA solved none.</p>
+                    <p className="text-body text-ink-soft">This run has no price. The plant has no cost model (TEA), or the cost model did not solve.</p>
                   )}
                   <p className="text-caption text-ink-soft mt-2">
                     Run{' '}

@@ -178,7 +178,7 @@ export default function BioRepoSearch() {
           <EmptyState
             icon={<SearchIcon size={20} />}
             title="Ask the project's literature"
-            body="Search finds the passages of the documents the project holds; an answer cites them."
+            body="Search finds passages in the project’s documents. An answer cites them."
           />
         </Card>
       )}

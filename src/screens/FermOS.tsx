@@ -99,7 +99,7 @@ const UNIDENTIFIED_WORDS: Record<UnidentifiedReason, string> = {
 function unidentifiedWords(p: FitParam): string {
   if (p.unidentifiedBy?.length)
     return p.unidentifiedBy.map((r) => (r === 'gauge' && p.name === 'x0' ? 'the run has no biomass series, so X0 is a gauge the fit held, not a reading' : UNIDENTIFIED_WORDS[r])).join('; ');
-  return p.low <= 0 ? UNIDENTIFIED_WORDS.interval : 'the fit kept no reason';
+  return p.low <= 0 ? UNIDENTIFIED_WORDS.interval : 'the fit gave no reason';
 }
 
 /** An interval the optimizer's budget or the Jacobian's null space left: shown, and said not to be trusted. */
@@ -387,7 +387,7 @@ export default function FermOS() {
       <PageHeader
         eyebrow="Reactor, kinetics, scale"
         title="fermOS"
-        subtitle="The vessel. What a real reactor achieves over time: fitted to the runs deposited here, forecast from those fits, simulated from a model family whose every parameter names its source, and the vessel BioSTEAM sizes for a kept simulation, with its oxygen balance. Control is not built."
+        subtitle="The vessel. See what a real reactor achieves over time: fits to the runs recorded here, forecasts from those fits, simulations whose every parameter has a source, and the vessel BioSTEAM sizes for a saved simulation, with its oxygen balance. Control is not built."
       />
       <OwnerTabs tabs={FERMOS_TABS} />
 

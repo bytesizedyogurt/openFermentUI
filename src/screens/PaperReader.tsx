@@ -285,7 +285,7 @@ export default function PaperReader({
         <Card className="p-6">
           <EmptyState
             title="No such paper"
-            body={`${paperId} is not a document this project holds.`}
+            body={`${paperId} is not a document in this project.`}
             action={<LinkButton to="/biorepo">Back to BioRepo</LinkButton>}
             icon={<AlertTriangle size={22} />}
           />

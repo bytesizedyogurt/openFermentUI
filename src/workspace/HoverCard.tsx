@@ -61,7 +61,7 @@ function say(at: Pointed, sheet: FlowsheetSheet, plan: Plan, view: LensView, bas
     const temp = loop[side];
     const name = `${loop.label.replace(/ loop$/, '')} ${side}`;
     if (view.lens === 'temperature' || !one) return { tag: null, name, from, to, label: 'Temperature', reading: temp ? words(showValue(temp, units)) : null, missing: 'The file states no temperature here.' };
-    if (view.lens === 'duty' || !one.flow) return { tag: null, name, from, to, label: 'Duty', reading: heat(one.duty, loop, units), note: one.flow ? undefined : 'The file gives nothing to work a flow out from.' };
+    if (view.lens === 'duty' || !one.flow) return { tag: null, name, from, to, label: 'Duty', reading: heat(one.duty, loop, units), note: one.flow ? undefined : 'The file has no data to work a flow out from.' };
     return { tag: null, name, from, to, label: 'Flow', reading: words(showValue(one.flow, units)) };
   }
   const place = (id: string | null | undefined, s?: SheetStream) => id ?? (s?.unresolved ? 'an open end' : 'outside the plant');

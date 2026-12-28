@@ -322,7 +322,7 @@ function StepCard({
                     key={sk}
                     className="chip hover:border-accent/50"
                     href={href(`/guild/skills/${sk}`)}
-                    title="A skill this step needs. Guild records who holds it."
+                    title="A skill this step needs. Guild records who has it."
                   >
                     {SKILL_BY_ID[sk]?.name ?? sk}
                   </a>
@@ -559,7 +559,7 @@ function CompareBody({
         {picker}
         <EmptyState
           title="Version unavailable"
-          body={`The project keeps no version ${a ? bVersion : aVersion} of this protocol; choose one of the versions it keeps above.`}
+          body={`This protocol has no version ${a ? bVersion : aVersion}. Choose one of the versions above.`}
         />
       </>
     );
@@ -867,7 +867,7 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
                 ? (protocolProblem ?? '')
                 : protocolState === 'reading'
                   ? 'The protocols are read from the service as the page opens.'
-                  : `The project keeps no protocol “${protocolId}”. The link may be from another project.`
+                  : `This project has no protocol “${protocolId}”. The link may be from another project.`
             }
             icon={<ClipboardList size={22} />}
             action={<LinkButton to="/runbooks/protocols">Back to all protocols</LinkButton>}
@@ -910,7 +910,7 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
         () => {
           exportText(filename, text);
           toast({
-            text: 'Clipboard was refused, so the checklist downloaded as a text file instead',
+            text: 'The browser blocked the clipboard, so the checklist was downloaded as a text file',
             kind: 'info',
           });
         },

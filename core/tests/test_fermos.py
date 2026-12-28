@@ -414,7 +414,7 @@ def test_a_waiting_parameter_refuses_the_simulation_naming_it_and_its_field(stor
         (SimulationRequest(family=BATCH, fitArtifact="0123456789abcdef"), "there is no kept fit 0123456789abcdef"),
         (SimulationRequest(family=BATCH, startFrom="fit"), "names the fit"),
         (SimulationRequest(family=BATCH, durationPreset="fit-length"), "no fit is named"),
-        (SimulationRequest(family=BATCH, startFrom="simulation:0123456789abcdef"), "no kept simulation"),
+        (SimulationRequest(family=BATCH, startFrom="simulation:0123456789abcdef"), "no saved simulation"),
         (SimulationRequest(family=BATCH, startFrom="yesterday"), "starts from records, a fit"),
         (SimulationRequest(family=BATCH, inputs=typed_inputs(nothing=1.0)), "there is no parameter nothing"),
         # A value set in another unit than its parameter's is refused with a message.

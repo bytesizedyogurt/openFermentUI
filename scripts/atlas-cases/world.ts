@@ -111,7 +111,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   'make-it-here': async (page) => {
     await open(page, '/country/bra/make/pectin');
     const text = await t(page, 'chain-panel').innerText();
-    for (const w of ['Making pectin in Brazil', 'What it would stand in for', 'What there is to start from in Brazil', 'Unknown', 'To settle it']) say(text.includes(w), `the page lacks “${w}”`);
+    for (const w of ['Making pectin in Brazil', 'What it would replace', 'What there is to start from in Brazil', 'Unknown', 'To settle it']) say(text.includes(w), `the page lacks “${w}”`);
     say(await page.locator('[data-testid=chain-line][data-mark=if]').count(), 'no sentence is marked as an assumption');
     await t(page, 'start-here').click();
     await t(page, 'start-study-form').waitFor();

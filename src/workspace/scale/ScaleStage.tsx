@@ -854,7 +854,7 @@ function Step({ way, next, near, go, tight }: { way: -1 | 1; next: ScaleStop | n
   // Where the two have to give way, the longer name gives.
   const long = (next?.label.length ?? 0) > 12;
   return (
-    <button type="button" className="sc-step" style={{ flexShrink: long ? 1 : 0 }} disabled={!next} onClick={go} title={next ? `${words}: ${next.label} (${way < 0 ? 'W' : 'D'})` : `Nothing ${words.toLowerCase()} is held for this`} data-testid={way < 0 ? 'scale-wider' : 'scale-closer'}>
+    <button type="button" className="sc-step" style={{ flexShrink: long ? 1 : 0 }} disabled={!next} onClick={go} title={next ? `${words}: ${next.label} (${way < 0 ? 'W' : 'D'})` : `No ${words.toLowerCase()} is recorded for this`} data-testid={way < 0 ? 'scale-wider' : 'scale-closer'}>
       {!tight && <Icon size={16} className="shrink-0 text-ink-soft" aria-hidden />}
       <span className={cx('min-w-0', tight && 'pb-[3px]')}>
         <span className={cx('block text-ink-soft', tight ? 'text-[11px] leading-[11px]' : 'text-[11.5px] leading-[14px]')}>{words}</span>

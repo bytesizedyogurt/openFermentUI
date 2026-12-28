@@ -289,7 +289,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
               ? (protocolProblem ?? '')
               : protocolState === 'reading'
                 ? 'The protocols are read from the service as the page opens.'
-                : `The project keeps no protocol ${protocolId}.`
+                : `This project has no protocol ${protocolId}.`
           }
           action={<Button onClick={() => navigate('/runbooks/protocols')}>Back to protocols</Button>}
         />
@@ -307,7 +307,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
           body={
             open.length > 0
               ? `A run at the bench lives in this page's memory, so a reload ends it, and a deposition it wrote into stays on the service with every reading and observation. ${open.length === 1 ? 'This protocol has one deposition still open: its record takes it' : `This protocol has ${open.length} depositions still open: each one's record takes it`} up again at this protocol's run, or closes it.`
-              : "A run at the bench lives in this page's memory, so a reload ends it; every run offers its text log to export before you leave it. The protocol stands as the project keeps it, and a fresh run starts from its current version."
+              : "A bench run exists only on this page, so a reload ends it. Export its text log before you leave. The protocol is saved in the project, and a new run starts from its current version."
           }
           action={
             <div className="flex flex-col items-center gap-3">
@@ -354,8 +354,8 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
     return (
       <div className="p-8">
         <EmptyState
-          title="This run's version is not one the protocol keeps"
-          body={`Run ${runId} follows version ${run.version} of ${protocol.title}, and the protocol keeps ${protocol.versions.map((v) => v.version).join(', ')}.`}
+          title="This run's version is not in the protocol"
+          body={`Run ${runId} follows version ${run.version} of ${protocol.title}. The protocol has versions ${protocol.versions.map((v) => v.version).join(', ')}.`}
           action={<Button onClick={() => navigate(`/runbooks/protocols/${protocolId}`)}>Open the protocol</Button>}
         />
       </div>
@@ -410,7 +410,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
                             tests {p.value} {p.unit}
                           </span>
                         ) : (
-                          <span className="text-body text-ink-soft">context, nothing predicted</span>
+                          <span className="text-body text-ink-soft">context only, no prediction</span>
                         )}
                       </li>
                     );
@@ -475,7 +475,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
       `Started ${new Date(run.startedAt).toLocaleString()} · duration ${elapsedLabel(Date.now() - run.startedAt)}`,
       '',
       '# openFerment export',
-      "# The protocol is the lab's own, as this version of it stands.",
+      "# This version of the protocol was written by the lab.",
       '# Amounts are computed by scaling the base batch, not measured at this scale.',
       '# Timings below are wall-clock from a walkthrough in the app, not a record of bench work.',
       '',
@@ -972,7 +972,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
             ? hold.kind === 'cosigner'
               ? 'Waits for a cosigner'
               : hold.kind === 'qualified'
-                ? 'Waits for a qualified operator'
+                ? 'Needs a qualified operator'
                 : 'Waits for an operator'
             : run.currentStep === steps.length - 1 && !allResolved
               ? 'Complete final step'
@@ -1053,10 +1053,10 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
               onClick={() => {
                 if (!step) return;
                 if (hold) {
-                  const why = hold.kind === 'cosigner' ? 'held for a cosigner' : hold.kind === 'qualified' ? 'held for a qualified operator' : 'held for an operator';
+                  const why = hold.kind === 'cosigner' ? 'held for a cosigner' : hold.kind === 'qualified' ? 'needs a qualified operator' : 'held for an operator';
                   skipStep(runId, step.id, `${reason} (${why})`);
                   void recordHeldSkipForGuild(runId, step.id, reason, why).then((n) => {
-                    if (n > 0) toast({ text: `Held step skipped: ${n} deviation${n === 1 ? '' : 's'} written to Guild's ledger`, kind: 'warn' });
+                    if (n > 0) toast({ text: `Blocked step skipped: ${n} deviation${n === 1 ? '' : 's'} written to Guild's ledger`, kind: 'warn' });
                   });
                 } else skipStep(runId, step.id, reason);
                 setSkipOpen(false);
@@ -1086,7 +1086,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
             onClick={() => {
               setExitOpen(false);
               toast({
-                text: 'Run kept active — find it in the Jobs tray',
+                text: 'Run is still active. Find it in the Jobs tray',
                 kind: 'info',
                 href: `#/runbooks/protocols/${protocolId}/run/${runId}`,
                 hrefLabel: 'Resume',
@@ -1147,7 +1147,7 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
   }
   if (!deposition || !runbook || deposition.protocolId !== null || deposition.state === 'closed') {
     const [title, body] = !deposition
-      ? ['Deposition not found', `This project holds no deposition ${depositionId}, or its rows have not loaded from the service yet.`]
+      ? ['Deposition not found', `This project has no deposition ${depositionId}, or it has not loaded from the service yet.`]
       : !runbook
         ? ['Its runbook is not here', `Deposition ${deposition.id} tests runbook ${deposition.runbookId}, which this project does not hold, so there is no measure to record against.`]
         : deposition.state === 'closed'
@@ -1179,7 +1179,7 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
     return (
       <div className="h-full overflow-y-auto bg-surface-0" data-testid="deposition-bench" data-deposition={deposition.id} data-state="staged">
         <div className="max-w-[860px] mx-auto p-6">
-          <div className="text-caption uppercase tracking-wide text-ink-soft">Deposition · staged · the readings alone</div>
+          <div className="text-caption uppercase tracking-wide text-ink-soft">Deposition · staged · readings only</div>
           <h1 className="font-serif text-page-title font-semibold mt-0.5">{runbook.title}</h1>
           <div className="text-body text-ink mt-1">
             Deposition <span className="font-num">{deposition.id}</span>, against{' '}

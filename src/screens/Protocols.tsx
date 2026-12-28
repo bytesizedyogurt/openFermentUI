@@ -1028,7 +1028,7 @@ export default function Protocols() {
               onOpen={(r) => navigate(`/runbooks/protocols/${r.protocol.id}`)}
               searchOf={undefined}
               exportName="openferment-protocols"
-              exportNote="CSV exports carry the corpus disclosure header, which states what each provenance class means. Capability columns are computed from protocol content."
+              exportNote="CSV exports start with a header that explains each provenance class. Capability columns are computed from protocol content."
               emptyTitle="Nothing matches these filters"
               emptyBody="Clear a filter above to widen the view."
               maxHeight="calc(100vh - 300px)"

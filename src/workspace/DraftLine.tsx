@@ -17,8 +17,8 @@ export function useSeconds(since: string | null | undefined): number {
 const Elapsed = ({ since }: { since: string | null | undefined }) => <span className="tabular-nums whitespace-nowrap">{useSeconds(since)} s</span>;
 
 /** What the draft waits for, or how its last run ended, by what is known of it. */
-const WAITS = { unreachable: 'The service does not answer, and the draft waits for it', unknown: 'The draft’s run is being looked for' };
-const STANDS = { draft: 'The draft has not run.', none: 'No run of the draft is kept.', stopped: 'The draft’s run is no longer waited for.', refused: 'The draft’s values were refused.', failed: 'The draft’s run failed.' };
+const WAITS = { unreachable: 'The service is not responding. The draft will wait', unknown: 'The draft’s run is being looked for' };
+const STANDS = { draft: 'The draft has not run.', none: 'This draft has no saved run.', stopped: 'The draft’s run is no longer waited for.', refused: 'The draft’s values were rejected.', failed: 'The draft’s run failed.' };
 
 export function DraftLine({ panel }: { panel?: boolean }) {
   const stage = useSheet(stageOf);

@@ -128,7 +128,7 @@ function ReferenceCard({
         if (report.artifact) setArt(report.artifact);
         onRan();
       })
-      .catch((e: unknown) => setProblem(e instanceof StudiesRefused ? `${plant.id} refused: ${e.message}` : problemOf(e)))
+      .catch((e: unknown) => setProblem(e instanceof StudiesRefused ? `${plant.id} was rejected: ${e.message}` : problemOf(e)))
       .finally(() => setBusy(false));
   };
 
@@ -175,7 +175,7 @@ function ReferenceCard({
           {price ? (
             <Price price={price} provenance={art.provenance} testid="reference-price" />
           ) : (
-            <p className="text-body text-ink-soft">The run holds no price: the plant carries no TEA here, or its TEA solved none.</p>
+            <p className="text-body text-ink-soft">This run has no price. The plant has no cost model (TEA), or the cost model did not solve.</p>
           )}
           {checks.length > 0 && (
             <p className="text-caption font-num" data-testid="reference-within">
@@ -501,7 +501,7 @@ export default function Proforma() {
           the shelf.
         </p>
         {library && references.length === 0 && (
-          <p className="text-body text-ink-soft">The library shelf holds no reference plant here.</p>
+          <p className="text-body text-ink-soft">The library has no reference plant here.</p>
         )}
         {runs === null && <p className="text-caption text-ink-soft mb-2">The project&rsquo;s runs could not be read, so no card names its newest run.</p>}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

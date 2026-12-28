@@ -127,7 +127,7 @@ def test_an_older_simulation_with_no_point_at_its_harvest_hour_is_refused_there_
     with pytest.raises(fermos.SimulationRefused) as e:
         fermos.harvest(old.id)
     words = str(e.value)
-    assert f"simulation {old.id} keeps no point at its own harvest hour, {sim.harvestH:.6g} h" in words
+    assert f"simulation {old.id} has no point at its harvest hour, {sim.harvestH:.6g} h" in words
     assert "simulate it again" in words
     # A person's hour is theirs: the nearest kept point, said so.
     near = fermos.harvest(old.id, sim.harvestH)

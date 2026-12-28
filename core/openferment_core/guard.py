@@ -20,7 +20,7 @@ changes nothing. Reads stay open: everything they return is literature and
 counts, and the app has to load before anything else can happen.
 
 A host this service answers to: an IP address, a name with no dot, a `.local`
-name (Bonjour), a `.ts.net` name (Tailscale's names for the owner's devices),
+name (Bonjour), a `.localhost` name, a `.ts.net` name (Tailscale's names for the owner's devices),
 or one listed in OPENFERMENT_ALLOWED_HOSTS. Each of these is answered by the
 owner's own network or by Tailscale; a rebinding attack needs a public domain
 whose DNS the attacker answers, and none of these is one.

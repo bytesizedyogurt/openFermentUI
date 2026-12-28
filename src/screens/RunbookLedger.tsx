@@ -46,7 +46,7 @@ export default function RunbookLedger() {
       <PageHeader
         eyebrow="Runbooks"
         title="Prediction ledger"
-        subtitle="Every locked prediction, and what the runs reconciled against it measured. A run recorded inconclusive tests nothing and is counted as a run."
+        subtitle="Every locked prediction, and what the runs measured. An inconclusive run is counted as a run but tests no prediction."
       />
       <OwnerTabs tabs={RUNBOOK_TABS} />
       <Card className="p-4 mb-4">

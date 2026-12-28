@@ -49,7 +49,7 @@ export default function PrimerPractice({ id }: { id?: string }) {
                   ? 'One moment.'
                   : practice
                     ? `${id} is not in the service's practice store.`
-                    : 'Scenarios and sessions are kept by the openFerment service, which is not answering here.'
+                    : 'The openFerment service is not responding, so scenarios and sessions can’t be loaded.'
               }
               action={<LinkButton to="/primer/practice">All practice</LinkButton>}
             />
@@ -133,7 +133,7 @@ function PracticeList({ asked }: { asked: boolean }) {
         skillId,
         text:
           e instanceof PracticeRefused
-            ? `The draft was discarded (${e.rule}): ${e.why}. Nothing was kept; draft again.`
+            ? `The draft was discarded (${e.rule}): ${e.why}. Nothing was saved. Draft again.`
             : e instanceof IntakeDown
               ? e.message
               : String(e),
@@ -306,8 +306,8 @@ function Player({ scenario, opened }: { scenario: PracticeScenario; opened: Prac
       setProblem(
         e instanceof PracticeRefused
           ? e.rule === 'quantity'
-            ? 'The tutor’s reply stated a number of its own, so it was discarded. Your answer is still here: send it again.'
-            : `The service refused this turn (${e.rule}): ${e.why}. Your answer is still here.`
+            ? 'The tutor’s reply included a number without a source, so it was discarded. Your answer is still here: send it again.'
+            : `The service rejected this turn (${e.rule}): ${e.why}. Your answer is still here.`
           : e instanceof IntakeDown
             ? `${e.message} Your answer is still here.`
             : String(e),
@@ -401,7 +401,7 @@ function Player({ scenario, opened }: { scenario: PracticeScenario; opened: Prac
                 {session.evidenceId
                   ? `On ${owner}’s record as practice, which counts toward Learning. An assessor at the bench does the rest.`
                   : session.personId
-                    ? `Closed, and the ledger kept nothing for ${owner}; the service's log says why.`
+                    ? `Closed, but nothing was saved in the ledger for ${owner}. The service's log says why.`
                     : 'On nobody’s record: nobody was chosen as learning.'}
               </p>
               {session.personId && !session.evidenceId && (

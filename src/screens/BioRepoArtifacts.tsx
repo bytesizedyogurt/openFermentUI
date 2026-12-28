@@ -89,7 +89,7 @@ function ArtifactList() {
       <PageHeader
         eyebrow="BioRepo"
         title="Artifacts"
-        subtitle="Values the service computed, each kept with the inputs it was computed from and the source of every input. None of them is a paper's number. Open one to see its basis or replay it."
+        subtitle="Values the service computed, each saved with its inputs and their sources. None of them is a paper's number. Open one to see its basis or replay it."
       />
       <OwnerTabs tabs={BIOREPO_TABS} />
       {load.state === 'loading' && <p className="text-body text-ink-soft">Asking the service…</p>}
@@ -99,7 +99,7 @@ function ArtifactList() {
         <EmptyState
           icon={<Box size={28} />}
           title="Nothing computed yet"
-          body="The service keeps a value here each time one of its tools computes one: a converted unit, a yield ceiling, a fitted rate, a price. None has run on this machine."
+          body="The service saves a value here each time a tool computes one: a converted unit, a yield ceiling, a fitted rate, a price. None has run yet."
         />
       )}
       {load.state === 'ok' && shown.length > 0 && (

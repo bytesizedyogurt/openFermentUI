@@ -122,9 +122,9 @@ export function Around(p: Metric) {
   const loose = seen.filter((a) => !a.placed && !a.on);
   const inside = loose.filter((a) => (BOX.has(a.record.kind) ? Math.max(a.x, w - a.x, a.y, h - a.y) < a.r : Math.hypot(Math.max(a.x, w - a.x), Math.max(a.y, h - a.y)) < a.r));
   const notes = [
-    'Drawn to its stated span. No outline is kept.',
-    ...(mine && !mine.placed ? ['No position is kept, so it stands round the middle.'] : loose.length > inside.length ? ['Dashed: no position is kept, so it stands round the middle.'] : []),
-    ...inside.slice(0, 1).map((a) => `The tint is ${a.record.name}, which keeps no position.`),
+    'Drawn to its stated span. It has no outline.',
+    ...(mine && !mine.placed ? ['It has no position, so it is drawn round the middle.'] : loose.length > inside.length ? ['Dashed: it has no position, so it is drawn round the middle.'] : []),
+    ...inside.slice(0, 1).map((a) => `The tint is ${a.record.name}, which has no position.`),
   ];
   return (
     <g data-testid="around">

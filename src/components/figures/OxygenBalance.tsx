@@ -44,8 +44,8 @@ export function toTable(props: OxygenBalanceProps): FigureTable {
 export function emptyOf(props: OxygenBalanceProps): { what: string; where: string } | null {
   if (props.t.length < 2 || props.our.length !== props.t.length)
     return {
-      what: 'the simulation kept no oxygen uptake over its hours.',
-      where: 'An aerobic simulation (Yx/o set) keeps one; fermOS → Simulate makes it, and Design reads it here.',
+      what: 'the simulation has no oxygen uptake over time.',
+      where: 'An aerobic simulation (Yx/o set) has one. Make it in fermOS → Simulate, and Design reads it here.',
     };
   return null;
 }

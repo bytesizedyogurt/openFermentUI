@@ -91,7 +91,7 @@ export default function IntakeIngest() {
           {held.length === 0 ? (
             <EmptyState
               title="Nothing collected yet"
-              body="Add a document on the left; it appears here once the project holds it."
+              body="Add a document on the left. It appears here once it is in the project."
             />
           ) : (
             <ul className="divide-y divide-line" aria-label="Documents the project holds">

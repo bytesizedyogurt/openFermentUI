@@ -171,7 +171,7 @@ def test_a_series_that_cannot_be_read_and_another_artifact_are_refused_in_words(
     with pytest.raises(fermos.SimulationRefused, match="series of S cannot be read on its"):
         fermos.harvest(short.id)
     no_hours = keep_copy(art, "f" * 16, series={"X": [1.0], "P": [1.0]})
-    with pytest.raises(fermos.SimulationRefused, match="keeps no series of hours"):
+    with pytest.raises(fermos.SimulationRefused, match="has no time series"):
         fermos.harvest(no_hours.id)
     other = plant_artifact(art.model_copy(update={"id": "a" * 16, "tool": "kinetic_fit"}))
     with pytest.raises(fermos.SimulationRefused, match="is a kinetic_fit, not a simulation fermOS keeps"):

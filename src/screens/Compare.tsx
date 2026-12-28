@@ -77,7 +77,7 @@ export default function Compare() {
   if (pinned.length === 0) {
     return (
       <div>
-        <PageHeader eyebrow="BioRepo" title="Compare" subtitle="The project's kept comparisons, and the scenarios pinned to line up side by side." />
+        <PageHeader eyebrow="BioRepo" title="Compare" subtitle="The project's saved comparisons, and the scenarios pinned to line up side by side." />
         <OwnerTabs tabs={BIOREPO_TABS} />
         <KeptComparisons />
         <EmptyState
@@ -187,7 +187,7 @@ function BiosteamCompare({ scenarios }: { scenarios: Scenario[] }) {
     const got = served[scenario.id] ?? (runId ? arts[runId] : undefined);
     const art = got && typeof got !== 'string' ? got : null;
     const view = art ? runViewOfArtifact(art) : null;
-    const problem = typeof got === 'string' ? got : art && !view ? `${runId} is not a scenario run: it was kept by ${art.tool}.` : null;
+    const problem = typeof got === 'string' ? got : art && !view ? `${runId} is not a scenario run. It was made by ${art.tool}.` : null;
     return { scenario, flowsheetId, flowsheet: shelf.find((f) => f.id === flowsheetId) ?? null, runId, view, problem, asked: scenario.id in served };
   });
 
@@ -339,7 +339,7 @@ function BiosteamCompare({ scenarios }: { scenarios: Scenario[] }) {
                         </div>
                       </Tick>
                     ) : (
-                      <span className="text-ink-soft">{c.view ? 'No sample of this run could be held, so it has no price.' : '—'}</span>
+                      <span className="text-ink-soft">{c.view ? 'No sample in this run solved, so it has no price.' : '—'}</span>
                     )}
                   </td>
                 );

@@ -40,7 +40,7 @@ const mass = (v: number | null | undefined) => (v == null || !Number.isFinite(v)
 
 /** Why a stream draws no bar, or null when it draws one. */
 export function noBar(s: StreamPurity): string | null {
-  return s.productFraction == null || !Number.isFinite(s.productFraction) ? 'carries nothing, so it has no share' : null;
+  return s.productFraction == null || !Number.isFinite(s.productFraction) ? 'has no flow, so it has no share' : null;
 }
 
 /** A stream's route in words, from the run's table. */
@@ -72,7 +72,7 @@ export function toTable(props: PurityByStreamProps): FigureTable {
 /** What the figure says instead of drawing, or null when it draws. */
 export function emptyOf(props: PurityByStreamProps): { what: string; where: string } | null {
   if (props.streams.length === 0)
-    return { what: 'this run kept no stream table.', where: 'Run the train in pureOS → Builder; its run keeps every stream and its share.' };
+    return { what: 'this run has no stream table.', where: 'Run the train in pureOS → Builder. Its run saves every stream and its share.' };
   return null;
 }
 

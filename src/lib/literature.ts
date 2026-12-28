@@ -74,7 +74,7 @@ export const LICENCE_CLASSES: { value: string; label: string }[] = [
   { value: 'public', label: 'Public domain' },
   { value: 'open_commercial', label: 'Open, commercial use allowed (CC BY, CC BY-SA)' },
   { value: 'open_noncommercial', label: 'Open, non-commercial only (CC BY-NC…)' },
-  { value: 'restricted', label: 'Held, not to be shared (paywalled, private)' },
+  { value: 'restricted', label: 'In the project, not to be shared (paywalled, private)' },
 ];
 
 /** What an outcome's status means, in the reader's words. */
@@ -83,9 +83,9 @@ export function outcomeWords(outcome: CollectOutcome): string {
     case 'ingested':
       return `stored in ${outcome.chunks} passage${outcome.chunks === 1 ? '' : 's'}`;
     case 'linked':
-      return 'already in the instance; this project holds it now too';
+      return 'already in this instance, and now in this project too';
     case 'held':
-      return 'this project holds it already';
+      return 'this project already has it';
     default:
       return outcome.reason ?? 'not collected';
   }

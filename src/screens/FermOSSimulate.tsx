@@ -211,7 +211,7 @@ function EndState({ r }: { r: SimulationResult }) {
       <h3 className="font-medium text-body mb-1">At harvest</h3>
       <ul className="text-body space-y-0.5">
         <li>
-          Final titre: <span className="font-num" data-testid="simulation-titre">{r.finalTitre == null ? '—' : fmt(r.finalTitre, 4)}</span> {r.finalTitre == null ? 'the family keeps no product' : conc}
+          Final titre: <span className="font-num" data-testid="simulation-titre">{r.finalTitre == null ? '—' : fmt(r.finalTitre, 4)}</span> {r.finalTitre == null ? 'this model family has no product' : conc}
         </li>
         <li>
           Yield achieved: <span className="font-num" data-testid="simulation-yield">{r.yieldAchieved == null ? '—' : fmt(r.yieldAchieved, 4)}</span> g g⁻¹, product made over
@@ -248,7 +248,7 @@ function CeilingCard({ r }: { r: SimulationResult }) {
   const c = r.ceiling;
   return (
     <section className="card p-3" aria-label="Yield beside the ceiling" data-testid="simulation-ceiling" data-flagged={c?.flagged ? 'true' : 'false'}>
-      <h3 className="font-medium text-body mb-1">Yp/s beside the geneOS ceiling</h3>
+      <h3 className="font-medium text-body mb-1">Yp/s next to the geneOS ceiling</h3>
       {!c ? (
         <p className="text-caption text-ink-soft">
           No ceiling is read beside this simulation: the service reads one when a strain, a product and a sugar are all named, and geneOS
@@ -551,7 +551,7 @@ export default function FermOSSimulate() {
             <select className="input" aria-label="Start from" value={start} onChange={(e) => setStart(e.target.value as Start)} data-testid="simulate-start">
               <option value="records">Records</option>
               <option value="fit">A fit</option>
-              <option value="simulation">A kept simulation</option>
+              <option value="simulation">A saved simulation</option>
             </select>
           </label>
           {start === 'fit' && fits && fits.length > 0 && (
@@ -630,7 +630,7 @@ export default function FermOSSimulate() {
       {chosen && ready && (
         <div className="space-y-2" data-testid="simulate-run">
           {bindProblem && <Callout kind="warn">{bindProblem}</Callout>}
-          {!binding && !bindProblem && <p className="text-caption text-ink-soft">Asking the service what waits…</p>}
+          {!binding && !bindProblem && <p className="text-caption text-ink-soft">Checking what is missing…</p>}
           {binding && waiting.length > 0 && (
             <div className="text-caption" data-testid="simulate-waiting" data-keys={waiting.join(',')}>
               <p className="font-medium text-signal-warn">
@@ -643,7 +643,7 @@ export default function FermOSSimulate() {
                   </li>
                 ))}
               </ul>
-              <p className="text-ink-soft mt-1">Type each in the panel, kept beside your name, or choose a strain, sugar or fit whose records bind it.</p>
+              <p className="text-ink-soft mt-1">Type each one in the panel, saved with your name, or choose a strain, sugar or fit whose records provide it.</p>
             </div>
           )}
           {binding && waiting.length === 0 && refused && (

@@ -62,7 +62,7 @@ export function PinRow({ p, sheet, title, gone, day, source, onRemove }: {
           </p>
         </div>
       ) : (
-        <button type="button" className="block w-full text-left rounded hover:bg-ink/[0.045] -mx-1.5 px-1.5 -my-0.5 py-0.5 box-content" onClick={() => void reopen(p).then((ok) => setLost(!ok && !!useSheet.getState().missing))} title={`Open ${p.title} as it was kept`} data-testid="pin-open">
+        <button type="button" className="block w-full text-left rounded hover:bg-ink/[0.045] -mx-1.5 px-1.5 -my-0.5 py-0.5 box-content" onClick={() => void reopen(p).then((ok) => setLost(!ok && !!useSheet.getState().missing))} title={`Open ${p.title} as it was saved`} data-testid="pin-open">
           {what}
         </button>
       )}

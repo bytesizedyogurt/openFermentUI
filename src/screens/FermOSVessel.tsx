@@ -68,7 +68,7 @@ const VESSEL_GROUPS = ['Scale', 'Vessel', 'Schedule', 'Aeration', 'Agitation', '
 
 /** What Price this in Proforma does, said alongside it. */
 export const PRICE_WORDS =
-  'Proforma prices this design as the fermenter of custom_train_v1, followed by a train pureOS ran on its beer, with the TEA the shelf flowsheets use. Choose the train run in New scenario; pureOS → New train builds and runs one when none is kept.';
+  'Proforma prices this design as the fermenter of custom_train_v1, followed by a train pureOS ran on its beer, with the TEA the shelf flowsheets use. Choose the train run in New scenario. If there is none yet, build and run one in pureOS → New train.';
 
 const problemOf = (e: unknown) =>
   e instanceof FermosDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof FermosRefused ? e.message : String(e);
@@ -118,7 +118,7 @@ function Chooser({
           </optgroup>
         )}
         {fits.length > 0 && (
-          <optgroup label="Kept fits (an anaerobic vessel)">
+          <optgroup label="Saved fits (an anaerobic vessel)">
             {fits.map((f) => (
               <option key={f.artifactId} value={`fit:${f.artifactId}`}>
                 {`${f.tool === 'growth_forecast' ? 'forecast' : 'kinetic fit'} · ${f.artifactId}`}
@@ -419,7 +419,7 @@ export default function FermOSVessel() {
       </p>
 
       {simulations === null ? (
-        <p className="text-caption text-ink-soft">Asking the service for its kept simulations…</p>
+        <p className="text-caption text-ink-soft">Loading saved simulations…</p>
       ) : (
         <div className="flex flex-wrap items-end gap-3">
           {(simulations.length > 0 || fits.length > 0 || chosen) && <Chooser simulations={simulations} fits={fits} chosen={chosen} />}

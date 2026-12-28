@@ -51,8 +51,8 @@ export default function ProtocolEditor({ protocolId }: { protocolId: string }) {
         : state === 'reading'
           ? 'The protocols are read from the service as the page opens.'
           : protocol
-            ? `Protocol ${protocolId} names ${protocol.currentVersion} as its current version and holds no version of that name.`
-            : `The project keeps no protocol ${protocolId}.`;
+            ? `The current version of protocol ${protocolId} is set to ${protocol.currentVersion}, but that version does not exist.`
+            : `This project has no protocol ${protocolId}.`;
     return (
       <EmptyState title={title} body={body} action={<Button onClick={() => navigate('/runbooks/protocols')}>Back to protocols</Button>} />
     );
@@ -96,15 +96,15 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
         level: 'error',
         text:
           (base.steps ?? []).length > 0
-            ? `This version holds no step, and version ${base.version} holds ${(base.steps ?? []).length}: a version a run follows holds its steps.`
-            : 'This version holds no step yet: a version a run follows holds its steps.',
+            ? `This version has no steps, and version ${base.version} has ${(base.steps ?? []).length}. Add the steps before you save.`
+            : 'This version has no steps yet. Add at least one before you save.',
       });
     for (const s of steps) {
       for (const k of s.skills ?? [])
         if (skillsRead && !known.has(k))
           out.push({
             level: 'error',
-            text: `Step ${s.id} needs ${k}, which the project's skill catalogue does not hold; the service keeps no step naming it.`,
+            text: `Step ${s.id} needs ${k}, which is not in the project's skill catalogue. Add the skill there first.`,
           });
       for (const match of s.text.matchAll(/\{\{(?:qty|stock):([^}]+)\}\}/g)) {
         if (!names.has(match[1]))
@@ -168,12 +168,12 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
     logActivity({
       at: new Date().toISOString().slice(0, 16).replace('T', ' '),
       icon: 'file',
-      text: `${protocol.title} — version ${draftVersion.version} kept in ${by}\u2019s name`,
+      text: `${protocol.title} — version ${draftVersion.version} saved by ${by}`,
       href: `#/runbooks/protocols/${protocolId}`,
       provenance: 'user',
     });
     toast({
-      text: `Version ${draftVersion.version} kept; it is the protocol\u2019s current version`,
+      text: `Version ${draftVersion.version} saved. It is now the protocol\u2019s current version`,
       kind: 'success',
       href: `#/runbooks/protocols/${protocolId}`,
       hrefLabel: 'Open',

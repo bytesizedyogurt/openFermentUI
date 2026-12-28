@@ -339,9 +339,9 @@ export const useScale = create<ScaleState>((set, get) => {
             : // The first view past the plant's edge: the one that stands next to the sheet.
               routeOf(ladder, 'site').filter((s) => s.direction === 'out').pop();
       if (!stop) {
-        const why = opts.way === 'in' || opts.path ? (whyNot(ladder, inward ?? 'construction') ?? '') : 'The service holds no wider view of this record.';
+        const why = opts.way === 'in' || opts.path ? (whyNot(ladder, inward ?? 'construction') ?? '') : 'The service has no wider view of this record.';
         const what = ladder.focus?.label ?? 'this plant';
-        set({ loading: false, coming: null, problem: opts.way === 'in' ? `There is nothing to look into at ${what}. ${why}` : why });
+        set({ loading: false, coming: null, problem: opts.way === 'in' ? `There is nothing smaller to show at ${what}. ${why}` : why });
         return;
       }
       // Where the way home leads and what it is called are read from the sheet at one moment, as the view takes the stage.

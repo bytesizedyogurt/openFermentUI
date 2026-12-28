@@ -110,7 +110,7 @@ export function TimeSeriesPanel({ deposition, runbook }: { deposition: Depositio
               disabled={!csv.trim()}
               onClick={() => {
                 const r = attachReadings(deposition.id, csv);
-                setSaid(`${r.attached} reading${r.attached === 1 ? '' : 's'} attached, unconfirmed; ${r.kept} line${r.kept === 1 ? '' : 's'} kept as observation${r.kept === 1 ? '' : 's'}.`);
+                setSaid(`${r.attached} reading${r.attached === 1 ? '' : 's'} attached, unconfirmed; ${r.kept} line${r.kept === 1 ? '' : 's'} saved as observation${r.kept === 1 ? '' : 's'}.`);
                 setCsv('');
               }}
             >

@@ -393,7 +393,7 @@ export default function Guild() {
       } else {
         toast({
           text: changed
-            ? `Correction stored on ${id} — the original extraction is kept in the audit trail`
+            ? `Correction saved on ${id} — the original extraction stays in the audit trail`
             : `No change to ${id}`,
           kind: changed ? 'success' : 'info',
         });
@@ -540,7 +540,7 @@ export default function Guild() {
       }
     }
     lines.push('');
-    lines.push('End of log. The documents are the ones the project holds; each value is a');
+    lines.push('End of log. The documents are the ones in the project; each value is a');
     lines.push("candidate the extractor read from one of them, with the reviewers' decisions on");
     lines.push('it. These are one session of review decisions, not a validated result.');
     exportText('openferment-review-session.txt', lines.join('\n'));
@@ -563,8 +563,8 @@ export default function Guild() {
             title="Nothing waiting for review"
             body={
               records.length === 0
-                ? 'The project holds no extraction yet: bring a document in through Intake and run the extractor on it, and each value it reads can be queued here from the Extract table.'
-                : 'Every extraction the project holds has been decided. Queue a new batch from the Extract table — filter it first and only those rows enter the queue.'
+                ? 'This project has no extracted values yet. Bring in a document through Intake and run the extractor on it. Then queue its values here from the Extract table.'
+                : 'Every extracted value in this project has a decision. Queue more from the Extract table. If you filter it first, only those rows enter the queue.'
             }
             action={
               <div className="flex gap-2">
@@ -631,8 +631,7 @@ export default function Guild() {
                 <>
                   {' '}
                   — hiding <span className="font-num">{hiddenByFilter}</span> record
-                  {hiddenByFilter === 1 ? '' : 's'} on papers with no PMCID, DOI or PMID, which{' '}
-                  <code className="font-mono">biorepo.write</code> refuses
+                  {hiddenByFilter === 1 ? '' : 's'} on papers that are not in this project
                 </>
               )}
             </span>
@@ -878,7 +877,7 @@ export default function Guild() {
       <PageHeader
         eyebrow="Guild"
         title="Review queue"
-        subtitle="Judge each extraction against the sentence it was pulled from. Accept, correct, or reject — the audit trail keeps both the original and your correction."
+        subtitle="Judge each value against the sentence it came from. Accept, correct, or reject it. The audit trail saves both the original and your correction."
         actions={
           <>
             <Button

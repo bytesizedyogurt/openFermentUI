@@ -744,7 +744,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
         'Unverified',
         'Rejected (excluded)',
         'Unconvertible (excluded)',
-        'Held out of statistics (industry estimate or quoting another record)',
+        'Left out of statistics (industry estimate or quoting another record)',
         'Median (canonical)',
         'Min (canonical)',
         'Max (canonical)',
@@ -913,14 +913,14 @@ export default function StrainPage({ strainId }: { strainId: string }) {
           subtitle={
             cataloguesProblem
               ? `The project's strain catalogue could not be read: ${cataloguesProblem}`
-              : "The project's strain catalogue holds no strain with this id."
+              : "The project's strain catalogue has no strain with this id."
           }
         />
         <Card>
           <EmptyState
             icon={<Microscope size={22} />}
             title={`No strain with the id “${strainId}”`}
-            body="Hosts lists every strain the project's strain catalogue keeps, and a strain is kept on the Catalogues screen."
+            body="Hosts lists every strain in the project's catalogue. Add strains on the Catalogues screen."
             action={
               <div className="flex gap-2">
                 <LinkButton to="/geneos/hosts">Back to hosts</LinkButton>
@@ -1103,7 +1103,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
             <EmptyState
               icon={<FlaskConical size={22} />}
               title="No extraction records for this strain"
-              body={`No record in this project carries an organism tag naming ${strain.name}. The extraction table is the place to check what the corpus does cover.`}
+              body={`No record in this project mentions ${strain.name}. The extraction table shows what the documents do cover.`}
               action={
                 <div className="flex gap-2">
                   <LinkButton to="/intake">Open Intake</LinkButton>

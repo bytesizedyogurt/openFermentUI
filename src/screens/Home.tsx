@@ -279,19 +279,19 @@ function useStudiesCounted(projectId: string | null): Counted['studies'] {
 function stateOf(n: Counted): Record<string, { now: string; built: boolean }> {
   return {
     Intake: { now: `${n.records} extraction record${n.records === 1 ? '' : 's'}`, built: true },
-    BioRepo: { now: `${n.papers} paper${n.papers === 1 ? '' : 's'} · gold set not yet annotated`, built: true },
-    Postdoc: { now: 'live through openferment-core, on the model it is configured with', built: true },
+    BioRepo: { now: `${n.papers} paper${n.papers === 1 ? '' : 's'}`, built: true },
+    Postdoc: { now: 'answers with citations; needs an API key', built: true },
     geneOS: { now: `${n.strains} host${n.strains === 1 ? '' : 's'} · no sequence tooling`, built: true },
     fermOS: {
-      now: `${n.fittable} deposited run${n.fittable === 1 ? '' : 's'} it can fit · fits, forecasts, simulations and vessel designs kept with the project`,
+      now: `${n.fittable} deposited run${n.fittable === 1 ? '' : 's'} it can fit · fits, forecasts, simulations and vessel designs saved in the project`,
       built: true,
     },
-    pureOS: { now: `${UNIT_OPERATIONS.length} unit operations · no process model`, built: true },
+    pureOS: { now: `${UNIT_OPERATIONS.length} unit operations · trains run on BioSTEAM`, built: true },
     Proforma: { now: proformaNow(n), built: true },
     Runbooks: { now: `${n.runbooks} runbook${n.runbooks === 1 ? '' : 's'} · ${n.protocols} protocol${n.protocols === 1 ? '' : 's'}`, built: true },
     Primer: { now: `${n.lessons} lesson${n.lessons === 1 ? '' : 's'}`, built: true },
     Guild: { now: 'review queue and roles', built: true },
-    Catalogues: { now: 'kept on the service, each entry in its keeper’s name', built: true },
+    Catalogues: { now: 'saved on the service, each with the name of the person who saved it', built: true },
   };
 }
 
@@ -474,7 +474,7 @@ export default function Home() {
   if (projects?.length === 0)
     return (
       <div className="max-w-[640px]">
-        <PageHeader title="Start your first project" subtitle="A project holds its plants, runs, papers and pins. Name it, then run a plant and read its flowsheet." />
+        <PageHeader title="Start your first project" subtitle="A project has its own plants, runs, papers and pins. Name it, then run a plant and read its flowsheet." />
         <FirstProject />
       </div>
     );
@@ -483,7 +483,7 @@ export default function Home() {
   if (!projectId)
     return (
       <div className="max-w-[1000px]">
-        <PageHeader title="Projects" subtitle="A project holds its plants, runs, papers and pins. Open one, or make a new one." />
+        <PageHeader title="Projects" subtitle="A project has its own plants, runs, papers and pins. Open one, or make a new one." />
         <HomeStart />
       </div>
     );
@@ -492,9 +492,9 @@ export default function Home() {
   if (unread)
     return (
       <div className="max-w-[1000px]">
-        <PageHeader title="Projects" subtitle="A project holds its plants, runs, papers and pins. Open one, or make a new one." />
+        <PageHeader title="Projects" subtitle="A project has its own plants, runs, papers and pins. Open one, or make a new one." />
         <HomeStart />
-        <p className="text-[14px] leading-[21px] text-ink-soft" data-testid="home-unread">What the open project holds has not been read yet.</p>
+        <p className="text-[14px] leading-[21px] text-ink-soft" data-testid="home-unread">The open project has not loaded yet.</p>
       </div>
     );
 
@@ -503,7 +503,7 @@ export default function Home() {
       <div className="min-w-0">
         <PageHeader
           title="Projects"
-          subtitle="A project holds its plants, runs, papers and pins. Open one, or make a new one."
+          subtitle="A project has its own plants, runs, papers and pins. Open one, or make a new one."
         />
 
         <HomeStart />

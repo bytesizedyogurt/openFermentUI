@@ -35,11 +35,11 @@ interface Behind {
 /** One word each, said in full where the value opens. */
 const STANDS: Record<Value['standing'], string> = { derived: 'checked', recorded: 'recorded', solved: 'solved', given: 'input', listed: '' };
 const ENDS: Record<Value['standing'], string> = {
-  derived: 'The record gives nothing further behind this value.',
-  recorded: 'The simulator recorded this value. The record gives nothing further behind it.',
-  solved: 'The simulator solved for this value. The record gives nothing further behind it.',
+  derived: 'The record has nothing more about this value.',
+  recorded: 'The simulator recorded this value. The record has nothing more about it.',
+  solved: 'The simulator solved for this value. The record has nothing more about it.',
   given: 'An input to the run. The path ends here.',
-  listed: 'The relation takes this one as it stands. The path ends here.',
+  listed: 'The relation uses this value directly. The path ends here.',
 };
 
 const [CARD, CARD_H, SPACE] = [218, 50, 9];

@@ -111,8 +111,8 @@ export const proposeTrain = (ask: ProposeRequest, signal?: AbortSignal) =>
 
 /** What a train's run was made from, in words the page shows alongside its numbers. */
 export const RUN_WORDS =
-  'Read from the run Proforma priced: one artifact holds its stream and unit tables, and every number here is ' +
-  'arithmetic over that stream table, done by the service. Nothing is typed and nothing is simulated again.';
+  'Read from the run Proforma priced: one artifact has its stream and unit tables, and every number here is ' +
+  'arithmetic on that stream table, done by the service. Nothing is typed or simulated again.';
 
 // ── pureOS → Builder ───────────────────────
 //
@@ -401,11 +401,11 @@ export async function runChoices(
     if (a)
       choices.push({ artifactId: a.id, ref: a.id, scenarioId: null, broth: null, tool: a.tool, label: `library run of ${r.plant}${r.configuration ? ` (${r.configuration})` : ''}`, createdAt: a.createdAt, streams: streamsOfArtifact(a) });
   }
-  const kept = (await keptReferenceRuns(signal).catch(said('the runs kept from the retired reference entries'))) ?? [];
+  const kept = (await keptReferenceRuns(signal).catch(said('the runs saved from the retired reference entries'))) ?? [];
   for (const a of kept) {
     const entry = retiredEntryOf(a);
     if (a.tool !== 'proforma.reference' || !entry) continue;
-    choices.push({ artifactId: a.id, ref: a.id, scenarioId: null, broth: null, tool: a.tool, label: `reference run of ${entry}, kept from the retired entry`, createdAt: a.createdAt, streams: streamsOfArtifact(a) });
+    choices.push({ artifactId: a.id, ref: a.id, scenarioId: null, broth: null, tool: a.tool, label: `reference run of ${entry}, saved from the retired entry`, createdAt: a.createdAt, streams: streamsOfArtifact(a) });
   }
   return { choices, problems };
 }

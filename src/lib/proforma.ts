@@ -882,7 +882,7 @@ export const baseCaseRefusal = (why: string) => why.replace(/^[A-Z][A-Za-z]*(Err
  * D8's line, said when a run has no diagram and no note of its own (a run stored before the worker wrote one).
  */
 export const NO_DIAGRAM =
-  'This run keeps no diagram: Graphviz draws one on a host that has it (brew install graphviz on the Mini).';
+  'This run has no diagram. Install Graphviz on the server to draw one (brew install graphviz on the Mini).';
 
 /**
  * The diagram as an image source: an <img> never runs a script the SVG
@@ -934,8 +934,8 @@ const QUESTIONS: Record<string, Record<string, string>> = {
     feed_glucose_conc:
       'What glucose concentration in the fermenter’s feed does this yeast tolerate at scale, before the sugar or the ethanol it makes slows the batch?',
     titre: 'What ethanol titre at harvest is credible for this strain on a glucose batch, before the ethanol stops the yeast?',
-    yield: 'What ethanol yield on glucose holds at scale, and does the vessel’s reaction, as its simulation built it, make that much of a gram of glucose?',
-    productivity: 'What volumetric productivity holds over a whole batch, and does the batch time it gives match the reacting time the vessel was designed for?',
+    yield: 'What ethanol yield on glucose is realistic at scale, and does the vessel’s reaction, as its simulation built it, make that much of a gram of glucose?',
+    productivity: 'What volumetric productivity is realistic over a whole batch, and does the batch time it gives match the reacting time the vessel was designed for?',
     plant_scale: 'What plant size, in ethanol fermented a year, is a sensible first commercial train, and was the vessel designed at it?',
     glucose_price: 'What does a kilogram of glucose cost delivered to the fermenter, from the sugar this plant would buy?',
   },
@@ -943,8 +943,8 @@ const QUESTIONS: Record<string, Record<string, string>> = {
     feed_glucose_conc:
       'What glucose concentration in the fermenter’s feed does this yeast tolerate at scale, before the sugar or the ethanol it makes slows the batch?',
     titre: 'What ethanol titre at harvest is credible for this strain on a glucose batch, before the ethanol stops the yeast?',
-    yield: 'What ethanol yield on glucose holds at scale, and how far below the theoretical yield do glycerol, cell mass and other by-products keep a real batch?',
-    productivity: 'What volumetric productivity holds over a whole batch, the lag and the slow finish included?',
+    yield: 'What ethanol yield on glucose is realistic at scale, and how far below the theoretical yield do glycerol, cell mass and other by-products keep a real batch?',
+    productivity: 'What volumetric productivity is realistic over a whole batch, the lag and the slow finish included?',
     plant_scale: 'What plant size, in ethanol fermented a year, is a sensible first commercial train for this process?',
     glucose_price: 'What does a kilogram of glucose cost delivered to the fermenter, from the sugar this plant would buy?',
   },
@@ -1125,7 +1125,7 @@ export function questionsText(scenario: ProformaScenarioInfo, run: { sensitivity
   const lines = [
     `Questions for a process modeller: ${scenario.name} (${scenario.flowsheet})`,
     '',
-    'Inputs that rest on an assumption, the strongest mover first:',
+    'Inputs that depend on an assumption, largest effect first:',
     ...qs.map((q, i) => `${i + 1}. ${q.label}${q.rho == null ? '' : ` (Spearman rho ${q.rho.toFixed(2)})`}: ${q.question}`),
     '',
     'What the flowsheet leaves out:',

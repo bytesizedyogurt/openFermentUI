@@ -33,7 +33,7 @@ interface Subsystem {
   state: string;
 }
 
-const UNBUILT = 'Not built. Nothing here computes, stores or retrieves anything yet.';
+const UNBUILT = 'Not built yet.';
 
 const SUBSYSTEMS: Subsystem[] = [
   // ── Intake ───────────────────────────────────────────────────────────
@@ -53,7 +53,7 @@ const SUBSYSTEMS: Subsystem[] = [
     owner: 'fermOS',
     label: 'Control',
     state:
-      'Not built. Nothing here computes, stores or retrieves anything yet. Dissolved oxygen as a state of the simulation ' +
+      'Not built yet. Dissolved oxygen as a state of the simulation ' +
       'with a control loop on it, and an instrument such as a Pioreactor sending its readings to fermOS, would build it.',
   },
 

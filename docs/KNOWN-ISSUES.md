@@ -42,8 +42,6 @@ S2 breaks a main feature. S3 is an edge case with a workaround. S4 is minor.
 | H7-06 | S3 | With the service down, some pages say an item does not exist. | `RunbookDetail`, `DepositionDetail`, `PaperReader`, `GuildSkills`, `Postdoc` |
 | H7-07 | S3 | Two bench buttons are smaller than 44 px. | `Deposition.tsx` |
 | H14-04 | S3 | Witness shows 0.0% precision when there is no gold set. | `Witness.tsx` |
-| H14-05 | S4 | Home always says the gold set is empty. | `Home.tsx` |
-| H14-06 | S4 | Home says Postdoc is live when no key is set. | `Home.tsx` |
 | H7-09 | S4 | Settings says a reload can't lose a bench run. A reload does end it. | `Settings.tsx` |
 
 ## Postdoc, tools and spending

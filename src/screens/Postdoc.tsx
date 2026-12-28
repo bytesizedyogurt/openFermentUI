@@ -44,7 +44,7 @@ import { stamp } from '@/lib/proforma';
 const FOLLOW_MS = 2000;
 
 const TURN_NOTE: Record<Exclude<LiveTurn['status'], 'running' | 'answered' | 'failed'>, string> = {
-  stopped: 'Stopped before an answer came back. The turn keeps the steps it took until then.',
+  stopped: 'Stopped before an answer came back. The steps so far are saved.',
   interrupted: 'Cut short before an answer came back: the service stopped while answering it, or the page closed before asking it. Ask it again.',
 };
 

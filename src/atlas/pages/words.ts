@@ -12,7 +12,7 @@ export const exampleFrom = (site: ReferenceSite) =>
   `It takes ${EXAMPLE.feedstock}. The plant here is documented on ${site.feedstockShort.toLowerCase()}, so nothing the model works out describes this plant.`;
 export const NO_MODEL = 'No verified facility model linked';
 /** What is in the example's place, for a product the library has no plant for. */
-export const noModelWords = (site: ReferenceSite) => `openFerment holds no example model of a plant that makes ${madeWord(site.family)}. Everything here is published.`;
+export const noModelWords = (site: ReferenceSite) => `openFerment has no example model of a plant that makes ${madeWord(site.family)}. Everything here is published.`;
 
 export const at = {
   map: '#/',

@@ -41,7 +41,7 @@ export const hasPath = (ladder: ScaleLadder, path: ScalePathKey): boolean =>
 
 /** Why a path is closed, in the service's words. */
 export const whyNot = (ladder: ScaleLadder, path: ScalePathKey): string | null =>
-  hasPath(ladder, path) ? null : (ladder.skipped.find((s) => s.path === path)?.why ?? 'This record holds nothing on this path.');
+  hasPath(ladder, path) ? null : (ladder.skipped.find((s) => s.path === path)?.why ?? 'This record has nothing on this path.');
 
 /** The next stop on the route: -1 is wider, 1 is closer. */
 export function beside(route: ScaleStop[], id: string, way: -1 | 1): ScaleStop | null {

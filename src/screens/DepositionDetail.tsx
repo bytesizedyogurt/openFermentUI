@@ -46,7 +46,7 @@ const STATE_COPY: Record<Deposition['state'], { label: string; note: string; ton
   },
   running: {
     label: 'Running',
-    note: 'Open for entries. The record is append-only: corrections add, nothing overwrites.',
+    note: 'Open for entries. A correction adds a new entry and never overwrites an old one.',
     tone: 'text-signal-info',
   },
   closed: {
@@ -265,7 +265,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
         <PageHeader
           eyebrow="Assay"
           title="Deposition not found"
-          subtitle="This project holds no deposition with this id."
+          subtitle="This project has no deposition with this id."
         />
         <Card>
           <EmptyState
@@ -290,7 +290,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
     <>
       <PageHeader
         eyebrow="Assay · Deposition"
-        title={protocol?.title ?? (deposition.protocolId === null ? 'The readings alone' : 'Bench run')}
+        title={protocol?.title ?? (deposition.protocolId === null ? 'Readings only' : 'Bench run')}
         subtitle={state.note}
         wrap
         actions={
@@ -412,7 +412,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
                             · corrected by <span className="whitespace-nowrap">{newer}</span>
                           </span>
                         ) : e.confirmed ? (
-                          <span className="text-accent text-caption"> · stands for its measure</span>
+                          <span className="text-accent text-caption"> · is the value for its measure</span>
                         ) : (
                           <span className="text-signal-warn text-caption"> · unconfirmed</span>
                         )}
@@ -599,7 +599,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
             {bench.protocol.title} v{bench.protocol.currentVersion} takes it up again:{' '}
             {deposition.state === 'staged'
               ? 'it opens staged, and recording starts when you begin.'
-              : `its ${deposition.entries.length} measured and ${deposition.observations.length} observed stand as kept, and it opens at the step the latest of them was recorded at. The steps the ended run marked went with its page, so none shows marked.`}
+              : `its ${deposition.entries.length} measured and ${deposition.observations.length} observed entries are saved, and it opens at the step of the latest one. The steps marked in the ended run were not saved, so none shows as marked.`}
           </p>
           <label className="block text-caption text-ink-soft mb-1" htmlFor="take-up-scale">
             Scale versus the protocol&rsquo;s base batch, as the ended run held it

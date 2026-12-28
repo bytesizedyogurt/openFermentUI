@@ -141,13 +141,13 @@ export function Sourced({ site, fact, open, onToggle, label, children, says = fa
 /** The facts behind something pressed, alongside it: a column on a wide window, a sheet from the foot on a narrow one. */
 export function EvidencePanel({ site, title, facts, onClose, box }: { site: ReferenceSite; title: string; facts: Asked[]; onClose: () => void; box?: Ref<HTMLElement> }) {
   return (
-    <section ref={box} tabIndex={-1} className="at-panel of-float outline-none" aria-label={`What this rests on: ${title}`} data-testid="evidence-panel">
+    <section ref={box} tabIndex={-1} className="at-panel of-float outline-none" aria-label={`Sources: ${title}`} data-testid="evidence-panel">
       <header className="flex items-start gap-2 px-4 pt-3 pb-2 border-b border-line">
         <div className="flex-1 min-w-0">
-          <div className="text-[12px] text-ink-soft">What this rests on</div>
+          <div className="text-[12px] text-ink-soft">Sources</div>
           <h2 className="text-[15px] leading-[20px] font-semibold">{title}</h2>
         </div>
-        <button type="button" className="of-tool -mr-2 -mt-1" onClick={onClose} aria-label="Close what this rests on">
+        <button type="button" className="of-tool -mr-2 -mt-1" onClick={onClose} aria-label="Close sources">
           <X size={17} aria-hidden />
         </button>
       </header>

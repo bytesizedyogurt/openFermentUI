@@ -14,7 +14,7 @@ export function Waiting({ held }: { held: Held | null }) {
   if (held.status === 'silent' || held.status === 'unavailable')
     return (
       <p className="st-waiting" role="status" data-testid="model-wait" data-status={held.status}>
-        {held.status === 'silent' ? 'The model waits for the openFerment service, which is out of reach. What is published stands here without it.' : held.words}
+        {held.status === 'silent' ? 'The model needs the openFerment service, which is not responding. The published information is still shown.' : held.words}
       </p>
     );
   const s = Math.max(0, Math.round((performance.now() - held.since) / 1000));

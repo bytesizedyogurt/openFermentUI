@@ -557,8 +557,8 @@ function Readings({
         </p>
         <input
           className="input w-full min-h-[44px]"
-          aria-label={`Why the reading stands for ${spec.label}`}
-          placeholder="Why this reading stands for it (optional)"
+          aria-label={`Why the reading fits ${spec.label}`}
+          placeholder="Why this reading fits (optional)"
           data-testid="param-reading-note"
           value={note}
           disabled={disabled}
@@ -722,7 +722,7 @@ export function ParameterRow({
               />
             </label>
             <label className="text-caption text-ink-soft flex-1 min-w-[200px]">
-              <span className="block">What it rests on</span>
+              <span className="block">Source</span>
               <input
                 className="input w-full min-h-[44px]"
                 aria-label={`${spec.label} basis`}

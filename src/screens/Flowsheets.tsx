@@ -214,7 +214,7 @@ export default function Flowsheets() {
       <PageHeader
         eyebrow="Proforma · SFF"
         title="Flowsheets"
-        subtitle="Every SFF flowsheet the project keeps: the file each engine run wrote, the toolkit's reference files kept here, and the files people imported, each as the toolkit checked and scored it."
+        subtitle="Every SFF flowsheet in the project: the file from each engine run, the toolkit's reference files, and the files people imported. Each was checked and scored by the toolkit."
         actions={
           <LinkButton to="/proforma/studies">
             <BookOpen size={14} /> Studies
@@ -231,7 +231,7 @@ export default function Flowsheets() {
       {held && (
         <div className="space-y-4">
           <Card className="p-4" data-testid="flowsheets-held">
-            <h2 className="font-serif text-section-title font-semibold mb-1">What the project keeps</h2>
+            <h2 className="font-serif text-section-title font-semibold mb-1">In this project</h2>
             {held.length === 0 ? (
               <EmptyState title="No SFF flowsheet yet" body="An engine run writes one; so does importing a file or keeping a reference file below." />
             ) : (

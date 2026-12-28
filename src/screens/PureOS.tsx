@@ -232,14 +232,14 @@ function TrainsMadeByPostdoc({ runs, problem: runsProblem }: { runs: TrainSummar
         <span id="pureos-kept">Made by Postdoc</span>
       </SectionTitle>
       {problem && (
-        <Callout kind="warn" title="The trains a model built are kept on the service">
+        <Callout kind="warn" title="Trains built by a model are saved on the service">
           <p className="text-ink">{problem}</p>
         </Callout>
       )}
       {!problem && !kept && <p className="text-body text-ink-soft">Reading the trains a model built…</p>}
       {kept && listed.length === 0 && (
         <Card className="p-4" data-testid="pureos-kept-empty">
-          <p className="text-body text-ink">No train built by a model is kept on this service yet.</p>
+          <p className="text-body text-ink">No trains built by a model yet.</p>
           <p className="text-body text-ink-soft mt-1">
             Postdoc builds one with <span className="font-num">pureos_build</span> when a question asks for a train, from unit type names and record ids; the
             service keeps it as the model&rsquo;s, and it is listed here, ready to open as a copy you can change and save.

@@ -439,7 +439,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
         const refs = hit.flatMap((n) => (n.kind === 'unit' ? [n.ref] : n.area!.unitIds.map((u) => `unit:${u}`)));
         // A loop round nothing leaves the sheet and the tool as they were.
         if (!refs.length) {
-          useStore.getState().toast({ kind: 'info', text: 'Nothing stood inside that loop. Draw round the units you want to read together.' });
+          useStore.getState().toast({ kind: 'info', text: 'There was nothing inside that loop. Draw round the units you want to read together.' });
           return;
         }
         // The circle is what the panel reads now; what was open there is a step back away.

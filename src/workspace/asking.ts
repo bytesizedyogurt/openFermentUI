@@ -155,7 +155,7 @@ export function suggest(s: SheetState, on: Attached[]): string[] {
       r?.join && 'Where do they rejoin?',
       r?.relation === 'parallel' && `Which branch carries more, ${a} or ${b}?`,
       r?.loop && `What does the ${r.loop.label.toLowerCase()} do to each of them?`,
-      !!r?.shared.length && 'What do both rest on?',
+      !!r?.shared.length && 'What do both depend on?',
       r?.relation === 'none' && 'What would have to be recorded to connect them?',
       r?.relation === 'recycle' && 'What does the recycle return between them?',
       r?.relation === 'series' && `What of ${a} reaches ${b}?`,
@@ -178,7 +178,7 @@ export function suggest(s: SheetState, on: Attached[]): string[] {
   const k = parseRef(one.ref);
   const v = valueAt(sheet, one.ref);
   if (k?.kind === 'loop' && !k.rest) return [`Which units load the ${one.words.toLowerCase()} most?`, 'What sets the temperature this loop is supplied at?'];
-  if (v?.settable) return ['Which results rest on this input?', 'What do the project’s papers report for it?'];
+  if (v?.settable) return ['Which results depend on this input?', 'What do the project’s papers report for it?'];
   if (v) return [`Which inputs set ${/duty/.test(one.words) ? 'this duty' : owned(sheet, one.ref)}?`, 'Do the project’s papers support this value?'];
   if (k?.kind === 'unit') {
     const u = sheet.units.find((x) => x.id === k.id);

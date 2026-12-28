@@ -185,7 +185,7 @@ export function OwnPanel({ point, project, onClose, box }: { point: MapPoint; pr
       }
     >
       <div className="px-2.5 pb-2 text-[13.5px] leading-[20px]">
-        {project.note ?? (point.precision === 'assumed' ? 'Placed here by a person for this study. The place is an assumption, and nothing in the study was measured here.' : 'The place kept with this study. Nothing in the study was measured here.')}
+        {project.note ?? (point.precision === 'assumed' ? 'Placed by a person for this study. The location is an assumption, and nothing was measured here.' : 'The location saved with this study. Nothing was measured here.')}
       </div>
     </Panel>
   );

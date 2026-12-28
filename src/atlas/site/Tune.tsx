@@ -35,7 +35,7 @@ export function Tune() {
   return (
     <section className="of-float st-tune" aria-label="Tuning sheet for motion" data-testid="tune">
       <h2>How things move</h2>
-      <p>Your preferences, kept in this browser.</p>
+      <p>Your preferences, saved in this browser.</p>
       {ROWS.map((row) => (
         <label key={row[0]}>
           <span>

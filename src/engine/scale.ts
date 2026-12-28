@@ -57,7 +57,7 @@ export function materialsChecklist(version: ProtocolVersion, scale: number, titl
   const lines = [
     `# ${title} — materials at ${batchLabel(version, scale)}`,
     `# openFerment export`,
-    `# The protocol is the lab's own, as this version of it stands.`,
+    `# This version of the protocol was written by the lab.`,
     `# Amounts here are computed by scaling the base batch, not measured at this scale.`,
     '',
   ];

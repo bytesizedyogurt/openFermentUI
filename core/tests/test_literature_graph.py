@@ -351,7 +351,7 @@ def test_a_batch_ends_where_its_document_ends(tmp_path):
     model = Reader({f"organism-{tag}": Named("Organism")})
     built = _build(HERE, model, batch_size=2)
     assert (built.batches_run, built.chunks_processed) == (3, 4) and graph.prompts(rows, batch_size=2) == model.prompts
-    with pytest.raises(ValueError, match="one chunk at least"):
+    with pytest.raises(ValueError, match="at least one chunk"):
         list(graph.batches(rows, batch_size=0))
     with pytest.raises(ValueError, match="one passage at least"):
         _pending(HERE, limit=0)

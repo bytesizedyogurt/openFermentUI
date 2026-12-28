@@ -64,7 +64,7 @@ function tokenOf(u: Sheet['units'][number], s: Size | undefined, alone: boolean)
   const [d, l] = [s?.diameter?.metres, s?.length?.metres];
   if (s && d) {
     if (l && s.lying !== false) {
-      const says = `${s.label} ${m(l)} long, ${m(d)} across${s.lying ? '' : ', and the record says nothing of how it stands'}`;
+      const says = `${s.label} ${m(l)} long, ${m(d)} across${s.lying ? '' : ', and the record does not say whether it is upright'}`;
       return { ...own, as: s.lying ? 'lying' : 'unsure', w: l, h: d, z: d, says };
     }
     return { ...own, as: 'circle', w: d, h: d, z: l ?? LOW, says: `${s.label} diameter ${m(d)}${l ? `, height ${m(l)}` : ', height unstated'}` };

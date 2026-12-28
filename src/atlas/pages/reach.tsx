@@ -57,7 +57,7 @@ export function sideSaid(site: ReferenceSite, way: Reach['way']): string | null 
   const none = way === 'out' ? /name no destination/ : /no place of origin/;
   const open = site.open.some((o) => none.test(o));
   if (!mine.length && !open) return null;
-  return [mine[0] && `${mine[0].short}.`, open && (way === 'out' ? 'Its documents name no destination.' : 'Its documents name no place of origin.')].filter(Boolean).join(' ');
+  return [mine[0] && `${mine[0].short}.`, open && (way === 'out' ? 'Its documents do not say where it goes.' : 'Its documents do not say where it comes from.')].filter(Boolean).join(' ');
 }
 
 /** What is alongside a far end: the statement, its words, its source, and where the dot stands. */

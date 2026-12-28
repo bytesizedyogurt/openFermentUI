@@ -124,7 +124,7 @@ function shared(sheet: FlowsheetSheet, ref: string): { first: Act[]; more: Act[]
       ...(ref.startsWith('unit:') ? [{ label: 'Neighbours', keys: 'N', run: () => s.set({ walk: neighbours(sheet, [name], ref) }) }] : []),
       { label: 'Follow upstream', keys: '[', run: () => s.set({ walk: follow(sheet, ref, 'upstream') }) },
       { label: 'Follow downstream', keys: ']', run: () => s.set({ walk: follow(sheet, ref, 'downstream') }) },
-      { label: 'Show its recycle', blocked: loop ? null : 'It stands on no recycle in this record.', run: () => s.set({ walk: loop }) },
+      { label: 'Show its recycle', blocked: loop ? null : 'It is not on a recycle in this record.', run: () => s.set({ walk: loop }) },
       { label: 'Find it in the stream table', keys: 'S', run: () => s.set({ drawer: 'streams' }) },
       { label: 'Ask Postdoc about it', run: askAbout },
       { label: 'Copy a link to it', run: () => copyLink(ref) },
@@ -189,7 +189,7 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
       </div>
       <LoopLines u={u} sheet={sheet} />
       {(u.note || !u.connected) && (
-        <p className="mt-3 text-[12.5px] text-ink-soft">{u.note ?? 'The record gives this unit no streams, so nothing on the sheet connects to it.'}</p>
+        <p className="mt-3 text-[12.5px] text-ink-soft">{u.note ?? 'The record lists no streams for this unit, so nothing on the sheet connects to it.'}</p>
       )}
 
       <div className="mt-3">
@@ -668,7 +668,7 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
                 Set for the plant as a whole: <span className="text-ink">{whole.set.map(setAt).filter(Boolean).join(', ')}</span>.{' '}
               </>
             )}
-            {whole.set.length < whole.total && `${whole.set.length ? 'The other' : 'The'} ${plural(whole.total - whole.set.length, 'input')} that ${whole.total - whole.set.length === 1 ? 'stands' : 'stand'} on no unit, finance and utilities, ${whole.total - whole.set.length === 1 ? 'is' : 'are'} the package’s own.`}
+            {whole.set.length < whole.total && `${whole.set.length ? 'The other' : 'The'} ${plural(whole.total - whole.set.length, 'input')} that ${whole.total - whole.set.length === 1 ? 'belongs' : 'belong'} to no unit, finance and utilities, ${whole.total - whole.set.length === 1 ? 'is' : 'are'} the package’s own.`}
           </p>
         )}
       </div>

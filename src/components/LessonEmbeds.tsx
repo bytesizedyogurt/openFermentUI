@@ -136,7 +136,7 @@ function MiniQueue() {
           <p className="text-body">
             {decided.length > 0
               ? `${decided.length} decision${decided.length === 1 ? '' : 's'} recorded — they are live, and the strain pages and validation metrics have already moved.`
-              : 'No unverified record waits for review.'}
+              : 'No unverified records to review.'}
           </p>
           <Button className="mt-3" onClick={() => navigate('/guild')}>
             Open the full review queue <ArrowRight size={13} />
@@ -277,7 +277,7 @@ function StripPlot({ field }: { field: FieldId }) {
   if (!def || points.length === 0) {
     return (
       <Frame label="Strip plot">
-        <p className="text-body text-ink-soft">The project holds no record of this parameter yet.</p>
+        <p className="text-body text-ink-soft">This project has no record of this parameter yet.</p>
       </Frame>
     );
   }

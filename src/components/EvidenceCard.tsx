@@ -37,7 +37,7 @@ function InlineCeiling({ evidence }: { evidence: Evidence }) {
   return (
     <div className="mt-2" data-testid="inline-ceiling">
       <CeilingGap
-        title="The reported yields beside this ceiling"
+        title="Reported yields next to this ceiling"
         records={yields}
         unit={evidence.unit}
         quantity={productWords(product).quantity}

@@ -57,13 +57,13 @@ export const COMPONENT_ROLE: Record<ComponentName, string> = {
   pureOS: 'Downstream — harvest, capture, polish, recovery, formulation, storage',
   Proforma: 'Computing — plants and flowsheets on BioSTEAM, scenario economics and studies',
   Primer: 'Keeping it honest — the introductory text: the platform taught through itself',
-  Audit: 'Keeping it honest — provenance, and what is held out of aggregates',
+  Audit: 'Keeping it honest — provenance, and what is left out of averages',
   Witness: 'Keeping it honest — extractor validation against the values reviewers typed',
   'Common Seal': 'Keeping it honest — timestamping and attestation (not built)',
   Guild: 'People and permissions — review, roles and who decided what',
   Runbook: 'Assay — the outbound falsifiable claim',
   Deposition: 'Assay — the inbound account of what actually happened',
-  Catalogues: 'Evidence in — the strains, products, skills and lessons a project keeps',
+  Catalogues: 'Evidence in — the strains, products, skills and lessons in a project',
 };
 
 /**

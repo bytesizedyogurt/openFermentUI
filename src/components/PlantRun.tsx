@@ -44,7 +44,7 @@ export function RunTrouble({ problem }: { problem: RunProblem }) {
     <div className="flex gap-2 text-[13px] leading-[19px]" role="alert" data-testid="run-plant-problem">
       <TriangleAlert size={15} className="shrink-0 mt-[2px] text-signal-warn" aria-hidden />
       <div className="min-w-0">
-        <p className="font-semibold">{problem.kind === 'refused' ? 'The engine refused this run' : 'The run did not finish'}</p>
+        <p className="font-semibold">{problem.kind === 'refused' ? 'The engine rejected this run' : 'The run did not finish'}</p>
         <p className="break-words">
           {said.includes(problem.plant) ? said : `${problem.plant}: ${said}`}
         </p>

@@ -3771,7 +3771,7 @@ export interface components {
         /**
          * CheckCriterion
          * @description One of a skill's mastery criteria, by its place in the skill's list
-         *     (Guild's skills; none ship with alpha 2.0).
+         *     (from the project's skill catalogue).
          */
         CheckCriterion: {
             /** Index */

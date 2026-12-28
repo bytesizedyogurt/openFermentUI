@@ -698,7 +698,7 @@ export default function Witness() {
             title="No fields scored"
             body={
               metrics.goldSize === 0
-                ? 'Nothing is scored until a record is flagged for the gold set; the service keeps the gold set with the project.'
+                ? 'Flag a record for the gold set to start scoring. The gold set is saved in the project.'
                 : 'This run produced no result that maps onto a record of the gold set.'
             }
           />
@@ -833,7 +833,7 @@ export default function Witness() {
             title={metrics.goldSize === 0 ? 'Nothing scored yet' : 'No mismatches in this run'}
             body={
               metrics.goldSize === 0
-                ? 'Nothing is scored until a record is flagged for the gold set; every candidate waits unscored until then.'
+                ? 'Flag a record for the gold set to start scoring. Until then, no candidate has a score.'
                 : 'Every scored gold record matched and the run produced no spurious extractions. With a gold set this small, that speaks of the gold set more than of the extractor.'
             }
           />
@@ -1109,7 +1109,7 @@ function ComparisonBody({
             markClass="span-gold"
             emptyNote={
               record
-                ? 'The record\u2019s quote is not in the passages the project holds for this paper, so it cannot be shown in context.'
+                ? 'The record\u2019s quote is not in the saved passages of this paper, so it cannot be shown in context.'
                 : 'No record backs this row, so there is no span to show.'
             }
           />

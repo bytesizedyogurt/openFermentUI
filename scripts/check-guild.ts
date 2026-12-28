@@ -272,7 +272,7 @@ async function main() {
     posted,
   );
   check('afterwards the service ledger is the truth and nothing is pending', s().guild.people.length === 1 && s().guildPending.length === 0 && s().guildPendingWithdrawals.length === 0);
-  check('the refusal is said out loud', s().toasts.some((t) => t.kind === 'error' && /refused 1 Guild change/.test(t.text)));
+  check('the refusal is said out loud', s().toasts.some((t) => t.kind === 'error' && /rejected 1 Guild change/.test(t.text)));
 
   // With the service down, so the reset's own sync does not race what follows.
   useStore.setState({ serviceUp: false });
@@ -333,7 +333,7 @@ async function main() {
   const skipEntries = s().guild.evidence.slice(beforeSkip);
   check(
     'skipping a held step writes a deviation per skill it needs, with the reason and the hold',
-    skipped === skipEntries.length && skipped > 0 && skipEntries.every((e) => e.kind === 'deviation' && e.personId === 'p-tom' && e.observerId === null && /skipped while held \(held for a cosigner\)[\s\S]*Not applicable/.test(e.raw)),
+    skipped === skipEntries.length && skipped > 0 && skipEntries.every((e) => e.kind === 'deviation' && e.personId === 'p-tom' && e.observerId === null && /skipped while blocked \(held for a cosigner\)[\s\S]*Not applicable/.test(e.raw)),
     skipEntries.map((e) => e.raw),
   );
   check('and only once for the step', (await s().recordHeldSkipForGuild(runId, 'o6', 'again', 'held')) === 0);
@@ -503,7 +503,7 @@ async function main() {
   const o3entries = s().guild.evidence.filter((e) => e.source.stepId === 'o3');
   check(
     'a run alone the service refuses is kept as a deviation, so the step leaves its mark',
-    dev7 === 1 && o3entries.length === 1 && o3entries[0].kind === 'deviation' && /refused it as a run alone/.test(o3entries[0].raw),
+    dev7 === 1 && o3entries.length === 1 && o3entries[0].kind === 'deviation' && /rejected it as a run alone/.test(o3entries[0].raw),
     o3entries.map((e) => [e.kind, e.raw]),
   );
 

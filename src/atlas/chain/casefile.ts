@@ -78,7 +78,7 @@ export function caseFile({ site, book, made, edition, day, questions, preview, g
     if (p.as === 'split') body = `<p>${cite(book.figure(p.whole))} in all</p>${bars(p.slices.map((s) => ({ name: s.label, figure: book.figure(s.figure) })))}`;
     if (p.as === 'steps') body = `<ol>${p.steps.map((s) => `<li><b>${esc(s.name)}</b>${list(s.lines.map((l) => said(book.line(l), l.rests)))}</li>`).join('')}</ol>${p.year ? `${p.yearOf ? `<p class="soft">${esc(p.yearOf)}</p>` : ''}${year(p.year)}` : ''}`;
     if (p.as === 'months') body = `${month ? `<p>The map above is coloured by ${monthName(month)}.</p>` : ''}${bars(MONTHS.map((name, i) => ({ name, figure: book.cell(p.table, p.row, `m${String(i + 1).padStart(2, '0')}`) })))}${p.year ? year(p.year) : ''}`;
-    if (p.as === 'model') body = `<p>${esc(p.says)} <a href="#model">The model’s own record</a> stands apart from what is published.</p>`;
+    if (p.as === 'model') body = `<p>${esc(p.says)} <a href="#model">The model’s own record</a> is separate from what is published.</p>`;
     return `<section>${head}${body}${foot}</section>`;
   };
 
@@ -122,7 +122,7 @@ export function caseFile({ site, book, made, edition, day, questions, preview, g
     return `<details id="t-${slug(id)}"><summary><b>${esc(t.says)}</b>, ${esc(t.when)} <span class="soft">${esc(p.credit)}, ${t.rows.length} rows</span></summary><dl><dt>Read in</dt><dd>${link(p.url, p.title)}, ${esc(p.publisher)}</dd><dt>Edition</dt><dd>${esc(p.edition)}</dd><dt>Published</dt><dd>${esc(dateWord(p.released))}</dd><dt>Read on</dt><dd>${esc(dateWord(p.readOn))}</dd><dt>Terms</dt><dd>${esc(p.terms)}</dd><dt>Changes</dt><dd>${esc(p.changes)}</dd><dt>SHA-256</dt><dd><code>${esc(p.sha256)}</code></dd></dl>${t.note ? `<p class="soft">${esc(t.note)}</p>` : ''}<div class="wide"><table><tr><th>${esc(t.row)}</th>${t.columns.map((c) => `<th>${esc(c.says)} <small>${esc(c.unit)}</small></th>`).join('')}</tr>${t.rows.map((r) => `<tr id="r-${slug(`${id}/${r.id}`)}"><th>${esc([r.name, r.of].filter(Boolean).join(', '))}</th>${r.values.map((v) => `<td>${num(v, t.blank)}</td>`).join('')}</tr>`).join('')}</table></div></details>`;
   });
   const facts = sift(site.facts, (f) => dateOf(f.date), day);
-  const stated = facts.shown.map((f) => `<article id="d-${slug(f.key)}"><h4>${esc(f.label)}</h4><p>${esc(f.says)}</p>${f.quote ? `<blockquote>${esc(f.quote)}</blockquote>` : '<p class="soft">Nobody has read this document. It is kept as a lead.</p>'}${f.translated ? `<p class="soft">In English: ${esc(f.translated)}</p>` : ''}${sourceLine(site.sources.find((s) => s.id === f.source) ?? null, f.locator)}</article>`);
+  const stated = facts.shown.map((f) => `<article id="d-${slug(f.key)}"><h4>${esc(f.label)}</h4><p>${esc(f.says)}</p>${f.quote ? `<blockquote>${esc(f.quote)}</blockquote>` : '<p class="soft">Nobody has read this document yet. It is listed as a lead.</p>'}${f.translated ? `<p class="soft">In English: ${esc(f.translated)}</p>` : ''}${sourceLine(site.sources.find((s) => s.id === f.source) ?? null, f.locator)}</article>`);
 
   // ── the general model, apart ───────────────────────────────────────
   const sheet = preview?.sheet;
@@ -147,9 +147,9 @@ ${differ.length ? `<section id="differ"><h2>Sources disagree</h2><ul>${differ.jo
 ${asked}
 <section id="figures"><h2>Every figure</h2><p class="soft">Each opens what it was read in, or the arithmetic that made it.</p>${entries.join('\n')}</section>
 <section id="words"><h2>What was quoted</h2>${statements.join('\n')}<h3>What its documents state</h3>${stated.join('\n')}${heldWords(facts, 'statements')}</section>
-<section id="tables"><h2>The tables</h2><p class="soft">Whole, as the map keeps them, each with its publisher’s terms.</p>${sheets.join('\n')}</section>
+<section id="tables"><h2>The tables</h2><p class="soft">Complete, exactly as the map stores them, each with its publisher’s terms.</p>${sheets.join('\n')}</section>
 ${model}
-<footer class="soft"><p>This file opens by itself and calls out to nothing. The maps are drawn on Natural Earth, public domain. The same data stands at its end in a form a program can read, under the id <code>case</code>.</p></footer>
+<footer class="soft"><p>This file works offline and contacts no other site. The maps are drawn on Natural Earth, public domain. The same data is at the end in a form a program can read, under the id <code>case</code>.</p></footer>
 </main><script type="application/json" id="case">${data}</script><script>addEventListener('hashchange',o);function o(){var e=document.getElementById(decodeURIComponent(location.hash.slice(1)));for(var d=e;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true;if(e)e.scrollIntoView()}o()</script></body></html>`;
 }
 

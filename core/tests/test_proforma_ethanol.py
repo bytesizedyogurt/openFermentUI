@@ -222,7 +222,7 @@ def test_a_scenario_made_here_runs_its_flowsheet_bound_as_bind_binds_it(standin,
 
 def test_every_other_run_is_refused_in_words(standin, client, held):
     cases = [
-        ({"scenarioId": MADE_HERE}, f"there is no kept scenario {MADE_HERE}"),
+        ({"scenarioId": MADE_HERE}, f"there is no saved scenario {MADE_HERE}"),
         ({"scenarioId": MADE_HERE, "flowsheet": "cornstover_benchmark"}, "there is no flowsheet cornstover_benchmark"),
         ({"scenarioId": MADE_HERE, "flowsheet": "toy"}, "STAND-IN for tests"),
         ({"scenarioId": MADE_HERE, "flowsheet": "nowhere"}, "there is no flowsheet nowhere"),

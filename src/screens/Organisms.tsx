@@ -340,7 +340,7 @@ export default function Organisms({ embedded = false }: { embedded?: boolean } =
             <EmptyState
               icon={<FlaskConical size={22} />}
               title="No strain is on file yet"
-              body="The project's strain catalogue holds no strain yet. Each strain kept there gets a card here, counting the papers, records, protocols and scenarios that stand behind it."
+              body="This project's strain catalogue is empty. Each strain you add gets a card here, with counts of its papers, records, protocols and scenarios."
               action={<LinkButton to="/catalogues">Keep a strain on the Catalogues screen</LinkButton>}
             />
           </Card>

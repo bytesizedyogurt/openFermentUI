@@ -420,7 +420,7 @@ export function StreamTable({ train, unit, clear }: { train: Train; unit: TrainU
             ))}
           </tbody>
         </table>
-        {rows.length === 0 && <p className="p-3 text-body text-ink-soft">This run kept no stream table.</p>}
+        {rows.length === 0 && <p className="p-3 text-body text-ink-soft">This run has no stream table.</p>}
       </Card>
     </section>
   );

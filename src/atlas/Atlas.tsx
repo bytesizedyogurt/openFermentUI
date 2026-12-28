@@ -765,7 +765,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
           }
         />
       ) : asking && world.book === false ? (
-        <Panel box={beside} label="Not found" over="openFerment" title="Nothing here goes by that name" onClose={letGo} closes="Close" testid="world-lost">
+        <Panel box={beside} label="Not found" over="openFerment" title="No match on this map" onClose={letGo} closes="Close" testid="world-lost">
           <p className="px-2.5 pb-2 text-[13.5px] leading-[20px]">
             The list of <a href={worldPage.goods}>goods</a> has a page for each, and the search finds every country.
           </p>

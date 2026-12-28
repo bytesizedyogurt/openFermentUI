@@ -204,7 +204,7 @@ function OneCard({ card, now }: { card: TraceCard; now: number }) {
           ? `${card.steps} step${card.steps === 1 ? '' : 's'} so far`
           : card.state === 'declined'
             ? 'Declined, in words'
-            : `${card.claims ?? 0} claim${card.claims === 1 ? '' : 's'} kept`}
+            : `${card.claims ?? 0} claim${card.claims === 1 ? '' : 's'} in the answer`}
       </div>
     </Card>
   );

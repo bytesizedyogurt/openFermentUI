@@ -50,7 +50,7 @@ import { ceilingCheck, proformaShelf } from '@/lib/proforma';
 const UNIT = 'g g⁻¹';
 
 /** The one line the geneOS callout says, repeated where a ceiling is drawn. */
-const NOT_A_VESSEL = 'Nothing on this screen predicts what a vessel will produce: a ceiling has no time axis and no vessel.';
+const NOT_A_VESSEL = 'This screen does not predict what a vessel will produce. A ceiling has no time axis and no vessel.';
 
 interface Loaded {
   ceilings: GeneosResult[];
@@ -300,7 +300,7 @@ export default function GeneOSModel() {
         <p className="text-caption text-ink-soft" data-testid="yields-elsewhere">
           {known
             ? `The ceilings are for ${words.short}; the records are ${words.reported}s the papers reported on ${substrate}, as written.`
-            : `The ceilings are for ${words.short}; the ontology holds no ${words.reported} field yet, so no reported yield is drawn beside them.`}
+            : `The ceilings are for ${words.short}. There is no record field for ${words.reported} yet, so no reported yield is drawn next to them.`}
           {elsewhere > 0 &&
             ` ${elsewhere} ${words.reported} record${elsewhere === 1 ? '' : 's'} on another feed, or with no feed stated, ${elsewhere === 1 ? 'is' : 'are'} not drawn here.`}
         </p>

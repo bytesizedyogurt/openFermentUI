@@ -21,7 +21,7 @@ export const MARKS: Record<Mark, string> = { said: 'The plant or its owner says'
 const MEANS: Record<Mark, string> = {
   said: 'Quoted from the plant or the company that owns it.',
   record: 'Read from a public table, or quoted from someone other than the owner.',
-  worked: 'Arithmetic on figures that each open in turn, and nothing beyond it.',
+  worked: 'Arithmetic on figures you can open one by one.',
   if: 'Arithmetic that supposes something nobody has said, which its sentence names.',
   unknown: 'No public source we have read says.',
 };
@@ -49,7 +49,7 @@ export type Opens = (key: string) => void;
 export function Fig({ of, bare, onOpen, children }: { of: Figure; bare?: boolean; onOpen: Opens; children?: ReactNode }) {
   const asked = useContext(Asked).get(of.id)?.length;
   return (
-    <button type="button" className="ch-fig" data-asked={asked || undefined} onClick={() => onOpen(of.id)} data-testid="figure" data-figure={of.id} data-doubt={doubtOf(of) !== undefined || undefined} aria-label={`${bare ? of.number : of.words}${doubtOf(of) === undefined ? '' : ', in doubt'}: what this rests on${asked ? `, and ${asked === 1 ? 'a question' : `${asked} questions`}` : ''}`}>
+    <button type="button" className="ch-fig" data-asked={asked || undefined} onClick={() => onOpen(of.id)} data-testid="figure" data-figure={of.id} data-doubt={doubtOf(of) !== undefined || undefined} aria-label={`${bare ? of.number : of.words}${doubtOf(of) === undefined ? '' : ', in doubt'}: show the source${asked ? `, and ${asked === 1 ? 'a question' : `${asked} questions`}` : ''}`}>
       {children ?? (bare ? of.number : of.words)}
     </button>
   );

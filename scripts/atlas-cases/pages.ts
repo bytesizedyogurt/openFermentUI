@@ -196,7 +196,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
         for (const [side, site] of [a, b].entries()) {
           need(of('Operator')!.cells[side].words.includes(`as of ${dateWord(site.operator.asOf)}`), `${site.name}: no date for its operator`);
           const state = site.facts.find((f) => f.state);
-          need(of('State of the unit')!.cells[side].words.includes(state ? state.state! : 'Nothing given in the documents read'), `${site.name}: its state is missing`);
+          need(of('State of the unit')!.cells[side].words.includes(state ? state.state! : 'Not stated in the documents read'), `${site.name}: its state is missing`);
         }
         for (const [w, h] of [[1024, 640], [390, 844], [1280, 800]]) {
           await page.setViewportSize({ width: w, height: h });
