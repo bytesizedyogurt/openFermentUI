@@ -66,7 +66,7 @@ def test_a_unit_type_the_catalogue_does_not_hold_is_refused_in_its_words(warm):
                      ("catalogue_unit_check", {"type": "nonesuch", "ins": [], "values": {}, "hold": []})):
         with pytest.raises(WorkerError) as e:
             warm.call(op, args)
-        assert str(e.value).startswith("Refused: there is no unit type 'nonesuch' in pureOS's catalogue; it holds "), (
+        assert str(e.value).startswith("Refused: there is no unit type 'nonesuch' in pureOS's catalogue; it has "), (
             op, str(e.value))
 
 
